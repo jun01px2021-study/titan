@@ -26,5 +26,10 @@
 #define AUTO_TEXT_BACK_WEAPON "You swapped a weapon: \x05$%s\x01 of upgrades came back, and auto-upgrade spends it on what you have now."
 #define AUTO_TEXT_BACK_CLASS "You changed class: \x05$%s\x01 of %s upgrades came back."
 
+// The upgrades of a slot went onto another weapon in it, or back (#1647): %d upgrades, %s is the cash of those that do not fit.
+#define AUTO_TEXT_CARRIED "Your upgrades moved to the weapon you have now: \x05%d\x01 of them."
+#define AUTO_TEXT_CARRIED_SOME "Your upgrades moved to the weapon you have now: \x05%d\x01 of them. The rest does not fit it: \x05$%s\x01 came back."
+#define AUTO_TEXT_CARRIED_NONE "Some upgrades do not fit the weapon you have now: \x05$%s\x01 came back."
+
 // !upgradeorder while it is off.
 #define AUTO_TEXT_ORDER_WAITS "Auto-upgrade is off, so this order waits. Type " ... AUTO_TEXT_SWITCH ... " to turn it on."

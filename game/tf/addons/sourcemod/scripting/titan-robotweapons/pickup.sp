@@ -10,8 +10,6 @@
 void Pickup_RegisterNatives()
 {
 	CreateNative("TitanRobotWeapons_DropHeld", Pickup_NativeDropHeld);
-	CreateNative("TitanRobotWeapons_ForgetUpgrades", Pickup_NativeForgetUpgrades);
-	CreateNative("TitanRobotWeapons_LoseUpgrades", Pickup_NativeLoseUpgrades);
 	MarkNativeAsOptional("TitanLegends_DropHeld");
 	TitanFound_MarkOptional();
 }
@@ -19,10 +17,6 @@ void Pickup_RegisterNatives()
 /** The pickup key: ours when a robot weapon is in reach, else TF2's (its own dropped weapons, the canteen). */
 public Action OnClientCommandKeyValues(int client, KeyValues kv)
 {
-	if (!Upgrades_Before(client, kv))
-	{
-		return Plugin_Handled;
-	}
 	if (!TitanFound_IsPickupKey(kv) || !TitanFound_CanPress(client) || Drop_Best(client) == -1)
 	{
 		return Plugin_Continue;
@@ -74,28 +68,6 @@ public any Pickup_NativeDropHeld(Handle plugin, int params)
 {
 	int client = GetNativeCell(1);
 	return !Hold_FitsClass(client) || Hold_IsBreaking(client) || Hold_DropHeld(client);
-}
-
-/** TitanRobotWeapons_ForgetUpgrades(client): titan-mvm refunded their upgrades (autoupgrade-refund.sp). */
-public any Pickup_NativeForgetUpgrades(Handle plugin, int params)
-{
-	int client = GetNativeCell(1);
-	if (RobotWeapons_IsHuman(client))
-	{
-		Upgrades_Forget(client);
-	}
-	return 0;
-}
-
-/** TitanRobotWeapons_LoseUpgrades(client, all): titan-mvm gave their price back (autoupgrade-lost.sp). */
-public any Pickup_NativeLoseUpgrades(Handle plugin, int params)
-{
-	int client = GetNativeCell(1);
-	if (RobotWeapons_IsHuman(client))
-	{
-		Upgrades_Lose(client, GetNativeCell(2));
-	}
-	return 0;
 }
 
 /**

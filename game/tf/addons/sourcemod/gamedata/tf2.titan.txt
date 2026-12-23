@@ -274,6 +274,37 @@
 				"linux"		"@_ZN9CTFPlayer14GetLoadoutItemEiib"
 			}
 
+			// titan-mvm (#1647): puts a bought upgrade on a custom weapon as TF2 does. 32-bit only too.
+			"CTFGameRules::CanUpgradeWithAttrib"
+			{
+				"library"	"server"
+				"linux"		"@_ZN12CTFGameRules20CanUpgradeWithAttribEP9CTFPlayeritP22CMannVsMachineUpgrades"
+			}
+
+			"CUpgrades::ApplyUpgradeToItem"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CUpgrades18ApplyUpgradeToItemEP9CTFPlayerP13CEconItemViewiibb"
+			}
+
+			"CTFPlayer::BeginPurchasableUpgrades"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CTFPlayer24BeginPurchasableUpgradesEv"
+			}
+
+			"CTFPlayer::EndPurchasableUpgrades"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CTFPlayer22EndPurchasableUpgradesEv"
+			}
+
+			"g_MannVsMachineUpgrades"
+			{
+				"library"	"server"
+				"linux"		"@g_MannVsMachineUpgrades"
+			}
+
 			"CPopulationManager::SendUpgradesToPlayer"
 			{
 				"library"	"server"

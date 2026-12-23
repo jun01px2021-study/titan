@@ -12,22 +12,18 @@
 // wave, and the cash becomes the mission's starting cash plus what the team collected minus what is still
 // spent (canteens, buybacks). So a second refund gives nothing, and changing back and forth gains nothing.
 // Fast mode's bonus is not in the game's count, so it is added. Nobody ends with less than they had.
-// Upgrades on a robot weapon or a Titan loadout weapon go too: titan-robotweapons keeps those (#1349).
+// Upgrades on a robot, Legend or Titan loadout weapon go too: their plugins give a new one (#1349, #1647).
 //
 // Log line (grep "autoupgrade:"):
 //   autoupgrade: <steamid> <class> refund cash=<before> after=<after> refund=<n>
 
 #include "autoupgrade-lost.sp"
 
-/** titan-robotweapons: forget the upgrades on the player's custom weapons. */
-native void TitanRobotWeapons_ForgetUpgrades(int client);
-
 /** From AutoUpgrade_MarkOptional (AskPluginLoad2). */
 void AutoRefund_CreateNative()
 {
 	CreateNative("TitanMvm_RefundUpgrades", Native_RefundUpgrades);
-	MarkNativeAsOptional("TitanRobotWeapons_ForgetUpgrades");
-	MarkNativeAsOptional("TitanRobotWeapons_LoseUpgrades");
+	AutoCarry_CreateNative();
 }
 
 public any Native_RefundUpgrades(Handle plugin, int numParams)
@@ -41,10 +37,7 @@ public any Native_RefundUpgrades(Handle plugin, int numParams)
 	int before = AutoUpgrade_Cash(client);
 	SetVariantString("self.GrantOrRemoveAllUpgrades(true, true)");
 	AcceptEntityInput(client, "RunScriptCode", client, client); // runs now, in this frame
-	if (GetFeatureStatus(FeatureType_Native, "TitanRobotWeapons_ForgetUpgrades") == FeatureStatus_Available)
-	{
-		TitanRobotWeapons_ForgetUpgrades(client);
-	}
+	AutoCarry_Refunded(client);
 	int given = AutoUpgrade_Cash(client);
 	int after = Cash_Sum(given, Fast_BonusIn(client));
 	if (after < before)

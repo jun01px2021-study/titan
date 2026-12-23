@@ -13,13 +13,15 @@
 /** Ints of one entry in TF2's list (CUpgradeInfo). */
 #define LOST_INTS 4
 
-/** One bought upgrade, in the order TF2 has it in memory. */
+/** One bought upgrade. */
 enum struct LostEntry
 {
 	int class;
 	int item;
 	int upgrade;
 	int cost;
+	/** The two bytes of the entry TF2 does not use: autoupgrade-carry-pure.sp. */
+	int mark;
 }
 
 /** What a sweep gave back. */

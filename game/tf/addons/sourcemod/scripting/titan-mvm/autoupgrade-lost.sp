@@ -3,7 +3,9 @@
 //
 //   class change   for every player, auto-upgrade on or off, in the frame after they spawn as the new class
 //   weapon swap    only with auto-upgrade on, LOST_WAIT seconds after the player got their weapons, so that
-//                  titan-robotweapons has given theirs too. The cash goes to the new weapon at once
+//                  titan-robotweapons has given theirs too. The cash goes to the new weapon at once.
+//                  A robot, giant, Legend or Titan loadout weapon is no swap: the upgrades of the slot
+//                  follow onto it (autoupgrade-carry.sp, #1647)
 //
 // It reads TF2's own list of what the player bought, takes the useless entries out and gives back the
 // price in each, so nobody gets more than they paid. The cash goes in as TF2's own currency change, which
@@ -18,6 +20,7 @@
 // gives nothing back.
 
 #include "autoupgrade-lost-pure.sp"
+#include "autoupgrade-carry.sp"
 
 #define LOST_HISTORY "CPopulationManager::GetPlayerUpgradeHistory"
 #define LOST_LOADOUT "CTFPlayer::GetLoadoutItem"
@@ -28,9 +31,6 @@
 #define LOST_AT_SIZE 12
 #define LOST_AT_ITEM 4
 #define LOST_MOST 8192
-
-/** titan-robotweapons: the upgrades it keeps for custom weapons, all of them or those on weapons not held. */
-native void TitanRobotWeapons_LoseUpgrades(int client, bool all);
 
 static Handle s_hLostHistory;
 static Handle s_hLostLoadout;
@@ -67,6 +67,7 @@ void AutoLost_Init()
 	}
 	HookEvent("post_inventory_application", AutoLost_OnInventory);
 	LogMessage("autoupgrade: gives back lost upgrades after a class change or weapon swap (#1595)");
+	AutoCarry_Init();
 }
 
 /** The game time starts again with the map. */
@@ -108,12 +109,12 @@ bool AutoLost_Swapped(int client)
 
 static bool AutoLost_Sweep(int client, bool weapons)
 {
-	int populator = s_bLostOn ? FindEntityByClassname(-1, "info_populator") : -1;
-	if (populator == -1 || !IsClientInGame(client) || !IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Red)
+	if (!IsClientInGame(client) || !IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Red)
 	{
 		return false;
 	}
-	Address list = SDKCall(s_hLostHistory, populator, client);
+	int populator;
+	Address list = AutoLost_List(client, populator);
 	ArrayList bought = AutoLost_Read(list);
 	if (bought == null)
 	{
@@ -126,10 +127,6 @@ static bool AutoLost_Sweep(int client, bool weapons)
 	if (sum.count > 0)
 	{
 		AutoLost_Write(list, bought);
-		if (GetFeatureStatus(FeatureType_Native, "TitanRobotWeapons_LoseUpgrades") == FeatureStatus_Available)
-		{
-			TitanRobotWeapons_LoseUpgrades(client, !weapons);
-		}
 		AutoLost_Pay(client, class, has, weapons, sum);
 		UpgradeNet_List(client, populator);
 		AutoUpgrade_ForgetAll(client);
@@ -143,15 +140,8 @@ static bool AutoLost_Sweep(int client, bool weapons)
 static void AutoLost_Pay(int client, int class, ArrayList has, bool weapons, LostSum sum)
 {
 	int before = AutoUpgrade_Cash(client);
-	int after = Cash_Sum(before, sum.cash);
 	char text[96], items[160], amount[16];
-	FormatEx(text, sizeof(text), "self.RemoveCurrency(%d)", -sum.cash);
-	SetVariantString(text);
-	AcceptEntityInput(client, "RunScriptCode", client, client); // runs now, in this frame
-	if (AutoUpgrade_Cash(client) != after)
-	{
-		SetEntProp(client, Prop_Send, "m_nCurrency", after); // past TF2's own limit
-	}
+	AutoLost_Cash(client, sum.cash);
 	Titan_FormatNumber(sum.cash, amount, sizeof(amount));
 	if (weapons)
 	{
@@ -174,8 +164,29 @@ static void AutoLost_Pay(int client, int class, ArrayList has, bool weapons, Los
 		g_AutoClassNames[class], sum.cash, sum.count, text, items, before, AutoUpgrade_Cash(client));
 }
 
+/** Gives the price of upgrades back: TF2 counts it as not spent. */
+void AutoLost_Cash(int client, int cash)
+{
+	int after = Cash_Sum(AutoUpgrade_Cash(client), cash);
+	char text[48];
+	FormatEx(text, sizeof(text), "self.RemoveCurrency(%d)", -cash);
+	SetVariantString(text);
+	AcceptEntityInput(client, "RunScriptCode", client, client); // runs now, in this frame
+	if (AutoUpgrade_Cash(client) != after)
+	{
+		SetEntProp(client, Prop_Send, "m_nCurrency", after); // past TF2's own limit
+	}
+}
+
+/** Where TF2 has the list of what the player bought, Address_Null for nowhere. `populator` is the entity that sends it. */
+Address AutoLost_List(int client, int &populator)
+{
+	populator = s_bLostOn ? FindEntityByClassname(-1, "info_populator") : -1;
+	return populator == -1 ? Address_Null : SDKCall(s_hLostHistory, populator, client);
+}
+
 /** TF2's list, null when there is none. */
-static ArrayList AutoLost_Read(Address list)
+ArrayList AutoLost_Read(Address list)
 {
 	if (list == Address_Null)
 	{
@@ -189,14 +200,19 @@ static ArrayList AutoLost_Read(Address list)
 	}
 	ArrayList bought = new ArrayList(sizeof(LostEntry));
 	bool sane = count > 0 && count <= LOST_MOST && first != Address_Null;
-	int entry[LOST_INTS];
+	int raw[LOST_INTS];
+	LostEntry entry;
 	for (int i = 0; sane && i < count; i++)
 	{
 		for (int k = 0; k < LOST_INTS; k++)
 		{
-			entry[k] = LoadFromAddress(first + view_as<Address>((i * LOST_INTS + k) * 4), NumberType_Int32);
+			raw[k] = LoadFromAddress(first + view_as<Address>((i * LOST_INTS + k) * 4), NumberType_Int32);
 		}
-		entry[LostEntry::item] &= 0xFFFF; // 16 bits, the rest is not used
+		entry.class = raw[0];
+		entry.item = raw[1] & 0xFFFF; // 16 bits, the rest is not used by TF2
+		entry.mark = (raw[1] >> 16) & 0xFFFF;
+		entry.upgrade = raw[2];
+		entry.cost = raw[3];
 		bought.PushArray(entry, sizeof(entry));
 	}
 	if (!sane || !AutoLost_Sane(bought))
@@ -209,16 +225,21 @@ static ArrayList AutoLost_Read(Address list)
 }
 
 /** The entries that stay, from the start of TF2's list. */
-static void AutoLost_Write(Address list, ArrayList bought)
+void AutoLost_Write(Address list, ArrayList bought)
 {
 	Address first = LoadFromAddress(list, NumberType_Int32);
-	int entry[LOST_INTS];
+	int raw[LOST_INTS];
+	LostEntry entry;
 	for (int i = 0; i < bought.Length; i++)
 	{
 		bought.GetArray(i, entry, sizeof(entry));
+		raw[0] = entry.class;
+		raw[1] = entry.item | (entry.mark << 16);
+		raw[2] = entry.upgrade;
+		raw[3] = entry.cost;
 		for (int k = 0; k < LOST_INTS; k++)
 		{
-			StoreToAddress(first + view_as<Address>((i * LOST_INTS + k) * 4), entry[k], NumberType_Int32, false);
+			StoreToAddress(first + view_as<Address>((i * LOST_INTS + k) * 4), raw[k], NumberType_Int32, false);
 		}
 	}
 	StoreToAddress(list + view_as<Address>(LOST_AT_SIZE), bought.Length, NumberType_Int32, false);
@@ -247,13 +268,20 @@ static ArrayList AutoLost_Has(int client)
 	}
 	for (int slot = 0; slot < LOST_SLOTS; slot++)
 	{
-		Address item = SDKCall(s_hLostLoadout, client, TF2_GetPlayerClass(client), slot, false);
-		if (item != Address_Null)
+		int item = AutoLost_OwnItem(client, slot);
+		if (item != -1)
 		{
-			AutoLost_Add(has, LoadFromAddress(item + view_as<Address>(LOST_AT_ITEM), NumberType_Int16));
+			AutoLost_Add(has, item);
 		}
 	}
 	return has;
+}
+
+/** The number of the item in this slot of the player's own loadout, -1 for none. */
+int AutoLost_OwnItem(int client, int slot)
+{
+	Address item = SDKCall(s_hLostLoadout, client, TF2_GetPlayerClass(client), slot, false);
+	return item == Address_Null ? -1 : LoadFromAddress(item + view_as<Address>(LOST_AT_ITEM), NumberType_Int16) & 0xFFFF;
 }
 
 static void AutoLost_Add(ArrayList has, int item)

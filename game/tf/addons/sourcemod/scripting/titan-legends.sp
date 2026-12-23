@@ -92,6 +92,7 @@
 #include <titan/found-weapon>
 #include <titan/law>
 #include <titan/modes>
+#include <titan/mvm-upgrades>
 #include <titan/skin-copy>
 #include <titan/x1000>
 #define REQUIRE_PLUGIN

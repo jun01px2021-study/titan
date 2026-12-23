@@ -39,12 +39,6 @@ void Regive_SetNoRefill(int client, bool on)
 	s_bNoRefill[client] = on;
 }
 
-/** The player's custom weapons are about to be replaced. */
-bool Regive_IsPending(int client)
-{
-	return s_hRegive[client] != null;
-}
-
 public void Regive_OnInventory(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
@@ -54,10 +48,10 @@ public void Regive_OnInventory(Event event, const char[] name, bool dontBroadcas
 	}
 }
 
-/** Give the player their custom weapons again, new ones (their upgrades were refunded). No free ammo. */
-void Regive_Again(int client)
+/** titan-mvm refunded the player's upgrades: their custom weapons again, new ones without them. No free ammo. */
+public void TitanMvm_OnUpgradesRefunded(int client)
 {
-	if (Hold_Has(client) || Loadout_HasGiven(client))
+	if (RobotWeapons_IsHuman(client) && (Hold_Has(client) || Loadout_HasGiven(client)))
 	{
 		Regive_Schedule(client, false, true);
 	}

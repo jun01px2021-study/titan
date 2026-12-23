@@ -2,7 +2,7 @@
 // weapon they took (hold.sp) and the ones from their Titan loadout
 // (loadout.sp, #1349). Both are a stock weapon entity with the exact stats, in
 // place of the player's own weapon of that slot, with the MvM upgrades bought
-// for it on this mission (upgrades.sp). Which of them is out decides the size of
+// for the slot (titan/mvm-upgrades, #1647). Which of them is out decides the size of
 // the hands and the giant sounds (titan/giant-hands, #1422; titan/giant-sounds, #1520).
 
 #include <titan/giant-hands>
@@ -44,7 +44,7 @@ int RobotWeapons_Equip(int client, const RobotWeaponItem item)
 	TitanFound_ClearSlot(client, item.slot);
 	EquipPlayerWeapon(client, weapon);
 	TitanX1000_Boost(client, weapon);   // #1601
-	Upgrades_Apply(client, weapon, item.copy); // after the x1000 stats: an upgrade counts them in
+	TitanMvm_Carry(client, weapon);     // #1647, after the x1000 stats: an upgrade goes on top of them
 	if (HasEntProp(weapon, Prop_Send, "m_iPrimaryAmmoType"))
 	{
 		int type = GetEntProp(weapon, Prop_Send, "m_iPrimaryAmmoType");

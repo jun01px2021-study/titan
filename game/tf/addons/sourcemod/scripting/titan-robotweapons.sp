@@ -24,8 +24,8 @@
 //
 // A kept weapon can be picked for its class and slot in the titan.tf loadout
 // (#1349): then the player has it from the spawn on, on every MvM map
-// (titan_robotweapons_loadout). MvM upgrades bought for any of these weapons stay
-// on it for the mission.
+// (titan_robotweapons_loadout). The MvM upgrades of a slot work on any of these
+// weapons in it (titan-mvm, autoupgrade-carry.sp, #1647).
 //
 // Server side only: a stock weapon entity with item attributes
 // (tf2attributes, tf_econ_data), a prop with the stock model, a tf_glow and an annotation.
@@ -34,8 +34,7 @@
 // Modules (titan-robotweapons/*.sp): pure and copy-rules (rules, tested), drop
 // (the weapon on the ground), hold (the robot weapon a player took), copies (the
 // wear of kept weapons, saved in the inventory), loadout (the weapons picked on
-// titan.tf), equip (a custom weapon into the hands), upgrades (MvM upgrades on
-// it), regive (all of them after a spawn or resupply), wear (durability, the side
+// titan.tf), equip (a custom weapon into the hands), regive (all of them after a spawn or resupply), wear (durability, the side
 // panel), pickup (the pickup key, the titan inventory), letgo (the drop key and
 // !dropweapon).
 #pragma semicolon 1
@@ -57,6 +56,7 @@
 #include <titan/chat>
 #include <titan/found-weapon>
 #include <titan/hud>
+#include <titan/mvm-upgrades>
 #include <titan/x1000>
 #include <tf2attributes>
 #define REQUIRE_PLUGIN
@@ -78,7 +78,6 @@ bool g_bHud;
 #include "titan-robotweapons/copies.sp"
 #include "titan-robotweapons/loadout.sp"
 #include "titan-robotweapons/equip.sp"
-#include "titan-robotweapons/upgrades.sp"
 #include "titan-robotweapons/regive.sp"
 #include "titan-robotweapons/wear.sp"
 #include "titan-robotweapons/pickup.sp"
@@ -119,7 +118,6 @@ public void OnPluginStart()
 	g_bHud = LibraryExists("titan-hud");
 	Copies_Start();
 	Loadout_Start();
-	Upgrades_Start();
 	Regive_Start();
 	Drop_Start();
 	Hold_Start();
@@ -163,7 +161,6 @@ public void OnMapStart()
 {
 	Hold_Precache();
 	Copies_Reset();
-	Upgrades_Reset();
 }
 
 /** Also after a load in the middle of a map: the players are here already. */

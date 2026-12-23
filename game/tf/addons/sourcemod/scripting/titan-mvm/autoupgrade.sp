@@ -123,6 +123,7 @@ void AutoUpgrade_OnMapStart()
 		AutoLost_Init();
 	}
 	AutoUpgrade_DataOnMapStart();
+	AutoCarry_OnMapStart();
 	PrecacheScriptSound(AUTO_SOUND);
 	for (int client = 1; client <= MaxClients; client++)
 	{

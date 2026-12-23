@@ -43,6 +43,7 @@
 // cash-carry-pure: a Cash Pack used in setup carries over when the mission changes first (#1539).
 // upgrade-net: a big upgrade buy no longer overflows the player's connection (#900).
 // inspect-cash: the real cash of the player you inspect, in chat (#1327).
+// autoupgrade-carry: a slot's upgrades work on a robot, Legend or loadout weapon in it too (#1647).
 // Renown's robot features (#883), each with its own titan_mvm_* switch: charge,
 // charge-pure, charge-look, charge-name, charge-boost, charge-chaos and charge-storm (Overclocked, gold
 // Australium and purple Cursed robots, the Overcharge Storm; charge-guest: such a robot joins a normal
@@ -368,7 +369,17 @@ public Action OnClientCommandKeyValues(int client, KeyValues kv)
 		TitanAfk_Touch(client);
 	}
 	InspectCash_OnCommand(client, section);
+	AutoCarry_BeforeCommand(client, section);
 	return Spells_OnCommand(client, section) ? Plugin_Handled : Plugin_Continue;
+}
+
+public void OnClientCommandKeyValues_Post(int client, KeyValues kv)
+{
+	char section[32];
+	if (kv.GetSectionName(section, sizeof(section)))
+	{
+		AutoCarry_AfterCommand(client, section);
+	}
 }
 
 public void TitanAPI_OnBootstrap()
