@@ -79,12 +79,15 @@ export function Comments({
 	layout = "inline",
 	arrange = groupThreads,
 	closed = false,
+	count = SAMPLE_FEED_COMMENTS.length,
 	focus,
 }: {
 	/** Threads in the order shown (a post page's sort and filter, #790). */
 	arrange?: (rows: FeedComment[]) => CommentThread[];
 	/** Nobody may comment any more: said at once, before the rules load. */
 	closed?: boolean;
+	/** How many there are, if known: as many rows while they load (#1221). */
+	count?: number;
 	/** The comment whose page this is: only what is below it. */
 	focus?: FeedComment;
 	postId: string;
@@ -357,7 +360,7 @@ export function Comments({
 			label="Loading comments"
 			loading={comments.isPending}
 			onRetry={() => comments.refetch()}
-			sample={SAMPLE_FEED_COMMENTS}
+			sample={SAMPLE_FEED_COMMENTS.slice(0, count)}
 		>
 			{(rows) => (
 				<CommentThreads
@@ -374,12 +377,14 @@ export function Comments({
 		</QueryView>
 	);
 
+	// Nothing to wait for: no skeleton between the heading and the box.
+	const none = comments.isPending && count === 0;
 	return (
 		<CommentsFrame
 			composer={composer}
 			floats={place.floats}
 			layout={layout}
-			list={list}
+			list={none ? null : list}
 			shownCount={items.filter((c) => !c.awaitingApproval).length}
 			title={focus ? "Replies" : "Comments"}
 		/>

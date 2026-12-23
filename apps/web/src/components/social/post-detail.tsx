@@ -203,6 +203,7 @@ export function PostDetail({
 								<Comments
 									arrange={replyOrder.arrange}
 									closed={post.kind === "patch"}
+									count={post.commentCount}
 									layout="page"
 									onCountChange={(d) =>
 										setCommentCount((n) => Math.max(0, n + d))

@@ -65,7 +65,7 @@ export function PostDialog({
 			<DialogContent
 				// The header and the body take the inset, not this box: the header
 				// covers what scrolls under it from edge to edge.
-				className="block px-0 pt-0 pb-4 [--composer-bottom:0.5rem] [--post-inset:1rem] sm:max-w-2xl xl:has-data-post-wide:max-w-5xl xl:has-data-post-wide:[--post-inset:1.5rem]"
+				className="block px-0 pt-0 pb-4 [--composer-bottom:0rem] [--post-inset:1rem] sm:max-w-2xl xl:has-data-post-wide:max-w-5xl xl:has-data-post-wide:[--post-inset:1.5rem]"
 				showCloseButton={false}
 			>
 				{/* Stays on top while the replies scroll, so Close is always
