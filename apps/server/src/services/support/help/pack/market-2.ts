@@ -167,7 +167,7 @@ A post holds nothing: everything stays yours until you accept an offer. If an it
 - **Bump to the top** moves your post back to the top, once every 60 minutes per post. Bumps are free.
 - A post not bumped for 14 days expires, and you get a notification.
 
-Manage your posts on [My trade posts](/market/posts?scope=mine).
+Manage your posts on [My trade posts](/outpost/mine?kind=titan).
 
 ## Making an offer on a post
 

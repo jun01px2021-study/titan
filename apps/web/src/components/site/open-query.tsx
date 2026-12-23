@@ -3,8 +3,8 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useSyncExternalStore } from "react";
 
-// The open address's query for the sidebar, whose rows may be tabs inside a
-// page (`/market?tab=tf2`). `useSearchParams()` in the sidebar itself would
+// The open address's query for the sidebar, whose rows may be filtered lists
+// (`/inventory?category=Chest`). `useSearchParams()` in the sidebar itself would
 // drop every static page's menu out of the server's HTML, so one empty
 // component reads it and the rows follow after the page has loaded.
 

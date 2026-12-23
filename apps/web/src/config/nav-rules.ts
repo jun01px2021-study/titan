@@ -11,6 +11,8 @@ import {
 	type FeatureFlags,
 } from "@hype/contracts/flag-registry";
 
+import { tabAt } from "@/components/social/feed-tabs";
+
 import type { NavChild, NavEntry, NavItem, NavVisibility } from "./nav-types";
 
 /**
@@ -93,16 +95,19 @@ export const isInSection = (
 export const internalItems = (items: NavEntry[]): NavItem[] =>
 	items.filter((item): item is NavItem => !item.external);
 
-/** True when `pathname` is `href` or below it ("/" only matches exactly). */
+/**
+ * True when `pathname` is `href` or below it. Home ("/") is the feed: only the
+ * pages of its tabs (`/feed/<tab>`, #1637) are below it.
+ */
 export const isActivePath = (pathname: string, href: string): boolean =>
 	href === "/"
-		? pathname === "/"
+		? pathname === "/" || tabAt(pathname) !== null
 		: pathname === href || pathname.startsWith(`${href}/`);
 
 /**
- * isActivePath for a menu entry that may be a tab inside a page
- * (`/market?tab=tf2`): that one is open while the address (`search`, its
- * query) has the same params.
+ * isActivePath for a menu entry that may be a filtered list
+ * (`/inventory?category=Chest`): that one is open while the address
+ * (`search`, its query) has the same params.
  */
 export const isOpenHref = (
 	pathname: string,

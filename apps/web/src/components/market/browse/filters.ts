@@ -150,12 +150,6 @@ export function marketFiltersQuery(filters: MarketFilters): string {
 
 /* ------------------------------ the whole view ----------------------------- */
 
-/**
- * What a row of config/market-pages.ts can say its page is: a section of the
- * Market, or `tf2` for the Outpost, which is a page of its own (/outpost).
- */
-export type MarketTab = MarketSection | "tf2";
-
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 
 /** Everything of the market page that lives in its link. */

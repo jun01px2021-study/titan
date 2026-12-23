@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { placeIn } from "@hype/contracts/nav-places";
+import {
+	NAV_LAYOUT_ID_PATTERN,
+	type NavLayout,
+} from "@hype/contracts/nav-layout";
+import { arrangePlaces, placeIn } from "@hype/contracts/nav-places";
 
 import { EVENTS_NAV } from "@/components/events/events-nav-items";
 import { LEADERBOARD_NAV } from "@/components/stats/leaderboard-nav";
@@ -13,6 +17,7 @@ import {
 import { MAIN_TAB_HREFS, MAIN_TABS } from "./main-tabs";
 import { MARKET_PAGES } from "./market-pages";
 import {
+	isActivePath,
 	isInSection,
 	isNavVisible,
 	moreNavGroups,
@@ -154,6 +159,49 @@ describe("site navigation", () => {
 			"orders",
 			"bank.history",
 		]);
+	});
+
+	test("Home is lit on the pages of the feed's tabs, and only Home (#1637)", () => {
+		for (const path of ["/", "/feed/recent", "/feed/trending"]) {
+			expect([path, isActivePath(path, "/")]).toEqual([path, true]);
+			const others = [...NAV_ENTRIES.values()].filter(
+				(entry) => !entry.external && isInSection(entry, path, null)
+			);
+			expect(others).toEqual([]);
+		}
+		for (const path of ["/activity", "/feed", "/feed/recent/1", "/forum"]) {
+			expect([path, isActivePath(path, "/")]).toEqual([path, false]);
+		}
+	});
+
+	test("a saved menu keeps its rows when their addresses change (#1637)", () => {
+		// It holds ids, so these stay as they are, whatever the address is.
+		const layout: NavLayout = {
+			sections: [
+				{ hidden: [], id: "main", order: ["market", "market.mine"] },
+				{
+					hidden: ["market.mysteryboxes"],
+					id: placeIn("market"),
+					order: ["drops", "market.listings"],
+				},
+			],
+			updatedAt: "2026-12-23T08:00:00.000Z",
+			version: 1,
+		};
+		const places = arrangePlaces(layout, NAV_RULES);
+		expect(places.main?.shown).toContain("market.mine");
+		const market = places[placeIn("market")];
+		expect(market?.all).not.toContain("market.mine");
+		expect(market?.hidden).toEqual(["market.mysteryboxes"]);
+		expect(
+			["market.mine", "market.listings", "market.mysteryboxes"].map(
+				(id): string | undefined => NAV_ENTRIES.get(id)?.href
+			)
+		).toEqual(["/market/mine", "/market", "/market/mystery-boxes"]);
+		// A row named after an address with a query could not be saved at all.
+		expect(
+			[...NAV_ENTRIES.keys()].filter((id) => !NAV_LAYOUT_ID_PATTERN.test(id))
+		).toEqual([]);
 	});
 
 	test("every item has an icon, and no two in one list the same (#849)", () => {

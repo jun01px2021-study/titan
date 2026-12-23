@@ -72,14 +72,19 @@ describe("menu tree at any depth (#893)", () => {
 		const market: Page[] = [
 			{ href: "/market", title: "Listings" },
 			{ href: "/market/orders", title: "Your orders" },
-			{ href: "/market?tab=tf2", title: "The Outpost" },
+			{ href: "/market/mine", title: "My market" },
+			{ href: "/inventory?category=Chest", title: "Chests" },
 		];
 		const at = (pathname: string, search = "") =>
 			openTrail(market, (href) => isOpenHref(pathname, search, href));
 		expect(at("/market")).toEqual(["/market"]);
 		expect(at("/market/orders")).toEqual(["/market/orders"]);
-		expect(at("/market", "tab=tf2&kind=titan")).toEqual(["/market?tab=tf2"]);
-		expect(at("/market", "tab=mine")).toEqual(["/market"]);
+		expect(at("/market/mine", "sort=price")).toEqual(["/market/mine"]);
+		// A filtered list is open only with its filter on.
+		expect(at("/inventory", "sort=new&category=Chest")).toEqual([
+			"/inventory?category=Chest",
+		]);
+		expect(at("/inventory", "category=Hat")).toEqual([]);
 	});
 
 	test("hidden entries go at every depth", () => {
