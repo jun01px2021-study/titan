@@ -157,6 +157,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !thirdperson|tp, !tp|Switch to third person|Cosmetics
 !firstperson|fp, !fp|Switch to first person|Cosmetics
 !taunt|!taunts|Open the taunt menu|Cosmetics
+!floss||Scout: dance the Floss (a shop item)|Cosmetics
 !pose|!poses, !tauntspeed|Open the taunt poser|Cosmetics
 !zombie|!zom, !zomb|Toggle the zombie skin|Cosmetics
 !speak|!speakmenu, !vo, !voice, !voices, !voiceline, !voicelines|Open the voice line menu|Cosmetics

@@ -7666,8 +7666,8 @@
 					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`NO_OPEN_APPEAL`; `TRADE_BAN_CHANGED`; `TRADE_BAN_ENDED`",
-						"x-error-codes": ["NO_OPEN_APPEAL","TRADE_BAN_CHANGED","TRADE_BAN_ENDED"]
+						"description": "`TRADE_BAN_CHANGED`; `TRADE_BAN_ENDED`; `NO_OPEN_APPEAL`",
+						"x-error-codes": ["TRADE_BAN_CHANGED","TRADE_BAN_ENDED","NO_OPEN_APPEAL"]
 					},
 					"default": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
@@ -19776,6 +19776,7 @@
 								"Spawn Music",
 								"Upgrade Station Music",
 								"Say Sound",
+								"Taunt",
 								"Weapon",
 								"Trading Card",
 								"Chest",

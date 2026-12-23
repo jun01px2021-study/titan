@@ -1212,6 +1212,12 @@
 		"description": "Open the taunt menu"
 	},
 	{
+		"alias": "",
+		"category": "Cosmetics",
+		"command": "!floss",
+		"description": "Scout: dance the Floss (a shop item)"
+	},
+	{
 		"alias": "!poses, !tauntspeed",
 		"category": "Cosmetics",
 		"command": "!pose",
