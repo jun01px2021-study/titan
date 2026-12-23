@@ -22,6 +22,17 @@ const AT_ONCE = 3;
 const VILLAGE_VANGUARD = /Village Vanguard/;
 const SPACES = /\s+/;
 
+/** Pictures lower down a list come in a little after the page. */
+const pause = (page) => page.waitForTimeout(4000);
+
+/** The number of players on now would be old news on a picture. */
+const hidePlayersNow = async (page) => {
+	await pause(page);
+	await page.evaluate(() => {
+		document.querySelector("#play-title")?.nextElementSibling?.remove();
+	});
+};
+
 /**
  * Per picture: the page, what to do before the shot (`steps`, with the page),
  * the part of the page to show (`from`, else all of `main`: its top left corner is
@@ -29,25 +40,28 @@ const SPACES = /\s+/;
  * edge is taken instead), and where the window stands (`place`).
  */
 const SECTIONS = {
-	activity: { path: "/activity" },
-	arcade: { path: "/arcade" },
-	battlepass: { path: "/battlepass" },
-	calendar: { path: "/calendar" },
-	contracts: { path: "/contracts" },
-	downloads: { path: "/downloads" },
+	activity: { path: "/activity", top: 'main section[aria-label="Posts"]' },
+	arcade: { path: "/arcade", top: "main .tf-teaser" },
+	battlepass: { path: "/battlepass", place: { width: 860 } },
+	calendar: { path: "/events/seasonal", top: "main h1" },
+	contracts: { path: "/contracts", top: 'main ul[aria-label="Contracts"]' },
+	downloads: { path: "/downloads", place: { width: 900 } },
 	forum: { path: "/forum" },
 	giveaways: { path: "/arcade/giveaways" },
-	guilds: { path: "/guilds" },
-	inventory: { path: "/inventory" },
-	items: { path: "/items" },
-	leaderboards: { path: "/leaderboards" },
-	loadout: { path: "/loadout" },
-	maps: { path: "/maps" },
-	market: { path: "/market" },
-	outpost: { path: "/outpost" },
-	servers: { path: "/servers" },
-	shop: { path: "/shop" },
-	stats: { path: "/stats" },
+	guilds: { path: "/guilds", top: '[aria-labelledby="guild-board"]' },
+	inventory: { path: "/inventory/cards" },
+	items: { path: "/items", top: '[aria-labelledby="catalog-results-title"]' },
+	leaderboards: { path: "/leaderboards", top: "main .podium" },
+	loadout: { path: "/loadout/tf2" },
+	maps: { path: "/maps", top: '[aria-labelledby="new-maps-title"]' },
+	market: { path: "/market", top: '[aria-labelledby="limited-offers-title"]' },
+	outpost: {
+		path: "/outpost",
+		top: 'section[aria-label="The Outpost"] .space-y-4',
+	},
+	servers: { path: "/servers", steps: hidePlayersNow },
+	shop: { path: "/shop", top: '[aria-labelledby="shop-deals"]' },
+	stats: { path: "/stats", top: 'main section:has(h2:text-is("General"))' },
 	"studio-film": {
 		from: "main .grid.gap-5",
 		path: "/studio/film",
@@ -76,7 +90,6 @@ const SECTIONS = {
 		// The waves, not the row of files and "Sign in to save" above them.
 		top: 'main button[aria-label="Undo"]',
 	},
-	trading: { path: "/trading" },
 	"weapon-votes": { path: "/workshop/balance" },
 	workshop: { path: "/workshop" },
 };
@@ -99,8 +112,24 @@ const browser = await chromium.launch({
 	args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
 });
 
-/** Pictures lower down a list come in a little after the page. */
-const pause = (page) => page.waitForTimeout(4000);
+/** Where an element is on the page, once it has stopped moving. */
+async function settledBox(page, selector, path) {
+	const element = page.locator(selector).first();
+	let last = "";
+	for (let tries = 0; tries < 20; tries += 1) {
+		const box = await element.boundingBox();
+		if (!box) {
+			throw new Error(`"${selector}" is not on ${path}`);
+		}
+		box.y += await page.evaluate(() => scrollY);
+		if (JSON.stringify(box) === last) {
+			return box;
+		}
+		last = JSON.stringify(box);
+		await page.waitForTimeout(500);
+	}
+	throw new Error(`"${selector}" does not stay in place on ${path}`);
+}
 
 /** The page's interface as a PNG, from `from` to the window's right and bottom. */
 async function shootPage(name, { from = "main", pad = PAD, path, steps, top }) {
@@ -125,23 +154,25 @@ async function shootPage(name, { from = "main", pad = PAD, path, steps, top }) {
 			document.documentElement.removeAttribute("data-season");
 		});
 		await page.addStyleTag({
-			content: "[data-season-decor] { display: none !important; }",
+			content: `[data-season-decor] { display: none !important; }
+				.corner-float, .rail { visibility: hidden !important; }
+				body { padding-bottom: 100vh !important; }`,
 		});
-		const box = await page.locator(from).first().boundingBox();
-		if (!box) {
-			throw new Error(`"${from}" is not on ${path}`);
-		}
-		const start = top ? await page.locator(top).first().boundingBox() : box;
-		if (!start) {
-			throw new Error(`"${top}" is not on ${path}`);
-		}
-		const x = Math.max(0, box.x - pad);
-		const y = Math.max(0, start.y + (await page.evaluate(() => scrollY)) - pad);
-		const width = Math.min(VIEW.width - x, box.width + 2 * pad);
+		const box = await settledBox(page, from, path);
+		const start = top ? await settledBox(page, top, path) : box;
+		// All of the page has its own margin at the side.
+		const side = from === "main" ? 0 : pad;
+		const x = Math.max(0, box.x - side);
+		await page.evaluate((y) => scrollTo(0, y), Math.max(0, start.y - pad));
+		await page.waitForTimeout(1500);
 		// Taller than the card shows: the stage cuts it.
 		const shot = await page.screenshot({
-			clip: { height: VIEW.height, width, x, y },
-			fullPage: true,
+			clip: {
+				height: VIEW.height,
+				width: Math.min(VIEW.width - x, box.width + 2 * side),
+				x,
+				y: 0,
+			},
 		});
 		writeFileSync(join(out, "raw", `${name}.png`), shot);
 		return shot;
