@@ -13,6 +13,7 @@ describe("where a view came from", () => {
 	test("the page of the site it was opened from", () => {
 		expect(from("/")).toBe("feed");
 		expect(from("/activity/abc")).toBe("feed");
+		expect(from("/feed/recent")).toBe("feed");
 		expect(from("/u/76561198300000001")).toBe("profile");
 		expect(from("/search")).toBe("search");
 		expect(from("/guilds/FIX")).toBe("guild");

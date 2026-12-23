@@ -78,3 +78,23 @@ describe("old collection addresses", () => {
 		expect(movedTo(`/collection/${ID}`)).toBeNull();
 	});
 });
+
+describe("old home feed addresses", () => {
+	test("each tab has its own page, from Home and from /activity", () => {
+		expect(movedTo("/?tab=recent")).toBe("/feed/recent");
+		expect(movedTo("/activity?tab=news&from=discord")).toBe(
+			"/feed/news?from=discord"
+		);
+		expect(movedTo("/?tab=guild")).toBe("/feed/guild");
+	});
+
+	test("For You and unknown tabs are the feed itself", () => {
+		expect(movedTo("/?tab=foryou")).toBe("/");
+		expect(movedTo("/?tab=nope&lunar-new-year=2027")).toBe(
+			"/?lunar-new-year=2027"
+		);
+		expect(movedTo("/activity?tab=nope")).toBe("/activity");
+		expect(movedTo("/")).toBeNull();
+		expect(movedTo("/activity")).toBeNull();
+	});
+});

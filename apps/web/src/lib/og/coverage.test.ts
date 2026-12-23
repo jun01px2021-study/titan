@@ -25,6 +25,7 @@ const NO_CARD: Readonly<Record<string, string>> = {
 	"docs/[...slug]": "drawn by the /docs-card route",
 	"events/[id]/edit": EDITOR,
 	"factions/[tag]": REDIRECT,
+	"feed/[tab]": "the feed's own section card",
 	"forum/thread/[id]/edit": EDITOR,
 	"guilds/[tag]/manage": "for the guild's members",
 	"help/article/[number]/edit": EDITOR,

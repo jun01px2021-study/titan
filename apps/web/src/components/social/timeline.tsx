@@ -13,11 +13,13 @@ import { SeasonalSeparator } from "@/components/seasonal/seasonal-separator";
 import type { BrowserResponse } from "@/components/servers/types";
 import { PageHeader } from "@/components/site/page-header";
 import type { ActivityFeed } from "@/components/social/feed";
-import { feedTab, TAB_SCOPE } from "@/components/social/feed-tabs";
+import { type FeedTab, TAB_SCOPE } from "@/components/social/feed-tabs";
 import type { FeedPage, HomePanel } from "@/components/social/types";
 import { apiGet, apiGetOrNull } from "@/lib/api";
 import { getLegendsHunt } from "@/lib/legends-hunt";
+import { HOME_TITLE, TITLE_SUFFIX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
+import { FeedTitle } from "./feed-title";
 import { HomeRail } from "./home-rail";
 
 async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
@@ -34,7 +36,8 @@ async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
  * column (from `xl`). Below `xl` that column is hidden: a floating button in
  * the bottom right corner opens the whole of it in a drawer (#760, #1383), and
  * none of its cards stand above the feed. `/` (signed in) and
- * `/activity` share it, both titled Home. Signed-out visitors of `/` get the
+ * `/activity` share it, both titled Home, and so do the pages of the feed's
+ * other tabs (`/feed/<tab>`). Signed-out visitors of `/` get the
  * landing page instead (components/landing); `/activity` is their way to the feed.
  * `Feed` is ActivityFeed, or ActivityFeedChunk (./feed-chunk) on `/`, where
  * signed-out visitors get the landing and should not download the feed.
@@ -45,13 +48,12 @@ export async function Timeline({
 	variant,
 }: {
 	Feed: ComponentType<ComponentProps<typeof ActivityFeed>>;
-	/** `?tab=` of the address: the feed's tab to start with. */
-	tab?: unknown;
+	/** The feed's tab to start with; the address decides after that. */
+	tab: FeedTab;
 	variant: "home" | "activity";
 }) {
 	const me = await getMe();
-	const scope =
-		TAB_SCOPE[feedTab(tab, { guild: undefined, signedIn: Boolean(me) })];
+	const scope = TAB_SCOPE[tab];
 	const [home, initial, panel, servers, advent, hunt, layouts] =
 		await Promise.all([
 			apiGetOrNull<HomeResponse>("/api/core/home"),
@@ -96,6 +98,9 @@ export async function Timeline({
 
 	return (
 		<HomeWidgetsProvider initial={layouts?.home ?? null} signedIn={Boolean(me)}>
+			<FeedTitle
+				first={variant === "home" ? HOME_TITLE : `Home · ${TITLE_SUFFIX}`}
+			/>
 			<div className="flex md:px-2" data-quiet-narrow="">
 				<div className="relative min-w-0 flex-1">
 					{variant === "home" ? (

@@ -238,7 +238,7 @@ Each package owns `packages/db/src/models/<pkg>.ts`, `apps/server/src/routes/<pk
 | market | black market, mystery boxes, trade offers | `/market/**`, `/trading/**` | – |
 | coinflip | coinflips, super jackpot | `/casino/coinflips/**`, `/casino/jackpot/**` | draw-jackpot |
 | casino | casino hub, lottery, break the safe, giveaways | `/casino`, `/casino/lottery/**`, `/casino/breakthesafe/**`, `/casino/giveaways/**` | draw-lottery, draw-giveaways |
-| social | activity feed, posts, blog, patches, profiles | `/activity`, `/blog/**`, `/patches/**`, `/profiles/**`, `/u/[steamId]` | – |
+| social | activity feed, posts, blog, patches, profiles | `/activity`, `/feed/[tab]`, `/blog/**`, `/patches/**`, `/profiles/**`, `/u/[steamId]` | – |
 | forum | forum + polls | `/forum/**` | calculate-trending |
 | chat | chat, emotes, LFG, weddings | `/chat`, `/emotes`, `/lfg`, `/couples` | – |
 | challenges | challenges, community challenges, law modules | `/challenges/**` | – |

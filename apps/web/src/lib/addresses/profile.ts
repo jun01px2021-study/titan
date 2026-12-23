@@ -1,3 +1,4 @@
+import { isFeedTab } from "@/components/social/feed-tabs";
 import { LEADERBOARD_CHILDREN } from "@/config/leaderboard-pages";
 import { isProfileTab } from "@/config/profile-pages";
 
@@ -14,6 +15,7 @@ const BOARDS = Object.fromEntries(
 );
 
 const PROFILE = /^\/u\/[^/]+$/;
+const FEED = /^\/(?:activity)?$/;
 const COLLECTION = /^\/collection(?:\/(?!checklist$)[^/]+)?$/;
 
 /** `?tab=<tab>` and `?view=staff` of a profile are pages below it. */
@@ -46,9 +48,23 @@ const COLLECTION_VIEWS: AddressRule = {
 	},
 };
 
+/** The home feed's `?tab=`, on Home and on /activity: `/feed/<tab>`. */
+const FEED_TABS: AddressRule = {
+	from: FEED,
+	keys: ["tab"],
+	to: (query, pathname) => {
+		if (!query.has("tab")) {
+			return null;
+		}
+		const tab = query.get("tab");
+		return isFeedTab(tab) && tab !== "foryou" ? `/feed/${tab}` : pathname;
+	},
+};
+
 /** Old addresses (#1637) of profiles, the collection book, the home feed and the leaderboards. */
 export const PROFILE_ADDRESSES: readonly AddressRule[] = [
 	pageByKey(LEADERBOARDS, "tab", BOARDS),
 	PROFILE_TABS,
 	COLLECTION_VIEWS,
+	FEED_TABS,
 ];

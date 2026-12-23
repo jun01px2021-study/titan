@@ -15,6 +15,7 @@ import {
 	type SiteCall,
 	toResponse,
 } from "./answer";
+import { feedAddress } from "./feed-address";
 import { siteOrigin } from "./links";
 
 async function siteApi(request: SiteCall): Promise<SiteAnswer> {
@@ -79,7 +80,7 @@ export function installLauncherPlatform() {
 			);
 		},
 		origin: siteOrigin,
-		pushUrl,
+		pushUrl: (page) => pushUrl(feedAddress(window.location.href, page)),
 		signIn,
 	});
 }

@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useCarousel } from "@/components/core/step-player/use-carousel";
 import { fillsWindow } from "@/components/site/full-window";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
+import { tabAt } from "@/components/social/feed-tabs";
 import { focusMainContent } from "@/lib/a11y";
 import {
 	type Announcement,
@@ -47,8 +48,8 @@ const AnnouncementDeck = dynamic(
  * Announcements on every page that has no right column for them, and on
  * narrow windows: a small pill in the bottom right corner (above the phone's
  * tab bar) that opens the card over the page. Nothing sits on top of the page
- * any more. Mounted once, in the site shell; on `/` it carries the home
- * announcement too. Pages that fill the window down to their own controls have
+ * any more. Mounted once, in the site shell; on `/` and the feed's other tabs it carries
+ * the home announcement too. Pages that fill the window down to their own controls have
  * none (site/full-window.ts): the pill would sit on chat's composer, the farm's toolbelt or Fort Fortune's SPIN button.
  * It stands left of the round buttons in that corner, above a page's reply bar,
  * and is hidden while that bar is open (components/site/corner.css).
@@ -57,7 +58,7 @@ const AnnouncementDeck = dynamic(
 export function SiteAlertFloat({ initial }: { initial?: SiteAlerts | null }) {
 	const pathname = usePathname();
 	const alerts = useSiteAlerts(
-		pathname === "/" ? HOME_KEYS : GLOBAL_KEYS,
+		pathname === "/" || tabAt(pathname) ? HOME_KEYS : GLOBAL_KEYS,
 		initial
 	);
 	const [open, setOpen] = useState(false);

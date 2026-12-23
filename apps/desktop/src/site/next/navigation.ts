@@ -2,11 +2,13 @@
 // (#677). They sit on the launcher's Feed page, which stands for the site's
 // /activity; going somewhere opens that page of the site inside the launcher.
 import { useHistorySearch } from "../../lib/nav-history";
-import { FEED_PATH, openSitePage } from "../../lib/site-pages";
+import { openSitePage } from "../../lib/site-pages";
+import { feedPathOf } from "../feed-address";
 
-export const usePathname = () => FEED_PATH;
+/** /activity, or the page of the feed's open tab. */
+export const usePathname = () => feedPathOf(useHistorySearch());
 
-/** The window's own query: the feed keeps its tab there (`?tab=`). */
+/** The window's own query. */
 export const useSearchParams = () => new URLSearchParams(useHistorySearch());
 
 const router = {

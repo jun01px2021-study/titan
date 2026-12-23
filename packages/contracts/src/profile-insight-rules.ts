@@ -15,7 +15,7 @@ export const VIEW_FROM_PARAM = "from";
 
 const PLACES: readonly [RegExp, ProfileViewSource][] = [
 	[/^\/$/u, "feed"],
-	[/^\/activity(?:\/|$)/u, "feed"],
+	[/^\/(?:activity|feed)(?:\/|$)/u, "feed"],
 	[/^\/(?:u|profiles)\//u, "profile"],
 	[/^\/search(?:\/|$)/u, "search"],
 	[/^\/guilds(?:\/|$)/u, "guild"],

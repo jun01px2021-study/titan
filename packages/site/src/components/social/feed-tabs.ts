@@ -37,7 +37,11 @@ export interface TabViewer {
 	signedIn: boolean;
 }
 
-/** The tab an address without `?tab=` shows. */
+/** Is this the name of a tab? */
+export const isFeedTab = (value: unknown): value is FeedTab =>
+	typeof value === "string" && Object.hasOwn(TAB_LABEL, value);
+
+/** The tab the feed's own page shows. */
 export const firstTab = (signedIn: boolean): FeedTab =>
 	signedIn ? "foryou" : "trending";
 
@@ -70,13 +74,19 @@ export function feedTab(asked: unknown, viewer: TabViewer): FeedTab {
 	return offered.find((tab) => tab === asked) ?? firstTab(viewer.signedIn);
 }
 
-/** `href` with the tab in it, as a path. The first tab needs no mention. */
-export function tabHref(href: string, tab: FeedTab, signedIn: boolean): string {
-	const url = new URL(href);
+/**
+ * Each tab's own page (#1637). The first one is the feed's page: Home, or
+ * /activity signed out, where Home is the landing page.
+ */
+export function tabHref(tab: FeedTab, signedIn: boolean): string {
 	if (tab === firstTab(signedIn)) {
-		url.searchParams.delete("tab");
-	} else {
-		url.searchParams.set("tab", tab);
+		return signedIn ? "/" : "/activity";
 	}
-	return `${url.pathname}${url.search}${url.hash}`;
+	return `/feed/${tab}`;
 }
+
+const TAB_PAGE = /^\/feed\/([^/]+)$/;
+
+/** The tab named by a page's path; null on every page but a tab's own. */
+export const tabAt = (pathname: string): string | null =>
+	TAB_PAGE.exec(pathname)?.[1] ?? null;
