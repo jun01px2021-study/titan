@@ -1714,7 +1714,7 @@ is in brackets where it is not obvious.
   - endpoints: `GET /players/:id/rank`, `GET /players/:id/today`,
     `GET /leaderboards/players`, `GET /leaderboards/playtime`, `GET /leaderboards/nations`,
     `GET /couples/top?page&size` (the `!couples` menu), `GET /players/:id/couple` (the couple and open
-    proposals, `Cache-Control: no-store`), `GET /players/:id/launcher` (private read: has a live launcher sign-in, and `outdatedPacks`: names of their outdated content packs, `null` without a report), `GET /events/upcoming`, `GET /chat/messages?after&wait` (long-poll ≤ 20 s; text pre-stripped of color markup), `GET /players/random-names`, `GET /stats/online`,
+    proposals, `Cache-Control: no-store`), `GET /players/:id/launcher` (private read: has a live launcher sign-in, and `outdatedPacks`: names of their outdated content packs, `null` without a report), `GET /events/upcoming`, `GET /chat/messages?after&wait` (long-poll ≤ 20 s; text pre-stripped of color markup), `POST /chat/mentions` (`Cache-Control: no-store`: a line of this server with the players it mentions drawn by name; titan-chat prints the returned `styled` line), `GET /players/random-names`, `GET /stats/online`,
     `GET /players/:id/trade-post` (read only: the player's top open website trade post as short
     phrases for titan-chat's `sm_wts` line; `post: null` when they have none), `GET /players/:id/sponsor-line` (private read, `Cache-Control: no-store`: the labelled sponsor line for titan-chat, `line: null` when none runs, for Titan+ members and players under 18), `GET /players/:id/motd-link?redirect=` [sso] (GET wrapper of `POST /players/:id/motd-token`
     for titan-api's read-only HTTP native: same rules, `Cache-Control: no-store`, token auth

@@ -32,6 +32,7 @@ function useHold(open: () => void) {
 	useEffect(() => () => window.clearTimeout(timer.current), []);
 	return {
 		onClickCapture: (event: MouseEvent) => {
+			// biome-ignore lint/suspicious/noUnnecessaryConditions: the hold timer sets it
 			if (held.current) {
 				held.current = false;
 				event.preventDefault();
@@ -39,6 +40,7 @@ function useHold(open: () => void) {
 			}
 		},
 		onContextMenu: (event: MouseEvent) => {
+			// biome-ignore lint/suspicious/noUnnecessaryConditions: the hold timer sets it
 			if (held.current) {
 				event.preventDefault();
 			}
