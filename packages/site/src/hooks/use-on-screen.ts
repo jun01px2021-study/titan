@@ -29,6 +29,7 @@ export function useOnScreen<T extends Element>(
 	const [onScreen, setOnScreen] = useState(false);
 	useEffect(() => {
 		const node = ref.current;
+		// biome-ignore lint/suspicious/noUnnecessaryConditions: React fills the ref before effects run, null is only its first value
 		if (!(node && watch)) {
 			return;
 		}
