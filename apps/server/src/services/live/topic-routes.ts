@@ -99,6 +99,8 @@ const VIEWER_PROFILE_FIELDS = [
 	"activityStreak",
 	"avatar",
 	"daily",
+	// The account button wears it, in the launcher and other open pages (#1604).
+	"flair",
 	"name",
 	"nameColor",
 	// The launcher and other open pages follow these switches (#1532).

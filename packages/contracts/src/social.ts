@@ -210,11 +210,17 @@ export interface LevelTags {
 	/**
 	 * Career level by SteamID64, with the rebirth count of players who have one,
 	 * and the staff or Titan+ badge (#1502), Contributor mark and guild tag of
-	 * those who have them (#766). A player without a profile is not in it.
+	 * those who have them (#766), and the flair of those who wear any (#1604).
+	 * A player without a profile is not in it.
 	 */
 	levels: Record<
 		string,
-		{ badge?: StaffBadge; level: number; rebirths?: number } & PlayerMarkFields
+		{
+			badge?: StaffBadge;
+			flair?: FlairLoadout;
+			level: number;
+			rebirths?: number;
+		} & PlayerMarkFields
 	>;
 }
 

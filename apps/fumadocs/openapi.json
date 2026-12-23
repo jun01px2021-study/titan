@@ -36824,6 +36824,27 @@
 												{"type":"null"}
 											]
 										},
+										"flair": {
+											"description": "Worn flair ids by kind (hat, frame, backdrop); null without",
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"backdrop": {"type":"string"},
+														"badge": {"type":"string"},
+														"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
+														"banner": {"type":"string"},
+														"effect": {"type":"string"},
+														"frame": {"type":"string"},
+														"hat": {"type":"string"},
+														"nameStyle": {"type":"string"},
+														"nameplate": {"type":"string"}
+													},
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"inGame": {
 											"description": "Signed in from the game: some actions need Steam (403 SCOPE)",
 											"type": "boolean"
@@ -42758,6 +42779,27 @@
 																}
 															},
 															"required": ["repos"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"flair": {
+													"description": "Worn flair ids by kind (hat, frame, backdrop); null without",
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"backdrop": {"type":"string"},
+																"badge": {"type":"string"},
+																"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
+																"banner": {"type":"string"},
+																"effect": {"type":"string"},
+																"frame": {"type":"string"},
+																"hat": {"type":"string"},
+																"nameStyle": {"type":"string"},
+																"nameplate": {"type":"string"}
+															},
 															"additionalProperties": false
 														},
 														{"type":"null"}
@@ -117921,6 +117963,21 @@
 														"required": ["repos"],
 														"additionalProperties": false
 													},
+													"flair": {
+														"type": "object",
+														"properties": {
+															"backdrop": {"type":"string"},
+															"badge": {"type":"string"},
+															"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
+															"banner": {"type":"string"},
+															"effect": {"type":"string"},
+															"frame": {"type":"string"},
+															"hat": {"type":"string"},
+															"nameStyle": {"type":"string"},
+															"nameplate": {"type":"string"}
+														},
+														"additionalProperties": false
+													},
 													"guild": {
 														"type": "object",
 														"properties": {
@@ -117967,7 +118024,7 @@
 					}
 				},
 				"tags": ["social"],
-				"summary": "Career level, rebirths, role badge, Contributor mark and guild tag by SteamID64, for up to 100 players (comma-separated); players without a profile are left out",
+				"summary": "Career level, rebirths, role badge, Contributor mark, guild tag and worn flair by SteamID64, for up to 100 players (comma-separated); players without a profile are left out",
 				"parameters": [
 					{
 						"in": "query",

@@ -19,6 +19,7 @@ import { contributorMarksByUserId } from "../services/core/player-marks";
 import { seenBadgesOf } from "../services/core/seen-badges";
 import { isPlus } from "../services/core/settings";
 import { rebirthsOf, shownLevel } from "../services/core/shown-level";
+import { flairRefOf } from "../services/flair/ref";
 import { newCopyCount } from "../services/inventory/new-copies";
 import { playingOf } from "../services/social/playing";
 import { accountDataRoutes } from "./core/account-data";
@@ -82,6 +83,8 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		ban,
 		// The diamond beside the player's own name in the menus (#766).
 		contributor: contributors.get(user.id) ?? null,
+		// The account button wears what the player's posts wear (#1604).
+		flair: flairRefOf(profile),
 		// The web shell offers "Continue with Steam" where it is needed (#1561).
 		...(isInGame(c) ? { inGame: true } : {}),
 		level,

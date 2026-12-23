@@ -4,7 +4,8 @@
  * Every player on the site is drawn with PlayerPicture
  * (packages/site/src/components/player/player-picture.tsx), so a picture never
  * misses the hat, the fire or the flair again (#432), and a page that uses it
- * shows the career level too. If this fails: use PlayerPicture with PlayerLevel
+ * shows the career level too. A picture is given the flair or the SteamID64 it
+ * is read by, so the same player looks the same everywhere (#1604). If this fails: use PlayerPicture with PlayerLevel
  * beside the name. A new entry in a list below needs a reason like the others.
  */
 
@@ -22,6 +23,23 @@ const OWN_PICTURE =
 	/<Avatar(?:Image|Fire)\b|<(?:img|Image)\b[^<]*?\bsrc=\{[^}]*avatar/i;
 const PICTURE = /<PlayerPicture\b/;
 const LEVEL = /<(?:PlayerLevels?|AuthorLevel|CareerLevelChip|LevelPill)\b/;
+
+/** `player={{ ... }}` written out on the spot, with what is in it. */
+const PLAYER_LITERAL =
+	/<PlayerPicture\b(?:(?!\/>)[\s\S])*?\bplayer=\{\{([^{}]*)\}\}/g;
+/** The flair, the id it is read by, or a whole player spread in. */
+const WEARS = /\b(?:flair|steamId)\b|\.\.\./;
+const drawsBare = (text: string) =>
+	[...text.matchAll(PLAYER_LITERAL)].some(
+		([, player]) => !WEARS.test(player ?? "")
+	);
+
+const NO_FLAIR_ALLOWED: Record<string, string> = {
+	"apps/web/src/components/flair/avatar-picker.tsx":
+		"your Steam picture alone, to choose between it and the Titan 3D one",
+	"apps/web/src/components/flair/avatar-slot.tsx":
+		"the Loadout's Avatar slot: only the picture, the hat and frame have slots of their own",
+};
 
 const OWN_PICTURE_ALLOWED: Record<string, string> = {
 	"apps/web/src/components/admin/kit/person.tsx": "staff tool",
@@ -102,6 +120,22 @@ describe("player pictures", () => {
 		expect(matching((text) => OWN_PICTURE.test(text))).toEqual(
 			Object.keys(OWN_PICTURE_ALLOWED).sort()
 		);
+	});
+
+	test("are given the flair, or the SteamID64 it is read by", () => {
+		for (const player of [
+			"{ avatar, name, steamId }",
+			"{ ...user, avatar }",
+			"{ avatar, flair: null, name }",
+		]) {
+			expect(drawsBare(`<PlayerPicture player={${player}} />`)).toBe(false);
+		}
+		expect(
+			drawsBare(
+				'<PlayerPicture\n\tclassName="size-7"\n\tplayer={{ avatar, name }}\n/>'
+			)
+		).toBe(true);
+		expect(matching(drawsBare)).toEqual(Object.keys(NO_FLAIR_ALLOWED).sort());
 	});
 
 	test("come with the career level", () => {
