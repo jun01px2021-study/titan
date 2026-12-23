@@ -192,10 +192,10 @@ void Sell(int bot, const char[] part)
 		{
 			continue;
 		}
-		float with = Attribute(bot, slot, entry.attr);
+		float bought = Attribute(bot, slot, entry.attr);
 		Order(bot, slot, place, -1);
 		float after = Attribute(bot, slot, entry.attr);
-		Check(Cash(bot) == CASH && with != after, "%N sold place %d \"%s\" again: paid %d, cash after %d, value %f, %f, %f", bot, place, entry.attr, paid, Cash(bot), before, with, after);
+		Check(Cash(bot) == CASH && bought != after, "%N sold place %d \"%s\" again: paid %d, cash after %d, value %f, %f, %f", bot, place, entry.attr, paid, Cash(bot), before, bought, after);
 		break;
 	}
 	Station(bot, false);
