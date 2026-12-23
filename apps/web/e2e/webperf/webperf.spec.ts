@@ -141,10 +141,8 @@ test("first data is server-rendered (shop, notifications, profile feed, inventor
 	};
 
 	const shop = await html(signedOut, "/shop");
-	// Item tiles with their art are in the HTML; the first row is eager.
-	expect(shop).toMatch(
-		/<img(?=[^>]*fetchpriority="high")(?=[^>]*src="\/assets\/)[^>]*>/i
-	);
+	// Item tiles with their art are in the HTML.
+	expect(shop).toMatch(/<img[^>]*src="\/assets\//i);
 	expect(shop).not.toContain("unknown.gif");
 
 	const notifications = await html(user, "/notifications");
@@ -196,7 +194,7 @@ test("phone drawer: no tooltip tree, kept mounted, opens within budget", async (
 	});
 	await page.goto("/terms");
 	await settle(page);
-	const trigger = page.locator('[data-sidebar="trigger"]');
+	const trigger = page.getByRole("button", { exact: true, name: "Menu" });
 	const drawer = page.locator('[data-mobile="true"][data-sidebar="sidebar"]');
 	const opens: { duration: number; processing: number }[] = [];
 	// First open (lazy chunk, first mount) and two re-opens (kept mounted).

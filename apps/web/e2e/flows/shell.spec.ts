@@ -313,7 +313,8 @@ test("dense lists do not prefetch profile / thread routes", async ({
 		const url = new URL(req.url());
 		if (
 			headers["next-router-prefetch"] &&
-			/^\/(u|profiles|forum\/thread|forum\/category|market)\//.test(
+			// Not /market/orders: a tab of the page, not a row of the list.
+			/^\/(u|profiles|forum\/thread|forum\/category|market(?!\/orders$))\//.test(
 				url.pathname
 			)
 		) {

@@ -60,10 +60,6 @@ async function openView(browser: Browser, role: SessionRole, view: View) {
 	});
 	const page = await context.newPage();
 	await routeDemoCdn(page);
-	// A gift waiting for the seeded account opens a window over the page.
-	await page.route("**/api/inventory/found", (route) =>
-		route.fulfill({ json: { items: [] } })
-	);
 	await forceTheme(page, view.theme);
 	return { context, page };
 }

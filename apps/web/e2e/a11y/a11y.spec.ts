@@ -313,9 +313,7 @@ test("command palette input is named", async ({ browser }) => {
 	await page.goto("/");
 	await settle(page);
 	await page.keyboard.press("Control+k");
-	await expect(
-		page.getByRole("combobox", { name: "Search pages" })
-	).toBeVisible();
+	await expect(page.getByRole("combobox", { name: "Search" })).toBeVisible();
 	await context.close();
 });
 
