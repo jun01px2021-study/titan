@@ -160,6 +160,31 @@ describe("items.weapon.keep", () => {
 		expect(await stored(exotic)).toEqual(exotic);
 	});
 
+	test("a copy keeps where it dropped, with the server", async () => {
+		const from = {
+			carrier: "Giant Heavy",
+			map: "mvm_coaltown",
+			mission: "mvm_coaltown_advanced",
+			wave: 4,
+		};
+		const kept = (await stored({ ...MINIGUN, from })) as {
+			from?: { serverId?: unknown; serverName?: string };
+		};
+		expect(kept.from).toMatchObject(from);
+		expect(kept.from?.serverId).toBeTruthy();
+		expect(kept.from?.serverName).toBeTruthy();
+	});
+
+	test("a drop between waves keeps its map alone", async () => {
+		const kept = (await stored({
+			...MINIGUN,
+			from: { map: "mvm_coaltown" },
+		})) as { from?: object };
+		expect(kept.from).toMatchObject({ map: "mvm_coaltown" });
+		expect(kept.from).not.toHaveProperty("mission");
+		expect(kept.from).not.toHaveProperty("wave");
+	});
+
 	test("a robot without attributes of its own is kept too", async () => {
 		const mythic: KeptWeapon = {
 			...MINIGUN,

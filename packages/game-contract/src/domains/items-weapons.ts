@@ -76,6 +76,23 @@ export const KeptWeaponRobot = z.object({
 export type KeptWeaponRobot = z.infer<typeof KeptWeaponRobot>;
 
 /**
+ * Where a weapon dropped (#1652), noted at the moment it drops: "Taken from a
+ * Giant Soldier on Coal Town, mission Crash Course, wave 4". Raw file names;
+ * the website shows the readable ones. The site adds the server itself.
+ */
+export const KeptWeaponFrom = z.object({
+	/** Name of the robot or Legend that carried it ("Giant Soldier"). */
+	carrier: z.string().min(1).max(KEPT_WEAPON_TITLE_MAX).optional(),
+	/** Map file name ("mvm_coaltown"). */
+	map: z.string().min(1).max(128),
+	/** Mission file name without folder and `.pop` ("mvm_coaltown_advanced"). */
+	mission: z.string().min(1).max(128).optional(),
+	/** Wave it dropped in, from 1. */
+	wave: z.number().int().min(1).max(999).optional(),
+});
+export type KeptWeaponFrom = z.infer<typeof KeptWeaponFrom>;
+
+/**
  * A kept weapon, exactly as it dropped. Also the per-copy `weapon` of its
  * inventory row (packages/db items model).
  */
@@ -90,6 +107,8 @@ export const KeptWeapon = z.object({
 	durability: z.number().int().min(0).optional(),
 	/** Weapon entity class for `classType` ("tf_weapon_minigun"). */
 	entityClass: z.string().regex(KEPT_WEAPON_CLASSNAME_RE),
+	/** Where it dropped; absent: kept before #1652. */
+	from: KeptWeaponFrom.optional(),
 	/** Durability of the weapon when fresh (#1599); absent: its source's (@hype/contracts/weapon-wear). */
 	maxDurability: z.number().int().min(0).optional(),
 	/** Rarity decided when it dropped (#1656); absent (older plugins): the definition's. */

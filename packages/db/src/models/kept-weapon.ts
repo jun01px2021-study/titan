@@ -36,6 +36,25 @@ const keptWeaponRobotSchema = new Schema(
 	{ _id: false }
 );
 
+/** Where a kept weapon dropped (#1652); file names, shown with their readable ones. */
+const keptWeaponFromSchema = new Schema(
+	{
+		/** The robot or Legend that carried it. */
+		carrier: { type: String },
+		/** Map file name ("mvm_coaltown"). */
+		map: { required: true, type: String },
+		/** Mission file name without folder and `.pop`. */
+		mission: { type: String },
+		/** The server it was picked up on, added by the site. */
+		serverId: { type: Schema.Types.ObjectId },
+		/** That server's name on that day. */
+		serverName: { type: String },
+		/** Wave it dropped in, from 1. */
+		wave: { min: 1, type: Number },
+	},
+	{ _id: false }
+);
+
 /**
  * A weapon kept from an MvM robot, giant robot or Legend (#1348), exactly as
  * it dropped: the shape of `KeptWeapon` (@hype/game-contract items-weapons).
@@ -55,6 +74,8 @@ export const keptWeaponSchema = new Schema(
 		durability: { min: 0, type: Number },
 		/** Weapon entity class for `classType` ("tf_weapon_minigun"). */
 		entityClass: { required: true, type: String },
+		/** Where it dropped; absent on weapons kept before #1652. */
+		from: { default: undefined, type: keptWeaponFromSchema },
 		/** Durability when fresh; absent = its source's (@hype/contracts/weapon-wear). */
 		maxDurability: { min: 1, type: Number },
 		/** Rarity decided when it dropped (#1656); absent = the definition's. */

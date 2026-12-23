@@ -725,6 +725,34 @@ Payload:
       "type": "string",
       "pattern": "^(tf_weapon_[a-z0-9_]{1,48}|saxxy)$"
     },
+    "from": {
+      "type": "object",
+      "properties": {
+        "carrier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "map": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "mission": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "wave": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999
+        }
+      },
+      "required": [
+        "map"
+      ]
+    },
     "maxDurability": {
       "type": "integer",
       "minimum": 0,

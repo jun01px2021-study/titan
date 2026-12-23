@@ -8,7 +8,8 @@
 //   `weapon` (KeptWeapon), so two copies of one name keep their own stats;
 //   a robot's or giant's weapon also keeps how worn it was (#1599; wear after
 //   that is ./weapon-wear.ts), a Legend's weapon never wears; its tier and
-//   the robot that dropped it (#1656) can only be saved here;
+//   the robot that dropped it (#1656) and the map, mission and wave it dropped
+//   on (#1652) can only be saved here;
 // - it is a game drop: item history and drops feed with origin `drop`, and
 //   one found-items entry (method `drop`) in the event transaction, seen in
 //   game when the player is here (the plugin prints the chat line from the
@@ -20,9 +21,11 @@ import {
 	itemsWeaponKeep,
 	KEPT_WEAPON_ITEM_TYPE,
 	type KeptWeapon,
+	type KeptWeaponFrom,
 	type KeptWeaponSource,
 } from "@hype/game-contract";
 
+import type { CauseServer } from "../../inventory";
 import { itemRefs } from "../../inventory/found";
 import { createCopies } from "../../inventory/item-gateway";
 import { invalidateItemCaches } from "../../inventory/staff-items/audit";
@@ -166,12 +169,25 @@ function storedWear(
 	};
 }
 
+/** Where it dropped, with the server the pickup came from (#1652). */
+const storedFrom = (from: KeptWeaponFrom, server: CauseServer) => ({
+	...(from.carrier === undefined ? {} : { carrier: from.carrier }),
+	map: from.map,
+	...(from.mission === undefined ? {} : { mission: from.mission }),
+	serverId: server.id,
+	serverName: server.name,
+	...(from.wave === undefined ? {} : { wave: from.wave }),
+});
+
 /** The weapon as stored on the copy: the payload's fields, its wear held to range. */
-const storedWeapon = (weapon: KeptWeapon): KeptWeapon => ({
+const storedWeapon = (weapon: KeptWeapon, server: CauseServer): KeptWeapon => ({
 	attrs: weapon.attrs.map((attr) => ({ id: attr.id, value: attr.value })),
 	classType: weapon.classType,
 	defindex: weapon.defindex,
 	entityClass: weapon.entityClass,
+	...(weapon.from === undefined
+		? {}
+		: { from: storedFrom(weapon.from, server) }),
 	...(weapon.rarity === undefined ? {} : { rarity: weapon.rarity }),
 	...(weapon.robot === undefined
 		? {}
@@ -197,7 +213,8 @@ const storedWeapon = (weapon: KeptWeapon): KeptWeapon => ({
 export function registerWeaponEvents(): void {
 	registerEvent(itemsWeaponKeep, async (ctx, payload, session) => {
 		const owner = ownerOf(ctx);
-		const weapon = storedWeapon(payload);
+		const server = await causeServer(ctx);
+		const weapon = storedWeapon(payload, server);
 		const def = await ensureKeptWeaponDef(weapon, session);
 		const [ids] = await createCopies(
 			[{ itemId: def._id, owner, quantity: 1, weapon }],
@@ -205,7 +222,7 @@ export function registerWeaponEvents(): void {
 				activity: `kept-weapon-${weapon.source}`,
 				origin: "drop",
 				ref: { id: ctx.gameEventId, type: "GameEvent" },
-				server: await causeServer(ctx),
+				server,
 			},
 			session
 		);
