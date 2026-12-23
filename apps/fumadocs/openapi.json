@@ -5084,7 +5084,7 @@
 														]
 													},
 													"at": {"type":"string"},
-													"event": {"type":"string","enum":["created","listed","unlisted","sold","traded","won","banked","unbanked","locked","unlocked","used","destroyed","revoked","wrapped","unwrapped"]},
+													"event": {"type":"string","enum":["created","listed","unlisted","sold","traded","won","banked","unbanked","locked","unlocked","used","destroyed","revoked","wrapped","unwrapped","broken"]},
 													"from": {
 														"anyOf": [
 															{
@@ -18511,7 +18511,7 @@
 														]
 													},
 													"at": {"type":"string"},
-													"event": {"type":"string","enum":["created","listed","unlisted","sold","traded","won","banked","unbanked","locked","unlocked","used","destroyed","revoked","wrapped","unwrapped"]},
+													"event": {"type":"string","enum":["created","listed","unlisted","sold","traded","won","banked","unbanked","locked","unlocked","used","destroyed","revoked","wrapped","unwrapped","broken"]},
 													"from": {
 														"anyOf": [
 															{
@@ -41053,7 +41053,7 @@
 												"type": "object",
 												"properties": {
 													"at": {"type":"string"},
-													"event": {"type":"string","enum":["created","listed","unlisted","sold","traded","won","banked","unbanked","locked","unlocked","used","destroyed","revoked","wrapped","unwrapped"]},
+													"event": {"type":"string","enum":["created","listed","unlisted","sold","traded","won","banked","unbanked","locked","unlocked","used","destroyed","revoked","wrapped","unwrapped","broken"]},
 													"from": {
 														"anyOf": [
 															{
@@ -41790,7 +41790,7 @@
 														]
 													},
 													"at": {"type":"string"},
-													"event": {"type":"string","enum":["created","listed","unlisted","sold","traded","won","banked","unbanked","locked","unlocked","used","destroyed","revoked","wrapped","unwrapped"]},
+													"event": {"type":"string","enum":["created","listed","unlisted","sold","traded","won","banked","unbanked","locked","unlocked","used","destroyed","revoked","wrapped","unwrapped","broken"]},
 													"from": {
 														"anyOf": [
 															{

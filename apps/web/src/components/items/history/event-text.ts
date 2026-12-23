@@ -133,6 +133,19 @@ const ended = (
 
 export const EVENT_KINDS: Record<string, EventKind> = {
 	banked: quiet(LandmarkIcon, "Banked", () => ["Moved to the bank"]),
+	// #1599: a kept weapon wore out; it stays in the inventory for good.
+	broken: {
+		icon: HammerIcon,
+		label: "Broken",
+		text: (e) =>
+			e.actor
+				? say("Broke in the hands of ", who(e.actor))
+				: say("Broke in battle"),
+		tone: "end",
+	},
+	"broken:restored": quiet(RotateCcwIcon, "Put back", (e) =>
+		say("Put back in the inventory as a broken weapon", by(e.actor))
+	),
 	"created:chest": found(PackageOpenIcon, "Unboxed", (e) =>
 		say("Unboxed", outOf(e), by(e.to))
 	),

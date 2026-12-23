@@ -5,6 +5,7 @@
 // the Gift Wrap that is spent) are in ./gift-wrap.ts.
 import { InventoryItemModel, type mongoose } from "@hype/db";
 
+import { NOT_BROKEN } from "./broken";
 import type { InventoryRowLean } from "./item-gateway";
 import { type ItemRef, recordItemEvents } from "./item-history";
 import type { StoredItemOrigin } from "./item-origin";
@@ -22,7 +23,7 @@ export interface StoredItemWrap {
 type WrappedRow = InventoryRowLean & { wrap?: StoredItemWrap | null };
 
 /** Puts the serial a first move adopted onto the row. */
-async function keepSerial(
+export async function keepSerial(
 	row: InventoryRowLean,
 	serial: number | undefined,
 	session: ClientSession
@@ -50,7 +51,7 @@ export async function wrapCopy(
 ): Promise<WrappedRow | null> {
 	const wrap: StoredItemWrap = { at: new Date(), by: ownerId };
 	const before = await InventoryItemModel.findOneAndUpdate(
-		{ ...extra, _id: rowId, userId: ownerId, wrap: null },
+		{ ...extra, _id: rowId, userId: ownerId, wrap: null, ...NOT_BROKEN },
 		{ $set: { wrap } },
 		{ returnDocument: "before", session }
 	).lean<WrappedRow>();

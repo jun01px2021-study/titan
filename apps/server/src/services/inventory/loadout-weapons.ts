@@ -4,7 +4,7 @@
 // store_loadout row of the class slot's weapon slot id (100-126) with the
 // item definition (`itemId`, so pruneLoadout drops it once no copy is left)
 // and the exact copy (`inventoryId`). A pick stands for that copy only: once
-// it is gone (worn out #1599, deleted, wrapped) the class slot has the TF2
+// it is gone (broken #1599, deleted, wrapped) the class slot has the TF2
 // weapon again, never another copy of the same name, so a player's second one
 // is not worn down without them asking for it.
 // The game server reads the active preset's weapons (routes/game/domains/
@@ -33,6 +33,7 @@ import {
 
 import { type ClassItems, createClassItems } from "../tf2/catalog/class-items";
 import { tf2JsonSource } from "../tf2/catalog/source";
+import { assertNotBroken, NOT_BROKEN } from "./broken";
 import { LOADOUT_PRESETS } from "./catalog";
 import { InventoryError, itemNotFound } from "./errors";
 import { weaponStats } from "./item-stats";
@@ -62,10 +63,15 @@ interface OwnedWeapon {
 
 const WEAPON_ROWS = { $gte: WEAPON_SLOT_BASE, $lte: WEAPON_SLOT_ID_MAX };
 
-/** Every custom weapon copy the user owns (presents still wrapped left out), rarest first. */
+/** Every custom weapon copy the user owns (broken ones and presents still wrapped left out), rarest first. */
 async function ownedWeapons(userId: Id): Promise<OwnedWeapon[]> {
 	const rows = await InventoryItemModel.find(
-		{ userId, "weapon.classType": { $exists: true }, ...NOT_WRAPPED },
+		{
+			userId,
+			"weapon.classType": { $exists: true },
+			...NOT_BROKEN,
+			...NOT_WRAPPED,
+		},
 		{ itemId: 1, serial: 1, weapon: 1 }
 	)
 		.sort({ _id: -1 })
@@ -251,6 +257,7 @@ export async function setWeapon(
 		throw itemNotFound();
 	}
 	assertNotWrapped(copy, "equipped");
+	assertNotBroken(copy, "equipped");
 	const { weapon } = copy;
 	if (!weapon) {
 		throw new InventoryError(
@@ -283,7 +290,7 @@ export async function setWeapon(
 
 /**
  * Take every pick of one copy away, in all presets: its class slots have the
- * TF2 weapon again. Call it in the transaction that removes the copy.
+ * TF2 weapon again. Call it in the transaction that breaks the copy.
  */
 export async function dropWeaponPicks(
 	userId: Id,

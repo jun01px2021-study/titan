@@ -1,7 +1,9 @@
 // THE item gateway. Every creation, change of hands and removal of an
 // inventory row goes through one of the functions below, and each of them
 // writes the ItemHistory entry in the same transaction (pass the session).
-// Copies a game holds have the same gateway in ./item-gateway-hold.ts.
+// Copies a game holds have the same gateway in ./item-gateway-hold.ts, the
+// wear of a kept weapon in ./item-gateway-wear.ts. A broken weapon (#1599)
+// never leaves its owner's inventory: every function here skips it.
 //
 // No other file in apps/server/src may create or delete an InventoryItem or
 // write its owner: item-gateway.ratchet.test.ts scans the source and fails.
@@ -11,7 +13,6 @@
 //   endCopy/-ies    remove for good (use, delete, sell back, refund)  used | destroyed
 //   handOver        same row, new owner (trade, sale to a buy order) traded | sold
 //   spendFromStack  one unit of an old stack; the row ends when empty used
-//   wearDownCopy    a kept weapon's durability, only down (#1599)    -
 //   moveToMarket    row leaves for a listing (snapshot carries it)   listed
 //   moveFromMarket  row comes back for the buyer or the seller       sold | unlisted
 //
@@ -22,6 +23,7 @@ import type { KeptWeapon } from "@hype/game-contract";
 
 import type { NewBountyHead } from "../bounty-heads/view";
 import { assertNoMedals } from "../medals/locked";
+import { NOT_BROKEN } from "./broken";
 import { recordDrops, recordGiftDrops } from "./item-drops";
 import type { InventoryRowLean, ItemOwner } from "./item-gateway-rows";
 import {
@@ -183,10 +185,10 @@ export async function endCopy(
 	session: ClientSession,
 	sort?: Record<string, 1 | -1>
 ): Promise<InventoryRowLean | null> {
-	const removed = await InventoryItemModel.findOneAndDelete(filter, {
-		session,
-		...(sort ? { sort } : {}),
-	}).lean<InventoryRowLean>();
+	const removed = await InventoryItemModel.findOneAndDelete(
+		{ ...filter, ...NOT_BROKEN },
+		{ session, ...(sort ? { sort } : {}) }
+	).lean<InventoryRowLean>();
 	if (!removed) {
 		return null;
 	}
@@ -206,7 +208,7 @@ export async function endCopies(
 	extra: Record<string, unknown> = {}
 ): Promise<ObjectId[]> {
 	const rows = await InventoryItemModel.find(
-		{ ...extra, _id: { $in: ids }, userId },
+		{ ...extra, _id: { $in: ids }, userId, ...NOT_BROKEN },
 		null,
 		{ session }
 	).lean<InventoryRowLean[]>();
@@ -215,7 +217,7 @@ export async function endCopies(
 	}
 	const removedIds = rows.map((row) => row._id);
 	await InventoryItemModel.deleteMany(
-		{ ...extra, _id: { $in: removedIds }, userId },
+		{ ...extra, _id: { $in: removedIds }, userId, ...NOT_BROKEN },
 		{ session }
 	);
 	await recordItemEvents(
@@ -249,27 +251,6 @@ export async function spendFromStack(
 		await endCopy({ _id: stack._id, quantity: { $lte: 0 } }, end, session);
 	}
 	return true;
-}
-
-/**
- * Lower the durability of a kept weapon `userId` owns to `durability`; a copy
- * already at or below it stays (no number yet is full). True when it changed.
- */
-export async function wearDownCopy(
-	rowId: Id,
-	userId: Id,
-	durability: number,
-	session: ClientSession
-): Promise<boolean> {
-	const field = "weapon.durability";
-	const above = [{ [field]: { $gt: durability } }, { [field]: null }];
-	const filter = { $or: above, _id: rowId, userId, weapon: { $ne: null } };
-	const res = await InventoryItemModel.updateOne(
-		filter as Record<string, unknown>,
-		{ $set: { [field]: durability } },
-		{ session }
-	);
-	return res.modifiedCount > 0;
 }
 
 /* -------------------------------- hand over ------------------------------- */
@@ -311,7 +292,7 @@ export async function handOver(
 		await assertNoMedals([row.itemId], session);
 	}
 	const before = await InventoryItemModel.findOneAndUpdate(
-		{ ...extra, _id: rowId, userId: from },
+		{ ...extra, _id: rowId, userId: from, ...NOT_BROKEN },
 		{
 			$set: {
 				favourite: false,
@@ -382,9 +363,10 @@ export async function moveToMarket(
 	if (first) {
 		await assertNoMedals([first.itemId], session);
 	}
-	const removed = await InventoryItemModel.findOneAndDelete(filter, {
-		session,
-	}).lean<InventoryRowLean>();
+	const removed = await InventoryItemModel.findOneAndDelete(
+		{ ...filter, ...NOT_BROKEN },
+		{ session }
+	).lean<InventoryRowLean>();
 	if (!removed) {
 		return null;
 	}

@@ -52,6 +52,7 @@ export {
  * `revoked`: the site took back a title a role or a result gave (#945).
  * `wrapped` / `unwrapped`: a Gift Wrap made the copy a present, and its
  * owner opened it (#1351); the copy stays in the same inventory row.
+ * `broken`: a kept weapon wore out (#1599); it stays in the inventory for good.
  */
 export const ITEM_EVENTS = [
 	"created",
@@ -69,6 +70,7 @@ export const ITEM_EVENTS = [
 	"revoked",
 	"wrapped",
 	"unwrapped",
+	"broken",
 ] as const;
 export type ItemEvent = (typeof ITEM_EVENTS)[number];
 

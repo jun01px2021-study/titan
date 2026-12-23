@@ -147,6 +147,12 @@ describe("item history wording", () => {
 		expect(text({ event: "destroyed", from, via: "worn-out" })).toBe(
 			"Worn out in Mann vs. Machine by Dana"
 		);
+		expect(text({ actor: from, event: "broken", via: "worn-out" })).toBe(
+			"Broke in the hands of Dana"
+		);
+		expect(text({ event: "broken", via: "restored" })).toBe(
+			"Put back in the inventory as a broken weapon"
+		);
 		expect(text({ event: "revoked", from, via: "title" })).toBe(
 			"Taken back from Dana by the site"
 		);

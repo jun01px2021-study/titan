@@ -66,6 +66,12 @@ export const keptWeaponSchema = new Schema(
 	{
 		/** Every item attribute of the dropped weapon with its exact value. */
 		attrs: { default: [], type: [keptWeaponAttrSchema] },
+		/**
+		 * When it broke (#1599), absent = not broken. A broken weapon stays in the
+		 * inventory for good, with durability 0, and nothing can be done with it
+		 * (services/inventory/broken.ts).
+		 */
+		brokenAt: { type: Date },
 		/** TF2 class (TFClassType 1..9). */
 		classType: { max: 9, min: 1, required: true, type: Number },
 		/** TF2 item definition index. */

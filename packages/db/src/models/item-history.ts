@@ -32,6 +32,8 @@ export const ITEM_HISTORY_EVENTS = [
 	// Gift Wrap (#1351): the copy became a present, and was opened again.
 	"wrapped",
 	"unwrapped",
+	// A kept weapon broke and stays in the inventory as Broken (#1599).
+	"broken",
 ] as const;
 export type ItemHistoryEvent = (typeof ITEM_HISTORY_EVENTS)[number];
 

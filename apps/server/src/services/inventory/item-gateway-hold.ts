@@ -21,6 +21,7 @@ import {
 } from "@hype/db";
 
 import { assertNoMedals } from "../medals/locked";
+import { isBroken, NOT_BROKEN } from "./broken";
 import { recordGiftDrops } from "./item-drops";
 import { type InventoryRowLean, pickCopyData } from "./item-gateway";
 import {
@@ -100,8 +101,8 @@ export interface HeldCopy {
  * Take the user's inventory rows `ids` (distinct) out of the inventory and
  * hold them for `ref`, all or nothing. An old stack (quantity above 1) gives
  * one unit: the stack stays, one lower, and the unit becomes a copy of its
- * own. Null when a row is not theirs any more or is a favourite (the caller
- * aborts): a favourite never leaves the inventory.
+ * own. Null when a row is not theirs any more, is a favourite or is a broken
+ * weapon (the caller aborts): those never leave the inventory.
  */
 export async function holdFromInventory(
 	userId: Id,
@@ -118,7 +119,9 @@ export async function holdFromInventory(
 	// An empty stack (quantity 0) is no copy.
 	if (
 		found.length !== ids.length ||
-		found.some((row) => (row.quantity ?? 1) < 1 || row.favourite)
+		found.some(
+			(row) => (row.quantity ?? 1) < 1 || row.favourite || isBroken(row)
+		)
 	) {
 		return null;
 	}
@@ -143,6 +146,7 @@ export async function holdFromInventory(
 				favourite: { $ne: true },
 				quantity: { $not: { $gte: 2 } },
 				userId: owner,
+				...NOT_BROKEN,
 			},
 			{ session }
 		);
@@ -206,6 +210,29 @@ export async function holdFromInventory(
 	}));
 }
 
+/** A held row older than the log was adopted by this step: it carries its serial on. */
+async function adoptSerials(
+	rows: readonly HeldRowLean[],
+	serials: Awaited<ReturnType<typeof recordItemEvents>>,
+	session: ClientSession
+): Promise<void> {
+	const adopted = rows.flatMap((row, i) =>
+		row.serial
+			? []
+			: [
+					{
+						updateOne: {
+							filter: { _id: row._id },
+							update: { $set: { serial: serials[i] } },
+						},
+					},
+				]
+	);
+	if (adopted.length > 0) {
+		await BankItemModel.bulkWrite(adopted, { session });
+	}
+}
+
 /** Point the hold of `ids` from one holder to another (lottery rollover). Returns the count. */
 export async function reholdItems(
 	ids: readonly Id[],
@@ -237,22 +264,7 @@ export async function reholdItems(
 		})),
 		session
 	);
-	// A row older than the log was adopted by this step: it carries its serial on.
-	const adopted = rows.flatMap((row, i) =>
-		row.serial
-			? []
-			: [
-					{
-						updateOne: {
-							filter: { _id: row._id },
-							update: { $set: { serial: serials[i] } },
-						},
-					},
-				]
-	);
-	if (adopted.length > 0) {
-		await BankItemModel.bulkWrite(adopted, { session });
-	}
+	await adoptSerials(rows, serials, session);
 	return res.modifiedCount;
 }
 
@@ -324,21 +336,7 @@ async function leaveHold(
 		})),
 		session
 	);
-	const adopted = rows.flatMap((row, i) =>
-		row.serial
-			? []
-			: [
-					{
-						updateOne: {
-							filter: { _id: row._id },
-							update: { $set: { serial: serials[i] } },
-						},
-					},
-				]
-	);
-	if (adopted.length > 0) {
-		await BankItemModel.bulkWrite(adopted, { session });
-	}
+	await adoptSerials(rows, serials, session);
 	const sourceIds = rows.flatMap((r) =>
 		r.sourceInventoryItemId ? [r.sourceInventoryItemId] : []
 	);

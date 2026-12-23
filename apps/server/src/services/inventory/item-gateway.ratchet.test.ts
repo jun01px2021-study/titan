@@ -118,6 +118,14 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 		reason: "the gateway for copies held in a gift parcel (Secret Santa)",
 		writes: ["InventoryItemModel.deleteMany", "InventoryItemModel.insertMany"],
 	},
+	"services/inventory/item-gateway-wear.ts": {
+		reason:
+			"the gateway for the wear of a kept weapon: lowers its durability and marks it broken in place (#1599)",
+		writes: [
+			"InventoryItemModel.findOneAndUpdate",
+			"InventoryItemModel.updateOne",
+		],
+	},
 	"services/inventory/item-gateway-wrap.ts": {
 		reason:
 			"the gateway for Gift Wrap presents: wraps and unwraps a row in place (#1351)",

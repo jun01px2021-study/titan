@@ -1,7 +1,8 @@
 // Wear of a weapon kept from an MvM robot or giant robot (#1599): how much
 // durability its inventory copy has left. The game server wears it down and
-// reports it (`items.weapon.wear`); the copy's number only goes down, and a
-// weapon that breaks in game is removed. A Legend's weapon never wears.
+// reports it (`items.weapon.wear`); the copy's number only goes down. A weapon
+// that breaks in game stays in the inventory as Broken for good: it is the only
+// one with 0 left. A Legend's weapon never wears.
 //
 // The numbers and names match titan-robotweapons/pure.sp.
 import { z } from "zod";
@@ -13,10 +14,10 @@ export const WEAPON_DURABILITY: Readonly<Record<string, number>> = {
 };
 
 export const weaponWearSchema = z.object({
-	/** Durability left. */
+	/** Durability left; 0 only for a broken weapon. */
 	left: z.number().int().min(0),
 	max: z.number().int().min(1),
-	/** TF2's wear name ("Field-Tested"). */
+	/** TF2's wear name ("Field-Tested"), or "Broken". */
 	name: z.string(),
 	/** 0 to 100; a weapon with any durability left shows at least 1. */
 	percent: z.number().int().min(0).max(100),
@@ -31,8 +32,11 @@ export function weaponWearPercent(left: number, max: number): number {
 	return left >= max ? 100 : Math.max(1, Math.floor((left * 100) / max));
 }
 
-/** TF2's wear name for a percentage. */
+/** TF2's wear name for a percentage; nothing left is "Broken". */
 export function weaponWearName(percent: number): string {
+	if (percent <= 0) {
+		return "Broken";
+	}
 	if (percent > 80) {
 		return "Factory New";
 	}

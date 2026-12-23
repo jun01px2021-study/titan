@@ -19,7 +19,8 @@
 // and saves it with `items.weapon.wear`, one report per copy at wave end, drop,
 // death, class change and leaving. Reports may come late, twice or in any
 // order: a copy's durability only goes down, so the lowest one stands. Only a
-// report with `broken` and durability 0 removes the copy.
+// report with `broken` and durability 0 breaks the copy: it stays in the
+// inventory as Broken for good, and nothing can be done with it.
 //
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
 import { z } from "zod";
@@ -147,13 +148,13 @@ export const itemsWeaponKeep = defineEvent({
 export const itemsWeaponWear = defineEvent({
 	class: "value",
 	description:
-		"The wear of a kept robot or giant weapon (#1599), one report per copy at wave end, drop, death, class change and leaving. The copy's durability only goes down: a repeated, late or higher report changes nothing and answers with the current number. `broken` is valid only with durability 0 and removes the copy, once; durability 0 without it is stored as 1. A copy the player no longer has is answered with durability 0, nothing changed.",
+		"The wear of a kept robot or giant weapon (#1599), one report per copy at wave end, drop, death, class change and leaving. The copy's durability only goes down: a repeated, late or higher report changes nothing and answers with the current number. `broken` is valid only with durability 0 and marks the copy as Broken, once: it stays in the inventory for good, out of the loadout, and nothing can be done with it; durability 0 without it is stored as 1. A copy the player no longer has is answered with durability 0, nothing changed.",
 	domain: "items",
 	emitters: ["titan-robotweapons"],
 	limits: { perPlayerPerMinute: 60 },
 	payload: z
 		.object({
-			/** The weapon broke in the player's hands: remove the copy. */
+			/** The weapon broke in the player's hands: the copy is Broken for good. */
 			broken: z.boolean(),
 			/** Durability left. */
 			durability: z.number().int().min(0),
@@ -164,8 +165,8 @@ export const itemsWeaponWear = defineEvent({
 			message: "`broken` needs durability 0",
 		}),
 	result: z.object({
-		/** True for the report that removed the copy. */
-		destroyed: z.boolean(),
+		/** True for the report that broke the copy. */
+		broken: z.boolean(),
 		/** Durability of the copy after this report; 0 once it is gone. */
 		durability: z.number().int().min(0),
 	}),

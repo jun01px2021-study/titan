@@ -11,6 +11,7 @@
 import { InventoryItemModel, ITEM_COPY_FIELDS, type mongoose } from "@hype/db";
 
 import { assertNoMedals } from "../medals/locked";
+import { NOT_BROKEN } from "./broken";
 import { recordGiftDrops } from "./item-drops";
 import { type InventoryRowLean, pickCopyData } from "./item-gateway";
 import { type ItemRef, recordItemEvents } from "./item-history";
@@ -53,7 +54,7 @@ export async function wrapInParcel(
 	session: ClientSession,
 	extra: Record<string, unknown> = {}
 ): Promise<WrappedCopy[] | null> {
-	const filter = { ...extra, _id: { $in: ids }, userId };
+	const filter = { ...extra, _id: { $in: ids }, userId, ...NOT_BROKEN };
 	const rows = await InventoryItemModel.find(filter, null, {
 		session,
 	}).lean<InventoryRowLean[]>();

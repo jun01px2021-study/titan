@@ -16,6 +16,7 @@ import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 
+import { assertNotBroken, refuseIfBroken } from "./broken";
 import { isSellable, sellPrice, toItemDefView } from "./catalog";
 import { InventoryError, itemNotFound } from "./errors";
 import { createCopies, endCopy } from "./item-gateway";
@@ -61,7 +62,8 @@ export async function loadOwned(
 /**
  * Atomically remove an owned row for good (fails for the loser of a race).
  * `end` says how it ended; the item gateway writes it to the item history.
- * A wrapped present (#1351) is never consumed: ITEM_WRAPPED.
+ * A wrapped present (#1351) is never consumed: ITEM_WRAPPED. Nor is a broken
+ * weapon (#1599): ITEM_BROKEN.
  */
 export async function consume(
 	owner: Owner,
@@ -76,11 +78,9 @@ export async function consume(
 		session
 	);
 	if (!removed) {
-		await refuseIfWrapped(
-			{ _id: inventoryId, userId: owner.userId },
-			"used up",
-			session
-		);
+		const copy = { _id: inventoryId, userId: owner.userId };
+		await refuseIfWrapped(copy, "used up", session);
+		await refuseIfBroken(copy, "used up", session);
 		throw new InventoryError(
 			409,
 			"ITEM_GONE",
@@ -228,6 +228,7 @@ export function sellItem(owner: Owner, inventoryId: Id): Promise<SellResult> {
 			);
 		}
 		assertNotWrapped(row, "sold");
+		assertNotBroken(row, "sold");
 		if (!isSellable(item)) {
 			throw new InventoryError(
 				400,
@@ -281,6 +282,7 @@ export function deleteItem(
 			);
 		}
 		assertNotWrapped(row, "deleted");
+		assertNotBroken(row, "deleted");
 		await consumeAndRelease(
 			owner,
 			inventoryId,
