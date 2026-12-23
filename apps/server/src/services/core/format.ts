@@ -34,6 +34,7 @@ import {
 	MENTION_DATA_ATTRIBUTES,
 	mentionAttributes,
 } from "./mention-links";
+import { pageAttributes } from "./page-links";
 import { SPOILER_ATTRIBUTES, spoilerBlock, spoilerTag } from "./spoiler-markup";
 
 const HOST_PREFIX_RE = /^(www\.|m\.)/;
@@ -247,7 +248,7 @@ const SANITIZE: sanitizeHtml.IOptions = {
 		th: ["align"],
 	},
 	allowedClasses: {
-		a: ["item-card", "mention"],
+		a: ["item-card", "mention", "page-mention"],
 		code: [/^language-[\w-]+$/],
 		div: ["text-center", "embed", "spoiler"],
 		img: ["emote"],
@@ -264,7 +265,9 @@ const SANITIZE: sanitizeHtml.IOptions = {
 	allowedTags: [...BASE_ALLOWED_TAGS, "span", "div", "iframe"],
 	transformTags: {
 		a: (tagName, attribs) => ({
-			attribs: itemAttributes(mentionAttributes(linkAttributes(attribs))),
+			attribs: pageAttributes(
+				itemAttributes(mentionAttributes(linkAttributes(attribs)))
+			),
 			tagName,
 		}),
 		img: (tagName, attribs) => ({

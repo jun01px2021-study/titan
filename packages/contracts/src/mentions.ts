@@ -14,6 +14,7 @@
  */
 
 import { plainItemMentions } from "./item-mentions";
+import { plainPageMentions } from "./page-mentions";
 
 /** Players one post, comment or message can notify. */
 export const MENTION_MAX = 10;
@@ -131,12 +132,12 @@ export function readMentions(text: string, max = MENTION_MAX): Mention[] {
 }
 
 /**
- * The text with each stored mention as `@Name` and each item (#1429) as its
- * name: for places that show plain text (a notification line, a game server's
- * chat).
+ * The text with each stored mention as `@Name`, each item (#1429) as its name
+ * and each page (#1757) as its kind: for places that show plain text (a
+ * notification line, a game server's chat).
  */
 export const plainMentions = (text: string): string =>
-	mapMentions(plainItemMentions(text), (mention) =>
+	mapMentions(plainItemMentions(plainPageMentions(text)), (mention) =>
 		mention.kind === "account" ? `@${mention.name}` : null
 	);
 

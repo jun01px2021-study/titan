@@ -55,6 +55,7 @@ import {
 	mentionAttributes,
 	NO_MENTIONS,
 } from "../core/mention-links";
+import { pageAttributes } from "../core/page-links";
 import { type EmoteLite, findEmotesByNames } from "./emotes";
 
 export interface RenderContext {
@@ -277,7 +278,7 @@ const FORUM_SANITIZE: sanitizeHtml.IOptions = {
 		th: ["align"],
 	},
 	allowedClasses: {
-		a: ["item-card", "mention"],
+		a: ["item-card", "mention", "page-mention"],
 		code: [/^language-[\w-]+$/],
 		img: ["fm-emote"],
 		span: [
@@ -290,7 +291,9 @@ const FORUM_SANITIZE: sanitizeHtml.IOptions = {
 	allowIframeRelativeUrls: false,
 	transformTags: {
 		a: (tagName, attribs) => ({
-			attribs: itemAttributes(mentionAttributes(linkAttributes(attribs))),
+			attribs: pageAttributes(
+				itemAttributes(mentionAttributes(linkAttributes(attribs)))
+			),
 			tagName,
 		}),
 	},

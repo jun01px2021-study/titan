@@ -332,6 +332,15 @@ registerSearchProvider({
 	title: "Players",
 });
 
+/** One section on its own, for the pickers that find a kind of page (#1757). */
+export const searchSection = async (
+	key: string,
+	q: string,
+	limit: number,
+	viewerId: string | null
+): Promise<SearchResult[]> =>
+	(await providers.get(key)?.search(q, limit, viewerId)) ?? [];
+
 /** Minimum query length: "hl", "q3" and two-letter guild tags are searches too. */
 export const GLOBAL_SEARCH_MIN = 2;
 

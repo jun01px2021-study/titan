@@ -16,6 +16,7 @@ import { insightRoutes } from "./social/insights";
 import { levelRoutes } from "./social/levels";
 import { linkCardRoutes } from "./social/link-cards";
 import { newsRoutes } from "./social/news";
+import { pageMentionRoutes } from "./social/page-mentions";
 import { playerCardRoutes } from "./social/players";
 import { profileBanRoutes } from "./social/profile-bans";
 import { profileInsightRoutes } from "./social/profile-insights";
@@ -35,6 +36,8 @@ export const socialRoutes = new Hono<AppEnv>()
 	.route("/", blogRoutes)
 	.route("/", newsRoutes)
 	.route("/", linkCardRoutes)
+	// Live cards of the pages a text names, and their search (#1757).
+	.route("/", pageMentionRoutes)
 	.route("/follows", followRoutes)
 	.route("/blocks", blockRoutes)
 	// Posts not sent yet, for their writer only (#240).

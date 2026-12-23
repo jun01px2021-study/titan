@@ -25,6 +25,7 @@ import {
 import type sanitizeHtml from "sanitize-html";
 import { type StoreItemLike, toItemDefView } from "../inventory/catalog";
 import { serialCopies } from "../inventory/item-copies";
+import { linkPages } from "./page-links";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -304,18 +305,19 @@ const mayShow = (item: LinkedItem, authorId: unknown): boolean =>
  * Each item as a Markdown link to its page, marked as an item card. An item
  * that was not looked up (or is gone), and a copy in somebody else's private
  * inventory (`authorId` wrote the text), stays a link with the name it was
- * written with; an unknown `!item <id>` stays as typed. Runs before the
- * mention step (`linkMentions`).
+ * written with; an unknown `!item <id>` stays as typed. The pages of a text
+ * (#1757) become links first. Runs before the mention step (`linkMentions`).
  */
 export function linkItems(
 	markdown: string,
 	directory: ItemDirectory,
 	authorId?: unknown
 ): string {
-	if (!mayNameItems(markdown)) {
-		return markdown;
+	const text = linkPages(markdown);
+	if (!mayNameItems(text)) {
+		return text;
 	}
-	return mapItemMentions(markdown, (mention: ItemMention) => {
+	return mapItemMentions(text, (mention: ItemMention) => {
 		const href = itemTargetHref(mention);
 		const item = directory.get(href);
 		if (item && mayShow(item, authorId)) {

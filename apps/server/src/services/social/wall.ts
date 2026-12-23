@@ -4,6 +4,7 @@
 // their own page and among their author's posts, not in the home feeds.
 
 import { plainItemMentions } from "@hype/contracts/item-mentions";
+import { plainPageMentions } from "@hype/contracts/page-mentions";
 import { DELETED, GuestbookPostModel } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { withFolds } from "../support/reported-comments";
@@ -96,7 +97,7 @@ export async function addWallComment(
 	if (!own) {
 		await notify([
 			{
-				message: `${viewer.name} posted a comment on your profile: "${plainItemMentions(post.message).slice(0, 200)}"`,
+				message: `${viewer.name} posted a comment on your profile: "${plainItemMentions(plainPageMentions(post.message)).slice(0, 200)}"`,
 				payload: { commentId: postId, href: `/activity/${postId}`, postId },
 				recipientId: profile.userId,
 				senderId: viewer.id,

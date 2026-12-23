@@ -27,6 +27,7 @@
 import { htmlToPlainText } from "@hype/contracts/html-text";
 import { plainItemMentions } from "@hype/contracts/item-mentions";
 import { plainMentions } from "@hype/contracts/mentions";
+import { plainPageMentions } from "@hype/contracts/page-mentions";
 import {
 	isLegacyDoc,
 	type LegacyTextDoc,
@@ -206,7 +207,7 @@ export function contentExcerpt(
 ): string {
 	const text = legacyAwareText(doc);
 	if (!isLegacyDoc(doc)) {
-		return excerpt(plainItemMentions(text), maxLength);
+		return excerpt(plainItemMentions(plainPageMentions(text)), maxLength);
 	}
 	const html = renderRichTextSync(
 		expandLegacyTokensSync(

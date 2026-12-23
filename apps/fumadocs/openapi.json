@@ -80909,6 +80909,66 @@
 				"parameters": [{"in":"query","name":"url","required":true,"schema":{"type":"string","minLength":1,"maxLength":2048,"description":"The http(s) address a post links to."}}]
 			}
 		},
+		"/api/social/mention-search": {
+			"get": {
+				"operationId": "get_api_social_mention_search",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"groups": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"items": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"kind": {"type":"string","enum":["giveaway","contract","shop","listing"]},
+																"ref": {"type":"string"},
+																"description": {"type":"string"},
+																"image": {"type":["string","null"]},
+																"item": {"anyOf":[{"type":"object","properties":{"quality":{"type":"string"},"type":{"type":"string"}},"required":["quality","type"],"additionalProperties":false},{"type":"null"}]},
+																"title": {"type":"string"}
+															},
+															"required": ["kind","ref","description","image","item","title"],
+															"additionalProperties": false
+														}
+													},
+													"kind": {"type":"string","enum":["giveaway","contract","shop","listing"]},
+													"title": {"type":"string"}
+												},
+												"required": ["items","kind","title"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["groups"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Find a page to mention",
+				"description": "Pages to mention by name, grouped by kind. 18+ kinds are left out for a reader who has not confirmed it.",
+				"parameters": [
+					{"in":"query","name":"kind","required":false,"schema":{"description":"Only this kind; an empty `q` then lists the first ones.","type":"string","enum":["giveaway","contract","shop","listing"]}},
+					{"in":"query","name":"q","required":false,"schema":{"default":"","type":"string","maxLength":64}}
+				]
+			}
+		},
 		"/api/social/news/media/{id}": {
 			"get": {
 				"operationId": "get_api_social_news_media_id",
@@ -80991,6 +81051,89 @@
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"hideAll":{"type":"boolean"}},"required":["hideAll"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			}
+		},
+		"/api/social/page-cards": {
+			"get": {
+				"operationId": "get_api_social_page_cards",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cards": {
+											"type": "array",
+											"items": {
+												"anyOf": [
+													{
+														"type": "object",
+														"properties": {
+															"kind": {"type":"string","enum":["giveaway","contract","shop","listing"]},
+															"ref": {"type":"string"},
+															"action": {"type":"string"},
+															"facts": {
+																"type": "array",
+																"items": {"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"label":{"type":"string"},"value":{"type":"string"}},"required":["label","value"],"additionalProperties":false}
+															},
+															"href": {"type":"string"},
+															"image": {"type":["string","null"]},
+															"item": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"fn":{"type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},
+																		"required": ["fn","id","image","name","quality","type"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															},
+															"progress": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"done":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"goal":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+																		"required": ["done","goal"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															},
+															"state": {"type":"string","const":"shown"},
+															"time": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"label":{"type":"string","enum":["Ends","Opens"]}},"required":["at","label"],"additionalProperties":false},{"type":"null"}]},
+															"title": {"type":"string"}
+														},
+														"required": ["kind","ref","action","facts","href","image","item","progress","state","time","title"],
+														"additionalProperties": false
+													},
+													{
+														"type": "object",
+														"properties": {"kind":{"type":"string","enum":["giveaway","contract","shop","listing"]},"ref":{"type":"string"},"state":{"type":"string","enum":["closed","gone"]}},
+														"required": ["kind","ref","state"],
+														"additionalProperties": false
+													}
+												]
+											}
+										}
+									},
+									"required": ["cards"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Cards of the pages posts mention",
+				"description": "The giveaways, contracts, shop items and market pages the texts on screen mention, each as this reader may see it. `closed`: 18+ and the reader has not confirmed it; `gone`: deleted, private or never there.",
+				"parameters": [{"in":"query","name":"pages","required":true,"schema":{"type":"string","maxLength":2400,"description":"The pages as `kind:ref`, comma-separated: `giveaway:12`."}}]
 			}
 		},
 		"/api/social/pages/{type}/{id}/comments": {

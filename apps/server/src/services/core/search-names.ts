@@ -56,8 +56,14 @@ const foldedOf = (row: FoldedRow) => row.folded;
 export const scoreLess = (score: number, cost: number): number =>
 	Math.max(MATCH.text, score - cost);
 
-export function registerNameSource(source: NameSource): void {
-	const { cost, key, limit = LIMIT, load, order, title, visible } = source;
+/**
+ * Finds the rows of a source by name; nothing typed lists its first ones.
+ * For a list the global search does not have a section for (#1757).
+ */
+export function nameSearch(
+	source: Pick<NameSource, "cost" | "key" | "load" | "ttlMs">
+): (q: string, max: number) => Promise<SearchResult[]> {
+	const { cost, key, load } = source;
 	const names = () =>
 		cached(
 			`${SEARCH_NAMES_CACHE}${key}`,
@@ -68,26 +74,34 @@ export function registerNameSource(source: NameSource): void {
 					.map((row) => ({ ...row, folded: foldName(row.name, row.keywords) })),
 			STALE_MS
 		);
+	return async (q, max) => {
+		const rows = await names();
+		const ranked = q.trim()
+			? rankByName(rows, q, foldedOf, max)
+			: rows.slice(0, max).map((row) => ({ row, score: MATCH.text }));
+		return ranked.map(
+			({ row, score }): SearchResult => ({
+				...(row.description ? { description: row.description } : {}),
+				href: row.href,
+				id: row.id,
+				...(row.image ? { image: row.image } : {}),
+				...(row.item ? { item: row.item } : {}),
+				score: scoreLess(score, cost),
+				title: row.name,
+			})
+		);
+	};
+}
+
+export function registerNameSource(source: NameSource): void {
+	const { key, limit = LIMIT, order, title, visible } = source;
+	const search = nameSearch(source);
 	registerSearchProvider({
 		key,
 		limit,
 		order,
-		search: async (q, max, viewerId) => {
-			if (visible && !(await visible(viewerId))) {
-				return [];
-			}
-			return rankByName(await names(), q, foldedOf, max).map(
-				({ row, score }): SearchResult => ({
-					...(row.description ? { description: row.description } : {}),
-					href: row.href,
-					id: row.id,
-					...(row.image ? { image: row.image } : {}),
-					...(row.item ? { item: row.item } : {}),
-					score: scoreLess(score, cost),
-					title: row.name,
-				})
-			);
-		},
+		search: async (q, max, viewerId) =>
+			visible && !(await visible(viewerId)) ? [] : search(q, max),
 		title,
 	});
 }
