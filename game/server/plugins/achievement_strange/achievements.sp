@@ -9,8 +9,12 @@ bool CanUse(int client)
 {
 	if (client <= 0 || !IsClientInGame(client)) {
 		if (client == 0) {
-			ReplyToCommand(client, "[Achievements] This command can only be used in game.");
+			ReplyToCommand(client, "%sThis command can only be used in game.", TITAN_TAG_PLAIN);
 		}
+		return false;
+	}
+	if (!IsIdleServer()) {
+		PrintToChat(client, PREFIX ... "Achievements can only be unlocked on the idle server.");
 		return false;
 	}
 	if (!g_cvEnabled.BoolValue) {
@@ -46,7 +50,7 @@ bool Confirmed(int client, PendingCommand command, const char[] name)
 	g_Pending[client] = command;
 	g_PendingTime[client] = now;
 	PrintToChat(client, PREFIX ... "This unlocks achievements on your Steam profile and cannot be undone.");
-	PrintToChat(client, PREFIX ... "Type \x07FFD700!%s\x01 again within %d seconds to confirm.", name, RoundToFloor(CONFIRM_WINDOW));
+	PrintToChat(client, PREFIX ... "Type \x07FFD700!%s\x07FFFFFF again within %d seconds to confirm.", name, RoundToFloor(CONFIRM_WINDOW));
 	return false;
 }
 
@@ -86,12 +90,12 @@ public Action Timer_ProcessBatch(Handle timer, any userid)
 	char bar[64];
 	ProgressBar(progress, bar, sizeof(bar));
 	SetHudTextParams(-1.0, 0.4, 5.0, 255, 100, 100, 255, 0, 0.0, 0.0, 0.0);
-	ShowSyncHudText(client, g_HudSync, "UNLOCKING ACHIEVEMENTS\nProgress: %d%%\n\n[%s]", progress, bar);
+	ShowSyncHudText(client, g_HudSync, "UNLOCKING ACHIEVEMENTS\n\nProgress: %d%%\n\n[%s]", progress, bar);
 
 	if (batchEnd >= ACHIEVEMENT_END) {
 		SetHudTextParams(-1.0, 0.4, 3.0, 100, 255, 100, 255, 0, 0.0, 0.0, 0.0);
-		ShowSyncHudText(client, g_HudSync, "DONE!\nAll achievements unlocked!");
-		PrintToChat(client, PREFIX ... "Every achievement that can be unlocked this way has been unlocked.");
+		ShowSyncHudText(client, g_HudSync, "DONE!\n\nThe achievements are unlocked.");
+		PrintToChat(client, PREFIX ... "Unlocked: the general achievements and those of the class you play. \x07FFD700!giveall\x07FFFFFF does every class.");
 		g_CurrentBatch[client] = 0;
 		return Plugin_Stop;
 	}
@@ -113,18 +117,16 @@ public Action Command_GiveAll(int client, int args)
 		return Plugin_Handled;
 	}
 
-	// Not an idle target while unlocking.
-	if (g_IsIdle[client]) {
-		g_IsIdle[client] = false;
-	}
-	g_NoInputTime[client] = 0.0;
-
-	TF2_RespawnPlayer(client);
-	PrintToChat(client, PREFIX ... "Unlocking achievements. You cannot move until it finishes (about 1.5 minutes).");
-	PrintToChat(client, PREFIX ... "Each class is processed %d times for the progress achievements.", REPEAT_COUNT);
-
+	// Not an idle target while unlocking (IsUnlocking), so before the respawn.
+	g_IsIdle[client] = false;
 	g_Step[client] = 0;
 	g_RepeatIteration[client] = 0;
+	g_OldClass[client] = TF2_GetPlayerClass(client);
+
+	TF2_RespawnPlayer(client);
+	PrintToChat(client, PREFIX ... "Unlocking achievements. You cannot move until it finishes (about %d seconds).",
+		RoundToCeil(float(sizeof(g_Steps) * REPEAT_COUNT) * 0.2));
+
 	CreateTimer(0.1, Timer_PrepNextStep, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 	return Plugin_Handled;
 }
@@ -153,7 +155,7 @@ public Action Timer_PrepNextStep(Handle timer, any userid)
 	ProgressBar(percent, bar, sizeof(bar));
 	SetHudTextParams(-1.0, 0.35, 5.0, 100, 200, 255, 255, 0, 0.0, 0.0, 0.0);
 	ShowSyncHudText(client, g_HudSync,
-		"UNLOCKING ALL ACHIEVEMENTS\nTotal progress: %d%%\n\nGroup: %s (%d/%d)\nPass: %d/%d\n%s",
+		"UNLOCKING ALL ACHIEVEMENTS\n\nTotal progress: %d%%\n\nGroup: %s (%d/%d)\n\nPass: %d/%d\n\n%s",
 		percent, g_StepNames[step], step + 1, sizeof(g_Steps),
 		g_RepeatIteration[client] + 1, REPEAT_COUNT, bar);
 
@@ -180,13 +182,14 @@ public Action Timer_DoNextStep(Handle timer, any userid)
 
 		if (g_Step[client] >= sizeof(g_Steps)) {
 			SetHudTextParams(-1.0, 0.35, 5.0, 100, 255, 100, 255, 0, 0.0, 0.0, 0.0);
-			ShowSyncHudText(client, g_HudSync, "UNLOCKING FINISHED!\nThe achievements are unlocked.");
+			ShowSyncHudText(client, g_HudSync, "UNLOCKING FINISHED!\n\nThe achievements are unlocked.");
 			PrintToChat(client, PREFIX ... "Every achievement that can be unlocked this way has been unlocked.");
 			g_Step[client] = -1;
-			g_NoInputTime[client] = 0.0;
+			if (g_OldClass[client] != TFClass_Unknown) {
+				TF2_SetPlayerClass(client, g_OldClass[client]);
+			}
 			if (IsPlayerAlive(client)) {
-				SetEntityMoveType(client, MOVETYPE_WALK);
-				ForcePlayerSuicide(client); // respawns the player with their weapons back
+				TF2_RespawnPlayer(client); // their class, weapons and movement back
 			}
 			return Plugin_Stop;
 		}
@@ -204,7 +207,7 @@ void Unlock(int client, int id)
 		return;
 	}
 	BfWriteShort(bf, id);
-	BfWriteShort(bf, 65535); // progress count; a short holds at most 65535
+	BfWriteShort(bf, PROGRESS_COUNT);
 	EndMessage();
 }
 

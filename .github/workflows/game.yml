@@ -47,6 +47,10 @@ jobs:
       # titantf/titan#827): the ten plugins the x1000 Hub loads.
       - name: Compile Ultimate Mapchooser (SM 1.12)
         run: game/scripts/compile-umc.sh "$PWD/.sm/addons/sourcemod/scripting/spcomp64" build/game/plugins
+      # The plugins only a server's setup.sh installs (game/server/plugins): the release build
+      # compiles them too, and one that fails there stops every plugin release.
+      - name: Compile the server's own plugins (SM 1.12, warnings as errors)
+        run: game/scripts/compile-server-plugins.sh "$PWD/.sm/addons/sourcemod/scripting/spcomp64" build/game/server-plugins
       - name: Lint plugins
         run: scripts/game/lint.sh
       - name: Plugin updater (plugin-pull.py --target github)

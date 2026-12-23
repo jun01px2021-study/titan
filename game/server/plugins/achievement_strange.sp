@@ -14,15 +14,21 @@
  *   sm_mod_enabled  1 = on, 0 = off (both the commands and the idle teleport).
  *   sm_mod_flag     Admin flag the commands need, such as "a". Empty = everyone.
  *
- * Config: addons/sourcemod/configs/strange_config.txt, same keys as Strange Lvlr's
- * strange_lvlr_config.txt. An idle player is sent to the opposing team's spawn.
+ * Config: addons/sourcemod/configs/strange_config.txt, the keys of Strange Lvlr's
+ * strange_lvlr_config.txt. An AFK player is sent to the opposing team's spawn.
+ *
+ * Only for the idle server (titan-server's `titan_idle 1`, game/server/IDLE-SERVER.md): on any
+ * other server it does nothing, and setup.sh installs it only with TITAN_IDLE=1. Who is AFK is
+ * the shared state of titan-players (include/titan/afk.inc), the respawn after a death is
+ * titan-server's (titan-server/idle.sp), and a kill on an AFK player pays nothing there
+ * (TitanAfk_NoPay in titan-law and titan-supply; titan-economy gives no XP for it anywhere).
  *
  * Fixed from Strange Lvlr 1.2.7:
  *  - The idle check only ever looked at bots ("Ignore Bots" on and the client a bot),
- *    so real players were never marked idle. It now skips bots only when "Ignore Bots" is 1.
+ *    so real players were never marked idle. Bots are never idle now.
  *  - A player who came back from idling stayed frozen: movement is now given back.
  *  - "Idle Colors 2" was read into the same slot as "Idle Colors 1".
- *  - A player who is unlocking achievements (frozen for about 1.5 minutes) is not marked idle.
+ *  - A player who is unlocking achievements (frozen for about 10 seconds) is not marked idle.
  */
 
 #pragma semicolon 1
@@ -33,10 +39,16 @@
 #include <sdkhooks>
 #include <tf2>
 #include <tf2_stocks>
+#include <titan/common/tag>
+
+#undef REQUIRE_PLUGIN
+#define TITAN_AFK_WATCH // TitanAfk_OnChanged in achievement_strange/idle.sp
+#include <titan/afk>
+#include <titan/autoplay>
 
 #define PLUGIN_VERSION "1.0.0"
 #define CONFIG_PATH    "configs/strange_config.txt"
-#define PREFIX         "\x07FF4040[Achievements]\x01 "
+#define PREFIX         TITAN_TAG
 
 // ---------------------------------------------------------------------------
 // Achievements
@@ -46,7 +58,11 @@
 #define ACHIEVEMENT_END   3000
 #define BATCH_SIZE        100
 #define BATCH_DELAY       0.1
-#define REPEAT_COUNT      30
+// Passes over each group. PROGRESS_COUNT finishes a progress achievement in one; the others are
+// for a client that did not have its new class yet when the first pass arrived.
+#define REPEAT_COUNT      3
+// The client reads the count as a signed short: 65535 arrives as -1 and adds only 1.
+#define PROGRESS_COUNT    32767
 #define CONFIRM_WINDOW    15.0
 
 // Achievement id ranges, one step each. The class is set before a class's range is sent.
@@ -92,6 +108,7 @@ int g_CurrentBatch[MAXPLAYERS + 1];
 int g_RepeatIteration[MAXPLAYERS + 1];
 PendingCommand g_Pending[MAXPLAYERS + 1];
 float g_PendingTime[MAXPLAYERS + 1];
+TFClassType g_OldClass[MAXPLAYERS + 1]; // the class to give back after sm_giveall
 
 // ---------------------------------------------------------------------------
 // Strange farming (idle teleport)
@@ -103,16 +120,11 @@ float g_PendingTime[MAXPLAYERS + 1];
 #define IDLE_RespawnPlayerOnReturn (1 << 3)
 #define IDLE_ColorIdlePlayer       (1 << 4)
 #define IDLE_NearDeath             (1 << 5)
-#define IDLE_IgnoreBots            (1 << 6)
-
-#define IDLE_TICK 0.1
 
 int g_IdleConfig;
-float g_IdleTime = 60.0;
 float g_SpawnPoints[2][3];       // [0] = RED spawn (team 2), [1] = BLU spawn (team 3)
 int g_IdleColors[2][4];          // [0] = colour of an idle RED player, [1] = of an idle BLU player
-bool g_IsIdle[MAXPLAYERS + 1];
-float g_NoInputTime[MAXPLAYERS + 1];
+bool g_IsIdle[MAXPLAYERS + 1];   // stands in the opposing spawn, or will from the next spawn
 
 // ---------------------------------------------------------------------------
 
@@ -134,7 +146,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 public Plugin myinfo = {
 	name = "Instant Achievement + Strange Farming",
 	author = "Kuroiwa, WOLFA22, Mitchell",
-	description = "!giveall and !giveitems unlock achievements for the player who runs them; idle players are sent to the opposing spawn.",
+	description = "Idle server: !giveall and !giveitems unlock achievements for the player who runs them; AFK players are sent to the opposing spawn.",
 	version = PLUGIN_VERSION,
 	url = ""
 };
@@ -149,7 +161,6 @@ public void OnPluginStart()
 	RegConsoleCmd("sm_giveitems", Command_GiveItems, "Unlocks the item achievements for you.");
 
 	HookEvent("player_spawn", Event_Spawn);
-	HookEvent("player_death", Event_Death);
 	HookEvent("player_death", Event_DeathPre, EventHookMode_Pre);
 
 	g_HudSync = CreateHudSynchronizer();
@@ -168,10 +179,39 @@ public void OnMapStart()
 	}
 	LoadConfig(); // after clearing, so a spawn location in the config wins
 	for (int i = 1; i <= MaxClients; i++) {
-		g_IsIdle[i] = false;
-		g_NoInputTime[i] = 0.0;
+		// The unlock timers stop with the map (TIMER_FLAG_NO_MAPCHANGE).
+		ResetClient(i);
 	}
-	CreateTimer(IDLE_TICK, Timer_IdleCheck, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+}
+
+// After server.cfg, which sets titan_idle.
+public void OnConfigsExecuted()
+{
+	if (!IsIdleServer()) {
+		LogMessage("Achievements and strange farming: off, this is not the idle server (titan_idle)");
+		return;
+	}
+	LogMessage("Achievements and strange farming: %s (idle server, %d passes, idle settings %d)",
+		g_cvEnabled.BoolValue ? "on" : "off (sm_mod_enabled)", REPEAT_COUNT, g_IdleConfig);
+	// Loaded in the middle of a map: the players who are AFK already.
+	for (int i = 1; i <= MaxClients; i++) {
+		StartIdle(i);
+	}
+}
+
+// titan-server's cvar. Read each time: titan-server can load after this plugin.
+bool IsIdleServer()
+{
+	static ConVar idle;
+	if (idle == null) {
+		idle = FindConVar("titan_idle");
+	}
+	return idle != null && idle.BoolValue;
+}
+
+bool IsOn()
+{
+	return g_cvEnabled.BoolValue && IsIdleServer();
 }
 
 public void OnClientPutInServer(int client)
@@ -186,19 +226,17 @@ void ResetClient(int client)
 	g_RepeatIteration[client] = 0;
 	g_Pending[client] = Pending_None;
 	g_PendingTime[client] = 0.0;
+	g_OldClass[client] = TFClass_Unknown;
 	g_IsIdle[client] = false;
-	g_NoInputTime[client] = 0.0;
 }
 
 public void OnEnabledChanged(ConVar convar, const char[] oldValue, const char[] newValue)
 {
-	if (convar.BoolValue) {
-		return;
-	}
-	// Turned off: give every idle player back to normal play.
 	for (int i = 1; i <= MaxClients; i++) {
-		if (g_IsIdle[i] && IsClientInGame(i)) {
-			ReturnFromIdle(i);
+		if (convar.BoolValue) {
+			StartIdle(i);
+		} else if (g_IsIdle[i] && IsClientInGame(i)) {
+			ReturnFromIdle(i); // turned off: back to normal play
 		}
 	}
 }

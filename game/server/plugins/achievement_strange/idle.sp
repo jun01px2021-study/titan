@@ -16,69 +16,67 @@ int TeamIndex(int team)
 	return -1;
 }
 
-bool SkipForIdle(int client)
+// An AFK player to stand in the opposing spawn. Not a bot, nor a player the server plays for.
+bool IsIdleTarget(int client)
 {
-	return (g_IdleConfig & IDLE_IgnoreBots) && IsFakeClient(client);
+	return IsOn() && IsClientInGame(client) && TitanAfk_Is(client) && !IsUnlocking(client)
+		&& !TitanAutoplay_Is(client) && TeamIndex(GetClientTeam(client)) >= 0;
 }
 
-public Action Timer_IdleCheck(Handle timer)
+// The shared AFK state changed (include/titan/afk.inc): 60 seconds without a key, or !afk.
+void TitanAfk_OnChanged(int client, bool afk)
 {
-	if (!g_cvEnabled.BoolValue) {
-		return Plugin_Continue;
+	if (afk) {
+		StartIdle(client);
+	} else if (g_IsIdle[client]) {
+		ReturnFromIdle(client);
 	}
+}
 
-	for (int i = 1; i <= MaxClients; i++) {
-		if (!IsClientInGame(i) || SkipForIdle(i) || IsUnlocking(i)) {
-			continue;
-		}
-		if (GetClientTeam(i) <= 1 || !IsPlayerAlive(i)) {
-			continue;
-		}
-
-		if (GetClientButtons(i) != 0) {
-			g_NoInputTime[i] = 0.0;
-			if (g_IsIdle[i]) {
-				ReturnFromIdle(i);
-			}
-			continue;
-		}
-
-		if (g_IsIdle[i]) {
-			continue;
-		}
-		g_NoInputTime[i] += IDLE_TICK;
-		if (g_NoInputTime[i] > g_IdleTime) {
-			g_IsIdle[i] = true;
-			if (g_IdleConfig & IDLE_KillPlayerOnIdle) {
-				ForcePlayerSuicide(i); // respawns at the opposing spawn (Event_Spawn)
-			}
-		}
+public void Titan_OnAutoplayStart(int client)
+{
+	if (g_IsIdle[client]) {
+		ReturnFromIdle(client);
 	}
-	return Plugin_Continue;
+}
+
+public void Titan_OnAutoplayStop(int client)
+{
+	StartIdle(client);
+}
+
+void StartIdle(int client)
+{
+	if (!IsIdleTarget(client) || g_IsIdle[client]) {
+		return;
+	}
+	g_IsIdle[client] = true;
+	PrintToChat(client, PREFIX ... "You are AFK: you stand in the enemy spawn, so players can level strange weapons on you. Press any key to come back.");
+	if ((g_IdleConfig & IDLE_KillPlayerOnIdle) && IsPlayerAlive(client)) {
+		TF2_RespawnPlayer(client); // to the opposing spawn (Event_Spawn)
+	}
 }
 
 void ReturnFromIdle(int client)
 {
 	g_IsIdle[client] = false;
-	g_NoInputTime[client] = 0.0;
-	if (!IsPlayerAlive(client)) {
-		return;
-	}
-	if (g_IdleConfig & IDLE_RespawnPlayerOnReturn) {
-		TF2_RespawnPlayer(client); // Event_Spawn restores movement and colour
-	} else {
-		SetEntityMoveType(client, MOVETYPE_WALK);
+	if (g_IdleConfig & IDLE_ColorIdlePlayer) {
 		SetEntityRenderColor(client, 255, 255, 255, 255);
 		SetEntityRenderMode(client, RENDER_NORMAL);
 	}
+	if (!IsPlayerAlive(client)) {
+		return; // titan-server respawns them
+	}
+	if (g_IdleConfig & IDLE_RespawnPlayerOnReturn) {
+		TF2_RespawnPlayer(client);
+	} else {
+		SetEntityMoveType(client, MOVETYPE_WALK);
+	}
 }
 
-// Hides the kill feed line of idle players' deaths.
+// Hides the kill feed line of idle players' deaths. titan-server respawns them (titan-server/idle.sp).
 public Action Event_DeathPre(Event event, const char[] name, bool dontBroadcast)
 {
-	if (!g_cvEnabled.BoolValue) {
-		return Plugin_Continue;
-	}
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (client > 0 && g_IsIdle[client]) {
 		event.BroadcastDisabled = true;
@@ -86,70 +84,39 @@ public Action Event_DeathPre(Event event, const char[] name, bool dontBroadcast)
 	return Plugin_Continue;
 }
 
-// Idle players respawn at once.
-public void Event_Death(Event event, const char[] name, bool dontBroadcast)
-{
-	if (!g_cvEnabled.BoolValue) {
-		return;
-	}
-	if (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER) {
-		return;
-	}
-	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (client <= 0 || !g_IsIdle[client]) {
-		return;
-	}
-	int own = TeamIndex(GetClientTeam(client));
-	if (own >= 0 && !IsVectorEmpty(g_SpawnPoints[1 - own])) {
-		CreateTimer(0.01, Timer_Respawn, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
-	}
-}
-
-public Action Timer_Respawn(Handle timer, any userid)
-{
-	int client = GetClientOfUserId(userid);
-	if (client > 0 && IsClientInGame(client) && GetClientTeam(client) > 1) {
-		TF2_RespawnPlayer(client);
-	}
-	return Plugin_Stop;
-}
-
-// Learns each team's spawn from its first spawn on the map; sends idle players to the
-// opposing spawn and applies the idle settings.
+// Learns each team's spawn from its first spawn on the map, bots too; idle players go to the opposing one.
 public void Event_Spawn(Event event, const char[] name, bool dontBroadcast)
 {
-	if (!g_cvEnabled.BoolValue) {
-		return;
-	}
 	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (client <= 0 || !IsClientInGame(client) || !IsPlayerAlive(client) || SkipForIdle(client)) {
+	if (client <= 0 || !IsClientInGame(client) || !IsPlayerAlive(client)) {
 		return;
 	}
 	int own = TeamIndex(GetClientTeam(client));
 	if (own < 0) {
 		return;
 	}
-
-	if (IsVectorEmpty(g_SpawnPoints[own]) && !g_IsIdle[client]) {
+	if (IsVectorEmpty(g_SpawnPoints[own])) {
 		GetClientAbsOrigin(client, g_SpawnPoints[own]);
 	}
+	g_IsIdle[client] = IsIdleTarget(client);
+	if (g_IsIdle[client]) {
+		RequestFrame(Frame_PlaceIdle, GetClientUserId(client)); // after the game and other plugins are done with the spawn
+	}
+}
 
-	if (!g_IsIdle[client]) {
-		if (!IsUnlocking(client) && GetEntityMoveType(client) == MOVETYPE_NONE) {
-			SetEntityMoveType(client, MOVETYPE_WALK);
-		}
-		if (g_IdleConfig & IDLE_ColorIdlePlayer) {
-			SetEntityRenderColor(client, 255, 255, 255, 255);
-			SetEntityRenderMode(client, RENDER_NORMAL);
-		}
+public void Frame_PlaceIdle(any userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client <= 0 || !g_IsIdle[client] || !IsClientInGame(client) || !IsPlayerAlive(client)) {
 		return;
 	}
-
-	int enemy = 1 - own;
-	if (!IsVectorEmpty(g_SpawnPoints[enemy])) {
-		float noVelocity[3];
-		TeleportEntity(client, g_SpawnPoints[enemy], NULL_VECTOR, noVelocity);
+	int own = TeamIndex(GetClientTeam(client));
+	if (own < 0 || IsVectorEmpty(g_SpawnPoints[1 - own])) {
+		return; // nobody has spawned on the other team yet: the next spawn moves them
 	}
+
+	float noVelocity[3];
+	TeleportEntity(client, g_SpawnPoints[1 - own], NULL_VECTOR, noVelocity);
 	if (g_IdleConfig & IDLE_ColorIdlePlayer) {
 		SetEntityRenderColor(client, g_IdleColors[own][0], g_IdleColors[own][1], g_IdleColors[own][2], g_IdleColors[own][3]);
 		SetEntityRenderMode(client, g_IdleColors[own][3] < 255 ? RENDER_TRANSALPHA : RENDER_NORMAL);
@@ -177,7 +144,6 @@ bool IsVectorEmpty(const float vec[3])
 void LoadConfig()
 {
 	g_IdleConfig = 0;
-	g_IdleTime = 60.0;
 	for (int t = 0; t < 2; t++) {
 		for (int c = 0; c < 4; c++) {
 			g_IdleColors[t][c] = 255;
@@ -187,7 +153,7 @@ void LoadConfig()
 	char path[PLATFORM_MAX_PATH];
 	BuildPath(Path_SM, path, sizeof(path), CONFIG_PATH);
 	if (!FileExists(path)) {
-		LogError("%s is missing: idle players use the defaults (60 s, no extra settings).", path);
+		LogError("%s is missing: idle players go to the opposing spawn only when they die.", path);
 		return;
 	}
 
@@ -215,9 +181,7 @@ void LoadConfig()
 
 public SMCResult Config_KeyValue(SMCParser smc, const char[] key, const char[] value, bool key_quotes, bool value_quotes)
 {
-	if (StrEqual(key, "Idle Time", false)) {
-		g_IdleTime = StringToFloat(value);
-	} else if (StrEqual(key, "Spawn Location 1", false) || StrEqual(key, "Spawn Location 2", false)) {
+	if (StrEqual(key, "Spawn Location 1", false) || StrEqual(key, "Spawn Location 2", false)) {
 		int t = StrEqual(key, "Spawn Location 2", false) ? 1 : 0;
 		char parts[3][16];
 		ExplodeString(value, " ", parts, sizeof(parts), sizeof(parts[]));
@@ -245,8 +209,6 @@ public SMCResult Config_KeyValue(SMCParser smc, const char[] key, const char[] v
 			bit = IDLE_ColorIdlePlayer;
 		} else if (StrEqual(key, "Near Death", false)) {
 			bit = IDLE_NearDeath;
-		} else if (StrEqual(key, "Ignore Bots", false)) {
-			bit = IDLE_IgnoreBots;
 		}
 		if (bit != 0 && StringToInt(value) != 0) {
 			g_IdleConfig |= bit;

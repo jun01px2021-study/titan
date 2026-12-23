@@ -1,7 +1,6 @@
 "Strange Farming" // 0 - False, 1 - True
 {
-	//Seconds without any input before a player counts as idle.
-	"Idle Time"			"60.0"
+	//Who is idle is Titan's own AFK state: 60 seconds without a key, or !afk. Bots are never idle.
 
 	//Where idle players are sent. Leave at 0.0 to use the spot where each team
 	//first spawns on the current map (learned again on every map).
@@ -13,15 +12,12 @@
 	"Disable Movement"		"1"
 	//Takes all weapons from idle players.
 	"Remove Weapons"		"0"
-	//Kills a player as soon as they count as idle, so they respawn at the opposing spawn.
+	//Respawns a player at the opposing spawn as soon as they count as idle. 0 = only after their next death.
 	"Kill Players"			"1"
 	//Respawns a returning player in their own spawn.
 	"Respawn Player On Return"	"1"
 	//Idle players spawn with 10 health.
 	"Near Death"			"1"
-
-	//1 = bots are never treated as idle.
-	"Ignore Bots"			"0"
 
 	//Colours idle players (R G B A). Both left at 255 255 255 255 = no colouring.
 	"Color Idle Players"	"0" // Set to 1 to enable.
