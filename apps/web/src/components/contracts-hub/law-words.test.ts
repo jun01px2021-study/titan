@@ -140,7 +140,7 @@ describe("ruleNotes", () => {
 					],
 				},
 			})
-		).toEqual(["Payload maps or cp_dustbowl", "Not in MvM"]);
+		).toEqual(["Payload maps or Dustbowl", "Not in MvM"]);
 		expect(
 			ruleNotes({
 				maps: { any: [{ match: "contains", pattern: "mvm_", wave: 3 }] },

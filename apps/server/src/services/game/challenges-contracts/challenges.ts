@@ -335,14 +335,15 @@ export async function completeChallenge(
 		reason: "challenges.completed",
 	});
 
-	const onHold = await ChallengeModel.distinct("_id", {
-		...STEP_ON_HOLD,
-		setId: set._id,
-	}).session(ctx.session);
+	const onHold = await ChallengeModel.find(
+		{ ...STEP_ON_HOLD, setId: set._id },
+		{ _id: 1 },
+		{ session: ctx.session }
+	).lean();
 	const [completed, total] = await Promise.all([
 		UserChallengeModel.countDocuments(
 			{
-				challengeId: { $nin: onHold },
+				challengeId: { $nin: onHold.map((step) => step._id) },
 				setId: set._id,
 				status: "completed",
 				userId,

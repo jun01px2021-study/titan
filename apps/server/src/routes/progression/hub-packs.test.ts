@@ -313,7 +313,7 @@ describe("challenge packs", () => {
 		expect(locked?.pack?.ordered).toBe(true);
 		expect(locked?.pack?.steps).toEqual([
 			...(locked?.tasks ?? []).map((t) => ({
-				detail: "on mvm_skullcove_ultimate",
+				detail: "on Skullcove Ultimate",
 				name: t.label,
 				preview: null,
 				rewards: [],
@@ -321,7 +321,7 @@ describe("challenge packs", () => {
 				unlockAt: null,
 			})),
 			{
-				detail: "on mvm_skullcove_ultimate",
+				detail: "on Skullcove Ultimate",
 				name: "Bonus wave",
 				preview: { goal: 1, rule: expect.any(Object) },
 				rewards: [],
