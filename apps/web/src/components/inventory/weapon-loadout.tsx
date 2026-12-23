@@ -19,7 +19,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { WeaponWearLine, wearText } from "@/components/items/weapon-wear";
 import { QueryError } from "@/components/site/query-state";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
@@ -131,6 +131,7 @@ function WeaponTile({
 			>
 				{name}
 			</span>
+			{copy ? <QualityTag quality={copy.quality} /> : null}
 			<WeaponWearLine
 				className="w-full text-[11px] leading-tight"
 				wear={copy?.wear}

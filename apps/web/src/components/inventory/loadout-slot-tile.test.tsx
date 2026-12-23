@@ -6,10 +6,13 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { renderWithSwitches } from "@/lib/testing/render-with-switches";
+
 import {
 	EMPTY_POOL_WARNING,
 	EmptyPoolNote,
 	isEmptyRandom,
+	SlotTile,
 	slotText,
 } from "./loadout-slot-tile";
 import type { ItemDef, LoadoutSlotView } from "./types";
@@ -65,6 +68,31 @@ describe("random slot with no favourite that fits", () => {
 	test("says the slot has nothing yet", () => {
 		expect(slotText(empty)).toBe("Trail: Random Item (now nothing yet)");
 	});
+});
+
+test("a Chat Bubble slot is a tile with the phrase on it (#1735)", () => {
+	const bubble = {
+		...trailItem,
+		function: "#FFFFFF|Push now!",
+		name: "Push now!",
+		type: "Chat Bubble",
+	};
+	const html = renderWithSwitches(
+		<SlotTile
+			onClick={() => undefined}
+			slot={slot({
+				category: "Chat Bubble",
+				group: "Chat Bubbles",
+				item: bubble,
+				label: "Bubble 1",
+				slot: 69,
+			})}
+		/>,
+		null
+	);
+	expect(html).toContain('aria-label="Bubble 1: Unique Push now!"');
+	expect(html).toContain("/art/drawn/chat-bubble.webp");
+	expect(html).toContain("item-frame");
 });
 
 describe("random slot with a pool", () => {

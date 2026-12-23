@@ -12,6 +12,7 @@ import {
 	STAT_TONES,
 	WEAPON_SOURCES,
 } from "@/components/items/item-details";
+import { QualityTag } from "@/components/items/item-image";
 import {
 	ItemPicker,
 	type PickerItem,
@@ -28,7 +29,7 @@ interface WeaponItem extends PickerItem {
 /** Stat lines under a weapon; the rest is a count (all are in its hover card). */
 const LINES = 3;
 
-/** Wear, where it came from and what it does, in TF2's blue and red. */
+/** Rarity, wear, where it came from and what it does, in TF2's blue and red. */
 export function WeaponFacts({ copy }: { copy: WeaponCopy }) {
 	const stats = copy.stats ?? [];
 	const held = copy.held ?? [];
@@ -37,6 +38,7 @@ export function WeaponFacts({ copy }: { copy: WeaponCopy }) {
 	const rest = stats.length + held.length - shown.length - heldShown.length;
 	return (
 		<span className="flex flex-col gap-1 text-[11px] leading-tight">
+			<QualityTag quality={copy.quality} />
 			<WeaponWearLine className="text-foreground" wear={copy.wear} />
 			<span>{WEAPON_SOURCES[copy.source] ?? "From MvM"}</span>
 			{shown.map((line) => (

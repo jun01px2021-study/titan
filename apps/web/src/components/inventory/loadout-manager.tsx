@@ -14,8 +14,8 @@ import { NAME_TAG_SLOT } from "@/components/name-tags/types";
 import { QueryError } from "@/components/site/query-state";
 import { SKULLET_BLOCK } from "@/components/site/skullet";
 import { TitleStyleButton } from "@/components/styles/copy-styles";
-import { ChatBubbleLoadout } from "./chat-bubble-loadout";
 import { PRESETS } from "./constants";
+import { inGameUse } from "./equip-words";
 import { EmptyPoolNote, SlotTile } from "./loadout-slot-tile";
 import type { LoadoutSlotView } from "./types";
 import { useClearPreset, useLoadout, useSetActivePreset } from "./use-loadout";
@@ -37,7 +37,7 @@ const WeaponLoadout = dynamic(
 	}
 );
 
-/** The loadout group drawn as a numbered list (the !cb keys in game). */
+/** The group whose picker says how a slot is used in game (its !cb key). */
 const CHAT_BUBBLE_GROUP = "Chat Bubbles";
 
 /**
@@ -50,6 +50,7 @@ export function LoadoutManager() {
 	const [picking, setPicking] = useState<{
 		preset: number;
 		slot: LoadoutSlotView;
+		tip?: string;
 	} | null>(null);
 	const pickerMounted = useOpenedOnce(picking !== null);
 
@@ -165,23 +166,24 @@ export function LoadoutManager() {
 						<h3 className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
 							{group}
 						</h3>
-						{group === CHAT_BUBBLE_GROUP ? (
-							<ChatBubbleLoadout
-								onPick={(slot) => setPicking({ preset, slot })}
-								preset={preset}
-								slots={slots}
-							/>
-						) : (
-							<div className="flex flex-wrap gap-2">
-								{slots.map((slot) => (
-									<SlotTile
-										key={slot.slot}
-										onClick={() => setPicking({ preset, slot })}
-										slot={slot}
-									/>
-								))}
-							</div>
-						)}
+						<div className="flex flex-wrap gap-2">
+							{slots.map((slot) => (
+								<SlotTile
+									key={slot.slot}
+									onClick={() =>
+										setPicking({
+											preset,
+											slot,
+											tip:
+												group === CHAT_BUBBLE_GROUP
+													? inGameUse(slots, slot.slot)?.text
+													: undefined,
+										})
+									}
+									slot={slot}
+								/>
+							))}
+						</div>
 						<EmptyPoolNote slots={slots} />
 					</section>
 				))}

@@ -21,12 +21,15 @@ import { useSaveSlots } from "./use-loadout";
 function SlotChoices({
 	noFavourites,
 	onChange,
+	tip,
 }: {
 	noFavourites: boolean;
 	onChange: (body: SlotChange["body"]) => void;
+	tip?: string;
 }) {
 	return (
 		<div className="flex flex-col gap-1.5">
+			{tip ? <p className="text-sm">{tip}</p> : null}
 			<div className="grid grid-cols-2 gap-2">
 				<Button onClick={() => onChange(null)} variant="outline">
 					<CircleSlashIcon aria-hidden="true" />
@@ -59,7 +62,12 @@ export function SlotPicker({
 	target,
 	onClose,
 }: {
-	target: { preset: number; slot: LoadoutSlotView } | null;
+	target: {
+		preset: number;
+		slot: LoadoutSlotView;
+		/** How the slot is used in game, above the choices. */
+		tip?: string;
+	} | null;
 	onClose: () => void;
 }) {
 	const category = target?.slot.category ?? "";
@@ -131,6 +139,7 @@ export function SlotPicker({
 				<SlotChoices
 					noFavourites={favourites === 0}
 					onChange={(body) => apply({ body, poolSize: favourites })}
+					tip={target?.tip}
 				/>
 			}
 		/>

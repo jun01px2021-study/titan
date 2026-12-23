@@ -102,12 +102,12 @@ const one = (key: string, label: string, slot: number): ItemEffectSlot[] => [
 	{ key, label, slot },
 ];
 
-/** Chat Bubble quick slots 1 to 8 (`chatbubble1`..`chatbubble8`, slots 69-76). */
+/** Chat Bubble quick slots, Bubble 1 to 8 (`chatbubble1`..`chatbubble8`, slots 69-76). */
 const CHAT_BUBBLE_SLOTS: ItemEffectSlot[] = Array.from(
 	{ length: 8 },
 	(_, i) => ({
 		key: `chatbubble${i + 1}`,
-		label: `Chat Bubble ${i + 1}`,
+		label: `Bubble ${i + 1}`,
 		slot: 69 + i,
 	})
 );

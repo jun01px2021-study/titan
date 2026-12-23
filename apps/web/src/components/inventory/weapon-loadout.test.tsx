@@ -98,6 +98,13 @@ describe("the Weapons part", () => {
 		expect(render(data, 1)).not.toContain("Robot Scattergun");
 	});
 
+	test("a picked weapon says its rarity, also a Common one (#1735)", () => {
+		const common = { ...COPY, quality: "Common" };
+		const data = withPick({ ...KEPT, copies: [common] }, PICK);
+		expect(render(data)).toContain("</span>Common</span>");
+		expect(render(data, 1)).not.toContain("Common</span>");
+	});
+
 	test("the slot in the player's hands is marked", () => {
 		const html = render(KEPT);
 		expect(html).toContain(
@@ -145,6 +152,7 @@ describe("the player's own TF2 weapon", () => {
 describe("a weapon in the picker", () => {
 	test("shows its wear and where it came from", () => {
 		const html = renderToStaticMarkup(<WeaponFacts copy={COPY} />);
+		expect(html).toContain("</span>Rare</span>");
 		expect(html).toContain("Field-Tested, 212 of 400");
 		expect(html).toContain("From a robot");
 	});
