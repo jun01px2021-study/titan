@@ -5,7 +5,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { placeText } from "@hype/contracts/season-rewards";
 
 import type { FoundItem } from "./item-refs";
-import { findNames, rowsOf, someOf, who } from "./moment-words";
+import { manyFinds, rowsOf, someOf, who } from "./moment-words";
 import { count, fmt } from "./post-words";
 import type {
 	Describe,
@@ -17,17 +17,6 @@ import type {
 import type { NamedThing } from "./system-posts";
 
 const LEADING_THE = /^the /i;
-
-/** The names under a headline of many finds; nothing when the tiles show them. */
-function manyFinds(
-	items: readonly Partial<FoundItem>[],
-	total: number,
-	ctx: DescribeContext
-): string {
-	const told = ctx.items && items.every((item) => item.itemId);
-	const names = told ? "" : findNames(items, total);
-	return names ? `${names}.` : "";
-}
 
 function unusualDrop(r: Reader, ctx: DescribeContext): SystemDescription {
 	const items = rowsOf<FoundItem & { effect: string }>(r, "items");

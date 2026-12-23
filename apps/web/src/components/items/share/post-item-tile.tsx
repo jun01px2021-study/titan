@@ -6,6 +6,7 @@ import type { ItemCardProps } from "@/lib/item-slots";
 
 import { ItemThumb } from "../item-thumb";
 import { itemPreviewHandle } from "../preview/handle";
+import { tagColours } from "../preview/tag-colours";
 
 /**
  * An item under a feed post (#840): the site's item tile, with the item's
@@ -14,6 +15,7 @@ import { itemPreviewHandle } from "../preview/handle";
  * page. A present has no preview: its tap opens its page.
  */
 export function PostItemTile({
+	colouredName,
 	count,
 	fn,
 	head,
@@ -47,13 +49,24 @@ export function PostItemTile({
 		>
 			<ItemThumb
 				alt={name}
-				color={fn || null}
+				color={
+					tagColours({ colouredName, function: fn, name, type }) ?? (fn || null)
+				}
 				count={count}
 				effect={{ fn, head, type }}
 				image={image}
 				preview={
 					id
-						? { function: fn, head, image, itemId: id, name, quality, type }
+						? {
+								colouredName,
+								function: fn,
+								head,
+								image,
+								itemId: id,
+								name,
+								quality,
+								type,
+							}
 						: false
 				}
 				quality={quality}

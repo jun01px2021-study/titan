@@ -7,7 +7,7 @@ import { titleValueText } from "@hype/contracts/titles-catalog";
 
 import type { FoundItem } from "./item-refs";
 import { DESCRIBE_SITE_MOMENT } from "./moment-describe-site";
-import { findNames, rowsOf, someOf, who } from "./moment-words";
+import { manyFinds, rowsOf, someOf, who } from "./moment-words";
 import { count, fmt, price } from "./post-words";
 import type {
 	Describe,
@@ -117,12 +117,10 @@ function rareDrop(r: Reader, ctx: DescribeContext): SystemDescription {
 			title: `${who(ctx)} ${verb} ${name}`,
 		};
 	}
-	// The tiles name the finds; a post from before them may show only some.
-	const told = ctx.items && items.every((item) => item.itemId);
 	return {
 		href: "/drops",
 		icon: "box",
-		subtitle: told ? "" : `${findNames(items, total)}.`,
+		subtitle: manyFinds(items, total, ctx),
 		title: `${who(ctx)} ${verb} ${count(total, "rare item")}`,
 	};
 }

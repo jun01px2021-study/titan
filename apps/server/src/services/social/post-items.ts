@@ -44,6 +44,8 @@ export interface StoredItems {
 
 /** One tile, as the site's item card takes it (ItemCardProps). */
 export interface PostItem {
+	/** `name` with its colour codes, when it has any (#1534). */
+	colouredName?: string;
 	/** How many of it the post is about, when several. */
 	count?: number;
 	fn: string;
@@ -144,6 +146,7 @@ const catalogHref = (itemId: string) =>
 	itemTargetHref({ place: "catalog", ref: itemId });
 
 const tile = (item: LinkedItem, href: string, count = 1): PostItem => ({
+	...(item.colouredName && { colouredName: item.colouredName }),
 	...(count > 1 && { count }),
 	fn: item.fn,
 	...(item.head && { head: item.head }),

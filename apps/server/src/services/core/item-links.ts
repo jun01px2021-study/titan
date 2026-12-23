@@ -31,6 +31,8 @@ type Id = mongoose.Types.ObjectId;
 
 /** What an item card shows. */
 export interface LinkedItem {
+	/** `name` with its colour codes, when it has any (#1534). */
+	colouredName?: string;
 	/** Its colour or text, for the items drawn from it (a name tag); or "". */
 	fn: string;
 	/** Whose head this Bounty Head copy is (#52): its picture. */
@@ -168,6 +170,7 @@ export async function loadDefinitions(
 	for (const doc of await StoreItemModel.find({ $or: or }).lean()) {
 		const view = toItemDefView(doc as unknown as StoreItemLike);
 		const item: LinkedItem = {
+			...(view.colouredName && { colouredName: view.colouredName }),
 			fn: view.function,
 			id: view.itemId,
 			image: view.image,

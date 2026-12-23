@@ -12,6 +12,8 @@ import type { ComponentType } from "react";
 
 /** An item in a text, as the server read it with the page. */
 export interface ItemCardProps {
+	/** `name` with its colour codes, when it has any (#1534). */
+	colouredName?: string;
 	/** How many of it, when a post is about several (#840). */
 	count?: number;
 	/** Its colour or text, for the items drawn from it (a name tag); or "". */

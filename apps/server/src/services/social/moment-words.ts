@@ -2,7 +2,7 @@
 // ./moment-describe-site.ts).
 import { plainText } from "@hype/contracts/colour-codes";
 
-import { countOf, type FoundItem } from "./item-refs";
+import { countOf, type FoundItem, POST_ITEMS_SHOWN } from "./item-refs";
 import { fmt, listed } from "./post-words";
 import type { DescribeContext, Reader } from "./system-post-describe";
 
@@ -43,4 +43,23 @@ export function findNames(
 		times > 1 ? `${fmt(times)}x ${name}` : name
 	);
 	return listed(more > 0 ? [...words, `${fmt(more)} more`] : words);
+}
+
+/**
+ * The line under a headline of many finds; empty when the tiles tell it. The
+ * finds of an older post are looked up by name: when one is missing from a row
+ * with room left, the words name it.
+ */
+export function manyFinds(
+	items: readonly Partial<FoundItem>[],
+	total: number,
+	{ items: tiles }: DescribeContext
+): string {
+	const told =
+		tiles &&
+		(tiles.more === 0 ||
+			tiles.list.length >= POST_ITEMS_SHOWN ||
+			items.every((item) => item.itemId));
+	const names = told ? "" : findNames(items, total);
+	return names ? `${names}.` : "";
 }

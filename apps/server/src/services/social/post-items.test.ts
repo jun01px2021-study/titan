@@ -123,6 +123,25 @@ describe("storedItems of a trade", () => {
 });
 
 describe("postItemsOf", () => {
+	test("a tag keeps its colour codes beside its plain name", () => {
+		const tag = {
+			...hat,
+			colouredName: "#ff0000Re#0000ffd Tag",
+			name: "Red Tag",
+			type: "Name Tag",
+		};
+		const [tile] =
+			postItemsOf(
+				{ itemRefs: [{ count: 2, itemId: HAT }], itemTotal: 2 },
+				{ copies: new Map(), definitions: new Map([[HAT, tag]]) }
+			)?.list ?? [];
+		expect(tile).toMatchObject({
+			colouredName: tag.colouredName,
+			count: 2,
+			name: "Red Tag",
+		});
+	});
+
 	test("a copy opens its own page, an item without a serial the catalog's", () => {
 		const copy = show([{ itemId: HAT, serial: 7 }], {}, 9);
 		expect(copy?.list.map((item) => item.href)).toEqual(["/item/7"]);
@@ -289,20 +308,34 @@ describe("describeSystemPost with items", () => {
 		expect(out?.items?.more).toBe(1);
 	});
 
-	test("tiles name the finds; a find from before them keeps its words", () => {
-		const items = show([{ count: 3, itemId: HAT }]);
+	test("tiles name the finds; an older post names one they miss", () => {
 		const find = { count: 3, itemId: HAT, name: "Fancy Hat", quality: "Rare" };
-		const read = (found: object[]) =>
+		const old = { ...find, itemId: undefined };
+		const read = (found: object[], total = 3) =>
 			describeSystemPost(
 				"rare_drop",
-				{ how: "unbox", items: found, total: 3 },
-				{ ...ctx, items }
+				{ how: "unbox", items: found, total },
+				{ ...ctx, items: show([{ count: 3, itemId: HAT }], {}, total) }
 			);
 		expect(read([find])?.title).toBe("Ana unboxed 3 rare items");
 		expect(read([find])?.subtitle).toBe("");
-		expect(read([{ ...find, itemId: undefined }])?.subtitle).toBe(
-			"3x Fancy Hat."
+		expect(read([old])?.subtitle).toBe("");
+		expect(read([old, { name: "Lost Hat" }], 4)?.subtitle).toBe(
+			"3x Fancy Hat and Lost Hat."
 		);
+	});
+
+	test("a full row of tiles needs no words", () => {
+		const [tile] = show([{ itemId: HAT }])?.list ?? [];
+		const list = tile
+			? Array.from({ length: POST_ITEMS_SHOWN }, () => tile)
+			: [];
+		const out = describeSystemPost(
+			"rare_drop",
+			{ how: "drop", items: [{ name: "Fancy Hat" }], total: 9 },
+			{ ...ctx, items: { list, more: 4 } }
+		);
+		expect(out?.subtitle).toBe("");
 	});
 
 	test("an old contribution has no items field", () => {
