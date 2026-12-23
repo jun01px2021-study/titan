@@ -2,7 +2,8 @@
 
 Challenge files of `titan-mvm-challenges` (titantf/titan#934 Machine Attacks, #950 30 Waves).
 `game/server/setup-mvm-challenges.sh` installs them into `addons/sourcemod/configs/mvm-challenges/`
-on the MvM server. The plugin loads only when `TITAN_PLUGINS` lists `titan-mvm-challenges`.
+on the MvM server, and every plugin release keeps them current there (titantf/titan#1551,
+`game/server/PLUGIN-UPDATES.md`). The plugin loads only when `TITAN_PLUGINS` lists `titan-mvm-challenges`.
 
 One file per map, named after the map (`mvm_ma_ep1_3_v4.cfg`). The ids, names and win flags must
 match the catalogue in `packages/game-contract/src/domains/presentation-gamemodes/mvm-challenges-*.ts`.

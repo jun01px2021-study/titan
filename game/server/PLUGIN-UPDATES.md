@@ -48,12 +48,17 @@ betherobot, extendmap, ...) keep the 1.0 or 2.0 they were compiled with.
   `/etc/plugin-pull/<instance>.sources` (`plugin-sources.example`), set `updates on` there and enable the timer.
 - Off: `updates off` in that file. It is read on every run.
 - Only `.smx` files that are already in `plugins/` are replaced, and each repo only its own plugins (`REPOS`
-  in `plugin_github.py`; add a new server plugin there). Configs are never touched.
+  in `plugin_github.py`; add a new server plugin there). No config is touched except the MvM goal files below.
 - The `titan` line also brings Titan's gamedata and translations, as `setup.sh` does (#828: a plugin newer than the
   server's gamedata fails to start): `gamedata/*.txt` of the release is replaced, a `translations/*.txt` only added when
   the server has none. They come out of the release zip (`titan-plugins.zip`, sha256 checked against the attested
   manifest, then each file against its own line) and are swapped in before the plugins. The log names what it leaves
   to `setup.sh` (other repos, translation subfolders, changed translations).
+- The `titan` line also brings the goal files of the MvM challenges (#1551): `configs/mvm-challenges/*.cfg` of the
+  release is replaced and new ones are added, from the same checked zip, with the same backup and rollback, only on a
+  server that has that folder (`setup.sh` with `TITAN_GAMEMODES=mvm` makes it). A push that changes only
+  `game/custom/mvm/challenges/` makes a release too. A file that left the repo stays until `setup.sh` runs. A server
+  installed before this needs `plugin-pull-install.sh` once more: the service may only write to the folders it names.
 - Load at once on an empty server, one chat warning per map (#1170, `plugin_load.py`): after every run root (`--say`)
   looks for pulls made since the current map started (SourceMod's `logs/L<date>.log` line `-------- Mapchange to <map>
   --------`). Staged files waiting and no human player (`players.py`, public query on `PLUGIN_GAME_PORT`, default 27015):
