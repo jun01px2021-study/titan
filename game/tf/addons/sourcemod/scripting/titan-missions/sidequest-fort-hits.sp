@@ -7,7 +7,9 @@
 //   a hit that does not  a short chat reason: their own fort, setup, or the most
 //                      a fort loses in a second is reached
 // Two kinds of weapon never tell the engine that they hit a prop, so we help:
-//   flames             burn a prop only when its class is func_breakable
+//   flames             stop just short of a prop and never touch it; while a
+//                      flamethrower burns and points at the fort in reach, we
+//                      make the hits, at TF2's own pace
 //   arrows, bolts, the Dragon's Fury and the Righteous Bison  stop at a prop
 //                      without a hit; we make the hit when they touch the fort
 // The log says when a fort lost its next tenth, and at the end what each fort
@@ -20,6 +22,10 @@
 #define SQ_FORT_WEAPON_LEN 40
 #define SQ_FORT_SHOT_DAMAGE 45.0   // a shot whose own damage we cannot read, times the server's damage factor
 #define SQ_FORT_SHOT_MOST 1000000.0
+#define SQ_FORT_FLAME_GAP 0.1
+#define SQ_FORT_FLAME_DAMAGE 17.3  // TF2's 13 every 0.075 seconds, times the server's damage factor
+#define SQ_FORT_FLAME_REACH 330.0
+#define SQ_FORT_FLAME_WIDTH 12.0
 #define SQ_FORT_NUMBER_MOST 32767 // npc_hurt sends its numbers in 16 bits
 
 static bool s_bSqFortPlaced[4];       // its last log line is still to come
@@ -32,17 +38,18 @@ static int s_iSqFortRefused[4][SQ_FORT_HIT_KINDS];
 static int s_iSqFortTenth[4];
 static char s_sSqFortWeapon[4][SQ_FORT_WEAPONS][SQ_FORT_WEAPON_LEN];
 static float s_flSqFortWeaponHurt[4][SQ_FORT_WEAPONS];
+static Handle s_hSqFortFlames;
 
 void SideQuestFortHits_OnMapStart()
 {
 	PrecacheSound(SQ_FORT_HIT_SOUND, true);
+	s_hSqFortFlames = null; // the map's end stopped it
 }
 
 /** Every weapon can hurt this entity, and SideQuestFort_OnHurt decides what a hit does. */
 void SideQuestFortHits_Hook(int fort)
 {
 	SetEntProp(fort, Prop_Data, "m_takedamage", 2);
-	DispatchKeyValue(fort, "classname", "func_breakable"); // the only class of a prop that TF2's flames burn
 	SDKHook(fort, SDKHook_OnTakeDamage, SideQuestFort_OnHurt);
 }
 
@@ -90,9 +97,81 @@ public Action SideQuestFort_OnShotTouch(int shot, int other)
 	return Plugin_Continue;
 }
 
+/** Flames go through players and stop at everything else. */
+public bool SideQuestFort_FlameFilter(int entity, int mask)
+{
+	return entity == 0 || entity > MaxClients;
+}
+
+/** The fort the flames of `client` reach, 0 for none. */
+static int SideQuestFort_InFlames(int client)
+{
+	static const float mins[3] = { -SQ_FORT_FLAME_WIDTH, -SQ_FORT_FLAME_WIDTH, -SQ_FORT_FLAME_WIDTH };
+	static const float maxs[3] = { SQ_FORT_FLAME_WIDTH, SQ_FORT_FLAME_WIDTH, SQ_FORT_FLAME_WIDTH };
+	float eye[3];
+	float angles[3];
+	float to[3];
+	GetClientEyePosition(client, eye);
+	GetClientEyeAngles(client, angles);
+	GetAngleVectors(angles, to, NULL_VECTOR, NULL_VECTOR);
+	ScaleVector(to, SQ_FORT_FLAME_REACH);
+	AddVectors(eye, to, to);
+	TR_TraceRayFilter(eye, to, MASK_SOLID, RayType_EndPoint, SideQuestFort_FlameFilter);
+	int hit = TR_DidHit() ? TR_GetEntityIndex() : 0;
+	if (SideQuestFort_TeamOf(hit) == 0)
+	{
+		TR_TraceHullFilter(eye, to, mins, maxs, MASK_SOLID, SideQuestFort_FlameFilter);
+		hit = TR_DidHit() ? TR_GetEntityIndex() : 0;
+	}
+	return SideQuestFort_TeamOf(hit) != 0 ? hit : 0;
+}
+
+/** While a fort stands: every burning flamethrower that points at one hurts it. */
+public Action SideQuestFort_FlameTimer(Handle timer)
+{
+	if (!s_bSqFortPlaced[SQ_TEAM_RED] && !s_bSqFortPlaced[SQ_TEAM_BLU])
+	{
+		s_hSqFortFlames = null;
+		return Plugin_Stop;
+	}
+	char name[32];
+	float none[3];
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!IsClientInGame(client) || !IsPlayerAlive(client))
+		{
+			continue;
+		}
+		int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+		if (weapon <= MaxClients || !GetEntityClassname(weapon, name, sizeof(name)) || !StrEqual(name, "tf_weapon_flamethrower"))
+		{
+			continue;
+		}
+		int burning = GetEntProp(weapon, Prop_Send, "m_iWeaponState"); // 1 starts, 2 burns, 3 is the airblast
+		if (burning != 1 && burning != 2)
+		{
+			continue;
+		}
+		int fort = SideQuestFort_InFlames(client);
+		if (fort != 0)
+		{
+			int attacker = client;
+			int inflictor = weapon;
+			int type = DMG_BURN;
+			float damage = SQ_FORT_FLAME_DAMAGE * (g_flSqFortFactor > 1.0 ? g_flSqFortFactor : 1.0);
+			SideQuestFort_OnHurt(fort, attacker, inflictor, damage, type, weapon, none, none);
+		}
+	}
+	return Plugin_Continue;
+}
+
 /** A new fort: nothing lost, nobody told. */
 void SideQuestFortHits_Reset(int team)
 {
+	if (s_hSqFortFlames == null)
+	{
+		s_hSqFortFlames = CreateTimer(SQ_FORT_FLAME_GAP, SideQuestFort_FlameTimer, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	}
 	s_bSqFortPlaced[team] = true;
 	s_flSqFortSoundAt[team] = 0.0;
 	s_flSqFortByPlayers[team] = 0.0;

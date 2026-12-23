@@ -19,6 +19,7 @@
 #define PHASE_SECONDS 6.0
 #define PHASE_SHOTS 5        // after setup, own fort and slots 0, 1 and 2: the shots of weapons that are not stock
 #define PHASES 6
+#define BOT_NOT_SOLID 0x0004
 
 int g_iSqKind = SQ_KIND_FORT;
 bool g_bSqRace = true;
@@ -316,6 +317,8 @@ void Place(int client, int index)
 	at[0] += Cosine(turn) * 32.0;
 	at[1] += Sine(turn) * 32.0;
 	at[2] = g_flSpot[team][2] + 2.0;
+	// Nine bots at one fort stand in each other's way: a melee swing, a syringe or an arrow would hit the next bot.
+	SetEntProp(client, Prop_Send, "m_usSolidFlags", GetEntProp(client, Prop_Send, "m_usSolidFlags") | BOT_NOT_SOLID);
 	TeleportEntity(client, at, NULL_VECTOR, { 0.0, 0.0, 0.0 });
 	SetEntityMoveType(client, MOVETYPE_NONE);
 	SetEntProp(client, Prop_Data, "m_takedamage", 0);
