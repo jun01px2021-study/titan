@@ -146,7 +146,7 @@ export function SelectBar({
 				icon={CopyPlusIcon}
 				label="Duplicate selected squads"
 				onClick={actions.duplicate}
-				tip="Duplicate"
+				tip="Duplicate (Ctrl+D)"
 			/>
 			<Tool
 				disabled={none}
@@ -167,7 +167,7 @@ export function SelectBar({
 				icon={Trash2Icon}
 				label="Delete selected squads"
 				onClick={actions.remove}
-				tip="Delete"
+				tip="Delete (Del)"
 			/>
 		</>
 	);

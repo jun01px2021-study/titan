@@ -128,7 +128,7 @@ export function useMissionClipboard(editor: Editor) {
 				const after = withoutPieces(mission, refs);
 				change(after);
 				onDone(waveAfterStep(mission, after, waveId), null);
-				toast.success(`Cut ${label}..`);
+				toast.success(`Cut ${label}.`);
 			}
 		},
 		/** For a button: reads the clipboard first. */

@@ -1,8 +1,10 @@
 // Moving and duplicating squads together (#1618), in one wave or from one to
 // another.
 
+import type { PieceRef } from "./clipboard";
 import { type Mission, newWave, type WaveSpawn, withNewIds } from "./mission";
 import { withKnownWaits } from "./presets/pieces";
+import { insertAfter } from "./reorder";
 
 type Ids = ReadonlySet<string>;
 
@@ -121,4 +123,63 @@ export function duplicateSpawns(
 		};
 	});
 	return { copies, mission: { ...mission, waves } };
+}
+
+type Listed = readonly { id: string }[];
+
+/** The lists a piece can be in: the waves, their squads, the support. */
+const listsOf = (
+	mission: Mission,
+	kind: PieceRef["kind"]
+): readonly Listed[] => {
+	if (kind === "wave") {
+		return [mission.waves];
+	}
+	return kind === "entry"
+		? [mission.missions]
+		: mission.waves.map(({ spawns }) => spawns);
+};
+
+/** The piece after this one in its list, else the one before; null when alone. */
+export function pieceBeside(
+	mission: Mission,
+	{ id, kind }: PieceRef
+): PieceRef | null {
+	const isIt = (one: { id: string }) => one.id === id;
+	const list: Listed =
+		listsOf(mission, kind).find((one) => one.some(isIt)) ?? [];
+	const at = list.findIndex(isIt);
+	const beside = list[at + 1] ?? list[at - 1];
+	return beside ? { id: beside.id, kind } : null;
+}
+
+const withCopy = <T extends { id: string }>(list: readonly T[], id: string) => {
+	const at = list.findIndex((one) => one.id === id);
+	const from = list[at];
+	const copy = from && withNewIds(from);
+	return { copy, list: copy ? insertAfter(list, at, copy) : [...list] };
+};
+
+/** A copy of the piece right after it, and which one that is. */
+export function duplicatePiece(
+	mission: Mission,
+	{ id, kind }: PieceRef
+): { copy: PieceRef | null; mission: Mission } {
+	if (kind === "spawn") {
+		const { copies, mission: next } = duplicateSpawns(mission, new Set([id]));
+		const [first] = copies;
+		return { copy: first ? { id: first, kind } : null, mission: next };
+	}
+	if (kind === "wave") {
+		const { copy, list } = withCopy(mission.waves, id);
+		return {
+			copy: copy ? { id: copy.id, kind } : null,
+			mission: { ...mission, waves: list },
+		};
+	}
+	const { copy, list } = withCopy(mission.missions, id);
+	return {
+		copy: copy ? { id: copy.id, kind } : null,
+		mission: { ...mission, missions: list },
+	};
 }

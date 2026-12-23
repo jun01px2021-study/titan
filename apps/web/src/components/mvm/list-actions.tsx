@@ -138,7 +138,7 @@ export function ListActions({
 				icon={CopyPlusIcon}
 				label={`Duplicate ${label}`}
 				onClick={onDuplicate}
-				tip="Duplicate"
+				tip="Duplicate (Ctrl+D)"
 			/>
 			{tools ? (
 				<>
@@ -160,7 +160,7 @@ export function ListActions({
 				icon={Trash2Icon}
 				label={`Delete ${label}`}
 				onClick={onRemove}
-				tip="Delete"
+				tip="Delete (Del)"
 			/>
 		</div>
 	);

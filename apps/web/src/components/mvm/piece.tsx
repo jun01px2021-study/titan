@@ -66,25 +66,39 @@ function pieceAt(target: EventTarget | null): PieceRef | null {
 	return kind && id ? { id, kind } : null;
 }
 
+const LINE = "button[aria-expanded], button[aria-pressed]";
+const GRIP = "[data-grip]";
+
+/** Whether an element is a piece's own line or grip, not a field inside it. */
+function isHandle(target: Element): boolean {
+	const handle = target.closest(`${LINE}, ${GRIP}`);
+	const frame = handle?.closest("[data-piece]:not([data-wave-panel])");
+	return (
+		frame?.querySelector(LINE) === handle ||
+		frame?.querySelector(GRIP) === handle
+	);
+}
+
 /**
  * The piece that was last pressed or focused, for shortcuts: `on` goes on the
- * element around them all. The bar with the tools leaves it as it is.
+ * element around them all. The bar with the tools leaves it as it is. `held`
+ * is whether that was its own line or grip.
  */
 export function usePressedPiece() {
 	const pressed = useRef<PieceRef | null>(null);
+	const handle = useRef(false);
 	const press = ({ target }: { target: EventTarget }) => {
 		if (!(target instanceof Element && target.closest("[data-edit-bar]"))) {
 			pressed.current = pieceAt(target);
+			handle.current = target instanceof Element && isHandle(target);
 		}
 	};
 	return {
 		get: () => pressed.current,
+		held: () => handle.current,
 		on: { onFocus: press, onPointerDown: press },
 	};
 }
-
-const LINE = "button[aria-expanded], button[aria-pressed]";
-const GRIP = "[data-grip]";
 
 /**
  * Brings a piece into view and focuses it, or its grip, as soon as it is on

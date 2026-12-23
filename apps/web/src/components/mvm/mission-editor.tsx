@@ -7,7 +7,6 @@
 import { withFix } from "@hype/contracts/mvm/check-fix";
 import { useMemo, useState } from "react";
 import { moveSpawns } from "@/lib/mvm/arrange";
-import type { PieceRef } from "@/lib/mvm/clipboard";
 import { waveAfterStep } from "@/lib/mvm/history";
 import {
 	type Mission,
@@ -27,10 +26,11 @@ import { MissionSceneProvider, useSceneOf } from "./mission-scene";
 import { PieceToolsProvider, usePressedPiece, useReveal } from "./piece";
 import { PresetTargetProvider } from "./preset-source";
 import { SettingsCard } from "./settings-card";
+import { ShortcutsHelp } from "./shortcuts-help";
 import { CarryLabel, SquadCarryProvider, WaveDrops } from "./squad-carry";
 import { SelectBar, SquadSelectionProvider } from "./squad-select";
 import { SupportCard } from "./support-card";
-import { useEditKeys } from "./use-edit-keys";
+import { useEditorKeys } from "./use-editor-keys";
 import { useGroupActions } from "./use-group-actions";
 import { useMissionClipboard } from "./use-mission-clipboard";
 import { useMissionHistory } from "./use-mission-history";
@@ -50,6 +50,8 @@ export function MissionEditor({
 	const scene = useSceneOf(mission);
 	const [picked, setPicked] = useState<string | null>(null);
 	const [said, setSaid] = useState("");
+	const [adding, setAdding] = useState(false);
+	const [helping, setHelping] = useState(false);
 	const history = useMissionHistory(mission, onChange);
 	const { waves } = mission;
 	const change = (next: Mission) =>
@@ -116,28 +118,26 @@ export function MissionEditor({
 		reveal({ id, kind: "spawn" }, "grip");
 		setSaid(`Moved to wave ${at + step + 1}.`);
 	};
-	/**
-	 * On the selected squads, else the pressed piece; false leaves the key for
-	 * marked text.
-	 */
-	const onPicked = (
-		all: () => void,
-		act: (pieces: readonly PieceRef[]) => void
-	): unknown => {
-		const piece = pressed.get();
-		if (window.getSelection()?.isCollapsed === false) {
-			return false;
-		}
-		if (selection.ids.length > 0) {
-			return all();
-		}
-		return piece ? act([piece]) : false;
+	const addWave = () => {
+		const next = newWave();
+		add(next, waves.length - 1);
+		reveal({ id: next.id, kind: "wave" });
 	};
-	useEditKeys({
-		copy: () => onPicked(actions.copy, clipboard.copy),
-		cut: () => onPicked(actions.cut, clipboard.cut),
+	useEditorKeys({
+		actions,
+		change,
+		clipboard,
+		mission,
+		onAddRobots: () => setAdding(true),
+		onAddWave: addWave,
+		onHelp: () => setHelping(true),
+		onOpenWave: setPicked,
+		pressed,
 		redo,
+		reveal,
+		selection,
 		undo,
+		wave,
 	});
 	return (
 		<MissionSceneProvider value={scene}>
@@ -173,6 +173,7 @@ export function MissionEditor({
 												/>
 											) : null
 										}
+										onHelp={() => setHelping(true)}
 										onPaste={clipboard.paste}
 										onRedo={redo}
 										onSelect={
@@ -196,7 +197,7 @@ export function MissionEditor({
 											>
 												<CheckedField field="waves">
 													<WaveStrip
-														onAdd={() => add(newWave(), waves.length - 1)}
+														onAdd={addWave}
 														onOrder={setWaves}
 														onSelect={setPicked}
 														selected={wave?.id}
@@ -205,9 +206,11 @@ export function MissionEditor({
 												</CheckedField>
 												{wave ? (
 													<WavePanel
+														adding={adding}
 														count={waves.length}
 														index={at}
 														key={wave.id}
+														onAdding={setAdding}
 														onChange={(next) =>
 															setWaves(
 																waves.map((other) =>
@@ -245,6 +248,7 @@ export function MissionEditor({
 										</aside>
 									</div>
 								</div>
+								<ShortcutsHelp onOpenChange={setHelping} open={helping} />
 								{carry ? (
 									<CarryLabel count={carry.ids.length} ref={label} />
 								) : null}

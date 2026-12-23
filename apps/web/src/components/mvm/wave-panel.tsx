@@ -43,16 +43,21 @@ const plural = (count: number, one: string) =>
 	`${count} ${one}${count === 1 ? "" : "s"}`;
 
 export function WavePanel({
+	adding,
 	count,
 	index,
+	onAdding,
 	onChange,
 	onDuplicate,
 	onMove,
 	onRemove,
 	wave,
 }: {
+	/** Whether the robots to add are open. */
+	adding: boolean;
 	count: number;
 	index: number;
+	onAdding: (open: boolean) => void;
 	onChange: (wave: Wave) => void;
 	onDuplicate: () => void;
 	onMove: (to: number) => void;
@@ -63,7 +68,6 @@ export function WavePanel({
 	const carry = useSquadCarryTools();
 	const selected = useSelected();
 	const [openId, setOpenId] = useState<string | null>(null);
-	const [adding, setAdding] = useState(false);
 	const set = (patch: Partial<Wave>) => onChange({ ...wave, ...patch });
 	const setSpawns = (spawns: WaveSpawn[]) => set({ spawns });
 	const summary = summarizeWave(wave);
@@ -148,7 +152,7 @@ export function WavePanel({
 					what="Squad"
 				/>
 				<div className="flex flex-wrap gap-2">
-					<Button className={TOUCH_ROW} onClick={() => setAdding(true)}>
+					<Button className={TOUCH_ROW} onClick={() => onAdding(true)}>
 						<PlusIcon data-icon="inline-start" />
 						Add robots
 					</Button>
@@ -204,7 +208,7 @@ export function WavePanel({
 				</section>
 			</CardContent>
 			<RobotGridDialog
-				onOpenChange={setAdding}
+				onOpenChange={onAdding}
 				onPick={(robot) => {
 					const squad = squadOf(robot);
 					setSpawns([...wave.spawns, squad]);

@@ -9,6 +9,7 @@ import { cn } from "@hype/ui/lib/utils";
 import {
 	CheckIcon,
 	ClipboardPasteIcon,
+	KeyboardIcon,
 	ListChecksIcon,
 	Redo2Icon,
 	Undo2Icon,
@@ -25,6 +26,7 @@ export function EditBar({
 	canUndo,
 	children,
 	drops,
+	onHelp,
 	onPaste,
 	onRedo,
 	onSelect,
@@ -38,6 +40,8 @@ export function EditBar({
 	children: ReactNode;
 	/** The waves to drop on, over the tools while a squad is held. */
 	drops: ReactNode;
+	/** Shows the keyboard shortcuts. */
+	onHelp: () => void;
 	onPaste: () => void;
 	onRedo: () => void;
 	/** Starts selecting squads, or ends it. */
@@ -90,7 +94,16 @@ export function EditBar({
 					{selecting ? "Done" : "Select"}
 				</Button>
 			</Tip>
-			{selecting ? children : null}
+			{selecting ? (
+				children
+			) : (
+				<Tool
+					icon={KeyboardIcon}
+					label="Keyboard shortcuts"
+					onClick={onHelp}
+					tip="Keyboard shortcuts (?)"
+				/>
+			)}
 			{drops}
 		</div>
 	);

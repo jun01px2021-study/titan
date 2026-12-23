@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	duplicatePiece,
 	duplicateSpawns,
 	moveGroup,
 	moveSpawns,
 	moveToNewWave,
+	pieceBeside,
 } from "./arrange";
 import {
 	type Mission,
@@ -101,4 +103,35 @@ test("copies come after the last of them, with ids of their own", () => {
 		copies
 	);
 	expect(new Set([...copies, "a", "c"]).size).toBe(4);
+});
+
+describe("one piece", () => {
+	test("a copy of a squad or a wave comes right after it", () => {
+		const squadCopy = duplicatePiece(MISSION, { id: "b", kind: "spawn" });
+		expect(names(squadCopy.mission)).toEqual(["abbcd", "ef"]);
+		expect(squadCopy.copy?.id).toBe(squadCopy.mission.waves[0]?.spawns[2]?.id);
+		const waveCopy = duplicatePiece(MISSION, { id: "one", kind: "wave" });
+		expect(names(waveCopy.mission)).toEqual(["abcd", "abcd", "ef"]);
+		expect(waveCopy.copy).toEqual({
+			id: waveCopy.mission.waves[1]?.id ?? "",
+			kind: "wave",
+		});
+		expect(waveCopy.copy?.id).not.toBe("one");
+	});
+
+	test("one that is gone has no copy", () => {
+		const gone = duplicatePiece(MISSION, { id: "x", kind: "wave" });
+		expect(gone.copy).toBeNull();
+		expect(names(gone.mission)).toEqual(names(MISSION));
+	});
+
+	test("the one beside it: after, else before, in its own list", () => {
+		const beside = (id: string, kind: "spawn" | "wave") =>
+			pieceBeside(MISSION, { id, kind })?.id;
+		expect(beside("a", "spawn")).toBe("b");
+		expect(beside("d", "spawn")).toBe("c");
+		expect(beside("one", "wave")).toBe("two");
+		expect(beside("two", "wave")).toBe("one");
+		expect(beside("x", "spawn")).toBeUndefined();
+	});
 });
