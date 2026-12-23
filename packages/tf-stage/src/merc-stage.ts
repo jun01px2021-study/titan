@@ -30,6 +30,10 @@ import { type UnusualEffectId, unusualId } from "./unusual-ids";
 import { type UnusualHalo, unusualHalo } from "./unusual-sprite";
 
 export interface MercStageOptions extends StageCoreOptions {
+	/** For a cut-out picture (apps/web/scripts/wardrobe-art): no shadow and no
+	 * light under his feet, and the camera far enough back that arms and legs
+	 * stay in view in any clip. Off by default. */
+	cutout?: boolean;
 	/** Stands him on the bottom edge of the canvas: a level camera puts the
 	 * front of his soles on the edge, for every class, pose, weapon and
 	 * canvas size, so a page can stand the canvas on something (a podium
@@ -93,6 +97,8 @@ export interface MercStage {
 
 /** The view frames the tallest class with a little room over his hat. */
 const FRAME_HEIGHT = 1.1;
+/** The same for a cut-out, with room for raised arms and kicks. */
+const CUTOUT_HEIGHT = 1.65;
 const FOV = 24;
 /** How fast his shadow fades as he rises, over his height. */
 const SHADE_LIFT = 2;
@@ -112,7 +118,8 @@ export async function createMercStage(
 	// Grounded, the bottom edge cuts through the floor at his toes, so a
 	// shadow would end in a straight line: the page's own floor (a podium's
 	// top face) draws it instead.
-	const floor = options.grounded ? null : mercFloor(THREE, turntable);
+	const floor =
+		options.grounded || options.cutout ? null : mercFloor(THREE, turntable);
 
 	const turns = options.interactive ?? true;
 	const turner = createTurner(canvas, STAGE_YAW, turns, reducedMotion, () => {
@@ -187,7 +194,7 @@ export async function createMercStage(
 			aspect: camera.aspect,
 			fov: FOV,
 			ground: options.grounded ? { reach } : undefined,
-			height: FRAME_HEIGHT,
+			height: options.cutout ? CUTOUT_HEIGHT : FRAME_HEIGHT,
 			width: current ? current.built.width * scale : 0,
 		});
 		camera.position.set(...position);
