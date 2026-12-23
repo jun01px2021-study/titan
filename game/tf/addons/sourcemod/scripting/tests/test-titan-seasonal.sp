@@ -53,6 +53,7 @@ public void OnPluginStart()
 	Tests_Run("Christmas window", Test_ChristmasWindow);
 	Tests_Run("Christmas next window", Test_ChristmasNextWindow);
 	Tests_Run("Christmas colours", Test_ChristmasColours);
+	Tests_Run("Christmas text size", Test_ChristmasTextSize);
 	Tests_Run("Spawn room music", Test_SpawnTrack);
 	Fireworks_RunTests();
 	Snowfall_RunTests();
@@ -296,6 +297,18 @@ void Test_ChristmasColours()
 	AssertTrue("the middle stays bright", now[0] > 150 && now[1] > 140);
 	XM_LetterColor(start + XM_PERIOD / 4, 1.0, later);
 	AssertEq("the colours move left to right", later[0], now[0]);
+}
+
+void Test_ChristmasTextSize()
+{
+	AssertEq("a small play area", RoundToNearest(XM_TextSize(1000.0)), 64);
+	AssertEq("no play area at all", RoundToNearest(XM_TextSize(0.0)), 64);
+	AssertEq("achievement_engineer, 332 before", RoundToNearest(XM_TextSize(2988.0)), 111);
+	AssertEq("a large play area", RoundToNearest(XM_TextSize(9000.0)), 160);
+	AssertTrue("a third of the play area wide", XM_TextSize(3000.0) * XM_WIDTH < 3000.0 * 0.36);
+	AssertEq("over an objective on a small map: the sky size", RoundToNearest(XM_LowTextSize(96.0, 1000.0)), 64);
+	AssertEq("a smaller one stays", RoundToNearest(XM_LowTextSize(48.0, 1000.0)), 48);
+	AssertEq("over an objective on a large map", RoundToNearest(XM_LowTextSize(96.0, 9000.0)), 96);
 }
 
 void Test_SpawnTrack()

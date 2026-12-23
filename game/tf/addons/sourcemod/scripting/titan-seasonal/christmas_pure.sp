@@ -9,6 +9,10 @@
 #define XM_LAST_ZONE   -12   // and where it ends last (Baker Island)
 #define XM_PERIOD      40    // seconds for the colours to go red, green and back to red
 #define XM_STEP        2     // seconds between two colour changes: each one goes to every player (#900)
+#define XM_WIDTH       9.4   // the words' width per text size (598 font units, 64 per size)
+#define XM_AREA_SHARE  0.35  // the part of the play area's longer side the words span in the sky
+#define XM_SIZE_MIN    64.0  // the smallest text size in the sky, 600 units wide
+#define XM_SIZE_MAX    160.0 // and the biggest, 1500 units wide
 
 stock const int g_iXMRed[3] = { 255, 40, 40 };
 stock const int g_iXMGreen[3] = { 40, 220, 80 };
@@ -38,6 +42,24 @@ void XM_NextWindow(int now, int &start, int &end)
 	{
 		XM_Window(year + 1, start, end);
 	}
+}
+
+/**
+ * The text size of the words in the sky over a play area whose longer side is
+ * `extent`: the whole of them fits in view. Not the New Year clock's size,
+ * which fills the sky on purpose (#1301).
+ */
+float XM_TextSize(float extent)
+{
+	float size = extent * XM_AREA_SHARE / XM_WIDTH;
+	return size < XM_SIZE_MIN ? XM_SIZE_MIN : (size > XM_SIZE_MAX ? XM_SIZE_MAX : size);
+}
+
+/** A text size to try over an objective: never bigger than the words would be in the sky. */
+float XM_LowTextSize(float size, float extent)
+{
+	float most = XM_TextSize(extent);
+	return size < most ? size : most;
 }
 
 /**

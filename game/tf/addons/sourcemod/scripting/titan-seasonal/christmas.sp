@@ -24,7 +24,7 @@
 #define XM_RETRY      30     // seconds until the next try when the edicts are short
 #define XM_LOW_FOOT   150.0  // the smaller words keep this far above the objective
 #define XM_LOW_GAP    16.0   // and this far under the ceiling
-#define XM_HALF_WIDTH 4.7    // half the words' width per text size (598 font units, 64 per size)
+#define XM_HALF_WIDTH (XM_WIDTH * 0.5) // half the words' width per text size
 
 enum XMSpot
 {
@@ -49,7 +49,7 @@ static float s_flWordsPos[3];
 static float s_flWordsSize;
 static bool s_bGreeted[MAXPLAYERS + 1];
 
-/** The text sizes tried over an objective, biggest first. */
+/** The text sizes tried over an objective, biggest first (XM_LowTextSize caps them). */
 static const float g_flXMLowSizes[] = { 96.0, 72.0, 48.0, 32.0 };
 
 void Christmas_Init()
@@ -296,11 +296,20 @@ static void Christmas_FindSpot()
 	float size;
 	if (Sky_ClockSpot(s_flWordsPos, size))
 	{
-		s_flWordsSize = Sky_ClockTextSize(strlen(XM_TEXT));
+		s_flWordsSize = XM_TextSize(Christmas_AreaExtent());
 		s_WordsSpot = XMSpot_Sky;
 		return;
 	}
 	s_WordsSpot = Christmas_ObjectiveSpot() ? XMSpot_Objective : XMSpot_None;
+}
+
+/** The longer side of the play area. */
+static float Christmas_AreaExtent()
+{
+	float mins[3], maxs[3];
+	Sky_PlayArea(mins, maxs);
+	float x = maxs[0] - mins[0], y = maxs[1] - mins[1];
+	return x > y ? x : y;
 }
 
 /** The spot over the control point (else the flag) nearest the middle of the play area, in the biggest size that fits. */
@@ -332,9 +341,10 @@ static bool Christmas_ObjectiveSpot()
 		return false;
 	}
 	TR_GetEndPosition(ceiling);
+	float extent = Christmas_AreaExtent();
 	for (int i = 0; i < sizeof(g_flXMLowSizes); i++)
 	{
-		float size = g_flXMLowSizes[i];
+		float size = XM_LowTextSize(g_flXMLowSizes[i], extent);
 		float pos[3];
 		pos = base;
 		pos[2] += XM_LOW_FOOT + size * 0.5;
