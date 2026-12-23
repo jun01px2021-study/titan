@@ -45,10 +45,10 @@ void AfkSprite_OnMapStart()
 	LogMessage("AFK sprites loaded: %d of %d", loaded, sizeof(s_AfkSprites) + 1);
 }
 
-/** Looks where the engine looks: the game folder and every folder in tf/custom. */
+/** Both files of a design are on this server. */
 static bool AfkSprite_HasFiles(const char[] material, const char[] texture)
 {
-	return FileExists(material, true) && FileExists(texture, true);
+	return Titan_ServerHasFile(material) && Titan_ServerHasFile(texture);
 }
 
 /** The sprite a player shows while AFK: the equipped one, else the moon. */

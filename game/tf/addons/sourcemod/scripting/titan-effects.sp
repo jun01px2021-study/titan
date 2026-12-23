@@ -27,6 +27,7 @@
 #include <titan/api>
 #include <titan/lowperf>
 #include <titan/common/chat>
+#include <titan/common/contentfile>
 #include <titan/version>
 #include <titan/common/entity>
 #include <titan/common/hudplace>

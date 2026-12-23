@@ -203,16 +203,19 @@ describe("defaults reach the game server and the players", () => {
 		const load = content.slice(at);
 		expect(at).toBeGreaterThan(-1);
 		expect(load).toContain('"configs/titan/content-defaults.txt"');
-		expect(load).toContain("Content_ServerHas(path)");
+		expect(load).toContain("Titan_ServerHasFile(path)");
 		expect(load).toContain("AddFileToDownloadsTable(path);");
 	});
 
 	test("the server-has check finds the mixed-case files in custom/titan-defaults, not only through the lowercasing Valve file system", () => {
 		// Linux srcds lowercases relative paths, so FileExists(path, true) alone found 0 of 1323 (#53).
-		const at = content.indexOf("static bool Content_ServerHas(");
+		const shared = read(
+			"game/tf/addons/sourcemod/scripting/include/titan/common/contentfile.inc"
+		);
+		const at = shared.indexOf("stock bool Titan_ServerHasFile(");
 		expect(at).toBeGreaterThan(-1);
-		const has = content.slice(at, content.indexOf("\n}", at));
-		expect(content).toContain(
+		const has = shared.slice(at, shared.indexOf("\n}", at));
+		expect(shared).toContain(
 			'#define CONTENT_DEFAULTS_DIR "custom/titan-defaults/"'
 		);
 		expect(has).toContain("CONTENT_DEFAULTS_DIR");

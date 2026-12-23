@@ -50,6 +50,7 @@
 #include <titan/nopay>
 #include <titan/events/server-admin>
 #include <titan/common/chat>
+#include <titan/common/contentfile>
 #include <titan/common/loading>
 #include <titan/common/entity>
 #include <titan/site>

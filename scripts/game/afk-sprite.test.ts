@@ -159,6 +159,15 @@ describe("AFK sprite in titan-effects", () => {
 		}
 	});
 
+	test("a design's files are found under their mixed-case names (#1435)", () => {
+		// FileExists(path, true) alone lowercases on Linux: "AFK sprites loaded: 0 of 13".
+		const has = body(sprite, "static bool AfkSprite_HasFiles(");
+		expect(has).toContain("Titan_ServerHasFile(material)");
+		expect(has).toContain("Titan_ServerHasFile(texture)");
+		expect(sprite).not.toContain("FileExists(");
+		expect(main).toContain("#include <titan/common/contentfile>");
+	});
+
 	test("an equipped sprite comes from its slot, and the moon stands in for a missing one", () => {
 		expect(read("titan-effects/cache.sp")).toContain(
 			'Cache_SlotString(client, "afksprite", "function", g_sAfkSprite[client], EFFECT_FN_LEN);'

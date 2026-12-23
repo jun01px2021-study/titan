@@ -15,10 +15,9 @@
 //      precache what they use), so the model precache table is untouched.
 //      Linux srcds lowercases relative paths in its own file system, so the
 //      mixed-case Titan2/... files are invisible to FileExists(path, true):
-//      Content_ServerHas also checks the real files on disk.
+//      Titan_ServerHasFile also checks the real files on disk.
 
 #define CONTENT_CACHE_SECONDS 86400
-#define CONTENT_DEFAULTS_DIR "custom/titan-defaults/"
 #define CONTENT_MAX_PAGES 100
 
 enum struct ContentFile
@@ -104,22 +103,6 @@ static void Content_Precache(const char[] type, const char[] path)
 	}
 }
 
-/**
- * True when the server has `path` (relative to tf/). Checks the real files first,
- * case-sensitive as written (tf/<path>, then tf/custom/titan-defaults/<path>),
- * then the Valve file system (VPKs and the other custom folders, lowercase paths).
- */
-static bool Content_ServerHas(const char[] path)
-{
-	if (FileExists(path))
-	{
-		return true;
-	}
-	char onDisk[PLATFORM_MAX_PATH];
-	FormatEx(onDisk, sizeof(onDisk), "%s%s", CONTENT_DEFAULTS_DIR, path);
-	return FileExists(onDisk) || FileExists(path, true);
-}
-
 /** Default Titan content (#53): each listed file the server has goes in the downloads table. */
 static void Content_LoadDefaults()
 {
@@ -151,7 +134,7 @@ static void Content_LoadDefaults()
 			continue;
 		}
 		listed++;
-		if (Content_ServerHas(path))
+		if (Titan_ServerHasFile(path))
 		{
 			AddFileToDownloadsTable(path);
 			added++;
@@ -185,7 +168,7 @@ static void Content_LoadDefaultList()
 		}
 		if (StrEqual(parts[0], "download"))
 		{
-			if (Content_ServerHas(parts[1]))
+			if (Titan_ServerHasFile(parts[1]))
 			{
 				AddFileToDownloadsTable(parts[1]);
 			}
