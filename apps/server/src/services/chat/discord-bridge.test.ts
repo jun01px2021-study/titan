@@ -168,7 +168,7 @@ describe("Discord to global chat", () => {
 				text: "x",
 			},
 			method: "POST",
-			token: null,
+			token: "x".repeat(40),
 		});
 		expect(status).toBe(401);
 		await say(ID.nobody, "a private word", { requestId: "chat-post-log" });
