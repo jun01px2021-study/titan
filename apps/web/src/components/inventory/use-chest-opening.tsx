@@ -133,7 +133,7 @@ export function useChestOpening({
  */
 function useReelJob() {
 	const shown = useRef<string | null>(null);
-	const gone = useRef(false);
+	const gone = useRef<boolean>(false);
 	const markSeen = useMarkSeen();
 	useEffect(() => {
 		gone.current = false;

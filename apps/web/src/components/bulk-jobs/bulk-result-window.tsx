@@ -77,7 +77,7 @@ function BestDrop({ drop }: { drop: BulkDrop }) {
 /** Everything the job gave, best first; more loads as the list is scrolled. */
 function Drops({ id }: { id: string }) {
 	const drops = useInfiniteQuery({
-		getNextPageParam: (last) =>
+		getNextPageParam: (last: PageResult<BulkDrop>) =>
 			last.page < last.pages ? last.page + 1 : undefined,
 		initialPageParam: 1,
 		queryFn: ({ pageParam }) =>

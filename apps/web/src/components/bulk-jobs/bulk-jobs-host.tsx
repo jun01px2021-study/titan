@@ -46,7 +46,7 @@ function useJobsToast(jobs: BulkJob[] | undefined) {
 	const { held, resultId } = useBulkStore();
 	const stop = useStopBulkJob();
 	const firstSeen = useRef(new Map<string, number>());
-	const shown = useRef(false);
+	const shown = useRef<boolean>(false);
 	// Moves on when a held reel may show.
 	const [now, setNow] = useState(() => Date.now());
 

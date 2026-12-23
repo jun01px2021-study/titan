@@ -118,7 +118,7 @@ describe("one press is one job", () => {
 		expect(await codeOf(none)).toBe("NO_CHESTS");
 
 		// Nothing can drop from it: refused, and the page still gets an answer.
-		const chest = await makeEmptyChest("Titanium");
+		const chest = await makeEmptyChest("Legendary");
 		const userId = new mongoose.Types.ObjectId(user.id);
 		await grantItems({ steamId: user.steamId, userId }, chest._id);
 		const start = await read<ChestJobStart>(open(user, 1));

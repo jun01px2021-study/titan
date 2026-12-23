@@ -8,6 +8,7 @@ import { type ReactNode, useState } from "react";
 import { RandomizeButton } from "@/components/studio/randomize/randomize-button";
 import { RollChoices } from "@/components/studio/randomize/roll-choices";
 import { useKeptChoice } from "@/components/studio/randomize/use-kept";
+import type { PieceRef } from "@/lib/mvm/clipboard";
 import type { Mission, Wave, WaveSpawn } from "@/lib/mvm/mission";
 import { DIFFICULTY_NAMES } from "@/lib/mvm/presets/catalog";
 import { LEVELS, type Level } from "@/lib/mvm/presets/ready";
@@ -24,8 +25,6 @@ import { THEMES, type ThemeId } from "@/lib/mvm/randomize/themes";
 import { squadTitle } from "@/lib/mvm/squad-waits";
 import { makeDice } from "@/lib/randomize/dice";
 import { toast } from "@/lib/toast";
-
-import type { PieceRef } from "./piece";
 
 type Scope = "mission" | "squad" | "wave";
 
