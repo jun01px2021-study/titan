@@ -19,6 +19,7 @@ import {
 	validate,
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
+import { isInGame, needsSteamSignIn } from "../../lib/in-game/session";
 import { describe } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
 import { auth } from "../../services";
@@ -55,6 +56,10 @@ import {
 	switchedOff,
 	withdrawMoments,
 } from "../../services/social/moment-posts";
+
+/** The body sends another value than the saved one (forms send every field). */
+const changes = (sent: string | undefined, saved?: string | null) =>
+	sent !== undefined && sent !== (saved ?? "");
 
 /** `{ a: 1 }` under prefix "settings" → `{ "settings.a": 1 }` (partial nested update). */
 const prefixed = (prefix: string, values: Record<string, unknown>) =>
@@ -199,7 +204,8 @@ export const settingsRoutes = new Hono<AppEnv>()
 				privateInventory: p.settings?.privateInventory ?? false,
 				privateProfile: p.settings?.privateProfile ?? false,
 				// Titan trade URL: /trading/new?partner=<steamId>&secret=<secretKey>
-				tradeSecret: p.secretKey,
+				// Secret: not for a session signed in from the game (#1561).
+				tradeSecret: isInGame(c) ? "" : p.secretKey,
 				tradeUrl: p.tradeUrl,
 			},
 			role: user.role ?? "user",
@@ -217,6 +223,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const profile = currentProfile(c);
 			const body = c.req.valid("json");
+			needsSteamSignIn(c, changes(body.contactEmail, profile.contactEmail));
 			const $set: Record<string, unknown> = {};
 			const $unset: Record<string, ""> = {};
 			if (body.username !== undefined) {
@@ -342,6 +349,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const profile = currentProfile(c);
 			const body = c.req.valid("json");
+			needsSteamSignIn(c, changes(body.tradeUrl, profile.tradeUrl));
 			const $set: Record<string, unknown> = {};
 			if (body.privateProfile !== undefined) {
 				$set["settings.privateProfile"] = body.privateProfile;

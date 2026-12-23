@@ -24,6 +24,7 @@ import {
 	validate,
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
+import { needsSteamSignIn } from "../../lib/in-game/session";
 import { describe, type RouteError } from "../../lib/route-meta";
 import {
 	addToCart,
@@ -226,6 +227,8 @@ export const shopRoutes = new Hono<AppEnv>()
 		validate("json", cartCheckoutRequestSchema),
 		async (c) => {
 			const b = c.req.valid("json");
+			// A gift needs the normal Steam sign-in; your own cart does not (#1561).
+			needsSteamSignIn(c, Boolean(b.recipientId));
 			return c.json(
 				await checkoutCart(
 					currentUser(c).id,

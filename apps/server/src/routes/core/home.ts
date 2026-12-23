@@ -29,6 +29,7 @@ import {
 	requireUser,
 	validate,
 } from "../../lib/http";
+import { isInGame } from "../../lib/in-game/session";
 import { getActiveBan } from "../../services/core/bans";
 import {
 	findBirthdaysToday,
@@ -222,7 +223,11 @@ export const homeRoutes = new Hono<AppEnv>()
 			});
 		}
 	)
-	/** POST /api/core/presence — web heartbeat (legacy active_session.php on every page load). */
+	/**
+	 * POST /api/core/presence — web heartbeat (legacy active_session.php on every
+	 * page load). The in-game browser sends it too, but a player in game is not
+	 * "on the web", so that beat is not kept.
+	 */
 	.post(
 		"/presence",
 		requireUser,
@@ -236,7 +241,7 @@ export const homeRoutes = new Hono<AppEnv>()
 		}),
 		async (c) => {
 			const userId = currentUser(c).id;
-			if (!acceptPresenceBeat(userId)) {
+			if (isInGame(c) || !acceptPresenceBeat(userId)) {
 				return c.json({ ok: true, skipped: true });
 			}
 			await touchWebPresence(userId);

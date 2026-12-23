@@ -35337,6 +35337,7 @@
 												{"type":"null"}
 											]
 										},
+										"inGame": {"description":"Signed in from the game: some actions need Steam (403 SCOPE)","type":"boolean"},
 										"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
 										"newItems": {
@@ -40781,6 +40782,7 @@
 														{"type":"null"}
 													]
 												},
+												"inGame": {"description":"Signed in from the game: some actions need Steam (403 SCOPE)","type":"boolean"},
 												"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
 												"newItems": {
