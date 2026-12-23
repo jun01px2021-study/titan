@@ -425,6 +425,14 @@
 			"plugin": "titan-players"
 		},
 		{
+			"default": "180",
+			"description": "Seconds between the chat lines that point everyone to !help (0 = off)",
+			"max": null,
+			"min": "0",
+			"name": "titan_help_ad_interval",
+			"plugin": "titan-players"
+		},
+		{
 			"default": "",
 			"description": "Ad page shown between rounds in a visible window, never to Titan+ or under 18s (\"\" = off)",
 			"max": null,

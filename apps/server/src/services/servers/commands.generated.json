@@ -822,7 +822,7 @@
 		"description": "Show the latest news."
 	},
 	{
-		"alias": "!menu, !wel, !welc",
+		"alias": "!menu, !wel, !welc, !motd",
 		"category": "Server, links and fun",
 		"command": "!welcome",
 		"description": "Open the welcome panel."
