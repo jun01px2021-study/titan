@@ -118,6 +118,18 @@ updates:
         patterns: ["tauri", "tauri-*", "tauri-plugin-*"]
       minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # The launcher passes Windows interfaces to Tauri, wry and WebView2, so
+      # these must be the versions Tauri itself builds with (Cargo.toml says
+      # which): a newer one is a second copy whose types do not match
+      # (titantf/titan#1393). Move them by hand with the Tauri update that
+      # moves its own. Below 1.0 a minor release is a breaking one.
+      - dependency-name: "windows-core"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "windows"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "webview2-com"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
   # Base images (oven/bun in server, trade-bot and discord-bot, node in web
   # and fumadocs, mongo in the docker/ci-check server-side check),
   # pinned by tag + @sha256 digest; Dependabot bumps both together. Bump the
