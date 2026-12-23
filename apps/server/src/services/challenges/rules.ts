@@ -167,13 +167,16 @@ export function gamePriority(a: GameSlot, b: GameSlot): number {
  * - available: no rows, live, not an event set;
  * - active: has active rows, live, not all rows completed;
  * - disabled: has disabled rows, not all rows completed;
- * - completed: has rows and all are completed;
+ * - completed: has rows and all are completed. A live set with challenges the
+ *   player has no row for yet (`total`) is still active: the rows come when
+ *   they next join a server (auto-start.ts);
  * - expired: has active rows and the set expired.
  */
 export function setBuckets(
 	set: SetWindow & EventLink,
 	statuses: readonly UserChallengeStatus[],
-	now: Date
+	now: Date,
+	total = statuses.length
 ): SetBucket[] {
 	const buckets: SetBucket[] = [];
 	const live = isLive(set, now);
@@ -186,7 +189,7 @@ export function setBuckets(
 	const completed = statuses.filter((s) => s === "completed").length;
 	const allCompleted = completed === statuses.length;
 	if (allCompleted) {
-		buckets.push("completed");
+		buckets.push(live && statuses.length < total ? "active" : "completed");
 		return buckets;
 	}
 	const hasActive = statuses.includes("active");

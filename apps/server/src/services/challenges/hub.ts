@@ -258,7 +258,7 @@ function setView(set: SetDoc, ctx: HubContext): HubSet {
 			statuses.length,
 			completed
 		),
-		buckets: setBuckets(set, statuses, ctx.now),
+		buckets: setBuckets(set, statuses, ctx.now, list.length),
 		categoryId: String(set.categoryId),
 		challenges,
 		description: set.description ?? "",
