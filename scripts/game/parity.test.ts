@@ -77,6 +77,13 @@ describe("settings offered in game are read by a plugin", () => {
 		reloadConsumable:
 			"the API reads it: store.consume equips the next one (services/game/store/consume.ts)",
 	};
+	/** Keys a shared include reads for each plugin that calls its function. */
+	const SHARED_READERS: Record<string, { call: string; file: string }> = {
+		lowPerformance: {
+			call: "Titan_IsLowPerformance(",
+			file: "include/titan/lowperf.inc",
+		},
+	};
 	const readers = PLUGINS.map((p) => [p, pluginSource(p)] as const);
 
 	test("the menu draws the shared list and has no table of its own", () => {
@@ -92,12 +99,19 @@ describe("settings offered in game are read by a plugin", () => {
 	test("every setting key has a reader outside the settings menu", () => {
 		const inert = inGame.filter(({ key, section }) => {
 			// Titan+ choices are read from the `plus` section.
-			const needle = section === "plus" ? `"plus.${key}"` : `"${key}"`;
-			return !readers.some(([plugin, source]) =>
-				plugin === "titan-players"
-					? source.replace(settings, "").includes(needle)
-					: source.includes(needle)
-			);
+			const needles = [section === "plus" ? `"plus.${key}"` : `"${key}"`];
+			const shared = SHARED_READERS[key];
+			if (shared) {
+				expect(body(read(shared.file), `bool ${shared.call}`)).toContain(
+					`"${key}"`
+				);
+				needles.push(shared.call);
+			}
+			return !readers.some(([plugin, source]) => {
+				const own =
+					plugin === "titan-players" ? source.replace(settings, "") : source;
+				return needles.some((needle) => own.includes(needle));
+			});
 		});
 		expect(inert.map(({ key }) => key).sort()).toEqual(
 			Object.keys(KNOWN_INERT).sort()
