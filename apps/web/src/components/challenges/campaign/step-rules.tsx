@@ -2,7 +2,7 @@
 // limit it counts under, as small pills under its task and as lines in the
 // step preview. The server reads them from the step's Titan Law filter.
 import type { LawMapRule } from "@hype/contracts/contracts-hub";
-import { mapLabel, modeLabel } from "@hype/contracts/law-notes";
+import { mapLabel, mapsNote, modeLabel } from "@hype/contracts/law-notes";
 import { className } from "@hype/contracts/law-words";
 import { cn } from "@hype/ui/lib/utils";
 import { TimerIcon } from "lucide-react";
@@ -13,16 +13,12 @@ import type { HubStepRules } from "../types";
 
 const or = (items: string[]) => items.join(" or ");
 
-/** "pl_badwater", "Arena maps", "Maps with "dust" in the name", with a wave. */
+/** "pl_badwater", "Arena maps", "Orange maps", with a wave. */
 function mapWords(rule: LawMapRule): string {
 	const wave = rule.wave === undefined ? "" : `, wave ${rule.wave}`;
-	if (rule.match === "exact") {
-		return rule.pattern + wave;
-	}
-	const kind = mapLabel(rule.pattern);
-	const words =
-		kind === rule.pattern ? `Maps with "${rule.pattern}" in the name` : kind;
-	return words + wave;
+	return (
+		(rule.match === "exact" ? rule.pattern : mapLabel(rule.pattern)) + wave
+	);
 }
 
 /** 45 → "45 s", 120 → "2 min", 150 → "2 min 30 s". */
@@ -51,8 +47,7 @@ export function stepRuleNotes(rules: HubStepRules | undefined): string[] {
 		notes.push(`Play ${or(rules.classes.map(className))}`);
 	}
 	if (rules.maps.length > 0) {
-		const exact = rules.maps[0]?.match === "exact";
-		notes.push(`${exact ? "On " : ""}${or(rules.maps.map(mapWords))}`);
+		notes.push(mapsNote(rules.maps.map(mapWords)));
 	}
 	if (rules.modes.length > 0) {
 		notes.push(`Mode: ${or(rules.modes.map(modeLabel))}`);

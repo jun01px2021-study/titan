@@ -7,23 +7,86 @@ const MAP_KINDS: Record<string, string> = {
 	arena_: "Arena maps",
 	cp_: "Control Point maps",
 	ctf_: "Capture the Flag maps",
+	dr_: "Deathrun maps",
 	koth_: "King of the Hill maps",
 	mvm_: "Mann vs. Machine maps",
+	mvm_ma_ep: "Machine Attacks maps",
 	pl_: "Payload maps",
 	plr_: "Payload Race maps",
+	tfdb_: "Dodgeball maps",
+	vsh_: "VS Saxton Hale maps",
 };
 
-/** A map filter in short words: "Payload maps", or the name as written. */
-export const mapLabel = (pattern: string): string =>
-	MAP_KINDS[pattern.toLowerCase()] ?? pattern;
+const EPISODE = /^mvm_ma_ep(\d+(?:b\d?)?)_?$/;
+const MODE_PREFIX = /^(?:arena|cp|ctf|dr|koth|mvm|pl|plr|slender)_(?=.)/;
+/** The version a mapper left in the name: "rc1", "b4", "v2a". */
+const VERSION = /^(?:a|alpha|b|beta|final|rc|v)\d+[a-z]?$/;
+const NAME_EPISODE = /^ep(\d+)$/;
+const LETTER_NUMBER = / ([A-Z]) (\d)/g;
+const MAPS_WORD = /\bmaps\b/;
+const SPACES = /\s+/;
+const NAME_PARTS: Record<string, string> = {
+	"2xhighertower": "2X Highertower",
+	"30wave": "30 Wave",
+	adv: "Advanced",
+	exp: "Expert",
+};
+const SMALL_WORDS = new Set(["and", "of", "on", "the"]);
+
+const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** One word of a map or mode name; the first one always has its capital. */
+const nameWord = (word: string, first: boolean): string =>
+	SMALL_WORDS.has(word) && !first ? word : upperFirst(word);
+
+function namePart(part: string, first: boolean): string {
+	const episode = NAME_EPISODE.exec(part)?.[1];
+	return episode
+		? `Episode ${episode}`
+		: (NAME_PARTS[part] ?? nameWord(part, first));
+}
+
+/**
+ * A map filter as players say it: "Payload maps", "Machine Attacks Episode
+ * 10B", "Orange maps" for a bare word, "Ghost Town" for a map's own name.
+ */
+export function mapLabel(pattern: string): string {
+	const text = pattern.toLowerCase();
+	const kind = MAP_KINDS[text];
+	if (kind) {
+		return kind;
+	}
+	const episode = EPISODE.exec(text)?.[1];
+	if (episode) {
+		return `Machine Attacks Episode ${episode.toUpperCase()}`;
+	}
+	const parts = text
+		.replace(MODE_PREFIX, "")
+		.split("_")
+		.filter((part) => part !== "" && !VERSION.test(part));
+	if (parts.length === 0) {
+		return pattern;
+	}
+	// "orange_x_7" is Orange X7.
+	const name = parts
+		.map((part, i) => namePart(part, i === 0))
+		.join(" ")
+		.replace(LETTER_NUMBER, " $1$2");
+	return parts.length === 1 && text === parts[0] ? `${name} maps` : name;
+}
+
+/** Labels that name a kind of map read on their own; a name needs "On". */
+export const mapsNote = (labels: readonly string[]): string => {
+	const words = labels.join(" or ");
+	return MAPS_WORD.test(labels[0] ?? "") ? words : `On ${words}`;
+};
 
 function mapWords(rule: LawMapRule): string {
 	const wave = rule.wave === undefined ? "" : `, wave ${rule.wave}`;
 	if (rule.match === "exact") {
 		return rule.pattern + wave;
 	}
-	const kind = MAP_KINDS[rule.pattern.toLowerCase()];
-	return (kind ?? `maps with "${rule.pattern}" in the name`) + wave;
+	return mapLabel(rule.pattern) + wave;
 }
 
 const CONDITIONS: Record<number, string> = {
@@ -66,20 +129,32 @@ const TEAMS: Record<string, string> = {
 	spectator: "Spectator",
 };
 
-const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const MODE_WORDS: Record<string, string> = {
+	dm: "DM",
+	mge: "MGE",
+	mvm: "MvM",
+	tf2: "TF2",
+	vip: "VIP",
+	vs: "VS",
+	x10: "x10",
+	x1000: "x1000",
+};
 
-/** A game mode as the rules name it, capitalised, without its `*` marks. */
+/** A game mode as players write it, without its `*` marks: "Slender Fortress". */
 export const modeLabel = (mode: string): string =>
-	upperFirst(mode.replaceAll("*", "").trim());
+	mode
+		.replaceAll("*", "")
+		.trim()
+		.split(SPACES)
+		.map((word, i) => MODE_WORDS[word.toLowerCase()] ?? nameWord(word, i === 0))
+		.join(" ");
 const or = (items: string[]) => items.join(" or ");
 
 function placeNotes(filter: LawFilter): string[] {
 	const notes: string[] = [];
 	const maps = filter.maps?.any ?? [];
 	if (maps.length > 0) {
-		const words = or(maps.map(mapWords));
-		// "On cp_dustbowl": a map name keeps its case.
-		notes.push(maps[0]?.match === "exact" ? `On ${words}` : upperFirst(words));
+		notes.push(mapsNote(maps.map(mapWords)));
 	}
 	if (filter.maps?.none?.length) {
 		notes.push(`Not on ${or(filter.maps.none.map(mapWords))}`);

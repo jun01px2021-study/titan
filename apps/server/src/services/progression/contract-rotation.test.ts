@@ -183,6 +183,20 @@ describe("Machine Attacks jobs (#1482)", () => {
 	});
 });
 
+describe("tasks on hold", () => {
+	test("a contract with a task nobody can finish is never offered", async () => {
+		const [held] = await makeContracts(1, "Held", {}, "job");
+		const [rare] = await makeContracts(1, "Rare", { chance: 99 }, "job");
+		const [open] = await makeContracts(1, "Open", {}, "job");
+		await ContractTaskModel.updateMany(
+			{ contractId: { $in: [held, rare] } },
+			{ $set: { filter: { gamemodes: { any: ["paused"] }, v: 1 } } }
+		);
+		await restock(midnight(0));
+		expect(await onBoard(midnight(0))).toEqual([open ?? ""]);
+	});
+});
+
 describe("restock with turns", () => {
 	test("no job comes back before every other job had its turn", async () => {
 		const ids = await makeContracts(TURNS_PER_DAY.job * 3, "Pool", {}, "job");

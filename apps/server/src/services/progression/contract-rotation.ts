@@ -11,7 +11,8 @@
 //
 // Machine Attacks jobs (#1482) have a share of the job turns of their own,
 // picked at random and never the day before's, so the board always has some. A
-// contract for an episode that is out of play is not offered at all.
+// contract for an episode that is out of play, or with a task that is on hold
+// and so can't be finished, is not offered at all.
 import { SEASON_FLAIR, seasonOpen } from "@hype/contracts/flair-catalog";
 import {
 	ContractModel,
@@ -22,6 +23,7 @@ import {
 import { shuffle } from "@hype/db/lib/fair";
 import type { LawFilter } from "@hype/game-contract";
 
+import { isPausedRule } from "../game/challenges-contracts/game-fit";
 import { filterOf, type LawSource } from "../game/challenges-contracts/law";
 import { episodeInPlay, isEpisodeRule } from "../servers/map-pools/episodes";
 
@@ -142,7 +144,7 @@ export async function contractsOfTheDay<T extends TurnContract>(
 	const waiting: Record<TurnCategory, T[]> = { job: [], side: [] };
 	for (const contract of contracts) {
 		const tasks = filters.get(String(contract._id)) ?? [];
-		if (!tasks.every(episodeInPlay)) {
+		if (!tasks.every(episodeInPlay) || tasks.some(isPausedRule)) {
 			continue;
 		}
 		const category = categories.get(String(contract._id)) ?? "job";

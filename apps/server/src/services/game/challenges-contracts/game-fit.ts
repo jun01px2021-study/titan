@@ -74,6 +74,13 @@ export function gamemodeRuleMatches(rule: string, name: string): boolean {
 	return contains ? have.includes(want) : have === want;
 }
 
+/** The game mode the 17 Dec pause (#776) wrote: no server plays it. */
+export const PAUSED_GAMEMODE = "paused";
+
+/** Is the task on hold? Nobody can finish it until its rule is put back. */
+export const isPausedRule = (filter: LawFilter): boolean =>
+	filter.gamemodes?.any?.includes(PAUSED_GAMEMODE) === true;
+
 /**
  * Map rules that name only MvM maps (`mvm_ghost_town`) tie a task without a
  * mode rule to the MvM mode: those maps run on MvM servers alone.

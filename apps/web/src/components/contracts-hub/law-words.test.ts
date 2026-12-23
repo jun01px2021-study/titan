@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { botTask } from "@hype/contracts/law-bots";
 
-import { ruleNotes } from "./law-notes";
+import { mapLabel, modeLabel, ruleNotes } from "./law-notes";
 import { describeRule, weaponName } from "./law-words";
 import type { LawFilter, LawRule } from "./types";
 
@@ -140,12 +140,41 @@ describe("ruleNotes", () => {
 					],
 				},
 			})
-		).toEqual(["Payload maps or cp_dustbowl", "Not in Mvm"]);
+		).toEqual(["Payload maps or cp_dustbowl", "Not in MvM"]);
 		expect(
 			ruleNotes({
 				maps: { any: [{ match: "contains", pattern: "mvm_", wave: 3 }] },
 			})
 		).toEqual(["Mann vs. Machine maps, wave 3"]);
+		expect(
+			ruleNotes({
+				maps: { any: [{ match: "contains", pattern: "mvm_ma_ep10b_" }] },
+			})
+		).toEqual(["On Machine Attacks Episode 10B"]);
+	});
+
+	test("maps and modes read as players say them, not as file names", () => {
+		const names: Record<string, string> = {
+			bowl_alley: "Bowl Alley",
+			cp_orange_x_7: "Orange X7",
+			hightower: "Hightower maps",
+			mvm_adventure_of_30wave_ep1: "Adventure of 30 Wave Episode 1",
+			mvm_ghost_town: "Ghost Town",
+			mvm_ma_ep: "Machine Attacks maps",
+			mvm_ma_ep12b1_: "Machine Attacks Episode 12B1",
+			mvm_skullcove_ultimate: "Skullcove Ultimate",
+			mvm_yiresa_: "Yiresa",
+			mvm_yiresa_rc1_adv_Mechanized_Mayhem: "Yiresa Advanced Mechanized Mayhem",
+			orange: "Orange maps",
+			plr_2xhighertower: "2X Highertower",
+			vsh_: "VS Saxton Hale maps",
+		};
+		for (const [pattern, name] of Object.entries(names)) {
+			expect(mapLabel(pattern)).toBe(name);
+		}
+		expect(modeLabel("*mvm")).toBe("MvM");
+		expect(modeLabel("*vs saxton hale")).toBe("VS Saxton Hale");
+		expect(modeLabel("Attack on Teufort")).toBe("Attack on Teufort");
 	});
 
 	test("a streak counts the event that goes past the number", () => {

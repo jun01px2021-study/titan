@@ -2,11 +2,8 @@ import { describe, expect, it } from "bun:test";
 
 import { readLegacyLaw } from "@hype/game-contract";
 
-import {
-	isPausedFilter,
-	PAUSED_GAMEMODE,
-	planGiantFilter,
-} from "./giant-filters";
+import { PAUSED_GAMEMODE } from "./game-fit";
+import { isPausedFilter, planGiantFilter } from "./giant-filters";
 
 const GIANT_WORDS = "name;*Giant,name;*Super,name;*Major,name;*Colonel";
 const giantRule = `red!SELF,robot!ENEMY,${GIANT_WORDS},name;*Titan`;

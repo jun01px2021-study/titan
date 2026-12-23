@@ -26,9 +26,8 @@ import {
 
 import type { ObjectId } from "../core/types";
 import { questLaw } from "../quests-law/import";
+import { PAUSED_GAMEMODE } from "./game-fit";
 
-/** The game mode the 17 Dec pause (#776) wrote: no server plays it. */
-export const PAUSED_GAMEMODE = "paused";
 /** Each filter this changes, as it was before (one copy per document). */
 export const GIANT_FILTER_BACKUPS = "giant_filter_backups_812";
 
