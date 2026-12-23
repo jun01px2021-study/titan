@@ -30,10 +30,10 @@ import { peopleByWord } from "../core/list-search-people";
 import { searchedRows } from "../core/list-search-total";
 import {
 	awardHeldItems,
+	boxableRows,
 	holdItems,
 	InventoryError,
 	releaseHeldItems,
-	stakeableRows,
 } from "../inventory";
 import { inventoryCopies } from "../inventory/item-copies";
 
@@ -180,7 +180,7 @@ export const listMysteryboxes = (
  */
 export const stakeItemsForBoxEffect = Effect.fn("market.stakeItemsForBox")(
 	function* (userId: Id, search?: string) {
-		const rows = yield* fromPromise(() => stakeableRows(toObjectId(userId)));
+		const rows = yield* fromPromise(() => boxableRows(toObjectId(userId)));
 		const [items, copies] = yield* Effect.all(
 			[
 				loadItemViewsEffect(rows.map((r) => r.itemId)),

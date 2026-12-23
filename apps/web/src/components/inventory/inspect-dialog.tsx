@@ -420,9 +420,7 @@ function ActionBar({
 							Cannot be sold to the shop
 						</Button>
 					)}
-					{actions.marketLocked ? null : (
-						<ListOnMarket id={item.id} onDone={onDone} />
-					)}
+					<ListOnMarket actions={actions} id={item.id} onDone={onDone} />
 				</>
 			)}
 			<PrimaryAction

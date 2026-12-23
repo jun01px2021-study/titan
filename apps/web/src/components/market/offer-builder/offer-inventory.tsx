@@ -61,7 +61,9 @@ export function OfferInventory({
 	const items = useMemo(
 		() =>
 			entries &&
-			availableEntries(entries, NONE, search).map((e) => entryPickerItem(e)),
+			availableEntries(entries, NONE, search).map((e) =>
+				entryPickerItem(e, e.refusals?.trade ?? null)
+			),
 		[entries, search]
 	);
 	const full = roomFor(selected.length) === 0;
@@ -83,7 +85,11 @@ export function OfferInventory({
 	};
 
 	const autoAdd = () => {
-		const available = availableEntries(entries ?? [], selected, search);
+		const available = availableEntries(
+			(entries ?? []).filter((e) => !e.refusals?.trade),
+			selected,
+			search
+		);
 		const error = autoAddError(autoCount, available.length, selected.length);
 		if (error) {
 			toast.error(error);

@@ -337,6 +337,10 @@ export interface StoreItemLike {
 	description?: string | null;
 	function?: string | null;
 	image?: string | null;
+	/** The staff switches; missing means allowed (../market/tradable.ts). */
+	isGiftable?: boolean | null;
+	isMarketable?: boolean | null;
+	isTradable?: boolean | null;
 	legacyId?: unknown;
 	maxLevel?: number | null;
 	minLevel?: number | null;

@@ -6,6 +6,7 @@
 // `holdItems` (./holds.ts) accepts.
 import { InventoryItemModel, type mongoose } from "@hype/db";
 
+import { type ItemMove, refusedItemIds } from "../market/tradable";
 import { medalItemIds } from "../medals/locked";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -25,15 +26,29 @@ export interface StakeableRow {
 }
 
 /**
- * What makes one of the user's rows stakeable. `medals`: the medal items'
- * ids (medalItemIds), never staked (#769).
+ * The items a stake picker leaves out: medals (#769) and items whose switch
+ * refuses `move` (#530). A mystery box is sold, so its move is `market`.
+ */
+export async function unstakeableItemIds(
+	move: ItemMove = "trade"
+): Promise<ObjectId[]> {
+	const [medals, refused] = await Promise.all([
+		medalItemIds(),
+		refusedItemIds(move),
+	]);
+	return [...medals, ...refused];
+}
+
+/**
+ * What makes one of the user's rows stakeable. `locked`: the ids of the items
+ * that are never staked (`unstakeableItemIds`).
  */
 export const stakeableFilter = (
 	userId: Id,
-	medals: readonly ObjectId[] = []
+	locked: readonly ObjectId[] = []
 ) => ({
 	favourite: { $ne: true },
-	...(medals.length > 0 ? { itemId: { $nin: [...medals] } } : {}),
+	...(locked.length > 0 ? { itemId: { $nin: [...locked] } } : {}),
 	// An empty stack is no copy (an imported row may have no quantity).
 	quantity: { $not: { $lt: 1 } },
 	userId,
@@ -46,13 +61,14 @@ export const stakeableFilter = (
  */
 export async function stakeableRows(
 	userId: Id,
-	ids?: readonly Id[]
+	ids?: readonly Id[],
+	move: ItemMove = "trade"
 ): Promise<StakeableRow[]> {
-	const medals = await medalItemIds();
+	const locked = await unstakeableItemIds(move);
 	return await InventoryItemModel.find(
 		{
 			...(ids ? { _id: { $in: ids } } : {}),
-			...stakeableFilter(userId, medals),
+			...stakeableFilter(userId, locked),
 		},
 		{ itemId: 1, steamId: 1, userId: 1 }
 	)
@@ -60,3 +76,7 @@ export async function stakeableRows(
 		.limit(STAKE_LIST_MAX)
 		.lean<StakeableRow[]>();
 }
+
+/** The rows a new mystery box can hold. */
+export const boxableRows = (userId: Id): Promise<StakeableRow[]> =>
+	stakeableRows(userId, undefined, "market");

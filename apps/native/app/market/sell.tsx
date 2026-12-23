@@ -19,7 +19,7 @@ import { useUserId } from "@/hooks/use-me";
 import { mapItems } from "@/lib/cache";
 import { showAlert } from "@/lib/dialog";
 import { formatCredits, formatCreditsFull, parseDollars } from "@/lib/format";
-import { canList } from "@/lib/inventory";
+import { canList, listRefusal } from "@/lib/inventory";
 import { keys, paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -162,12 +162,11 @@ function EntryRow({
 	onSelect: () => void;
 	selected: boolean;
 }) {
-	const listable = canList(entry);
+	const refusal = listRefusal(entry);
+	const listable = refusal === null;
 	return (
 		<Pressable
-			accessibilityHint={
-				listable ? undefined : "Favourited. Unfavourite it to sell it."
-			}
+			accessibilityHint={refusal ?? undefined}
 			accessibilityLabel={entry.item.name}
 			accessibilityRole="radio"
 			accessibilityState={{ checked: selected, disabled: !listable }}
@@ -186,9 +185,8 @@ function EntryRow({
 					{entry.item.name}
 				</Text>
 				<Text className="text-muted text-xs" numberOfLines={1}>
-					{listable
-						? `${entry.item.quality} · ${itemTypeName(entry.item.type)}`
-						: "Favourited · unfavourite to sell"}
+					{refusal ??
+						`${entry.item.quality} · ${itemTypeName(entry.item.type)}`}
 				</Text>
 			</View>
 			<View
@@ -218,7 +216,8 @@ export default function SellScreen() {
 	}
 
 	const entries = inventory.data?.items ?? [];
-	// A favourite (e.g. deep-linked) is never selected: the server rejects it.
+	// A copy that cannot be listed (e.g. deep-linked) is never selected: the
+	// server rejects it.
 	const selected = entries.find(
 		(e) => e.inventoryItemId === selectedId && canList(e)
 	);

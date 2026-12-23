@@ -65,7 +65,11 @@ export function HasItems({
 	const items = useMemo(
 		() =>
 			entries?.map((e) =>
-				entryPickerItem(e, blocked.has(e.inventoryItemId) ? AT_LIMIT : null)
+				entryPickerItem(
+					e,
+					e.refusals?.trade ??
+						(blocked.has(e.inventoryItemId) ? AT_LIMIT : null)
+				)
 			),
 		[entries, blocked]
 	);

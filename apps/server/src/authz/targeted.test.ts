@@ -278,8 +278,8 @@ describe("authz-mod-titanium-self-mint: Titanium grants are admin-only and cappe
 	});
 });
 
-describe("authz-market-flags-unenforced: isMarketable / isTradable are never checked", () => {
-	test("an item flagged non-marketable is listed on the market", async () => {
+describe("authz-market-flags: isMarketable is enforced (#530)", () => {
+	test("an item flagged non-marketable cannot be listed", async () => {
 		const user = await makeUser(env, "user", "authz-flags-user");
 		const cookie = sessionCookie(await mintSession(env, user.id), env.secret);
 		const bound = await StoreItemModel.create({
@@ -300,6 +300,10 @@ describe("authz-market-flags-unenforced: isMarketable / isTradable are never che
 			{ cookie, origin: ORIGIN },
 			{ inventoryItemId: String(inv?._id), price: 5000 }
 		);
-		expect([200, 201]).toContain(listing.status);
+		expect(listing.status).toBe(409);
+		expect(
+			((await listing.json()) as { error: { code: string } }).error.code
+		).toBe("NOT_TRADABLE");
+		expect(await InventoryItemModel.exists({ _id: inv?._id })).not.toBeNull();
 	});
 });

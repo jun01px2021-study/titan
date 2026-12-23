@@ -118,6 +118,11 @@ export {
 export { markCopiesSeen, newCopyCount } from "./new-copies";
 export * from "./queries";
 export { type SortDir, sortSpec } from "./sort";
-export { STAKE_LIST_MAX, type StakeableRow, stakeableRows } from "./stakeable";
+export {
+	boxableRows,
+	STAKE_LIST_MAX,
+	type StakeableRow,
+	stakeableRows,
+} from "./stakeable";
 export { grantTitanium } from "./titanium";
 export { applyItem, type UseOrigin } from "./use";

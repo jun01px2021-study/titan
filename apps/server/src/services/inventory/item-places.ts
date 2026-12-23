@@ -13,7 +13,7 @@ import { itemRefFilter, type StoreItemLean } from "../commerce/items";
 import { catalogHowToGet } from "../item-catalog";
 import { shopPlace } from "../item-catalog/item-ways";
 import { isCatalogItem } from "../item-catalog/list";
-import { marketBlockReason } from "../market/tradable";
+import { type MoveFlags, marketBlockReason } from "../market/tradable";
 import { storeCatalog } from "./catalog-cache";
 import { COLLECTION_REWARDS } from "./collection-data";
 import { bookItemIds } from "./collection-sections";
@@ -96,12 +96,13 @@ export async function itemPlaces(
 ): Promise<ItemPlaces | null> {
 	const item = await StoreItemModel.findOne(itemRefFilter(ref), {
 		function: 1,
+		isMarketable: 1,
 		name: 1,
 		price: 1,
 		quality: 1,
 		retiredAt: 1,
 		type: 1,
-	}).lean<StoreItemLean>();
+	}).lean<StoreItemLean & MoveFlags>();
 	if (!item) {
 		return null;
 	}

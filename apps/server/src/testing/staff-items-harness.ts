@@ -159,6 +159,9 @@ export async function seedItem(
 	itemSeq += 1;
 	const [doc] = await db.StoreItemModel.create([
 		{
+			isGiftable: false,
+			isMarketable: false,
+			isTradable: false,
 			name: `Seed Item ${itemSeq}`,
 			price: 500,
 			quality: "Common",

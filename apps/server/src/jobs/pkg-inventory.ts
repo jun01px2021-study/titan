@@ -34,6 +34,7 @@ import {
 	itemiseFlairUnlocks,
 	itemiseWardrobeUnlocks,
 } from "../services/inventory/site-unlocks";
+import { switchItemsOnOnce } from "../services/inventory/staff-items/switch-items-on";
 import { openableStocking } from "../services/inventory/stocking";
 import { ensureTauntItems } from "../services/inventory/taunt-items";
 import {
@@ -312,6 +313,25 @@ export const fixItemSearchNamesJob = defineJob({
 	schedule: "17 * * * *",
 });
 
+/**
+ * Eight shop items made with every trade switch off by the old default get
+ * them on (#530), each with its item history row. Runs until it finishes once
+ * (a marker in `data_migrations`), so a switch the owner turns off later stays
+ * off; after that every run is a single read.
+ */
+export const switchItemsOnJob = defineJob({
+	name: "switch-items-on",
+	async run(ctx) {
+		const report = await switchItemsOnOnce();
+		if (report) {
+			ctx.log("turned on the trade switches of shop items", { ...report });
+		}
+		return report ?? { done: true };
+	},
+	runOnStart: true,
+	schedule: "37 * * * *", // hourly until it has run once
+});
+
 export const inventoryJobs: Job[] = [
 	returnBankedItemsJob,
 	ensureCardSeriesJob,
@@ -323,4 +343,5 @@ export const inventoryJobs: Job[] = [
 	backfillBasketGiftsJob,
 	countItemOwnersJob,
 	fixItemSearchNamesJob,
+	switchItemsOnJob,
 ];

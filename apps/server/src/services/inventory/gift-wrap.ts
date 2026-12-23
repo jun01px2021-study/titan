@@ -15,8 +15,10 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import {
 	copyBlockReason,
+	flagBlockReason,
 	giftBlockReason,
 	PLAIN_COPY_FILTER,
+	type TradableDef,
 } from "../market/tradable";
 import { wrapViews } from "./copy-marks";
 import { InventoryError } from "./errors";
@@ -39,11 +41,8 @@ async function giftWrapItemId(): Promise<ObjectId | null> {
 	return def?._id ?? null;
 }
 
-interface WrapDef {
+interface WrapDef extends TradableDef {
 	_id: ObjectId | string;
-	function?: string | null;
-	isTradable?: boolean | null;
-	type?: string | null;
 }
 
 interface WrapRow {
@@ -66,7 +65,7 @@ export function wrapBlockReason(
 	if (giftWrapId && String(item._id) === String(giftWrapId)) {
 		return "A Gift Wrap cannot wrap another Gift Wrap.";
 	}
-	if (!item.isTradable) {
+	if (flagBlockReason(item, "trade")) {
 		return "Untradable items cannot be wrapped.";
 	}
 	if ((row.quantity ?? 1) > 1) {

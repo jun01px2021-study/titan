@@ -19,7 +19,7 @@ async function find(query: string) {
 			return { also: [], item };
 		}
 	}
-	const found = await searchWantable(query, ALSO + 1);
+	const found = await searchWantable(query, ALSO + 1, true);
 	const wanted = query.toLowerCase();
 	// An exact name wins over the first name that contains the words.
 	const exact = found.find((i) => i.name.toLowerCase() === wanted);

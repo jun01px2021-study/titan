@@ -15,11 +15,9 @@
 // account rules. The transfer hold (new accounts, new Steam links, bought
 // gems: sec/hype-transfer-rules-1207) lands inside `assertTransferAllowed`
 // itself, so gifts get it with no copy here; when that branch is on main,
-// pass the gift's catalogue ids as `items` in `assertGiftTransfer` (the item
-// flags for kind "gift") and mark the unwrap `actorOnlyReceives`. Until then
-// the catalogue flags isTradable, isGiftable and isMarketable are not read:
-// the model defaults them to false and nothing on the site enforces them, so
-// a flag check would block every item.
+// mark the unwrap `actorOnlyReceives`. The item's own "giftable" switch is
+// part of the item rules (`giftBlockReason`), and the item gateway asks it
+// again when the copies leave the sender (#530).
 import { BIRTHDAY_GIFT_MAX_ITEMS } from "@hype/contracts/birthday-gifts";
 import { InventoryItemModel } from "@hype/db";
 

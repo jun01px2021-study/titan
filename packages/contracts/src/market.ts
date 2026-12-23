@@ -266,10 +266,23 @@ export const stakeItemSchema = z.object({
 });
 export type StakeItem = z.infer<typeof stakeItemSchema>;
 
+/**
+ * Why a copy cannot leave its owner, per way it could: given, sold on the
+ * Marketplace (listing, buy order, mystery box) or traded (offers, posts,
+ * games). A missing key means nothing stops it.
+ */
+export const moveRefusalsSchema = z.object({
+	gift: z.string().optional(),
+	market: z.string().optional(),
+	trade: z.string().optional(),
+});
+export type MoveRefusals = z.infer<typeof moveRefusalsSchema>;
+
 export const inventoryEntrySchema = z.object({
 	favourite: z.boolean(),
 	inventoryItemId: z.string(),
 	item: marketItemSchema,
+	refusals: moveRefusalsSchema.optional(),
 });
 export type InventoryEntry = z.infer<typeof inventoryEntrySchema>;
 

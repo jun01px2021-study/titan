@@ -17,7 +17,6 @@ import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 import { NOT_BROKEN } from "../inventory/broken";
-import { staysWithOwner } from "../medals/locked";
 import { cached } from "../stats/cache";
 import {
 	type Id,
@@ -27,6 +26,7 @@ import {
 	type Session,
 	toObjectId,
 } from "./common";
+import { loadMoveRefusals } from "./item-refusals";
 import { itemCache } from "./settlement";
 import { transferBlocked } from "./transfer-guard";
 
@@ -183,7 +183,7 @@ export async function itemViewerState(
 ): Promise<ItemViewerState> {
 	const owner = toObjectId(userId);
 	const itemId = toObjectId(item.id);
-	const [order, copies, best] = await Promise.all([
+	const [order, copies, best, refusals] = await Promise.all([
 		MarketBuyOrderModel.findOne({
 			itemId,
 			status: "open",
@@ -197,10 +197,11 @@ export async function itemViewerState(
 			.limit(SELLABLE_SCAN)
 			.lean<{ _id: ObjectId; loadoutSlot?: number | null }[]>(),
 		bestOrderFor(itemId, owner, new Date()),
+		loadMoveRefusals([itemId]),
 	]);
 	// An unequipped copy goes first, so selling does not change the loadout.
-	// A medal or an earned look has no copy to sell: it stays with its owner.
-	const mine = staysWithOwner(item) ? [] : copies;
+	// An item that cannot be sold (a medal, its switch is off) has none to sell.
+	const mine = refusals.get(item.id)?.market ? [] : copies;
 	const pick =
 		mine.find((c) => c.loadoutSlot === null || c.loadoutSlot === undefined) ??
 		mine[0];

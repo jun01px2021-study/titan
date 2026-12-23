@@ -2,6 +2,7 @@
 // Nothing is held: the partner accepts later (./trades.ts), and the swap
 // checks ownership and balances again inside its transaction.
 import { BLOCKED_TEXT } from "@hype/contracts/blocks";
+import { isDomainError } from "@hype/contracts/errors";
 import { TRADE_MAX_ITEMS_PER_SIDE } from "@hype/contracts/market";
 import {
 	CREDITS_FOR_GEMS_MESSAGE,
@@ -27,6 +28,7 @@ import {
 	type Session,
 	toObjectId,
 } from "./common";
+import { assertMayLeave, type ItemMove } from "./tradable";
 import { notifyTrade } from "./trade-notify";
 import { resolveOfferPartner } from "./trade-post-offers";
 import { transferAllowedEffect } from "./transfer-guard";
@@ -50,6 +52,7 @@ export interface SendOfferInput {
 const ownedItems = Effect.fnUntraced(function* (
 	ids: string[],
 	ownerId: ObjectId,
+	move: ItemMove,
 	session?: Session
 ) {
 	if (ids.length === 0) {
@@ -72,6 +75,16 @@ const ownedItems = Effect.fnUntraced(function* (
 	if (rows.some(isBroken)) {
 		return yield* marketFail(409, ITEM_BROKEN, brokenMessage("traded"));
 	}
+	// Asked again when the offer is accepted (the item gateway).
+	yield* tryFromPromise(
+		() =>
+			assertMayLeave(
+				rows.map((row) => row.itemId),
+				move,
+				session
+			),
+		isDomainError
+	);
 	return rows;
 });
 
@@ -215,8 +228,14 @@ const createOffer = Effect.fnUntraced(function* (
 				session,
 			});
 			// Sequential: operations on one transaction session must not overlap.
-			const myRows = yield* ownedItems(myItems, senderId, session);
-			const theirRows = yield* ownedItems(theirItems, partnerId, session);
+			const move = input.gift ? "gift" : "trade";
+			const myRows = yield* ownedItems(myItems, senderId, move, session);
+			const theirRows = yield* ownedItems(
+				theirItems,
+				partnerId,
+				"trade",
+				session
+			);
 			const [offer] = yield* fromPromise(() =>
 				TradeOfferModel.create(
 					[

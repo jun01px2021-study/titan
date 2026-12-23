@@ -84,14 +84,14 @@ export function toCatalogItem(
 	return {
 		...base,
 		currency: isGemItem(doc) ? "gems" : "credits",
-		giftable: Boolean(doc.isGiftable),
-		marketable: Boolean(doc.isMarketable),
+		giftable: doc.isGiftable !== false,
+		marketable: doc.isMarketable !== false,
 		retired: Boolean(doc.retiredAt),
 		season,
 		set: cardSeriesOf(doc.legacyId)?.title ?? null,
 		slug: catalogSlug(base),
 		sources: CATALOG_SOURCE_IDS.filter((id) => sources.has(id)),
 		status: statusOf(ways),
-		tradable: Boolean(doc.isTradable),
+		tradable: doc.isTradable !== false,
 	};
 }

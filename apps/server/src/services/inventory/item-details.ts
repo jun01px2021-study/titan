@@ -23,7 +23,11 @@ import {
 
 import { isAllowedTarget } from "../chemistry/targets";
 import { cardSeriesOf, seasonOf } from "../item-catalog/view";
-import { giftBlockReason, marketBlockReason } from "../market/tradable";
+import {
+	giftBlockReason,
+	marketBlockReason,
+	moveBlockReason,
+} from "../market/tradable";
 import { isBroken } from "./broken";
 import { isSellable, type StoreItemLike, toItemDefView } from "./catalog";
 import { COLLECTION_SECTIONS, inCollectionBook } from "./collection-sections";
@@ -103,7 +107,7 @@ function defUses(def: StoreItemLike): ItemUse[] {
 	});
 	const craft = craftNote(def);
 	return [
-		refusable("trade", marketBlockReason(def)),
+		refusable("trade", moveBlockReason(def, "trade")),
 		refusable("gift", giftBlockReason(def)),
 		refusable("market", marketBlockReason(def)),
 		refusable("shop", isSellable(def) ? null : "The shop does not buy it."),

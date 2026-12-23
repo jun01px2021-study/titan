@@ -20,7 +20,7 @@ import {
 	mongoose,
 } from "@hype/db";
 
-import { assertNoMedals } from "../medals/locked";
+import { assertMayLeave, holdMove } from "../market/tradable";
 import { isBroken, NOT_BROKEN } from "./broken";
 import { recordGiftDrops } from "./item-drops";
 import { type InventoryRowLean, pickCopyData } from "./item-gateway";
@@ -125,11 +125,9 @@ export async function holdFromInventory(
 	) {
 		return null;
 	}
-	// A medal is never staked or given away (#769).
-	await assertNoMedals(
-		found.map((row) => row.itemId),
-		session
-	);
+	// Medals (#769) and items that may not leave their owner (#530).
+	const itemIds = found.map((row) => row.itemId);
+	await assertMayLeave(itemIds, holdMove(ref.refType), session);
 	const byId = new Map(found.map((row) => [String(row._id), row]));
 	const rows = ids.flatMap((id) => {
 		const row = byId.get(String(id));

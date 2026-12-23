@@ -41,6 +41,10 @@ import { useShelves } from "./use-shelves";
 
 const FAVOURITE = "Favourited items cannot be listed. Unfavourite it first.";
 
+/** Why a copy cannot be listed, or null. */
+const listRefusal = (entry: InventoryEntry): string | null =>
+	entry.favourite ? FAVOURITE : (entry.refusals?.market ?? null);
+
 function NothingToSell() {
 	return (
 		<p className="text-muted-foreground text-sm">
@@ -94,16 +98,13 @@ export function SellItemDialog({
 	const initialPick =
 		initialItemId && !picked
 			? inventory.data?.items.find(
-					(e) => e.inventoryItemId === initialItemId && !e.favourite
+					(e) => e.inventoryItemId === initialItemId && !listRefusal(e)
 				)
 			: undefined;
 	const selected = preselected ?? picked ?? initialPick ?? null;
-	// Every copy is listed; a favourite shows greyed out with the reason.
+	// Every copy is listed; one that cannot go shows greyed out with the reason.
 	const items = useMemo(
-		() =>
-			inventory.data?.items.map((e) =>
-				entryPickerItem(e, e.favourite ? FAVOURITE : null)
-			),
+		() => inventory.data?.items.map((e) => entryPickerItem(e, listRefusal(e))),
 		[inventory.data]
 	);
 	const selectedId = selected?.inventoryItemId;

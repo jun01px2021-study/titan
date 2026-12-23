@@ -32,6 +32,7 @@ import {
 	toUserSummary,
 	type UserSummary,
 } from "./common";
+import { loadMoveRefusals } from "./item-refusals";
 import { shareByKind } from "./kind-share";
 import { titanOfferAccess } from "./offer-rules";
 
@@ -269,10 +270,12 @@ export const tradeInventoryEffect = Effect.fn("market.tradeInventory")(
 				.sort({ _id: -1 })
 				.lean<TradeRow[]>()
 		);
-		const [items, copies] = yield* Effect.all(
+		const itemIds = rows.map((r) => r.itemId);
+		const [items, copies, refusals] = yield* Effect.all(
 			[
-				loadItemViewsEffect(rows.map((r) => r.itemId)),
+				loadItemViewsEffect(itemIds),
 				fromPromise(() => copyViews(rows, viewerId)),
+				fromPromise(() => loadMoveRefusals(itemIds)),
 			],
 			{ concurrency: "unbounded" }
 		);
@@ -285,15 +288,19 @@ export const tradeInventoryEffect = Effect.fn("market.tradeInventory")(
 				}
 				// Gift Wrap (#1351): a present unless the viewer wrapped it.
 				const item = asCopy(view, copies[i]);
-				return item
-					? [
-							{
-								favourite: Boolean(r.favourite),
-								inventoryItemId: String(r._id),
-								item,
-							},
-						]
-					: [];
+				if (!item) {
+					return [];
+				}
+				// A present (its id is empty) does not tell which item is inside.
+				const refused = item.id ? refusals.get(String(r.itemId)) : undefined;
+				return [
+					{
+						favourite: Boolean(r.favourite),
+						inventoryItemId: String(r._id),
+						item,
+						...(refused ? { refusals: refused } : {}),
+					},
+				];
 			})
 			.filter((r) => matchesSearch(r.item, search))
 			.sort((a, b) => Number(a.favourite) - Number(b.favourite));

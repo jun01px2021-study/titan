@@ -11,6 +11,7 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 import { headsOnCopies } from "../bounty-heads/view";
+import { moveRefusals } from "../market/item-refusals";
 import { staysWithOwner } from "../medals/locked";
 import { withoutBroken } from "./broken";
 import {
@@ -413,6 +414,20 @@ export async function inventorySummary(userId: Id) {
 
 /* --------------------------------- inspect -------------------------------- */
 
+/** The viewer owns the copy and has the item in their collection book. */
+const inOwnBook = async (
+	{ itemId, userId }: { itemId: Id; userId: Id },
+	viewer: HistoryViewer | null
+): Promise<boolean> =>
+	isOwn(userId, viewer) &&
+	(await CollectionSlotModel.exists({ itemId, userId })) !== null;
+
+/** `refusals` when the item has some; a present does not tell them. */
+function refusalsOf(item: Parameters<typeof moveRefusals>[0]) {
+	const refusals = moveRefusals(item);
+	return refusals ? { refusals } : {};
+}
+
 export async function inspectItem(
 	inventoryId: Id,
 	viewer: HistoryViewer | null = null
@@ -429,19 +444,14 @@ export async function inspectItem(
 	const [marks] = await copyMarks([row], viewer, styled);
 	const hidden = hidesItem(marks?.wrap);
 	const view = presentView(toItemDefView(item as StoreItemLike), marks?.wrap);
-	const inBook =
-		!hidden &&
-		isOwn(row.userId, viewer) &&
-		(await CollectionSlotModel.exists({
-			itemId: row.itemId,
-			userId: row.userId,
-		})) !== null;
+	const inBook = !hidden && (await inOwnBook(row, viewer));
 	return {
 		actions: {
 			equipSlots: slotsForType(view.type),
 			marketLocked: staysWithOwner(view),
 			preview: isPreviewableType(view.type),
 			primary: hidden || isGiftWrap(view) ? null : primaryAction(view),
+			...(hidden ? {} : refusalsOf(item)),
 			sellable: !hidden && isSellable(item),
 			sellPrice: hidden ? 0 : sellPrice(item, row.paidPrice),
 		},

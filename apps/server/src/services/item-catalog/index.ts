@@ -261,6 +261,7 @@ export async function ownedCopies(
 	const doc = await StoreItemModel.findOne(itemRefFilter(ref), {
 		_id: 1,
 		function: 1,
+		isMarketable: 1,
 		type: 1,
 	}).lean<TradableDef & { _id: ObjectId }>();
 	if (!doc) {

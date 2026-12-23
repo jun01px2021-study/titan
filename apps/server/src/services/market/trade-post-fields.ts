@@ -23,6 +23,7 @@ import {
 	type Session,
 	toObjectId,
 } from "./common";
+import { assertMayLeave } from "./tradable";
 import { cleanPostNotes } from "./trade-post-text";
 
 export type PostWantInput =
@@ -178,6 +179,11 @@ export async function postFields(
 			"One or more of these items is not in your inventory."
 		);
 	}
+	await assertMayLeave(
+		rows.map((r) => r.itemId),
+		"trade",
+		session
+	);
 	await assertBalances(userId, input, session);
 	const byId = new Map(rows.map((r) => [String(r._id), r.itemId]));
 	const has = hasIds.map((id) => ({

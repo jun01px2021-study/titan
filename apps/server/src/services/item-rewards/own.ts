@@ -11,6 +11,7 @@ import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 
 import { cleanItemText } from "../challenges/rules";
 import {
+	flagBlockReason,
 	giftBlockReason,
 	PLAIN_COPY_FILTER,
 	type TradableDef,
@@ -29,13 +30,14 @@ export const STACK_UNITS_MAX = 20;
 const LIST_MAX = 100;
 
 /**
- * Why an item cannot be offered, or null. The gift rules, and the items that
- * only stand for credits, gems or XP in a reward (type "Display").
+ * Why an item cannot be offered, or null. The gift rules, the item's trade
+ * switch (the pot holds the copy like a stake, #530), and the items that only
+ * stand for credits, gems or XP in a reward (type "Display").
  */
 const blockReason = (def: TradableDef): string | null =>
 	def.type === "Display"
 		? "Credits, gems and XP are not items."
-		: giftBlockReason(def);
+		: (giftBlockReason(def) ?? flagBlockReason(def, "trade"));
 
 const oid = (id: Id | string) => new mongoose.Types.ObjectId(String(id));
 
@@ -84,7 +86,16 @@ export async function searchOwnItems(
 	}
 	const defs = await StoreItemModel.find(
 		{ _id: { $in: [...counts.keys()] } },
-		{ function: 1, image: 1, legacyId: 1, name: 1, quality: 1, type: 1 }
+		{
+			function: 1,
+			image: 1,
+			isGiftable: 1,
+			isTradable: 1,
+			legacyId: 1,
+			name: 1,
+			quality: 1,
+			type: 1,
+		}
 	).lean();
 	const found = itemSearchMatcher(q);
 	return defs
@@ -111,7 +122,7 @@ export async function assertGivable(
 ): Promise<Map<string, string>> {
 	const defs = await StoreItemModel.find(
 		{ _id: { $in: [...itemIds] } },
-		{ function: 1, name: 1, type: 1 }
+		{ function: 1, isGiftable: 1, isTradable: 1, name: 1, type: 1 }
 	).lean();
 	const byId = new Map(defs.map((def) => [String(def._id), def]));
 	const names = new Map<string, string>();

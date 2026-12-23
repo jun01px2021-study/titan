@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 
 import { useInvalidateInventory } from "./hooks";
+import type { InspectResult } from "./types";
 
 /* The sell form is a chunk of its own, loaded on first open. */
 const SellItemDialog = dynamic(
@@ -20,9 +21,15 @@ const SellItemDialog = dynamic(
 
 /** "List on Market" (#1525): the sell form opens here with this copy picked. */
 export function ListOnMarket({
+	actions,
 	id,
 	onDone,
 }: {
+	/** `marketLocked`: no button at all. A refusal shows it switched off. */
+	actions: Pick<
+		NonNullable<InspectResult["actions"]>,
+		"marketLocked" | "refusals"
+	>;
 	/** The copy (inventory item id). */
 	id: string;
 	/** The copy left the inventory: it is listed or sold. */
@@ -31,6 +38,16 @@ export function ListOnMarket({
 	const [open, setOpen] = useState(false);
 	const mounted = useOpenedOnce(open);
 	const invalidate = useInvalidateInventory();
+	if (actions.marketLocked) {
+		return null;
+	}
+	if (actions.refusals?.market) {
+		return (
+			<Button disabled size="sm" variant="outline">
+				Cannot be sold on the Marketplace
+			</Button>
+		);
+	}
 	return (
 		<>
 			<Button onClick={() => setOpen(true)} size="sm" variant="outline">

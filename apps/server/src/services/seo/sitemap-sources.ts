@@ -96,7 +96,10 @@ async function forumCategories(): Promise<SourceRow[]> {
 
 /** Store items the market lists (unmarketable ones are not for sale). */
 async function items(): Promise<SourceRow[]> {
-	const rows = await StoreItemModel.find({ isMarketable: true }, TIMESTAMPS)
+	const rows = await StoreItemModel.find(
+		{ isMarketable: { $ne: false } },
+		TIMESTAMPS
+	)
 		.sort({ _id: 1 })
 		.lean<Dated[]>();
 	return rows.map(byId);

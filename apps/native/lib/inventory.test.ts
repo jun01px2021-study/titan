@@ -1,12 +1,26 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { canList, inventoryCountsLabel } from "./inventory";
+import { canList, inventoryCountsLabel, listRefusal } from "./inventory";
 
 describe("canList", () => {
 	test("favourited items are not listable (server rejects FAVOURITE)", () => {
 		expect(canList({ favourite: true })).toBe(false);
 		expect(canList({ favourite: false })).toBe(true);
+	});
+
+	test("an item that cannot be sold is not listable and says why (#530)", () => {
+		const market = "This item cannot be sold on the Marketplace.";
+		expect(listRefusal({ favourite: false, refusals: { market } })).toBe(
+			market
+		);
+		// Another way out being closed does not stop a listing.
+		expect(
+			canList({
+				favourite: false,
+				refusals: { gift: "This item cannot be given." },
+			})
+		).toBe(true);
 	});
 });
 

@@ -106,7 +106,12 @@ function ItemActions({ data }: { data: InspectResult }) {
 						<Button.Label>Equip · {slot.label}</Button.Label>
 					</Button>
 				))}
-				{item.favourite || actions.marketLocked ? null : (
+				{actions.refusals?.market && !actions.marketLocked ? (
+					<Button isDisabled variant="secondary">
+						<Button.Label>Cannot be sold on the Marketplace</Button.Label>
+					</Button>
+				) : null}
+				{item.favourite || actions.refusals?.market ? null : (
 					<Button
 						onPress={() =>
 							router.push({

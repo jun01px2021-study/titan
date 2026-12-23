@@ -59,10 +59,16 @@ export function OfferBuilder({
 		theirs: theirInv,
 	} = useOfferInventories(partnerRef, secret, post);
 
+	const entriesOf = (side: Side) =>
+		draft[side].items.flatMap((id) => byId.get(id) ?? []);
+	// An item that can be traded may still not be a gift (#530).
+	const giftRefused = entriesOf("mine").find((e) => e.refusals?.gift);
+	const gift = asGift && !giftRefused;
+
 	const attempt = useAttemptKey();
 	const send = useMarketAction(
 		() => {
-			const body = sendOfferBody(draft, message, partnerRef, secret, asGift);
+			const body = sendOfferBody(draft, message, partnerRef, secret, gift);
 			return sendOfferRequest(body, attempt.keyFor(body), post);
 		},
 		{
@@ -78,8 +84,6 @@ export function OfferBuilder({
 		}
 	);
 
-	const entriesOf = (side: Side) =>
-		draft[side].items.flatMap((id) => byId.get(id) ?? []);
 	const myBalance = me?.balances;
 	const isMine = tab === "mine";
 	const locked = lockedAmounts(draft, tab);
@@ -121,10 +125,13 @@ export function OfferBuilder({
 					{canGift(draft) ? (
 						<Label className="flex items-center gap-2 pt-1 font-normal text-sm">
 							<Checkbox
-								checked={asGift}
+								checked={gift}
+								disabled={giftRefused !== undefined}
 								onCheckedChange={(checked) => setAsGift(checked === true)}
 							/>
-							Send as a gift: each item is marked "Gifted by" you
+							{giftRefused
+								? `Not a gift: ${giftRefused.item.name} cannot be given`
+								: 'Send as a gift: each item is marked "Gifted by" you'}
 						</Label>
 					) : null}
 				</div>

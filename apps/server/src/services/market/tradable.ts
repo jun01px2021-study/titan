@@ -2,6 +2,13 @@
 // asks for one, swaps one or sells one into a buy order asks this file first,
 // at the moment it acts (not only when the listing was made).
 //
+// The item's own switches (`isGiftable`, `isMarketable`, `isTradable`, set by
+// staff) are read here and nowhere else (#530). A switch that was never set
+// means allowed; only `false` refuses. The item gateway asks `assertMayLeave`
+// before a copy leaves its owner, so no path, old or new, goes around them.
+// Taking a copy back (a removed listing, an ended game, a returned gift) is
+// never checked: nothing gets stuck when a switch is turned off.
+//
 // Flair (profile cosmetics, @hype/contracts/flair-catalog) is earned by play
 // or given in a season. It must never turn into credits (Security condition
 // of 30 Nov 2026): it could be farmed with idle time or a second account.
@@ -12,13 +19,54 @@ import { siteItemOfFunction } from "@hype/contracts/site-items";
 import { StoreItemModel } from "@hype/db";
 
 import { brokenMessage, isBroken } from "../inventory/broken";
-import { trophyLockedMessage } from "../medals/locked";
-import { type Id, MarketError, type Session, toObjectId } from "./common";
+import { assertNoMedals, trophyLockedMessage } from "../medals/locked";
+import { cached } from "../stats/cache";
+import {
+	type Id,
+	MarketError,
+	type ObjectId,
+	type Session,
+	toObjectId,
+} from "./common";
 
-export interface TradableDef {
+/** The staff switches of a store item; missing means allowed. */
+export interface MoveFlags {
+	isGiftable?: boolean | null;
+	isMarketable?: boolean | null;
+	isTradable?: boolean | null;
+}
+
+export interface TradableDef extends MoveFlags {
 	function?: string | null;
 	type?: string | null;
 }
+
+/**
+ * How a copy leaves its owner: `market` for credits on the Marketplace
+ * (listing, buy order, mystery box), `gift` for nothing back (gift offer,
+ * birthday gift, Secret Santa), `trade` for every other swap and for stakes
+ * (games, giveaways and the lottery share one item picker).
+ */
+export type ItemMove = "gift" | "market" | "trade";
+
+const MOVE_FLAG = {
+	gift: "isGiftable",
+	market: "isMarketable",
+	trade: "isTradable",
+} as const satisfies Record<ItemMove, keyof MoveFlags>;
+
+/** Query condition: the switch of the move is off. */
+const SWITCHED_OFF = {
+	gift: { isGiftable: false },
+	market: { isMarketable: false },
+	trade: { isTradable: false },
+} as const satisfies Record<ItemMove, MoveFlags>;
+
+const MOVE_REFUSED: Record<ItemMove, string> = {
+	gift: "cannot be given.",
+	market: "cannot be sold on the Marketplace.",
+	trade: "cannot be traded.",
+};
 
 const FLAIR_FUNCTION_RE = /^flair:(.+)$/i;
 const FLAIR_TYPE_RE = /^flair$/i;
@@ -47,6 +95,82 @@ export function isFlairLocked(def: TradableDef): boolean {
 	return item !== undefined && !flairTradeable(item);
 }
 
+/** Why the item's own switch refuses `move`, or null (missing = allowed). */
+export const flagBlockReason = (
+	def: MoveFlags,
+	move: ItemMove
+): string | null =>
+	def[MOVE_FLAG[move]] === false ? `This item ${MOVE_REFUSED[move]}` : null;
+
+/** Why no copy of an item may make `move`, or null: medals, bounty heads, Flair, switches. */
+export function moveBlockReason(
+	def: TradableDef,
+	move: ItemMove
+): string | null {
+	const locked = trophyLockedMessage(def.type);
+	if (locked) {
+		return locked;
+	}
+	if (isFlairLocked(def)) {
+		return move === "gift"
+			? "Flair you earned or got in a season cannot be given."
+			: "Flair you earned or got in a season cannot be listed, traded or sold.";
+	}
+	return flagBlockReason(def, move);
+}
+
+/** The move of a hand-over: a gift carries its origin, a sale pays credits. */
+export function handOverMove(how: {
+	event: "sold" | "traded";
+	origin?: unknown;
+}): ItemMove {
+	if (how.origin) {
+		return "gift";
+	}
+	return how.event === "sold" ? "market" : "trade";
+}
+
+/** The move of a hold: a mystery box is sold for credits, the rest are stakes. */
+export const holdMove = (refType: string): ItemMove =>
+	refType === "Mysterybox" ? "market" : "trade";
+
+/**
+ * The floor under every path: throw when a copy of one of the store items
+ * `itemIds` may not leave its owner by `move`. The item gateway calls it in
+ * the transaction that moves the copies. The message names no item, so a
+ * wrapped present does not tell what is inside.
+ */
+export async function assertMayLeave(
+	itemIds: readonly Id[],
+	move: ItemMove,
+	session?: Session
+): Promise<void> {
+	if (itemIds.length === 0) {
+		return;
+	}
+	await assertNoMedals(itemIds, session);
+	const refused = await StoreItemModel.exists({
+		_id: { $in: itemIds.map(toObjectId) },
+		...SWITCHED_OFF[move],
+	}).session(session ?? null);
+	if (refused) {
+		const what = itemIds.length > 1 ? "One of these items" : "This item";
+		throw new MarketError(409, "NOT_TRADABLE", `${what} ${MOVE_REFUSED[move]}`);
+	}
+}
+
+/**
+ * Ids of the store items whose switch refuses `move`, cached a minute: the
+ * stake pickers leave them out. `assertMayLeave` refuses them at any time.
+ */
+export const refusedItemIds = (move: ItemMove): Promise<ObjectId[]> =>
+	cached(`market:refused-ids:${move}`, 60_000, async () => {
+		const rows = await StoreItemModel.find(SWITCHED_OFF[move], {
+			_id: 1,
+		}).lean<{ _id: ObjectId }[]>();
+		return rows.map((row) => row._id);
+	});
+
 export const isCurrencyLike = (def: TradableDef): boolean =>
 	CURRENCY_LIKE_RE.test(def.function ?? "");
 
@@ -60,17 +184,14 @@ export const GIFT_BLOCKED_FUNCTION_RE = /gift(?!apult)|exppack|refund/i;
 
 /**
  * Why a catalogue item can never go into a gift, or null when it can. The
- * gift rules are the trade rules plus the currency stand-ins: Flair
- * (`assertMarketable`), currency-like items (`isCurrencyLike`) and
+ * gift rules are the move rules (`moveBlockReason`) plus the currency
+ * stand-ins: currency-like items (`isCurrencyLike`) and
  * GIFT_BLOCKED_FUNCTION_RE.
  */
 export function giftBlockReason(def: TradableDef): string | null {
-	const locked = trophyLockedMessage(def.type);
-	if (locked) {
-		return locked;
-	}
-	if (isFlairLocked(def)) {
-		return "Flair you earned or got in a season cannot be given.";
+	const reason = moveBlockReason(def, "gift");
+	if (reason) {
+		return reason;
 	}
 	if (
 		isCurrencyLike(def) ||
@@ -114,22 +235,18 @@ export function copyBlockReason(copy: CopyState): string | null {
 }
 
 /**
- * Why the Marketplace never takes a catalogue item (no listing, swap, buy
- * order or sale), or null when it does: Flair, medals and bounty heads.
+ * Why the Marketplace never sells a catalogue item for credits (no listing,
+ * buy order or sale), or null when it does.
  */
-export function marketBlockReason(def: TradableDef): string | null {
-	const locked = trophyLockedMessage(def.type);
-	if (locked) {
-		return locked;
-	}
-	return isFlairLocked(def)
-		? "Flair you earned or got in a season cannot be listed, traded or sold."
-		: null;
-}
+export const marketBlockReason = (def: TradableDef): string | null =>
+	moveBlockReason(def, "market");
 
-/** Refuse what `marketBlockReason` names, on any Marketplace path. */
-export function assertMarketable(def: TradableDef): void {
-	const reason = marketBlockReason(def);
+/** Refuse what `moveBlockReason` names on any Marketplace path (listing, swap, buy order, sell). */
+export function assertMarketable(
+	def: TradableDef,
+	move: ItemMove = "market"
+): void {
+	const reason = moveBlockReason(def, move);
 	if (reason) {
 		throw new MarketError(409, "NOT_TRADABLE", reason);
 	}
@@ -142,7 +259,7 @@ export async function assertItemMarketable(
 ): Promise<void> {
 	const def = await StoreItemModel.findById(
 		toObjectId(itemId),
-		{ function: 1, type: 1 },
+		{ function: 1, isMarketable: 1, type: 1 },
 		{ session }
 	).lean<TradableDef>();
 	if (!def) {
@@ -153,7 +270,7 @@ export async function assertItemMarketable(
 
 /** A listing may ask for any tradable item except currency-like ones. */
 export function assertWantable(def: TradableDef): void {
-	assertMarketable(def);
+	assertMarketable(def, "trade");
 	if (isCurrencyLike(def)) {
 		throw new MarketError(
 			400,

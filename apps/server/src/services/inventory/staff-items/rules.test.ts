@@ -8,6 +8,7 @@ import {
 	STAFF_ITEM_DEFAULTS,
 	STAFF_ITEM_FIELDS,
 	type StaffItemFieldKey,
+	type StaffItemValues,
 } from "@hype/contracts/staff-item-registry";
 
 import type { StaffItemError } from "./rules";
@@ -212,9 +213,9 @@ describe("price, confirmations and reason", () => {
 		const owned = { copies: 240, players: 31 };
 		for (const set of [
 			{ function: "Item_Refund" },
-			{ isGiftable: true },
-			{ isMarketable: true },
-			{ isTradable: true },
+			{ isGiftable: false },
+			{ isMarketable: false },
+			{ isTradable: false },
 		]) {
 			const run = () => attempt({ flags: reason, owned, set });
 			expect(codeOf(run)).toBe("409 ITEM_CONFIRM_OWNED");
@@ -234,7 +235,7 @@ describe("price, confirmations and reason", () => {
 		}
 		// Nobody owns it, or the field is not one of those: no confirmation.
 		expect(
-			codeOf(() => attempt({ flags: reason, set: { isTradable: true } }))
+			codeOf(() => attempt({ flags: reason, set: { isTradable: false } }))
 		).toBe("ok");
 		expect(
 			codeOf(() => attempt({ flags: reason, owned, set: { price: 900 } }))
@@ -270,6 +271,45 @@ describe("price, confirmations and reason", () => {
 		expect(
 			codeOf(() => attempt({ flags: { reason: "ab" }, set: { price: 900 } }))
 		).toBe("400 REASON_REQUIRED");
+	});
+
+	test("a new item starts tradable, marketable and giftable (#530)", () => {
+		expect(STAFF_ITEM_DEFAULTS).toMatchObject({
+			isGiftable: true,
+			isMarketable: true,
+			isTradable: true,
+			price: 0,
+		});
+	});
+
+	test("only the owner role makes an item with a switch off", () => {
+		const create = (isRoot: boolean, set: Partial<StaffItemValues>) => () =>
+			attempt({
+				before: STAFF_ITEM_DEFAULTS,
+				creating: true,
+				flags: reason,
+				isRoot,
+				set: { name: "Fresh", ...set },
+			});
+		// The switches as they start are no change, also when they are sent.
+		expect(codeOf(create(false, {}))).toBe("ok");
+		expect(
+			codeOf(
+				create(false, {
+					isGiftable: true,
+					isMarketable: true,
+					isTradable: true,
+				})
+			)
+		).toBe("ok");
+		for (const off of [
+			{ isGiftable: false },
+			{ isMarketable: false },
+			{ isTradable: false },
+		]) {
+			expect(codeOf(create(false, off))).toBe("403 ITEM_FIELD_FORBIDDEN");
+			expect(codeOf(create(true, off))).toBe("ok");
+		}
 	});
 
 	test("creating an item always needs a reason", () => {

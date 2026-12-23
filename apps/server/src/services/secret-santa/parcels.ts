@@ -32,6 +32,7 @@ import {
 	unwrapFromParcel,
 	wrapInParcel,
 } from "../inventory/item-gateway-parcel";
+import { flagBlockReason } from "../market/tradable";
 import { assertTransferAllowed } from "../market/transfer-guard";
 import {
 	type EntryDoc,
@@ -141,7 +142,8 @@ const liveParcel = (event: EventDoc, actor: SantaActor, session: Session) =>
 	).lean<ParcelDoc>();
 
 /**
- * One item of a gift: not a refund ticket, and worth MORE than the minimum.
+ * One item of a gift: not a refund ticket, not an item that cannot be given
+ * (#530), and worth MORE than the minimum.
  * Gift Shop items (gift cards, Titan+ passes, EXP packs) are gifts (#1350).
  */
 function assertGiftable(
@@ -156,6 +158,10 @@ function assertGiftable(
 			"ITEM_NOT_GIFTABLE",
 			`${name} cannot be given: refund tickets are not gifts.`
 		);
+	}
+	const reason = flagBlockReason(def, "gift");
+	if (reason) {
+		throw new SantaError(400, "ITEM_NOT_GIFTABLE", `${name}: ${reason}`);
 	}
 	if (valueCents <= minCents) {
 		throw new SantaError(

@@ -16,8 +16,7 @@ import {
 	InvalidCursorError,
 } from "@hype/db/lib/pagination";
 import { inventoryCopies, withCopy } from "../inventory/item-copies";
-import { stakeableFilter } from "../inventory/stakeable";
-import { medalItemIds } from "../medals/locked";
+import { stakeableFilter, unstakeableItemIds } from "../inventory/stakeable";
 import { cleanItemText, type ItemView, itemViewsOf } from "./common";
 import type { ObjectId } from "./types";
 
@@ -44,7 +43,7 @@ async function itemCounts(
 		_id: ObjectId;
 		count: number;
 	}>([
-		{ $match: stakeableFilter(new Oid(userId), await medalItemIds()) },
+		{ $match: stakeableFilter(new Oid(userId), await unstakeableItemIds()) },
 		{ $group: { _id: "$itemId", count: { $sum: 1 } } },
 	]);
 	if (keep && !counts.some((c) => c._id.equals(keep))) {

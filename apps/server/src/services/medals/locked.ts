@@ -1,7 +1,8 @@
 // Medals as items (#769): a medal stays with the player who earned it. The
-// item gateway calls `assertNoMedals` before a copy leaves its owner (a
-// trade, a buy order, a market listing, a game stake, a giveaway, a Secret
-// Santa parcel), so no path, old or new, can move one. The pickers and
+// item gateway asks `assertNoMedals` (through `assertMayLeave`,
+// market/tradable.ts) before a copy leaves its owner (a trade, a buy order,
+// a market listing, a game stake, a giveaway, a Secret Santa parcel), so no
+// path, old or new, can move one. The pickers and
 // policy checks (market/tradable.ts) refuse them earlier with the same
 // message; this is the floor under all of them. Looks earned in a season
 // (#1506) and bounty heads (#52) are items that stay with their player too, by

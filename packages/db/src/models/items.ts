@@ -41,9 +41,10 @@ const storeItemSchema = new Schema(
 		featured: { default: false, type: Boolean }, // featured
 		function: { default: "", type: String }, // item_function (Chest, Item_Gift<N>, ...)
 		image: { default: "", type: String }, // item_image (relative asset path; 'random' special)
-		isGiftable: { default: false, type: Boolean }, // is_giftable
-		isMarketable: { default: false, type: Boolean }, // is_marketable
-		isTradable: { default: false, type: Boolean }, // is_tradable
+		// Enforced (#530, services/market/tradable.ts): only `false` refuses.
+		isGiftable: { default: true, type: Boolean }, // is_giftable
+		isMarketable: { default: true, type: Boolean }, // is_marketable
+		isTradable: { default: true, type: Boolean }, // is_tradable
 		loadoutSlot: { default: 0, type: Number }, // loadoutid (in-game slot id)
 		/** Level range rolled at grant (0 and 0: no level; see itemLevelRange). */
 		maxLevel: { default: 0, type: Number }, // item_maxlevel

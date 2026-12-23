@@ -10,7 +10,7 @@ import { itemSearchMatcher } from "@hype/contracts/item-search";
 import { itemFilterType } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 
-import { isFlairLocked } from "../market/tradable";
+import { moveBlockReason } from "../market/tradable";
 import { staysWithOwner } from "../medals/locked";
 import type { InventoryMode } from "./catalog";
 import type { CatalogItem } from "./catalog-cache";
@@ -47,9 +47,14 @@ interface Owned {
 	item: CatalogItem;
 }
 
-/** Medals, bounty heads and Flair earned by play stay with their owner. */
+/**
+ * Medals, bounty heads and Flair earned by play stay with their owner, and so
+ * does an item whose switches allow neither a trade nor a sale (#530).
+ */
 const isTradable = (item: CatalogItem): boolean =>
-	!(staysWithOwner(item) || isFlairLocked(item));
+	!staysWithOwner(item) &&
+	(moveBlockReason(item, "trade") === null ||
+		moveBlockReason(item, "market") === null);
 
 /** The quality's name as players read it, whatever its case in the catalogue. */
 const qualityOf = (quality: string): string =>

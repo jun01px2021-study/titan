@@ -1,9 +1,8 @@
 // What may go into a gift, and what an item is worth for the minimum.
 //
-// Ownership is the rule trade offers use (services/market/trades.ts): the
-// catalogue flags isTradable / isGiftable are not enforced anywhere on the
-// site (authz/targeted.test.ts pins that), so they are not used here either.
-// On top of ownership a gift refuses favourites (like listings and the shop
+// Ownership is the rule trade offers use (services/market/trades.ts), and an
+// item whose "giftable" switch is off cannot go (#530, market/tradable.ts).
+// On top of that a gift refuses favourites (like listings and the shop
 // buy-back), refund tickets and any item whose shop value is not above the
 // event's minimum. Everything the Gift Shop sells (gift cards, Titan+ passes,
 // EXP packs) can go into a Secret Santa gift, including copies the player
@@ -41,11 +40,12 @@ import {
 	withCopy,
 } from "../inventory/item-copies";
 import { dollars } from "../market/common";
+import { flagBlockReason, type MoveFlags } from "../market/tradable";
 import { trophyLockedMessage } from "../medals/locked";
 
 import type { Id, ObjectId, ParcelItemDoc, Session } from "./common";
 
-export interface GiftDef {
+export interface GiftDef extends Pick<MoveFlags, "isGiftable"> {
 	_id: ObjectId;
 	function?: string | null;
 	image?: string | null;
@@ -60,6 +60,7 @@ export interface GiftDef {
 const DEF_FIELDS = {
 	function: 1,
 	image: 1,
+	isGiftable: 1,
 	name: 1,
 	parentId: 1,
 	price: 1,
@@ -229,6 +230,10 @@ export function giftRefusal(
 	}
 	if (isRefundTicket(def)) {
 		return "Refund tickets cannot be given.";
+	}
+	const flagReason = flagBlockReason(def, "gift");
+	if (flagReason) {
+		return flagReason;
 	}
 	if (copy.favourite) {
 		return "Favourited. Unfavourite it in your inventory to give it.";

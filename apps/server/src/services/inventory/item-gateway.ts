@@ -22,7 +22,7 @@ import { InventoryItemModel, ITEM_COPY_FIELDS, mongoose } from "@hype/db";
 import type { KeptWeapon } from "@hype/game-contract";
 
 import type { NewBountyHead } from "../bounty-heads/view";
-import { assertNoMedals } from "../medals/locked";
+import { assertMayLeave, handOverMove } from "../market/tradable";
 import { NOT_BROKEN } from "./broken";
 import { recordDrops, recordGiftDrops } from "./item-drops";
 import type { InventoryRowLean, ItemOwner } from "./item-gateway-rows";
@@ -285,14 +285,14 @@ export async function handOver(
 	session: ClientSession,
 	extra: Record<string, unknown> = {}
 ): Promise<number | null> {
-	// A medal never changes hands (#769).
+	// Medals (#769) and items that may not leave their owner (#530).
 	const row = await InventoryItemModel.findOne(
 		{ _id: rowId },
 		{ itemId: 1 },
 		{ session }
 	).lean<{ itemId: ObjectId }>();
 	if (row) {
-		await assertNoMedals([row.itemId], session);
+		await assertMayLeave([row.itemId], handOverMove(how), session);
 	}
 	const before = await InventoryItemModel.findOneAndUpdate(
 		{ ...extra, _id: rowId, userId: from, ...NOT_BROKEN },
@@ -355,7 +355,7 @@ export async function moveToMarket(
 	listing: { id: Id; price: number },
 	session: ClientSession
 ): Promise<{ row: InventoryRowLean; snapshot: ListingSnapshot } | null> {
-	// A medal is never listed (#769).
+	// Medals (#769) and items that may not be sold (#530) are never listed.
 	const first = await InventoryItemModel.findOne(
 		filter,
 		{ itemId: 1 },
@@ -364,7 +364,7 @@ export async function moveToMarket(
 		}
 	).lean<{ itemId: ObjectId }>();
 	if (first) {
-		await assertNoMedals([first.itemId], session);
+		await assertMayLeave([first.itemId], "market", session);
 	}
 	const removed = await InventoryItemModel.findOneAndDelete(
 		{ ...filter, ...NOT_BROKEN },

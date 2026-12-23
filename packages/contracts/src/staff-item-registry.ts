@@ -292,15 +292,18 @@ export const STAFF_ITEM_GROUPS: readonly {
 	{ hint: "What players may do with copies.", id: "trading", title: "Trading" },
 ];
 
-/** A new item: hidden from the shop (price 0), nothing tradable. */
+/**
+ * A new item: hidden from the shop (price 0), and players may trade, sell and
+ * give its copies. Only the owner role turns one of the three off (#530).
+ */
 export const STAFF_ITEM_DEFAULTS: StaffItemValues = {
 	description: "",
 	featured: false,
 	function: "",
 	image: "",
-	isGiftable: false,
-	isMarketable: false,
-	isTradable: false,
+	isGiftable: true,
+	isMarketable: true,
+	isTradable: true,
 	loadoutSlot: 0,
 	maxLevel: 0,
 	minLevel: 0,

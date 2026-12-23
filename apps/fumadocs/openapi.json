@@ -50645,6 +50645,11 @@
 														},
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
+													},
+													"refusals": {
+														"type": "object",
+														"properties": {"gift":{"type":"string"},"market":{"type":"string"},"trade":{"type":"string"}},
+														"additionalProperties": false
 													}
 												},
 												"required": ["favourite","inventoryItemId","item"],
@@ -56959,6 +56964,11 @@
 														},
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
+													},
+													"refusals": {
+														"type": "object",
+														"properties": {"gift":{"type":"string"},"market":{"type":"string"},"trade":{"type":"string"}},
+														"additionalProperties": false
 													}
 												},
 												"required": ["favourite","inventoryItemId","item"],
@@ -59485,6 +59495,11 @@
 														},
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
+													},
+													"refusals": {
+														"type": "object",
+														"properties": {"gift":{"type":"string"},"market":{"type":"string"},"trade":{"type":"string"}},
+														"additionalProperties": false
 													}
 												},
 												"required": ["favourite","inventoryItemId","item"],
@@ -60631,6 +60646,11 @@
 															"type": {"type":"string"}
 														},
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
+														"additionalProperties": false
+													},
+													"refusals": {
+														"type": "object",
+														"properties": {"gift":{"type":"string"},"market":{"type":"string"},"trade":{"type":"string"}},
 														"additionalProperties": false
 													}
 												},

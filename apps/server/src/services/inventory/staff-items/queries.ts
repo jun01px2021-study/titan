@@ -75,11 +75,11 @@ export function stateFilter(
 		case "featured":
 			return { featured: true };
 		case "giftable":
-			return { isGiftable: true };
+			return { isGiftable: { $ne: false } };
 		case "marketable":
-			return { isMarketable: true };
+			return { isMarketable: { $ne: false } };
 		default:
-			return { isTradable: true };
+			return { isTradable: { $ne: false } };
 	}
 }
 

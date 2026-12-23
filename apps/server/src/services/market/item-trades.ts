@@ -29,7 +29,7 @@ import {
 	toObjectId,
 } from "./common";
 import type { ListingLean } from "./listing-views";
-import { assertWantable, isPlainCopy } from "./tradable";
+import { assertWantable, isPlainCopy, type TradableDef } from "./tradable";
 
 export interface WantInput {
 	itemId: Id;
@@ -100,9 +100,9 @@ export async function assertWantsTradable(
 ): Promise<void> {
 	const defs = await StoreItemModel.find(
 		{ _id: { $in: itemIds.map(toObjectId) } },
-		{ function: 1, type: 1 },
+		{ function: 1, isTradable: 1, type: 1 },
 		{ session }
-	).lean<{ _id: ObjectId; function?: string | null; type?: string | null }[]>();
+	).lean<(TradableDef & { _id: ObjectId })[]>();
 	if (defs.length !== itemIds.length) {
 		throw new MarketError(404, "NOT_FOUND", "Unknown wanted item.");
 	}

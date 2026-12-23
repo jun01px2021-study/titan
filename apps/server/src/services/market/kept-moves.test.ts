@@ -34,6 +34,9 @@ describe("robot heads and custom weapons players already own (#1718)", () => {
 			const bob = await makeTrader("bob", { credits: 5000 });
 			const secret = await getOrCreateSecret(bob.userId);
 			const def = await StoreItemModel.create({
+				isGiftable: false,
+				isMarketable: false,
+				isTradable: false,
 				name: `An old ${type}`,
 				quality: "Epic",
 				type,

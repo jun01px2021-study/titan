@@ -9,6 +9,7 @@ import type { ItemGiftView } from "./item-origin";
 import type { ItemPaintView } from "./item-paint";
 import type { ItemLevelRange } from "./item-schema";
 import type { ItemStylesView } from "./item-styles";
+import type { MoveRefusals } from "./market";
 import type { PageResult } from "./pagination";
 import type { TitleSizeView } from "./title-size";
 import type { UnusualEffectView } from "./unusual-effects";
@@ -174,6 +175,8 @@ export interface InspectResult {
 		marketLocked?: boolean;
 		preview: boolean;
 		primary: "open" | "open-fragment" | "use" | "in-game" | null;
+		/** Ways this copy cannot leave its owner, with the reason. */
+		refusals?: MoveRefusals;
 		sellable: boolean;
 		sellPrice: number;
 	} | null;

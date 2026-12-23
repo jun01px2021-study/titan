@@ -22,9 +22,16 @@ beforeEach(async () => {
 });
 
 const OPEN = { isGiftable: true, isMarketable: true, isTradable: true };
+// How they were stored before #1718.
+const CLOSED = { isGiftable: false, isMarketable: false, isTradable: false };
 
 const define = (type: string) =>
-	StoreItemModel.create({ name: `A ${type}`, quality: "Epic", type });
+	StoreItemModel.create({
+		...CLOSED,
+		name: `A ${type}`,
+		quality: "Epic",
+		type,
+	});
 
 const typesOpen = async () =>
 	(await StoreItemModel.find(OPEN, { type: 1 }).lean())
