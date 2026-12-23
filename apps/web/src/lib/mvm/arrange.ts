@@ -54,6 +54,35 @@ export function moveSpawns(
 	};
 }
 
+/**
+ * A list after one of a group was dragged from `from` to `to`: the whole group
+ * goes there, together. A step of one goes past the next item that is not in
+ * the group.
+ */
+export function moveGroup<T extends { id: string }>(
+	items: readonly T[],
+	ids: Ids,
+	from: number,
+	to: number
+): T[] {
+	const inGroup = ({ id }: T) => ids.has(id);
+	const moving = items.filter(inGroup);
+	const staying = items.filter((item) => !inGroup(item));
+	const placed = (place: number) => [
+		...staying.slice(0, place),
+		...moving,
+		...staying.slice(place),
+	];
+	const at = items
+		.filter((_, i) => i !== from)
+		.slice(0, to)
+		.filter((item) => !inGroup(item)).length;
+	const next = placed(at);
+	return next.every((item, i) => item === items[i])
+		? placed(Math.max(0, at + Math.sign(to - from)))
+		: next;
+}
+
 /** The squads in a new wave at the end, and that wave's id. */
 export function moveToNewWave(
 	mission: Mission,

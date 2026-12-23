@@ -24,6 +24,7 @@ export function EditBar({
 	canSelect,
 	canUndo,
 	children,
+	drops,
 	onPaste,
 	onRedo,
 	onSelect,
@@ -35,6 +36,8 @@ export function EditBar({
 	canUndo: boolean;
 	/** What can be done to the selected squads. */
 	children: ReactNode;
+	/** The waves to drop on, over the tools while a squad is held. */
+	drops: ReactNode;
 	onPaste: () => void;
 	onRedo: () => void;
 	/** Starts selecting squads, or ends it. */
@@ -88,6 +91,7 @@ export function EditBar({
 				</Button>
 			</Tip>
 			{selecting ? children : null}
+			{drops}
 		</div>
 	);
 }

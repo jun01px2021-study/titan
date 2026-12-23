@@ -8,6 +8,7 @@ import type { Mission } from "@/lib/mvm/mission";
 import { toast } from "@/lib/toast";
 
 import type { GroupActions } from "./squad-select";
+import { NEW_WAVE } from "./use-squad-carry";
 import type { SquadSelection } from "./use-squad-selection";
 
 const squads = (count: number) => `${count} squad${count === 1 ? "" : "s"}`;
@@ -31,11 +32,26 @@ export function useGroupActions({
 	/** What a screen reader hears. */
 	onSay: (words: string) => void;
 	selection: SquadSelection;
-}): GroupActions {
+}) {
 	const refs = selection.ids.map((id) => ({ id, kind: "spawn" }) as const);
 	const ids = new Set(selection.ids);
 	const what = squads(ids.size);
-	return {
+	/** Moves squads to a wave, or to a new one; the open wave stays open. */
+	const moveTo = (moved: readonly string[], to: string) => {
+		const { mission: next, waveId } =
+			to === NEW_WAVE
+				? moveToNewWave(mission, new Set(moved))
+				: {
+						mission: moveSpawns(mission, new Set(moved), { waveId: to }),
+						waveId: to,
+					};
+		change(next);
+		const at = next.waves.findIndex((wave) => wave.id === waveId) + 1;
+		toast.success(`Moved ${squads(moved.length)} to wave ${at}.`, {
+			action: { label: `Open wave ${at}`, onClick: () => onOpenWave(waveId) },
+		});
+	};
+	const actions: GroupActions = {
 		copy: () => clipboard.copy(refs),
 		cut: () => {
 			clipboard.cut(refs);
@@ -48,20 +64,20 @@ export function useGroupActions({
 			onSay(`Duplicated ${what}.`);
 		},
 		move: (to) => {
-			const { mission: next, waveId } = to
-				? { mission: moveSpawns(mission, ids, { waveId: to }), waveId: to }
-				: moveToNewWave(mission, ids);
-			change(next);
+			moveTo(selection.ids, to);
 			focusBar();
-			const at = next.waves.findIndex((wave) => wave.id === waveId) + 1;
-			toast.success(`Moved ${what} to wave ${at}.`, {
-				action: { label: `Open wave ${at}`, onClick: () => onOpenWave(waveId) },
-			});
 		},
 		remove: () => {
 			change(withoutPieces(mission, refs));
 			focusBar();
 			onSay(`Deleted ${what}.`);
 		},
+	};
+	return {
+		actions,
+		/** A squad, with the others when it is one of the selected. */
+		groupOf: (id: string): readonly string[] =>
+			selection.has(id) ? selection.ids : [id],
+		moveTo,
 	};
 }

@@ -19,6 +19,7 @@ import { pieceAttribute } from "./piece";
 import { AddWave } from "./preset-waves";
 import { WaveRafmodMark } from "./rafmod-status";
 import { FaceTally } from "./robot-face";
+import { useSquadCarryTools } from "./squad-carry";
 import { useStripDrag } from "./use-strip-drag";
 
 const MAX_FACES = 8;
@@ -64,6 +65,7 @@ export function WaveStrip({
 	selected: string | undefined;
 	waves: Wave[];
 }) {
+	const over = useSquadCarryTools()?.over;
 	const scroller = useRef<HTMLDivElement>(null);
 	const list = useRef<HTMLOListElement>(null);
 	const [said, setSaid] = useState("");
@@ -102,6 +104,7 @@ export function WaveStrip({
 									held && "z-10 opacity-90"
 								)}
 								data-card=""
+								data-wave-drop={wave.id}
 								key={wave.id}
 								style={
 									held ? { transform: `translateX(${drag.dx}px)` } : undefined
@@ -114,7 +117,8 @@ export function WaveStrip({
 										open
 											? "bg-brand/20 ring-2 ring-brand"
 											: "bg-card hover:bg-tint-strong",
-										held && "shadow-lg"
+										held && "shadow-lg",
+										over === wave.id && "bg-tint-strong ring-2 ring-brand"
 									)}
 									onClick={() => onSelect(wave.id)}
 									type="button"

@@ -7,6 +7,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { type ComponentProps, type ReactNode, useRef, useState } from "react";
 
 import { useRowDrag } from "@/hooks/use-row-drag";
+import { moveGroup } from "@/lib/mvm/arrange";
 import type { PieceKind } from "@/lib/mvm/clipboard";
 import { moveItem } from "@/lib/mvm/reorder";
 
@@ -21,12 +22,15 @@ export interface SortTools {
 
 export function SortList<T extends { id: string }>({
 	card,
+	group,
 	items,
 	kind,
 	onOrder,
 	what,
 }: {
 	card: (item: T, tools: SortTools) => ReactNode;
+	/** Items that move together when one of them does. */
+	group?: ReadonlySet<string>;
 	items: readonly T[];
 	kind: PieceKind;
 	onOrder: (items: T[]) => void;
@@ -36,6 +40,11 @@ export function SortList<T extends { id: string }>({
 	const list = useRef<HTMLUListElement>(null);
 	const [said, setSaid] = useState("");
 	const move = (from: number, to: number) => {
+		if (group && group.size > 1 && group.has(items[from]?.id ?? "")) {
+			onOrder(moveGroup(items, group, from, to));
+			setSaid(`Moved ${group.size} together.`);
+			return;
+		}
 		onOrder(moveItem(items, from, to));
 		setSaid(`${what} ${from + 1} is now number ${to + 1}.`);
 	};

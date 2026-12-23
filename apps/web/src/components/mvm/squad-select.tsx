@@ -18,11 +18,14 @@ import {
 import type { Wave } from "@/lib/mvm/mission";
 
 import { Tool } from "./edit-tool";
+import { useSendKeys } from "./squad-carry";
 import { TOUCH_ROW } from "./touch";
+import { NEW_WAVE } from "./use-squad-carry";
 import type { SquadSelection } from "./use-squad-selection";
 
 const Selected = createContext<SquadSelection | null>(null);
 export const SquadSelectionProvider = Selected.Provider;
+export const useSelected = () => useContext(Selected);
 
 /** Whether a press is on the card's own line, which opens it. */
 const onLine = ({ currentTarget, target }: MouseEvent<HTMLElement>) =>
@@ -42,6 +45,7 @@ export function PickFrame({
 	label: string;
 }) {
 	const selection = useContext(Selected);
+	const sendKeys = useSendKeys(id);
 	if (!selection) {
 		return children;
 	}
@@ -74,6 +78,7 @@ export function PickFrame({
 				picked && "ring-2 ring-brand"
 			)}
 			{...press}
+			{...sendKeys}
 		>
 			{selection.active ? (
 				<span className="flex min-h-15 pointer-coarse:w-11 w-9 shrink-0 items-center justify-center max-sm:w-11">
@@ -94,12 +99,10 @@ export interface GroupActions {
 	copy: () => void;
 	cut: () => void;
 	duplicate: () => void;
-	/** To a wave by id, or to a new one. */
-	move: (waveId: string | null) => void;
+	/** To a wave by id, or to `NEW_WAVE`. */
+	move: (waveId: string) => void;
 	remove: () => void;
 }
-
-const NEW_WAVE = "new";
 
 /** What can be done to the selected squads. */
 export function SelectBar({
@@ -133,7 +136,7 @@ export function SelectBar({
 				aria-label="Move to"
 				className="pointer-coarse:h-11! w-32 max-sm:h-11!"
 				disabled={none}
-				onValueChange={(to) => actions.move(to === NEW_WAVE ? null : to)}
+				onValueChange={actions.move}
 				options={places}
 				placeholder="Move to…"
 				value=""

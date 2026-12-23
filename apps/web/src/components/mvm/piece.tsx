@@ -47,6 +47,9 @@ export function usePieceTools() {
 		: null;
 }
 
+/** What kind of piece this is in, if any. */
+export const usePieceKind = () => useContext(Piece)?.kind;
+
 /** For the element around a piece. */
 export const pieceAttribute = (kind: PieceKind, id: string) => ({
 	"data-piece": `${kind}:${id}`,
@@ -80,28 +83,33 @@ export function usePressedPiece() {
 	};
 }
 
-/** Brings a piece into view and focuses it, as soon as it is on the page. */
-export function useReveal(): (piece: PieceRef | null) => void {
-	const wanted = useRef<PieceRef | null>(null);
+const LINE = "button[aria-expanded], button[aria-pressed]";
+const GRIP = "[data-grip]";
+
+/**
+ * Brings a piece into view and focuses it, or its grip, as soon as it is on
+ * the page.
+ */
+export function useReveal() {
+	const wanted = useRef<(PieceRef & { focus: string }) | null>(null);
 	useEffect(() => {
 		if (!wanted.current) {
 			return;
 		}
-		const { id, kind } = wanted.current;
+		const { focus, id, kind } = wanted.current;
 		const frame = document.querySelector(
 			`[data-piece="${CSS.escape(`${kind}:${id}`)}"]`
 		);
 		if (frame) {
 			wanted.current = null;
-			frame
-				.querySelector<HTMLElement>(
-					"button[aria-expanded], button[aria-pressed]"
-				)
-				?.focus({ preventScroll: true });
+			frame.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
 			frame.scrollIntoView({ block: "nearest", inline: "nearest" });
 		}
 	});
-	return (piece) => {
-		wanted.current = piece;
+	return (piece: PieceRef | null, part: "grip" | "line" = "line") => {
+		wanted.current = piece && {
+			...piece,
+			focus: part === "grip" ? GRIP : LINE,
+		};
 	};
 }

@@ -21,7 +21,7 @@ import type { KeyboardEvent, PointerEvent } from "react";
 import { keyPlace } from "@/lib/mvm/reorder";
 
 import { Tip } from "./options/tip";
-import { usePieceTools } from "./piece";
+import { usePieceKind, usePieceTools } from "./piece";
 import { TOUCH_ICON } from "./touch";
 
 export function Grip({
@@ -37,6 +37,7 @@ export function Grip({
 	onMove: (to: number) => void;
 	onPointerDown: (event: PointerEvent<HTMLElement>) => void;
 }) {
+	const kind = usePieceKind();
 	const onKeyDown = (event: KeyboardEvent) => {
 		const to = keyPlace(event.key, at, count);
 		if (to !== null) {
@@ -47,8 +48,14 @@ export function Grip({
 	};
 	return (
 		<Button
+			aria-description={
+				kind === "spawn"
+					? "Shift with left or right moves it to the next wave."
+					: undefined
+			}
 			aria-label={`Move ${label}: drag, or use the arrow keys`}
 			className={`cursor-grab touch-none active:cursor-grabbing ${TOUCH_ICON}`}
+			data-grip=""
 			data-sheet-nodrag=""
 			onKeyDown={onKeyDown}
 			onPointerDown={onPointerDown}

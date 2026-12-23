@@ -20,6 +20,8 @@ export interface SquadSelection {
 	all: () => void;
 	/** Everything back to normal. */
 	end: () => void;
+	/** Goes along to another wave the squads were moved to. */
+	follow: (waveId: string) => void;
 	has: (id: string) => boolean;
 	/** The selected squads, in the wave's order. */
 	ids: readonly string[];
@@ -48,6 +50,7 @@ export function useSquadSelection(wave: Wave | undefined): SquadSelection {
 		active: mode || ids.length > 0,
 		all: () => keep(selectionOf(order)),
 		end: () => keep(NO_SELECTION, false),
+		follow: (waveId) => setKept({ mode, selection, waveId }),
 		has: (id) => selection.ids.has(id),
 		ids,
 		mode,

@@ -31,7 +31,8 @@ import { WaveRafmodMark } from "./rafmod-status";
 import { RobotGridDialog } from "./robot-grid";
 import { SortList } from "./sort-list";
 import { SquadCard } from "./squad-card";
-import { PickFrame } from "./squad-select";
+import { useSquadCarryTools } from "./squad-carry";
+import { PickFrame, useSelected } from "./squad-select";
 import { TOUCH_ROW } from "./touch";
 import { WaveTimeline } from "./wave-timeline";
 
@@ -59,6 +60,8 @@ export function WavePanel({
 	wave: Wave;
 }) {
 	const { checks } = useMissionScene();
+	const carry = useSquadCarryTools();
+	const selected = useSelected();
 	const [openId, setOpenId] = useState<string | null>(null);
 	const [adding, setAdding] = useState(false);
 	const set = (patch: Partial<Wave>) => onChange({ ...wave, ...patch });
@@ -121,7 +124,10 @@ export function WavePanel({
 									setSpawns(insertAfter(wave.spawns, at, copy));
 									setOpenId(copy.id);
 								}}
-								onGrab={onGrab}
+								onGrab={(event) => {
+									carry?.grab(spawn.id, event);
+									onGrab(event);
+								}}
 								onMove={moveSpawn}
 								onOpenChange={(open) => setOpenId(open ? spawn.id : null)}
 								onRemove={() =>
@@ -135,6 +141,7 @@ export function WavePanel({
 							/>
 						</PickFrame>
 					)}
+					group={new Set(selected?.ids)}
 					items={wave.spawns}
 					kind="spawn"
 					onOrder={setSpawns}

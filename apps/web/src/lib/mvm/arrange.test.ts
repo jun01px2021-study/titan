@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { duplicateSpawns, moveSpawns, moveToNewWave } from "./arrange";
+import {
+	duplicateSpawns,
+	moveGroup,
+	moveSpawns,
+	moveToNewWave,
+} from "./arrange";
 import {
 	type Mission,
 	newMission,
@@ -67,6 +72,25 @@ describe("moving squads together", () => {
 		const { mission, waveId } = moveToNewWave(MISSION, new Set(["a", "e"]));
 		expect(names(mission)).toEqual(["bcd", "f", "ae"]);
 		expect(mission.waves[2]?.id).toBe(waveId);
+	});
+});
+
+describe("dragging one of a group", () => {
+	const LIST = [..."abcde"].map((id) => ({ id }));
+	const moved = (ids: string, from: number, to: number) =>
+		moveGroup(LIST, new Set(ids), from, to)
+			.map(({ id }) => id)
+			.join("");
+
+	test("the group lands together where the one lands", () => {
+		expect(moved("bd", 1, 4)).toBe("acebd");
+		expect(moved("bd", 3, 0)).toBe("bdace");
+	});
+
+	test("a step goes past the next one that is not in it", () => {
+		expect(moved("bc", 1, 2)).toBe("adbce");
+		expect(moved("bc", 2, 1)).toBe("bcade");
+		expect(moved("ab", 1, 0)).toBe("abcde");
 	});
 });
 
