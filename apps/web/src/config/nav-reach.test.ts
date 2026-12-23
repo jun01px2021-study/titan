@@ -189,10 +189,13 @@ describe("site navigation", () => {
 			version: 1,
 		};
 		const places = arrangePlaces(layout, NAV_RULES);
-		expect(places.main?.shown).toContain("market.mine");
-		const market = places[placeIn("market")];
-		expect(market?.all).not.toContain("market.mine");
-		expect(market?.hidden).toEqual(["market.mysteryboxes"]);
+		expect(places).toMatchObject({
+			[placeIn("market")]: {
+				all: expect.not.arrayContaining(["market.mine"]),
+				hidden: ["market.mysteryboxes"],
+			},
+			main: { shown: expect.arrayContaining(["market.mine"]) },
+		});
 		expect(
 			["market.mine", "market.listings", "market.mysteryboxes"].map(
 				(id): string | undefined => NAV_ENTRIES.get(id)?.href
