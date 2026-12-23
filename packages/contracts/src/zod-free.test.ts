@@ -101,6 +101,18 @@ describe("zod-free contract entry points", () => {
 		]);
 	});
 
+	test("staff-map-adds.ts imports only ./held-maps, ./staff-map-pools and ./staff-mission-pools", () => {
+		const source = readFileSync(
+			new URL("staff-map-adds.ts", import.meta.url),
+			"utf8"
+		);
+		expect([...source.matchAll(IMPORT_RE)].map((m) => m[1])).toEqual([
+			"./held-maps",
+			"./staff-map-pools",
+			"./staff-mission-pools",
+		]);
+	});
+
 	test("item-history-limits.ts imports types only", () => {
 		const source = readFileSync(
 			new URL("item-history-limits.ts", import.meta.url),

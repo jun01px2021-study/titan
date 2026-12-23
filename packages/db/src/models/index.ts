@@ -102,6 +102,8 @@ export * from "./secret-santa";
 export * from "./server-costs";
 export * from "./server-live";
 export * from "./servers";
+// Maps staff add from the portal (#1489).
+export * from "./servers/map-adds";
 // What each server said about its MvM missions (#1488).
 export * from "./servers/mission-loads";
 export * from "./servers/server-plugins";
