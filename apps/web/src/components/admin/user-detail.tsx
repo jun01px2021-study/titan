@@ -35,6 +35,7 @@ import { ViewProfileButton } from "./kit/view-profile-button";
 import { plusState } from "./people/people-format";
 import { scopeText } from "./people/server-scope";
 import { useServerChoices } from "./people/server-scope-picker";
+import { StrikesPanel } from "./people/strikes-panel";
 import { AboutPanel, StaffRolePanel } from "./people/user-detail-about";
 import {
 	BanHistoryPanel,
@@ -434,6 +435,11 @@ export function UserDetail({
 			{hasRole(viewerRole, "admin") ? (
 				<UserTicketsPanel name={profile?.name || user.name} userId={id} />
 			) : null}
+			<StrikesPanel
+				name={profile?.name || user.name}
+				staff={hasRole(user.role, "mod")}
+				userId={id}
+			/>
 			<BanHistoryPanel data={data} />
 			<SessionsPanel data={data} />
 			<StaffActivityPanel data={data} />

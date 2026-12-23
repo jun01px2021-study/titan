@@ -1,9 +1,11 @@
 import type { BanAppealResponse } from "@hype/contracts/ban-appeal";
+import type { OwnStrikesResponse } from "@hype/contracts/strikes";
 import { buttonVariants } from "@hype/ui/components/button";
 import { GavelIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { OwnStrikesCard } from "@/components/bans/own-strikes";
 import { BanAppealForm } from "@/components/core/ban-appeal-form";
 import { BanAppealThreadView } from "@/components/core/ban-appeal-thread";
 import { BanSignOut } from "@/components/core/ban-sign-out";
@@ -32,7 +34,9 @@ export default async function BannedPage({
 	const me = await getMe();
 	// The viewer's own appeal: the token's player, or the signed-in account.
 	const own = Boolean(token || (me && !valid));
-	const [status, answer] = await Promise.all([
+	// A session the ban locked out (#835) sees its own ban and appeals from it.
+	const ownBan = Boolean(me?.ban) && !valid && !token;
+	const [status, answer, strikes] = await Promise.all([
 		apiGetOrNull<BanStatus>("/api/core/bans/status", {
 			steamId: valid,
 			token,
@@ -40,9 +44,9 @@ export default async function BannedPage({
 		own
 			? apiGetOrNull<BanAppealResponse>("/api/core/bans/appeal", { token })
 			: null,
+		// The strikes behind a strike ban (#221), for the signed-in account only.
+		ownBan ? apiGetOrNull<OwnStrikesResponse>("/api/me/strikes") : null,
 	]);
-	// A session the ban locked out (#835) sees its own ban and appeals from it.
-	const ownBan = Boolean(me?.ban) && !valid && !token;
 	const thread = answer?.appeal ?? null;
 	const conversation = thread ? (
 		<BanAppealThreadView thread={thread} token={token} />
@@ -63,6 +67,7 @@ export default async function BannedPage({
 					<div className="scroll-mt-20 space-y-8" id="appeal">
 						{conversation}
 						{thread?.canReply ? null : <BanAppealForm token={token} />}
+						<OwnStrikesCard strikes={strikes} />
 					</div>
 				) : null
 			}
