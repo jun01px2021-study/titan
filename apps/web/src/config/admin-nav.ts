@@ -51,6 +51,7 @@ import { BUG_REPORTS_NAV_ITEM } from "@/components/admin/bug-reports/bug-reports
 import { SPONSORSHIPS_NAV_ITEM } from "@/components/admin/sponsorships/sponsorships-nav";
 import { TRADE_CLOSES_NAV_ITEM } from "@/components/market/admin/trade-closes-nav";
 import { SETUP_NAV } from "@/components/servers/admin/configs/configs-nav";
+import { MISSION_POOLS_NAV_ITEM } from "@/components/servers/admin/mission-pools/mission-pools-nav";
 import { TEMPLATES_NAV_ITEM } from "@/components/servers/admin/templates/templates-nav";
 
 import type { AdminNavGroup } from "./admin-nav-types";
@@ -288,6 +289,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				minRole: "mod",
 				title: "Map pools",
 			},
+			MISSION_POOLS_NAV_ITEM,
 			...SETUP_NAV,
 			{
 				description: "Chat commands shown on /commands",
