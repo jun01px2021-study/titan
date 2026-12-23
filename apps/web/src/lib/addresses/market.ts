@@ -1,5 +1,6 @@
 import { ORDER_VIEWS } from "@/components/market/orders/views";
 import { MARKET_SECTIONS, type MarketSection } from "@/config/market-sections";
+import { SUPPLY_PAGES } from "@/config/supply-pages";
 import { TRADING_PAGES } from "@/config/trading-pages";
 
 import { type AddressRule, pageByKey } from "./rule";
@@ -32,5 +33,10 @@ export const MARKET_ADDRESSES: readonly AddressRule[] = [
 		history: TRADING_PAGES.history.path,
 		sent: TRADING_PAGES.sent.path,
 		url: TRADING_PAGES.url.path,
+	}),
+	pageByKey(SUPPLY_PAGES.daily.path, "tab", {
+		exclusives: SUPPLY_PAGES.exclusives.path,
+		orders: SUPPLY_PAGES.orders.path,
+		stock: SUPPLY_PAGES.stock.path,
 	}),
 ];

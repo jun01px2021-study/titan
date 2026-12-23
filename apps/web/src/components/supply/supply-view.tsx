@@ -12,7 +12,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { OWNED_KEY } from "@/components/commerce/hooks";
@@ -21,7 +21,9 @@ import { offerOf } from "@/components/items/share/shared-item";
 import { RowCount } from "@/components/site/nav-row";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
+import { SUPPLY_PAGES, type SupplyTab } from "@/config/supply-pages";
 import { useSectionVisit } from "@/hooks/use-news";
+import { usePageTitle } from "@/hooks/use-page-title";
 
 import { BuyDialog } from "./buy-dialog";
 import { DailyShelves } from "./daily-shelves";
@@ -31,13 +33,7 @@ import { MyOrders } from "./my-orders";
 import { OfferGrid } from "./offer-grid";
 import { SectionTitle } from "./section-title";
 import { ExpPacksShelf, GiftsShelf, Shelf } from "./standing-shelves";
-import {
-	SUPPLY_TAB_LABELS,
-	type SupplyTab,
-	supplyTabFrom,
-	supplyTabs,
-	withSupplyTab,
-} from "./supply-tabs";
+import { supplyPageAt, supplyTabAt, supplyTabs } from "./supply-tabs";
 import { WaitingStrip } from "./waiting-strip";
 
 const DOCS = docsUrl("economy/supply-store") as Route;
@@ -150,7 +146,10 @@ function Orders() {
 	);
 }
 
-/** The store's parts, one tab each; the open one is in the address bar. */
+/**
+ * The store's parts, one tab each with an address of its own
+ * (config/supply-pages.ts). They switch in place: the pages all show this view.
+ */
 function SupplyTabs({
 	page,
 	signedIn,
@@ -167,7 +166,9 @@ function SupplyTabs({
 		daily: split.drop !== null,
 		signedIn,
 	});
-	const tab = supplyTabFrom(useSearchParams().get("tab"), tabs);
+	const pathname = usePathname();
+	const tab = supplyTabAt(pathname, tabs);
+	usePageTitle(SUPPLY_PAGES[supplyPageAt(pathname)].title);
 	const waiting = page.waiting?.count ?? 0;
 	const newIds = useSectionVisit("supply");
 	const shelf = { newIds, onExpire, onOrder, page };
@@ -187,9 +188,8 @@ function SupplyTabs({
 		<Tabs
 			className="gap-6"
 			onValueChange={(next) => {
-				const { pathname, search } = window.location;
-				const query = withSupplyTab(search, next as SupplyTab, tabs);
-				window.history.replaceState(null, "", `${pathname}${query}`);
+				const { path } = SUPPLY_PAGES[next as SupplyTab];
+				window.history.pushState(null, "", `${path}${window.location.search}`);
 			}}
 			value={tab}
 		>
@@ -200,7 +200,7 @@ function SupplyTabs({
 				>
 					{tabs.map((name) => (
 						<TabsTrigger className="px-3" key={name} value={name}>
-							{SUPPLY_TAB_LABELS[name]}
+							{SUPPLY_PAGES[name].label}
 							<RowCount count={newIn(name)} />
 							{name === "orders" && waiting > 0 ? (
 								<span className="text-muted-foreground tabular-nums">
@@ -241,7 +241,7 @@ function useOwnedAfterArrival(waiting: number) {
 	}, [waiting, queryClient]);
 }
 
-/** /supply: Titan's own store of limited goods that arrive by delivery. */
+/** /supply and its tabs: Titan's own store of limited goods that arrive by delivery. */
 export function SupplyView({
 	initial,
 	item = null,

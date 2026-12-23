@@ -247,7 +247,7 @@ static void Outpost_EmptyText(int client, char[] out, int maxlen)
 	}
 	switch (g_Outpost[client].filter)
 	{
-		case Outpost_Mine: strcopy(out, maxlen, "You have no open listing.\nPost one on titan.tf/market.");
+		case Outpost_Mine: strcopy(out, maxlen, "You have no open listing.\nPost one on titan.tf/outpost.");
 		case Outpost_Here: strcopy(out, maxlen, "Nobody on this server\nhas an open listing.");
 		default: strcopy(out, maxlen, "There are no open listings.");
 	}
