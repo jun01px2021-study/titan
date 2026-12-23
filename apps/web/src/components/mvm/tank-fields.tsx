@@ -9,7 +9,7 @@ import { Advanced } from "./advanced";
 import {
 	ChoiceField,
 	type ChoiceOption,
-	FIELD_GRID,
+	ROBOT_GRID,
 	TextField,
 } from "./fields";
 import { NumberField } from "./number-field";
@@ -61,8 +61,8 @@ export function TankFields({
 }) {
 	const set = (patch: Partial<Tank>) => onChange({ ...tank, ...patch });
 	return (
-		<div className="grid gap-6">
-			<div className={FIELD_GRID}>
+		<div className="@container grid min-w-0 gap-6">
+			<div className={ROBOT_GRID}>
 				<NumberField
 					group="health"
 					label="Health"
@@ -91,7 +91,7 @@ export function TankFields({
 				value={tank.skin || DEFAULT}
 			/>
 			<Advanced count={advancedCount(tank)} kind="tank">
-				<div className={FIELD_GRID}>
+				<div className={ROBOT_GRID}>
 					<TextField
 						group="spawn"
 						hint="The point of the map's tank path it starts on."

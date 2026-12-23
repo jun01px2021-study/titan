@@ -18,7 +18,7 @@ import {
 	splitExtra,
 } from "./bot-choices";
 import { FlagsField, HudIconField, type SetBot } from "./bot-traits";
-import { FIELD_GRID, TextField } from "./fields";
+import { ROBOT_GRID, TextField } from "./fields";
 import { ItemAttributesField } from "./item-attributes";
 import { ItemsField } from "./item-pick";
 import { useMissionScene } from "./mission-scene";
@@ -75,8 +75,8 @@ export function BotFields({
 	const { limits, rest } = splitExtra(bot.extra);
 	return (
 		<RobotUseProvider value={robotUse(cls)}>
-			<div className="grid gap-6">
-				<div className={FIELD_GRID}>
+			<div className="@container grid min-w-0 gap-6">
+				<div className={ROBOT_GRID}>
 					<TextField
 						group="name"
 						hint="Shown to players who aim at it."

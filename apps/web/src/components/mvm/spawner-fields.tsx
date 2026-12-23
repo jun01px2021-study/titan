@@ -11,7 +11,6 @@ import { useState } from "react";
 
 import type { RawSpawner, Spawner } from "@/lib/mvm/mission";
 import { swapRobot } from "@/lib/mvm/robot-picks";
-import { traitsOf } from "@/lib/mvm/robot-traits";
 import { faceOf } from "@/lib/mvm/robots";
 import {
 	addMember,
@@ -34,9 +33,9 @@ import { ChoiceField, Fold, KvField } from "./fields";
 import { useMissionScene } from "./mission-scene";
 import { RobotIcon } from "./robot-face";
 import { RobotGridDialog } from "./robot-grid";
+import { BotPreview, TankPreview } from "./robot-preview";
 import { TankFields } from "./tank-fields";
 import { TOUCH_ICON, TOUCH_ROW } from "./touch";
-import { TraitIcons } from "./trait-icons";
 
 type SendMode = GroupKind | "one";
 
@@ -59,7 +58,7 @@ const modeOptions = (modes: readonly SendMode[]) =>
 		value,
 	}));
 
-/** One robot or tank: its picture, a button to swap it, its settings. */
+/** One robot or tank: how it looks now, a button to swap it, its settings. */
 function SingleFields({
 	allowTank,
 	onChange,
@@ -71,29 +70,31 @@ function SingleFields({
 }) {
 	const { templates } = useMissionScene();
 	const [picking, setPicking] = useState(false);
-	const face = faceOf(robot, templates);
+	const swap = (
+		<Button
+			className={TOUCH_ROW}
+			onClick={() => setPicking(true)}
+			variant="outline"
+		>
+			<RefreshCwIcon data-icon="inline-start" />
+			{allowTank ? "Change to another" : "Change robot"}
+		</Button>
+	);
 	return (
-		<div className="grid min-w-0 gap-5">
-			<div className="flex flex-wrap items-center gap-3">
-				<RobotIcon face={face} size="lg" />
-				<span className="grid min-w-32 flex-1 gap-1">
-					<span className="truncate font-semibold">{face.label}</span>
-					<TraitIcons sum={traitsOf(robot, templates)} />
-				</span>
-				<Button
-					className={TOUCH_ROW}
-					onClick={() => setPicking(true)}
-					variant="outline"
-				>
-					<RefreshCwIcon data-icon="inline-start" />
-					{allowTank ? "Change robot or tank" : "Change robot"}
-				</Button>
+		<div className="@container min-w-0">
+			<div className="grid min-w-0 @3xl:grid-cols-[minmax(0,1fr)_13rem] @3xl:items-start gap-5">
+				{robot.kind === "bot" ? (
+					<>
+						<BotPreview action={swap} bot={robot} />
+						<BotFields bot={robot} onChange={onChange} />
+					</>
+				) : (
+					<>
+						<TankPreview action={swap} tank={robot} />
+						<TankFields onChange={onChange} tank={robot} />
+					</>
+				)}
 			</div>
-			{robot.kind === "bot" ? (
-				<BotFields bot={robot} onChange={onChange} />
-			) : (
-				<TankFields onChange={onChange} tank={robot} />
-			)}
 			<RobotGridDialog
 				allowTank={allowTank}
 				onOpenChange={setPicking}

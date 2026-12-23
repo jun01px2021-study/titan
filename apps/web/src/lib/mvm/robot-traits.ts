@@ -159,12 +159,16 @@ const LIMITS: Readonly<
 	secondaryonly: ["weapons", "Secondary only"],
 };
 
-/** The one weapon it keeps to, Rafmod's limits included. */
-function weaponLimit(bot: Bot): RobotTrait[] {
-	const written =
+/** Its weapon limit in lower case, Rafmod's included; "" without one. */
+export const weaponLimitOf = (bot: Bot): string =>
+	(
 		textOf(bot.extra.findLast((node) => isKey(node, "WeaponRestrictions"))) ||
-		bot.weaponRestrictions;
-	const limit = LIMITS[written.toLowerCase()];
+		bot.weaponRestrictions
+	).toLowerCase();
+
+/** The one weapon it keeps to. */
+function weaponLimit(bot: Bot): RobotTrait[] {
+	const limit = LIMITS[weaponLimitOf(bot)];
 	return limit ? [trait(limit[0], limit[1], "The only weapons it uses.")] : [];
 }
 
