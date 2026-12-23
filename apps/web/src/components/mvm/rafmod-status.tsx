@@ -8,11 +8,12 @@ import { useState } from "react";
 
 import { type RafmodOption, rafmodOptions } from "@/lib/mvm/rafmod-need";
 
-import { Hint } from "./fields";
+import { Hint, ToggleField } from "./fields";
 import { useMissionScene } from "./mission-scene";
 import { FieldLabel } from "./options/field-label";
 import { OptionIcon } from "./options/look";
 import { RafmodMark } from "./options/rafmod-mark";
+import { useStandardOnly } from "./options/use-option-prefs";
 import { TOUCH_ROW } from "./touch";
 
 const SHORT_LIST = 5;
@@ -49,6 +50,7 @@ export function RafmodStatus({
 	onChange: (needsRafmod: boolean) => void;
 }) {
 	const [all, setAll] = useState(false);
+	const [standardOnly, setStandardOnly] = useStandardOnly();
 	const options = rafmodOptions(useMissionScene().rafmod);
 	return (
 		<section
@@ -98,6 +100,12 @@ export function RafmodStatus({
 					</Button>
 				</div>
 			) : null}
+			<ToggleField
+				checked={standardOnly}
+				hint="For a mission that runs on any server. Rafmod options that are already set stay in sight."
+				label="Hide Rafmod options"
+				onChange={setStandardOnly}
+			/>
 		</section>
 	);
 }

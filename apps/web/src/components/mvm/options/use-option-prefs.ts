@@ -1,7 +1,8 @@
 "use client";
 
 // What the Mission Maker remembers about picking options (#1618), on this
-// device: the last ones picked, and whether Rafmod's are hidden (#919).
+// device: the last ones picked, which of the game's and Rafmod's a search
+// shows, and whether Rafmod's are hidden everywhere (#919).
 
 import { useCallback, useMemo } from "react";
 
@@ -29,6 +30,21 @@ export function useRecent(
 		[setStored, stored]
 	);
 	return [recent, add];
+}
+
+export type OptionSource = "all" | "rafmod" | "standard";
+
+/** Which options a search shows: the game's own, Rafmod's or both. */
+export function useOptionSource(): [
+	OptionSource,
+	(source: OptionSource) => void,
+] {
+	const [stored, setStored] = useStoredValue(`${KEY}:source`);
+	const set = useCallback(
+		(source: OptionSource) => setStored(source === "all" ? null : source),
+		[setStored]
+	);
+	return [stored === "rafmod" || stored === "standard" ? stored : "all", set];
 }
 
 /** Hides everything only Rafmod reads, for a mission any server can run. */

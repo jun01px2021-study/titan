@@ -28,7 +28,11 @@ import {
 
 import { lookOf, OptionIcon } from "./look";
 import { RafmodMark } from "./rafmod-mark";
-import { useStandardOnly } from "./use-option-prefs";
+import {
+	type OptionSource,
+	useOptionSource,
+	useStandardOnly,
+} from "./use-option-prefs";
 
 const PAGE = 40;
 const MAX_GROUPS = 40;
@@ -49,8 +53,7 @@ export interface PickerRow {
 	rafmod?: boolean;
 }
 
-type Source = "all" | "rafmod" | "standard";
-const SOURCES: readonly { label: string; value: Source }[] = [
+const SOURCES: readonly { label: string; value: OptionSource }[] = [
 	{ label: "All", value: "all" },
 	{ label: "Standard", value: "standard" },
 	{ label: "Rafmod", value: "rafmod" },
@@ -156,9 +159,52 @@ function Chip({
 	);
 }
 
-const fits = (row: PickerRow, source: Source, group: string | null) =>
+const fits = (row: PickerRow, source: OptionSource, group: string | null) =>
 	(source === "all" || (source === "rafmod") === Boolean(row.rafmod)) &&
 	(group === null || row.group === group);
+
+/** All, the game's own or Rafmod's; or the way back from hiding Rafmod's. */
+function SourceChips({ onChange }: { onChange: () => void }) {
+	const [standardOnly, setStandardOnly] = useStandardOnly();
+	const [picked, setPicked] = useOptionSource();
+	if (standardOnly) {
+		return (
+			<Chip
+				on={false}
+				onClick={() => {
+					setStandardOnly(false);
+					onChange();
+				}}
+			>
+				<RafmodMark className="-ml-1" tip="" />
+				Show Rafmod options
+			</Chip>
+		);
+	}
+	return SOURCES.map(({ label, value }) => (
+		<Chip
+			key={value}
+			on={picked === value}
+			onClick={() => {
+				setPicked(value);
+				onChange();
+			}}
+		>
+			{value === "rafmod" ? <RafmodMark className="-ml-1" tip="" /> : null}
+			{label}
+		</Chip>
+	));
+}
+
+/** What the filter shows of this list: one without Rafmod options has none. */
+function useSource(hasRafmod: boolean): OptionSource {
+	const [standardOnly] = useStandardOnly();
+	const [picked] = useOptionSource();
+	if (!hasRafmod) {
+		return "all";
+	}
+	return standardOnly ? "standard" : picked;
+}
 
 function PickerBody<T>({
 	boost,
@@ -172,13 +218,15 @@ function PickerBody<T>({
 	title,
 }: SearchPickerProps<T>) {
 	const listId = useId();
-	const [standardOnly] = useStandardOnly();
+	const hasRafmod = useMemo(
+		() => index.entries.some(({ item }) => rowOf(item).rafmod),
+		[index, rowOf]
+	);
+	const source = useSource(hasRafmod);
 	const [q, setQ] = useState("");
-	const [picked, setSource] = useState<Source>("all");
 	const [group, setGroup] = useState<string | null>(null);
 	const [active, setActive] = useState(0);
 	const [limit, setLimit] = useState(PAGE);
-	const source = standardOnly ? "standard" : picked;
 	const words = useDeferredValue(q);
 	const answers = useMemo(
 		() => search(index, words, { boost }),
@@ -197,7 +245,6 @@ function PickerBody<T>({
 				.map((row) => row.group)
 		),
 	].sort((a, b) => lookOf(a).label.localeCompare(lookOf(b).label));
-	const hasRafmod = index.entries.some(({ item }) => rowOf(item).rafmod);
 	const restart = () => {
 		setActive(0);
 		setLimit(PAGE);
@@ -260,24 +307,14 @@ function PickerBody<T>({
 					value={q}
 				/>
 				<div className="flex flex-wrap items-center gap-1.5">
-					{hasRafmod && !standardOnly
-						? SOURCES.map(({ label, value }) => (
-								<Chip
-									key={value}
-									on={picked === value}
-									onClick={() => {
-										setSource(value);
-										setGroup(null);
-										restart();
-									}}
-								>
-									{value === "rafmod" ? (
-										<RafmodMark className="-ml-1" tip="" />
-									) : null}
-									{label}
-								</Chip>
-							))
-						: null}
+					{hasRafmod ? (
+						<SourceChips
+							onChange={() => {
+								setGroup(null);
+								restart();
+							}}
+						/>
+					) : null}
 					<span
 						className="ml-auto text-muted-foreground text-xs tabular-nums"
 						role="status"

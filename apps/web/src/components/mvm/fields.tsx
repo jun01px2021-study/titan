@@ -25,6 +25,7 @@ import { type KvNode, parseKv, writeKv } from "@/lib/mvm/keyvalues";
 
 import { FieldLabel, type FieldLook } from "./options/field-label";
 import { OptionButton } from "./options/option-button";
+import { useStandardOnly } from "./options/use-option-prefs";
 import { TOUCH_ROW } from "./touch";
 
 const TOUCH_PICK = "w-full max-sm:h-11! pointer-coarse:h-11!";
@@ -106,7 +107,10 @@ export interface ChoiceOption<T extends string> {
 	value: T;
 }
 
-/** A few choices side by side, one of them on. */
+/**
+ * A few choices side by side, one of them on. Those only Rafmod reads are
+ * hidden with the rest of Rafmod's, unless one is what is set.
+ */
 export function ChoiceField<T extends string>({
 	onChange,
 	options,
@@ -117,13 +121,17 @@ export function ChoiceField<T extends string>({
 	options: readonly ChoiceOption<T>[];
 	value: T;
 }) {
+	const [standardOnly] = useStandardOnly();
+	const shown = standardOnly
+		? options.filter((option) => !option.rafmod || option.value === value)
+		: options;
 	return (
 		<fieldset className="grid min-w-0 content-start gap-1.5">
 			<legend className="mb-1.5">
 				<FieldLabel {...look} />
 			</legend>
 			<div className="flex flex-wrap gap-1.5">
-				{options.map((option) => (
+				{shown.map((option) => (
 					<OptionButton
 						group={option.group}
 						icon={option.icon}
