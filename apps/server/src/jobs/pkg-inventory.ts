@@ -21,6 +21,7 @@ import {
 } from "../services/inventory/item-name-prefixes";
 import { backfillItemOrigins } from "../services/inventory/item-origin-backfill";
 import { ensureMemeSoundItems } from "../services/inventory/meme-sounds";
+import { setMusicCovers } from "../services/inventory/music-covers";
 import { ensureMusicItems } from "../services/inventory/music-items";
 import { ensurePaintCanItems } from "../services/inventory/paint-items";
 import { ensureRagdollItems } from "../services/inventory/ragdoll-items";
@@ -95,7 +96,7 @@ export const ensureCardSeriesJob = defineJob({
  * Sounds (#1697), the custom Taunts (#1696), the Title Resizer (#1676) and the
  * AFK Sprites (#1435, two of them with a Supply Store offer) are added at once,
  * and so are the website looks (#933), the text items and the shop titles
- * (#932).
+ * (#932). Last, every music item gets its song's cover once (#1736).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -148,11 +149,16 @@ export const ensureReleasedItemsJob = defineJob({
 				cashPictures,
 			});
 		}
+		const covers = await setMusicCovers();
+		if (covers > 0) {
+			ctx.log("gave the music items their song's cover", { covers });
+		}
 		return {
 			added,
 			cashNames,
 			cashPacks,
 			cashPictures,
+			covers,
 			dated,
 			durations,
 			renamed,

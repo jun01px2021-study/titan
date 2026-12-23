@@ -8,6 +8,7 @@
 
 import { safeTry, wallet } from "./web-shots-balances.mjs";
 import { equip } from "./web-shots-equip.mjs";
+import { unusualGravestone } from "./web-shots-gravestone.mjs";
 import { CARD_ITEM, chestItem, contractItem } from "./web-shots-item-card.mjs";
 import { notifications } from "./web-shots-notifications.mjs";
 import { oneCopy } from "./web-shots-one-copy.mjs";
@@ -474,6 +475,7 @@ export const FIXTURES = {
 	"santa-tag": santa(["tag"], true),
 	"shop-buy": shopBuy,
 	styles: styles(TEST_VIEWER, inventory),
+	"unusual-gravestone": unusualGravestone(TEST_VIEWER, inventory),
 	wallet: wallet(TEST_VIEWER),
 	"worn-avatar": wornAvatar(TEST_VIEWER),
 };

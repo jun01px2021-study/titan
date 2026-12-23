@@ -1,11 +1,11 @@
 """Finds the releases a music item's song came out on (titantf/titan#1736).
 
 Reads MusicBrainz's canonical data dump (CC0, commercial use allowed; its web
-service is not) as a tar stream on stdin, so nothing big touches the disk, and
-prints one TSV line per candidate: song, artist, recording, release, release
-group. A person picks the match; a guess is never taken.
+service is not) as a tar stream on stdin and prints one TSV line per candidate:
+song, artist, recording, release, its id, release group. A person picks the
+match; a guess is never taken.
 
-    curl <dump> | zstd -dc --long=31 | python3 find.py songs.tsv > found.tsv
+    zstd -dc --long=31 dump.tar.zst | python3 find.py songs.tsv > found.tsv
 """
 
 import csv
@@ -47,14 +47,24 @@ def ascii_key(text):
     return re.sub(r"[^a-z0-9]", "", key(text))
 
 
-def wanted(song, artist, recording, release):
+def prepared(songs):
+    """The songs with their keys made once: there are millions of lines."""
+    return [
+        {
+            "song": song["song"],
+            "titles": tuple(map(key, song["titles"])),
+            "artists": [key(artist) for artist in song["artists"]],
+            "releases": [key(release) for release in song["releases"]],
+        }
+        for song in songs
+    ]
+
+
+def wanted(song, name, who, where):
     """A song matches by title and artist, or by title and soundtrack."""
-    name = key(recording)
-    if not any(name.startswith(key(t)) for t in song["titles"]):
-        return False
-    who, where = key(artist), key(release)
-    return any(key(a) in who for a in song["artists"]) or any(
-        key(r) in where for r in song["releases"]
+    return name.startswith(song["titles"]) and (
+        any(artist in who for artist in song["artists"])
+        or any(release in where for release in song["releases"])
     )
 
 
@@ -69,12 +79,18 @@ def patterns(songs):
 
 
 def matches(lines, songs):
+    songs = prepared(songs)
+    titles = tuple({title for song in songs for title in song["titles"]})
     for row in csv.reader(lines):
         if len(row) < 10:
             continue
         artist, release_id, release, recording = row[3], row[4], row[5], row[7]
+        name = key(recording)
+        if not name.startswith(titles):
+            continue
+        who, where = key(artist), key(release)
         for song in songs:
-            if wanted(song, artist, recording, release):
+            if wanted(song, name, who, where):
                 yield song["song"], artist, recording, release, release_id
 
 

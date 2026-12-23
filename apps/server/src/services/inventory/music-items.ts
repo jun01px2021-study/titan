@@ -33,6 +33,9 @@ export const UPGRADE_MACHINE_FUNCTION = "tf_music_upgrade_machine,60.43";
 /** Titan's own picture of The Lost Tune (scripts/item-art upgrade-music-scene.js). */
 const LOST_TUNE_IMAGE = "art/items/upgrade-music-lost-tune.webp";
 
+/** The one cover of all titan.tf Christmas songs (#1736, ./music-covers.ts). */
+const CHRISTMAS_IMAGE = "images/items/music/titan-christmas-2026.png";
+
 /** Spawn Music of one carol; `fn` is "<sound>,<loop seconds>". */
 const spawnCarol = (
 	legacyId: number,
@@ -41,7 +44,7 @@ const spawnCarol = (
 ): SoundItemDef => ({
 	description: `Loops ${carol}, played by the titan.tf Christmas band, for you while you are in your team's spawn room. It stops when you leave.`,
 	function: fn,
-	image: "images/items/rem.png",
+	image: CHRISTMAS_IMAGE,
 	legacyId,
 	name: `Spawn Music: ${carol} (Titan Christmas 2026)`,
 	price: 14_999,
@@ -66,7 +69,7 @@ export const MUSIC_ITEMS: SoundItemDef[] = [
 		description:
 			"Your Dispensers loop Jingle Bells, played by the titan.tf Christmas band, until they are destroyed or carried.",
 		function: JINGLE_BELLS_FUNCTION,
-		image: "images/items/dispenser_music_2.png",
+		image: CHRISTMAS_IMAGE,
 		legacyId: MUSIC_ITEM_FIRST_ID + 1,
 		name: "Dispenser Music: Jingle Bells (Titan Christmas 2026)",
 		price: 9999,
