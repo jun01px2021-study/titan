@@ -5,7 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { ItemImage } from "@/components/market/item-tile";
+import { ItemTile } from "@/components/items/item-tile";
 import { formatCredits } from "@/lib/format";
 
 import type { Swap } from "./trade-safety";
@@ -78,7 +78,7 @@ export function SwapRow({
 	return (
 		<li className="flex flex-wrap items-center gap-x-3 gap-y-1">
 			<span className="flex items-center gap-2">
-				<ItemImage className="size-9 opacity-60" item={was?.item ?? null} />
+				<ItemTile className="opacity-60" item={was?.item ?? null} size={36} />
 				<span className="text-muted-foreground line-through">
 					{fullName(was)}
 				</span>
@@ -88,7 +88,7 @@ export function SwapRow({
 					aria-label="was replaced by"
 					className="size-4 shrink-0"
 				/>
-				<ItemImage className="size-9" item={now?.item ?? null} />
+				<ItemTile item={now?.item ?? null} size={36} />
 				<span className="font-medium">{fullName(now)}</span>
 			</span>
 			<span className="basis-full text-muted-foreground text-xs">

@@ -20,7 +20,9 @@ import { Effect } from "effect";
 
 import { callback, fromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
+import type { MarkRead } from "../inventory/copy-marks";
 import { historyBriefs } from "../inventory/history-briefs";
+import { copyViews, listedCopy } from "../inventory/item-copies";
 import { cached } from "../stats/cache";
 import { HAS_PRICE } from "./browse-index";
 import { topOrderByItem } from "./buy-order-views";
@@ -33,6 +35,7 @@ import {
 	loadItemViewsEffect,
 	loadUserSummariesEffect,
 	type ObjectId,
+	type Session,
 	toItemView,
 	toObjectId,
 	unknownUser,
@@ -52,7 +55,8 @@ export interface ListingLean {
 	price: number;
 	sellerId: ObjectId;
 	sellerSteamId?: string | null;
-	snapshot?: Record<string, unknown> | null;
+	/** The inventory row it was listed from: the copy's own data. */
+	snapshot?: (MarkRead & Record<string, unknown>) | null;
 	status: string;
 	wants?: { itemId: ObjectId; quantity: number }[] | null;
 }
@@ -60,6 +64,26 @@ export interface ListingLean {
 /** The listed copy's serial (kept in the snapshot), if it has one yet. */
 const serialOf = (d: ListingLean): number | null =>
 	typeof d.snapshot?.serial === "number" ? d.snapshot.serial : null;
+
+/** The item of one listing as the copy it sells, for `viewerId`. */
+export const listedItemEffect = Effect.fnUntraced(function* (
+	listing: ListingLean,
+	viewerId: Id,
+	session: Session
+) {
+	const items = yield* loadItemViewsEffect([listing.itemId], session);
+	const [copy] = yield* fromPromise(() =>
+		copyViews([listedCopy(listing)], viewerId)
+	);
+	return asCopy(items.get(String(listing.itemId)), copy);
+});
+
+export const listedItem = (
+	listing: ListingLean,
+	viewerId: Id,
+	session: Session
+): Promise<ItemView | null> =>
+	runPromise(listedItemEffect(listing, viewerId, session));
 
 /** What the viewer has: credits and copies of the wanted items. */
 const viewerMeans = Effect.fnUntraced(function* (
@@ -96,7 +120,7 @@ export const toListingViewsEffect = Effect.fnUntraced(function* (
 	docs: ListingLean[],
 	viewerId?: Id | null
 ) {
-	const [items, users, means, briefs] = yield* Effect.all(
+	const [items, users, means, briefs, copies] = yield* Effect.all(
 		[
 			loadItemViewsEffect(
 				docs.flatMap((d) => [d.itemId, ...(d.wants ?? []).map((w) => w.itemId)])
@@ -104,10 +128,11 @@ export const toListingViewsEffect = Effect.fnUntraced(function* (
 			loadUserSummariesEffect(docs.map((d) => d.sellerId)),
 			viewerMeans(viewerId, docs),
 			fromPromise(() => historyBriefs(docs.map(serialOf))),
+			fromPromise(() => copyViews(docs.map(listedCopy), viewerId ?? null)),
 		],
 		{ concurrency: "unbounded" }
 	);
-	return docs.map((d): ListingView => {
+	return docs.map((d, i): ListingView => {
 		const wants: ListingWant[] = (d.wants ?? []).flatMap((w) => {
 			const item = items.get(String(w.itemId));
 			return item
@@ -127,7 +152,7 @@ export const toListingViewsEffect = Effect.fnUntraced(function* (
 			forItems: Boolean(d.forItems),
 			history: briefs.get(serialOf(d) ?? 0) ?? null,
 			id: String(d._id),
-			item: asCopy(items.get(String(d.itemId)), d.snapshot?.unusual),
+			item: asCopy(items.get(String(d.itemId)), copies[i]),
 			legacyId: d.legacyId ?? null,
 			price: d.price,
 			seller: users.get(String(d.sellerId)) ?? unknownUser(d.sellerId),

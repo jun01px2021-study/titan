@@ -14,7 +14,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { ItemImage } from "@/components/market/item-tile";
+import { ItemTile } from "@/components/items/item-tile";
 import type { Listing } from "@/components/market/types";
 import { MARKET_KEY } from "@/components/market/use-market-action";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -72,7 +72,7 @@ function CopyPicker({
 							onClick={() => toggle(copy.inventoryItemId)}
 							type="button"
 						>
-							<ItemImage className="size-10" item={want.item} />
+							<ItemTile item={want.item} size={40} tooltip={false} />
 							<span className={on ? "font-semibold" : "text-muted-foreground"}>
 								{on ? "Giving" : note || "Keep"}
 							</span>
@@ -199,10 +199,7 @@ export function TradeForItDialog({
 									) : null}
 								</section>
 								<section className="flex items-center gap-3 rounded-xl bg-brand/15 px-3 py-2.5">
-									<ItemImage
-										className="size-12 shrink-0"
-										item={listing?.item ?? null}
-									/>
+									<ItemTile item={listing?.item ?? null} size={48} />
 									<div className="min-w-0 text-sm">
 										<h3 className="font-semibold">You get</h3>
 										<p className="truncate">

@@ -38,7 +38,6 @@ import {
 	isInsufficientFunds,
 	isMarketError,
 	itemLabel,
-	loadItemViewsEffect,
 	marketFail,
 	notifyEffect,
 	type Session,
@@ -46,7 +45,8 @@ import {
 	toObjectId,
 } from "./common";
 import { validateWants, type WantInput } from "./item-trades";
-import type { ListingLean } from "./listing-views";
+import { listingCopies } from "./listing-copies";
+import { type ListingLean, listedItemEffect } from "./listing-views";
 import { referencePrice, validateListingPrice } from "./price-cap";
 import {
 	afterItemWrite,
@@ -232,7 +232,11 @@ export const createListingEffect = Effect.fn("market.createListing")(function* (
 						{ session }
 					)
 				);
-				const item = toItemView(def);
+				const copies = yield* fromPromise(() =>
+					listingCopies([listingId], actor.userId, session)
+				);
+				const view = toItemView(def);
+				const item = asCopy(view, copies.get(String(listingId))) ?? view;
 				const asking = stored
 					? `${stored.reduce((sum, w) => sum + w.quantity, 0)} items${priceCents > 0 ? ` and ${dollars(priceCents)}` : ""}`
 					: dollars(priceCents);
@@ -282,11 +286,7 @@ export const ownRecentPurchaseEffect = Effect.fnUntraced(function* (
 	if (!listing) {
 		return null;
 	}
-	const items = yield* loadItemViewsEffect([listing.itemId], session);
-	const item = asCopy(
-		items.get(String(listing.itemId)),
-		listing.snapshot?.unusual
-	);
+	const item = yield* listedItemEffect(listing, actor.userId, session);
 	return {
 		item,
 		label: itemLabel(item),
@@ -391,11 +391,7 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 					session
 				)
 			);
-			const items = yield* loadItemViewsEffect([listing.itemId], session);
-			const item = asCopy(
-				items.get(String(listing.itemId)),
-				listing.snapshot?.unusual
-			);
+			const item = yield* listedItemEffect(listing, actor.userId, session);
 			const label = itemLabel(item);
 			yield* notifyEffect(
 				[
@@ -469,8 +465,7 @@ export const removeListingEffect = Effect.fn("market.removeListing")(function* (
 			yield* fromPromise(() =>
 				moveFromMarket(listing, actor, "unlisted", session)
 			);
-			const items = yield* loadItemViewsEffect([listing.itemId], session);
-			const item = items.get(String(listing.itemId)) ?? null;
+			const item = yield* listedItemEffect(listing, actor.userId, session);
 			return { item, label: itemLabel(item) };
 		})
 	);

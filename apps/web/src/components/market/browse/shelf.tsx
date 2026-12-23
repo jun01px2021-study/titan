@@ -1,7 +1,6 @@
 "use client";
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
-import { tagPaint } from "@hype/contracts/name-tags";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import "./market.css";
 
@@ -10,8 +9,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
-import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
-import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { itemFrame, QualityTag } from "@/components/items/item-image";
+import { ItemPicture } from "@/components/items/item-picture";
+import { UnusualMark } from "@/components/items/unusual-mark";
 
 import { itemHref } from "./market-card";
 
@@ -86,15 +86,13 @@ export function ShelfCard({
 				{...itemFrame(item.quality)}
 			>
 				<div className="relative flex aspect-[4/3] items-center justify-center">
-					<ItemImg
-						alt={plainText(item.name)}
-						className="p-1.5"
-						color={tagPaint(item)}
-						image={item.image}
-						preview={fromMarketItem(item)}
-						quality={item.quality}
-						size={128}
-					/>
+					<ItemPicture className="p-1.5" item={item} size={128} />
+					{item.unusual ? (
+						<UnusualMark
+							className="absolute right-0 bottom-0"
+							unusual={item.unusual}
+						/>
+					) : null}
 					{tag ? <div className="absolute top-0 left-0">{tag}</div> : null}
 				</div>
 				<p

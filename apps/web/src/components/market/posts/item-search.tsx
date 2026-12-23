@@ -5,13 +5,13 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
 import { QueryError } from "@/components/site/query-state";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 
-import { ItemImage } from "../item-tile";
 import type { MarketItem } from "../types";
 import { POSTS_KEY, type TradePostCatalog } from "./types";
 
@@ -115,10 +115,11 @@ export function ItemSearch({
 								}}
 								type="button"
 							>
-								<ItemImage
-									className="size-8 shrink-0"
+								<ItemTile
 									item={item}
 									preview={false}
+									size={32}
+									tooltip={false}
 								/>
 								<span className="min-w-0 flex-1 truncate">
 									<ColouredText text={shownName(item)} />

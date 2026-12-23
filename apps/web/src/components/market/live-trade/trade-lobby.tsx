@@ -6,7 +6,7 @@ import { Label } from "@hype/ui/components/label";
 import { ArrowLeftRightIcon } from "lucide-react";
 import { useState } from "react";
 
-import { avatarSrc } from "@/components/market/item-tile";
+import { avatarSrc } from "@/components/market/user-chip";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { SignInRequired } from "@/components/site/sign-in-required";

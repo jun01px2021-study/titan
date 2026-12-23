@@ -16,7 +16,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
-import { ItemImage } from "@/components/market/item-tile";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { formatCredits } from "@/lib/format";
@@ -62,11 +62,7 @@ function BidItemLine({
 }) {
 	return (
 		<div className="flex items-center gap-3">
-			<ItemImage
-				className="size-12 shrink-0"
-				item={auction.item}
-				preview={false}
-			/>
+			<ItemTile item={auction.item} preview={false} size={48} tooltip={false} />
 			<div className="min-w-0 text-sm">
 				<p className="truncate font-medium">
 					{auction.item.quality} <ColouredText text={shownName(auction.item)} />

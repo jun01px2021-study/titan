@@ -8,11 +8,12 @@ import { PlusIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Credits } from "@/components/core/num";
+import { ItemTile } from "@/components/items/item-tile";
 import {
 	ItemPickerDialog,
 	type PickerItem,
 } from "@/components/items/picker/item-picker";
-import { ItemImage, ItemTooltip } from "@/components/market/item-tile";
+import { marketPickerItem } from "@/components/market/market-picker";
 import type { InventoryEntry, Items } from "@/components/market/types";
 import { MARKET_KEY } from "@/components/market/use-market-action";
 import { api } from "@/lib/api-client";
@@ -21,14 +22,8 @@ import { idTime } from "@/lib/object-id";
 
 /** One inventory copy as the shared item picker lists it. */
 const toPickerItem = (e: InventoryEntry): PickerItem => ({
+	...marketPickerItem(e.inventoryItemId, e.item),
 	addedAt: idTime(e.inventoryItemId),
-	id: e.inventoryItemId,
-	image: e.item.image,
-	itemId: e.item.id,
-	name: e.item.name,
-	quality: e.item.quality,
-	type: e.item.type,
-	valueCents: e.item.price || null,
 });
 
 /**
@@ -97,23 +92,18 @@ export function SendItems({
 						const entry = byId.get(id);
 						return (
 							<li key={id}>
-								<ItemTooltip
-									item={entry?.item ?? null}
-									trigger={
-										<button
-											aria-label={`Remove ${plainText(entry?.item.name ?? "item")}`}
-											className="group relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-											onClick={() => onChange(selected.filter((x) => x !== id))}
-											type="button"
+								<ItemTile
+									badge={
+										<XIcon
+											aria-hidden="true"
+											className="absolute top-0 right-0 size-3.5 rounded-full bg-background"
 										/>
 									}
-								>
-									<ItemImage className="size-11" item={entry?.item ?? null} />
-									<XIcon
-										aria-hidden="true"
-										className="absolute top-0 right-0 size-3.5 rounded-full bg-background"
-									/>
-								</ItemTooltip>
+									item={entry?.item ?? null}
+									label={`Remove ${plainText(entry?.item.name ?? "item")}`}
+									onClick={() => onChange(selected.filter((x) => x !== id))}
+									size={44}
+								/>
 							</li>
 						);
 					})}

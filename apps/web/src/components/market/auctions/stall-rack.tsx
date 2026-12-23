@@ -1,7 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { GavelIcon, PlusIcon, TagIcon } from "lucide-react";
 
-import { ItemImage } from "@/components/market/item-tile";
+import { ItemTile } from "@/components/items/item-tile";
 import type { MarketItem } from "@/components/market/types";
 
 import type { StallEntry } from "./types";
@@ -62,11 +62,13 @@ export function StallRack({
 						}
 					>
 						{entry ? (
-							<div className="relative">
-								<ItemImage
-									className={box}
+							<div className={cn("relative", box)}>
+								<ItemTile
 									item={stallItemOf(entry)}
 									preview={false}
+									size="fill"
+									sizes="48px"
+									tooltip={false}
 								/>
 								<span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-foreground text-background">
 									<Kind className="size-2.5" />

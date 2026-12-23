@@ -23,8 +23,9 @@ import {
 	makeItem,
 	setupInventoryDatabase,
 } from "./inventory.fixtures";
+import { inventoryCopies } from "./item-copies";
 import { grantItems } from "./testing";
-import { rollUnusual, unusualCopies } from "./unusual";
+import { rollUnusual } from "./unusual";
 
 setupInventoryDatabase();
 
@@ -87,10 +88,9 @@ describe("an Unusual copy", () => {
 			{ _id: unusual },
 			{ $set: { unusual: 13 } }
 		);
-		expect(await unusualCopies([plain, unusual])).toEqual(
-			new Map([[String(unusual), 13]])
-		);
-		expect(await unusualCopies([])).toEqual(new Map());
+		const copies = await inventoryCopies([plain, unusual], null);
+		expect(copies.get(String(plain))?.unusual).toBeUndefined();
+		expect(copies.get(String(unusual))?.unusual?.id).toBe(13);
 	});
 
 	test("gives the game its effect while worn", async () => {

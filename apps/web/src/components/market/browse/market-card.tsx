@@ -3,15 +3,15 @@
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import type { BrowseGroup } from "@hype/contracts/market-browse";
 import { BROWSE_SPARK_DAYS } from "@hype/contracts/market-browse-limits";
-import { tagPaint } from "@hype/contracts/name-tags";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowLeftRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { CreditsIcon } from "@/components/core/currency-icon";
-import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { itemFrame, QualityTag } from "@/components/items/item-image";
+import { ItemPicture } from "@/components/items/item-picture";
 import { ItemSoundChip } from "@/components/items/preview/item-sound";
-import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { shownItem } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { countLabel, formatCredits } from "@/lib/format";
 import { isSoundItemType } from "@/lib/item-sounds";
@@ -70,14 +70,10 @@ export function MarketCard({
 			{...itemFrame(item.quality)}
 		>
 			<div className="relative flex aspect-[4/3] items-center justify-center">
-				<ItemImg
-					alt={plainText(item.name)}
+				<ItemPicture
 					className="p-2"
-					color={tagPaint(item)}
-					image={item.image}
-					preview={fromMarketItem(item)}
+					item={item}
 					priority={priority}
-					quality={item.quality}
 					size={160}
 				/>
 				{group.forItemsCount > 0 ? (
@@ -128,7 +124,7 @@ export function MarketCard({
 			<div className="pointer-events-none absolute inset-x-2.5 top-2.5 aspect-[4/3]">
 				<ItemSoundChip
 					className="pointer-events-auto absolute right-1 bottom-1"
-					item={fromMarketItem(item)}
+					item={shownItem(item)}
 					name={plainText(item.name)}
 				/>
 			</div>

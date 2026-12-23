@@ -25,7 +25,14 @@ import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 import { cached } from "../stats/cache";
 import { orderBook } from "./buy-order-views";
-import { type Id, loadItemViews, type ObjectId, toObjectId } from "./common";
+import {
+	asCopy,
+	type Id,
+	loadItemViews,
+	type ObjectId,
+	toObjectId,
+} from "./common";
+import { listingCopies } from "./listing-copies";
 import {
 	bucketize,
 	DAY_MS,
@@ -49,6 +56,8 @@ interface SaleLean {
 	excluded?: string | null;
 	fee?: number | null;
 	itemId: ObjectId;
+	/** Absent on a sale into a buy order: which copy it was is not kept. */
+	listingId?: ObjectId | null;
 	price: number;
 	sellerId: ObjectId;
 	soldAt: Date;
@@ -220,13 +229,22 @@ export async function mySales(
 		.limit(limit + 1)
 		.lean<SaleLean[]>();
 	const page = cursorPage(docs, limit, (d) => ({ id: d._id, v: d.soldAt }));
-	const items = await loadItemViews(page.items.map((d) => d.itemId));
+	const [items, copies] = await Promise.all([
+		loadItemViews(page.items.map((d) => d.itemId)),
+		listingCopies(
+			page.items.map((d) => d.listingId),
+			userId
+		),
+	]);
 	return {
 		items: page.items.map((d) => ({
 			fee: d.fee ?? 0,
 			forItems: d.source === "item_trade",
 			id: String(d._id),
-			item: items.get(String(d.itemId)) ?? null,
+			item: asCopy(
+				items.get(String(d.itemId)),
+				copies.get(String(d.listingId))
+			),
 			price: d.price,
 			side,
 			soldAt: d.soldAt.toISOString(),

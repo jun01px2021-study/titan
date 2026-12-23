@@ -28,7 +28,8 @@ import {
 } from "../core/list-search";
 import { peopleByWord } from "../core/list-search-people";
 import { searchedRows } from "../core/list-search-total";
-import { unusualCopies } from "../inventory/unusual";
+import { inventoryCopies } from "../inventory/item-copies";
+import { hidesItem } from "../inventory/present-view";
 
 import {
 	asCopy,
@@ -41,7 +42,6 @@ import {
 	toObjectId,
 	unknownUser,
 } from "./common";
-import { hiddenPresents, PRESENT_ITEM } from "./present-items";
 import { inRatingWindow, isRealTrade } from "./trade-rating-rules";
 
 /** Lean trade offer document as read by the trade services. */
@@ -83,20 +83,17 @@ const toOfferViews = Effect.fnUntraced(function* (
 			tradeId: { $in: ids },
 		}).lean()
 	);
-	const [items, users, presents, unusuals, ratings] = yield* Effect.all(
+	const [items, users, copies, ratings] = yield* Effect.all(
 		[
 			loadItemViewsEffect(tradeItems.map((t) => t.itemId)),
 			loadUserSummariesEffect(offers.flatMap((o) => [o.senderId, o.partnerId])),
-			// Gift Wrap (#1351): a present shows as one unless the viewer wrapped it.
+			// Each copy as it is (#1621): a present shows as one unless the
+			// viewer wrapped it (#1351). A copy that is gone shows its item.
 			fromPromise(() =>
-				hiddenPresents(
+				inventoryCopies(
 					tradeItems.map((t) => t.inventoryItemId),
 					viewerId
 				)
-			),
-			// An Unusual title shows its effect (#1449).
-			fromPromise(() =>
-				unusualCopies(tradeItems.map((t) => t.inventoryItemId))
 			),
 			// The ratings the viewer gave (#1695).
 			fromPromise(() =>
@@ -134,22 +131,15 @@ const toOfferViews = Effect.fnUntraced(function* (
 			gems,
 			items: rows
 				.filter((r) => String(r.ownerId) === String(ownerId))
-				.map((r) =>
-					presents.has(String(r.inventoryItemId))
-						? {
-								inventoryItemId: String(r.inventoryItemId),
-								item: PRESENT_ITEM,
-								serial: null,
-							}
-						: {
-								inventoryItemId: String(r.inventoryItemId),
-								item: asCopy(
-									items.get(String(r.itemId)),
-									unusuals.get(String(r.inventoryItemId))
-								),
-								serial: r.serial ?? null,
-							}
-				),
+				.map((r) => {
+					const inventoryItemId = String(r.inventoryItemId);
+					const copy = copies.get(inventoryItemId);
+					return {
+						inventoryItemId,
+						item: asCopy(items.get(String(r.itemId)), copy),
+						serial: hidesItem(copy?.wrap) ? null : (r.serial ?? null),
+					};
+				}),
 			user: users.get(String(ownerId)) ?? unknownUser(ownerId),
 		});
 		return {

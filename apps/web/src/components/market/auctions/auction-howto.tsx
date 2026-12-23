@@ -7,8 +7,8 @@ import {
 	type ExplainerStep,
 	ExplainerSteps,
 } from "@/components/core/explainer";
-import { itemFrame } from "@/components/items/item-image";
 import { formatCredits } from "@/lib/format";
+import { qualityColor } from "@/lib/items";
 
 import { AUCTION_RULES } from "./auction-rules";
 import { bidTower } from "./bid-tower";
@@ -243,7 +243,7 @@ export function RulesPanel({ quality = "Legendary" }: { quality?: string }) {
 		<Panel id="auction-rules" title="How auctions work">
 			<div
 				className="grid gap-x-6 gap-y-5 px-4 py-4 md:grid-cols-2"
-				style={itemFrame(quality).style as CSSProperties}
+				style={{ "--q": qualityColor(quality) } as CSSProperties}
 			>
 				<ExplainerFigure
 					caption={`Each bid sits on the last and beats it by ${AUCTION_RULES.minIncrementPct}% or more. From ${formatCredits(EXAMPLE_START)}: ${LADDER.join(", ")}.`}

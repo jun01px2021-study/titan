@@ -19,7 +19,8 @@ import { createdIsoOf } from "@hype/db/lib/created-at";
 
 import { cached } from "../stats/cache";
 import { browseIndex } from "./browse-index";
-import { type ItemView, loadItemViews, type ObjectId } from "./common";
+import { asCopy, type ItemView, loadItemViews, type ObjectId } from "./common";
+import { listingCopies } from "./listing-copies";
 import { DAY_MS, median } from "./price-math";
 
 /** Starts with "market:overview": listing and order writes clear that prefix. */
@@ -32,6 +33,8 @@ interface SaleRow {
 	_id: ObjectId;
 	approximate?: boolean | null;
 	itemId: ObjectId;
+	/** Absent on a sale into a buy order: which copy it was is not kept. */
+	listingId?: ObjectId | null;
 	price: number;
 	soldAt: Date;
 }
@@ -109,7 +112,10 @@ function readSales(now: number) {
 		MarketSaleModel.countDocuments({ soldAt: { $gte: dayAgo } }),
 		// Item trades carry no price and stay out of the ticker: read a few
 		// more rows than it shows instead of filtering in the query.
-		MarketSaleModel.find({}, { approximate: 1, itemId: 1, price: 1, soldAt: 1 })
+		MarketSaleModel.find(
+			{},
+			{ approximate: 1, itemId: 1, listingId: 1, price: 1, soldAt: 1 }
+		)
 			.sort({ soldAt: -1 })
 			.limit(PULSE_TICKER_LIMIT * 3)
 			.lean<SaleRow[]>(),
@@ -191,7 +197,15 @@ async function readPulse(): Promise<MarketPulse> {
 		...wantedRows.map((w) => String(w._id)),
 		...listed.map((l) => String(l.itemId)),
 	].filter((id) => !known.has(id));
-	for (const [id, item] of await loadItemViews(missing)) {
+	const [views, copies] = await Promise.all([
+		loadItemViews(missing),
+		// Shown to everybody, so as nobody in particular sees them.
+		listingCopies(
+			[...tickerRows.map((s) => s.listingId), ...listed.map((l) => l._id)],
+			null
+		),
+	]);
+	for (const [id, item] of views) {
 		known.set(id, item);
 	}
 	const withItem = <T, R>(
@@ -212,7 +226,7 @@ async function readPulse(): Promise<MarketPulse> {
 				createdAt: createdIsoOf(l),
 				forItems: l.forItems === true,
 				id: String(l._id),
-				item,
+				item: asCopy(item, copies.get(String(l._id))) ?? item,
 				price: l.forItems === true ? null : l.price,
 			})
 		),
@@ -232,7 +246,7 @@ async function readPulse(): Promise<MarketPulse> {
 			(s, item) => ({
 				approximate: s.approximate === true,
 				id: String(s._id),
-				item,
+				item: asCopy(item, copies.get(String(s.listingId))) ?? item,
 				price: s.price,
 				soldAt: s.soldAt.toISOString(),
 			})

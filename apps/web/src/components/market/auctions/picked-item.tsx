@@ -3,8 +3,8 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import type { ReactNode } from "react";
 
+import { ItemTile } from "@/components/items/item-tile";
 import { listingCap } from "@/components/market/browse/price-words";
-import { ItemImage } from "@/components/market/item-tile";
 import type { InventoryEntry } from "@/components/market/types";
 import { formatCredits } from "@/lib/format";
 
@@ -25,10 +25,11 @@ export function PickedItem({
 	const cap = entry ? listingCap(entry.item.price) : null;
 	return (
 		<div className="flex min-w-0 items-center gap-3">
-			<ItemImage
-				className="size-12 shrink-0"
+			<ItemTile
 				item={entry?.item ?? null}
 				preview={false}
+				size={48}
+				tooltip={false}
 			/>
 			<div className="min-w-0 text-sm">
 				<p

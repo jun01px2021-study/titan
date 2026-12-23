@@ -4,8 +4,8 @@ import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode, Ref } from "react";
 import { Credits } from "@/components/core/num";
 import { HistoryBriefLine } from "@/components/items/history/history-link";
-import { UserChip } from "@/components/market/item-tile";
 import type { Listing, MarketItem } from "@/components/market/types";
+import { UserChip } from "@/components/market/user-chip";
 import { RelativeTime } from "@/components/site/relative-time";
 
 import { BlockBody } from "./block-state";

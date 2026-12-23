@@ -22,7 +22,6 @@ import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { UserChip } from "./item-tile";
 import { RevealDialog } from "./mysterybox-dialogs";
 import { BoxArt } from "./mysterybox-pack";
 import type {
@@ -33,6 +32,7 @@ import type {
 } from "./types";
 import { LoadMore, useCursorList } from "./use-cursor-list";
 import { MARKET_KEY, useMarketAction } from "./use-market-action";
+import { UserChip } from "./user-chip";
 
 /** load_mysteryboxes.php — unsold boxes, newest first, with buy / withdraw. */
 export function MysteryboxGrid({

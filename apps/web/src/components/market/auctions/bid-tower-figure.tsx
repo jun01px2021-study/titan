@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import { itemFrame } from "@/components/items/item-image";
+import { qualityColor } from "@/lib/items";
 
 import { AUCTION_RULES } from "./auction-rules";
 import {
@@ -153,7 +153,7 @@ export function BidTowerFigure({
 			aria-label={towerSummary(rungs)}
 			className="block h-auto w-full max-w-sm"
 			role="img"
-			style={itemFrame(quality).style as CSSProperties}
+			style={{ "--q": qualityColor(quality) } as CSSProperties}
 			viewBox={`0 ${viewTop} 330 ${184 - viewTop}`}
 		>
 			{rungs.map((rung, i) => {

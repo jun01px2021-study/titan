@@ -14,13 +14,12 @@ import {
 	dollars,
 	type Id,
 	itemLabel,
-	loadItemViews,
 	MarketError,
 	notify,
 	toObjectId,
 } from "./common";
 import { assertWantsTradable, moveToSeller, resolveGiven } from "./item-trades";
-import type { ListingLean } from "./listing-views";
+import { type ListingLean, listedItem } from "./listing-views";
 import { afterWrite, ownRecentPurchase } from "./listings";
 import { paySeller, recordSale } from "./settlement";
 import { assertItemMarketable } from "./tradable";
@@ -136,8 +135,7 @@ export async function tradeForListing(
 				},
 				session
 			);
-			const items = await loadItemViews([listing.itemId], session);
-			const item = items.get(String(listing.itemId)) ?? null;
+			const item = await listedItem(listing, actor.userId, session);
 			const label = itemLabel(item);
 			await notify(
 				[

@@ -10,6 +10,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { handOver, pruneLoadout } from "../inventory";
+import { inventoryCopies } from "../inventory/item-copies";
 import {
 	ITEM_WRAPPED,
 	isWrapped,
@@ -19,6 +20,7 @@ import {
 import { bestOrderFor, type OrderLean } from "./buy-order-views";
 import {
 	type Actor,
+	asCopy,
 	dollars,
 	type Id,
 	itemLabel,
@@ -137,6 +139,7 @@ async function sellInTransaction(
 		now,
 		session,
 	});
+	const copies = await inventoryCopies([inv._id], actor.userId, session);
 	// The item goes to the buyer through the item gateway (a `sold` history
 	// entry at the order's price): owner-scoped, so it can leave the seller once.
 	const moved = await handOver(
@@ -177,7 +180,10 @@ async function sellInTransaction(
 		session
 	);
 	const items = await loadItemViews([inv.itemId], session);
-	const item = items.get(String(inv.itemId)) ?? null;
+	const item = asCopy(
+		items.get(String(inv.itemId)),
+		copies.get(String(inv._id))
+	);
 	const label = itemLabel(item);
 	const payload = {
 		href: `/market/${String(inv.itemId)}`,

@@ -8,12 +8,12 @@
 
 import { colouredName, plainText } from "@hype/contracts/colour-codes";
 import { DomainError } from "@hype/contracts/errors";
+import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { publicEffectFunction } from "@hype/contracts/item-effect-functions";
 import { itemTypeSearchTexts } from "@hype/contracts/item-type-names";
 import type { MarketItem, MarketUser } from "@hype/contracts/market";
 import { dollarInputToCents } from "@hype/contracts/money";
 import { titleColourCode } from "@hype/contracts/player-titles";
-import { unusualView } from "@hype/contracts/unusual-effect-list";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import {
 	mongoose,
@@ -27,6 +27,8 @@ import { Effect } from "effect";
 
 import { fromPromise, trySync } from "../../lib/effect/promise";
 import { loadProfileCards } from "../core/user-cards";
+import { withCopy } from "../inventory/item-copies";
+import { hidesItem } from "../inventory/present-view";
 
 export type ObjectId = mongoose.Types.ObjectId;
 export type Session = mongoose.ClientSession;
@@ -123,16 +125,21 @@ export const toItemView = (item: StoreItemLean): ItemView => ({
 });
 
 /**
- * `item` as one copy shows it: with the effect of an Unusual title (#1449,
- * `InventoryItem.unusual`), else the item itself. The views are shared by
- * every copy of an item, so the effect goes on a new object.
+ * `item` as one copy shows it (#1621): with the copy's own fields
+ * (../inventory/item-copies.ts), or as the present when the copy is a Gift
+ * Wrap somebody else wrapped (#1351). The definition id and the price would
+ * tell what is inside, so a present has neither. The views are shared by
+ * every copy of an item, so a copy is a new object.
  */
 export const asCopy = (
 	item: ItemView | null | undefined,
-	effectId: unknown
+	copy: ItemCopyView | null | undefined
 ): ItemView | null => {
-	const unusual = unusualView(effectId);
-	return item && unusual ? { ...item, unusual } : (item ?? null);
+	if (!item) {
+		return null;
+	}
+	const shown = withCopy(item, copy);
+	return hidesItem(copy?.wrap) ? { ...shown, id: "", price: 0 } : shown;
 };
 
 /** Load catalog items by id → Map(id → ItemView). */

@@ -1,6 +1,6 @@
 // Unusual titles (#1449) and gravestones (#1722): the roll of a title,
 // building title or Gravestone Message from a chest,
-// the odds the chest's contents show, and the effects of copies in a trade.
+// and the odds the chest's contents show.
 // The chance is one constant (contracts/unusual-effects.ts), so the odds and
 // the roll can never disagree. The copy keeps its effect id in `unusual`.
 import type { ChestUnusualOdds } from "@hype/contracts/chest-contents";
@@ -10,7 +10,7 @@ import {
 	UNUSUAL_TITLE_CHANCE_PCT,
 	UNUSUAL_TYPE_PATTERN,
 } from "@hype/contracts/unusual-effects";
-import { InventoryItemModel, StoreItemModel } from "@hype/db";
+import { StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 
 /**
@@ -43,18 +43,4 @@ export async function unusualOdds(
 				effects: UNUSUAL_ROLL_EFFECTS.length,
 			}
 		: null;
-}
-
-/** Copy id → effect id, for the Unusual ones of the copies `ids`. */
-export async function unusualCopies(
-	ids: readonly unknown[]
-): Promise<Map<string, number>> {
-	if (ids.length === 0) {
-		return new Map();
-	}
-	const copies = await InventoryItemModel.find(
-		{ _id: { $in: ids }, unusual: { $gt: 0 } },
-		{ unusual: 1 }
-	).lean();
-	return new Map(copies.map((copy) => [String(copy._id), copy.unusual ?? 0]));
 }

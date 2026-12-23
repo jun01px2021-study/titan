@@ -22,7 +22,7 @@ import { Label } from "@hype/ui/components/label";
 import { useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
-import { ItemImage } from "@/components/market/item-tile";
+import { ItemTile } from "@/components/items/item-tile";
 import type { Listing, MarketItem } from "@/components/market/types";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -128,11 +128,7 @@ export function BuyOrderDialog({
 					)}
 				>
 					<div className="flex items-center gap-3">
-						<ItemImage
-							className="size-12 shrink-0"
-							item={item}
-							preview={false}
-						/>
+						<ItemTile item={item} preview={false} size={48} tooltip={false} />
 						<p className="min-w-0 truncate font-medium text-sm">
 							{item.quality} <ColouredText text={shownName(item)} />
 						</p>

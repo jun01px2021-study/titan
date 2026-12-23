@@ -1,7 +1,6 @@
 "use client";
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
-import { tagPaint } from "@hype/contracts/name-tags";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { TagIcon } from "lucide-react";
 import type { Route } from "next";
@@ -11,9 +10,10 @@ import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
-import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { QualityTag } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 import { ItemPreview } from "@/components/items/preview/item-preview";
-import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { shownItem } from "@/components/items/preview/preview-from";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { feeWords } from "@/components/market/sell/sell-now-offer";
@@ -66,10 +66,9 @@ export function ItemHero({
 	/** Where "Sell yours" goes (the sell dialog with this item picked). */
 	sellHref?: Route;
 }) {
-	const frame = itemFrame(item.quality);
 	// The item's in-game preview (the same one the shop dialog and the
 	// inspect window show); nothing for items without one.
-	const preview = useItemPreview(fromMarketItem(item));
+	const preview = useItemPreview(shownItem(item));
 	const name = [item.quality, plainText(item.name)].filter(Boolean).join(" ");
 	return (
 		<DetailHero
@@ -175,20 +174,14 @@ export function ItemHero({
 				/>
 			}
 			media={
-				<div
-					className="item-frame flex size-24 items-center justify-center sm:size-36"
-					{...frame}
-				>
-					<ItemImg
-						alt={plainText(item.name)}
-						className="p-1.5"
-						color={tagPaint(item)}
-						effect={{ fn: item.effect, type: item.type }}
-						image={item.image}
+				<div className="w-24 sm:w-36">
+					<ItemTile
+						item={item}
 						preview={false}
 						priority
-						quality={item.quality}
-						size={144}
+						size="fill"
+						sizes="144px"
+						tooltip={false}
 					/>
 				</div>
 			}

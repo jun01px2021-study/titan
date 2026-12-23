@@ -5,9 +5,10 @@ import { XIcon } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { ItemTile } from "@/components/items/item-tile";
 
-import { ItemImage, ItemTooltip, UserChip } from "../item-tile";
 import type { InventoryEntry, MarketUser } from "../types";
+import { UserChip } from "../user-chip";
 import { hasAmount, type SideDraft, sideCount } from "./offer-draft";
 
 /** Credits or gems on a side of the offer; a click takes the amount out. */
@@ -98,24 +99,19 @@ export function OfferSidePanel({
 					</CurrencyChip>
 				) : null}
 				{entries.map((e, i) => (
-					<ItemTooltip
-						item={e.item}
-						key={e.inventoryItemId}
-						trigger={
-							<button
-								aria-label={`Remove ${plainText(e.item.name)}`}
-								className="group relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-								onClick={() => removeAt(e.inventoryItemId, i)}
-								type="button"
+					<ItemTile
+						badge={
+							<XIcon
+								aria-hidden="true"
+								className="absolute top-0 right-0 hidden size-3 rounded-full bg-background group-hover:block group-focus-visible:block"
 							/>
 						}
-					>
-						<ItemImage className="size-10" item={e.item} />
-						<XIcon
-							aria-hidden="true"
-							className="absolute top-0 right-0 hidden size-3 rounded-full bg-background group-hover:block group-focus-visible:block"
-						/>
-					</ItemTooltip>
+						item={e.item}
+						key={e.inventoryItemId}
+						label={`Remove ${plainText(e.item.name)}`}
+						onClick={() => removeAt(e.inventoryItemId, i)}
+						size={40}
+					/>
 				))}
 				{entries.length === 0 && !(credits || gems) ? (
 					<span className="self-center text-muted-foreground text-xs">

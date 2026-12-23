@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
@@ -19,7 +20,6 @@ import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { AddShelves } from "../auctions/shelf-parts";
 import { shelfLabel } from "../auctions/shelves";
 import { Panel } from "../item-market/panel";
-import { ItemImage } from "../item-tile";
 import { ListingRow, type ListingViewer } from "../listing-row";
 import { ORDER_VIEWS } from "../orders/views";
 import type { Listing, MarketItem, RemoveListingResult } from "../types";
@@ -96,7 +96,7 @@ function ItemLine({
 				href={href}
 				prefetch={false}
 			>
-				<ItemImage className="size-10 shrink-0" item={item} />
+				<ItemTile item={item} size={40} tooltip={false} />
 				<span className="min-w-0">
 					<span className="block truncate font-medium text-sm">
 						{item ? <ColouredText text={shownName(item)} /> : "Unknown item"}

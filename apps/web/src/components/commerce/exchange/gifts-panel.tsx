@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { MiniItem, UserChip } from "@/components/market/item-tile";
+import { ItemTile } from "@/components/items/item-tile";
 import { describeSide } from "@/components/market/offer-summary";
 import { SideWords } from "@/components/market/side-words";
 import type { OfferSide, TradeOffer } from "@/components/market/types";
@@ -15,6 +15,7 @@ import {
 	MARKET_KEY,
 	useMarketAction,
 } from "@/components/market/use-market-action";
+import { UserChip } from "@/components/market/user-chip";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
@@ -92,7 +93,11 @@ function GiftRow({ offer }: { offer: TradeOffer }) {
 				{offer.sender.items.length > 0 ? (
 					<div className="flex flex-wrap gap-1">
 						{offer.sender.items.slice(0, 8).map((entry) => (
-							<MiniItem item={entry.item} key={entry.inventoryItemId} />
+							<ItemTile
+								item={entry.item}
+								key={entry.inventoryItemId}
+								size={40}
+							/>
 						))}
 					</div>
 				) : null}

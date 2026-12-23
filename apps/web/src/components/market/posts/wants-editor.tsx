@@ -8,12 +8,12 @@ import { Label } from "@hype/ui/components/label";
 import { Switch } from "@hype/ui/components/switch";
 import { SearchIcon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { ItemTile } from "@/components/items/item-tile";
 import { CatalogPickerDialog } from "@/components/items/picker/catalog-pick";
 import type { PickerItem } from "@/components/items/picker/item-picker";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
 
-import { ItemImage } from "../item-tile";
 import { marketPickerItem } from "../market-picker";
 import type { MarketItem } from "../types";
 import { type PostDraft, wantCount } from "./post-draft";
@@ -126,7 +126,7 @@ export function WantsEditor({
 							className="flex items-center gap-2 rounded-lg bg-tint p-1.5"
 							key={item.id}
 						>
-							<ItemImage className="size-9 shrink-0" item={item} />
+							<ItemTile item={item} size={36} />
 							<span className="min-w-0 flex-1 truncate text-sm">
 								<ColouredText text={shownName(item)} />
 								<span className="text-muted-foreground"> {item.quality}</span>

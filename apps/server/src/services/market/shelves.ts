@@ -17,8 +17,10 @@ import { Effect } from "effect";
 
 import { fromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
+import { inventoryCopies } from "../inventory/item-copies";
 import {
 	type Actor,
+	asCopy,
 	type Id,
 	loadItemViewsEffect,
 	marketFail,
@@ -108,11 +110,25 @@ export const marketShelvesEffect = Effect.fn("market.shelves")(function* (
 						.limit(500)
 						.lean()
 				);
-	const views = yield* loadItemViewsEffect(rows.map((r) => r.itemId));
+	const [views, copies] = yield* Effect.all(
+		[
+			loadItemViewsEffect(rows.map((r) => r.itemId)),
+			fromPromise(() =>
+				inventoryCopies(
+					rows.map((r) => r._id),
+					userId
+				)
+			),
+		],
+		{ concurrency: "unbounded" }
+	);
 	const adds = (quality: string) => SHELF_RULES.perExpander[quality] ?? 0;
 	const expanders = rows
 		.flatMap((r) => {
-			const item = views.get(String(r.itemId));
+			const item = asCopy(
+				views.get(String(r.itemId)),
+				copies.get(String(r._id))
+			);
 			return item
 				? [
 						{

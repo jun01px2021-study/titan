@@ -15,10 +15,11 @@ import { type ReactNode, useId } from "react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
-import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
-import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { itemFrame, QualityTag } from "@/components/items/item-image";
+import { ItemPicture } from "@/components/items/item-picture";
+import { ItemTile } from "@/components/items/item-tile";
+import { UnusualMark } from "@/components/items/unusual-mark";
 import { TradeTag } from "@/components/market/browse/market-card";
-import { ItemImage } from "@/components/market/item-tile";
 import type { MarketItem } from "@/components/market/types";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -103,15 +104,18 @@ function ListingCard({ listing }: { listing: Listing }) {
 			{...itemFrame(item?.quality)}
 		>
 			<div className="relative flex aspect-[4/3] items-center justify-center">
-				<ItemImg
-					alt={name}
+				<ItemPicture
 					className="p-2"
-					effect={item ? { fn: item.effect, type: item.type } : undefined}
-					image={item?.image}
-					preview={item ? fromMarketItem(item) : false}
-					quality={item?.quality}
+					item={item ?? { name }}
+					preview={item !== null}
 					size={160}
 				/>
+				{item?.unusual ? (
+					<UnusualMark
+						className="absolute bottom-0 left-0"
+						unusual={item.unusual}
+					/>
+				) : null}
 				{listing.forItems ? (
 					<TradeTag className="absolute top-0 left-0" />
 				) : null}
@@ -219,7 +223,7 @@ function TradeLine({ trade }: { trade: ProfileTrade }) {
 				href={itemPage(item)}
 				prefetch={false}
 			>
-				<ItemImage className="size-11 shrink-0" item={item} />
+				<ItemTile item={item} size={44} tooltip={false} />
 				<span className="min-w-0">
 					<span className="block truncate font-medium text-sm">
 						{item ? <ColouredText text={item.name} /> : "Unknown item"}

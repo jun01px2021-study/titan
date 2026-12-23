@@ -1,6 +1,6 @@
 import { ArrowRightIcon } from "lucide-react";
 
-import { ItemImage } from "@/components/market/item-tile";
+import { ItemTile } from "@/components/items/item-tile";
 import type { InventoryEntry } from "@/components/market/types";
 
 import { SHELF_RULES, shelfCount } from "./shelves";
@@ -33,10 +33,11 @@ export function ExpanderPreview({
 		<div className="space-y-4 rounded-xl bg-tint p-4">
 			{/* The dialog's text already says "from 5 to 7 shelves". */}
 			<div aria-hidden="true" className="flex items-center gap-3">
-				<ItemImage
-					className="size-14 shrink-0"
+				<ItemTile
 					item={expander.item}
 					preview={false}
+					size={56}
+					tooltip={false}
 				/>
 				<ArrowRightIcon
 					aria-hidden="true"

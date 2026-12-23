@@ -1,20 +1,15 @@
 "use client";
 
-import { shownName } from "@hype/contracts/colour-codes";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
-import {
-	ItemImage,
-	ItemTooltip,
-	UserChip,
-} from "@/components/market/item-tile";
+import { ItemTile } from "@/components/items/item-tile";
 import type { Listing, ListingWant } from "@/components/market/types";
-import { ColouredText } from "@/components/name-tags/coloured-text";
-import { formatCredits } from "@/lib/format";
+import { UserChip } from "@/components/market/user-chip";
+import { formatCredits, formatNumber } from "@/lib/format";
 
 import { BlockBody } from "./block-state";
 import { Panel } from "./panel";
@@ -29,22 +24,24 @@ export function WantTile({
 	signedIn: boolean;
 }) {
 	const enough = want.have >= want.quantity;
+	const many = want.quantity > 1;
 	return (
 		<li className="flex w-16 flex-col items-center gap-1 text-center">
-			<ItemTooltip item={want.item}>
-				<div className="relative">
-					<ItemImage className="size-12" item={want.item} />
-					{want.quantity > 1 ? (
-						<span className="absolute -right-1 -bottom-1 rounded-md bg-foreground px-1 font-semibold text-[11px] text-background tabular-nums">
-							×<Num value={want.quantity} />
-						</span>
-					) : null}
-				</div>
-			</ItemTooltip>
-			<span className="sr-only">
-				<Num value={want.quantity} /> × {want.item.quality}{" "}
-				<ColouredText text={shownName(want.item)} />
-			</span>
+			<div className="relative">
+				<ItemTile
+					item={want.item}
+					note={many ? `${formatNumber(want.quantity)} wanted` : undefined}
+					size={48}
+				/>
+				{many ? (
+					<span
+						aria-hidden="true"
+						className="absolute -right-1 -bottom-1 rounded-md bg-foreground px-1 font-semibold text-[11px] text-background tabular-nums"
+					>
+						×<Num value={want.quantity} />
+					</span>
+				) : null}
+			</div>
 			{signedIn ? (
 				<span
 					className={cn(

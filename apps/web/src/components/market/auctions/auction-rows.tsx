@@ -5,7 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ItemImage } from "@/components/market/item-tile";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
 
@@ -57,7 +57,7 @@ export function AuctionRows({
 									href={hrefOf(auction)}
 									prefetch={false}
 								>
-									<ItemImage className="size-11 shrink-0" item={auction.item} />
+									<ItemTile item={auction.item} size={44} tooltip={false} />
 									<div className="min-w-0 flex-1">
 										<p className="truncate font-medium text-sm">
 											{auction.item.quality}{" "}

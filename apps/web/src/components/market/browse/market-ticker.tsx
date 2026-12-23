@@ -1,7 +1,6 @@
 "use client";
 
-import { plainText, shownName } from "@hype/contracts/colour-codes";
-import { tagPaint } from "@hype/contracts/name-tags";
+import { shownName } from "@hype/contracts/colour-codes";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import "./market.css";
 
@@ -12,7 +11,7 @@ import Link from "next/link";
 import { type CSSProperties, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
-import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 import { RelativeTime } from "@/components/site/relative-time";
 
 import { itemHref } from "./market-card";
@@ -47,19 +46,12 @@ function TapeEntries({
 						prefetch={false}
 						tabIndex={copy ? -1 : undefined}
 					>
-						<span
-							aria-hidden="true"
-							className="item-frame flex size-6 shrink-0 items-center justify-center"
-							{...itemFrame(sale.item.quality)}
-						>
-							<ItemImg
-								alt={plainText(sale.item.name)}
-								color={tagPaint(sale.item)}
-								effect={{ fn: sale.item.effect, type: sale.item.type }}
-								image={sale.item.image}
+						<span aria-hidden="true" className="shrink-0">
+							<ItemTile
+								item={sale.item}
 								preview={false}
-								quality={sale.item.quality}
 								size={24}
+								tooltip={false}
 							/>
 						</span>
 						<span className="max-w-40 truncate">

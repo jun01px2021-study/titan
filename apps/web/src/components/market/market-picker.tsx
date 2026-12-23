@@ -18,15 +18,12 @@ import {
 
 import type { InventoryEntry, MarketItem } from "./types";
 
-/** A market item as the picker shows it; `id` is the inventory row. */
+/** A market item as the picker shows it, whole; `id` is the inventory row. */
 export const marketPickerItem = (id: string, item: MarketItem): PickerItem => ({
+	...item,
+	function: item.effect ?? null,
 	id,
-	image: item.image,
 	itemId: item.id,
-	name: item.name,
-	quality: item.quality,
-	type: item.type,
-	unusual: item.unusual ?? null,
 	valueCents: item.price > 0 ? item.price : null,
 });
 

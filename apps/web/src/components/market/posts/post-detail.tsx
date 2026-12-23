@@ -14,8 +14,8 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { api } from "@/lib/api-client";
 import { countLabel, formatDate } from "@/lib/format";
-import { UserChip } from "../item-tile";
 import type { TradeStatus } from "../types";
+import { UserChip } from "../user-chip";
 import { BOARD_HREF } from "./board-query";
 import {
 	OfferAction,

@@ -14,13 +14,13 @@ import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
+import { ItemTile } from "@/components/items/item-tile";
 import { BlockError } from "@/components/market/item-market/block-state";
 import type {
 	BuyOrder,
 	MyOrdersSummary,
 	MySale,
 } from "@/components/market/item-market/types";
-import { ItemImage } from "@/components/market/item-tile";
 import type { MarketItem } from "@/components/market/types";
 import { LoadMore, useCursorList } from "@/components/market/use-cursor-list";
 import {
@@ -98,7 +98,7 @@ function ItemCell({
 		: "Unknown item";
 	return (
 		<div className="flex min-w-0 flex-1 items-center gap-3">
-			<ItemImage className="size-11 shrink-0" item={item} />
+			<ItemTile item={item} size={44} />
 			<div className="min-w-0">
 				{item ? (
 					<Link

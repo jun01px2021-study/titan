@@ -27,8 +27,10 @@ import {
 } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 
+import { inventoryCopies } from "../inventory/item-copies";
 import {
 	type Actor,
+	asCopy,
 	type Id,
 	loadItemViews,
 	loadUserSummaries,
@@ -40,7 +42,6 @@ import {
 	unknownUser,
 } from "./common";
 import { requireOfferPartner } from "./gift-partner";
-import { hidesFrom, PRESENT_ITEM } from "./present-items";
 import { shareTradePost } from "./trade-post-news";
 import type { PostLean } from "./trade-post-views";
 import { type OfferLean, tradeRef } from "./trade-views";
@@ -211,11 +212,17 @@ export async function postOfferContext(
 				_id: { $in: post.has.map((h) => h.inventoryItemId) },
 				userId: post.userId,
 			},
-			{ favourite: 1, itemId: 1, wrap: 1 }
+			{ favourite: 1, itemId: 1 }
 		).lean(),
 	]);
 	const open = state === "ok";
-	const items = await loadItemViews(rows.map((r) => r.itemId));
+	const [items, copies] = await Promise.all([
+		loadItemViews(rows.map((r) => r.itemId)),
+		inventoryCopies(
+			rows.map((r) => r._id),
+			viewerId
+		),
+	]);
 	const owned = new Map(rows.map((r) => [String(r._id), r]));
 	return {
 		canRequestCredits: open && post.hasCredits > 0,
@@ -224,10 +231,10 @@ export async function postOfferContext(
 		items: open
 			? post.has.flatMap((h) => {
 					const row = owned.get(String(h.inventoryItemId));
-					const found = row ? items.get(String(row.itemId)) : undefined;
 					// Gift Wrap (#1351): a present unless the viewer wrapped it.
-					const item =
-						found && hidesFrom(row?.wrap, viewerId) ? PRESENT_ITEM : found;
+					const item = row
+						? asCopy(items.get(String(row.itemId)), copies.get(String(row._id)))
+						: null;
 					return row && item
 						? [
 								{

@@ -9,7 +9,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { QualityDot } from "@/components/items/item-image";
-import { ItemImage, ItemTooltip } from "@/components/market/item-tile";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { moveFocus } from "@/lib/a11y";
 import { formatCredits } from "@/lib/format";
@@ -52,7 +52,8 @@ function Mark({
 
 /**
  * One item on the table. With `onRemove` it is a button that takes the item
- * off (the viewer's own side); without, a plain tile with its hover card.
+ * off (the viewer's own side); without, a plain tile with its preview card.
+ * A ghost is never a button: `removeAt` counts the buttons.
  */
 function TableTile({
 	entry,
@@ -68,14 +69,8 @@ function TableTile({
 	onRemove?: () => void;
 }) {
 	const name = `${entry.item.quality} ${plainText(entry.item.name)}`;
-	const art = (
-		<ItemImage
-			className={cn("w-full", fresh && "trade-fresh", ghost && "trade-ghost")}
-			item={entry.item}
-		/>
-	);
-	const extra = <p className="text-xs opacity-80">{valueText(entry)}</p>;
-	const spoken = ghost ? `${name}, removed` : name;
+	const remove = ghost ? undefined : onRemove;
+	const takeOff = remove ? `Take ${name} off the table` : undefined;
 	return (
 		<li
 			className={cn("relative", !ghost && "trade-tile-in")}
@@ -83,31 +78,24 @@ function TableTile({
 		>
 			{fresh ? <Mark tone="new">New</Mark> : null}
 			{ghost ? <Mark tone="off">Removed</Mark> : null}
-			{onRemove && !ghost ? (
-				<ItemTooltip
-					extra={extra}
-					item={entry.item}
-					trigger={
-						<button
-							aria-label={`Take ${name} off the table`}
-							className="group relative block w-full rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-							onClick={onRemove}
-							type="button"
+			<ItemTile
+				badge={
+					remove ? (
+						<XIcon
+							aria-hidden="true"
+							className="absolute top-0.5 right-0.5 hidden size-4 rounded-full bg-background p-0.5 group-hover:block group-focus-visible:block"
 						/>
-					}
-				>
-					{art}
-					<XIcon
-						aria-hidden="true"
-						className="absolute top-0.5 right-0.5 hidden size-4 rounded-full bg-background p-0.5 group-hover:block group-focus-visible:block"
-					/>
-				</ItemTooltip>
-			) : (
-				<ItemTooltip extra={extra} item={entry.item}>
-					{art}
-					<span className="sr-only">{spoken}</span>
-				</ItemTooltip>
-			)}
+					) : null
+				}
+				className={cn(fresh && "trade-fresh", ghost && "trade-ghost")}
+				extra={<p className="text-xs opacity-80">{valueText(entry)}</p>}
+				item={entry.item}
+				label={ghost ? `${name}, removed` : takeOff}
+				onClick={remove}
+				size="fill"
+				sizes="5rem"
+				tooltip={!ghost}
+			/>
 		</li>
 	);
 }
@@ -243,7 +231,7 @@ export function OfferRows({
 				const entry = items[id];
 				return entry ? (
 					<li className="flex items-center gap-3 py-1.5" key={id}>
-						<ItemImage className="size-10 shrink-0" item={entry.item} />
+						<ItemTile item={entry.item} size={40} />
 						<div className="min-w-0 flex-1">
 							<p className="truncate font-medium text-sm">
 								<ColouredText text={shownName(entry.item)} />

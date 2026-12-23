@@ -7,9 +7,9 @@ import { HandshakeIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { ItemTile } from "@/components/items/item-tile";
 import { KindMark } from "@/components/tf2/outpost/trade-kind";
 
-import { ItemImage, ItemTooltip } from "../item-tile";
 import type { MarketItem } from "../types";
 import { MarketPriceNote, MarketPriceTag } from "./post-price";
 import type { MarketPrice, TradePost, TradePostWant } from "./types";
@@ -69,42 +69,45 @@ export function PostItemTile({
 		: "Unknown item";
 	const worth = price ? `, worth ${fullCents(price.cents)}` : "";
 	return (
-		<ItemTooltip
-			extra={
-				gone || price ? (
-					<>
-						{gone ? <p className="text-xs">No longer has this item.</p> : null}
-						{price ? <MarketPriceNote price={price} /> : null}
-					</>
-				) : undefined
-			}
-			item={item}
-			trigger={
-				<button
-					aria-label={`${name}${worth}${gone ? ", no longer has this item" : ""}`}
-					className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-					type="button"
-				/>
-			}
-		>
-			<div className="relative mx-auto w-fit">
-				<ItemImage
-					className={cn(
-						size === "lg" ? "size-16 sm:size-20" : "size-12 sm:size-14",
-						gone && "opacity-35 grayscale"
-					)}
+		<div>
+			<div
+				className={cn(
+					"relative mx-auto",
+					size === "lg" ? "w-16 sm:w-20" : "w-12 sm:w-14"
+				)}
+			>
+				<ItemTile
+					className={gone ? "opacity-35 grayscale" : undefined}
+					extra={
+						gone || price ? (
+							<>
+								{gone ? (
+									<p className="text-xs">No longer has this item.</p>
+								) : null}
+								{price ? <MarketPriceNote price={price} /> : null}
+							</>
+						) : undefined
+					}
 					item={item}
+					label={`${name}${worth}${gone ? ", no longer has this item" : ""}`}
+					size="fill"
+					sizes="5rem"
 				/>
 				{gone ? (
-					<span className="absolute inset-x-0 bottom-0 rounded-b-md bg-background/85 py-0.5 text-center font-medium text-[10px] text-muted-foreground uppercase">
+					<span className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-md bg-background/85 py-0.5 text-center font-medium text-[10px] text-muted-foreground uppercase">
 						Gone
 					</span>
-				) : (
-					<KindMark kind="titan" />
-				)}
+				) : null}
+				{/* A gift's badge has the same corner. */}
+				{gone || item?.gift ? null : <KindMark kind="titan" />}
 			</div>
-			{price ? <MarketPriceTag price={price} /> : null}
-		</ItemTooltip>
+			{price ? (
+				// The tile's own words say the price.
+				<div aria-hidden="true">
+					<MarketPriceTag price={price} />
+				</div>
+			) : null}
+		</div>
 	);
 }
 

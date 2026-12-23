@@ -5,9 +5,9 @@ import { cn } from "@hype/ui/lib/utils";
 import { type RefObject, useLayoutEffect, useRef } from "react";
 
 import { RollingNumber } from "@/components/core/micro/rolling-number";
+import { ItemTile } from "@/components/items/item-tile";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { playSfx } from "@/lib/sfx";
-import { ItemImage } from "./item-tile";
 import type { StakeItem } from "./types";
 
 /** How long the box takes to close, tape and stamp (`.pack-box` in arcade-box.css). */
@@ -138,7 +138,12 @@ export function PackingBox({
 											title="Take out"
 											type="button"
 										>
-											<ItemImage item={entry.item} />
+											<ItemTile
+												item={entry.item}
+												size="fill"
+												sizes="4rem"
+												tooltip={false}
+											/>
 										</button>
 									</li>
 								))}

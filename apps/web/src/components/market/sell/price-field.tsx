@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
 import {
@@ -18,7 +19,6 @@ import {
 	listingCap,
 	overCap,
 } from "../browse/price-words";
-import { ItemImage } from "../item-tile";
 import type { InventoryEntry } from "../types";
 import { type ItemQuote, PriceChips } from "./price-panel";
 
@@ -120,10 +120,11 @@ export function PickedItem({
 }) {
 	return (
 		<div className="flex min-w-0 items-center gap-3 rounded-2xl bg-tint p-2.5">
-			<ItemImage
-				className="size-14 shrink-0"
+			<ItemTile
 				item={selected?.item ?? null}
 				preview={false}
+				size={56}
+				tooltip={false}
 			/>
 			<div className="min-w-0 space-y-0.5">
 				<p

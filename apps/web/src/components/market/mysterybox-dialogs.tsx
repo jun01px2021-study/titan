@@ -21,6 +21,7 @@ import { Textarea } from "@hype/ui/components/textarea";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { ItemTile } from "@/components/items/item-tile";
 import { ItemPicker } from "@/components/items/picker/item-picker";
 import { RevealCard } from "@/components/unbox/reveal-card";
 import type { UnboxItem } from "@/components/unbox/types";
@@ -28,7 +29,6 @@ import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { isSubmitEnter } from "@/lib/keys";
 
-import { ItemImage, ItemTooltip } from "./item-tile";
 import { marketPickerItem, shopPrice } from "./market-picker";
 import { PackingBox, SEAL_MS, stillPage } from "./mysterybox-pack";
 import type {
@@ -266,13 +266,9 @@ function toUnboxItem(entry: BoxContent, shown: boolean): UnboxItem {
 	const name = plainText(entry.item?.name) || "Unknown item";
 	const quality = entry.item?.quality ?? "";
 	return {
-		image: shown ? (
-			<ItemTooltip item={entry.item}>
-				<ItemImage item={entry.item} />
-			</ItemTooltip>
-		) : (
-			// Not revealed yet: no preview card, it would give the item away.
-			<ItemImage item={entry.item} preview={false} />
+		// Not revealed yet: no preview card, it would give the item away.
+		image: (
+			<ItemTile item={entry.item} preview={shown} size="fill" tooltip={shown} />
 		),
 		key: entry.id,
 		label: [quality, name].filter(Boolean).join(" "),

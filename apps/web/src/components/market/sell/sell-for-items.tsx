@@ -9,9 +9,9 @@ import { Button } from "@hype/ui/components/button";
 import { MinusIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
+import { ItemTile } from "@/components/items/item-tile";
 import { CatalogPickerDialog } from "@/components/items/picker/catalog-pick";
 import type { PickerItem } from "@/components/items/picker/item-picker";
-import { ItemImage } from "@/components/market/item-tile";
 import { marketPickerItem } from "@/components/market/market-picker";
 import type { Items, MarketItem } from "@/components/market/types";
 import { MARKET_KEY } from "@/components/market/use-market-action";
@@ -104,7 +104,7 @@ export function SellForItems({
 								className="flex items-center gap-2 rounded-xl bg-card py-1.5 pr-1.5 pl-2"
 								key={want.item.id}
 							>
-								<ItemImage className="size-10 shrink-0" item={want.item} />
+								<ItemTile item={want.item} size={40} />
 								<div className="min-w-0">
 									<p className="max-w-36 truncate font-medium text-xs">
 										{name}

@@ -1,11 +1,12 @@
 "use client";
 
-import { plainText, shownName } from "@hype/contracts/colour-codes";
-import { tagPaint } from "@hype/contracts/name-tags";
+import { shownName } from "@hype/contracts/colour-codes";
+import type { CSSProperties } from "react";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { Credits } from "@/components/core/num";
-import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
-import { UserChip } from "@/components/market/item-tile";
+import { QualityTag } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
+import { UserChip } from "@/components/market/user-chip";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { formatCredits } from "@/lib/format";
 import {
@@ -13,6 +14,7 @@ import {
 	itemDescriptionClamp,
 	itemDescriptionText,
 } from "@/lib/item-description";
+import { qualityColor } from "@/lib/items";
 
 import { AuctionActions, type AuctionHandlers } from "./auction-actions";
 import { bidCopy } from "./auction-copy";
@@ -40,7 +42,6 @@ export function AuctionHero({
 	viewer: MarketViewer | null;
 }) {
 	const { item } = auction;
-	const frame = itemFrame(item.quality);
 	const state = viewerState(auction, now);
 	const phase = auctionPhase(auction, now);
 	const left = msLeft(auction, now);
@@ -48,24 +49,18 @@ export function AuctionHero({
 	return (
 		<header
 			className="market-hero relative overflow-hidden rounded-2xl bg-card"
-			style={frame.style}
+			style={{ "--q": qualityColor(item.quality) } as CSSProperties}
 		>
 			<div className="relative grid gap-x-6 gap-y-5 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
 				<div className="flex min-w-0 items-center gap-4 sm:gap-6">
-					<div
-						className="item-frame flex size-24 shrink-0 items-center justify-center sm:size-36"
-						{...frame}
-					>
-						<ItemImg
-							alt={plainText(item.name)}
-							className="p-1.5"
-							color={tagPaint(item)}
-							effect={{ fn: item.effect, type: item.type }}
-							image={item.image}
+					<div className="w-24 shrink-0 sm:w-36">
+						<ItemTile
+							item={item}
 							preview={false}
 							priority
-							quality={item.quality}
-							size={144}
+							size="fill"
+							sizes="144px"
+							tooltip={false}
 						/>
 					</div>
 					<div className="min-w-0 space-y-2">

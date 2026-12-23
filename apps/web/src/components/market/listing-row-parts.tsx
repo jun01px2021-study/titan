@@ -12,13 +12,13 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Num } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
+import { ItemTile } from "@/components/items/item-tile";
 import { UnusualPill } from "@/components/items/unusual-mark";
 import { ColouredText } from "@/components/name-tags/coloured-text";
-import { formatCredits } from "@/lib/format";
+import { formatCredits, formatNumber } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import type { PriceComparison, WantedProgress } from "./browse/price-words";
-import { ItemImage, ItemTooltip } from "./item-tile";
 import type { Listing, MarketItem } from "./types";
 
 /**
@@ -77,7 +77,7 @@ export function RowItem({
 			href={href}
 			prefetch={false}
 		>
-			<ItemImage className="size-11 shrink-0" item={item} />
+			<ItemTile item={item} size={44} tooltip={false} />
 			<span className="min-w-0">
 				<span className="block truncate font-medium text-sm">
 					{item ? <ColouredText text={shownName(item)} /> : "Unknown item"}
@@ -125,18 +125,11 @@ function WantTile({ want }: { want: Wants[number] }) {
 	const many = want.quantity > 1;
 	return (
 		<li className="relative">
-			<ItemTooltip
-				extra={
-					many ? (
-						<p className="text-xs">
-							<Num value={want.quantity} /> wanted
-						</p>
-					) : null
-				}
+			<ItemTile
 				item={want.item}
-			>
-				<ItemImage className="size-10" item={want.item} />
-			</ItemTooltip>
+				note={many ? `${formatNumber(want.quantity)} wanted` : undefined}
+				size={40}
+			/>
 			{many ? (
 				<span
 					aria-hidden="true"
@@ -145,10 +138,6 @@ function WantTile({ want }: { want: Wants[number] }) {
 					×<Num value={want.quantity} />
 				</span>
 			) : null}
-			<span className="sr-only">
-				<Num value={want.quantity} /> × {want.item.quality}{" "}
-				<ColouredText text={shownName(want.item)} />
-			</span>
 		</li>
 	);
 }

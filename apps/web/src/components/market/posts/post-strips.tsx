@@ -5,9 +5,9 @@ import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { ItemTile } from "@/components/items/item-tile";
 import { api } from "@/lib/api-client";
 
-import { MiniItem } from "../item-tile";
 import { BOARD_HREF } from "./board-query";
 import {
 	POSTS_KEY,
@@ -36,10 +36,11 @@ function StripRow({ post }: { post: TradePost }) {
 				</span>
 				<span className="flex shrink-0 items-center gap-1">
 					{has.map((entry) => (
-						<MiniItem
-							className="size-8"
+						<ItemTile
 							item={entry.item}
 							key={entry.inventoryItemId}
+							size={32}
+							tooltip={false}
 						/>
 					))}
 					<ArrowRightIcon
@@ -48,10 +49,11 @@ function StripRow({ post }: { post: TradePost }) {
 						role="img"
 					/>
 					{wants.map((want, i) => (
-						<MiniItem
-							className="size-8"
+						<ItemTile
 							item={want.item}
 							key={want.item?.id ?? `w-${String(i)}`}
+							size={32}
+							tooltip={false}
 						/>
 					))}
 					{wants.length === 0 || open ? (

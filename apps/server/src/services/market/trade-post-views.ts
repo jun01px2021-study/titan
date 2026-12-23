@@ -15,7 +15,10 @@ import { InventoryItemModel, TradeOfferModel, TradePostModel } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 
 import { loadUserCards, type UserCard } from "../core/user-cards";
+import { inventoryCopies } from "../inventory/item-copies";
+import { hidesItem } from "../inventory/present-view";
 import {
+	asCopy,
 	type Id,
 	isObjectIdString,
 	loadItemViews,
@@ -23,7 +26,6 @@ import {
 	toObjectId,
 } from "./common";
 import { marketPrices } from "./item-prices";
-import { hiddenPresents, PRESENT_ITEM } from "./present-items";
 
 export const BUMP_COOLDOWN_MS = TRADE_POST_BUMP_MINUTES * 60_000;
 
@@ -138,13 +140,14 @@ export async function toPostViews(
 		...p.has.map((h) => h.itemId),
 		...p.wants.flatMap((w) => (w.itemId ? [w.itemId] : [])),
 	]);
-	const [items, cards, gone, offers, presents, prices] = await Promise.all([
+	const [items, cards, gone, offers, copies, prices] = await Promise.all([
 		loadItemViews(itemIds),
 		loadUserCards(posts.map((p) => p.userId)),
 		goneItems(posts),
 		pendingOfferCounts(posts, viewerId),
-		// Gift Wrap (#1351): a present shows as one unless the viewer wrapped it.
-		hiddenPresents(
+		// Each copy as it is (#1621): a present shows as one unless the viewer
+		// wrapped it (#1351).
+		inventoryCopies(
 			posts.flatMap((p) => p.has.map((h) => h.inventoryItemId)),
 			viewerId
 		),
@@ -170,15 +173,17 @@ export async function toPostViews(
 			has: {
 				credits: p.hasCredits,
 				gems: p.hasGems,
-				items: p.has.map((h) => ({
-					gone: gone.has(`${id}:${String(h.inventoryItemId)}`),
-					inventoryItemId: String(h.inventoryItemId),
-					item: presents.has(String(h.inventoryItemId))
-						? PRESENT_ITEM
-						: (items.get(String(h.itemId)) ?? null),
-					// A present's price would tell what is in it.
-					...(presents.has(String(h.inventoryItemId)) ? {} : priced(h.itemId)),
-				})),
+				items: p.has.map((h) => {
+					const inventoryItemId = String(h.inventoryItemId);
+					const copy = copies.get(inventoryItemId);
+					return {
+						gone: gone.has(`${id}:${inventoryItemId}`),
+						inventoryItemId,
+						item: asCopy(items.get(String(h.itemId)), copy),
+						// A present's price would tell what is in it.
+						...(hidesItem(copy?.wrap) ? {} : priced(h.itemId)),
+					};
+				}),
 			},
 			id,
 			isOwner,

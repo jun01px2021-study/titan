@@ -8,7 +8,7 @@ import {
 	UserPlusIcon,
 } from "lucide-react";
 
-import { avatarSrc } from "@/components/market/item-tile";
+import { avatarSrc } from "@/components/market/user-chip";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { formatClock, joinedText } from "./table-view";

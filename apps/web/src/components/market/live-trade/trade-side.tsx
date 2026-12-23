@@ -12,8 +12,8 @@ import type { ReactNode } from "react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
-import { avatarSrc } from "@/components/market/item-tile";
 import { SideWords } from "@/components/market/side-words";
+import { avatarSrc } from "@/components/market/user-chip";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { countLabel } from "@/lib/format";

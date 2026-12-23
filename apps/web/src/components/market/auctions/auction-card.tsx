@@ -7,7 +7,7 @@ import type { CSSProperties } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
-import { ItemImage } from "@/components/market/item-tile";
+import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { countLabel } from "@/lib/format";
 
@@ -52,7 +52,13 @@ export function AuctionCard({
 			prefetch={false}
 		>
 			<div className="relative">
-				<ItemImage item={item} priority={priority} />
+				<ItemTile
+					item={item}
+					priority={priority}
+					size="fill"
+					sizes="(min-width: 1024px) 15rem, (min-width: 640px) 30vw, 46vw"
+					tooltip={false}
+				/>
 				<span className="absolute top-1 left-1 rounded-full bg-card empty:hidden">
 					<StatePill quiet size="sm" state={viewerState(auction, now)} />
 				</span>

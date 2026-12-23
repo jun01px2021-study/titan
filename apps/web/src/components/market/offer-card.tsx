@@ -8,17 +8,18 @@ import { RepeatIcon } from "lucide-react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { HistoryTileLink } from "@/components/items/history/history-link";
+import { ItemTile } from "@/components/items/item-tile";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
 import { NewHere } from "@/components/site/section-visit";
 import { FinishedTrade } from "@/components/trade-reputation/finished-trade";
 import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { api } from "@/lib/api-client";
-import { MiniItem, UserChip } from "./item-tile";
 import { acceptSummary } from "./offer-summary";
 import { SideWords } from "./side-words";
 import type { OfferSide, TradeOffer, TradeStatus } from "./types";
 import { useMarketAction } from "./use-market-action";
+import { UserChip } from "./user-chip";
 
 const STATUS_LABEL: Record<TradeStatus, string> = {
 	accepted: "Accepted",
@@ -88,7 +89,7 @@ function SideColumn({
 						name={plainText(entry.item?.name ?? "item")}
 						serial={entry.serial}
 					>
-						<MiniItem item={entry.item} />
+						<ItemTile item={entry.item} size={40} tooltip={!entry.serial} />
 					</HistoryTileLink>
 				))}
 			</div>

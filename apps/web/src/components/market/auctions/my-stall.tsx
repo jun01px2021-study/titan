@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
-import { ItemImage } from "@/components/market/item-tile";
+import { ItemTile } from "@/components/items/item-tile";
 import type { Listing, MarketItem } from "@/components/market/types";
 import { countLabel } from "@/lib/format";
 
@@ -119,10 +119,7 @@ export function MyStall({
 							className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-tint"
 							key={stallIdOf(entry)}
 						>
-							<ItemImage
-								className="size-9 shrink-0"
-								item={stallItemOf(entry)}
-							/>
+							<ItemTile item={stallItemOf(entry)} size={36} />
 							<div className="min-w-0 flex-1 text-sm">
 								<Link
 									className="block truncate font-medium hover:underline"

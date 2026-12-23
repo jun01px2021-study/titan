@@ -15,6 +15,8 @@ import { Effect } from "effect";
 import { fromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
 import { NOT_BROKEN } from "../inventory/broken";
+import { MARK_FIELDS } from "../inventory/copy-marks";
+import { copyViews, type StoredCopy } from "../inventory/item-copies";
 import { staysWithOwner } from "../medals/locked";
 
 import {
@@ -31,7 +33,6 @@ import {
 	type UserSummary,
 } from "./common";
 import { shareByKind } from "./kind-share";
-import { hidesFrom, PRESENT_ITEM } from "./present-items";
 
 export type TradeInventoryItem = InventoryEntry;
 
@@ -221,6 +222,12 @@ export const requireTradablePartner = (
 /** The most items one list sends: a player can own many more. */
 const LIST_LIMIT = 5000;
 
+/** An inventory row of a trade list: its copy and whether it is kept. */
+interface TradeRow extends StoredCopy {
+	_id: ObjectId;
+	favourite?: boolean;
+}
+
 /**
  * load_inventory_items_for_sender/recipient.php — item grid sorted by name.
  * The search runs over everything the player owns, and a list that is too
@@ -232,24 +239,27 @@ export const tradeInventoryEffect = Effect.fn("market.tradeInventory")(
 		const rows = yield* fromPromise(() =>
 			InventoryItemModel.find(
 				{ ...NOT_BROKEN, userId: toObjectId(userId) },
-				{ favourite: 1, itemId: 1, unusual: 1, wrap: 1 }
+				{ ...MARK_FIELDS, favourite: 1, itemId: 1, userId: 1 }
 			)
 				.sort({ _id: -1 })
-				.lean()
+				.lean<TradeRow[]>()
 		);
-		const items = yield* loadItemViewsEffect(rows.map((r) => r.itemId));
+		const [items, copies] = yield* Effect.all(
+			[
+				loadItemViewsEffect(rows.map((r) => r.itemId)),
+				fromPromise(() => copyViews(rows, viewerId)),
+			],
+			{ concurrency: "unbounded" }
+		);
 		const found = rows
-			.flatMap((r): TradeInventoryItem[] => {
+			.flatMap((r, i): TradeInventoryItem[] => {
 				const view = items.get(String(r.itemId));
 				// Medals and earned looks can never be traded, listed or sent.
 				if (view && staysWithOwner(view)) {
 					return [];
 				}
 				// Gift Wrap (#1351): a present unless the viewer wrapped it.
-				const item =
-					view && hidesFrom(r.wrap, viewerId)
-						? PRESENT_ITEM
-						: asCopy(view, r.unusual);
+				const item = asCopy(view, copies[i]);
 				return item
 					? [
 							{

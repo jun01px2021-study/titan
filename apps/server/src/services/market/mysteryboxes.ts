@@ -5,7 +5,6 @@
 // made and go to the buyer's inventory, or back to the seller's on withdraw.
 
 import {
-	type BoxContent,
 	MYSTERYBOX_MAX_ITEMS,
 	type MysteryboxDetail,
 	type Mysterybox as MysteryboxView,
@@ -36,9 +35,11 @@ import {
 	releaseHeldItems,
 	stakeableRows,
 } from "../inventory";
+import { inventoryCopies } from "../inventory/item-copies";
 
 import {
 	type Actor,
+	asCopy,
 	cursorFilterEffect,
 	dollars,
 	type Id,
@@ -54,6 +55,7 @@ import {
 	toObjectId,
 	unknownUser,
 } from "./common";
+import { boxContents } from "./mysterybox-contents";
 import { transferAllowedEffect } from "./transfer-guard";
 
 export const boxRef = (boxId: ObjectId) => ({
@@ -179,10 +181,24 @@ export const listMysteryboxes = (
 export const stakeItemsForBoxEffect = Effect.fn("market.stakeItemsForBox")(
 	function* (userId: Id, search?: string) {
 		const rows = yield* fromPromise(() => stakeableRows(toObjectId(userId)));
-		const items = yield* loadItemViewsEffect(rows.map((r) => r.itemId));
+		const [items, copies] = yield* Effect.all(
+			[
+				loadItemViewsEffect(rows.map((r) => r.itemId)),
+				fromPromise(() =>
+					inventoryCopies(
+						rows.map((r) => r._id),
+						userId
+					)
+				),
+			],
+			{ concurrency: "unbounded" }
+		);
 		return rows
 			.flatMap((r): StakeItem[] => {
-				const item = items.get(String(r.itemId));
+				const item = asCopy(
+					items.get(String(r.itemId)),
+					copies.get(String(r._id))
+				);
 				return item ? [{ id: String(r._id), item }] : [];
 			})
 			.filter((r) => matchesSearch(r.item, search))
@@ -340,22 +356,6 @@ const releaseBoxItems = Effect.fnUntraced(function* (
 	}
 });
 
-const boxContents = Effect.fnUntraced(function* (boxId: ObjectId) {
-	const rows = yield* fromPromise(() =>
-		MysteryboxItemModel.find({ boxId }).sort({ position: 1 }).lean()
-	);
-	const items = yield* loadItemViewsEffect(
-		rows.flatMap((r) => (r.itemId ? [r.itemId] : []))
-	);
-	return rows.map(
-		(r): BoxContent => ({
-			id: String(r.bankItemId),
-			item: r.itemId ? (items.get(String(r.itemId)) ?? null) : null,
-			position: r.position ?? 0,
-		})
-	);
-});
-
 /** buy_mysterybox.php: pay the creator, move the box's items to the buyer's inventory. */
 export const buyMysteryboxEffect = Effect.fn("market.buyMysterybox")(function* (
 	actor: Actor,
@@ -420,7 +420,7 @@ export const buyMysteryboxEffect = Effect.fn("market.buyMysterybox")(function* (
 	);
 	return {
 		id: String(result._id),
-		items: yield* boxContents(result._id),
+		items: yield* boxContents(result._id, actor.userId),
 		name: result.name,
 		price: result.price,
 	};
@@ -485,7 +485,7 @@ export const getMysteryboxEffect = Effect.fn("market.getMysterybox")(function* (
 			(box.buyerId ? viewer === String(box.buyerId) : false));
 	const detail: MysteryboxDetail = {
 		...view,
-		contents: canSee ? yield* boxContents(box._id) : null,
+		contents: canSee ? yield* boxContents(box._id, viewerId) : null,
 		isBuyer: viewer !== null && viewer === String(box.buyerId ?? ""),
 	};
 	return detail;
