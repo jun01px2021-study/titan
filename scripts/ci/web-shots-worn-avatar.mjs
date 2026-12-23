@@ -9,7 +9,7 @@ const STEAM_ID = "76561199999999999";
 const WORN = {
 	backdrop: "backdrop-spectrum",
 	frame: "frame-laurel",
-	hat: "hat-santa-2026",
+	hat: "hat-party",
 };
 const LEVEL = 42;
 const STREAK_DAYS = 12;
