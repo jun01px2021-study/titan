@@ -16,7 +16,7 @@ import { useIsMinor } from "@/components/age/use-minor";
 import { SteamTradeUrlForm } from "@/components/core/steam-trade-url-form";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
-import { TradeTab } from "@/components/tradebot/panel/trade-tab";
+import { TradeTabLazy } from "@/components/tradebot/panel/trade-tab-lazy";
 import { useBotConfig } from "@/components/tradebot/panel/use-bot-config";
 import { wantOf } from "@/components/tradebot/panel/view";
 import { BANK_PAGES, type BankTab } from "@/config/bank-pages";
@@ -115,7 +115,7 @@ export function ExchangeView() {
 				</TabsContent>
 				{trades ? (
 					<TabsContent className="pt-4" value="trade">
-						<TradeTab want={wantOf(params.get("want"))} />
+						<TradeTabLazy want={wantOf(params.get("want"))} />
 					</TabsContent>
 				) : null}
 				<TabsContent className="pt-4" value="convert">
