@@ -38,7 +38,7 @@ export interface InventoryRow extends ItemDef {
 	 * Only on single copies (copies mode, inspect); grouped rows leave it out.
 	 */
 	gift?: ItemGiftView | null;
-	/** Whose head a Bounty Head copy is (#52); single copies only. */
+	/** Whose head a Bounty Head copy is (#52); of the first copy when grouped. */
 	head?: BountyHead | null;
 	id: string;
 	/** This copy's level, rolled by the server at grant (null: no level). */

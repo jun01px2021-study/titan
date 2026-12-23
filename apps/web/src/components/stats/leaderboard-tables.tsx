@@ -50,18 +50,28 @@ export const rank = <T extends { rank: number }>(): Column<T> => ({
  */
 export const player = <T extends PlayerRow>(
 	steamId: string | null,
-	showLevel = true
+	showLevel = true,
+	/** Stands in the place of the avatar. */
+	picture?: (row: T) => ReactNode
 ): Column<T> => ({
 	cell: (r) =>
 		steamId && r.player.steamId === steamId ? (
 			<span className="flex min-w-0 items-center gap-2">
-				<PlayerCell player={r.player} showLevel={showLevel} />
+				<PlayerCell
+					picture={picture?.(r)}
+					player={r.player}
+					showLevel={showLevel}
+				/>
 				<span className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 font-bold text-[10px] text-brand-foreground uppercase leading-none">
 					You
 				</span>
 			</span>
 		) : (
-			<PlayerCell player={r.player} showLevel={showLevel} />
+			<PlayerCell
+				picture={picture?.(r)}
+				player={r.player}
+				showLevel={showLevel}
+			/>
 		),
 	className: "max-w-56",
 	header: "Name",

@@ -1,6 +1,7 @@
 // Read side of the inventory package (inventory grid, inspect).
 // Collection book: ./collection-book.ts; loadout view: ./loadout.ts; trading
 // cards: ./card-list.ts.
+import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import {
 	BankItemModel,
 	type CollectionSlotModel,
@@ -9,6 +10,7 @@ import {
 	mongoose,
 	StoreItemModel,
 } from "@hype/db";
+import { headsOnCopies } from "../bounty-heads/view";
 import { staysWithOwner } from "../medals/locked";
 import {
 	type ItemDefView,
@@ -205,7 +207,7 @@ function classCopies(
 	return query.lean<CopyRow[]>();
 }
 
-/** Level, gift origin, paint, serial, Unusual effect, weapon wear and Gift Wrap: copies view only. */
+/** Level, gift origin, paint, serial, Unusual effect, weapon wear and Gift Wrap: copies view only. A bounty head is in both. */
 interface PageRow extends MarkRead {
 	count: number;
 	favourite: boolean;
@@ -244,8 +246,12 @@ async function groupedPage(
 			favourites.add(String(id));
 		}
 	}
+	const heads = await headsOnCopies(
+		page.flatMap((d) => (isBountyHeadType(d.item.type) ? [d.firstId] : []))
+	);
 	return {
 		rows: page.map((d) => ({
+			bountyHead: heads.get(d.firstId) ?? null,
 			count: d.count,
 			favourite: favourites.has(d.item.id),
 			id: d.firstId,
@@ -322,6 +328,7 @@ function copyRows(copies: CopyRow[], defs: OwnedDef[]): PageRow[] {
 		const item = catalog.get(String(copy.itemId));
 		if (item) {
 			rows.push({
+				bountyHead: copy.bountyHead ?? null,
 				count: 1,
 				favourite: Boolean(copy.favourite),
 				id: String(copy._id),

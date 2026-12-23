@@ -4,13 +4,14 @@
 // `HeadArt` is the still for tiles, rows and shelves: one hidden stage draws
 // them all (portraits.ts), so a page full of heads costs one 3D canvas.
 // `HeadStage` is the head to turn by hand, one to a view. Both show the class
-// silhouette until the head is in, and where 3D cannot be drawn.
+// silhouette until the head is in, and the trophy picture of the item where
+// 3D cannot be drawn.
 
 import type { HeadLook } from "@hype/contracts/bounty-head";
 import type { MercSpec } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { ClassIcon } from "@/components/servers/player-faces";
 import { HEAD_SIZE, portraitOf } from "@/components/tf2/loadouts/portraits";
@@ -24,28 +25,46 @@ const MercStageView = dynamic(
 	{ loading: () => null, ssr: false }
 );
 
-/** The class silhouette: faint while the head is on its way. */
-function Silhouette({ look, waiting }: { look: HeadLook; waiting: boolean }) {
+/** The faint class silhouette while the head is on its way. */
+function Silhouette({ look }: { look: HeadLook }) {
 	return (
 		<span className="absolute inset-0 grid place-items-center">
 			<ClassIcon
-				className={cn(
-					"size-3/5 text-muted-foreground",
-					waiting && "opacity-30"
-				)}
+				className="size-3/5 text-muted-foreground opacity-30"
 				tfClass={look.class}
 			/>
 		</span>
 	);
 }
 
-/** The head as a still that fills its box. */
+/** The Bounty Head item's own picture: a head that cannot be drawn. */
+function Trophy() {
+	return (
+		// biome-ignore lint/performance/noImgElement: a small static picture, no loader needed
+		<img
+			alt=""
+			className="absolute inset-0 size-full object-contain"
+			decoding="async"
+			height={HEAD_SIZE}
+			src="/art/items-256/bounty-head.webp"
+			width={HEAD_SIZE}
+		/>
+	);
+}
+
+/**
+ * The head as a still that fills its box. `size-full` is its size unless
+ * `className` has another `size-*`: a box with a ratio goes around it.
+ */
 export function HeadArt({
 	className,
+	fallback = <Trophy />,
 	label,
 	look,
 }: {
 	className?: string;
+	/** Shown when the head cannot be drawn. */
+	fallback?: ReactNode;
 	/** Whose head it is, for screen readers. */
 	label: string;
 	look: HeadLook;
@@ -72,6 +91,7 @@ export function HeadArt({
 		};
 	}, [key]);
 	const drawn = shot?.key === key ? shot : null;
+	const undrawn = failed || drawn?.url === null;
 	return (
 		<span
 			aria-label={label}
@@ -79,6 +99,8 @@ export function HeadArt({
 			ref={ref}
 			role="img"
 		>
+			{undrawn ? fallback : null}
+			{undrawn || drawn?.url ? null : <Silhouette look={look} />}
 			{drawn?.url ? (
 				// biome-ignore lint/performance/noImgElement: a still drawn in this browser, as a blob address
 				<img
@@ -89,9 +111,7 @@ export function HeadArt({
 					src={drawn.url}
 					width={HEAD_SIZE}
 				/>
-			) : (
-				<Silhouette look={look} waiting={!(failed || drawn)} />
-			)}
+			) : null}
 		</span>
 	);
 }
@@ -111,9 +131,8 @@ export function HeadStage({
 	const failed = noModels || stage === "failed";
 	return (
 		<div className={cn("relative size-full", className)}>
-			{stage === "ready" && !failed ? null : (
-				<Silhouette look={look} waiting={!failed} />
-			)}
+			{failed ? <Trophy /> : null}
+			{failed || stage === "ready" ? null : <Silhouette look={look} />}
 			{spec && !failed ? (
 				<MercStageView
 					className="absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing"

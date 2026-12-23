@@ -15,6 +15,14 @@ const { backfillBountyHeads } = await import(
 	"../services/bounty-heads/backfill"
 );
 
+const { headVictims, lastWornHeads } = await import(
+	"../services/bounty-heads/view"
+);
+const { invalidateStoreCatalog } = await import(
+	"../services/inventory/catalog-cache"
+);
+const { listInventory } = await import("../services/inventory/queries");
+
 const HAT = { def: 378, model: "player/items/soldier/hat", quality: 6 };
 const INSTALL = "install-heads-1";
 
@@ -122,6 +130,66 @@ describe("bounty heads claimed before the item", () => {
 			steamId: victim.steamId,
 		});
 		expect((await shelfOf(hunter.steamId)).heads[0]?.head.items).toEqual([]);
+	});
+});
+
+describe("where a head is drawn", () => {
+	test("each inventory tile has its own head, a grouped tile its first copy's", async () => {
+		const hunter = await signIn();
+		const [one, two] = [await signIn(), await signIn()];
+		await GameBountyModel.create([
+			claimed(hunter.steamId, one.steamId, "gone:1", 300),
+			{
+				...claimed(hunter.steamId, two.steamId, "gone:2", 200, 22),
+				head: { class: "spy", items: [], team: "blu" as const },
+			},
+		]);
+		await backfillBountyHeads({ write: true });
+		invalidateStoreCatalog();
+		const list = async (mode: "group" | "inspect") => {
+			const page = await listInventory(hunter.userId, {
+				limit: 20,
+				mode,
+				order: 4,
+				page: 1,
+			});
+			return page.items.map((row) => [row.count, row.head?.class]);
+		};
+		expect((await list("inspect")).sort()).toEqual([
+			[1, "soldier"],
+			[1, "spy"],
+		]);
+		const [grouped] = await list("group");
+		expect(grouped?.[0]).toBe(2);
+		expect(["soldier", "spy"]).toContain(grouped?.[1] as string);
+	});
+
+	test("a living player's head: newest class, bare when hidden, none unseen", async () => {
+		const look = (day: number) => ({
+			at: new Date(Date.UTC(2026, 11, day)),
+			items: [HAT],
+			team: "red",
+		});
+		const [open, shy, unseen] = [
+			"76561198200009101",
+			"76561198200009102",
+			"76561198200009103",
+		];
+		await GamePlayerLookModel.create([
+			{ looks: { medic: look(3), spy: look(2) }, steamId: open },
+			{ hidden: true, looks: { heavy: look(1) }, steamId: shy },
+		]);
+		const ids = [open, shy, unseen] as string[];
+		const heads = await lastWornHeads(ids, (await headVictims(ids)).hidden);
+		expect(heads.get(ids[0] as string)).toMatchObject({
+			class: "medic",
+			items: [{ def: 378 }],
+		});
+		expect(heads.get(ids[1] as string)).toMatchObject({
+			class: "heavy",
+			items: [],
+		});
+		expect(heads.has(ids[2] as string)).toBe(false);
 	});
 });
 

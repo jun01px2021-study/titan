@@ -123595,6 +123595,60 @@
 												"properties": {
 													"bounties": {"type":"number","description":"Open bounties on the player"},
 													"lastPlacedAt": {"type":"string","description":"ISO time of the newest open bounty"},
+													"look": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"class": {
+																		"type": "string",
+																		"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]
+																	},
+																	"items": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"def": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																				"effect": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"model": {"type":["string","null"]},
+																				"paint": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"quality": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"style": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				}
+																			},
+																			"required": ["def","effect","model","paint","quality","style"],
+																			"additionalProperties": false
+																		}
+																	},
+																	"team": {"type":"string","enum":["red","blu"]}
+																},
+																"required": ["class","items","team"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														],
+														"description": "The player's head as they last looked on a server; null when no server has seen them"
+													},
 													"player": {
 														"type": "object",
 														"properties": {
@@ -123653,7 +123707,7 @@
 													"rank": {"type":"number"},
 													"totalCents": {"type":"number","description":"Credits (cents) the player's killer collects"}
 												},
-												"required": ["bounties","lastPlacedAt","player","rank","totalCents"],
+												"required": ["bounties","lastPlacedAt","look","player","rank","totalCents"],
 												"additionalProperties": false
 											}
 										}

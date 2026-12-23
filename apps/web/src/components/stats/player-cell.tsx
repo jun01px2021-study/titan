@@ -1,5 +1,7 @@
 import type { PlayerRef } from "@hype/contracts/stats";
 import { cn } from "@hype/ui/lib/utils";
+import type { ReactNode } from "react";
+
 import { PlayerName } from "@/components/flair/player-name";
 import { GuildTag } from "@/components/guilds/guild-tag";
 import { WornTitle } from "@/components/name-tags/worn-title";
@@ -17,13 +19,18 @@ import { PlayerLink } from "@/components/social/profile-hover";
  * guild tag keeps only its emblem, the worn title is hidden, the name keeps up to about 12 letters before it is cut, and the
  * level gives way, the number first, then the badge. The name, the emblem
  * and the Contributor mark always stay. Wider screens are unchanged.
+ *
+ * `picture` stands in the place of the avatar (the drawn head of a wanted
+ * player, #52).
  */
 export function PlayerCell({
 	nameFirst = false,
+	picture,
 	player,
 	showLevel = true,
 }: {
 	nameFirst?: boolean;
+	picture?: ReactNode;
 	player: PlayerRef;
 	showLevel?: boolean;
 }) {
@@ -32,7 +39,7 @@ export function PlayerCell({
 			className="flex min-w-0 items-center gap-2 hover:underline"
 			steamId={player.steamId}
 		>
-			<PlayerPicture className="size-6" player={player} />
+			{picture ?? <PlayerPicture className="size-6" player={player} />}
 			<GuildTag compact={nameFirst} guild={player.guild} link={false} />
 			<PlayerName
 				birthday={player.birthday}

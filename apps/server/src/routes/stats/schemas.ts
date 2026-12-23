@@ -237,6 +237,11 @@ const regionRow = z.object({
 const bountyTargetRow = z.object({
 	bounties: z.number().describe("Open bounties on the player"),
 	lastPlacedAt: z.string().describe("ISO time of the newest open bounty"),
+	look: headLookSchema
+		.nullable()
+		.describe(
+			"The player's head as they last looked on a server; null when no server has seen them"
+		),
 	player: playerRef,
 	rank: z.number(),
 	totalCents: z
