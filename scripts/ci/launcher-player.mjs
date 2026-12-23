@@ -75,7 +75,7 @@ export function answersOf(look) {
 						connecting: 0,
 						countryId: "",
 						flagId: "",
-						joinable: false,
+						joinable: true,
 						kind: "global",
 						last: null,
 						online: true,
@@ -123,7 +123,7 @@ export function answersOf(look) {
 				},
 			},
 			get_notifications: [],
-			list_sessions: [],
+			list_sessions: { items: [], recommendedMax: 5 },
 		},
 		site: {
 			"/api/social/levels": { levels: { [ME]: { flair, level: LEVEL } } },
