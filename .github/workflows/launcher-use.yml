@@ -1,0 +1,74 @@
+name: Launcher use
+
+# What a published launcher costs the PC it runs on (#1101): CPU, memory and
+# disk of the launcher and its WebView2 while it is open, behind TF2,
+# minimized, in the tray, downloading and comparing a pack, and after it was
+# open for a long time. One Windows runner per release, so two releases can be
+# set side by side. Builds nothing, holds no secret, changes no release.
+#
+#   gh workflow run launcher-use.yml -f tags="desktop-v0.2.18 desktop-v0.2.31" -f open_minutes=60
+on:
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: Release tags to measure, with spaces between (1 to 4)
+        required: true
+      open_minutes:
+        description: How long the launcher stays open at the end (0 to 180)
+        default: "60"
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tags: ${{ steps.plan.outputs.tags }}
+    steps:
+      - id: plan
+        env:
+          TAGS: ${{ inputs.tags }}
+          OPEN_MINUTES: ${{ inputs.open_minutes }}
+        run: |
+          [[ "$TAGS" =~ ^desktop-v[0-9]+\.[0-9]+\.[0-9]+(\ desktop-v[0-9]+\.[0-9]+\.[0-9]+){0,3}$ ]] || { echo "::error::tags must be 1 to 4 desktop-v<x.y.z> tags"; exit 1; }
+          [[ "$OPEN_MINUTES" =~ ^[0-9]{1,3}$ ]] && (( 10#$OPEN_MINUTES <= 180 )) || { echo "::error::open_minutes must be 0 to 180"; exit 1; }
+          echo "tags=$(jq -cn --arg t "$TAGS" '$t | split(" ")')" >> "$GITHUB_OUTPUT"
+
+  measure:
+    needs: plan
+    timeout-minutes: 260
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ${{ fromJson(needs.plan.outputs.tags) }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/release
+          sparse-checkout-cone-mode: false
+      - name: Setup
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ matrix.tag }}
+        run: gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --dir bundles --pattern '*_x64-setup.exe'
+      - name: Measure
+        shell: pwsh
+        env:
+          TAG: ${{ matrix.tag }}
+          OPEN_MINUTES: ${{ inputs.open_minutes }}
+        run: |
+          $setup = Get-ChildItem bundles -Filter '*_x64-setup.exe'
+          pwsh -NoProfile -File scripts/release/launcher-use.ps1 -Setup $setup.FullName -Version $env:TAG.Substring(9) -OpenMinutes $env:OPEN_MINUTES -Out out
+          if ($LASTEXITCODE) { throw 'not measured' }
+      - name: Keep the numbers and pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: launcher-use-${{ matrix.tag }}
+          path: out
+          retention-days: 30
