@@ -11,7 +11,7 @@ export interface KeyPress {
 	shiftKey: boolean;
 }
 
-export type EditAction = "redo" | "undo";
+export type EditAction = "copy" | "cut" | "redo" | "undo";
 
 interface Shortcut {
 	action: EditAction;
@@ -25,6 +25,8 @@ const SHORTCUTS: readonly Shortcut[] = [
 	{ action: "undo", key: "z", mod: true },
 	{ action: "redo", key: "z", mod: true, shift: true },
 	{ action: "redo", key: "y", mod: true },
+	{ action: "copy", key: "c", mod: true },
+	{ action: "cut", key: "x", mod: true },
 ];
 
 const LATIN = /^[\x20-\x7e]+$/;

@@ -25,9 +25,12 @@ const overlayOpen = (): boolean =>
 export const isForEditor = (event: Event): boolean =>
 	!(event.defaultPrevented || isTextBox(event.target) || overlayOpen());
 
-/** Runs `on[action]` for a shortcut; one without a handler keeps its key. */
+/**
+ * Runs `on[action]` for a shortcut. The browser keeps the key when there is no
+ * handler, or when it answers false: it had nothing to do.
+ */
 export function useEditKeys(
-	on: Readonly<Partial<Record<EditAction, () => void>>>
+	on: Readonly<Partial<Record<EditAction, () => unknown>>>
 ) {
 	const live = useRef(on);
 	useEffect(() => {
@@ -37,9 +40,8 @@ export function useEditKeys(
 		const onKey = (event: KeyboardEvent) => {
 			const action = actionOf(event);
 			const run = action ? live.current[action] : undefined;
-			if (run && isForEditor(event)) {
+			if (run && isForEditor(event) && run() !== false) {
 				event.preventDefault();
-				run();
 			}
 		};
 		window.addEventListener("keydown", onKey);

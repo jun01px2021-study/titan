@@ -22,6 +22,12 @@ describe("shortcuts", () => {
 		expect(actionOf(press("y", { ctrlKey: true }))).toBe("redo");
 	});
 
+	test("copy and cut; paste is the browser's own", () => {
+		expect(actionOf(press("c", { ctrlKey: true }))).toBe("copy");
+		expect(actionOf(press("x", { metaKey: true }))).toBe("cut");
+		expect(actionOf(press("v", { ctrlKey: true }))).toBeNull();
+	});
+
 	test("the same place on a keyboard with another alphabet", () => {
 		const other = press("я", { code: "KeyZ", ctrlKey: true });
 		expect(actionOf(other)).toBe("undo");

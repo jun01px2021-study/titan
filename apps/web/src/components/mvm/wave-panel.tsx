@@ -25,6 +25,7 @@ import { useMissionScene } from "./mission-scene";
 import { NumberField } from "./number-field";
 import { FieldLabel } from "./options/field-label";
 import { KeyFields } from "./options/key-fields";
+import { PieceProvider, pieceAttribute } from "./piece";
 import { AddPresetSquad } from "./preset-squads";
 import { WaveRafmodMark } from "./rafmod-status";
 import { RobotGridDialog } from "./robot-grid";
@@ -64,7 +65,7 @@ export function WavePanel({
 	const summary = summarizeWave(wave);
 	const label = `Wave ${index + 1}`;
 	return (
-		<Card data-wave-panel="">
+		<Card data-wave-panel="" {...pieceAttribute("wave", wave.id)}>
 			<CardHeader className="flex flex-wrap items-center justify-between gap-2">
 				<div className="grid gap-0.5">
 					<CardTitle className="flex items-center gap-1.5">
@@ -77,15 +78,17 @@ export function WavePanel({
 						{summary.credits} credits
 					</p>
 				</div>
-				<ListActions
-					axis="row"
-					count={count}
-					index={index}
-					label={label}
-					onDuplicate={onDuplicate}
-					onMove={onMove}
-					onRemove={onRemove}
-				/>
+				<PieceProvider id={wave.id} kind="wave">
+					<ListActions
+						axis="row"
+						count={count}
+						index={index}
+						label={label}
+						onDuplicate={onDuplicate}
+						onMove={onMove}
+						onRemove={onRemove}
+					/>
+				</PieceProvider>
 			</CardHeader>
 			<CardContent className="grid min-w-0 gap-5">
 				<CheckNotes
@@ -123,6 +126,7 @@ export function WavePanel({
 						/>
 					)}
 					items={wave.spawns}
+					kind="spawn"
 					onOrder={setSpawns}
 					what="Squad"
 				/>

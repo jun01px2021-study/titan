@@ -3,7 +3,12 @@
 // The editing tools of the Mission Maker (#1618), always in reach at the top.
 
 import { Button } from "@hype/ui/components/button";
-import { type LucideIcon, Redo2Icon, Undo2Icon } from "lucide-react";
+import {
+	ClipboardPasteIcon,
+	type LucideIcon,
+	Redo2Icon,
+	Undo2Icon,
+} from "lucide-react";
 
 import { Tip } from "./options/tip";
 import { TOUCH_ICON } from "./touch";
@@ -40,11 +45,13 @@ function Tool({
 export function EditBar({
 	canRedo,
 	canUndo,
+	onPaste,
 	onRedo,
 	onUndo,
 }: {
 	canRedo: boolean;
 	canUndo: boolean;
+	onPaste: () => void;
 	onRedo: () => void;
 	onUndo: () => void;
 }) {
@@ -68,6 +75,12 @@ export function EditBar({
 				label="Redo"
 				onClick={onRedo}
 				tip="Redo (Ctrl+Shift+Z)"
+			/>
+			<Tool
+				icon={ClipboardPasteIcon}
+				label="Paste"
+				onClick={onPaste}
+				tip="Paste waves, squads or support missions (Ctrl+V). Blocks from a .pop file work too."
 			/>
 		</div>
 	);

@@ -32,7 +32,7 @@ function namedTemplates(nodes: readonly KvNode[]): string[] {
 }
 
 /** The source's own templates the blocks use, and those these use in turn. */
-function usedTemplates(
+export function usedTemplates(
 	nodes: readonly KvNode[],
 	{ templates }: PieceSource
 ): KvNode[] {
@@ -52,15 +52,15 @@ const lower = (names: readonly string[]) =>
 	new Set(names.map((name) => name.trim().toLowerCase()));
 
 /**
- * The mission with everything these squads' robots are read from. A template
+ * The mission with everything the robots sent are read from. A template
  * the mission has already stays as it is there.
  */
-function withSource(
+export function withSource(
 	mission: Mission,
 	source: PieceSource,
-	spawns: readonly WaveSpawn[]
+	senders: readonly Pick<WaveSpawn, "spawner">[]
 ): Mission {
-	const nodes = spawns.flatMap(({ spawner }) => spawnerNodes(spawner));
+	const nodes = senders.flatMap(({ spawner }) => spawnerNodes(spawner));
 	const bases = lower(mission.bases);
 	const own = lower(mission.templates.map((node) => node.key));
 	return {
@@ -76,6 +76,21 @@ function withSource(
 			),
 		],
 	};
+}
+
+/** The squads without the waits for squads that `wave` does not have. */
+export function withKnownWaits(
+	spawns: readonly WaveSpawn[],
+	wave: Pick<Wave, "spawns">
+): WaveSpawn[] {
+	const names = lower([...wave.spawns, ...spawns].map(({ name }) => name));
+	const kept = (name: string) =>
+		names.has(name.trim().toLowerCase()) ? name : "";
+	return spawns.map((spawn) => ({
+		...spawn,
+		waitForAllDead: kept(spawn.waitForAllDead),
+		waitForAllSpawned: kept(spawn.waitForAllSpawned),
+	}));
 }
 
 /** The mission with a copy of the wave as its last one, and the copy's id. */
@@ -105,20 +120,14 @@ export function addSquad(
 ): { id: string; mission: Mission } {
 	const copy = withNewIds(spawn);
 	const ready = withSource(mission, source, [copy]);
-	const waves = ready.waves.map((wave) => {
-		if (wave.id !== waveId) {
-			return wave;
-		}
-		const names = lower(wave.spawns.map(({ name }) => name));
-		const kept = (name: string) =>
-			names.has(name.trim().toLowerCase()) ? name : "";
-		const added: WaveSpawn = {
-			...copy,
-			waitForAllDead: kept(copy.waitForAllDead),
-			waitForAllSpawned: kept(copy.waitForAllSpawned),
-		};
-		return { ...wave, spawns: [...wave.spawns, added] };
-	});
+	const waves = ready.waves.map((wave) =>
+		wave.id === waveId
+			? {
+					...wave,
+					spawns: [...wave.spawns, ...withKnownWaits([copy], wave)],
+				}
+			: wave
+	);
 	return { id: copy.id, mission: { ...ready, waves } };
 }
 

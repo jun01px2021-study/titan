@@ -17,6 +17,7 @@ import { tallyFaces } from "@/lib/mvm/squad";
 import { CheckIcon, worstOf } from "./check-notes";
 import { Grip } from "./list-actions";
 import { useMissionScene } from "./mission-scene";
+import { pieceAttribute } from "./piece";
 import { AddPresetWave } from "./preset-waves";
 import { WaveRafmodMark } from "./rafmod-status";
 import { FaceTally } from "./robot-face";
@@ -97,8 +98,9 @@ export function WaveStrip({
 						const held = drag?.id === wave.id;
 						return (
 							<li
+								{...pieceAttribute("wave", wave.id)}
 								className={cn(
-									"relative w-44 shrink-0",
+									"relative w-44 shrink-0 scroll-mx-6 scroll-my-28",
 									held && "z-10 opacity-90"
 								)}
 								data-card=""

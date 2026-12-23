@@ -318,6 +318,7 @@ export function SupportCard({
 						/>
 					)}
 					items={entries}
+					kind="entry"
 					onOrder={onChange}
 					what="Support mission"
 				/>

@@ -10,13 +10,18 @@ import {
 	ArrowRightIcon,
 	ArrowUpIcon,
 	CopyIcon,
+	CopyPlusIcon,
 	GripVerticalIcon,
+	type LucideIcon,
+	ScissorsIcon,
 	Trash2Icon,
 } from "lucide-react";
 import type { KeyboardEvent, PointerEvent } from "react";
 
 import { keyPlace } from "@/lib/mvm/reorder";
 
+import { Tip } from "./options/tip";
+import { usePieceTools } from "./piece";
 import { TOUCH_ICON } from "./touch";
 
 export function Grip({
@@ -55,7 +60,36 @@ export function Grip({
 	);
 }
 
-/** Move, duplicate and delete for one item of a list. */
+function Action({
+	disabled,
+	icon: Icon,
+	label,
+	onClick,
+	tip,
+}: {
+	disabled?: boolean;
+	icon: LucideIcon;
+	label: string;
+	onClick: () => void;
+	tip: string;
+}) {
+	return (
+		<Tip text={tip}>
+			<Button
+				aria-label={label}
+				className={TOUCH_ICON}
+				disabled={disabled}
+				onClick={onClick}
+				size="icon-sm"
+				variant="ghost"
+			>
+				<Icon />
+			</Button>
+		</Tip>
+	);
+}
+
+/** Move, copy, cut, duplicate and delete for one item of a list. */
 export function ListActions({
 	axis = "column",
 	count,
@@ -74,42 +108,53 @@ export function ListActions({
 	onMove: (to: number) => void;
 	onRemove: () => void;
 }) {
+	const tools = usePieceTools();
 	const row = axis === "row";
-	const Back = row ? ArrowLeftIcon : ArrowUpIcon;
-	const On = row ? ArrowRightIcon : ArrowDownIcon;
-	const button = {
-		className: TOUCH_ICON,
-		size: "icon-sm",
-		variant: "ghost",
-	} as const;
+	const [back, on] = row ? ["left", "right"] : ["up", "down"];
 	return (
-		<div className="flex shrink-0 items-center gap-0.5">
-			<Button
-				{...button}
-				aria-label={`Move ${label} ${row ? "left" : "up"}`}
+		<div className="flex shrink-0 flex-wrap items-center justify-end gap-0.5 sm:pointer-coarse:max-w-34">
+			<Action
 				disabled={index === 0}
+				icon={row ? ArrowLeftIcon : ArrowUpIcon}
+				label={`Move ${label} ${back}`}
 				onClick={() => onMove(index - 1)}
-			>
-				<Back />
-			</Button>
-			<Button
-				{...button}
-				aria-label={`Move ${label} ${row ? "right" : "down"}`}
+				tip={`Move ${back}`}
+			/>
+			<Action
 				disabled={index === count - 1}
+				icon={row ? ArrowRightIcon : ArrowDownIcon}
+				label={`Move ${label} ${on}`}
 				onClick={() => onMove(index + 1)}
-			>
-				<On />
-			</Button>
-			<Button
-				{...button}
-				aria-label={`Duplicate ${label}`}
+				tip={`Move ${on}`}
+			/>
+			<Action
+				icon={CopyPlusIcon}
+				label={`Duplicate ${label}`}
 				onClick={onDuplicate}
-			>
-				<CopyIcon />
-			</Button>
-			<Button {...button} aria-label={`Delete ${label}`} onClick={onRemove}>
-				<Trash2Icon />
-			</Button>
+				tip="Duplicate"
+			/>
+			{tools ? (
+				<>
+					<Action
+						icon={CopyIcon}
+						label={`Copy ${label}`}
+						onClick={tools.copy}
+						tip="Copy (Ctrl+C)"
+					/>
+					<Action
+						icon={ScissorsIcon}
+						label={`Cut ${label}`}
+						onClick={tools.cut}
+						tip="Cut (Ctrl+X)"
+					/>
+				</>
+			) : null}
+			<Action
+				icon={Trash2Icon}
+				label={`Delete ${label}`}
+				onClick={onRemove}
+				tip="Delete"
+			/>
 		</div>
 	);
 }
