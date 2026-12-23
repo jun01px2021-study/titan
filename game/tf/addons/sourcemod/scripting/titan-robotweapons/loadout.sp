@@ -414,7 +414,7 @@ void Loadout_OnSlotTaken(int client, int slot)
 
 /* ------------------------------- it wore out ------------------------------- */
 
-/** The loadout weapons that wore out break: they leave the inventory and the player gets their own back, health kept. */
+/** The loadout weapons that wore out break: they leave the loadout, stay in the inventory as Broken, and the player gets their own back, health kept. */
 void Loadout_BreakWorn(int client)
 {
 	for (int slot = 0; slot < ROBOTLOADOUT_SLOTS; slot++)
@@ -433,7 +433,22 @@ void Loadout_BreakWorn(int client)
 		{
 			Hold_Restore(client, weapon, true);
 		}
+		Hold_LogBroken(client, broken, weapon);
 	}
+}
+
+/** What the player is left with after the break (#1599): the weapon is neither in their hands nor a pick of their loadout. */
+void Hold_LogBroken(int client, const RobotWeaponItem broken, int weapon)
+{
+	bool held = weapon != -1 && IsPlayerAlive(client) && GetPlayerWeaponSlot(client, broken.slot) == weapon;
+	LogMessage("robot weapon broke: \"%L\" %s, slot %d, in the inventory %s, still in their hands %s, still in their loadout %s", client, broken.title,
+		broken.slot, Copies_IsSaved(client, broken.copy) ? "as Broken" : "no", held ? "yes" : "no", Loadout_IsPicked(client, broken.copy) ? "yes" : "no");
+}
+
+/** The player picked this copy for their Titan loadout. */
+bool Loadout_IsPicked(int client, int copy)
+{
+	return copy != 0 && s_hPicks[client].FindValue(copy, RobotWeaponItem::copy) != -1;
 }
 
 /** The site takes a broken weapon out of the loadout too: not a change to tell the player about. */

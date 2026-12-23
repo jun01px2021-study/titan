@@ -2,8 +2,8 @@
 // is drop.sp, the key pickup.sp). Picking one up puts it in place of the
 // player's weapon of that slot (boots, shield or backpack included, no other
 // slot, #1348), made active, with the robot's stats. It wears with use (wear.sp).
-// At zero it breaks: chat and a hint say so, it leaves the inventory of the
-// player who kept it (copies.sp, #1599) and they get their own weapon back
+// At zero it breaks: chat and a hint say so, it is Broken in the inventory
+// of the player who kept it (copies.sp, #1599) and they get their own weapon back
 // (health kept). Until then it is theirs for the map: a death or a
 // resupply gives it back (regive.sp, same class), a class change keeps it for
 // when they return. A player has one robot weapon per slot at a time (#1682): a
@@ -241,6 +241,7 @@ void Hold_Break(int client, int slot)
 	Hold_ForgetSlot(client, slot);
 	Hold_Restore(client, weapon, true);
 	Hold_SayBroken(client, broken);
+	Hold_LogBroken(client, broken, weapon);
 }
 
 /** The player's weapon broke, a robot weapon or one of their loadout: the inventory hears it, and so does the server. */

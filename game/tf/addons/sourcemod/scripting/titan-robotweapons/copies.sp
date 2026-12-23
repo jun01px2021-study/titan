@@ -4,12 +4,13 @@
 // that was just kept wears from the first shot, also while the site still has
 // to answer with the inventory id. The wear is saved at the end of a wave, on a
 // death, a drop and when the player leaves, and at once when it breaks. Only a
-// break says `broken`: the site then takes the weapon out of the inventory,
-// once. A copy another player fights with never changes its owner's.
+// break says `broken`: the weapon then stays in the inventory as Broken, is
+// unequipped and can't be used any more. A copy another player fights with never
+// changes its owner's.
 //
 // Log lines (grep "robot weapon wear"):
 //   robot weapon wear: [U:1:<account>] copy <id> has <left>/<max> left
-//   robot weapon wear: [U:1:<account>] copy <id> broke and leaves the inventory
+//   robot weapon wear: [U:1:<account>] copy <id> broke: Broken in the inventory, unequipped
 
 static ArrayList s_hCopies;
 static int s_iCopySerial;
@@ -88,11 +89,11 @@ public void Copies_OnKept(int serial, const char[] inventoryId)
 	if (RobotCopy_IsBroken(copy))
 	{
 		Copies_Report(client); // it broke while the site was answering
-		Titan_PrintPlain(client, "It broke meanwhile, so it leaves your Titan inventory again.");
+		Titan_PrintPlain(client, "It broke meanwhile: it stays in your Titan inventory as Broken and can't be used.");
 	}
 	else if (copy.max > 0)
 	{
-		Titan_PrintPlain(client, "Its wear is saved there too. When it breaks, it leaves your Titan inventory.");
+		Titan_PrintPlain(client, "Its wear is saved there too. When it breaks, it stays in your Titan inventory as Broken and can't be used.");
 	}
 }
 
@@ -165,7 +166,7 @@ void Copies_Report(int client)
 		s_hCopies.SetArray(i, copy, sizeof(copy));
 		if (RobotCopy_IsBroken(copy))
 		{
-			LogMessage("robot weapon wear: [U:1:%d] copy %s broke and leaves the inventory", account, copy.id);
+			LogMessage("robot weapon wear: [U:1:%d] copy %s broke: Broken in the inventory, unequipped", account, copy.id);
 		}
 		else
 		{

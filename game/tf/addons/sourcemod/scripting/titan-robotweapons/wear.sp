@@ -68,7 +68,7 @@ static void Wear_Item(int client, RobotWeaponItem item, int amount)
 		TitanRarity_Paint(item.rarity, item.title, painted, sizeof(painted));
 		Titan_PrintPlain(client, "%s is at \x07FF6060%d%%\x01 durability%s%s", painted, after,
 			warning == ROBOTWEAPON_WARN_CRITICAL ? " and about to break!" : ".",
-			Copies_IsSaved(client, item.copy) ? " When it breaks, it leaves your Titan inventory." : "");
+			Copies_IsSaved(client, item.copy) ? " When it breaks, it stays in your Titan inventory as Broken and can't be used." : "");
 	}
 	if (after != before)
 	{
