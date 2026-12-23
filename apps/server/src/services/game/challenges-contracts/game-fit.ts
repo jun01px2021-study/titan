@@ -81,6 +81,16 @@ export const PAUSED_GAMEMODE = "paused";
 export const isPausedRule = (filter: LawFilter): boolean =>
 	filter.gamemodes?.any?.includes(PAUSED_GAMEMODE) === true;
 
+/** The same as a query on the stored rule: pack steps that are on hold. */
+export const STEP_ON_HOLD = { "filter.gamemodes.any": PAUSED_GAMEMODE };
+/**
+ * Pack steps players can finish. Only these count towards a pack, so a step
+ * on hold never keeps its bonus from the players who did the rest.
+ */
+export const STEP_IN_PLAY = {
+	"filter.gamemodes.any": { $ne: PAUSED_GAMEMODE },
+};
+
 /**
  * Map rules that name only MvM maps (`mvm_ghost_town`) tie a task without a
  * mode rule to the MvM mode: those maps run on MvM servers alone.

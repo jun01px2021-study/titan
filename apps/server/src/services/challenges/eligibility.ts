@@ -12,6 +12,7 @@ import {
 	UserChallengeModel,
 } from "@hype/db";
 
+import { STEP_IN_PLAY } from "../game/challenges-contracts/game-fit";
 import type { Actor } from "./activation";
 import { ChallengeError } from "./errors";
 
@@ -99,7 +100,10 @@ export async function unmetRequirements(
 	}
 	const requiredSetIds = requirements.map((r) => r.requiredSetId);
 	const [challenges, completed] = await Promise.all([
-		ChallengeModel.find({ setId: { $in: requiredSetIds } }, { setId: 1 })
+		ChallengeModel.find(
+			{ ...STEP_IN_PLAY, setId: { $in: requiredSetIds } },
+			{ setId: 1 }
+		)
 			.session(session ?? null)
 			.lean(),
 		UserChallengeModel.find(

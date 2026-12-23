@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { botTask } from "@hype/contracts/law-bots";
 
 import { mapLabel, modeLabel, ruleNotes } from "./law-notes";
-import { describeRule, weaponName } from "./law-words";
+import { contractWords, describeRule, weaponName } from "./law-words";
 import type { LawFilter, LawRule } from "./types";
 
 const rule = (
@@ -195,6 +195,22 @@ describe("ruleNotes", () => {
 		]);
 	});
 
+	test("a map file reads as the map's name, in a rule and in a text", () => {
+		const on = (pattern: string) =>
+			ruleNotes({ maps: { any: [{ match: "exact", pattern }] } });
+		expect(on("mvm_decoy_Ambush")).toEqual(["On Decoy Ambush"]);
+		expect(on("mvm_ma_ep10b_3_v4")).toEqual([
+			"On Machine Attacks Episode 10B 3",
+		]);
+		expect(contractWords("on mvm_skullcove_ultimate")).toBe(
+			"on Skullcove Ultimate"
+		);
+		expect(contractWords("Map: mvm_decoy | Mission: Ambush")).toBe(
+			"Map: Decoy | Mission: Ambush"
+		);
+		expect(contractWords("Win on koth_ maps")).toBe("Win on koth_ maps");
+	});
+
 	test("critical hits only", () => {
 		expect(ruleNotes({ crit: true })).toEqual(["Critical hits only"]);
 	});
@@ -224,7 +240,7 @@ describe("ruleNotes", () => {
 				},
 			})
 		).toEqual([
-			"On mvm_rottenburg, wave 2",
+			"On Rottenburg, wave 2",
 			"Exactly 1 player alive on your team",
 			"Playing on RED",
 			'Target name has "Tank"',

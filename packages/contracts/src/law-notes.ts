@@ -21,7 +21,7 @@ const EPISODE = /^mvm_ma_ep(\d+(?:b\d?)?)_?$/;
 const MODE_PREFIX = /^(?:arena|cp|ctf|dr|koth|mvm|pl|plr|slender)_(?=.)/;
 /** The version a mapper left in the name: "rc1", "b4", "v2a". */
 const VERSION = /^(?:a|alpha|b|beta|final|rc|v)\d+[a-z]?$/;
-const NAME_EPISODE = /^ep(\d+)$/;
+const NAME_EPISODE = /^ep(\d+b?)$/;
 const LETTER_NUMBER = / ([A-Z]) (\d)/g;
 const MAPS_WORD = /\bmaps\b/;
 const SPACES = /\s+/;
@@ -30,6 +30,7 @@ const NAME_PARTS: Record<string, string> = {
 	"30wave": "30 Wave",
 	adv: "Advanced",
 	exp: "Expert",
+	ma: "Machine Attacks",
 };
 const SMALL_WORDS = new Set(["and", "of", "on", "the"]);
 
@@ -42,7 +43,7 @@ const nameWord = (word: string, first: boolean): string =>
 function namePart(part: string, first: boolean): string {
 	const episode = NAME_EPISODE.exec(part)?.[1];
 	return episode
-		? `Episode ${episode}`
+		? `Episode ${episode.toUpperCase()}`
 		: (NAME_PARTS[part] ?? nameWord(part, first));
 }
 
@@ -60,20 +61,34 @@ export function mapLabel(pattern: string): string {
 	if (episode) {
 		return `Machine Attacks Episode ${episode.toUpperCase()}`;
 	}
-	const parts = text
+	const name = mapName(pattern);
+	return text.includes("_") ? name : `${name} maps`;
+}
+
+/** A map's own name in players' words: "mvm_decoy" is "Decoy". */
+export function mapName(map: string): string {
+	const parts = map
+		.toLowerCase()
 		.replace(MODE_PREFIX, "")
 		.split("_")
 		.filter((part) => part !== "" && !VERSION.test(part));
 	if (parts.length === 0) {
-		return pattern;
+		return map;
 	}
 	// "orange_x_7" is Orange X7.
-	const name = parts
+	return parts
 		.map((part, i) => namePart(part, i === 0))
 		.join(" ")
 		.replace(LETTER_NUMBER, " $1$2");
-	return parts.length === 1 && text === parts[0] ? `${name} maps` : name;
 }
+
+/** A map file inside a text: "pl_badwater", "mvm_ma_ep10b_". */
+const MAP_FILE =
+	/(?<![\w./-])(?:arena|cp|ctf|koth|mvm|pl|plr|vsh)_[a-z0-9][\w-]*/gi;
+
+/** A stored text with its map files in players' words. */
+export const plainMaps = (text: string): string =>
+	text.replace(MAP_FILE, (file) => mapLabel(file));
 
 /** Labels that name a kind of map read on their own; a name needs "On". */
 export const mapsNote = (labels: readonly string[]): string => {
@@ -81,12 +96,11 @@ export const mapsNote = (labels: readonly string[]): string => {
 	return MAPS_WORD.test(labels[0] ?? "") ? words : `On ${words}`;
 };
 
-function mapWords(rule: LawMapRule): string {
+/** One map rule, with its wave: "Badwater", "Arena maps", "Decoy, wave 2". */
+export function mapWords(rule: LawMapRule): string {
 	const wave = rule.wave === undefined ? "" : `, wave ${rule.wave}`;
-	if (rule.match === "exact") {
-		return rule.pattern + wave;
-	}
-	return mapLabel(rule.pattern) + wave;
+	const words = rule.match === "exact" ? mapName : mapLabel;
+	return words(rule.pattern) + wave;
 }
 
 const CONDITIONS: Record<number, string> = {

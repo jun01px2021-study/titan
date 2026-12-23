@@ -35,7 +35,12 @@ import type {
 } from "../core/registry";
 import { challengeLaw } from "./bot-tasks";
 import { clampDelta, goalCap, isObjectId, moduleCodes, unix } from "./caps";
-import { type GameServerAt, keepForServer } from "./game-fit";
+import {
+	type GameServerAt,
+	keepForServer,
+	STEP_IN_PLAY,
+	STEP_ON_HOLD,
+} from "./game-fit";
 import { payRewards } from "./payout";
 import { setTracked } from "./player-tracking";
 import { refuseRobotPlace } from "./players-only";
@@ -330,12 +335,24 @@ export async function completeChallenge(
 		reason: "challenges.completed",
 	});
 
+	const onHold = await ChallengeModel.distinct("_id", {
+		...STEP_ON_HOLD,
+		setId: set._id,
+	}).session(ctx.session);
 	const [completed, total] = await Promise.all([
 		UserChallengeModel.countDocuments(
-			{ setId: set._id, status: "completed", userId },
+			{
+				challengeId: { $nin: onHold },
+				setId: set._id,
+				status: "completed",
+				userId,
+			},
 			{ session: ctx.session }
 		),
-		ChallengeModel.countDocuments({ setId: set._id }, { session: ctx.session }),
+		ChallengeModel.countDocuments(
+			{ ...STEP_IN_PLAY, setId: set._id },
+			{ session: ctx.session }
+		),
 	]);
 	let bonus: {
 		name: string;

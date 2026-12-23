@@ -13,6 +13,10 @@ import {
 	UserChallengeModel,
 } from "@hype/db";
 
+import {
+	STEP_IN_PLAY,
+	STEP_ON_HOLD,
+} from "../game/challenges-contracts/game-fit";
 import { ChallengeError } from "./errors";
 import { isUnlocked, percent, unescapeNewlines, unlockTime } from "./rules";
 import { userViews } from "./views";
@@ -137,7 +141,10 @@ export async function setLeaderboard(
 			message: "Campaign contract not found",
 		});
 	}
-	const total = await ChallengeModel.countDocuments({ setId: set._id });
+	const [total, onHold] = await Promise.all([
+		ChallengeModel.countDocuments({ ...STEP_IN_PLAY, setId: set._id }),
+		ChallengeModel.distinct("_id", { ...STEP_ON_HOLD, setId: set._id }),
+	]);
 	const target = setFinishTarget(set.rewardRequirement ?? 0, total);
 	// Legacy order (in progress first, then progress desc, started asc), done in
 	// Mongo before the cap so completed / top players are never cut off.
@@ -145,7 +152,7 @@ export async function setLeaderboard(
 		count: { n: number }[];
 		rows: { _id: Id; completed: number; receivedAt: Date }[];
 	}>([
-		{ $match: { setId: set._id } },
+		{ $match: { challengeId: { $nin: onHold }, setId: set._id } },
 		{
 			$group: {
 				_id: "$userId",

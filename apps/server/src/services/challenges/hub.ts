@@ -22,6 +22,7 @@ import { isoOrNull } from "@hype/db/lib/created-at";
 
 import { challengeLaw } from "../game/challenges-contracts/bot-tasks";
 import { moduleCodes } from "../game/challenges-contracts/caps";
+import { STEP_IN_PLAY } from "../game/challenges-contracts/game-fit";
 import { dropSpent } from "../item-rewards/campaign";
 import { countActiveChallenges } from "./activation";
 import { packArt } from "./mvm-pack-art";
@@ -117,7 +118,7 @@ async function lockedByMap(
 	}
 	const [requiredChallenges, requiredSets] = await Promise.all([
 		ChallengeModel.find(
-			{ setId: { $in: requiredSetIds } },
+			{ ...STEP_IN_PLAY, setId: { $in: requiredSetIds } },
 			{ setId: 1 }
 		).lean(),
 		ChallengeSetModel.find(
@@ -323,7 +324,7 @@ export async function buildHub(
 	const [stored, rows, requirements, setRewardMap, activeCount, hosts, events] =
 		await Promise.all([
 			ChallengeModel.find(
-				{ setId: { $in: setIds } },
+				{ ...STEP_IN_PLAY, setId: { $in: setIds } },
 				{
 					description: 1,
 					filter: 1,

@@ -14,7 +14,7 @@ import {
 	withBotNote,
 	withoutRobotModes,
 } from "./law-bots";
-import { ruleNotes } from "./law-notes";
+import { plainMaps, ruleNotes } from "./law-notes";
 import { fullNumber as formatNumber } from "./number-format";
 
 interface Words {
@@ -149,14 +149,17 @@ const STORED_TEXTS: ReadonlyMap<string, string> = new Map([
 /**
  * A stored contract or campaign text in today's words: "Complete Quests: 3
  * quests" reads "Complete 3 daily contracts". Only texts from before the
- * rename change, so names players and staff write stay.
+ * rename change, so names players and staff write stay. A map file in the text
+ * reads as the map's name.
  */
 export const contractWords = (text: string): string =>
 	STORED_TEXTS.get(text) ??
-	text.replace(COMPLETE_QUESTS, (_all, count?: string) =>
-		count
-			? `Complete ${count} daily contract${count === "1" ? "" : "s"}`
-			: "Complete daily contracts"
+	plainMaps(
+		text.replace(COMPLETE_QUESTS, (_all, count?: string) =>
+			count
+				? `Complete ${count} daily contract${count === "1" ? "" : "s"}`
+				: "Complete daily contracts"
+		)
 	);
 
 export const className = (c: TfClassName): string =>

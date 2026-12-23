@@ -1,8 +1,7 @@
 // A campaign step's rules (titan#1329): the classes, maps, game modes and time
 // limit it counts under, as small pills under its task and as lines in the
 // step preview. The server reads them from the step's Titan Law filter.
-import type { LawMapRule } from "@hype/contracts/contracts-hub";
-import { mapLabel, mapsNote, modeLabel } from "@hype/contracts/law-notes";
+import { mapsNote, mapWords, modeLabel } from "@hype/contracts/law-notes";
 import { className } from "@hype/contracts/law-words";
 import { cn } from "@hype/ui/lib/utils";
 import { TimerIcon } from "lucide-react";
@@ -12,14 +11,6 @@ import { ClassMark } from "@/components/contracts-hub/task-bar";
 import type { HubStepRules } from "../types";
 
 const or = (items: string[]) => items.join(" or ");
-
-/** "pl_badwater", "Arena maps", "Orange maps", with a wave. */
-function mapWords(rule: LawMapRule): string {
-	const wave = rule.wave === undefined ? "" : `, wave ${rule.wave}`;
-	return (
-		(rule.match === "exact" ? rule.pattern : mapLabel(rule.pattern)) + wave
-	);
-}
 
 /** 45 → "45 s", 120 → "2 min", 150 → "2 min 30 s". */
 function duration(seconds: number): string {
