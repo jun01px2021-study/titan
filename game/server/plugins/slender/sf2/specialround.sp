@@ -1568,23 +1568,42 @@ static void SpecialCreateVote()
 
 	delete enabledRounds;
 
-	int total = 0;
+	int total = 0, bots = 0;
 	int[] players = new int[MaxClients];
 
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (!IsClientInGame(i))
+		if (!IsClientInGame(i) || g_PlayerEliminated[i])
 		{
 			continue;
 		}
 
-		if (!g_PlayerEliminated[i])
+		if (IsFakeClient(i))
 		{
-			players[total++] = i;
+			bots++; // a bot never votes and never counts (titantf/titan#1733)
+			continue;
 		}
+		players[total++] = i;
 	}
 
+	LogMessage("Special round vote: %d players in the round vote, %d bots do not count.", total, bots);
+	if (total == 0)
+	{
+		NativeVotes_Close(voteMenu);
+		SpecialRoundPickRandom();
+		return;
+	}
 	NativeVotes_Display(voteMenu, players, total, 20);
+}
+
+/** Nobody voted, or nobody could: a random special round. */
+static void SpecialRoundPickRandom()
+{
+	ArrayList enabledRounds = SpecialEnabledList();
+	g_SpecialRoundType = enabledRounds.Get(GetRandomInt(0, enabledRounds.Length-1));
+	g_SpecialRoundOverrideConVar.SetInt(g_SpecialRoundType);
+	SpecialRoundCycleFinish();
+	delete enabledRounds;
 }
 
 static int Menu_SpecialVote(Handle menu, MenuAction action,int param1,int param2)
@@ -1597,11 +1616,7 @@ static int Menu_SpecialVote(Handle menu, MenuAction action,int param1,int param2
 			{
 				NativeVotes_DisplayFail(menu, NativeVotesFail_NotEnoughVotes);
 
-				ArrayList enabledRounds = SpecialEnabledList();
-				g_SpecialRoundType = enabledRounds.Get(GetRandomInt(0, enabledRounds.Length-1));
-				g_SpecialRoundOverrideConVar.SetInt(g_SpecialRoundType);
-				SpecialRoundCycleFinish();
-				delete enabledRounds;
+				SpecialRoundPickRandom();
 			}
 			else
 			{

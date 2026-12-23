@@ -485,7 +485,7 @@ static int Menu_VoteDifficulty(Handle menu, MenuAction action,int param1,int par
 		int clientInGame = 0, clientCallingForNightmare = 0;
 		for (int client = 1; client <= MaxClients; client++)
 		{
-			if (IsClientInGame(client) && !g_PlayerEliminated[client])
+			if (IsClientInGame(client) && !IsFakeClient(client) && !g_PlayerEliminated[client])
 			{
 				clientInGame++;
 				if (g_PlayerCalledForNightmare[client])
@@ -494,7 +494,7 @@ static int Menu_VoteDifficulty(Handle menu, MenuAction action,int param1,int par
 				}
 			}
 		}
-		bool playersCalledForNightmare = (clientInGame == clientCallingForNightmare);
+		bool playersCalledForNightmare = (clientInGame > 0 && clientInGame == clientCallingForNightmare);
 
 		char info[64], display[256], color[32], nightmareDisplay[256];
 		GetMenuItem(menu, param1, info, sizeof(info), _, display, sizeof(display));
