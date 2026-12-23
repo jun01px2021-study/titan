@@ -222,7 +222,9 @@ int SkinApply_GiveItem(int client, int item, const char[] classname = "tf_wearab
 	if (Cosmetics_HasTF2Items())
 	{
 		Handle spec = TF2Items_CreateItem(OVERRIDE_ALL | FORCE_GENERATION);
-		TF2Items_SetClassname(spec, classname);
+		char name[32]; // the native takes no const string
+		strcopy(name, sizeof(name), classname);
+		TF2Items_SetClassname(spec, name);
 		TF2Items_SetItemIndex(spec, item);
 		TF2Items_SetQuality(spec, 6);
 		TF2Items_SetLevel(spec, 1);
