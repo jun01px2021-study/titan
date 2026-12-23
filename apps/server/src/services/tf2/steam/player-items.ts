@@ -23,6 +23,8 @@ const attributeSchema = z.object({
 /** One backpack item, cut down to what the site reads. Other fields are dropped. */
 export const steamItemSchema = z.object({
 	attributes: z.array(attributeSchema).optional(),
+	/** The item inside a wrapped gift. */
+	contained_item: z.unknown().optional(),
 	custom_name: z.string().optional(),
 	defindex: z.number().int().min(0),
 	/** Where the item is equipped: TF2's class and loadout slot numbers. */

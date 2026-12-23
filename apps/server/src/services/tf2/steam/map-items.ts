@@ -111,7 +111,7 @@ function nameAttributes(
 
 /** True when the copy is more than its spec says. */
 const hasExtras = (item: SteamItem, equipment: boolean): boolean =>
-	Boolean(item.custom_name) ||
+	Boolean(item.custom_name || item.contained_item) ||
 	(item.attributes ?? []).some(
 		({ defindex }) =>
 			EXTRA_ATTRIBUTES.has(defindex) ||

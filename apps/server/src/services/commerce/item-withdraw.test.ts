@@ -46,6 +46,7 @@ import {
 	botHolds,
 	botSays,
 	closeBotStock,
+	highsAt,
 	openBotStock,
 	setPrice,
 } from "./testing/bot-stock";
@@ -136,13 +137,31 @@ describe("what can be withdrawn", () => {
 
 	test("nothing while its price is far under what it was", async () => {
 		await botHolds([scattergun("1")]);
-		await Tf2ItemPriceModel.updateMany({}, { $set: { salePeak: 40 } });
+		await Tf2ItemPriceModel.updateMany(
+			{},
+			{ $set: { saleHighs: highsAt(40) } }
+		);
 		expect(await rowNamed("Scattergun")).toBeUndefined();
-		await Tf2ItemPriceModel.updateMany({}, { $set: { salePeak: 20 } });
+		await Tf2ItemPriceModel.updateMany(
+			{},
+			{ $set: { saleHighs: highsAt(20) } }
+		);
 		expect((await rowNamed("Scattergun"))?.gems).toBe(GUN_GEMS);
 		// The guide price alone sells nothing.
 		await Tf2ItemPriceModel.updateMany({}, { $set: { saleScrap: null } });
 		expect(await rowNamed("Scattergun")).toBeUndefined();
+	});
+
+	test("a price read once is shown while orders are closed, not sold", async () => {
+		await botHolds([scattergun("1")]);
+		const saleHighs = [{ at: new Date(), scrap: GUN_SCRAP }];
+		await Tf2ItemPriceModel.updateMany({}, { $set: { saleHighs } });
+		expect(await rowNamed("Scattergun")).toBeUndefined();
+		const closed = {
+			...botConfig,
+			payouts: { ...botConfig.payouts, items: false },
+		};
+		expect((await rowNamed("Scattergun", closed))?.gems).toBe(GUN_GEMS);
 	});
 
 	test("only what both the bot and Steam say it has", async () => {

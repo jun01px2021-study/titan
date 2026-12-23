@@ -55,6 +55,10 @@ afterAll(closeBotStock);
 const GUNS = ["101", "102"];
 const GEMS = 4000;
 const OFFER = "7000000001";
+const metalOnly = {
+	...botConfig,
+	payouts: { ...botConfig.payouts, items: false },
+};
 const staff = {
 	id: String(new mongoose.Types.ObjectId()),
 	name: "Staff",
@@ -64,7 +68,7 @@ const staff = {
 type Order = Awaited<ReturnType<typeof approved>>;
 
 /** A player who picked both guns, handed over to the bot by staff. */
-async function approved() {
+async function approved(config = botConfig) {
 	const userId = await makeUser({ gems: GEMS });
 	const steamId = (await profileOf(userId))?.steamId ?? "";
 	await ProfileModel.updateOne(
@@ -78,7 +82,7 @@ async function approved() {
 		{ items: [{ key: gun?.key ?? "", quantity: 2 }], total: GEMS },
 		crypto.randomUUID()
 	);
-	await approvePayout(order.id, staff, botConfig);
+	await approvePayout(order.id, staff, config);
 	return { id: order.id, steamId, userId };
 }
 
@@ -132,11 +136,14 @@ describe("handing it to the bot", () => {
 	});
 
 	test("with items switched off, one stays where it is", async () => {
+		await expect(approved(metalOnly)).rejects.toMatchObject({
+			code: "PAYOUTS_OFF",
+		});
+		const [waiting] = (await adminListPayouts(metalOnly)).items;
+		expect(waiting).toMatchObject({ canApprove: false, state: null });
+		await ExchangeOrderModel.deleteMany({});
+
 		const order = await approved();
-		const metalOnly = {
-			...botConfig,
-			payouts: { ...botConfig.payouts, items: false },
-		};
 		expect(await claimPayout(metalOnly, new Date(), true)).toBeNull();
 		await claim();
 		expect(await payoutReady(order.id, metalOnly)).toEqual({ ready: false });

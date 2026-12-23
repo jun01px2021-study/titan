@@ -21,7 +21,7 @@ const after = (...scraps: (number | null)[]) => {
 
 describe("the price the site sells at", () => {
 	test("is the last reading, also after a small drop or a rise", () => {
-		expect(saleScrapOf(after(100), NOW)).toBe(100);
+		expect(saleScrapOf(after(100, 100), NOW)).toBe(100);
 		expect(saleScrapOf(after(100, 80), NOW)).toBe(80);
 		expect(saleScrapOf(after(100, 300), NOW)).toBe(300);
 	});
@@ -39,10 +39,46 @@ describe("the price the site sells at", () => {
 		expect(saleScrapOf(after(100, ...low), NOW)).toBe(60);
 	});
 
+	test("one low reading is not the new price, however old the highest is", () => {
+		const usual = Array.from({ length: 14 }, () => 95);
+		for (const days of [13, 14, 15, 30]) {
+			const row = after(100, ...Array.from({ length: days }, () => 95), 30);
+			expect(saleScrapOf(row, NOW)).toBeUndefined();
+		}
+		// Days without a price do not make the old ones count less.
+		const gap = Array.from({ length: 20 }, () => null);
+		expect(saleScrapOf(after(...usual, ...gap, 30), NOW)).toBeUndefined();
+	});
+
+	test("several readings on one day are one day, at its highest", () => {
+		let row: Partial<ReturnType<typeof nextSale>> = after(100, 100);
+		for (let hour = 1; hour < 20; hour += 1) {
+			row = nextSale(row, { listings: 9, scrap: 30 }, NOW + hour * 3_600_000);
+		}
+		const later = NOW + 20 * 3_600_000;
+		expect(row.saleHighs?.map(({ scrap }) => scrap)).toEqual([100, 100]);
+		expect(
+			saleScrapOf({ ...row, fetchedAt: new Date(later) }, later)
+		).toBeUndefined();
+	});
+
+	test("a first reading is shown, and sells once a second one is a day later", () => {
+		expect(saleScrapOf(after(100), NOW)).toBeUndefined();
+		expect(saleScrapOf(after(100), NOW, true)).toBe(100);
+		expect(saleScrapOf(after(100, 60), NOW, true)).toBeUndefined();
+		const soon = NOW + DAY_MS - 1;
+		const row = nextSale(after(100), { listings: 9, scrap: 100 }, soon);
+		expect(
+			saleScrapOf({ ...row, fetchedAt: new Date(soon) }, soon)
+		).toBeUndefined();
+	});
+
 	test("is unknown without a reading, or with an old one", () => {
 		expect(saleScrapOf(undefined, NOW)).toBeUndefined();
 		expect(saleScrapOf({ fetchedAt: new Date(NOW) }, NOW)).toBeUndefined();
 		expect(saleScrapOf(after(100, null), NOW)).toBeUndefined();
-		expect(saleScrapOf(after(100), NOW + SALE_MAX_AGE_MS + 1)).toBeUndefined();
+		expect(
+			saleScrapOf(after(100, 100), NOW + SALE_MAX_AGE_MS + 1)
+		).toBeUndefined();
 	});
 });

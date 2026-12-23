@@ -124,6 +124,12 @@ describe("a copy with more than its spec says", () => {
 		});
 	}
 
+	test("a gift with an item in it is marked", () => {
+		const gift = steamItem({ defindex: DEFINDEX.scattergun, id: 1 });
+		const inside = { ...gift, contained_item: { defindex: 200, id: 2 } };
+		expect(mapPlayerItem(inside, catalog)?.extras).toBe(true);
+	});
+
 	test("a name tag marks it too, and a plain copy has no mark", () => {
 		expect(gun({}, "My gun")?.extras).toBe(true);
 		expect(gun()?.extras).toBeUndefined();

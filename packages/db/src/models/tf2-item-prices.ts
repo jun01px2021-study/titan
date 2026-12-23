@@ -6,6 +6,12 @@ import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 
+/** One day's highest price, and when that day was first read. */
+export interface Tf2SaleHigh {
+	at: Date;
+	scrap: number;
+}
+
 export interface Tf2ItemPriceDoc {
 	/** Moved on while the item is still shown somewhere. */
 	expiresAt: Date;
@@ -20,9 +26,8 @@ export interface Tf2ItemPriceDoc {
 	nextFetchAt: Date;
 	/** 0: on a trade. 1: only in somebody's backpack; read after the others. */
 	priority: number;
-	/** The highest `saleScrap` of the last weeks, and when it was read. */
-	salePeak?: number | null;
-	salePeakAt?: Date | null;
+	/** The highest `saleScrap` of each of the last days that had one. */
+	saleHighs?: Tf2SaleHigh[];
 	/** What the site may sell it for, in scrap; null when it may not. */
 	saleScrap?: number | null;
 	/** The median in scrap; null when too few listings agree on one. */
@@ -39,8 +44,18 @@ const tf2ItemPriceSchema = new Schema<Tf2ItemPriceDoc>(
 		nameAt: { default: 0, type: Number },
 		nextFetchAt: { required: true, type: Date },
 		priority: { required: true, type: Number },
-		salePeak: { default: null, type: Number },
-		salePeakAt: { default: null, type: Date },
+		saleHighs: {
+			default: [],
+			type: [
+				new Schema<Tf2SaleHigh>(
+					{
+						at: { required: true, type: Date },
+						scrap: { required: true, type: Number },
+					},
+					{ _id: false }
+				),
+			],
+		},
 		saleScrap: { default: null, type: Number },
 		scrap: { default: null, type: Number },
 		spec: { required: true, type: Schema.Types.Mixed },

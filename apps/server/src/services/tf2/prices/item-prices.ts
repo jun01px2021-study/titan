@@ -190,7 +190,7 @@ async function readRows(
 			key: 1,
 			listings: 1,
 			priority: 1,
-			salePeak: 1,
+			saleHighs: 1,
 			saleScrap: 1,
 			scrap: 1,
 		}
@@ -238,10 +238,11 @@ export async function loadItemPrices(
 /**
  * The scrap the site itself sells these items for (#524): stricter than the
  * prices above, which are a guide (./sale-price.ts). Never fails: what cannot
- * be priced is not sold.
+ * be priced is not sold. `toShow` is for a page that takes no orders.
  */
 export async function loadSalePrices(
-	items: readonly ItemSpec[]
+	items: readonly ItemSpec[],
+	toShow = false
 ): Promise<(item: ItemSpec) => number | undefined> {
 	const none = () => undefined;
 	if (items.length === 0) {
@@ -255,7 +256,7 @@ export async function loadSalePrices(
 		const { now, rowOf, scrapPerKey } = read;
 		return (item) =>
 			currencyPrice(item.defindex, scrapPerKey)?.scrap ??
-			saleScrapOf(rowOf(item), now);
+			saleScrapOf(rowOf(item), now, toShow);
 	} catch {
 		return none;
 	}

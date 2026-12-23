@@ -65,6 +65,13 @@ export async function botHolds(
 	);
 }
 
+/** An item that has cost this much for two days. */
+export const highsAt = (scrap: number) =>
+	[3, 2].map((days) => ({
+		at: new Date(Date.now() - days * 86_400_000),
+		scrap,
+	}));
+
 /** Sets what an item sells for, read `ageMs` ago. */
 export async function setPrice(
 	spec: ItemSpec,
@@ -85,8 +92,7 @@ export async function setPrice(
 				listings: 9,
 				nextFetchAt: later,
 				priority: 0,
-				salePeak: scrap,
-				salePeakAt: new Date(),
+				saleHighs: highsAt(scrap),
 				saleScrap: scrap,
 				scrap,
 				spec: target.spec,

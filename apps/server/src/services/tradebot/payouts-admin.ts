@@ -8,7 +8,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { orderDate } from "../commerce/exchange";
 import { isItemOrder, serializeOrderItems } from "../commerce/item-order";
-import { PAYOUTS_NOT_BEFORE, type TradebotConfig } from "./config";
+import { itemsOpen, PAYOUTS_NOT_BEFORE, type TradebotConfig } from "./config";
 import { TradebotError } from "./errors";
 import {
 	assertOpen,
@@ -35,6 +35,10 @@ const isOwn = (
 	staffId: StaffActor["id"] | undefined
 ): boolean => String(order.userId) === String(staffId);
 
+/** Picked items have a switch of their own (./config). */
+const takesKind = (order: PayoutOrderLean, config: TradebotConfig): boolean =>
+	itemsOpen(config) || !isItemOrder(order);
+
 /**
  * Staff hand one withdrawal to the bot, never their own. Again from review only
  * when the bot stopped before it made an offer (./payout-review); every other
@@ -58,6 +62,13 @@ export async function approvePayout(
 		}
 		if (order.payout?.state === "approved") {
 			return { approved: true };
+		}
+		if (!takesKind(order, config)) {
+			throw new TradebotError(
+				503,
+				"PAYOUTS_OFF",
+				"The bot does not deliver items right now"
+			);
 		}
 		const { items, refined, steamId } = await payoutTarget(
 			order,
@@ -169,7 +180,10 @@ export async function adminListPayouts(
 			...playerOf(r),
 			approvedAt: isoOrNull(r.payout?.approvedAt),
 			canApprove:
-				r.status === "pending" && isApprovable(r.payout) && !isOwn(r, viewerId),
+				r.status === "pending" &&
+				isApprovable(r.payout) &&
+				takesKind(r, config) &&
+				!isOwn(r, viewerId),
 			date: orderDate(r).toISOString(),
 			id: String(r._id),
 			items: serializeOrderItems(r),

@@ -113,7 +113,8 @@ export async function recordBotStock(
 
 async function pricedCopies(
 	botSteamId: string,
-	names: ReadonlyMap<string, string> | null
+	names: ReadonlyMap<string, string> | null,
+	toShow: boolean
 ): Promise<StockCopy[]> {
 	const deps = tradingDeps();
 	const [backpack, catalog] = await Promise.all([
@@ -126,7 +127,10 @@ async function pricedCopies(
 			isPlainCopy(item) &&
 			(names === null || names.has(item.assetId))
 	);
-	const priceOf = await loadSalePrices(owned.map((item) => item.spec));
+	const priceOf = await loadSalePrices(
+		owned.map((item) => item.spec),
+		toShow
+	);
 	return owned.flatMap((item) => {
 		const kind = catalog.item(item.spec.defindex)?.kind;
 		const scrap = priceOf(item.spec);
@@ -172,7 +176,7 @@ export async function readBotItems(
 	}
 	try {
 		return {
-			copies: await pricedCopies(config.botSteamId, names),
+			copies: await pricedCopies(config.botSteamId, names, delivery !== "open"),
 			delivery,
 			readable: true,
 		};
