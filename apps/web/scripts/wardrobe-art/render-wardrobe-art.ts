@@ -51,6 +51,7 @@ const STILL_AT: Record<string, number> = {
 	"avatar-laugh": 2,
 	"taunt-kazotsky": 1.6,
 	"unusual-burning-flames": 1,
+	"unusual-circling-heart": 0.8,
 };
 /** An effect with no moving picture is filmed this long for the review. */
 const EFFECT_SECONDS = 5;
