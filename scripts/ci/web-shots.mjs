@@ -276,6 +276,8 @@ async function measure(page, name, target) {
 	);
 }
 
+// One per page: a second session's speed would not replace the first one's.
+const netOf = new WeakMap();
 const STEPS = {
 	away: (page) => page.mouse.move(0, page.viewportSize().height - 1),
 	back: async (page, name) => {
@@ -307,7 +309,8 @@ const STEPS = {
 	},
 	measure,
 	net: async (page, _name, speed) => {
-		const line = await page.context().newCDPSession(page);
+		const line = netOf.get(page) ?? (await page.context().newCDPSession(page));
+		netOf.set(page, line);
 		const bytes = Number(speed) * 1024;
 		await line.send("Network.emulateNetworkConditions", {
 			downloadThroughput: bytes,
