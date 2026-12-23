@@ -59,7 +59,7 @@ TitanChat_CancelCapture(client);
 
 ### `TitanChat_FormatName`
 
-The player's name as chat shows it: title, name tags, symbols and name colour, ending in white. False when the client is not in game.
+The player's name as chat shows it: title, name tags, symbols and name colour, ending in white. In a small buffer it has fewer colours, never half a colour code or letter (#1644). False when the client is not in game.
 
 ```c
 native bool TitanChat_FormatName(int client, char[] buffer, int maxlen);

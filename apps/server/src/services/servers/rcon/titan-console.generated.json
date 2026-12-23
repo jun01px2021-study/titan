@@ -1477,14 +1477,6 @@
 			"plugin": "titan-hop"
 		},
 		{
-			"default": "3",
-			"description": "Offer an AFK player a busier Titan server when at most this many players here are not AFK (-1 = never).",
-			"max": "32",
-			"min": "-1",
-			"name": "titan_hop_afk_players",
-			"plugin": "titan-hop"
-		},
-		{
 			"default": "10",
 			"description": "Minutes between chat adverts naming the busiest other Titan server with free slots (0 = off).",
 			"max": "120",
@@ -1498,6 +1490,14 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_hop_broadcast",
+			"plugin": "titan-hop"
+		},
+		{
+			"default": "3",
+			"description": "Offer an AFK player a busier Titan server when at most this many players here are not AFK (-1 = never).",
+			"max": "32",
+			"min": "-1",
+			"name": "titan_hop_afk_players",
 			"plugin": "titan-hop"
 		},
 		{

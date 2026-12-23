@@ -286,9 +286,9 @@ Config file: `cfg/sourcemod/titan-hop.cfg`.
 | Convar | Default | Bounds | Description |
 | --- | --- | --- | --- |
 | `titan_loading_braille` | `0` | 0 … 1 | 1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ \| (some TF2 menu fonts have no braille). |
-| `titan_hop_afk_players` | `3` | -1 … 32 | Offer an AFK player a busier Titan server when at most this many players here are not AFK (-1 = never). |
 | `titan_hop_advert_minutes` | `10` | 0 … 120 | Minutes between chat adverts naming the busiest other Titan server with free slots (0 = off). |
 | `titan_hop_broadcast` | `1` | 0 … 1 | Tell everyone in chat when a player hops to another server (0 = off). |
+| `titan_hop_afk_players` | `3` | -1 … 32 | Offer an AFK player a busier Titan server when at most this many players here are not AFK (-1 = never). |
 
 ## titan-admin
 
