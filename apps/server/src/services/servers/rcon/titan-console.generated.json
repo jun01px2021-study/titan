@@ -1378,7 +1378,7 @@
 		},
 		{
 			"default": "0",
-			"description": "1 = idle server: no damage between players, no time limit, instant respawn, no bots, named Idle (the name goes back at the next map change).",
+			"description": "1 = idle server: no time limit, instant respawn, no bots, no AFK spawn protection, named Idle (the name goes back at the next map change).",
 			"max": "1",
 			"min": "0",
 			"name": "titan_idle",

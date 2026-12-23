@@ -1,16 +1,19 @@
 # Idle server
 
-A quiet server to leave the game open on (titantf/titan#1530). titan-mvm-2, before that HK 2 MvM, is the
+A server to leave the game open on (titantf/titan#1530). titan-mvm-2, before that HK 2 MvM, is the
 first one since 23 Dec 2026. It runs `achievement_engineer` and nothing else,
 on the 32-bit `srcds_run` like every other server (the 64-bit one crashed it and ran without the anti-cheat).
 
 `TITAN_IDLE=1` writes `titan_idle 1` to `server.cfg`. titan-server (`titan-server/idle.sp`) then:
 
-- stops all damage between players (falls, drowning and own rockets still count);
-- takes away the time limit, respawn times, bots and the team limit, and keeps all talk off;
+- respawns a dead player at once (0.1 seconds, no death animation or freeze cam);
+- takes away the time limit, bots and the team limit, and keeps all talk off;
 - names the server `titan.tf <place> | Idle` and its gamemode `Idle`.
 
-Nobody is kicked for being AFK, as on every Titan server, and the AFK rules are the same as elsewhere.
+Players damage each other as on any server. An AFK player gets no protection in the spawn room, on an idle
+server and on every `achievement_*` map (`titan-players/idle.sp`); normal maps keep it.
+
+Nobody is kicked for being AFK, as on every Titan server, and the other AFK rules are the same as elsewhere.
 
 ## Turn a server into an idle server
 
