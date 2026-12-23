@@ -13,6 +13,7 @@ import { flushSync } from "react-dom";
 import { useVideoLinkCards } from "@/components/site/video-link-cards";
 import { useItemCards } from "@/components/social/item-cards";
 import { useMentionCards } from "@/components/social/mention-cards";
+import { PageMentions } from "@/components/social/page-mentions";
 import { isSubmitEnter } from "@/lib/keys";
 import { platform } from "@/lib/platform";
 import { videoFacades } from "@/lib/video-facade";
@@ -332,6 +333,7 @@ export function ViewableHtml({
 			{viewer}
 			{mentions}
 			{items}
+			<PageMentions html={html} root={ref} />
 		</>
 	);
 }

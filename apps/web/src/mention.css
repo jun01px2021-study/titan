@@ -50,6 +50,48 @@ a.mention:focus-visible {
 }
 
 /*
+ * A page a text mentions (#1757): a giveaway, a contract, a shop item. Its
+ * name on a tint, with the icon of its kind; the card is under the text.
+ */
+.page-mention,
+.page-chip {
+	padding: 0.0625em 0.375em;
+	font-weight: 600;
+	color: var(--foreground);
+	text-decoration: none;
+	background: color-mix(in oklab, var(--foreground) 8%, transparent);
+	border-radius: 0.3em;
+	box-decoration-break: clone;
+}
+
+a.page-mention {
+	transition: background-color 150ms ease;
+}
+
+a.page-mention:hover,
+a.page-mention:focus-visible {
+	background: color-mix(in oklab, var(--foreground) 14%, transparent);
+}
+
+.page-icon {
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	margin: 0 0.25em 0 0;
+	vertical-align: -0.125em;
+}
+
+/* A page in the editor: one piece, picked or deleted whole. */
+.page-chip {
+	cursor: default;
+	user-select: all;
+}
+
+.page-chip[data-selected] {
+	box-shadow: 0 0 0 2px var(--ring);
+}
+
+/*
  * An item in posts, comments, replies and the forum (#1429): a small card with
  * its picture, name and kind that opens the item. The server sends the link
  * with this class; the site draws the picture into the same card.

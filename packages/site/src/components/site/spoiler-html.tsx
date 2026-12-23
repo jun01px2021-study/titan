@@ -10,6 +10,7 @@ import {
 import { useVideoLinkCards } from "@/components/site/video-link-cards";
 import { useItemCards } from "@/components/social/item-cards";
 import { useMentionCards } from "@/components/social/mention-cards";
+import { PageMentions } from "@/components/social/page-mentions";
 import { videoFacades } from "@/lib/video-facade";
 
 /** Accessible name of a hidden spoiler (the API renders it, see spoiler-markup.ts). */
@@ -153,6 +154,7 @@ export function SpoilerHtml({
 			{viewer}
 			{mentions}
 			{items}
+			<PageMentions html={html} root={ref} />
 		</>
 	);
 }

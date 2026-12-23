@@ -50,6 +50,7 @@ const ATTR_RE = /([a-zA-Z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 const AMP_RE = /&amp;/gi;
 const SPOILER_CLASS = /(?:^|\s)(?:fm-)?spoiler(?:\s|$)/;
 const MENTION_CLASS = /(?:^|\s)mention(?:\s|$)/;
+const PAGE_CLASS = /(?:^|\s)page-mention(?:\s|$)/;
 const WWW_RE = /^www\./;
 const LINKISH_RE = /https?:\/\/|www\.\w/i;
 
@@ -114,25 +115,33 @@ function insideSpoiler(
 }
 
 /**
- * The card address an opening tag offers, or null. A tag with the spoiler
- * class starts a spoiler; mentions and tags other than `<a>` offer none.
+ * The attributes of an opening `<a>`, or null for another tag. A tag with the
+ * spoiler class starts a spoiler.
  */
+function openingLink(
+	tag: string,
+	rawAttributes: string,
+	spoiler: Spoiler
+): Map<string, string> | null {
+	const attrs = attributesOf(rawAttributes);
+	if (SPOILER_CLASS.test(attrs.get("class") ?? "")) {
+		spoiler.tag = tag;
+		spoiler.depth = 1;
+		return null;
+	}
+	return tag === "a" ? attrs : null;
+}
+
+/** The card address an opening tag offers, or null. Mentions offer none. */
 function openingTagLink(
 	tag: string,
 	rawAttributes: string,
 	spoiler: Spoiler
 ): string | null {
-	const attrs = attributesOf(rawAttributes);
-	const className = attrs.get("class") ?? "";
-	if (SPOILER_CLASS.test(className)) {
-		spoiler.tag = tag;
-		spoiler.depth = 1;
-		return null;
-	}
-	if (tag !== "a" || MENTION_CLASS.test(className)) {
-		return null;
-	}
-	return cardableUrl(attrs.get("href") ?? "");
+	const attrs = openingLink(tag, rawAttributes, spoiler);
+	return attrs && !MENTION_CLASS.test(attrs.get("class") ?? "")
+		? cardableUrl(attrs.get("href") ?? "")
+		: null;
 }
 
 /**
@@ -161,6 +170,27 @@ export function cardLinkOf(html: string): string | null {
 		}
 	}
 	return null;
+}
+
+/**
+ * The addresses of the mentioned pages (#1757) of a post's sanitized HTML, in
+ * order. One in a spoiler is left out: its card would tell what is hidden.
+ */
+export function pageLinksOf(html: string): string[] {
+	const links: string[] = [];
+	const spoiler: Spoiler = { depth: 0, tag: "" };
+	for (const match of html.matchAll(TAG_RE)) {
+		const closing = match[1] === "/";
+		const tag = (match[2] ?? "").toLowerCase();
+		if (insideSpoiler(spoiler, tag, closing) || closing) {
+			continue;
+		}
+		const attrs = openingLink(tag, match[3] ?? "", spoiler);
+		if (attrs && PAGE_CLASS.test(attrs.get("class") ?? "")) {
+			links.push(attrs.get("href") ?? "");
+		}
+	}
+	return links;
 }
 
 /** The host shown on a card: `www.example.com` is `example.com`. */
