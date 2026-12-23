@@ -36,6 +36,7 @@ interface JackpotItemRow {
 	name: string;
 	price: number;
 	quality: string;
+	storeItemId?: mongoose.Types.ObjectId;
 	userId: mongoose.Types.ObjectId;
 }
 
@@ -43,6 +44,7 @@ const itemView = (i: JackpotItemRow): ItemView => ({
 	description: i.description,
 	id: String(i._id),
 	image: i.image,
+	itemId: i.storeItemId ? String(i.storeItemId) : undefined,
 	name: i.name,
 	price: i.price,
 	quality: i.quality,

@@ -12,6 +12,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { Share2Icon } from "lucide-react";
 import type { CSSProperties } from "react";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
@@ -55,6 +56,7 @@ export function ItemArt({
 				alt={`${item.quality} ${plainText(item.name)}`}
 				className="p-1.5"
 				image={item.image}
+				preview={fromBasic(item)}
 				quality={item.quality}
 				size={size}
 			/>

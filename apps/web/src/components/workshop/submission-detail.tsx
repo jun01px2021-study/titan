@@ -24,7 +24,7 @@ import { CommentsSection, errorMessage, ReasonDialog } from "./client";
 import { DefaultThumbnail } from "./default-thumbnail";
 import { SubmissionDesign } from "./designer/submission-design";
 import { PlacementPanel } from "./destination-picker";
-import { ItemPreviewCard } from "./item-preview";
+import { SubmittedItemCard } from "./item-preview";
 import { PublishPanel } from "./publish-panel";
 import { ReviewActions } from "./review-actions";
 import { ReviewResultAlert } from "./review-result-alert";
@@ -134,7 +134,7 @@ function ItemCard({ detail }: { detail: WorkshopDetail }) {
 	}
 	if (s.type === "Item") {
 		return (
-			<ItemPreviewCard
+			<SubmittedItemCard
 				caption={itemTypeName(s.itemType)}
 				description={s.itemDescription}
 				image={s.itemImage}
@@ -147,7 +147,7 @@ function ItemCard({ detail }: { detail: WorkshopDetail }) {
 	if (s.type === "Weapon") {
 		return (
 			<div className="space-y-3">
-				<ItemPreviewCard
+				<SubmittedItemCard
 					caption={[s.weaponSlot, s.weaponClass.join(", ")]
 						.filter(Boolean)
 						.join(" · ")}

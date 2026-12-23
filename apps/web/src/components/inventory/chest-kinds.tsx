@@ -3,7 +3,7 @@
 // "Open N of this chest" (#1077): one row per kind the player holds, with
 // its count from the server (every kind, not only the drawn page), and the
 // same amount field in a chest's inspect window.
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
 import type { ChestKind } from "@hype/contracts/inventory";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -111,7 +111,7 @@ export function ChestKinds({
 								className="truncate font-medium text-sm"
 								style={{ color: qualityColor(kind.quality) }}
 							>
-								<ColouredText text={kind.name} />
+								<ColouredText text={shownName(kind)} />
 							</p>
 							<p className="text-muted-foreground text-xs">
 								<Num value={kind.count} /> owned

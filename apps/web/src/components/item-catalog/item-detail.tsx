@@ -28,6 +28,7 @@ import {
 	previewKindLine,
 	previewLines,
 } from "@/components/items/preview/preview-data";
+import { tagColours } from "@/components/items/preview/tag-colours";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { BackLink } from "@/components/site/back-link";
@@ -39,6 +40,7 @@ import { OwnersPanel } from "./owners-panel";
 import { PANEL, PANEL_TITLE } from "./panel";
 
 const previewOf = (item: CatalogRow): PreviewItem => ({
+	colouredName: item.colouredName,
 	description: item.description,
 	function: item.effect,
 	image: item.image,
@@ -132,7 +134,7 @@ function AttributeLines({ lines }: { lines: readonly PreviewLine[] }) {
 						<span
 							aria-hidden
 							className="size-3 shrink-0 rounded-sm ring-1 ring-border"
-							style={{ backgroundColor: line.swatch }}
+							style={{ background: line.swatch }}
 						/>
 					) : null}
 					{line.text}
@@ -296,6 +298,7 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 				>
 					<ItemImg
 						alt={name}
+						color={tagColours(preview)}
 						effect={{ fn: item.effect, type: item.type }}
 						image={item.image}
 						preview={false}

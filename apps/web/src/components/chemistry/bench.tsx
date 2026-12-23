@@ -18,6 +18,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { ItemTile } from "@/components/inventory/item-tile";
 import { ItemImg } from "@/components/items/item-image";
+import { fromItemDef } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { qualityColor } from "@/lib/items";
 
@@ -68,6 +69,7 @@ export function Bench({
 										alt=""
 										className="size-full object-contain"
 										image={run.target.image}
+										preview={fromItemDef(run.target)}
 									/>
 								</div>
 							</div>

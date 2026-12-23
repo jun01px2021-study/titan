@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 
 import { ItemImg } from "@/components/items/item-image";
+import { fromBasic } from "@/components/items/preview/preview-from";
 import { itemImageUrl, qualityColor } from "@/lib/items";
 
 import { outputPhrase, outputQuality } from "./labels";
@@ -88,6 +89,7 @@ export function OutputDrawing({
 						<ItemImg
 							alt=""
 							image={shown.image}
+							preview={fromBasic(shown)}
 							priority
 							quality={shown.quality}
 							size={160}

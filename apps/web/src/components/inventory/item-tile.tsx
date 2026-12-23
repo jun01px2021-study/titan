@@ -19,12 +19,15 @@ import { GiftBadge } from "@/components/items/gift-badge";
 import { giftLabel } from "@/components/items/gift-line";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { asPresent } from "@/components/items/present";
-import type { PreviewItem } from "@/components/items/preview/preview-data";
+import type { ShownItem } from "@/components/items/preview/preview-data";
+import { tagColours } from "@/components/items/preview/tag-colours";
 import { UnusualMark } from "@/components/items/unusual-mark";
 import { WearBar, wearText } from "@/components/items/weapon-wear";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 
 export interface TileItem {
+	/** `name` with its colour codes, when it has any (#1534). */
+	colouredName?: string;
 	description?: string;
 	/** Item function: text items draw their own text (effect-art.tsx). */
 	function?: string | null;
@@ -36,7 +39,7 @@ export interface TileItem {
 	/** Item definition id: the preview card reads what the tile lacks. */
 	itemId?: string | null;
 	level?: number | null;
-	levelRange?: PreviewItem["levelRange"];
+	levelRange?: ShownItem["levelRange"];
 	limited?: boolean;
 	name: string;
 	/** A painted name tag or title copy (#1357): drawn in its paint. */
@@ -71,14 +74,17 @@ export function ItemImage({
 	/** First-row tile: eager, high-priority image (see ItemImg). */
 	priority?: boolean;
 	/** The item behind the picture: opens its preview card (see ItemImg). */
-	preview?: PreviewItem | false | null;
+	preview: ShownItem | false | null;
 	/**
 	 * Type and function: text items draw their own text (effect-art.tsx), a
-	 * painted name tag or title its paint (#1357), a Bounty Head the head.
+	 * painted name tag or title its paint (#1357), a Bounty Head the head,
+	 * a name tag of several colours each of them (#1534).
 	 */
 	item?: {
+		colouredName?: string;
 		function?: string | null;
 		head?: BountyHead | null;
+		name?: string;
 		paint?: ItemPaint | null;
 		/** The rarity: a Gravestone Message has a stone for each (#1497). */
 		quality?: string | null;
@@ -89,6 +95,7 @@ export function ItemImage({
 		<ItemImg
 			alt={alt}
 			className={className}
+			color={item?.name ? tagColours({ ...item, name: item.name }) : undefined}
 			effect={
 				item
 					? {
@@ -107,7 +114,8 @@ export function ItemImage({
 }
 
 /** The preview card's item for a tile. */
-export const tilePreview = (item: TileItem, count?: number): PreviewItem => ({
+export const tilePreview = (item: TileItem, count?: number): ShownItem => ({
+	colouredName: item.colouredName,
 	count: count ?? null,
 	description: item.description ?? null,
 	function: item.function ?? null,

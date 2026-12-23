@@ -36,7 +36,8 @@ import {
 } from "./generated-art";
 import { PaintCanArt } from "./paint-can-art";
 import { InItemHover, ItemHover } from "./preview/item-hover";
-import type { PreviewItem } from "./preview/preview-data";
+import type { ShownItem } from "./preview/preview-data";
+import { tagColours } from "./preview/tag-colours";
 
 // A bounty head (#52) is drawn in 3D, loaded with the first one.
 const HeadArt = dynamic(() =>
@@ -60,8 +61,8 @@ const SiteLookArt = dynamic(() =>
  * and a painted name tag or title its paint (#1357: pass the paint's spec as
  * `effect.fn`). A site look is drawn as it is worn (site-look-art.tsx), a
  * Bounty Head with `effect.head` as the head itself (#52).
- * With `preview`, hovering, focusing or long-pressing the picture opens the
- * TF2 style item preview card (preview/item-hover.tsx).
+ * `preview` says which item it is: hovering, focusing or long-pressing the
+ * picture opens the TF2 style item preview card (preview/item-hover.tsx).
  */
 export function ItemImg({
 	image,
@@ -98,20 +99,20 @@ export function ItemImg({
 	/** Type and function of the item: a text item draws its own text. */
 	effect?: EffectItem;
 	/**
-	 * The item behind the picture: opens its preview card. Fields left out
-	 * are read from the catalog when `itemId` is set; the picture's own
-	 * name, image, quality, colour and function fill in the rest.
-	 * Left out, every named picture opens a card from what it knows itself.
+	 * The item behind the picture, with its id: opens its preview card. Fields
+	 * left out are read from the catalog; the picture's own image, quality,
+	 * colour and function fill in the rest. Required (#1621), so no picture
+	 * opens a card that knows only a name (see preview-from.ts for the item).
 	 * `false` (or null) turns the card off: pictures inside the card, inside
 	 * a view that already shows the whole item, or in an animation. Inside
 	 * another item trigger (a tile that opens the card) it is always off.
 	 */
-	preview?: PreviewItem | false | null;
+	preview: ShownItem | false | null;
 }) {
 	const art = useItemArt({
 		alt,
 		className,
-		color,
+		color: color ?? (preview ? tagColours(preview) : undefined),
 		effect: effect ?? previewEffect(preview),
 		iconClassName,
 		image,
@@ -121,19 +122,18 @@ export function ItemImg({
 		sizes,
 	});
 	const nested = useContext(InItemHover);
-	const base = preview ?? (preview === undefined && alt ? { name: alt } : null);
-	if (nested || !base) {
+	if (nested || !preview) {
 		return art;
 	}
 	return (
 		<ItemHover
 			item={{
-				...base,
-				color: base.color ?? color ?? null,
-				function: base.function ?? effect?.fn ?? undefined,
-				image: base.image ?? image ?? null,
-				quality: base.quality ?? quality ?? null,
-				type: base.type ?? effect?.type ?? undefined,
+				...preview,
+				color: preview.color ?? color ?? null,
+				function: preview.function ?? effect?.fn ?? undefined,
+				image: preview.image ?? image ?? null,
+				quality: preview.quality ?? quality ?? null,
+				type: preview.type ?? effect?.type ?? undefined,
 			}}
 			render={art}
 		/>
@@ -142,7 +142,7 @@ export function ItemImg({
 
 /** The text item behind a preview card, for a picture without `effect`. */
 function previewEffect(
-	preview: PreviewItem | false | null | undefined
+	preview: ShownItem | false | null
 ): EffectItem | undefined {
 	return preview && (preview.head || itemEffectOf(preview.type))
 		? { fn: preview.function, head: preview.head, type: preview.type }

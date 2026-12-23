@@ -1,7 +1,7 @@
 "use client";
 
 import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import {
@@ -219,7 +219,7 @@ export function InspectBody({
 			<DialogHeader>
 				<DialogTitle style={{ color: qualityColor(item.quality) }}>
 					{unusualName(item.unusual, item.quality)}{" "}
-					<ColouredText text={item.name} />
+					<ColouredText text={shownName(item)} />
 				</DialogTitle>
 				<DialogDescription className="flex flex-wrap gap-1.5">
 					<InspectBadges item={item} />
@@ -455,8 +455,8 @@ function ActionBar({
 						<AlertDialogTitle>Delete this item?</AlertDialogTitle>
 						<AlertDialogDescription>
 							{unusualName(item.unusual, item.quality)}{" "}
-							<ColouredText text={item.name} /> will be permanently removed from
-							your inventory.
+							<ColouredText text={shownName(item)} /> will be permanently
+							removed from your inventory.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>

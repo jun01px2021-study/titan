@@ -32,7 +32,7 @@ function Thumb({
 			className={`bp-thumb item-frame flex shrink-0 items-center justify-center ${className}`}
 			{...itemFrame(quality)}
 		>
-			<ItemImg alt="" image={image} size={36} />
+			<ItemImg alt="" image={image} preview={false} size={36} />
 		</span>
 	);
 }

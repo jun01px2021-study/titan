@@ -21,7 +21,7 @@ import {
 } from "react";
 
 import { itemPreviewHandle as handle, ITEM_PREVIEW_ID } from "./handle";
-import type { PreviewItem } from "./preview-data";
+import type { ShownItem } from "./preview-data";
 
 /**
  * True inside an ItemHover: a picture there (an ItemImg in a tile that opens
@@ -68,7 +68,7 @@ export function ItemHover({
 	render,
 	label,
 }: {
-	item: PreviewItem;
+	item: ShownItem;
 	render: ReactElement;
 	/** Accessible name when the picture itself becomes the focus stop. */
 	label?: string;

@@ -37,7 +37,7 @@ import {
 	destinationsQuery,
 	type PlacementDraft,
 } from "./destination-picker";
-import { ItemPreviewCard } from "./item-preview";
+import { SubmittedItemCard } from "./item-preview";
 import { FormSection } from "./shared";
 import {
 	Choice,
@@ -252,7 +252,7 @@ function ItemSections({
 							/>
 						</Field>
 					</div>
-					<ItemPreviewCard
+					<SubmittedItemCard
 						caption={itemTypeName(form.itemType)}
 						description={form.itemDescription}
 						image={form.itemImage}

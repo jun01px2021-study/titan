@@ -64,7 +64,9 @@ export async function toFoundItems(
 	const shown = await displayRefs(rows.map((r) => r.ref));
 	return rows.map((row, i) => {
 		const display = shown[i] ?? UNKNOWN;
+		const known = display !== UNKNOWN && row.ref.itemId;
 		return {
+			catalogId: known ? String(row.ref.itemId) : null,
 			color: display.color,
 			from: row.from?.name || null,
 			id: row.id,

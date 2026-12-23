@@ -2,7 +2,7 @@ import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 
 import { ItemImg, itemFrame } from "@/components/items/item-image";
-import type { PreviewItem } from "@/components/items/preview/preview-data";
+import type { ShownItem } from "@/components/items/preview/preview-data";
 
 import { STATUS_LABEL } from "./format";
 import type { OrderStatus } from "./types";
@@ -45,7 +45,7 @@ export function ItemImage({
 	/** First-row tile: eager, high-priority image (see ItemImg). */
 	priority?: boolean;
 	/** The item behind the picture: opens its preview card (see ItemImg). */
-	preview?: PreviewItem | null;
+	preview: ShownItem | false | null;
 }) {
 	return (
 		<div

@@ -105,7 +105,12 @@ function itemRewards(views: RewardView[], plusMonths = 0): HubReward[] {
 		}
 		byItem.set(key, {
 			amount,
-			item: { image: view.image, name: view.name, quality: view.quality },
+			item: {
+				id: view.itemId || undefined,
+				image: view.image,
+				name: view.name,
+				quality: view.quality,
+			},
 			kind: "item",
 		});
 	}

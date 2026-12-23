@@ -192,7 +192,13 @@ export const HubRewardSchema = z.object({
 	amount: z.number().int().min(0),
 	/** Set when `kind` is "item". */
 	item: z
-		.object({ image: z.string(), name: z.string(), quality: z.string() })
+		.object({
+			/** The item itself, for its preview card. */
+			id: z.string().optional(),
+			image: z.string(),
+			name: z.string(),
+			quality: z.string(),
+		})
 		.optional(),
 	kind: RewardKindSchema,
 });

@@ -39,6 +39,8 @@ export type ItemPreviewKind =
 	| "none";
 
 export interface PreviewSubject {
+	/** `name` with its colour codes, when it has any (#1534). */
+	colouredName?: string;
 	function?: string | null;
 	/** The item's picture path: a trail's or emote's is its sprite. */
 	image?: string | null;
@@ -100,7 +102,8 @@ export function itemPreviewKind(item: PreviewSubject): ItemPreviewKind {
 	if (itemSound(type, fn)) {
 		return "sound";
 	}
-	if (isChatItem({ function: fn, name: item.name, type })) {
+	const { colouredName, name } = item;
+	if (isChatItem({ colouredName, function: fn, name, type })) {
 		return "chat";
 	}
 	if (effectItemOf({ fn, type })) {

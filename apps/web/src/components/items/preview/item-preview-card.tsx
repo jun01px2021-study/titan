@@ -26,6 +26,7 @@ import {
 	previewNameColor,
 	previewTitle,
 } from "./preview-data";
+import { tagColours } from "./tag-colours";
 import { useCatalogFill } from "./use-item-preview";
 
 function Render({ item }: { item: PreviewItem }) {
@@ -45,7 +46,7 @@ function Render({ item }: { item: PreviewItem }) {
 	return (
 		<ItemImg
 			alt={plainText(item.name)}
-			color={item.paint ? null : item.color}
+			color={item.paint ? null : (tagColours(item) ?? item.color)}
 			effect={
 				item.type
 					? {
@@ -63,21 +64,29 @@ function Render({ item }: { item: PreviewItem }) {
 	);
 }
 
-const HEX_AT_END = /^(.*?)(#[0-9A-F]{6})$/;
+const HEX_CODES = /(#[0-9A-F]{6})/;
 
 /**
- * A line's text. A colour code at its end is set in the site's font: the
- * game's font draws "#" too small to read.
+ * A line's text. Its colour codes are set in the site's font: the game's font
+ * draws "#" too small to read.
  */
 function LineText({ text }: { text: string }) {
-	const hex = HEX_AT_END.exec(text);
-	if (!hex) {
+	// Split with its group kept: every second part is a colour code.
+	const parts = text.split(HEX_CODES);
+	if (parts.length === 1) {
 		return text;
 	}
 	return (
 		<span>
-			{hex[1]}
-			<span className="item-tip-hex">{hex[2]}</span>
+			{parts.map((part, i) =>
+				i % 2 === 1 ? (
+					<span className="item-tip-hex" key={part}>
+						{part}
+					</span>
+				) : (
+					part
+				)
+			)}
 		</span>
 	);
 }

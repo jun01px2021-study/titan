@@ -1,7 +1,7 @@
 "use client";
 
 import { PictureField } from "@/components/core/picture-field";
-import { ItemPreviewCard } from "./item-preview";
+import { SubmittedItemCard } from "./item-preview";
 import { FormSection } from "./shared";
 import {
 	Choice,
@@ -71,7 +71,7 @@ export function WeaponSections({ form, set }: SectionProps) {
 							/>
 						</Field>
 					</div>
-					<ItemPreviewCard
+					<SubmittedItemCard
 						caption={caption}
 						description={form.weaponDescription}
 						image={form.weaponImage}

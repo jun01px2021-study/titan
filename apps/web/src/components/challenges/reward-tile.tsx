@@ -64,6 +64,7 @@ export function RewardTile({
 							<ItemImg
 								alt={plainText(reward.name)}
 								image={reward.image}
+								preview={false}
 								quality={reward.quality}
 								size={size}
 							/>
@@ -72,6 +73,7 @@ export function RewardTile({
 						<ItemThumb
 							alt={plainText(reward.name)}
 							image={reward.image}
+							preview={false}
 							quality={reward.quality}
 							size={size}
 						/>

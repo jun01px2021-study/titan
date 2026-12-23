@@ -165,6 +165,8 @@ export interface ItemView {
 	/** The held copy in a pot; the inventory row in a picker (./stake-list.ts). */
 	id: string;
 	image: string;
+	/** The item itself, for its preview card. */
+	itemId?: string;
 	name: string;
 	/** Cents. */
 	price: number;
@@ -193,6 +195,7 @@ export async function itemViewsOf(
 			description: cleanItemText(def?.description),
 			id: String(row._id),
 			image: itemImageUrl(def?.image),
+			itemId: String(row.itemId),
 			name: cleanItemText(def?.name) || "Unknown item",
 			price: def?.price ?? 0,
 			quality: def?.quality ?? "Common",

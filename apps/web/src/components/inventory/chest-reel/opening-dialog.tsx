@@ -1,6 +1,6 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
@@ -308,7 +308,7 @@ function ResultPills({ result }: { result: ChestResult }) {
 				<span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 font-medium text-warning text-xs">
 					<KeyRoundIcon aria-hidden className="size-3" />
 					Golden Key: kept over{" "}
-					<ColouredText text={result.goldenKey.other.name} />
+					<ColouredText text={shownName(result.goldenKey.other)} />
 				</span>
 			) : null}
 		</>

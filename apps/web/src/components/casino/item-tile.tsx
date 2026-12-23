@@ -26,6 +26,7 @@ export function ItemTile({
 				alt={plainText(item.name)}
 				className="p-1"
 				image={item.image}
+				preview={false}
 				quality={item.quality}
 				size={80}
 			/>
@@ -43,8 +44,7 @@ export function ItemTile({
 		onClick && "cursor-pointer",
 		className
 	);
-	// `item.id` is the staked copy, not the item definition, so the preview
-	// card shows the fields the casino sends (no catalog lookup).
+	// `item.id` is the staked copy; `item.itemId` the item itself.
 	return (
 		<ItemHover
 			item={{
@@ -55,6 +55,7 @@ export function ItemTile({
 					</p>
 				),
 				image: item.image,
+				itemId: item.itemId ?? null,
 				name: item.name,
 				quality: item.quality,
 				type: item.type || null,

@@ -32,14 +32,15 @@ export type ContractRewardKind =
 
 export interface ContractRewardLine {
 	amount: number;
+	/** An item's own text, picture and type, when the source sends them. */
+	description?: string;
+	image?: string;
 	itemId?: string;
 	kind: ContractRewardKind;
 	label?: string;
-	/**
-	 * Item rarity for the rimmed chip. NOT in the feed shape yet (asked of
-	 * Engineering); optional, so a feed item without it still type checks.
-	 */
+	/** Item rarity: the frame of its picture. */
 	quality?: string | null;
+	type?: string;
 }
 
 export type ContractActionKind = "accept" | "claim" | "reroll" | "open";

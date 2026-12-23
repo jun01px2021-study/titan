@@ -106,8 +106,8 @@ const tileLabel = (group: FoundGroup) => {
 /**
  * The item in titan's item tile (item-thumb.tsx). The grid shows the count
  * in the corner; one at a time, the name under the tile carries it.
- * `item.itemId` is the inventory row, not the catalog item, so the preview
- * card is built from the name, picture and quality alone.
+ * `item.itemId` is the inventory row, `item.catalogId` the item itself: the
+ * preview card reads the rest from the catalog.
  */
 function FoundTile({
 	group,
@@ -126,7 +126,9 @@ function FoundTile({
 			color={item.color}
 			count={step ? undefined : group.ids.length}
 			image={item.image}
-			preview={step ? false : { name: item.name }}
+			preview={
+				step ? false : { itemId: item.catalogId ?? null, name: item.name }
+			}
 			quality={item.quality}
 			size={size}
 		/>

@@ -60,10 +60,11 @@ export function RewardRows({
 									<ItemImg
 										alt=""
 										image={reward.item.image}
-										// No itemId: the routes have not landed, so `id` is
+										// No item id: the routes have not landed, so `id` is
 										// not known to be a catalog id yet.
 										preview={{
 											image: reward.item.image,
+											itemId: null,
 											name: reward.item.name,
 											quality: reward.item.quality,
 											type: reward.item.type,

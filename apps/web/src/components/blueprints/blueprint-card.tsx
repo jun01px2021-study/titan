@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 
 import { ResetClock } from "@/components/core/reset-clock";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { fromBasic } from "@/components/items/preview/preview-from";
 import { countLabel } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
 
@@ -117,7 +118,12 @@ export function BlueprintCard({
 								style={(q ? { "--q": qualityColor(q) } : {}) as CSSProperties}
 							>
 								{input.item ? (
-									<ItemImg alt="" image={input.item.image} size={44} />
+									<ItemImg
+										alt=""
+										image={input.item.image}
+										preview={fromBasic(input.item)}
+										size={44}
+									/>
 								) : (
 									<span className="font-semibold text-[10px] uppercase">
 										{input.same ? "Same" : "Any"}
@@ -138,7 +144,12 @@ export function BlueprintCard({
 					{...itemFrame(quality)}
 				>
 					{output.kind === "fixed" ? (
-						<ItemImg alt="" image={output.item.image} size={56} />
+						<ItemImg
+							alt=""
+							image={output.item.image}
+							preview={fromBasic(output.item)}
+							size={56}
+						/>
 					) : (
 						<span
 							className="font-display font-extrabold text-3xl leading-none"

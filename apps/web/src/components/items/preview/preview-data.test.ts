@@ -143,6 +143,41 @@ describe("attribute lines", () => {
 		]);
 	});
 
+	test("a name tag of several colours lists each (#1534)", () => {
+		const tag = {
+			colouredName: "Name Tag: #5773f1Black #6a74eeKnight",
+			function: "",
+			name: "Name Tag: Black Knight",
+			quality: "Rare",
+			type: "Name Tag",
+		};
+		expect(previewTitle(tag)).toBe("Rare Name Tag: #5773f1Black #6a74eeKnight");
+		expect(previewLines(tag)).toContainEqual({
+			swatch: "linear-gradient(90deg, #5773F1, #6A74EE)",
+			text: "Tag colours: #5773F1, #6A74EE",
+			tone: "neutral",
+		});
+		// A painted copy shows its paint instead.
+		const painted = { ...tag, paint: { key: "custom", spec: "FF0000" } };
+		expect(
+			previewLines(painted).some((l) => l.text.startsWith("Tag colour"))
+		).toBe(false);
+	});
+
+	test("a name tag of one colour shows it", () => {
+		expect(
+			previewLines({
+				function: "ff8800",
+				name: "Name Tag: Orange",
+				type: "Name Tag",
+			})
+		).toContainEqual({
+			swatch: "#FF8800",
+			text: "Tag colour: #FF8800",
+			tone: "neutral",
+		});
+	});
+
 	test("trash reads red, other explanations blue", () => {
 		const [trash] = previewLines({ name: "Junk", type: "Trash" });
 		const [call] = previewLines({ name: "Call", type: "Battle Call" });

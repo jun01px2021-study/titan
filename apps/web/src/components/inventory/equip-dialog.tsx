@@ -1,5 +1,6 @@
 "use client";
 
+import { shownName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -61,7 +62,7 @@ function EquipRow({
 				<ItemImage alt="" item={item} preview={null} src={item.image} />
 			</div>
 			<p className="min-w-0 flex-1 truncate font-medium text-sm">
-				<ColouredText text={item.name} />
+				<ColouredText text={shownName(item)} />
 			</p>
 			<EquipButton className="max-w-40" item={item} onEquip={onEquip} />
 		</li>
@@ -92,7 +93,7 @@ export function EquipDialog({
 					<DialogTitle className="pr-8 leading-snug">
 						{item ? (
 							<>
-								Equip <ColouredText text={item.name} />
+								Equip <ColouredText text={shownName(item)} />
 							</>
 						) : (
 							"Equip your items"
