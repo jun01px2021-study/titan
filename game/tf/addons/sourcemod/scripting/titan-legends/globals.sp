@@ -336,10 +336,11 @@ void Legends_Law(int client, const char[] code, int points)
 	}
 }
 
-/** Chat colour of the legend's team (the roster's team). */
+/** Chat colour of the legend: its team's (the roster's team) among the robots, white where it is neutral (#1745). */
 void Legends_TeamColor(const Legend legend, char[] color, int maxlen)
 {
-	strcopy(color, maxlen, legend.blu ? "99CCFF" : "FF4040");}
+	strcopy(color, maxlen, !g_bRobotServer ? "FFFFFF" : legend.blu ? "99CCFF" : "FF4040");
+}
 
 /** "Legend IV · Name" of a legend. */
 void Legends_Title(const Legend legend, char[] title, int maxlen)

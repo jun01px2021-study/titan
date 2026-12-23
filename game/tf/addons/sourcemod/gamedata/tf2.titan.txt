@@ -105,6 +105,15 @@
 				}
 			}
 
+			// titan-legends (#1745): neutral robots are in no team's player number.
+			"CTFGameRules::Think"
+			{
+				"signature"	"CTFGameRules::Think"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"address"
+			}
+
 			// titan-mvm (#1381): MvM cash past TF2's 30,000 clamp.
 			"CTFPlayer::AddCurrency"
 			{
@@ -249,6 +258,28 @@
 			{
 				"library"	"server"
 				"linux"		"@_ZN9CTFPlayer10TakeHealthEfi"
+			}
+
+			// titan-legends (#1745): the team lists without the neutral robots. CTFTeam's own two send an event to every client.
+			"CTFGameRules::Think"
+			{
+				"library"	"server"
+				"linux"		"@_ZN12CTFGameRules5ThinkEv"
+				"linux64"	"@_ZN12CTFGameRules5ThinkEv"
+			}
+
+			"CTeam::AddPlayer"
+			{
+				"library"	"server"
+				"linux"		"@_ZN5CTeam9AddPlayerEP11CBasePlayer"
+				"linux64"	"@_ZN5CTeam9AddPlayerEP11CBasePlayer"
+			}
+
+			"CTeam::RemovePlayer"
+			{
+				"library"	"server"
+				"linux"		"@_ZN5CTeam12RemovePlayerEP11CBasePlayer"
+				"linux64"	"@_ZN5CTeam12RemovePlayerEP11CBasePlayer"
 			}
 
 			"CTFPlayer::AddCurrency"

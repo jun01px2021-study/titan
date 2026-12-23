@@ -1,7 +1,10 @@
 // titan-legends: how the neutral legend of a normal server fights (#862):
 // who may hurt whom while it is out (friendly fire on for the legend only),
 // what it may not touch, and each power tick its side and its moves.
-// neutral.sp brings it, times it and takes it away.
+// neutral.sp brings it, times it and takes it away. It is on no team's side of
+// the scoreboard (neutral-board.sp, #1745).
+
+#include "neutral-board.sp"
 
 #define NEUTRAL_SIDE_MIN_GAP    4.0
 #define NEUTRAL_SIDE_MAX        20.0

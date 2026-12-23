@@ -1,0 +1,37 @@
+# Neutral Legends and special robots under no team on the scoreboard (titantf/titan#1745), on a real TF2 server with bots:
+# the player lists stay right through side changes, death, leaving and a plugin reload. The runner is the server: no
+# players, gone when the job ends. It downloads the whole game (about 14 GB), so it runs only when that code changes, or
+# by hand. Steps: game/tests/neutral-board.sh.
+name: Neutral robots on the scoreboard
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - game/tests/neutral-board*
+      - game/tf/addons/sourcemod/scripting/titan-legends/neutral-board.sp
+      - .github/workflows/neutral-board.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neutral-board
+
+jobs:
+  board:
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Bots on a server
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/neutral-board.sh "$RUNNER_TEMP/neutral-board"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: neutral-board
+          path: ${{ runner.temp }}/neutral-board
+          retention-days: 14

@@ -319,13 +319,13 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   or 10 s within 768 units of a spawn point, it moves to another objective. It leaves at the
   round end, the map change and plugin unload; its bot is kicked and the bot quota and
   friendly fire go back as they were. Side effect while it is out: projectiles of one team
-  collide with teammates (they deal no damage).
+  collide with teammates (they deal no damage). On the scoreboard it is under no team and in no team's player number (#1745, `neutral-board.sp`).
 - Guest robots (#1589, `titan-legends/guest.sp`): titan-mvm asks for a plain robot on a normal server with
   `TitanLegends_AddGuest(class, tag, reason)`, `TitanLegends_OnGuestSpawned` says when it stands there, and
   titan-mvm makes it an Overclocked, Australium or Cursed robot (`titan-mvm/charge-guest.sp`, cvars
   `titan_mvm_guest*`, command `sm_specialrobot`, on normal servers for owners only because a guest
   pays XP). A guest is neutral like a neutral legend (same side
-  changes, friendly fire rules, objectives and bot quota) but is no legend: no pool, loot, HUD or poll. All
+  changes, friendly fire rules, objectives, scoreboard and bot quota) but is no legend: no pool, loot, HUD or poll. All
   guests out share one side and never hurt each other. None comes while a legend is out or coming, and the
   guests leave when a legend is coming, at the round end and at the map change. The server log has one
   `Special robot:` line for each robot that joins, is destroyed (with its XP) or leaves, and one for each new

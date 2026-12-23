@@ -63,6 +63,7 @@ void Neutral_Init()
 	g_cvNeutralModes = CreateConVar("titan_legends_normal_modes", "x1000 class-wars randomizer halloween winter", "titan-modes ids (space separated) where the neutral legend also comes; with no mode it always may");
 	HookEvent("player_spawn", Neutral_OnPlayerSpawn);
 	HookEvent("player_team", Neutral_OnPlayerTeamPre, EventHookMode_Pre);
+	NeutralBoard_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client))
@@ -95,6 +96,7 @@ float Neutral_Interval()
 
 void Neutral_OnMapStart()
 {
+	NeutralBoard_OnMapStart();
 	TitanSpots_OnMapStart();
 	for (int i = 0; i < MAX_LEGENDS_ACTIVE; i++)
 	{
@@ -109,6 +111,7 @@ void Neutral_OnMapStart()
 void Neutral_Shutdown()
 {
 	s_hNeutralTimer = null;
+	NeutralBoard_PutBack();
 	for (int i = 0; i < MAX_LEGENDS_ACTIVE; i++)
 	{
 		if (!s_bReqUsed[i])
@@ -170,6 +173,7 @@ void Neutral_OnClientPutInServer(int client)
 
 void Neutral_OnDisconnect(int client)
 {
+	NeutralBoard_OnDisconnect(client);
 	int i = Neutral_FindReq(GetClientUserId(client));
 	if (i == -1)
 	{
@@ -334,10 +338,8 @@ bool Neutral_Start(const Legend legend, int origin, const float point[3], bool u
 		return false;
 	}
 	int team = Neutral_FewerTeam();
-
 	Guest_SendAll("a Legend is coming"); // the special robots never share the map with one (#1589)
 	Neutral_HoldQuota();
-
 	s_bReqUsed[req] = true;
 	s_bReqAdding[req] = true;
 	s_fReqAddedAt[req] = GetEngineTime();
@@ -360,13 +362,13 @@ bool Neutral_Start(const Legend legend, int origin, const float point[3], bool u
 	return true;
 }
 
-/** The team a neutral bot joins: the one with fewer players. */
+/** The team a neutral bot joins: the one with fewer players, other neutral bots not counted. */
 int Neutral_FewerTeam()
 {
 	int red = 0, blu = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!IsClientInGame(client))
+		if (!IsClientInGame(client) || NeutralLog_IsLegendBot(client))
 		{
 			continue;
 		}

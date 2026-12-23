@@ -129,12 +129,12 @@ void Timer_PanelText(const char[] title, int show, int best, int record, const c
 	if (show & TIMER_SHOW_PR)
 	{
 		Times_Clock(best, time, sizeof(time));
-		FormatEx(lines, sizeof(lines), "PR   %s\n", best > 0 ? time : "no time yet");
+		FormatEx(lines, sizeof(lines), "PR   %s\n", best > 0 ? time : "N/A");
 	}
 	if (show & TIMER_SHOW_WR)
 	{
 		Times_Clock(record, time, sizeof(time));
-		Format(lines, sizeof(lines), "%sWR   %s%s%s\n", lines, record > 0 ? time : "no record yet",
+		Format(lines, sizeof(lines), "%sWR   %s%s%s\n", lines, record > 0 ? time : "N/A",
 			record > 0 && holder[0] != '\0' ? "   " : "", record > 0 ? holder : "");
 	}
 	if ((show & TIMER_SHOW_STARS) && known)

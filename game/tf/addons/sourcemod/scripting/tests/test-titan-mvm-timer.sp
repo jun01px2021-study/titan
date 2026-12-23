@@ -104,8 +104,8 @@ void Test_Panel()
 
 void Test_PanelNew()
 {
-	Panel_Is("no times", SHOW_ALL, 0, 0, 0, false, true, "Wave 3\n  \nPR   no time yet\nWR   no record yet\n \n");
-	Panel_Is("no time of the player", SHOW_ALL, 0, 58, 0, false, true, "Wave 3\n  \nPR   no time yet\nWR   0:58   Medic\n \n");
+	Panel_Is("no times", SHOW_ALL, 0, 0, 0, false, true, "Wave 3\n  \nPR   N/A\nWR   N/A\n \n");
+	Panel_Is("no time of the player", SHOW_ALL, 0, 58, 0, false, true, "Wave 3\n  \nPR   N/A\nWR   0:58   Medic\n \n");
 }
 
 void Test_PanelSettings()

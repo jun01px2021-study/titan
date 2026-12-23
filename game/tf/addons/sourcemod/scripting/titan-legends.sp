@@ -59,7 +59,7 @@
 // spawn-items, fight, fight-log, fight-rules, larper, powers, signature, signature-skills, weapon-pure,
 // weapon-hold, weapon-give, weapon-copies, weapon-drop, weapon-pickup, weapon-letgo, weapon-names,
 // robot-loot, target-pure, target, scale,
-// neutral-place, neutral-bots, neutral, neutral-fight, guest, guest-move, neutral-log, admin, egg-pure, egg,
+// neutral-place, neutral-bots, neutral, neutral-fight, neutral-board, guest, guest-move, neutral-log, admin, egg-pure, egg,
 // stats, spawn-options, bossbar, killfeed, unstick, mvm-boss, escort, raids.
 #pragma semicolon 1
 #pragma newdecls required
