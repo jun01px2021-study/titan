@@ -3,7 +3,7 @@
 // where it is on its route, how it turns, how its tracks are held to its body
 // and how fast they turn, its hit box, who it shoves aside and the result.
 // Tested alone by tests/test-titan-missions-sq-tank.sp; the
-// kind is sidequest-tank.sp. Everything here is `stock`.
+// kind is sidequest-tank.sp. Everything here is `stock`. Needs <titan/common/number>.
 
 #define SQ_TANK_HEALTH_BASE 4000   // health with one defender
 #define SQ_TANK_HEALTH_PER 1500    // and this much more for every defender past the first
@@ -24,6 +24,14 @@
 stock int SideQuestTank_Health(int defenders)
 {
 	return SideQuest_ScaledCount(SQ_TANK_HEALTH_BASE, SQ_TANK_HEALTH_PER, defenders, SQ_TANK_HEALTH_MOST);
+}
+
+/** The chat line when it comes, "Rogue Tank incoming: 11,500 health", its first words in `color` (#1694). */
+stock void SideQuestTank_SpawnLine(int health, const char[] color, const char[] reset, char[] out, int maxlen)
+{
+	char number[16];
+	Titan_FormatNumber(health, number, sizeof(number));
+	FormatEx(out, maxlen, "%sRogue Tank incoming%s: %s health", color, reset, number);
 }
 
 /** A nav route (start to cache) the Tank may take: long enough to be a chase, short enough for the clock. */

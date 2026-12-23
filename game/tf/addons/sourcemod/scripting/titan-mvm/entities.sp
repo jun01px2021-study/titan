@@ -1,7 +1,7 @@
 // titan-mvm: entity hooks of the legacy titan/event.sp OnEntityCreated that
 // belong to MvM: holiday cash models (currency packs), power-up runes that
-// land in a spawn room are removed, the "Tank Inbound: N HP" HUD for players
-// with `tankNotifications`, and the vaccinator fix for bot medics / pyros.
+// land in a spawn room are removed, the hooks of a new tank (its health line is
+// in tank-line.sp), and the vaccinator fix for bot medics / pyros.
 
 static const char g_sCashAprilFools[][] = { "models/props_junk/watermelon01.mdl" };
 static const char g_sCashHalloween[][] = { "models/props_halloween/halloween_gift.mdl" };
@@ -93,29 +93,7 @@ public void Hook_TankSpawn(int entity)
 	Novus_HookTank(entity);
 	ScaleX1000_OnTank(entity);
 	ScaleTank_OnTank(entity);
-	CreateTimer(1.1, Timer_TankSpawned, EntIndexToEntRef(entity), TIMER_FLAG_NO_MAPCHANGE);
-}
-
-public Action Timer_TankSpawned(Handle timer, int ref)
-{
-	int entity = EntRefToEntIndex(ref);
-	if (entity <= MaxClients || !IsValidEntity(entity))
-	{
-		return Plugin_Stop;
-	}
-	char health[16];
-	Titan_FormatNumber(GetEntProp(entity, Prop_Data, "m_iMaxHealth"), health, sizeof(health));
-	int fg[4] = { 255, 255, 255, 255 };
-	int fx[4] = { 0, 0, 0, 0 };
-	SetHudTextParamsEx(-1.0, 0.35, 5.0, fg, fx, 2, 0.5, 0.2, 0.3);
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (Mvm_IsHuman(client) && g_bTankNotifications[client])
-		{
-			ShowHudText(client, -1, "Tank Inbound: %s HP", health);
-		}
-	}
-	return Plugin_Stop;
+	TankLine_OnTank(entity);
 }
 
 public void Hook_WearableSpawn(int entity)

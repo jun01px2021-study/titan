@@ -8,6 +8,7 @@
 
 #include <sourcemod>
 #include <sdktools>
+#include <titan/common/number>
 
 #include "harness.sp"
 #include "../titan-missions/sidequest-rules.sp"
@@ -26,6 +27,7 @@ public void OnPluginStart()
 {
 	Tests_Begin("titan-missions-sq-tank");
 	Tests_Run("SideQuestTank_Health", Test_Health);
+	Tests_Run("SideQuestTank_SpawnLine", Test_SpawnLine);
 	Tests_Run("SideQuestTank_RouteFits", Test_RouteFits);
 	Tests_Run("SideQuestTank_DriveLength", Test_DriveLength);
 	Tests_Run("SideQuestTank_Speed", Test_Speed);
@@ -47,6 +49,15 @@ void Test_Health()
 	AssertEq("three defenders", SideQuestTank_Health(3), 7000);
 	AssertEq("six defenders", SideQuestTank_Health(6), 11500);
 	AssertEq("capped", SideQuestTank_Health(10), 12000);
+}
+
+void Test_SpawnLine()
+{
+	char line[96];
+	SideQuestTank_SpawnLine(11500, "", "", line, sizeof(line));
+	AssertStrEq("its health", line, "Rogue Tank incoming: 11,500 health");
+	SideQuestTank_SpawnLine(4000, "<", ">", line, sizeof(line));
+	AssertStrEq("the colour ends before the number", line, "<Rogue Tank incoming>: 4,000 health");
 }
 
 void Test_RouteFits()

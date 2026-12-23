@@ -122,6 +122,7 @@
 #include "titan-missions/sidequest-mvm.sp"
 #include "titan-missions/sidequest-mvm-credits.sp"
 #include "titan-missions/sidequest-defuse.sp"
+#include "titan-missions/sidequest-tank-line.sp"
 #include "titan-missions/sidequest-tank.sp"
 #include "titan-missions/sidequest-sniper.sp"
 #include "titan-missions/sidequest-supply.sp"

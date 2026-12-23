@@ -38,6 +38,7 @@ static float s_flSqTankYaw;
 static float s_flSqTankHalf;           // half its hit box's side
 static float s_flSqTankTop;            // its hit box's roof above its origin
 static bool s_bSqTankArrived;
+static bool s_bSqTankSaid;             // its health was said in chat
 
 void SideQuestTank_Init()
 {
@@ -232,6 +233,7 @@ bool SideQuestTank_Setup(char[] why, int maxlen)
 	s_iSqTankHealth = s_iSqTankMost;
 	s_flSqTankDone = 0.0;
 	s_bSqTankArrived = false;
+	s_bSqTankSaid = false;
 	if (!SideQuestTank_Spawn())
 	{
 		strcopy(why, maxlen, "the Tank could not be made");
@@ -358,6 +360,11 @@ public Action SideQuestTank_StepTimer(Handle timer)
 	{
 		SideQuestTank_Blow(tank);
 		return Plugin_Continue;
+	}
+	if (!s_bSqTankSaid)
+	{
+		s_bSqTankSaid = true;
+		SideQuestTank_Say(tank, s_iSqTankHealth, s_iSqTankMost);
 	}
 	float zero[3];
 	if (s_bSqTankArrived || GetGameTime() < s_flSqTankGoAt)

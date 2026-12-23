@@ -23,6 +23,7 @@
 // mission-pool-files, catalog, menu, vote, wave, entities, novus, upgrade-files,
 // mission-files, mission-files-assets, scale-pure, scale, scale-x1000,
 // scale-wave, ma-intel.
+// tank-line and tank-line-pure: the health of a new tank in chat and in the HUD (#1694).
 // mission-files puts the custom files of the map's missions in the download list and precaches them (#890).
 // mission-pool, mission-pool-list and mission-pool-files: the missions staff switched on for
 // this server in the admin panel, and the files of those that do not ship with the servers (#1488).
@@ -110,6 +111,8 @@
 #include "titan-mvm/menu.sp"
 #include "titan-mvm/wave.sp"
 #include "titan-mvm/entities.sp"
+#include "titan-mvm/tank-line-pure.sp"
+#include "titan-mvm/tank-line.sp"
 #include "titan-mvm/novus.sp"
 #include "titan-mvm/upgrade-files.sp"
 #include "titan-mvm/mission-files.sp"
@@ -317,6 +320,7 @@ public void OnConfigsExecuted()
 public void OnMapEnd()
 {
 	Mission_OnMapEnd();
+	TankLine_OnMapEnd();
 	Rating_OnMapEnd();
 	Guide_OnMapEnd();
 	Chaos_OnMapEnd();
