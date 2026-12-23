@@ -1,12 +1,14 @@
 name: E2E one suite
 
-# Manual helper (#991): runs one browser suite from ci.yml's full run, to prove
+# Manual helper (#991): runs one browser suite from ci.yml's full run, or the
+# launcher's from desktop-check.yml, to prove
 # a fix without waiting for its other 16 jobs. ci.yml stays the check that
 # counts. GitHub-hosted, read-only token, no secrets.
 #   gh workflow run e2e-one.yml --ref main -f suite=native
 #   gh workflow run e2e-one.yml --ref main -f suite=docs -f grep="search ranks"
 #   gh workflow run e2e-one.yml --ref main -f suite=two-step   (with screenshots)
 #   gh workflow run e2e-one.yml --ref main -f suite=in-game    (with screenshots)
+#   gh workflow run e2e-one.yml --ref main -f suite=desktop -f grep="hat"
 on:
   workflow_dispatch:
     inputs:
@@ -14,7 +16,7 @@ on:
         description: Suite to run
         required: true
         type: choice
-        options: [native, docs, journeys, two-step, in-game]
+        options: [native, docs, journeys, two-step, in-game, desktop]
       grep:
         description: Only tests whose title matches (Playwright --grep)
         required: false
@@ -59,7 +61,7 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - name: Start MongoDB replica set
-        if: ${{ inputs.suite != 'docs' }}
+        if: ${{ inputs.suite != 'docs' && inputs.suite != 'desktop' }}
         run: scripts/ci/mongo-replset.sh
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -76,12 +78,14 @@ jobs:
           GREP: ${{ inputs.grep }}
           NATIVE_PROBE_OUT: ${{ runner.temp }}/native-probe
           SUITE: ${{ inputs.suite }}
+          WORN_SHOTS: ${{ github.workspace }}/apps/desktop/live-shots
         run: |
           args=()
           if [ -n "$GREP" ]; then args+=(--grep "$GREP"); fi
           case "$SUITE" in
             native) bun run test:e2e:native -- "${args[@]}" ;;
             docs) bun run test:e2e:docs -- "${args[@]}" ;;
+            desktop) CI=true bun run test:e2e:desktop -- "${args[@]}" ;;
             journeys)
               bun run test:e2e -- --project flows --project a11y --project webperf \
                 --project crawl-signed-out-light-1440 --project crawl-user-dark-390 \
@@ -107,4 +111,6 @@ jobs:
             apps/web/e2e/__screenshots__/two-step
             apps/web/e2e/__screenshots__/in-game
             apps/web/e2e/.results/crawl-results.json
+            apps/desktop/live-shots
+            apps/desktop/test-results
           retention-days: 5

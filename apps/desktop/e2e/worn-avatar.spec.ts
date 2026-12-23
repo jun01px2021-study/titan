@@ -30,6 +30,8 @@ async function expectDressed(picture: Locator) {
 /** And no edge round the picture cuts the hat. */
 async function expectWhole(picture: Locator) {
 	await expectDressed(picture);
+	// Home's account card stands below the first screen.
+	await picture.scrollIntoViewIfNeeded();
 	await expect(picture.locator(".flair-hat")).toBeInViewport({ ratio: 0.99 });
 }
 
