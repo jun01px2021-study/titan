@@ -41,6 +41,24 @@ describe("admin user search filters (datamodel-admin-user-filter-full-join)", ()
 		}
 	});
 
+	test("a typed name reads only the names that start with it (#1126)", async () => {
+		const ops = await profiledReads(async () => {
+			const page = await searchUsers({
+				limit: 5,
+				page: 1,
+				q: `P${N - 1}`,
+			});
+			expect(page.items.map((r) => r.name)).toEqual([`p${N - 1}`]);
+			expect(page.total).toBe(1);
+		});
+		const reads = readsOn(ops, "profiles");
+		expect(reads.length).toBeGreaterThan(0);
+		for (const op of reads) {
+			expect(op.planSummary ?? "").not.toContain("COLLSCAN");
+			expect(op.docsExamined ?? 0).toBeLessThanOrEqual(20);
+		}
+	});
+
 	test("narrow filters (staff role, banned) read only the matching users", async () => {
 		const ops = await profiledReads(async () => {
 			const page = await searchUsers({ banned: true, limit: 50, page: 1 });

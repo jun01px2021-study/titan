@@ -27,6 +27,17 @@ export function indexProfileSchema(schema: Schema): void {
 		{ name: 1 },
 		{ collation: { locale: "en", strength: 1 }, name: "name_folded" }
 	);
+	// The staff player search is an $or of name and username ranges, without a
+	// collation. The unique username index has one, so it can't serve that
+	// branch, and one branch without an index made every staff search read all
+	// players (6 s on 23 Dec, titan#1126).
+	schema.index(
+		{ username: 1 },
+		{
+			name: "username_typed",
+			partialFilterExpression: { username: { $gt: "" } },
+		}
+	);
 	// Profile view: country rank / total (countDocuments by country and score).
 	schema.index({ country: 1, score: -1, _id: 1 });
 	// Dodgeball leaderboards / records (services/game/presentation-gamemodes/
