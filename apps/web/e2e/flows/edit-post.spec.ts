@@ -1,5 +1,11 @@
 // "Edit" on a post (#1574): the composer it was written in, over the page.
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import {
+	expect,
+	type Locator,
+	type Page,
+	type TestInfo,
+	test,
+} from "@playwright/test";
 
 import { DEMO_CDN } from "../env";
 import { type Api, openSession, runId } from "./helpers";
@@ -211,11 +217,27 @@ async function dragPast(
 	await cdp.detach();
 }
 
+/** Proof pictures for the issue, light and dark, beside the test's output. */
+async function shoot(page: Page, info: TestInfo, name: string) {
+	for (const theme of ["light", "dark"]) {
+		// biome-ignore lint/performance/noAwaitInLoops: one page, one theme at a time
+		await page.evaluate((on) => {
+			const root = document.documentElement;
+			root.classList.remove("light", "dark");
+			root.classList.add(on);
+			root.style.colorScheme = on;
+		}, theme);
+		// The colours fade over.
+		await page.waitForTimeout(300);
+		await page.screenshot({ path: info.outputPath(`${name}-${theme}.png`) });
+	}
+}
+
 for (const size of SIZES) {
 	const touch = size.width < 500;
 	test(`pictures are moved, taken out and added in an edit (${size.width})`, async ({
 		browser,
-	}) => {
+	}, info) => {
 		const { api, page } = await openSession(browser, "user", { touch });
 		await page.setViewportSize(size);
 		await fakeStorage(page);
@@ -269,6 +291,7 @@ for (const size of SIZES) {
 			await later.click();
 		}
 		await expect.poll(shown).toEqual([SECOND, THIRD, FIRST]);
+		await shoot(page, info, "moved");
 
 		await dialog.getByRole("button", { name: "Remove picture 2" }).click();
 		await expect.poll(shown).toEqual([SECOND, FIRST]);
@@ -291,5 +314,6 @@ for (const size of SIZES) {
 		await page.goto(`/activity/${id}?edit=1`);
 		await expect.poll(shown).toEqual([SECOND, FIRST, ADDED]);
 		await expect(dialog.getByRole("textbox").first()).toContainText(text);
+		await shoot(page, info, "saved");
 	});
 }
