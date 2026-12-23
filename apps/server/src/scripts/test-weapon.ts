@@ -71,7 +71,8 @@ try {
 	const index = DEMO_PEOPLE.findIndex((p) => p.key === args.user);
 	const steamId = index >= 0 ? demoSteamId(index) : args.user;
 	const user = await UserModel.findOne({ steamId }).lean();
-	if (!user) {
+	const userId = user?._id;
+	if (!userId) {
 		throw new Error(`No demo user ${args.user}: seed first`);
 	}
 	const made = await Promise.all(
@@ -82,7 +83,7 @@ try {
 				type: "Custom Weapon",
 			});
 			const [inventoryId] = await grantItems(
-				{ steamId, userId: user._id },
+				{ steamId, userId },
 				String(item._id),
 				1,
 				undefined,
