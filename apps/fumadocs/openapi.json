@@ -7776,6 +7776,37 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/admin/trade-ratings/{id}/remove": {
+			"post": {
+				"operationId": "post_api_admin_trade_ratings_id_remove",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": ["FORBIDDEN"]
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`RATING_NOT_FOUND`",
+						"x-error-codes": ["RATING_NOT_FOUND"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Remove a trade rating from a player's reputation",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/admin/users": {
 			"get": {
 				"operationId": "get_api_admin_users",
@@ -49217,6 +49248,103 @@
 				"summary": "Marketplace facts, the newest sales and the shelves (just listed, most traded, wanted)"
 			}
 		},
+		"/api/market/reputation": {
+			"get": {
+				"operationId": "get_api_market_reputation",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"players": {
+											"type": "object",
+											"propertyNames": {"type":"string"},
+											"additionalProperties": {
+												"type": "object",
+												"properties": {"negative":{"type":"number"},"neutral":{"type":"number"},"positive":{"type":"number"},"score":{"type":"number"},"trades":{"type":"number"}},
+												"required": ["negative","neutral","positive","score","trades"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["players"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["market"],
+				"summary": "Trade score and finished trades by SteamID64, for up to 50 players (comma-separated); players without a profile are left out",
+				"parameters": [{"in":"query","name":"players","required":false,"schema":{"default":"","type":"string","maxLength":900}}]
+			}
+		},
+		"/api/market/reputation/{steamId}": {
+			"get": {
+				"operationId": "get_api_market_reputation_steamId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"canRemove": {"type":"boolean"},
+										"canReport": {"type":"boolean"},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"comment": {"type":"string"},
+													"counted": {"type":"boolean"},
+													"createdAt": {"type":"string"},
+													"id": {"type":"string"},
+													"rater": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+													"value": {"type":"string","enum":["positive","neutral","negative"]}
+												},
+												"required": ["comment","counted","createdAt","id","rater","value"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]},
+										"private": {"type":"boolean"},
+										"reputation": {
+											"type": "object",
+											"properties": {"negative":{"type":"number"},"neutral":{"type":"number"},"positive":{"type":"number"},"score":{"type":"number"},"trades":{"type":"number"}},
+											"required": ["negative","neutral","positive","score","trades"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["canRemove","canReport","items","nextCursor","private","reputation"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["market"],
+				"summary": "A player's trade score and latest ratings; the ratings are hidden with a private inventory",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^7656119\\d{10}$"}},{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}}]
+			}
+		},
 		"/api/market/sales/mine": {
 			"get": {
 				"operationId": "get_api_market_sales_mine",
@@ -49369,12 +49497,14 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"canRate": {"type":"boolean"},
 													"createdAt": {"type":"string"},
 													"endedAt": {"type":["string","null"]},
 													"expiresAt": {"type":"string"},
 													"gift": {"type":"boolean"},
 													"id": {"type":"string"},
 													"message": {"type":"string"},
+													"myRating": {"type":"object","properties":{"comment":{"type":"string"},"value":{"type":"string","enum":["positive","neutral","negative"]}},"required":["comment","value"],"additionalProperties":false},
 													"partner": {
 														"type": "object",
 														"properties": {
@@ -49558,12 +49688,14 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"canRate": {"type":"boolean"},
 										"createdAt": {"type":"string"},
 										"endedAt": {"type":["string","null"]},
 										"expiresAt": {"type":"string"},
 										"gift": {"type":"boolean"},
 										"id": {"type":"string"},
 										"message": {"type":"string"},
+										"myRating": {"type":"object","properties":{"comment":{"type":"string"},"value":{"type":"string","enum":["positive","neutral","negative"]}},"required":["comment","value"],"additionalProperties":false},
 										"partner": {
 											"type": "object",
 											"properties": {
@@ -49758,6 +49890,45 @@
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
 				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/market/trades/{id}/rating": {
+			"post": {
+				"operationId": "post_api_market_trades_id_rating",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`TRADE_BANNED`",
+						"x-error-codes": ["TRADE_BANNED"]
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`ALREADY_RATED`; `NOT_RATABLE`; `RATING_CLOSED`",
+						"x-error-codes": ["ALREADY_RATED","NOT_RATABLE","RATING_CLOSED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["market"],
+				"summary": "Rate the other side of a finished trade (once per trade)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {
+					"content": {"application/json":{"schema":{"type":"object","properties":{"comment":{"default":"","type":"string","maxLength":200},"value":{"type":"string","enum":["positive","neutral","negative"]}},"required":["value"]}}},
+					"required": true
+				},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -73744,7 +73915,11 @@
 						"application/json": {
 							"schema": {
 								"type": "object",
-								"properties": {"reason":{"type":"string","maxLength":4000},"targetId":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"type":{"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","contract"]}},
+								"properties": {
+									"reason": {"type":"string","maxLength":4000},
+									"targetId": {"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},
+									"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract"]}
+								},
 								"required": ["reason","targetId","type"]
 							}
 						}
@@ -73789,7 +73964,11 @@
 						"application/json": {
 							"schema": {
 								"type": "object",
-								"properties": {"reason":{"type":"string","maxLength":4000},"targetId":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"type":{"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","contract"]}},
+								"properties": {
+									"reason": {"type":"string","maxLength":4000},
+									"targetId": {"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},
+									"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract"]}
+								},
 								"required": ["reason","targetId","type"]
 							}
 						}

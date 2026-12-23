@@ -6,10 +6,12 @@ import type {
 	TradeOffer as OfferView,
 } from "@hype/contracts/market";
 import type { SearchedPage } from "@hype/contracts/pagination";
+import type { TradeRatingValue } from "@hype/contracts/trade-reputation-limits";
 import {
 	TRADE_OFFER_TTL_MS,
 	TradeItemModel,
 	TradeOfferModel,
+	TradeRatingModel,
 	type TradeStatus,
 } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
@@ -40,6 +42,7 @@ import {
 	unknownUser,
 } from "./common";
 import { hiddenPresents, PRESENT_ITEM } from "./present-items";
+import { inRatingWindow, isRealTrade } from "./trade-rating-rules";
 
 /** Lean trade offer document as read by the trade services. */
 export interface OfferLean {
@@ -80,7 +83,7 @@ const toOfferViews = Effect.fnUntraced(function* (
 			tradeId: { $in: ids },
 		}).lean()
 	);
-	const [items, users, presents, unusuals] = yield* Effect.all(
+	const [items, users, presents, unusuals, ratings] = yield* Effect.all(
 		[
 			loadItemViewsEffect(tradeItems.map((t) => t.itemId)),
 			loadUserSummariesEffect(offers.flatMap((o) => [o.senderId, o.partnerId])),
@@ -95,6 +98,15 @@ const toOfferViews = Effect.fnUntraced(function* (
 			fromPromise(() =>
 				unusualCopies(tradeItems.map((t) => t.inventoryItemId))
 			),
+			// The ratings the viewer gave (#1695).
+			fromPromise(() =>
+				TradeRatingModel.find(
+					{ raterId: toObjectId(viewerId), tradeId: { $in: ids } },
+					{ comment: 1, tradeId: 1, value: 1 }
+				).lean<
+					{ comment?: string; tradeId: ObjectId; value: TradeRatingValue }[]
+				>()
+			),
 		],
 		{ concurrency: "unbounded" }
 	);
@@ -103,8 +115,20 @@ const toOfferViews = Effect.fnUntraced(function* (
 		const key = String(t.tradeId);
 		byTrade.set(key, [...(byTrade.get(key) ?? []), t]);
 	}
+	const rated = new Map(ratings.map((r) => [String(r.tradeId), r]));
+	const now = new Date();
 	return offers.map((o): OfferView => {
 		const rows = byTrade.get(String(o._id)) ?? [];
+		const mine = rated.get(String(o._id));
+		const gave = (ownerId: ObjectId) =>
+			rows.some((r) => String(r.ownerId) === String(ownerId));
+		const canRate =
+			!mine &&
+			inRatingWindow(o.endedAt, now) &&
+			isRealTrade(o, {
+				partner: gave(o.partnerId),
+				sender: gave(o.senderId),
+			});
 		const side = (ownerId: ObjectId, credits: number, gems: number) => ({
 			credits,
 			gems,
@@ -129,6 +153,7 @@ const toOfferViews = Effect.fnUntraced(function* (
 			user: users.get(String(ownerId)) ?? unknownUser(ownerId),
 		});
 		return {
+			...(canRate ? { canRate: true } : {}),
 			createdAt: createdIsoOf(o),
 			endedAt: o.endedAt ? o.endedAt.toISOString() : null,
 			expiresAt: (
@@ -137,6 +162,9 @@ const toOfferViews = Effect.fnUntraced(function* (
 			...(o.gift ? { gift: true } : {}),
 			id: String(o._id),
 			message: o.message ?? "",
+			...(mine
+				? { myRating: { comment: mine.comment ?? "", value: mine.value } }
+				: {}),
 			partner: side(o.partnerId, o.partnerMoney, o.partnerGems),
 			ref: tradeRef(o),
 			role: String(o.senderId) === String(viewerId) ? "sender" : "partner",

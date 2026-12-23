@@ -11,6 +11,7 @@ import { UserChip as PlayerChip } from "@/components/core/user-chip";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { RelativeTime } from "@/components/site/relative-time";
+import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { api } from "@/lib/api-client";
 import { countLabel, formatDate } from "@/lib/format";
 import { UserChip } from "../item-tile";
@@ -118,6 +119,7 @@ function OffersReceived({ offers }: { offers: TradePostOffer[] }) {
 							key={offer.id}
 						>
 							<UserChip user={offer.sender} />
+							<TradeScore always steamId={offer.sender.steamId} />
 							<span
 								className={
 									offer.status === "pending"
@@ -206,6 +208,7 @@ export function PostDetail({
 				) : null}
 				<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-xs">
 					<PlayerChip className="text-foreground" user={post.user} />
+					<TradeScore always steamId={post.user.steamId} />
 					<RelativeTime date={post.createdAt} prefix="Posted" withTitle />
 					<RelativeTime date={post.bumpedAt} prefix="Bumped" withTitle />
 					{open ? <span>Expires {formatDate(post.expiresAt)}</span> : null}

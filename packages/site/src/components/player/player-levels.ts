@@ -29,7 +29,7 @@ const LAST_ID = "76561202255233023";
  * The ids the read takes (`steamId64Schema`): one other id in a request and it
  * fails for every player in it. All are 17 digits, so text order is number order.
  */
-const isAccount = (steamId: string) =>
+export const isAccount = (steamId: string) =>
 	STEAM_ID.test(steamId) && steamId > BEFORE_FIRST_ID && steamId <= LAST_ID;
 
 interface Entry {

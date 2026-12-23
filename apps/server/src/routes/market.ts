@@ -64,6 +64,7 @@ import {
 } from "../services/market/mysteryboxes";
 import { marketShelvesEffect } from "../services/market/shelves";
 import { tradeInventoryEffect } from "../services/market/trade-partner";
+import { marketReputationRoutes } from "./market/reputation";
 import {
 	actorOf,
 	buyLimit,
@@ -339,4 +340,7 @@ export const marketRoutes = new Hono<AppEnv>()
 	)
 
 	/* ------------------------------ trades (./market/trades.ts) ----------- */
-	.route("/", marketTradeRoutes);
+	.route("/", marketTradeRoutes)
+
+	/* ----------------------- reputation (./market/reputation.ts) ---------- */
+	.route("/", marketReputationRoutes);

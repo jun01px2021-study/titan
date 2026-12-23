@@ -21,6 +21,7 @@ import { useState } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
 import { NewHere } from "@/components/site/section-visit";
+import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { outpostTradeHref } from "@/config/outpost-pages";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -114,6 +115,7 @@ export function TradeRow({
 				<KindBadge kind="tf2" />
 				<NewHere id={listing.id} />
 				<TraderChip trader={listing.owner} />
+				<TradeScore steamId={listing.owner.steamId} />
 				<RelativeTime
 					className="text-muted-foreground text-xs"
 					date={listing.bumpedAt}

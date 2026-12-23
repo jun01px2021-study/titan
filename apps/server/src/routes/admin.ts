@@ -22,6 +22,7 @@
 //   /ban-appeals/*                        mod     ban appeals and their decision (#1629), see ./admin/ban-appeals.ts
 //   /users/:id/strikes, /strikes/*        mod     strikes for players and staff (#221), see ./admin/strikes.ts
 //   /users/:id/trade-bans, /trade-bans/*  mod     trade bans and their appeals (#1695), see ./admin/trade-bans.ts
+//   /trade-ratings/:id/remove  mod     take a trade rating out of the score (#1695), see ./admin/trade-ratings.ts
 //   /ip-bans/*                            mod     IP bans on the game servers, see ./admin/ip-bans.ts
 //   GET    /admin-xp, /admin-xp/:userId  mod     staff admin XP and levels (#1164), see ./admin/admin-xp.ts
 //   /sponsorships/*                       mod     creator sponsorships (#1363), see ./admin/sponsorships.ts
@@ -85,6 +86,7 @@ import { strikeRoutes } from "./admin/strikes";
 import { ticketAdminRoutes } from "./admin/tickets";
 import { tradeBanRoutes } from "./admin/trade-bans";
 import { tradeClosesAdminRoutes } from "./admin/trade-closes";
+import { tradeRatingRoutes } from "./admin/trade-ratings";
 import { usersRoutes } from "./admin/users";
 import { withdrawalAdminRoutes } from "./admin/withdrawals";
 
@@ -136,6 +138,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", banReviewRoutes)
 	.route("/", strikeRoutes)
 	.route("/", tradeBanRoutes)
+	.route("/", tradeRatingRoutes)
 	.route("/", adminXpRoutes)
 	.route("/", partnerServersAdminRoutes)
 	.route("/", ipBanRoutes)

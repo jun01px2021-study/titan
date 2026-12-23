@@ -12,6 +12,10 @@ export const CONTENT_REPORT_TYPES = [
 	"forum_comment",
 	"forum_thread",
 	"trade_post",
+	// A finished trade, by a player who was in it, and a rating, by the rated
+	// player (#1695).
+	"trade_offer",
+	"trade_rating",
 	"contract",
 ] as const;
 export type ContentReportType = (typeof CONTENT_REPORT_TYPES)[number];

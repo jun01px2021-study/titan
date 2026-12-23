@@ -47,6 +47,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/admin/strikes/:id/remove",
 	"POST /api/admin/trade-bans/:id/appeal",
 	"POST /api/admin/trade-bans/:id/lift",
+	"POST /api/admin/trade-ratings/:id/remove",
 	"POST /api/admin/users/:id/ban",
 	"POST /api/admin/users/:id/revoke-sessions",
 	"POST /api/admin/users/:id/season-excluded",

@@ -11,5 +11,7 @@ export const REPORT_LABEL: Record<ContentReportType, string> = {
 	forum_comment: "comment",
 	forum_thread: "thread",
 	post: "post",
+	trade_offer: "trade",
 	trade_post: "trade post",
+	trade_rating: "rating",
 };

@@ -12,7 +12,9 @@ import {
 	SupportTicketModel,
 	TICKET_STATUS,
 	type TicketRefType,
+	TradeOfferModel,
 	TradePostModel,
+	TradeRatingModel,
 	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
 	WITH_PAGE_THREADS,
@@ -33,6 +35,7 @@ import {
 	viaSource,
 } from "../tickets";
 import { withTicketStatus } from "./shared";
+import { mayReportTrade, tradeRecord } from "./trade-record";
 
 /* ------------------------------ player / bug ------------------------------ */
 
@@ -231,14 +234,51 @@ const CONTENT_TARGETS: Record<
 				: null,
 		subject: (id) => `Trade Post #${id}`,
 	},
+	trade_offer: {
+		category: "Report Trade",
+		discord: "New Trade Report",
+		label: "Trade",
+		link: () => `${SITE_URL}/trading/history`,
+		linkText: "Link to Trades",
+		// The participants find it by its id only.
+		find: async (f) =>
+			typeof f._id === "string"
+				? await TradeOfferModel.findOne({ _id: f._id }).lean<TargetDoc>()
+				: null,
+		subject: (id) => `Trade #${id}`,
+	},
+	trade_rating: {
+		category: "Report Trade",
+		discord: "New Trade Rating Report",
+		label: "Rating",
+		link: () => `${SITE_URL}/trading/history`,
+		linkText: "Link to Trades",
+		find: async (f) =>
+			typeof f._id === "string"
+				? await TradeRatingModel.findOne({
+						_id: f._id,
+						removedAt: null,
+					}).lean<TargetDoc>()
+				: null,
+		subject: (id) => `Trade Rating #${id}`,
+	},
 };
 
-/** Posts and their comments exist for who may read them (guilds/post-access). */
+const isTradeReport = (type: ContentReportType) =>
+	type === "trade_offer" || type === "trade_rating";
+
+/**
+ * Posts and their comments exist for who may read them (guilds/post-access),
+ * a trade and a rating for the players they are about (./trade-record.ts).
+ */
 async function isReadable(
 	actor: Actor,
 	type: ContentReportType,
 	doc: Record<string, unknown>
 ): Promise<boolean> {
+	if (isTradeReport(type)) {
+		return mayReportTrade(actor, type, doc);
+	}
 	if (!(type === "comment" || type === "post" || type === "profile_comment")) {
 		return true;
 	}
@@ -292,7 +332,11 @@ export async function submitContentReport(
 			"You have already reported this. Staff will review it soon."
 		);
 	}
-	const message = `[${target.linkText}](${target.link(input.targetId, doc)})\n \n${input.reason}`;
+	const record =
+		doc && isTradeReport(input.type)
+			? `${await tradeRecord(actor, input.type, doc)}\n\n**Report**\n\n`
+			: "";
+	const message = `[${target.linkText}](${target.link(input.targetId, doc)})\n \n${record}${input.reason}`;
 	const ticket = await openTicket({
 		actor,
 		category: target.category,

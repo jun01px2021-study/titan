@@ -11,6 +11,8 @@ import { HistoryTileLink } from "@/components/items/history/history-link";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
 import { NewHere } from "@/components/site/section-visit";
+import { FinishedTrade } from "@/components/trade-reputation/finished-trade";
+import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { api } from "@/lib/api-client";
 import { MiniItem, UserChip } from "./item-tile";
 import { acceptSummary } from "./offer-summary";
@@ -141,12 +143,13 @@ export function OfferCard({
 	return (
 		<article className="rounded-lg bg-tint" id={`trade-${offer.id}`}>
 			<header className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
-				<div className="flex min-w-0 items-center gap-2 text-sm">
+				<div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
 					<RepeatIcon className="size-4 shrink-0 text-muted-foreground" />
 					<span className="font-medium">
 						{offer.role === "sender" ? "To" : "From"}{" "}
 						<Highlight text={theirs.user.name} words={words} />
 					</span>
+					<TradeScore always={pending} steamId={theirs.user.steamId} />
 					<span className="font-mono text-muted-foreground text-xs">
 						#{offer.ref}
 					</span>
@@ -216,7 +219,7 @@ export function OfferCard({
 				<div className="hidden w-px bg-border sm:block" />
 				<SideColumn gives={false} label="You get" side={theirs} />
 			</div>
-			<footer className="border-t px-3 py-2 text-sm">
+			<footer className="space-y-2 border-t px-3 py-2 text-sm">
 				{offer.message ? (
 					<p className="whitespace-pre-line break-words">
 						<Highlight text={offer.message} words={words} />
@@ -224,6 +227,9 @@ export function OfferCard({
 				) : (
 					<p className="text-muted-foreground">No message.</p>
 				)}
+				{offer.status === "accepted" ? (
+					<FinishedTrade name={theirs.user.name} offer={offer} />
+				) : null}
 			</footer>
 		</article>
 	);

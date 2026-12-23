@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { UserChip } from "@/components/core/user-chip";
 import { RelativeTime } from "@/components/site/relative-time";
 import { KindBadge } from "@/components/tf2/outpost/trade-kind";
+import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { countLabel } from "@/lib/format";
 
 import { PostSideTotal } from "./post-price";
@@ -142,6 +143,7 @@ export function PostCard({
 			<footer className="flex flex-wrap items-center gap-x-3 gap-y-2 text-muted-foreground text-xs">
 				<KindBadge kind="titan" />
 				<UserChip className="text-foreground" user={post.user} />
+				{preview ? null : <TradeScore steamId={post.user.steamId} />}
 				{preview ? (
 					<span>Bumped just now</span>
 				) : (

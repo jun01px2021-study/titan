@@ -32,6 +32,7 @@ import { mergeByBump } from "@/components/tf2/outpost/outpost-titan";
 import { TradeRow } from "@/components/tf2/outpost/trade-row";
 import { useBookmarks } from "@/components/tf2/outpost/use-bookmarks";
 import { TRADES_KEY } from "@/components/tf2/outpost/use-trades";
+import { ReputationSection } from "@/components/trade-reputation/reputation-section";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 
@@ -204,8 +205,8 @@ function NoTrades({ own, steamId }: { own: boolean; steamId: string }) {
 	);
 }
 
-/** The Trades tab of /u/[steamId]. */
-export function ProfileTrades({ steamId }: { steamId: string }) {
+/** What the player trades now and traded lately, or why it does not show. */
+function OpenTrades({ steamId }: { steamId: string }) {
 	const me = useMe();
 	const own = me.data?.profile?.steamId === steamId;
 	const trades = useQuery({
@@ -258,6 +259,16 @@ export function ProfileTrades({ steamId }: { steamId: string }) {
 				<ForSale listings={listings} more={moreListings} own={own} />
 			) : null}
 			{recent.length > 0 ? <RecentTrades trades={recent} /> : null}
+		</div>
+	);
+}
+
+/** The Trades tab of /u/[steamId]. The score shows even when the rest is private. */
+export function ProfileTrades({ steamId }: { steamId: string }) {
+	return (
+		<div className="space-y-8">
+			<ReputationSection steamId={steamId} />
+			<OpenTrades steamId={steamId} />
 		</div>
 	);
 }

@@ -166,6 +166,7 @@ export * from "./title-grants";
 export * from "./titles";
 export * from "./trade-bans";
 export * from "./trade-posts";
+export * from "./trade-ratings";
 export * from "./tradebot";
 export * from "./two-step";
 export * from "./unreleased";

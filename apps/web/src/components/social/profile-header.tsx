@@ -52,6 +52,7 @@ import type {
 	ProfileView,
 } from "@/components/social/types";
 import { StreakChip, StreakFire } from "@/components/streaks/streak-fire";
+import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { FeaturedStatsHero } from "./featured-stats-hero";
 import { FollowCountsLine } from "./follow-counts";
 import { ProfileEdit } from "./profile-edit";
@@ -358,6 +359,7 @@ export function ProfileHeader({
 								<Enlisted at={view.enlisted.at} />
 							</Meta>
 						) : null}
+						<TradeScore steamId={user.steamId} />
 						{view?.customUrl ? (
 							<Meta icon={<LinkIcon />}>
 								<Link

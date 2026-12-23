@@ -13,6 +13,7 @@ import { OfferBuilder } from "@/components/market/offer-builder/offer-builder";
 import type { PartnerCheck } from "@/components/market/types";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
+import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { apiGetOrNull } from "@/lib/api";
 import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
@@ -97,6 +98,7 @@ export default async function NewTradePage({
 			return (
 				<PageContainer>
 					<PageHeader
+						badge={<TradeScore always steamId={check.partner.steamId} />}
 						description="Pick what each side gives. Nothing is held until your partner accepts."
 						title={`Trading with ${check.partner.name}`}
 					/>

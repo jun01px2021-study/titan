@@ -233,6 +233,8 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/market/posts/mine",
 	"GET /api/market/posts/usage",
 	"GET /api/market/pulse",
+	"GET /api/market/reputation",
+	"GET /api/market/reputation/:steamId",
 	"GET /api/market/sales/mine",
 	"GET /api/market/shelves",
 	"GET /api/market/trades",

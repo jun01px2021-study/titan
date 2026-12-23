@@ -16,6 +16,7 @@ import {
 	MYSTERYBOX_NAME_MAX,
 	TRADE_MESSAGE_MAX,
 } from "./market-limits";
+import { ownTradeRatingSchema } from "./trade-reputation";
 
 export {
 	LISTING_PRICE_MULTIPLIER,
@@ -310,6 +311,8 @@ export const offerSideSchema = z.object({
 export type OfferSide = z.infer<typeof offerSideSchema>;
 
 export const tradeOfferSchema = z.object({
+	/** The viewer may rate the other side of this finished trade (#1695). */
+	canRate: z.boolean().optional(),
 	createdAt: z.string(),
 	endedAt: z.string().nullable(),
 	expiresAt: z.string(),
@@ -317,6 +320,8 @@ export const tradeOfferSchema = z.object({
 	gift: z.boolean().optional(),
 	id: z.string(),
 	message: z.string(),
+	/** The rating the viewer gave (#1695). */
+	myRating: ownTradeRatingSchema.optional(),
 	partner: offerSideSchema,
 	ref: z.string(),
 	/** The viewer's role in this offer. */
