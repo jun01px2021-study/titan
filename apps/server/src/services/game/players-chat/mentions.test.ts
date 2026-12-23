@@ -204,8 +204,9 @@ describe("a mention shows the player's name and look in game (#1568)", () => {
 		expect(byteLength(styled)).toBeLessThanOrEqual(252);
 		expect(styled).toContain("Kiwi");
 		expect(styled).not.toContain("Sir");
-		// The server tag of a !gc line counts too.
-		const tagged = await ownLine(one, message, { before: 30 });
+		// The server tag of a !gc line counts too: here only the bare name fits.
+		const short = `@kiwi ${"x".repeat(185)}`;
+		const tagged = await ownLine(one, short, { before: 30 });
 		expect(byteLength(tagged.styled)).toBeLessThanOrEqual(222);
 		expect(tagged.styled).toContain("Kiwi");
 	});
