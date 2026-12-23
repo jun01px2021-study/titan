@@ -3,7 +3,8 @@
 // When every plan step the station sells is maxed or not for the player's items, the cash goes on: each
 // other upgrade on the station's list is bought for each item the player has, weapons first, then the
 // player's own upgrades (the other way round when the player put body first), until TF2 turns all of them down or the cash is gone. TF2's own list and the
-// Machine Attacks lists go the same way. TF2 decides what an item takes. Canteen charges are not in here:
+// Machine Attacks lists for everyone or the player's class go the same way. TF2 decides what an item takes;
+// what it takes but does nothing there is left out (AutoLists_Useless). Canteen charges are not in here:
 // the plan fills an empty canteen, and one the player filled stays.
 //
 // Then the player reads "everything is maxed" once in chat. It is said again only after more was bought,
@@ -37,15 +38,18 @@ void AutoRest_Spend(int client, int class, ArrayList plan, const char[] kind, in
 	char reason[32];
 	AutoEntry entry;
 	AutoStep step;
+	char weapon[64];
 	for (int k = 0; k < slotCount && !limited; k++)
 	{
 		step.slot = slots[k];
+		bool clip = AutoRest_Weapon(client, step.slot, weapon, sizeof(weapon));
 		for (int i = 0; i < g_hAutoList.Length && !limited; i++)
 		{
 			g_hAutoList.GetArray(i, entry);
 			strcopy(step.attr, sizeof(step.attr), entry.attr);
 			if (entry.group != AutoUpgrade_GroupOf(step.slot) || AutoRest_Earlier(i, entry)
-				|| AutoRest_InPlan(plan, step) || !AutoUpgrade_CanTake(client, step, reason, sizeof(reason)))
+				|| AutoRest_InPlan(plan, step) || AutoLists_Useless(step.attr, step.slot, weapon, clip)
+				|| !AutoUpgrade_CanTake(client, step, reason, sizeof(reason)))
 			{
 				continue;
 			}
@@ -64,6 +68,19 @@ void AutoRest_Spend(int client, int class, ArrayList plan, const char[] kind, in
 			}
 		}
 	}
+}
+
+/** The class name of the weapon in a slot, "" without one. True when it has a clip to reload. */
+static bool AutoRest_Weapon(int client, int slot, char[] weapon, int size)
+{
+	weapon[0] = '\0';
+	int entity = slot < 0 ? -1 : GetPlayerWeaponSlot(client, slot);
+	if (entity == -1)
+	{
+		return false;
+	}
+	GetEntityClassname(entity, weapon, size);
+	return GetEntProp(entity, Prop_Data, "m_iClip1") != -1;
 }
 
 /** TF2 turned down every upgrade there is: told once, until more is bought. */
