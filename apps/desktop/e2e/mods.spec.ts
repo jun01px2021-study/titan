@@ -88,6 +88,73 @@ test("the list says who made a mod, loads more and has an empty state", async ({
 	).toBeVisible();
 });
 
+const view = (page: Page, name: "Compact" | "Grid" | "List") =>
+	page.getByRole("button", { exact: true, name: `${name} view` });
+
+for (const [name, item] of [
+	["List", ".dl-row"],
+	["Compact", ".dl-tile"],
+] as const) {
+	test(`${name}: a mod installs, can be cancelled and says so`, async ({
+		page,
+	}) => {
+		const problems = watch(page);
+		await open(page, LIST, CALM);
+		await view(page, name).click();
+		await expect(view(page, name)).toHaveAttribute("aria-pressed", "true");
+		await expect(page.locator(`${item}:visible`)).toHaveCount(24);
+		await expect(page.locator(".dl-card:visible")).toHaveCount(0);
+		const row = page.locator(`${item}:visible`).filter({ hasText: SMILEY });
+		await expect(row).toContainText("therealdeal594 · GUIs");
+		await expect(row).toHaveAttribute("data-team", /^(?:red|blu|grn)$/u);
+
+		await button(page, `Install ${SMILEY}`).click();
+		await expect(
+			row.getByRole("progressbar", { name: /smiley class portraits/u })
+		).toBeVisible();
+		await button(page, `Cancel ${SMILEY}`).click();
+		await button(page, `Install ${SMILEY}`).click();
+		const installed =
+			name === "List"
+				? row.getByText("Installed", { exact: true })
+				: row.getByRole("img", { name: "Installed" });
+		await expect(installed).toBeVisible({ timeout: 15_000 });
+		await expect(button(page, `Install ${SMILEY}`)).toHaveCount(0);
+
+		await open(page, LIST, [...CALM, "gamebanana-update"]);
+		await expect(row).toContainText("Update");
+		await card(page, SMILEY).click();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(SMILEY);
+		expect(problems).toEqual([]);
+	});
+}
+
+test("the view, the category and the order are kept after a restart", async ({
+	page,
+}) => {
+	await open(page, LIST, CALM);
+	await view(page, "Compact").click();
+	await page.getByRole("combobox", { name: "Category" }).click();
+	await page.getByRole("option", { name: "Sounds" }).click();
+	await page.getByRole("combobox", { name: "Sort by" }).click();
+	await page.getByRole("option", { name: "Newest" }).click();
+	await expect(card(page, "Old Radio Lines")).toBeVisible();
+
+	await page.reload();
+	await expect(card(page, "Old Radio Lines")).toBeVisible();
+	await expect(view(page, "Compact")).toHaveAttribute("aria-pressed", "true");
+	await expect(page.locator(".dl-tile:visible").first()).toBeVisible();
+	await expect(page.getByRole("combobox", { name: "Category" })).toContainText(
+		"Sounds"
+	);
+	await expect(page.getByRole("combobox", { name: "Sort by" })).toContainText(
+		"Newest"
+	);
+	// Downloads keeps a view of its own.
+	await button(page, "Downloads").click();
+	await expect(view(page, "Grid")).toHaveAttribute("aria-pressed", "true");
+});
+
 test("mod 25900 installs with one click, then turns off and is removed", async ({
 	page,
 }) => {
@@ -267,6 +334,13 @@ for (const theme of ["dark", "light"] as const) {
 			expect(await fits(page)).toBe(true);
 			expect(await seriousViolations(page)).toEqual([]);
 			await shot(page, `list-${theme}-${width}`);
+			for (const name of ["List", "Compact"] as const) {
+				await view(page, name).click();
+				await expect(view(page, name)).toHaveAttribute("aria-pressed", "true");
+				expect(await fits(page)).toBe(true);
+				expect(await seriousViolations(page)).toEqual([]);
+				await shot(page, `${name.toLowerCase()}-${theme}-${width}`);
+			}
 			await card(page, SMILEY).click();
 			await expect(page.getByRole("heading", { level: 1 })).toHaveText(SMILEY);
 			expect(await fits(page)).toBe(true);

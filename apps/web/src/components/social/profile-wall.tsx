@@ -43,7 +43,7 @@ function WallPost({
 	// Reported (#201): folded until "Show anyway".
 	if (fold.folded && fold.reason) {
 		return (
-			<div className="flex gap-3 px-4 py-4">
+			<div className="flex gap-3 px-4 py-3">
 				{post.author ? <AuthorAvatar author={post.author} /> : null}
 				<ReportedNotice
 					className="flex-1 self-start"

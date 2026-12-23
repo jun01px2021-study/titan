@@ -1,10 +1,10 @@
 "use client";
 
 /*
- * Two to six pictures on a ring: the front one in the middle, the others out
- * to its sides and behind it, smaller and higher. A drag, a flick, the arrow
- * keys or the arrows on hover turn it; a click on a picture at the side
- * brings it round; a click on the front one opens the viewer. Ported from
+ * Two to six pictures on a ring: the front one the full width of the post, the
+ * others behind it, smaller and higher. A drag, a flick, the arrow keys or the
+ * arrows on hover turn it; a click on a picture behind the front one brings it
+ * round; a click on the front one opens the viewer. Ported from
  * Update Night's attachment carousel (Bencho's Carousel block, MIT, Lorenzo
  * Cabra, see LICENSE in this folder). The cards stand straight: no tilt and
  * no drift.

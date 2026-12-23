@@ -413,10 +413,10 @@ function PlainPostCard(props: CardProps) {
 		>
 			<PostRow
 				avatar={<PostAvatar post={post} />}
-				className="px-4 py-4"
+				className="px-4 py-3"
 				heading={<PostHeading post={post} />}
 				// Across the gap to a comment under it (ROW_LOOK.page).
-				lineClassName={threaded ? "-mb-5.5" : undefined}
+				lineClassName={threaded ? "-mb-4.5" : undefined}
 				menu={<PostCardMenu {...menuOf(props)} />}
 				// Events keep their one line.
 				stacked={event ? null : author}

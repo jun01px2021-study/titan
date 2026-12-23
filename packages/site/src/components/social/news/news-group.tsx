@@ -111,7 +111,7 @@ export function NewsGroup({
 	const more = posts.length - rows.length;
 	return (
 		<article className="rounded-2xl transition-colors hover:bg-muted/50">
-			<div className="flex gap-3 px-4 py-4">
+			<div className="flex gap-3 px-4 py-3">
 				{/* Two sheets, one behind the other: more than one post. */}
 				<span aria-hidden="true" className="relative size-10 shrink-0">
 					<span className="absolute inset-0 translate-x-1 -translate-y-1 rounded-[10px] bg-(--news-paper)" />

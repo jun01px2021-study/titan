@@ -35,6 +35,8 @@ const SETTLE_MS = 620;
 const SLIDE_MS = 240;
 /** A pointer that moves less than this, in pixels, is a tap, not a drag. */
 const TAP_SLOP = 3;
+/** The longest drag that turns one step, in pixels, however wide the card. */
+const MOST_PULL = 240;
 /** Width of a card when nothing has been measured yet, in pixels. */
 const FALLBACK_CARD_WIDTH = 320;
 
@@ -172,7 +174,7 @@ export function useStackTurn({
 			hit: cardUnder(event.target),
 			last: event.clientX,
 			moved: false,
-			pull: cardWidth * PULL_PER_FRAME,
+			pull: Math.min(cardWidth * PULL_PER_FRAME, MOST_PULL),
 			time: event.timeStamp,
 			turn0: turn.current,
 			velocity: 0,

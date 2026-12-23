@@ -5,9 +5,8 @@
  * https://github.com/cabralorenzo/bencho, see LICENSE in this folder).
  *
  * The pictures sit on a ring seen slightly from above: the front one is full
- * size in the middle, the others stand out to its sides and behind it,
- * smaller and higher, so their edges show. A turn moves every picture one
- * place round the ring.
+ * size, the others stand behind it, smaller and higher, so their top edges
+ * show over it. A turn moves every picture one place round the ring.
  *
  * `turn` counts steps and is never wrapped: 0 puts the first picture in
  * front, 1.5 is half way between the second and the third. Lengths are
@@ -39,13 +38,10 @@ export const mix = (from: number, to: number, amount: number) =>
 export const RING_MAX = 6;
 
 /*
- * The ring, in card sizes. Each card is 60% of the column wide. The ring
- * reaches ORBIT card widths out to each side; a card at the back is drawn at
- * BACK_SCALE and sits LEAN card heights higher than the front one, so its top
- * edge shows over it. With these numbers every card of two to six stays
- * inside the column at every point of a turn, so nothing is clipped.
+ * The ring, in card sizes. The front card is as wide as the ring; a card at
+ * the back is drawn at BACK_SCALE and sits LEAN card heights higher, so its
+ * top edge shows over the front one.
  */
-const ORBIT = 0.42;
 export const BACK_SCALE = 0.6;
 export const LEAN = 0.315;
 
@@ -68,14 +64,27 @@ export interface Ring {
 	orbit: number;
 }
 
-const PHOTO_RING: Ring = { back: BACK_SCALE, lean: LEAN, orbit: ORBIT };
+/**
+ * The ring of `count` pictures. It reaches out only as far as its smaller
+ * cards still end inside the front card's width, so a post's pictures start at
+ * the edge of its text. In the middle of a turn a card passes that width by at
+ * most 4%.
+ */
+export function photoRing(count: number): Ring {
+	const reach = Math.min(1, Math.tan(Math.PI / Math.max(count, 2)));
+	return {
+		back: BACK_SCALE,
+		lean: LEAN,
+		orbit: ((1 - BACK_SCALE) / 4) * reach,
+	};
+}
 
 /** Where picture `index` sits when the stack is at `turn`. */
 export function spotOf(
 	index: number,
 	turn: number,
 	count: number,
-	ring: Ring = PHOTO_RING
+	ring: Ring = photoRing(count)
 ): Spot {
 	const angle = (index - turn) * ((Math.PI * 2) / count);
 	// 1 in front, 0 at the back.

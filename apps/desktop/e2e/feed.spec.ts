@@ -33,6 +33,48 @@ test("Feed is drawn by the launcher, beside the sidebar", async ({ page }) => {
 	expect(problems).toEqual([]);
 });
 
+for (const [width, height] of [
+	[900, 600],
+	[1180, 760],
+	[1920, 1080],
+] as const) {
+	test(`${width}: title, tabs, composer and posts share one left edge`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ height, width });
+		await open(page, "feed", ["no-auto-update", "signed-in"]);
+		const title = page.getByRole("heading", { level: 1 });
+		const first = card(page, FIRST_POST);
+		await expect(first).toBeVisible();
+		await expect(page.locator("#compose")).toBeVisible();
+		const words = (el: Element) => {
+			const range = document.createRange();
+			range.selectNodeContents(el);
+			const { bottom, left, top } = range.getBoundingClientRect();
+			return { bottom, left, top };
+		};
+		const at = await title.evaluate(words);
+		const tabs = await tab(page, "For You").evaluate(words);
+		const avatar = await first
+			.locator("[data-slot=avatar]")
+			.first()
+			.boundingBox();
+		const compose = await page
+			.locator("#compose [data-slot=avatar]")
+			.first()
+			.boundingBox();
+		for (const left of [tabs.left, compose?.x, avatar?.x]) {
+			expect(Math.abs((left ?? 0) - at.left)).toBeLessThanOrEqual(1.5);
+		}
+		expect(tabs.top - at.bottom).toBeGreaterThan(8);
+		expect(tabs.top - at.bottom).toBeLessThan(40);
+		const box = await first.boundingBox();
+		expect(box?.width ?? 0).toBeGreaterThan(560);
+		expect(box?.width ?? 0).toBeLessThanOrEqual(900);
+		await shot(page, `wide-${width}`);
+	});
+}
+
 test("signed out, the composer asks to sign in", async ({ page }) => {
 	await open(page, "feed", ["no-auto-update"]);
 	await expect(page.getByText(FIRST_POST)).toBeVisible();

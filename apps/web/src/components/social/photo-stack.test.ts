@@ -62,6 +62,18 @@ describe("splitPictures", () => {
 });
 
 describe("stack geometry", () => {
+	test("the front card is full size and the rest end inside its width", () => {
+		for (const count of [2, 3, 4, 5, 6]) {
+			const spots = Array.from({ length: count }, (_, index) =>
+				spotOf(index, 0, count)
+			);
+			expect(spots[0]).toMatchObject({ scale: 1, x: 0, z: 100 });
+			for (const { scale, x } of spots) {
+				expect(Math.abs(x) + scale / 2).toBeLessThan(0.5001);
+			}
+		}
+	});
+
 	test("the shared box stays between 4:5 and 2:1", () => {
 		expect(boxRatio([9 / 16])).toBe(4 / 5);
 		expect(boxRatio([4])).toBe(2);

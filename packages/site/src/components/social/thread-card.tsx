@@ -18,7 +18,7 @@ const HEX_RE = /^[0-9a-f]{3}([0-9a-f]{3})?$/i;
 /** Forum thread card (feed interleave + profile Forum tab). */
 export function ThreadCard({ thread }: { thread: ThreadCardT }) {
 	return (
-		<article className="flex gap-3 rounded-2xl px-4 py-4 transition-colors hover:bg-muted/50">
+		<article className="flex gap-3 rounded-2xl px-4 py-3 transition-colors hover:bg-muted/50">
 			<AuthorAvatar author={thread.author} size="lg" />
 			<div className="min-w-0 flex-1">
 				<div className="flex items-start justify-between gap-2">

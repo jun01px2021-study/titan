@@ -1,5 +1,5 @@
 // GameBanana's TF2 mods (#downloads/mods, #684): search them, browse them by
-// category and install one with a click. A mod's own page is pages/mod.tsx, at
+// category as a grid, a list or compact tiles, and install one with a click. A mod's own page is pages/mod.tsx, at
 // #downloads/mods/<id>; this list stays mounted behind it.
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { Skeleton } from "@hype/ui/components/skeleton";
@@ -15,6 +15,7 @@ import { toast } from "sonner";
 
 import { BackLink } from "../components/download-frame";
 import { DlButton } from "../components/download-item";
+import { LAYOUT, ViewSwitch } from "../components/downloads-head";
 import { LoadError } from "../components/load-error";
 import { ModCard } from "../components/mod-card";
 import { PageBody } from "../components/page";
@@ -36,6 +37,7 @@ import {
 import { setModsView, useModsView } from "../lib/mods-view";
 import { keys, useCommand, useContentProgress } from "../lib/queries";
 import { call, errorMessage } from "../lib/tauri";
+import type { ViewMode } from "../lib/view-mode";
 import { ModPage } from "./mod";
 
 const MINUTE = 60_000;
@@ -43,6 +45,12 @@ const TYPING_MS = 300;
 const EVERY = "all";
 const LIST = "#downloads/mods";
 const SKELETONS = ["a", "b", "c", "d", "e", "f"];
+/** The shape of an item that is still loading, in each view. */
+const PLACEHOLDER: Record<ViewMode, string> = {
+	compact: "h-[54px] rounded-[14px]",
+	grid: "aspect-[16/13] rounded-[20px]",
+	list: "h-[79px] rounded-2xl",
+};
 
 function Filters() {
 	const view = useModsView();
@@ -71,6 +79,8 @@ function Filters() {
 						value: String(id),
 					})),
 				]}
+				// A saved category has no name before the list is there.
+				placeholder="Category"
 				value={view.category === null ? EVERY : String(view.category)}
 			/>
 			<OptionSelect
@@ -101,6 +111,15 @@ function SearchBox() {
 				value={text}
 			/>
 		</label>
+	);
+}
+
+function ModsViewSwitch() {
+	return (
+		<ViewSwitch
+			onView={(view) => setModsView({ view })}
+			view={useModsView().view}
+		/>
 	);
 }
 
@@ -170,9 +189,9 @@ function Results({
 				title="Mods didn't load"
 			/>
 		) : (
-			<div aria-busy="true" className="dl-grid">
+			<div aria-busy="true" className={LAYOUT[view.view]}>
 				{SKELETONS.map((id) => (
-					<Skeleton className="aspect-[16/13] rounded-[20px]" key={id} />
+					<Skeleton className={PLACEHOLDER[view.view]} key={id} />
 				))}
 			</div>
 		);
@@ -189,7 +208,7 @@ function Results({
 	}
 	return (
 		<>
-			<div className="dl-grid">
+			<div className={LAYOUT[view.view]}>
 				{mods.map((mod) => (
 					<ModCard
 						entry={installed.get(mod.id)}
@@ -201,6 +220,7 @@ function Results({
 						progress={progress}
 						starting={starting.includes(mod.id)}
 						update={updates.find(({ id }) => id === mod.id)}
+						view={view.view}
 					/>
 				))}
 			</div>
@@ -251,6 +271,7 @@ export function ModsPage({
 						</p>
 					</div>
 					<SearchBox />
+					<ModsViewSwitch />
 				</header>
 				<Filters />
 				<Results hidden={id !== null} onOpen={onOpen} />

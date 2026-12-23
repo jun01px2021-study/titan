@@ -27,3 +27,24 @@
 [data-quiet-word] {
 	display: none;
 }
+
+/*
+ * The Feed page's title stands over the tabs, at their left edge (#1769). The
+ * tabs start there too, each as wide as its word: spread over the whole feed,
+ * the first word would start far to the right of the title.
+ */
+.site-feed [data-quiet-tabs] {
+	gap: 1.5rem;
+	justify-content: flex-start;
+	padding-inline: 0;
+}
+.site-feed [data-quiet-tabs] > [data-slot="tabs-trigger"] {
+	flex: none;
+	padding-inline: 0;
+	border-inline-width: 0;
+}
+/* Room for the first tab's focus ring, which the scroller would cut off. */
+.site-feed [data-slot="tabs-scroller"] {
+	padding-inline-start: 4px;
+	margin-inline-start: -4px;
+}

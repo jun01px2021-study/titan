@@ -1,5 +1,6 @@
 // The Downloads page's top bar (title, search, Grid, List, Compact), the bar
-// of what is running right now, and the frame of a section.
+// of what is running right now, and the frame of a section. The Mods page has
+// the same view switch.
 
 import { PackIcon } from "@hype/ui/components/pack-icon";
 import { Progress } from "@hype/ui/components/progress";
@@ -26,6 +27,33 @@ const VIEWS = [
 	{ icon: Rows4Icon, label: "Compact", mode: "compact" },
 ] as const;
 
+export function ViewSwitch({
+	onView,
+	view,
+}: {
+	onView: (mode: ViewMode) => void;
+	view: ViewMode;
+}) {
+	return (
+		// biome-ignore lint/a11y/useSemanticElements: a set of toggle buttons, not a form fieldset
+		<div aria-label="View" className="dl-views" role="group">
+			{VIEWS.map(({ icon: Icon, label, mode }) => (
+				<button
+					aria-label={`${label} view`}
+					aria-pressed={view === mode}
+					key={mode}
+					onClick={() => onView(mode)}
+					title={`${label} view`}
+					type="button"
+				>
+					<Icon aria-hidden="true" />
+					<span>{label}</span>
+				</button>
+			))}
+		</div>
+	);
+}
+
 export function DownloadsTop({
 	onSearch,
 	onView,
@@ -50,22 +78,7 @@ export function DownloadsTop({
 					value={search}
 				/>
 			</label>
-			{/* biome-ignore lint/a11y/useSemanticElements: a set of toggle buttons, not a form fieldset */}
-			<div aria-label="View" className="dl-views" role="group">
-				{VIEWS.map(({ icon: Icon, label, mode }) => (
-					<button
-						aria-label={`${label} view`}
-						aria-pressed={view === mode}
-						key={mode}
-						onClick={() => onView(mode)}
-						title={`${label} view`}
-						type="button"
-					>
-						<Icon aria-hidden="true" />
-						<span>{label}</span>
-					</button>
-				))}
-			</div>
+			<ViewSwitch onView={onView} view={view} />
 		</header>
 	);
 }
@@ -150,7 +163,8 @@ export function Activity({
 	);
 }
 
-const LAYOUT: Record<ViewMode, string> = {
+/** The class that lays out a list of items in each view. */
+export const LAYOUT: Record<ViewMode, string> = {
 	compact: "dl-tiles",
 	grid: "dl-grid",
 	list: "dl-rows",

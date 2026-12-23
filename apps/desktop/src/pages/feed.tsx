@@ -56,7 +56,9 @@ export function FeedPage() {
 		<>
 			<PageHeader title="Feed" />
 			<PageBody className="site-feed">
-				<div className="mx-auto w-full max-w-2xl">
+				{/* The feed has its own inset (px-4): out by as much, so its tabs,
+				    composer and posts start at the title's edge. */}
+				<div className="-mx-4 -mt-6 max-w-4xl">
 					<QueryClientProvider client={siteQueries}>
 						<ActivityFeed showComposer={online} showScope />
 					</QueryClientProvider>

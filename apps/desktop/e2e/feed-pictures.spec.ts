@@ -120,6 +120,32 @@ for (const theme of ["light", "dark"] as const) {
 	});
 }
 
+test("pictures start at the text's left edge and use the post's width", async ({
+	page,
+}) => {
+	await serve(page, WINDOW_IMG_SRC);
+	await openPictureFeed(page);
+	await expectLoaded(page, TITAN);
+	const text = page.getByText("Our crest for the Thunder Mountain opening.");
+	const words = await text.boundingBox();
+	const one = await card(page, TITAN).boundingBox();
+	expect(Math.abs((one?.x ?? 0) - (words?.x ?? 999))).toBeLessThanOrEqual(1);
+	expect((one?.y ?? 999) - (words?.y ?? 0) - (words?.height ?? 0)).toBeLessThan(
+		16
+	);
+
+	// Two pictures: the front one as large as one alone, both inside its width.
+	await expectLoaded(page, DISCORD);
+	const front = await card(page, DISCORD).boundingBox();
+	const behind = await card(page, TENOR).boundingBox();
+	expect(Math.abs((front?.x ?? 0) - (one?.x ?? 999))).toBeLessThanOrEqual(1);
+	expect(
+		Math.abs((front?.width ?? 0) - (one?.width ?? 999))
+	).toBeLessThanOrEqual(2);
+	expect(behind?.x ?? 0).toBeGreaterThanOrEqual((front?.x ?? 999) - 1);
+	expect(behind?.y ?? 999).toBeLessThan(front?.y ?? 0);
+});
+
 test("a picture that failed shows after a retry, and opens", async ({
 	page,
 }) => {

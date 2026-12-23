@@ -244,6 +244,20 @@
 	margin-top: 14px;
 }
 
+/* A mod's own name and author can be any length. */
+.dl-card[data-plain] .dl-name {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	-webkit-line-clamp: 2;
+}
+.dl-card[data-plain] .dl-name + .dl-meta,
+.dl-row[data-plain] .dl-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 /* List row. */
 .dl-row {
 	display: grid;
@@ -252,6 +266,10 @@
 	align-items: center;
 	padding: 8px 14px 8px 8px;
 	border-radius: 16px;
+}
+/* No logo between the picture and the name. */
+.dl-row[data-plain] {
+	grid-template-columns: 112px minmax(0, 1fr) 150px 130px 112px;
 }
 .dl-thumb {
 	border-radius: 10px;
@@ -310,6 +328,26 @@
 	width: 38px;
 	height: 38px;
 	filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.4));
+}
+/* A square of the item's own picture, where a pack has its logo. */
+.dl-face {
+	position: relative;
+	width: 38px;
+	height: 38px;
+	overflow: hidden;
+	background: color-mix(in oklab, var(--dl-team) 45%, var(--muted));
+	border-radius: 9px;
+}
+.dl-face > img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.dl-face .dl-blank {
+	inset: 9px;
+	width: auto;
+	transform: none;
 }
 .dl-tile .dl-name {
 	overflow: hidden;

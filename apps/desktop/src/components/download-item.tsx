@@ -1,5 +1,6 @@
-// One download (a Titan pack or an extra) as a picture card, a list row or a
-// compact tile. Looks only: pack-row.tsx and extras-section.tsx fill it in.
+// One download (a Titan pack, an extra or a GameBanana mod) as a picture card,
+// a list row or a compact tile. Looks only: pack-row.tsx, extras-section.tsx
+// and mod-card.tsx fill it in.
 
 import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
@@ -86,11 +87,15 @@ export interface DownloadItemProps {
 	/** The Titan section's two wide cards, with their description. */
 	big?: boolean;
 	className?: string;
+	/** A picture of the caller's own, instead of `art`; it has no logo then. */
+	cover?: ReactNode;
 	description: string;
 	/** Why its update waits. */
 	hint?: string | null;
 	/** Drawn for a pack without pictures of its own. */
 	icon?: ReactNode;
+	/** More lines under `meta`, on the picture card only. */
+	lines?: string[];
 	meta: string;
 	name: string;
 	/** Why the last run failed. */
@@ -117,17 +122,41 @@ export function Logo({ art, icon }: Pick<DownloadItemProps, "art" | "icon">) {
 	);
 }
 
-function Parts(props: DownloadItemProps) {
-	const { action, art, big, description, hint, icon, meta, name, note, view } =
-		props;
-	const state = props.state ?? IDLE;
-	const pictures = pictureCount(art);
-	const image = art ? (
+type Looks = Pick<DownloadItemProps, "art" | "cover" | "icon">;
+
+function Image({ art, cover, icon }: Looks) {
+	if (cover) {
+		return cover;
+	}
+	return art ? (
 		<Picture alt="" loading="lazy" src={art.cover} />
 	) : (
 		<span aria-hidden="true" className="dl-blank [&_svg]:size-full">
 			{icon}
 		</span>
+	);
+}
+
+/** The small picture of a tile: the logo, or a square of its own picture. */
+function Face({ art, cover, icon }: Looks) {
+	return cover ? (
+		<div className="dl-face">{cover}</div>
+	) : (
+		<Logo art={art} icon={icon} />
+	);
+}
+
+function Parts(props: DownloadItemProps) {
+	const { action, art, big, cover, description, hint, icon } = props;
+	const { lines = [], meta, name, note, view } = props;
+	const state = props.state ?? IDLE;
+	const pictures = pictureCount(art);
+	const image = <Image art={art} cover={cover} icon={icon} />;
+	const logo = cover ? null : <Logo art={art} icon={icon} />;
+	const title = (
+		<h3 className="dl-name" title={name}>
+			{name}
+		</h3>
 	);
 	const fit = art?.fit ? "" : undefined;
 	const said = note ?? hint;
@@ -140,11 +169,9 @@ function Parts(props: DownloadItemProps) {
 	if (view === "compact") {
 		return (
 			<>
-				<Logo art={art} icon={icon} />
+				<Face art={art} cover={cover} icon={icon} />
 				<div className="dl-txt">
-					<h3 className="dl-name" title={name}>
-						{name}
-					</h3>
+					{title}
 					{remark ?? <p className="dl-meta">{meta}</p>}
 				</div>
 				<div className="dl-tact">{action}</div>
@@ -159,9 +186,9 @@ function Parts(props: DownloadItemProps) {
 					{image}
 					{bar}
 				</div>
-				<Logo art={art} icon={icon} />
+				{logo}
 				<div className="dl-txt">
-					<h3 className="dl-name">{name}</h3>
+					{title}
 					<p className="dl-meta">{meta}</p>
 					{remark ?? <p className="dl-desc">{description}</p>}
 				</div>
@@ -185,10 +212,15 @@ function Parts(props: DownloadItemProps) {
 				{bar}
 			</div>
 			<div className="dl-body">
-				<Logo art={art} icon={icon} />
+				{logo}
 				<div className="dl-txt">
-					<h3 className="dl-name">{name}</h3>
+					{title}
 					<p className="dl-meta">{meta}</p>
+					{lines.map((line) => (
+						<p className="dl-meta" key={line}>
+							{line}
+						</p>
+					))}
 					{big ? <p className="dl-desc">{description}</p> : null}
 					{remark}
 				</div>
@@ -199,14 +231,15 @@ function Parts(props: DownloadItemProps) {
 }
 
 export function DownloadItem(props: DownloadItemProps) {
-	const { big, className, name, onContextMenu, onKeyDown, onOpen, team, view } =
-		props;
+	const { big, className, cover, name, onContextMenu } = props;
+	const { onKeyDown, onOpen, team, view } = props;
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: only adds the right-click menu; every action is also a button on the item or its page
 		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: same
 		<div
 			className={`dl-item ${SHAPE[view]} ${className ?? ""}`}
 			data-big={big ? "" : undefined}
+			data-plain={cover ? "" : undefined}
 			data-team={team}
 			data-view={view}
 			onContextMenu={onContextMenu}

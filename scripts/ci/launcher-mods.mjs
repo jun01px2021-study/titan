@@ -95,6 +95,40 @@ expect(!(await entry()), `${mod.name} by ${mod.author} is not installed yet`);
 await both(LIST, "list", () =>
 	main.getByRole("button", { name: A_MOD }).first()
 );
+// The same list as rows and as tiles. both() loads the window anew for each
+// picture, so the view it finds there is the one that was kept.
+const view = (name) =>
+	main
+		.getByRole("main")
+		.getByRole("button", { exact: true, name: `${name} view` });
+const pick = async (list, option) => {
+	await main.getByRole("combobox", { name: list }).click();
+	await main.getByRole("option", { exact: true, name: option }).click();
+};
+for (const [name, item] of [
+	["List", ".dl-row:visible"],
+	["Compact", ".dl-tile:visible"],
+]) {
+	await view(name).click();
+	await both(LIST, name === "List" ? "rows" : "compact", () =>
+		main.locator(item).first()
+	);
+}
+await pick("Category", "Skins");
+await pick("Sort by", "Newest");
+await open(LIST, "dark");
+await main.locator(".dl-tile:visible").first().waitFor({ timeout: WAIT_MS });
+const kept = await main.getByRole("combobox").allInnerTexts();
+expect(
+	(await view("Compact").getAttribute("aria-pressed")) === "true" &&
+		kept.some((text) => text.includes("Skins")) &&
+		kept.some((text) => text.includes("Newest")),
+	"view, category and order are still there after a restart of the window"
+);
+await shoot("mods-kept-dark");
+await pick("Category", "All categories");
+await pick("Sort by", "Most popular");
+await view("Grid").click();
 await main.getByRole("searchbox", { name: "Search GameBanana" }).fill(mod.name);
 await details().waitFor({ timeout: WAIT_MS });
 await shoot("mods-search-dark");

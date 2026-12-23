@@ -251,11 +251,15 @@
 		grid-template-columns: 96px 36px minmax(0, 1fr) auto auto;
 		gap: 12px;
 	}
+	.dl-row[data-plain] {
+		grid-template-columns: 96px minmax(0, 1fr) auto auto;
+	}
 	.dl-row > .dl-meta,
 	.dl-row .dl-desc {
 		display: none;
 	}
-	.dl-row .dl-txt .dl-meta {
+	.dl-row .dl-txt .dl-meta,
+	.dl-row[data-plain] .dl-desc {
 		display: block;
 	}
 	.dl-cols {

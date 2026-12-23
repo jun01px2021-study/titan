@@ -14,6 +14,10 @@ import { Prose } from "@/components/site/prose";
 import { PhotoStack } from "./photo-stack";
 import { splitPictures } from "./split-pictures";
 
+/** A post is short: its headings, lines and pictures stand close together. */
+const CLOSE =
+	"prose-headings:mt-3 prose-headings:mb-1 prose-p:my-2 [&>:first-child]:mt-0 [&>:last-child]:mb-0";
+
 export function PostBody({
 	className,
 	eager,
@@ -34,7 +38,11 @@ export function PostBody({
 	const parts = useMemo(() => splitPictures(html), [html]);
 	if (!parts.some((part) => part.kind === "pictures")) {
 		return (
-			<Prose className={cn(className, textClassName)} html={html} size={size} />
+			<Prose
+				className={cn(CLOSE, className, textClassName)}
+				html={html}
+				size={size}
+			/>
 		);
 	}
 	return (
@@ -42,7 +50,7 @@ export function PostBody({
 			{parts.map((part, index) =>
 				part.kind === "html" ? (
 					<Prose
-						className={textClassName}
+						className={cn(CLOSE, textClassName)}
 						html={part.html}
 						// biome-ignore lint/suspicious/noArrayIndexKey: parts only change with the HTML
 						key={index}
@@ -50,7 +58,7 @@ export function PostBody({
 					/>
 				) : (
 					<PhotoStack
-						className="my-3 first:mt-0 last:mb-0"
+						className="my-2 first:mt-0 last:mb-0"
 						eager={eager && index === 0}
 						// biome-ignore lint/suspicious/noArrayIndexKey: parts only change with the HTML
 						key={index}

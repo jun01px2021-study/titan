@@ -8,8 +8,9 @@
  * pictures of a post share one box (--ps-ratio, see boxRatio): as tall as the
  * tallest, kept between 4:5 and 2:1. On a wide column that box would still be
  * a screen tall, so it also has a tallest height (--ps-max-h): a picture that
- * reaches it is drawn narrower, in its own shape. One picture's box is the
- * full width of the post column; on the ring each card's box is 60% of it.
+ * reaches it is drawn narrower, in its own shape. One picture and the front
+ * card of a ring get the same box: the full width of the post column, from
+ * the left edge of its text.
  */
 
 .ps {
@@ -40,15 +41,12 @@
 
 .ps-ring {
 	/*
-	 * Each card is 60% of the ring wide, so the cards on the sides stay
-	 * inside it. The ring is the column wide, or narrower when its stage
-	 * would pass the tallest height.
+	 * The front card is as wide as the ring, and the smaller cards behind it
+	 * stay inside that width (photoRing in stack-geometry.ts). The ring is the
+	 * column wide, or narrower when a card would pass the tallest height.
 	 */
-	--ps-rw: min(
-		var(--ps-w),
-		calc((var(--ps-max-h) - 8px) / 1.115 * var(--ps-ratio, 1) / 0.6)
-	);
-	--ps-cw: calc(var(--ps-rw) * 0.6);
+	--ps-rw: min(var(--ps-w), calc(var(--ps-max-h) * var(--ps-ratio, 1)));
+	--ps-cw: var(--ps-rw);
 	--ps-ch: calc(var(--ps-cw) / var(--ps-ratio, 1));
 	position: relative;
 	width: var(--ps-rw);
@@ -83,7 +81,8 @@
 	left: 50%;
 	display: flex;
 	align-items: flex-end;
-	justify-content: center;
+	/* A narrower picture starts at the text's edge too. */
+	justify-content: flex-start;
 	width: var(--ps-cw);
 	height: var(--ps-ch);
 	transform-origin: center;
