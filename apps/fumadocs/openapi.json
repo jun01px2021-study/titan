@@ -78703,8 +78703,18 @@
 													"itemId": {"type":"string"},
 													"name": {"type":"string"},
 													"quality": {"type":"string"},
+													"serial": {"type":["number","null"]},
 													"slot": {"type":"integer","minimum":0,"maximum":2},
 													"source": {"type":"string"},
+													"stats": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},
+															"required": ["text","tone"],
+															"additionalProperties": false
+														}
+													},
 													"wear": {
 														"anyOf": [
 															{
@@ -80412,6 +80422,78 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"details": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"collection": {"type":["string","null"]},
+														"level": {"type":["number","null"]},
+														"paint": {"type":["string","null"]},
+														"season": {"type":["string","null"]},
+														"unusual": {"type":["string","null"]},
+														"uses": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"allowed": {"type":"boolean"},
+																	"kind": {"type":"string","enum":["trade","gift","market","shop","craft","delete"]},
+																	"note": {"type":["string","null"]}
+																},
+																"required": ["allowed","kind","note"],
+																"additionalProperties": false
+															}
+														},
+														"weapon": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"fits": {"type":"string"},
+																		"source": {"type":"string"},
+																		"stats": {
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"text": {"type":"string"},
+																					"tone": {"type":"string","enum":["good","bad","plain"]}
+																				},
+																				"required": ["text","tone"],
+																				"additionalProperties": false
+																			}
+																		}
+																	},
+																	"required": ["fits","source","stats"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"wear": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"left": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																		"max": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																		"name": {"type":"string"},
+																		"percent": {"type":"integer","minimum":0,"maximum":100}
+																	},
+																	"required": ["left","max","name","percent"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														}
+													},
+													"required": ["collection","level","paint","season","unusual","uses","weapon","wear"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"events": {
 											"type": "array",
 											"items": {
@@ -80840,6 +80922,146 @@
 						"name": "limit",
 						"required": false,
 						"schema": {"default":20,"type":"integer","minimum":1,"maximum":50}
+					}
+				]
+			}
+		},
+		"/api/items/history/{serial}/details": {
+			"get": {
+				"operationId": "get_api_items_history_serial_details",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"details": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"collection": {"type":["string","null"]},
+														"level": {"type":["number","null"]},
+														"paint": {"type":["string","null"]},
+														"season": {"type":["string","null"]},
+														"unusual": {"type":["string","null"]},
+														"uses": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"allowed": {"type":"boolean"},
+																	"kind": {"type":"string","enum":["trade","gift","market","shop","craft","delete"]},
+																	"note": {"type":["string","null"]}
+																},
+																"required": ["allowed","kind","note"],
+																"additionalProperties": false
+															}
+														},
+														"weapon": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"fits": {"type":"string"},
+																		"source": {"type":"string"},
+																		"stats": {
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"text": {"type":"string"},
+																					"tone": {"type":"string","enum":["good","bad","plain"]}
+																				},
+																				"required": ["text","tone"],
+																				"additionalProperties": false
+																			}
+																		}
+																	},
+																	"required": ["fits","source","stats"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"wear": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"left": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																		"max": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																		"name": {"type":"string"},
+																		"percent": {"type":"integer","minimum":0,"maximum":100}
+																	},
+																	"required": ["left","max","name","percent"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														}
+													},
+													"required": ["collection","level","paint","season","unusual","uses","weapon","wear"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["details"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["items"],
+				"summary": "What one item copy is and what can be done with it",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "serial",
+						"required": true,
+						"schema": {"type":"string","pattern":"^\\d{1,12}$"}
 					}
 				]
 			}
