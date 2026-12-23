@@ -2,6 +2,8 @@
 // the values must look like, and which confirmations and reason the change
 // needs. Pure (no database): the caller passes the copies players own.
 import { DomainError } from "@hype/contracts/errors";
+import { isValidEffectFunction } from "@hype/contracts/item-effect-functions";
+import { itemEffectOf } from "@hype/contracts/item-effects";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 import {
 	composeItemFunction,
@@ -122,6 +124,13 @@ function assertIdentity(check: EditCheck): void {
 export function functionProblem(type: string, fn: string): string | null {
 	if (fn === "") {
 		return null;
+	}
+	// A text item (Hud Title, Chat Bubble…) holds its colour and its words.
+	const effect = itemEffectOf(type);
+	if (effect) {
+		return isValidEffectFunction(effect, fn)
+			? null
+			: `"${fn}" is not a colour and a text of a ${effect.label} (for example #FFFFFF|text).`;
 	}
 	const kind = itemKindOf(type, fn);
 	const unknown = unknownFunctionReason(kind, fn);

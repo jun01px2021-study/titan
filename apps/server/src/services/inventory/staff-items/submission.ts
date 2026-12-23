@@ -5,6 +5,7 @@
 // item submission in the workshop lists it in the shop the same way (#646):
 // ./workshop-accept.
 import { normalizeItemDescription } from "@hype/contracts/item-description";
+import { itemEffectOf } from "@hype/contracts/item-effects";
 import { normalizeQuality } from "@hype/contracts/items";
 import { ITEM_KIND_BY_ID, itemKindOf } from "@hype/contracts/staff-item-kinds";
 import {
@@ -168,7 +169,7 @@ const hex = (value: string | undefined): string =>
  * The store function of a submission. The workshop designer writes the
  * store's own format (../../workshop/submission-rules): Name Dyes RED first,
  * a Title one colour or a gradient spec. Colours lose a "#" and are
- * upper-cased. A function the kind registry cannot read becomes "".
+ * upper-cased. A function the game cannot read becomes "".
  */
 export function listingFunction(type: string, itemFunction: string): string {
 	const { input } = ITEM_KIND_BY_ID[itemKindOf(type, "")];
@@ -383,9 +384,9 @@ export function workshopListing(doc: SubmissionDoc): WorkshopListing {
 	}
 	const fn = listingFunction(values.type, doc.itemFunction ?? "");
 	const { input } = ITEM_KIND_BY_ID[itemKindOf(values.type, fn)];
-	if (fn === "" && NEEDS_FUNCTION.has(input)) {
+	if (fn === "" && (NEEDS_FUNCTION.has(input) || itemEffectOf(values.type))) {
 		return notListable(
-			"The colour, sound or picture the game uses is missing or cannot be read."
+			"The colour, text, sound or picture the game uses is missing or cannot be read."
 		);
 	}
 	const price = values.price > 0 ? values.price : WORKSHOP_DEFAULT_PRICE;

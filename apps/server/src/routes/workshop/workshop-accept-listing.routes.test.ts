@@ -343,6 +343,10 @@ describe("listingOf and listingFunction", () => {
 		expect(
 			listingOf({ ...base, itemFunction: "ws_a_b", itemType: "Hat" })
 		).toBeNull();
+		// A bubble without its words would be a blank item in the shop.
+		expect(
+			listingOf({ ...base, itemFunction: "", itemType: "Chat Bubble" })
+		).toBeNull();
 		expect(
 			listingOf({ ...base, itemFunction: "ws_a_b", itemType: "Display" })
 		).toBeNull();
