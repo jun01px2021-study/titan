@@ -46,6 +46,8 @@ void ScaleX1000_Init()
 	ConVar advanced = CreateConVar("titan_mvm_difficulty_advanced", "1.3", "Health factor of robots, tanks and Legends in an advanced mission", _, true, 0.5, true, 10.0);
 	ConVar expert = CreateConVar("titan_mvm_difficulty_expert", "1.5", "Health factor of robots, tanks and Legends in an expert mission", _, true, 0.5, true, 10.0);
 	ConVar nightmare = CreateConVar("titan_mvm_difficulty_666", "2.0", "Health factor of robots, tanks and Legends in a 666 mission", _, true, 0.5, true, 10.0);
+	// CreateConVar leaves the limits of a convar that is there already, so a reload would keep the old 15.
+	s_cvCut.SetBounds(ConVarBound_Upper, true, 18.0);
 	s_cvHealth.AddChangeHook(Scale_OnCvarChanged);
 	s_cvCut.AddChangeHook(Scale_OnCvarChanged);
 	s_cvDamage.AddChangeHook(Scale_OnCvarChanged);
