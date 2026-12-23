@@ -27,7 +27,8 @@ permissions:
   issues: write
 
 concurrency:
-  group: site-watch
+  # A try-out waits in its own line, or the next push would cancel it.
+  group: ${{ inputs.url && 'site-watch-try' || 'site-watch' }}
   cancel-in-progress: false
 
 jobs:
