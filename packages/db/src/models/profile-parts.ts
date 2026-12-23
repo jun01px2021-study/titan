@@ -91,6 +91,8 @@ export const siteSettingsSchema = new Schema(
 		openGifts: { default: false, type: Boolean }, // new: gift-only trade offers need no trade URL
 		privateInventory: { default: false, type: Boolean }, // private_inventory
 		privateProfile: { default: false, type: Boolean }, // private
+		/** (new) Section ids of the profile's left column in the player's order (#1613, @hype/contracts/profile-sections); absent is the default order. */
+		profileSections: { default: undefined, type: [String] },
 		setupCompleted: { default: false, type: Boolean }, // returning (setup.php sets 1)
 		theme: { default: "grey", type: String }, // theme (colour name)
 		timezone: { default: "", type: String }, // timezone: the zone in use; on Auto the last one a browser reported

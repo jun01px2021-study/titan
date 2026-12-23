@@ -1,5 +1,9 @@
 import type { TrophyShelf } from "@hype/contracts/bounty-head";
 import type { Couple } from "@hype/contracts/chat";
+import {
+	orderedSections,
+	type ProfileSection,
+} from "@hype/contracts/profile-sections";
 import type { WornLooks } from "@hype/contracts/worn-look";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -11,6 +15,7 @@ import {
 import { PlugIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { Fragment, type ReactNode } from "react";
 
 import { adminBadgeOf } from "@/components/admin-xp/rank-badge";
 import { TrophyShelfSlot } from "@/components/bounty-heads/trophy-shelf-slot";
@@ -23,6 +28,7 @@ import { FeaturedItemsCard } from "@/components/social/featured-items-card";
 import { ProfileBadgesCard } from "@/components/social/profile-badges-card";
 import { ProfileCoupleCard } from "@/components/social/profile-couple-card";
 import { ProfileMedalsCard } from "@/components/social/profile-medals-lazy";
+import { ProfileSectionsButton } from "@/components/social/profile-sections-button";
 import { roleLevelsOf } from "@/components/social/role-level-chip";
 import { TimeAgo } from "@/components/social/time-ago";
 import type { Presence, ProfileView } from "@/components/social/types";
@@ -113,80 +119,144 @@ const DOT: Record<Presence["state"], string> = {
 	playing: "bg-emerald-500",
 };
 
-/** Left column of the profile (status panel, trophy shelf, badge showcase, badges in 3D with the rebirths, medals earned, status, featured items); the bio sits in the header. */
-export function ProfileSidebar({
-	couple = null,
-	profile,
-	trophies = null,
-	worn = null,
+/** The panel at the top: where they play, and the ways to them. */
+function PlayingCard({ profile }: { profile: ProfileView }) {
+	const { presence, user } = profile;
+	return (
+		<Card size="sm">
+			<CardContent className="flex items-center gap-3">
+				<span
+					className={`size-2.5 shrink-0 rounded-full ${DOT[presence.state]}`}
+				/>
+				<div className="min-w-0 flex-1">
+					<PresenceText presence={presence} />
+				</div>
+				<div className="flex shrink-0 gap-1">
+					<JoinButton name={user.name} presence={presence} />
+					<Button
+						nativeButton={false}
+						render={
+							<a
+								aria-label="Steam profile"
+								href={steamProfileUrl(user.steamId)}
+								rel="noopener noreferrer"
+								target="_blank"
+							/>
+						}
+						size="icon-sm"
+						variant="outline"
+					>
+						<SteamIcon className="size-4" />
+					</Button>
+				</div>
+			</CardContent>
+		</Card>
+	);
+}
+
+function BadgeShowcase({
+	badge,
 }: {
+	badge: NonNullable<ProfileView["badgeShowcase"]>;
+}) {
+	return (
+		<Card size="sm">
+			<CardHeader>
+				<CardTitle>Badge Showcase</CardTitle>
+			</CardHeader>
+			<CardContent className="w-24">
+				<ItemTile item={{ ...badge, itemId: badge.id }} />
+			</CardContent>
+		</Card>
+	);
+}
+
+function StatusCard({ text }: { text: string }) {
+	return (
+		<Card size="sm">
+			<CardHeader>
+				<CardTitle>Status</CardTitle>
+			</CardHeader>
+			<CardContent>
+				{text ? (
+					<p className="whitespace-pre-line text-sm">{text}</p>
+				) : (
+					<p className="text-muted-foreground text-sm">No status</p>
+				)}
+			</CardContent>
+		</Card>
+	);
+}
+
+/** The links under the featured items. */
+function ItemLinks({ user }: { user: ProfileView["user"] }) {
+	return (
+		<>
+			<div className="flex gap-2">
+				<Button
+					className="flex-1"
+					nativeButton={false}
+					render={<Link href={`/inventory/${user.steamId}` as Route} />}
+					size="sm"
+					variant="outline"
+				>
+					Inventory
+				</Button>
+				<Button
+					className="flex-1"
+					nativeButton={false}
+					render={<Link href={`/collection/${user.steamId}` as Route} />}
+					size="sm"
+					variant="outline"
+				>
+					Collection
+				</Button>
+			</div>
+			{/* The player's public workshop collections (lists of submissions). */}
+			<Button
+				className="w-full"
+				nativeButton={false}
+				render={
+					<Link href={`/workshop/collections?by=${user.steamId}` as Route} />
+				}
+				size="sm"
+				variant="outline"
+			>
+				Workshop collections
+			</Button>
+		</>
+	);
+}
+
+interface SidebarProps {
+	/** Their bans on the Ban Board (#433); no ban, no card. */
+	bans?: ReactNode;
 	/** Who they are married to (#764); no marriage, no card. */
 	couple?: Couple | null;
 	profile: ProfileView;
+	/** Your way to the staff team (#1480), on your own profile only. */
+	staffProgress?: ReactNode;
 	/** The bounty heads they took (#52); no head, no card. */
 	trophies?: TrophyShelf | null;
 	/** What they last wore on our servers; no look, no card. */
 	worn?: WornLooks | null;
-}) {
-	const { presence, user } = profile;
-	return (
-		<div className="space-y-3">
-			<Card size="sm">
-				<CardContent className="flex items-center gap-3">
-					<span
-						className={`size-2.5 shrink-0 rounded-full ${DOT[presence.state]}`}
-					/>
-					<div className="min-w-0 flex-1">
-						<PresenceText presence={presence} />
-					</div>
-					<div className="flex shrink-0 gap-1">
-						<JoinButton name={user.name} presence={presence} />
-						<Button
-							nativeButton={false}
-							render={
-								<a
-									aria-label="Steam profile"
-									href={steamProfileUrl(user.steamId)}
-									rel="noopener noreferrer"
-									target="_blank"
-								/>
-							}
-							size="icon-sm"
-							variant="outline"
-						>
-							<SteamIcon className="size-4" />
-						</Button>
-					</div>
-				</CardContent>
-			</Card>
-			{couple ? (
-				<ProfileCoupleCard couple={couple} steamId={user.steamId} />
-			) : null}
-			{worn?.looks.length ? (
-				<WornCardSlot
-					backdrop={wornId(user.flair, "backdrop")}
-					name={user.name}
-					own={profile.isOwner}
-					steamId={user.steamId}
-					worn={worn}
-				/>
-			) : null}
-			{trophies?.heads.length ? <TrophyShelfSlot shelf={trophies} /> : null}
-			{profile.badgeShowcase ? (
-				<Card size="sm">
-					<CardHeader>
-						<CardTitle>Badge Showcase</CardTitle>
-					</CardHeader>
-					<CardContent className="w-24">
-						<ItemTile
-							item={{
-								...profile.badgeShowcase,
-								itemId: profile.badgeShowcase.id,
-							}}
-						/>
-					</CardContent>
-				</Card>
-			) : null}
+}
+
+/** The card of each section; null with nothing to show. */
+function sectionCards({
+	bans = null,
+	couple,
+	profile,
+	staffProgress = null,
+	trophies,
+	worn,
+}: SidebarProps): Record<ProfileSection, ReactNode> {
+	const { user } = profile;
+	return {
+		"badge-showcase": profile.badgeShowcase ? (
+			<BadgeShowcase badge={profile.badgeShowcase} />
+		) : null,
+		badges: (
 			<ProfileBadgesCard
 				career={user.level}
 				isOwner={profile.isOwner}
@@ -195,6 +265,17 @@ export function ProfileSidebar({
 				rebirths={profile.stats.rebirths}
 				steamId={user.steamId}
 			/>
+		),
+		bans,
+		couple: couple ? (
+			<ProfileCoupleCard couple={couple} steamId={user.steamId} />
+		) : null,
+		"featured-items": (
+			<FeaturedItemsCard initial={profile.featuredItems} own={profile.isOwner}>
+				<ItemLinks user={user} />
+			</FeaturedItemsCard>
+		),
+		medals: (
 			<ProfileMedalsCard
 				adminBadge={adminBadgeOf(profile)}
 				career={user.level}
@@ -206,52 +287,45 @@ export function ProfileSidebar({
 				roleLevels={roleLevelsOf(profile)}
 				steamId={user.steamId}
 			/>
-			<Card size="sm">
-				<CardHeader>
-					<CardTitle>Status</CardTitle>
-				</CardHeader>
-				<CardContent>
-					{profile.statusText ? (
-						<p className="whitespace-pre-line text-sm">{profile.statusText}</p>
-					) : (
-						<p className="text-muted-foreground text-sm">No status</p>
-					)}
-				</CardContent>
-			</Card>
-			<FeaturedItemsCard initial={profile.featuredItems} own={profile.isOwner}>
-				<div className="flex gap-2">
-					<Button
-						className="flex-1"
-						nativeButton={false}
-						render={<Link href={`/inventory/${user.steamId}` as Route} />}
-						size="sm"
-						variant="outline"
-					>
-						Inventory
-					</Button>
-					<Button
-						className="flex-1"
-						nativeButton={false}
-						render={<Link href={`/collection/${user.steamId}` as Route} />}
-						size="sm"
-						variant="outline"
-					>
-						Collection
-					</Button>
-				</div>
-				{/* The player's public workshop collections (lists of submissions). */}
-				<Button
-					className="w-full"
-					nativeButton={false}
-					render={
-						<Link href={`/workshop/collections?by=${user.steamId}` as Route} />
-					}
-					size="sm"
-					variant="outline"
-				>
-					Workshop collections
-				</Button>
-			</FeaturedItemsCard>
+		),
+		"staff-progress": staffProgress,
+		status: <StatusCard text={profile.statusText} />,
+		trophies: trophies?.heads.length ? (
+			<TrophyShelfSlot shelf={trophies} />
+		) : null,
+		worn: worn?.looks.length ? (
+			<WornCardSlot
+				backdrop={wornId(user.flair, "backdrop")}
+				name={user.name}
+				own={profile.isOwner}
+				steamId={user.steamId}
+				worn={worn}
+			/>
+		) : null,
+	};
+}
+
+/**
+ * Left column of the profile: the Playing card, then every section in the
+ * player's own order (#1613), Featured Items first by default; the bio sits in
+ * the header.
+ */
+export function ProfileSidebar(props: SidebarProps) {
+	const { profile } = props;
+	const cards = sectionCards(props);
+	const order = orderedSections(profile.sectionOrder);
+	return (
+		<div className="space-y-3">
+			<PlayingCard profile={profile} />
+			{order.map((id) => (
+				<Fragment key={id}>{cards[id]}</Fragment>
+			))}
+			{profile.isOwner ? (
+				<ProfileSectionsButton
+					empty={order.filter((id) => cards[id] === null)}
+					order={order}
+				/>
+			) : null}
 		</div>
 	);
 }

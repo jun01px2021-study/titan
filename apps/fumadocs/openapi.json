@@ -88666,16 +88666,96 @@
 											"items": {
 												"type": "object",
 												"properties": {
-													"id": {"type":"string"},
+													"function": {"type":"string"},
+													"head": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"class": {
+																		"type": "string",
+																		"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]
+																	},
+																	"items": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"def": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																				"effect": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"model": {"type":["string","null"]},
+																				"paint": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"quality": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"style": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				}
+																			},
+																			"required": ["def","effect","model","paint","quality","style"],
+																			"additionalProperties": false
+																		}
+																	},
+																	"team": {"type":"string","enum":["red","blu"]},
+																	"amountCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"claimedAt": {"type":"string"},
+																	"server": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	},
+																	"victim": {
+																		"type": "object",
+																		"properties": {"name":{"type":"string"},"steamId":{"type":"string"}},
+																		"required": ["name","steamId"],
+																		"additionalProperties": false
+																	}
+																},
+																"required": ["class","items","team","amountCents","claimedAt","server","victim"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"id": {"type":"string","description":"The item's definition, or the copy of a bounty head"},
 													"image": {"type":"string"},
+													"itemId": {"type":"string"},
 													"name": {"type":"string"},
 													"quality": {"type":"string"},
+													"serial": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
 													"type": {"type":"string"}
 												},
 												"required": ["id","image","name","quality","type"],
 												"additionalProperties": false
 											},
-											"description": "Every item you have that can be featured, the rarest first"
+											"description": "Every item you have, the rarest first"
 										},
 										"items": {
 											"type": "array",
@@ -88687,10 +88767,90 @@
 											"items": {
 												"type": "object",
 												"properties": {
-													"id": {"type":"string"},
+													"function": {"type":"string"},
+													"head": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"class": {
+																		"type": "string",
+																		"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]
+																	},
+																	"items": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"def": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																				"effect": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"model": {"type":["string","null"]},
+																				"paint": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"quality": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"style": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				}
+																			},
+																			"required": ["def","effect","model","paint","quality","style"],
+																			"additionalProperties": false
+																		}
+																	},
+																	"team": {"type":"string","enum":["red","blu"]},
+																	"amountCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"claimedAt": {"type":"string"},
+																	"server": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	},
+																	"victim": {
+																		"type": "object",
+																		"properties": {"name":{"type":"string"},"steamId":{"type":"string"}},
+																		"required": ["name","steamId"],
+																		"additionalProperties": false
+																	}
+																},
+																"required": ["class","items","team","amountCents","claimedAt","server","victim"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"id": {"type":"string","description":"The item's definition, or the copy of a bounty head"},
 													"image": {"type":"string"},
+													"itemId": {"type":"string"},
 													"name": {"type":"string"},
 													"quality": {"type":"string"},
+													"serial": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
 													"type": {"type":"string"}
 												},
 												"required": ["id","image","name","quality","type"],
@@ -88746,7 +88906,7 @@
 				},
 				"tags": ["me"],
 				"summary": "Your featured items",
-				"description": "Your featured items: the saved choice in order (empty: the automatic set, the rarest first), every item you have that can be featured, and what your profile shows now.",
+				"description": "Your featured items: the saved choice in order (empty: the automatic set, the rarest first), every item you have, and what your profile shows now.",
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			},
@@ -88764,16 +88924,96 @@
 											"items": {
 												"type": "object",
 												"properties": {
-													"id": {"type":"string"},
+													"function": {"type":"string"},
+													"head": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"class": {
+																		"type": "string",
+																		"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]
+																	},
+																	"items": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"def": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																				"effect": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"model": {"type":["string","null"]},
+																				"paint": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"quality": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"style": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				}
+																			},
+																			"required": ["def","effect","model","paint","quality","style"],
+																			"additionalProperties": false
+																		}
+																	},
+																	"team": {"type":"string","enum":["red","blu"]},
+																	"amountCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"claimedAt": {"type":"string"},
+																	"server": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	},
+																	"victim": {
+																		"type": "object",
+																		"properties": {"name":{"type":"string"},"steamId":{"type":"string"}},
+																		"required": ["name","steamId"],
+																		"additionalProperties": false
+																	}
+																},
+																"required": ["class","items","team","amountCents","claimedAt","server","victim"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"id": {"type":"string","description":"The item's definition, or the copy of a bounty head"},
 													"image": {"type":"string"},
+													"itemId": {"type":"string"},
 													"name": {"type":"string"},
 													"quality": {"type":"string"},
+													"serial": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
 													"type": {"type":"string"}
 												},
 												"required": ["id","image","name","quality","type"],
 												"additionalProperties": false
 											},
-											"description": "Every item you have that can be featured, the rarest first"
+											"description": "Every item you have, the rarest first"
 										},
 										"items": {
 											"type": "array",
@@ -88785,10 +89025,90 @@
 											"items": {
 												"type": "object",
 												"properties": {
-													"id": {"type":"string"},
+													"function": {"type":"string"},
+													"head": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"class": {
+																		"type": "string",
+																		"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]
+																	},
+																	"items": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"def": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																				"effect": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"model": {"type":["string","null"]},
+																				"paint": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"quality": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"style": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				}
+																			},
+																			"required": ["def","effect","model","paint","quality","style"],
+																			"additionalProperties": false
+																		}
+																	},
+																	"team": {"type":"string","enum":["red","blu"]},
+																	"amountCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"claimedAt": {"type":"string"},
+																	"server": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	},
+																	"victim": {
+																		"type": "object",
+																		"properties": {"name":{"type":"string"},"steamId":{"type":"string"}},
+																		"required": ["name","steamId"],
+																		"additionalProperties": false
+																	}
+																},
+																"required": ["class","items","team","amountCents","claimedAt","server","victim"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"id": {"type":"string","description":"The item's definition, or the copy of a bounty head"},
 													"image": {"type":"string"},
+													"itemId": {"type":"string"},
 													"name": {"type":"string"},
 													"quality": {"type":"string"},
+													"serial": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
 													"type": {"type":"string"}
 												},
 												"required": ["id","image","name","quality","type"],
@@ -88863,7 +89183,7 @@
 				},
 				"tags": ["me"],
 				"summary": "Save your featured items",
-				"description": "Replaces your featured items: at most 24 item ids, each once, in the order the card shows them. None is the automatic set. Badges and items of Mythic rarity or above can be featured. A repeat, or an item you don't have or that can't be featured (details.items), is 400 VALIDATION_ERROR and saves nothing.",
+				"description": "Replaces your featured items: at most 12 item ids, each once, in the order the card shows them. None is the automatic set. Any item you have can be picked; a bounty head is picked by its copy. A repeat, or an item you don't have (details.items), is 400 VALIDATION_ERROR and saves nothing.",
 				"parameters": [
 					{
 						"description": "UUID identifying one logical attempt; replays return the stored response.",
@@ -88879,7 +89199,7 @@
 							"schema": {
 								"type": "object",
 								"properties": {
-									"items": {"maxItems":24,"type":"array","items":{"type":"string","minLength":24,"maxLength":24}}
+									"items": {"maxItems":12,"type":"array","items":{"type":"string","minLength":24,"maxLength":24}}
 								},
 								"required": ["items"],
 								"additionalProperties": false
@@ -90455,6 +90775,135 @@
 									"shown": {"type":"boolean"}
 								},
 								"required": ["section","shown"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/me/profile-sections": {
+			"put": {
+				"operationId": "put_api_me_profile_sections",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"order": {
+											"type": "array",
+											"items": {"type":"string"},
+											"description": "Your order; empty means the default order"
+										}
+									},
+									"required": ["order"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": ["VALIDATION_ERROR"]
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`RATE_LIMITED`",
+						"x-error-codes": ["RATE_LIMITED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["me"],
+				"summary": "Save the order of your profile's sections",
+				"description": "Replaces the order of the sections under the Playing card of your profile, for everyone who opens it. Name each section once. None is the default order. A section you leave out stands after the one it follows by default. A repeat is 400 VALIDATION_ERROR and saves nothing.",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"order": {
+										"maxItems": 10,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"enum": [
+												"featured-items",
+												"couple",
+												"worn",
+												"trophies",
+												"badge-showcase",
+												"badges",
+												"medals",
+												"status",
+												"staff-progress",
+												"bans"
+											]
+										}
+									}
+								},
+								"required": ["order"],
 								"additionalProperties": false
 							}
 						}

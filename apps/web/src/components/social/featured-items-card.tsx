@@ -45,7 +45,7 @@ export function FeaturedItemsCard({
 		<Card size="sm">
 			<CardHeader>
 				<CardTitle>Featured Items</CardTitle>
-				{own && items.length > 0 ? (
+				{own ? (
 					<CardAction>
 						<Button
 							aria-label="Edit featured items"
@@ -69,7 +69,7 @@ export function FeaturedItemsCard({
 					<div className="grid grid-cols-4 gap-1.5">
 						{items.map((item) => (
 							<ItemTile
-								item={{ ...item, itemId: item.id }}
+								item={{ ...item, itemId: item.itemId ?? item.id }}
 								key={item.id}
 								size="sm"
 							/>

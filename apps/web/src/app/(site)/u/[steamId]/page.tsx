@@ -412,17 +412,19 @@ export default async function UserProfilePage({
 			) : null}
 			<ProfileSponsoredSlot initial={sponsored} steamId={steamId} />
 			<div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-				<aside className="order-2 space-y-3 lg:order-1">
+				<aside className="order-2 lg:order-1">
 					<ProfileSidebar
+						bans={bans && bans.total > 0 ? banHistory : null}
 						couple={couple}
 						profile={data}
+						staffProgress={
+							staffProgress ? (
+								<StaffProgressCard eligibility={staffProgress} />
+							) : null
+						}
 						trophies={trophies}
 						worn={worn}
 					/>
-					{staffProgress ? (
-						<StaffProgressCard eligibility={staffProgress} />
-					) : null}
-					{banHistory}
 				</aside>
 				<div className="order-1 min-w-0 lg:order-2">
 					<ProfileTabs

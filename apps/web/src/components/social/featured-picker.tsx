@@ -42,6 +42,8 @@ export interface FeaturedOption {
 
 /** With more options than this, a search box shows. */
 const SEARCH_FROM = 24;
+/** Options drawn at a time: a backpack can hold thousands. */
+const PAGE = 60;
 
 const same = (a: readonly string[], b: readonly string[]) =>
 	a.length === b.length && a.every((id, i) => id === b[i]);
@@ -187,19 +189,24 @@ function Choices({
 	options: readonly FeaturedOption[];
 }) {
 	const [search, setSearch] = useState("");
+	const [limit, setLimit] = useState(PAGE);
 	const words = search.trim().toLowerCase();
 	const found = words
 		? options.filter(({ group, label }) =>
 				`${label} ${group}`.toLowerCase().includes(words)
 			)
 		: options;
-	const groups = [...new Set(found.map(({ group }) => group))];
+	const drawn = found.slice(0, limit);
+	const groups = [...new Set(drawn.map(({ group }) => group))];
 	return (
 		<div className="space-y-4">
 			{options.length > SEARCH_FROM ? (
 				<Input
 					aria-label="Search"
-					onChange={(event) => setSearch(event.target.value)}
+					onChange={(event) => {
+						setSearch(event.target.value);
+						setLimit(PAGE);
+					}}
 					placeholder="Search"
 					type="search"
 					value={search}
@@ -216,7 +223,7 @@ function Choices({
 						{group}
 					</h3>
 					<ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-3 min-[400px]:grid-cols-2">
-						{found
+						{drawn
 							.filter((option) => option.group === group)
 							.map((option) => (
 								<li className="min-w-0" key={option.id}>
@@ -231,6 +238,16 @@ function Choices({
 					</ul>
 				</section>
 			))}
+			{found.length > drawn.length ? (
+				<Button
+					className="w-full"
+					onClick={() => setLimit(limit + PAGE)}
+					size="sm"
+					variant="outline"
+				>
+					Show more ({found.length - drawn.length})
+				</Button>
+			) : null}
 		</div>
 	);
 }

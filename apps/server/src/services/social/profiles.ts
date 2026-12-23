@@ -216,6 +216,8 @@ export interface ProfileView {
 	presence: Presence;
 	/** Overall, region ("#12 in Southeast Asia") and country rank. */
 	ranking: StandingRanks;
+	/** The player's order of the left column's sections (#1613); empty: the default. */
+	sectionOrder: string[];
 	stats: ProfileStats;
 	statusText: string;
 	user: AuthorSummary;
@@ -361,6 +363,7 @@ export async function getProfileView(
 		links: linked.links,
 		presence: presenceOf(profile),
 		ranking: ranks,
+		sectionOrder: profile.settings?.profileSections ?? [],
 		stats: buildStats(profile, playtime?.total ?? null, runs),
 		statusText: profile.statusText ?? "",
 		user: summary,
