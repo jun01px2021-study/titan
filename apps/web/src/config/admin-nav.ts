@@ -7,7 +7,6 @@ import {
 	ActivityIcon,
 	BellRingIcon,
 	BookOpenIcon,
-	BriefcaseIcon,
 	CalendarIcon,
 	CoinsIcon,
 	CrownIcon,
@@ -36,7 +35,6 @@ import {
 	ShoppingCartIcon,
 	SparklesIcon,
 	SquarePenIcon,
-	SwordsIcon,
 	TagIcon,
 	TagsIcon,
 	TerminalIcon,
@@ -59,6 +57,7 @@ import { SETUP_NAV } from "@/components/servers/admin/configs/configs-nav";
 import { MISSION_POOLS_NAV_ITEM } from "@/components/servers/admin/mission-pools/mission-pools-nav";
 import { TEMPLATES_NAV_ITEM } from "@/components/servers/admin/templates/templates-nav";
 
+import { CONTRACTS_NAV } from "./admin-nav-contracts";
 import type { AdminNavGroup } from "./admin-nav-types";
 
 export type {
@@ -69,8 +68,8 @@ export type {
 
 /**
  * Staff console navigation (owned by the admin package). Grouped by what
- * staff look after: players, what players write, what Titan announces, the
- * game servers, money, support. Other packages may append their own pages.
+ * staff look after: players, what players write, contracts, what Titan
+ * announces, the game servers, money, support. Other packages may append their own pages.
  */
 export const adminNavGroups: AdminNavGroup[] = [
 	{
@@ -225,17 +224,11 @@ export const adminNavGroups: AdminNavGroup[] = [
 				queue: "gallerySubmissions",
 				title: "Screenshots",
 			},
-			{
-				description: "Campaign factory: campaigns, contracts, rewards",
-				href: "/admin/challenges",
-				icon: SwordsIcon,
-				minRole: "mod",
-				title: "Campaigns",
-			},
 		],
 		tab: true,
 		title: "Community",
 	},
+	CONTRACTS_NAV,
 	{
 		icon: MegaphoneIcon,
 		items: [
@@ -416,20 +409,6 @@ export const adminNavGroups: AdminNavGroup[] = [
 				icon: SparklesIcon,
 				minRole: "admin",
 				title: "Progression",
-			},
-			{
-				description: "Daily contracts that can drop, reported and disabled",
-				href: "/admin/progression/daily-pool",
-				icon: ListOrderedIcon,
-				minRole: "mod",
-				title: "Daily contract pool",
-			},
-			{
-				description: "Review paid contracts players designed",
-				href: "/admin/progression/player-contracts",
-				icon: BriefcaseIcon,
-				minRole: "mod",
-				title: "Player bounties",
 			},
 		],
 		title: "Economy",
