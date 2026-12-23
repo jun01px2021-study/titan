@@ -97,6 +97,8 @@ describe("pets.cfg movement and animations", () => {
 			const moments = extra === "" ? [] : extra.split(" ");
 			expect(moments.length).toBeLessThanOrEqual(most);
 			expect(extra.length).toBeLessThan(256);
+			// only a moment can be two animations in a row; the plugin reads the kill one as a single name
+			expect(pet(number).get("anim_kill") ?? "").not.toContain("+");
 			for (const moment of [...moments, pet(number).get("anim_kill") ?? ""]) {
 				const parts = moment === "" ? [] : moment.split("+");
 				expect(parts.length).toBeLessThanOrEqual(2);
