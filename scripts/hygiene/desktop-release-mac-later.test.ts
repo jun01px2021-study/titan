@@ -119,14 +119,17 @@ const macFiles = (version: string) => ({
 const sumsOf = (dir: string) =>
 	readFileSync(join(dir, "release", "SHA256SUMS"), "utf8");
 
-/** 0.2.31 with a Mac build, 0.2.32 without, then the Mac files of 0.2.32. */
-function releases() {
-	const before = stageAll("later-before", {
+/**
+ * 0.2.31 with a Mac build, 0.2.32 without, then the Mac files of 0.2.32.
+ * Each test names its own folders: a release is only written to an empty one.
+ */
+function releases(name: string) {
+	const before = stageAll(`${name}-before`, {
 		"darwin-aarch64": macFiles("0.2.31"),
 		"windows-x86_64": WINDOWS_FILES,
 	});
 	manifestOf(before, { baseUrl: ORIGIN, version: "0.2.31" });
-	const windows = stageAll("later-windows", {
+	const windows = stageAll(`${name}-windows`, {
 		"windows-x86_64": WINDOWS_FILES,
 	});
 	manifestOf(windows, {
@@ -134,13 +137,13 @@ function releases() {
 		liveFeed: latestOf(before),
 		version: "0.2.32",
 	});
-	const mac = stageAll("later-mac", { "darwin-aarch64": macFiles("0.2.32") });
+	const mac = stageAll(`${name}-mac`, { "darwin-aarch64": macFiles("0.2.32") });
 	manifestOf(mac, { baseUrl: ORIGIN, version: "0.2.32" });
 	return { mac, windows };
 }
 
 test("the Mac files join the release, and its Windows part stays as it is", () => {
-	const { mac, windows } = releases();
+	const { mac, windows } = releases("later-join");
 	const live = latestOf(windows);
 	const latest = withMac(live, latestOf(mac));
 	expect({ ...latest, platforms: null }).toEqual({ ...live, platforms: null });
@@ -169,7 +172,7 @@ test("the Mac files join the release, and its Windows part stays as it is", () =
 });
 
 test("nothing else can join a release", () => {
-	const { mac, windows } = releases();
+	const { mac, windows } = releases("later-refuse");
 	const live = latestOf(windows);
 	const added = latestOf(mac);
 	const other: LatestJson = { ...added, version: "0.2.33" };
