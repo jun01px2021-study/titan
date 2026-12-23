@@ -70,6 +70,13 @@ export const GAME_PERKS: Perk[] = [
 		title: "Trails+",
 	},
 	{
+		art: "/art/tf2/tour-of-duty-ticket.webp",
+		description:
+			"The last free slots of every server are kept for Titan+ members and staff, so you can join when it is full for everyone else.",
+		rarity: "legendary",
+		title: "Reserved slots",
+	},
+	{
 		art: "/art/tf2/disguise-kit.webp",
 		command: "!skins",
 		description: "Gain access to more player skins normal players don't have.",

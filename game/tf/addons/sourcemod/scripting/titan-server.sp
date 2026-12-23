@@ -24,6 +24,7 @@
 // one with outdated content packs how to update them (#1442). idle.sp makes this
 // an idle server (#1530). dropwatch.sp
 // logs the moment a player's game goes silent before a "timed out" (#1453).
+// reserved.sp keeps the last free slots for Titan+ members and staff (#1479).
 //
 // Persistence only through titan-api: reads via TitanAPI_Get / bootstrap
 // server sections, writes as `server.*` events (outbox). No SQL.
@@ -96,6 +97,7 @@
 #include "titan-server/teamguard.sp"
 #include "titan-server/afkvotes.sp"
 #include "titan-server/votetally.sp"
+#include "titan-server/reserved.sp"
 
 public Plugin myinfo =
 {
@@ -148,6 +150,7 @@ public void OnPluginStart()
 	TeamGuard_Init();
 	AfkVotes_Init();
 	Staged_Init();
+	Reserved_Init();
 	AutoExecConfig(true, "titan-server");
 }
 
@@ -201,6 +204,7 @@ public void OnMapStart()
 	BotQuota_OnMapStart();
 	TeamGuard_OnMapStart();
 	DropWatch_OnMapStart();
+	Reserved_OnMapStart();
 }
 
 public void OnMapEnd()
@@ -250,7 +254,7 @@ public void OnClientPutInServer(int client)
 
 public void OnClientPostAdminCheck(int client)
 {
-	if (!IsFakeClient(client))
+	if (!IsFakeClient(client) && Reserved_OnClientJoined(client))
 	{
 		Sponsor_OnClientJoined(client);
 		Status_OnClientJoined(client);

@@ -168,6 +168,7 @@ Related: [Commands](https://titan.tf/docs/commands), [Titan+ docs](https://titan
 ### In game
 
 - Exclusive pink tag and a **Titan+** status on the HUD
+- Reserved slots: the last free slots of every server are kept for Titan+ members and staff, so you can join when it is full for everyone else
 - +1 gem on every gem drop
 - Custom tag with \`!tag\` and \`!tcolor\`
 - Target HUD colour with \`!hudcolor\`

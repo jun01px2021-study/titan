@@ -272,6 +272,8 @@ Config file: `cfg/sourcemod/titan-server.cfg`.
 | `titan_edicts_locked` | `0` |  | Edicts freed in the last 1.3 s, still unusable for the engine. Set by titan-server on every free and every 0.1 s; read by Titan_EntityRoom(). |
 | `titan_saysounds_unlimited` | `0` | 0 … 1 | 1 = no saysound limit for anyone (events); 0 = the limits of the Say Sounds plugin. |
 | `titan_fix_team_lists` | `1` | 0 … 1 | 1 = before a team change or a leave, put back a team number that a script or plugin wrote without a real team change, so no team keeps a dead player entry (crash fix #1124). |
+| `titan_reserved_slots` | `2` | 0 … 16 | Last free slots kept for Titan+ members and staff (0 = off). |
+| `titan_reserved_slots_mvm` | `1` | 0 … 5 | The same on MvM, out of the slots for people (0 = off). |
 
 ## titan-hop
 

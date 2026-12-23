@@ -1433,6 +1433,22 @@
 			"plugin": "titan-server"
 		},
 		{
+			"default": "2",
+			"description": "Last free slots kept for Titan+ members and staff (0 = off).",
+			"max": "16",
+			"min": "0",
+			"name": "titan_reserved_slots",
+			"plugin": "titan-server"
+		},
+		{
+			"default": "1",
+			"description": "The same on MvM, out of the slots for people (0 = off).",
+			"max": "5",
+			"min": "0",
+			"name": "titan_reserved_slots_mvm",
+			"plugin": "titan-server"
+		},
+		{
 			"default": "0",
 			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
 			"max": "1",
