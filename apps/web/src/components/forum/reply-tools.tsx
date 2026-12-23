@@ -3,6 +3,7 @@
 import type { ForumReplySort } from "@hype/contracts/forum";
 import { Button } from "@hype/ui/components/button";
 import { OptionSelect } from "@hype/ui/components/option-select";
+import { cn } from "@hype/ui/lib/utils";
 import { ArrowDownToLineIcon } from "lucide-react";
 import Link from "next/link";
 import { useListUrl } from "@/components/site/list-url";
@@ -61,7 +62,7 @@ export function ReplyTools({
 			<OptionSelect
 				aria-busy={pending}
 				aria-label="Sort replies"
-				className="w-28"
+				className={cn("w-28", TAP_AREA)}
 				onValueChange={(next) =>
 					update({ sort: next === DEFAULT_REPLY_SORT ? null : next })
 				}
