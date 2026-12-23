@@ -6,6 +6,11 @@
 // birthday month. The plugin shows the panel/sounds from the
 // `economy.levelReward` notice.
 //
+// Every level reached is paid (#1701): one large XP reward can cross many
+// levels at once, and each of them pays its own credits and its own chest.
+// The database steps do not grow with the jump: one wallet write, and one
+// item grant per chest rarity. The player gets one notice with the total.
+//
 // Rebirth perks (#756, @hype/contracts/rebirth-perks): a higher credit floor
 // and chest floor at the milestones, a chance for a chest one rarity up from
 // R5, and the credit bonus the kernel adds to the "levelUp" grant. The notice
@@ -78,12 +83,60 @@ export function levelUpChest(
 	return perkChestRarity(chestRarity(level), perks, roll);
 }
 
-async function existingItem(ctx: EventCtx, legacyId: number) {
-	return await StoreItemModel.findOne(
-		{ legacyId },
-		{ name: 1, quality: 1 },
+/** What one level pays, before the rebirth credit bonus the kernel adds. */
+export interface LevelPay {
+	cents: number;
+	chest: ChestRarity;
+	level: number;
+}
+
+/**
+ * The reward of every level reached between `from` and `to` (#1701), lowest
+ * first. Level 1 pays nothing (legacy).
+ */
+export function levelUpPays(
+	from: number,
+	to: number,
+	perks: RebirthPerks
+): LevelPay[] {
+	const pays: LevelPay[] = [];
+	for (let level = Math.max(from + 1, 2); level <= to; level += 1) {
+		pays.push({
+			cents: levelUpCents(perks.levelUpMinCents),
+			chest: levelUpChest(level, perks),
+			level,
+		});
+	}
+	return pays;
+}
+
+/** Highest rarity first, as the game lists the chests of a jump. */
+const CHEST_ORDER: readonly ChestRarity[] = [
+	"Legendary",
+	"Epic",
+	"Rare",
+	"Uncommon",
+	"Common",
+];
+
+/** The chests of `pays` per rarity, highest rarity first. */
+export function chestCounts(
+	pays: readonly Pick<LevelPay, "chest">[]
+): { qty: number; rarity: ChestRarity }[] {
+	return CHEST_ORDER.map((rarity) => ({
+		qty: pays.filter((pay) => pay.chest === rarity).length,
+		rarity,
+	})).filter(({ qty }) => qty > 0);
+}
+
+/** The store items of `legacyIds` that exist, in one read. */
+async function existingItems(ctx: EventCtx, legacyIds: readonly number[]) {
+	const rows = await StoreItemModel.find(
+		{ legacyId: { $in: legacyIds } },
+		{ legacyId: 1, name: 1, quality: 1 },
 		{ session: ctx.session }
-	).lean();
+	).lean<{ legacyId: number; name: string; quality?: string | null }[]>();
+	return new Map(rows.map((row) => [row.legacyId, row]));
 }
 
 export async function grantLevelUpRewards(
@@ -96,55 +149,82 @@ export async function grantLevelUpRewards(
 		userId: ObjectId;
 	}
 ): Promise<void> {
-	// Legacy: nothing at level 1, and one reward per crossing (the new level).
-	if (input.to <= 1) {
+	const perks = rebirthPerks(input.rebirths);
+	const pays = levelUpPays(input.from, input.to, perks);
+	if (pays.length === 0) {
 		return;
 	}
-	const perks = rebirthPerks(input.rebirths);
-	const rarity = levelUpChest(input.to, perks);
-	const cents = levelUpCents(perks.levelUpMinCents);
-	const rewards: Reward[] = [{ cents, kind: "credits" }];
-	const items: { name: string; quality: string }[] = [];
-	const chest = await existingItem(ctx, CHEST_ITEM_IDS[rarity]);
-	if (chest) {
-		rewards.push({
-			itemRef: String(CHEST_ITEM_IDS[rarity]),
-			kind: "item",
-			qty: 1,
-		});
-		items.push({ name: chest.name, quality: chest.quality ?? rarity });
-	} else {
-		ctx.audit({ levelUpChestMissing: CHEST_ITEM_IDS[rarity] });
-	}
-	if (localTime(ctx.occurredAt, ctx.server.region).month === BIRTHDAY_MONTH) {
-		const box = await existingItem(ctx, BIRTHDAY_MYSTERY_BOX_ID);
-		if (box) {
-			rewards.push({
-				found: { method: "birthday" },
-				itemRef: String(BIRTHDAY_MYSTERY_BOX_ID),
-				kind: "item",
-				qty: 1,
-			});
-			items.push({ name: box.name, quality: box.quality ?? "Epic" });
+	const chests = chestCounts(pays);
+	const birthday =
+		localTime(ctx.occurredAt, ctx.server.region).month === BIRTHDAY_MONTH;
+	const store = await existingItems(ctx, [
+		...chests.map(({ rarity }) => CHEST_ITEM_IDS[rarity]),
+		...(birthday ? [BIRTHDAY_MYSTERY_BOX_ID] : []),
+	]);
+	// One credits reward per level: the kernel adds the rebirth bonus to each
+	// and writes the wallet once.
+	const rewards: Reward[] = pays.map(({ cents }) => ({
+		cents,
+		kind: "credits",
+	}));
+	const items: { name: string; qty: number; quality: string }[] = [];
+	for (const { qty, rarity } of chests) {
+		const legacyId = CHEST_ITEM_IDS[rarity];
+		const chest = store.get(legacyId);
+		if (chest) {
+			rewards.push({ itemRef: String(legacyId), kind: "item", qty });
+			items.push({ name: chest.name, qty, quality: chest.quality ?? rarity });
+		} else {
+			ctx.audit({ levelUpChestMissing: legacyId });
 		}
+	}
+	const box = store.get(BIRTHDAY_MYSTERY_BOX_ID);
+	if (box) {
+		rewards.push({
+			found: { method: "birthday" },
+			itemRef: String(BIRTHDAY_MYSTERY_BOX_ID),
+			kind: "item",
+			qty: pays.length,
+		});
+		items.push({
+			name: box.name,
+			qty: pays.length,
+			quality: box.quality ?? "Epic",
+		});
 	}
 	const summary = await ctx.rewards.grant(input.userId, rewards, {
 		reason: "levelUp",
 	});
-	const paid = summary.wallet.credits ?? cents;
-	const perkCents = Math.max(0, paid - cents);
-	const perkChest = rarity !== chestRarity(input.to);
+	const rolled = pays.reduce((sum, pay) => sum + pay.cents, 0);
+	const paid = summary.wallet.credits ?? rolled;
+	const perkCents = Math.max(0, paid - rolled);
+	const perkChest = pays.some(
+		({ chest, level }) => chest !== chestRarity(level)
+	);
+	const best = chests[0]?.rarity ?? "Common";
 	if (perkCents > 0 || perkChest) {
 		ctx.audit({
-			rebirthPerks: { cents, chest: rarity, paid, rebirths: input.rebirths },
+			rebirthPerks: {
+				cents: rolled,
+				chest: best,
+				paid,
+				rebirths: input.rebirths,
+			},
 		});
 	}
+	if (pays.length > 1) {
+		// What each level of the jump paid, for support and for checking.
+		ctx.audit({ levelUpPays: pays });
+	}
+	// `chest` is the best one: a plugin from before #1701 shows only that.
 	ctx.notice(input.steamId, "economy.levelReward", {
 		cents: paid,
-		chest: rarity,
+		chest: best,
+		chests,
 		from: input.from,
 		items,
 		level: input.to,
+		levels: pays.length,
 		perkCents,
 		perkChest,
 	});

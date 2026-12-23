@@ -10,10 +10,8 @@
 // level, so a shown level after a rebirth announces none. The
 // `economy.rebirth` notice is announced here as well (LevelUp_OnRebirth), and
 // the season level-ups seen in the `season` section (LevelUp_OnSeasonLevel).
-// Rebirth perks (#756): `economy.levelReward` also carries `perkCents` (the
-// extra credits of the rebirth credit bonus, already in `cents`) and
-// `perkChest` (the chest came out higher from the rebirth chest floor or
-// luck); both are shown and logged as `[rebirth-perks]`.
+// The rewards (chat line, hint, panel, chest offer) are in levelreward.sp.
+// A jump of several levels (#1701) announces the highest tier it passed.
 
 Handle g_hLevelHud;
 
@@ -102,6 +100,52 @@ static bool LevelUp_IsPromotion(int level)
 	return level >= 151 && level <= 571 && (level - 151) % 30 == 0;
 }
 
+/** The level before a level-up notice (`from`), at least one below the new one. */
+int LevelUp_From(JSONObject data, int level)
+{
+	int from = data.HasKey("from") ? data.GetInt("from") : level - 1;
+	return from < 1 || from >= level ? level - 1 : from;
+}
+
+/** The highest tier unlocked after `from` up to `level`; false when there is none. */
+bool LevelUp_TierPassed(int from, int level, char[] name, int nameLen, char[] color, int colorLen)
+{
+	for (int l = level; l > from; l--)
+	{
+		if (LevelUp_Tier(l, name, nameLen, color, colorLen))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool LevelUp_PromotionPassed(int from, int level)
+{
+	for (int l = level; l > from; l--)
+	{
+		if (LevelUp_IsPromotion(l))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** The highest rank sound (g_sRankSounds) reached after `from` up to `level`, -1 for none. */
+static int LevelUp_RankPassed(int from, int level)
+{
+	static const int levels[sizeof(g_sRankSounds)] = { 26, 51, 76, 101, 126, 150 };
+	for (int i = sizeof(levels) - 1; i >= 0; i--)
+	{
+		if (levels[i] > from && levels[i] <= level)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
 static int LevelUp_VoiceCount(TFClassType class)
 {
 	switch (class)
@@ -168,7 +212,7 @@ static void LevelUp_VoicePath(TFClassType class, int index, char[] out, int maxl
 }
 
 /** A level-up sound for the player, unless they turned `levelUpSounds` off. */
-static void LevelUp_Sound(int client, const char[] sound)
+void LevelUp_Sound(int client, const char[] sound)
 {
 	if (g_bLevelUpSounds[client] && !IsFakeClient(client))
 	{
@@ -221,6 +265,7 @@ void LevelUp_OnNotice(int client, JSONObject data)
 	{
 		return;
 	}
+	int from = LevelUp_From(data, level);
 	char levelText[TITAN_LEVEL_TEXT + 8], formatted[TITAN_LEVEL_TEXT], prefix[512], text[512];
 	TitanLevel_Format(level, g_iRebirths[client], formatted, sizeof(formatted));
 	Format(levelText, sizeof(levelText), "Level %s", formatted);
@@ -230,7 +275,7 @@ void LevelUp_OnNotice(int client, JSONObject data)
 	Display_ItemMessageAll(text);
 
 	char tier[64], color[16];
-	if (g_iRebirths[client] == 0 && LevelUp_Tier(level, tier, sizeof(tier), color, sizeof(color)))
+	if (g_iRebirths[client] == 0 && LevelUp_TierPassed(from, level, tier, sizeof(tier), color, sizeof(color)))
 	{
 		Display_Notification(client, "unlocked", prefix, sizeof(prefix));
 		Titan_PrintNamed(0, "\x01%s\x07%s%s", prefix, color, tier);
@@ -242,34 +287,7 @@ void LevelUp_OnNotice(int client, JSONObject data)
 		SetHudTextParamsEx(-1.0, TITAN_HUD_NEWS_Y, 5.0, { 255, 255, 255, 255 }, { 0, 0, 0, 0 }, 2, 0.1, 0.1, 0.1);
 		ShowSyncHudText(client, g_hLevelHud, "UNLOCKED %s", levelText);
 	}
-	int rank = -1;
-	switch (level)
-	{
-		case 26:
-		{
-			rank = 0;
-		}
-		case 51:
-		{
-			rank = 1;
-		}
-		case 76:
-		{
-			rank = 2;
-		}
-		case 101:
-		{
-			rank = 3;
-		}
-		case 126:
-		{
-			rank = 4;
-		}
-		case 150:
-		{
-			rank = 5;
-		}
-	}
+	int rank = LevelUp_RankPassed(from, level);
 	LevelUp_Sound(client, rank >= 0 ? g_sRankSounds[rank] : LEVELUP_SOUND_DEFAULT);
 	LevelUp_PlayVoice(client);
 	Natives_FireLevelUp(client, level);
@@ -294,127 +312,6 @@ void LevelUp_ShowBot(int bot, int level)
 		Titan_PrintNamed(0, "\x01%s\x07%s%s", prefix, color, tier);
 	}
 	LevelUp_PlayVoice(bot);
-}
-
-/** The chest of the level-up panel on screen, offered to open after Continue (#141). */
-static char g_sLevelUpChest[MAXPLAYERS + 1][48];
-
-void LevelUp_OnReward(int client, JSONObject data)
-{
-	if (!Economy_IsHuman(client) || data == null)
-	{
-		return;
-	}
-	int level = data.GetInt("level");
-	int cents = data.GetInt("cents");
-	char chest[32], credits[32], prefix[512], text[512];
-	data.GetString("chest", chest, sizeof(chest));
-	Titan_FormatCredits(cents, credits, sizeof(credits));
-	int perkCents = data.HasKey("perkCents") ? data.GetInt("perkCents") : 0;
-	bool perkChest = data.HasKey("perkChest") && data.GetBool("perkChest");
-	char perk[64];
-	LevelUp_PerkText(perkCents, perkChest, perk, sizeof(perk));
-	if (perk[0] != '\0')
-	{
-		LogMessage("[rebirth-perks] %L level %d: +%d cents, %s chest%s", client, level, perkCents, chest,
-			perkChest ? " (raised)" : "");
-	}
-
-	Display_Notification(client, "earned", prefix, sizeof(prefix));
-	Format(text, sizeof(text), "%s\x07%s%s", prefix, ECON_RARITY_MYTHIC, credits);
-	Display_ItemMessage(client, text);
-	PrintHintText(client, "Reward Earned: %s Chest", chest);
-
-	int mode = g_iLevelUpMode[client];
-	if (mode != 1 && mode != 2)
-	{
-		return;
-	}
-	bool tiers = g_iRebirths[client] == 0;
-	Panel panel = new Panel();
-	Titan_PanelTitle(panel, tiers && LevelUp_IsPromotion(level) ? "PROMOTION\n \n" : "Level Up\n \n");
-	char line[192], formatted[TITAN_LEVEL_TEXT];
-	TitanLevel_Format(level, g_iRebirths[client], formatted, sizeof(formatted));
-	Format(line, sizeof(line), "You have reached\nLevel %s!\n \nYou have earned:", formatted);
-	panel.DrawText(line);
-	char tier[64], color[16];
-	if (tiers && LevelUp_Tier(level, tier, sizeof(tier), color, sizeof(color)))
-	{
-		panel.DrawText("Unlocked:");
-		Format(line, sizeof(line), " ⤷ %s", tier);
-		panel.DrawText(line);
-	}
-	Format(line, sizeof(line), " ⤷ %s Chest", chest);
-	panel.DrawText(line);
-	Format(line, sizeof(line), " ⤷ %s", credits);
-	panel.DrawText(line);
-	if (perk[0] != '\0')
-	{
-		Format(line, sizeof(line), " ⤷ Rebirth perk: %s", perk);
-		panel.DrawText(line);
-	}
-	char chestName[48];
-	Format(chestName, sizeof(chestName), "%s Chest", chest);
-	bool offer = chest[0] != '\0' && LevelUp_CanOfferChest(client, chestName);
-	if (chest[0] != '\0' && !offer)
-	{
-		panel.DrawText(" \nYour chest is in your inventory.\n \nOpen it at titan.tf/inventory"); // #1670
-	}
-	panel.DrawText(" ");
-	panel.DrawItem("Continue", ITEMDRAW_CONTROL);
-	if (offer)
-	{
-		// Named after Send: the panel it replaces is cancelled inside Send and clears the name.
-		panel.Send(client, LevelUp_PanelHandler, MENU_TIME_FOREVER);
-		strcopy(g_sLevelUpChest[client], sizeof(g_sLevelUpChest[]), chestName);
-	}
-	else
-	{
-		panel.Send(client, Titan_MenuHandler_Close, MENU_TIME_FOREVER);
-	}
-	delete panel;
-	LevelUp_Sound(client, LEVELUP_SOUND_PANEL);
-}
-
-/**
- * What the rebirth perks added to a level-up reward ("+$0.25, better chest"),
- * empty when they added nothing.
- */
-static void LevelUp_PerkText(int perkCents, bool perkChest, char[] out, int maxlen)
-{
-	out[0] = '\0';
-	if (perkCents > 0)
-	{
-		char extra[32];
-		Titan_FormatCredits(perkCents, extra, sizeof(extra));
-		Format(out, maxlen, "+%s", extra);
-	}
-	if (perkChest)
-	{
-		Format(out, maxlen, "%s%sbetter chest", out, out[0] != '\0' ? ", " : "");
-	}
-}
-
-/** Whether titan-items will ask to open this chest: only where it can be opened (#1670). */
-static bool LevelUp_CanOfferChest(int client, const char[] name)
-{
-	return GetFeatureStatus(FeatureType_Native, "TitanItems_CanOfferChest") == FeatureStatus_Available
-		&& TitanItems_CanOfferChest(client, name);
-}
-
-/** Continue: titan-items asks "Open your <rarity> Chest now?" (#141). */
-public int LevelUp_PanelHandler(Menu menu, MenuAction action, int client, int key)
-{
-	if (action == MenuAction_Select && g_sLevelUpChest[client][0] != '\0'
-		&& GetFeatureStatus(FeatureType_Native, "TitanItems_OfferChest") == FeatureStatus_Available)
-	{
-		TitanItems_OfferChest(client, g_sLevelUpChest[client], true);
-	}
-	if (action == MenuAction_Select || action == MenuAction_Cancel)
-	{
-		g_sLevelUpChest[client][0] = '\0';
-	}
-	return 0;
 }
 
 /**

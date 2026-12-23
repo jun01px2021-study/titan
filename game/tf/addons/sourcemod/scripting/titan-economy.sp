@@ -62,6 +62,7 @@
 #include "titan-economy/round.sp"
 #include "titan-economy/supercharge.sp"
 #include "titan-economy/levelup.sp"
+#include "titan-economy/levelreward.sp"
 #include "titan-economy/rebirth.sp"
 #include "titan-economy/wallet.sp"
 #include "titan-economy/botlevel.sp"

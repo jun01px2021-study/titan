@@ -11,12 +11,14 @@ import { describe, expect, test } from "bun:test";
 import {
 	GamePlayerStateModel,
 	InventoryItemModel,
+	mongoose,
 	ProfileModel,
 	SeasonModel,
 	SeasonPlayerModel,
 	XpDayModel,
 } from "@hype/db";
 import { progressInLevel } from "@hype/game-contract";
+import { runSiteAction } from "../core/site-ctx";
 import {
 	clearBoostCache,
 	gemsPerDrop,
@@ -241,7 +243,7 @@ describe("stat counters (plausibility)", () => {
 /* -------------------------------- level-ups -------------------------------- */
 
 describe("level-up rewards", () => {
-	test("credits + chest once, with the economy.levelReward notice, under a lost response", async () => {
+	test("every level of a jump pays credits and a chest once, in one economy.levelReward notice, under a lost response", async () => {
 		await seedChests();
 		const sim = await simServer();
 		await joined(sim, A);
@@ -252,12 +254,21 @@ describe("level-up rewards", () => {
 		const reward = notices.find((n) => n.kind === "economy.levelReward");
 		expect(notices.some((n) => n.kind === "economy.levelUp")).toBe(true);
 		expect(reward).toBeDefined();
-		const { cents, level } = (reward?.data ?? {}) as {
+		expect(
+			notices.filter((n) => n.kind === "economy.levelReward")
+		).toHaveLength(1);
+		const { cents, chests, from, level, levels } = (reward?.data ?? {}) as {
 			cents: number;
+			chests: { qty: number; rarity: string }[];
+			from: number;
 			level: number;
+			levels: number;
 		};
-		expect(cents).toBeGreaterThanOrEqual(100);
-		expect(cents).toBeLessThanOrEqual(5000);
+		expect(from).toBe(1);
+		expect(levels).toBe(level - from);
+		expect(cents).toBeGreaterThanOrEqual(100 * levels);
+		expect(cents).toBeLessThanOrEqual(5000 * levels);
+		expect(chests.reduce((sum, c) => sum + c.qty, 0)).toBe(levels);
 		const replay = await sim.flush();
 		expect(
 			[...replay.results.values()].every((r) => r.status === "duplicate")
@@ -266,8 +277,48 @@ describe("level-up rewards", () => {
 		expect(p?.credits).toBe(cents);
 		expect(level).toBeGreaterThan(1);
 		expect(await InventoryItemModel.countDocuments({ userId: p?.userId })).toBe(
-			1
+			levels
 		);
+	});
+
+	/** XP in one grant, as a contract pays it, and what the levels paid. */
+	async function jump(baseXp: number) {
+		await seedChests();
+		await joined(await simServer(), A);
+		const userId = (await profileOf(A))?.userId as mongoose.Types.ObjectId;
+		const { levelUps } = await runSiteAction(
+			{
+				ledgerRef: { id: new mongoose.Types.ObjectId(), type: "Test" },
+				type: "site.test",
+				userId,
+			},
+			(ctx) =>
+				ctx.rewards.grant(
+					userId,
+					[{ baseMilliXp: baseXp * 1000, kind: "xp", reason: "other" }],
+					{ reason: "test" }
+				)
+		);
+		return {
+			chests: await InventoryItemModel.countDocuments({ userId }),
+			credits: (await profileOf(A))?.credits ?? 0,
+			levels: levelUps.length,
+			walletRows: await ledger(A),
+		};
+	}
+
+	test("a jump of several levels pays one chest and at least $1 for each", async () => {
+		const paid = await jump(4000);
+		expect(paid.levels).toBeGreaterThanOrEqual(3);
+		expect(paid.chests).toBe(paid.levels);
+		expect(paid.credits).toBeGreaterThanOrEqual(100 * paid.levels);
+	});
+
+	test("a jump of over 100 levels pays them all with one wallet write", async () => {
+		const paid = await jump(3_000_000);
+		expect(paid.levels).toBeGreaterThan(100);
+		expect(paid.chests).toBe(paid.levels);
+		expect(paid.walletRows).toBe(1);
 	});
 });
 

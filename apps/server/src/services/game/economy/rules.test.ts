@@ -1,6 +1,7 @@
 // Pure rules of the economy domain (no database): legacy boost/drop tables.
 import { describe, expect, test } from "bun:test";
 
+import { LEVEL_UP_CENTS, rebirthPerks } from "@hype/contracts/rebirth-perks";
 import { FAUCET_TIERS } from "@hype/game-contract";
 
 import {
@@ -12,7 +13,7 @@ import {
 	xpBonusPct,
 } from "./boosts";
 import { hasNameTag, isTwilight, type LocalTime, localTime } from "./clock";
-import { chestRarity } from "./levelup";
+import { chestCounts, chestRarity, levelUpPays } from "./levelup";
 
 const state = (over: Partial<ServerBoostState> = {}): ServerBoostState => ({
 	at: 0,
@@ -177,6 +178,62 @@ describe("level-up chests (legacy Client_LevelUp)", () => {
 		expect(chestRarity(100)).toBe("Uncommon"); // 100 is not > 100, 100 % 2 = 0
 		expect(chestRarity(200)).toBe("Legendary");
 		expect(chestRarity(1150)).toBe("Epic");
+	});
+});
+
+describe("every level of a jump pays (#1701)", () => {
+	const chestsOf = (from: number, to: number) =>
+		levelUpPays(from, to, rebirthPerks(0)).map((p) => [p.level, p.chest]);
+
+	test("a jump of one level pays that level", () => {
+		expect(chestsOf(4, 5)).toEqual([[5, "Common"]]);
+	});
+
+	test("a jump of three levels pays all three, each with its own credits", () => {
+		const pays = levelUpPays(4, 7, rebirthPerks(0));
+		expect(pays.map((p) => p.level)).toEqual([5, 6, 7]);
+		for (const { cents } of pays) {
+			expect(cents).toBeGreaterThanOrEqual(LEVEL_UP_CENTS.min);
+			expect(cents).toBeLessThanOrEqual(LEVEL_UP_CENTS.max);
+		}
+	});
+
+	test("a jump across a milestone keeps the milestone's chest", () => {
+		expect(chestsOf(48, 52)).toEqual([
+			[49, "Common"],
+			[50, "Epic"],
+			[51, "Common"],
+			[52, "Uncommon"],
+		]);
+		expect(chestsOf(9, 11)).toContainEqual([10, "Rare"]);
+		expect(chestsOf(198, 201)).toContainEqual([200, "Legendary"]);
+	});
+
+	test("level 1 pays nothing, and neither does no level", () => {
+		expect(chestsOf(0, 1)).toEqual([]);
+		expect(chestsOf(0, 2)).toEqual([[2, "Uncommon"]]);
+		expect(chestsOf(7, 7)).toEqual([]);
+	});
+
+	test("rebirth perks count for every level", () => {
+		const perks = rebirthPerks(50);
+		for (const pay of levelUpPays(1, 40, perks)) {
+			expect(pay.cents).toBeGreaterThanOrEqual(perks.levelUpMinCents);
+			expect(pay.chest).not.toBe("Common");
+		}
+	});
+
+	test("chests are counted per rarity, best first, at most five groups", () => {
+		const pays = levelUpPays(1, 1201, rebirthPerks(0));
+		const counts = chestCounts(pays);
+		expect(counts.map((c) => c.rarity)).toEqual([
+			"Legendary",
+			"Epic",
+			"Rare",
+			"Uncommon",
+			"Common",
+		]);
+		expect(counts.reduce((sum, c) => sum + c.qty, 0)).toBe(1200);
 	});
 });
 
