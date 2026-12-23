@@ -14,12 +14,12 @@ import {
 } from "@hype/contracts/daily-sales";
 import {
 	DAILY_SALE_SETTINGS_KEY,
+	itemSearchFilter,
 	ShopDailySaleModel,
 	ShopDailySalePlanModel,
 	ShopSaleSettingsModel,
 	StoreItemModel,
 } from "@hype/db";
-import { escapeRegex } from "@hype/db/lib/text";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
@@ -157,10 +157,7 @@ export async function searchSaleItems(
 		return { items: [] };
 	}
 	const blockOf = await pinBlocks();
-	const rows = await StoreItemModel.find(
-		{ name: { $options: "i", $regex: escapeRegex(q) } },
-		ITEM_FIELDS
-	)
+	const rows = await StoreItemModel.find(itemSearchFilter(q), ITEM_FIELDS)
 		.sort(sortBy(["name", 1], ["_id", 1]))
 		.limit(30)
 		.lean<StoreItemLean[]>();

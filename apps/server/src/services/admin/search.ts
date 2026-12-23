@@ -20,8 +20,9 @@ import { cleanServerName } from "@hype/contracts/server-name";
 import {
 	BanAppealModel,
 	BanReviewModel,
+	cleanItemName,
 	GameServerModel,
-	itemSearchName,
+	itemSearchFilter,
 	mongoose,
 	StartupInvoiceModel,
 	StoreItemModel,
@@ -84,9 +85,7 @@ const orderHits = (players: UserRow[]): AdminSearchHit[] =>
 	}));
 
 async function searchItems(q: string): Promise<AdminSearchHit[]> {
-	const items = await StoreItemModel.find({
-		searchName: { $regex: escapeRegex(itemSearchName("", q).trim()) },
-	})
+	const items = await StoreItemModel.find(itemSearchFilter(q))
 		.select({ image: 1, name: 1, quality: 1, type: 1 })
 		.limit(LIMIT)
 		.maxTimeMS(SEARCH_MAX_TIME_MS)
@@ -96,7 +95,7 @@ async function searchItems(q: string): Promise<AdminSearchHit[]> {
 		id: String(item._id),
 		...(item.image ? { image: `/assets/${item.image}` } : {}),
 		sub: [item.quality, item.type].filter(Boolean).join(" · "),
-		title: item.name,
+		title: cleanItemName(item.name),
 	}));
 }
 

@@ -2,6 +2,7 @@
 // stored as its own type and listed with the weapons (#1598); one item, and
 // what is in the owner's collection book (#1619).
 import { describe, expect, test } from "bun:test";
+import { itemSearchName } from "@hype/db";
 import { KEPT_WEAPON_ITEM_TYPE } from "@hype/game-contract";
 
 import type { CatalogItem } from "./catalog-cache";
@@ -12,7 +13,7 @@ const item = (name: string, type: string) =>
 		name,
 		price: 0,
 		quality: "Epic",
-		searchName: `EPIC ${name.toUpperCase()}`,
+		searchName: itemSearchName("Epic", name),
 		type,
 	}) as CatalogItem;
 
@@ -43,6 +44,25 @@ describe("a weapon kept from MvM", () => {
 			{ count: 4, value: "Trail" },
 		]);
 	});
+});
+
+test("a search finds a multi-colour name tag by its words (#1744)", () => {
+	const tags = [
+		{
+			count: 1,
+			item: item(
+				"Name Tag: #5773f1B#6073efl#6a74eea#7374ecc#7c74eak #8575e9K#8e75e7n#9875e5i#a176e4g#aa76e2h#b476e0t",
+				"Limited Name Tag"
+			),
+		},
+		{ count: 1, item: item("Black Trail", "Trail") },
+	];
+	const found = (search: string) =>
+		pageDefs(tags, { ...filters, search }).map((def) => def.item.type);
+	expect(found("black knight")).toEqual(["Limited Name Tag"]);
+	expect(found("Knight epic")).toEqual(["Limited Name Tag"]);
+	expect(found("black")).toHaveLength(2);
+	expect(found("5773f1")).toEqual([]);
 });
 
 describe("one item, and the collection book (#1619)", () => {

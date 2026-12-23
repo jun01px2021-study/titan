@@ -20,6 +20,7 @@ import {
 	renameTitanChristmasItems,
 } from "../services/inventory/item-name-prefixes";
 import { backfillItemOrigins } from "../services/inventory/item-origin-backfill";
+import { fixItemSearchNames } from "../services/inventory/item-search-names";
 import { ensureMemeSoundItems } from "../services/inventory/meme-sounds";
 import { setMusicCovers } from "../services/inventory/music-covers";
 import { ensureMusicItems } from "../services/inventory/music-items";
@@ -281,6 +282,27 @@ export const countItemOwnersJob = defineJob({
 	timeoutMs: 15 * 60_000,
 });
 
+/**
+ * Search names (#1744): every item search looks at the stored `searchName`,
+ * "QUALITY NAME" without colour codes. At a deploy and every hour (UTC), the
+ * items whose stored one is not what the rule makes of their name and rarity
+ * get it: the multi-colour name tags saved under an older rule, and any item
+ * a script or an import changed around the hook that sets it. One read of the
+ * catalog's names when nothing is out of date.
+ */
+export const fixItemSearchNamesJob = defineJob({
+	name: "fix-item-search-names",
+	async run(ctx) {
+		const changed = await fixItemSearchNames();
+		if (changed > 0) {
+			ctx.log("corrected the search names of items", { changed });
+		}
+		return { changed };
+	},
+	runOnStart: true,
+	schedule: "17 * * * *",
+});
+
 export const inventoryJobs: Job[] = [
 	returnBankedItemsJob,
 	ensureCardSeriesJob,
@@ -291,4 +313,5 @@ export const inventoryJobs: Job[] = [
 	backfillGiftDropsJob,
 	backfillBasketGiftsJob,
 	countItemOwnersJob,
+	fixItemSearchNamesJob,
 ];

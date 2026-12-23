@@ -3,7 +3,7 @@
 // (`isNeverDropped`), enforced server-side (legacy accepted any item id).
 import { SEASON_FLAIR } from "@hype/contracts/flair-catalog";
 import { SITE_ITEM_TYPE, siteItemFunction } from "@hype/contracts/site-items";
-import { StoreItemModel } from "@hype/db";
+import { itemSearchFilter, StoreItemModel } from "@hype/db";
 
 import { droppableFilter } from "../inventory/variants";
 import { ChallengeError } from "./errors";
@@ -90,8 +90,6 @@ export interface RewardInput {
 	quantity: number;
 }
 
-const ESCAPE_REGEX = /[.*+?^${}()|[\]\\]/g;
-
 /** Reward item search for the picker (legacy select2, min 3 characters). */
 export async function searchRewardItems(
 	query: string,
@@ -102,10 +100,7 @@ export async function searchRewardItems(
 		return [];
 	}
 	const items = await StoreItemModel.find(
-		{
-			...rewardItemFilterFor(picker),
-			name: { $options: "i", $regex: q.replace(ESCAPE_REGEX, "\\$&") },
-		},
+		{ ...rewardItemFilterFor(picker), ...itemSearchFilter(q) },
 		{ image: 1, legacyId: 1, name: 1, quality: 1, type: 1 }
 	)
 		.sort({ type: 1, name: 1 })

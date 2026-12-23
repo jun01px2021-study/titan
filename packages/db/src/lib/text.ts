@@ -1,8 +1,4 @@
-const REGEX_SPECIALS = /[.*+?^${}()|[\]\\]/g;
-
-/** Escape user text for a literal match inside a `RegExp` / `$regex`. */
-export const escapeRegex = (text: string): string =>
-	text.replace(REGEX_SPECIALS, "\\$&");
+export { escapeRegex } from "@hype/contracts/regex";
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 

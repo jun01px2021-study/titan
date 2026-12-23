@@ -5,6 +5,7 @@
 // row, which is what a pot row stores as `bankItemId`.
 import type { StakeItemOption } from "@hype/contracts/coinflip";
 import type { ItemCopyView } from "@hype/contracts/item-copy";
+import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
 import { itemImageUrl } from "@hype/contracts/items";
 import { BankItemModel, type mongoose, StoreItemModel } from "@hype/db";
 import { cleanItemText, ownLook } from "../casino/common";
@@ -116,8 +117,7 @@ async function joinStore(
 
 /**
  * The user's inventory items a coinflip or jackpot can take, each as they see
- * that copy, sorted by name. `search` matches "<quality> <name>"
- * case-insensitively (legacy LIKE), a present by what it shows.
+ * that copy, sorted by name. `search` finds a present by what it shows.
  */
 export async function listStakeItems(
 	userId: Id | string,
@@ -131,15 +131,10 @@ export async function listStakeItems(
 			userId
 		),
 	]);
-	let items = stakes.map((i) => pickerItem(i, copies.get(String(i.id))));
-	const q = search?.trim().toLowerCase();
-	if (q) {
-		items = items.filter((i) =>
-			`${i.quality} ${i.name}`.toLowerCase().includes(q)
-		);
-	}
-	return items
-		.filter((i) => i.price >= minPrice)
+	const found = itemSearchMatcher(search);
+	return stakes
+		.map((i) => pickerItem(i, copies.get(String(i.id))))
+		.filter((i) => i.price >= minPrice && found(itemSearchText(i)))
 		.sort((a, b) => a.name.localeCompare(b.name) || b.price - a.price);
 }
 

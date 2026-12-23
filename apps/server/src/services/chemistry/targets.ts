@@ -12,12 +12,12 @@ import {
 	InventoryItemModel,
 	ITEM_OWNER_COUNT_ID,
 	ItemOwnerCountModel,
+	itemSearchFilter,
 	type mongoose,
 	StoreItemModel,
 	VOTING_TICKET_LEGACY_ITEM_ID,
 } from "@hype/db";
 import { pickWeighted } from "@hype/db/lib/fair";
-import { escapeRegex } from "@hype/db/lib/text";
 import { ROBOT_HEAD_ITEM_TYPE } from "@hype/game-contract";
 
 import { isUsableItem, usableClauses } from "../inventory/collectables";
@@ -89,11 +89,7 @@ export const allowedTargetFilter = (): Record<string, unknown> => ({
 export function searchTargets(q: string, limit = 20): Promise<StoreItemDoc[]> {
 	return StoreItemModel.find({
 		...allowedTargetFilter(),
-		name: {
-			$nin: [...CURRENCY_LIKE_NAMES],
-			$options: "i",
-			$regex: escapeRegex(q),
-		},
+		...itemSearchFilter(q),
 	})
 		.sort({ name: 1, _id: 1 })
 		.limit(limit)

@@ -1,0 +1,75 @@
+// The one rule of every item search (#1744), on the site, in the API and in
+// the database. Item names carry colour codes ("#5773f1B#6073efl#6a74eea…"),
+// one before each letter of a multi-colour name tag, so a search never looks
+// at the stored name: it looks at `itemSearchText`, the words a reader sees.
+//
+// A search finds an item when every word of it is in that text, in any order
+// and any case. The first word may sit anywhere in the text; a number after
+// it only where a number starts, so "item 1" does not find "Item 21". A type
+// name also finds the type's other name (#846: "Battle Cry", "Battle Call").
+//
+// The rule is one pattern (`itemSearchPattern`): `itemSearchMatcher` tests it
+// in memory and `itemSearchFilter` (@hype/db) sends the same one to MongoDB,
+// against the stored `searchName`.
+import { plainText } from "./colour-codes";
+import { itemTypeSearchTexts } from "./item-type-names";
+import { escapeRegex } from "./regex";
+
+const SPACES = /\s+/;
+const STARTS_WITH_DIGIT = /^\d/;
+
+/**
+ * What a search looks through: "QUALITY NAME" without colour codes, in upper
+ * case. `more` adds words the list also searches by, such as the type.
+ */
+export const itemSearchText = (
+	item: { name?: string | null; quality?: string | null },
+	...more: readonly string[]
+): string =>
+	[item.quality ?? "", plainText(item.name).trim(), ...more]
+		.join(" ")
+		.toUpperCase();
+
+const wordsOf = (text: string): string[] =>
+	text.toUpperCase().split(SPACES).filter(Boolean);
+
+/** Matches a text that holds every one of `words`. */
+function everyWord(words: readonly string[]): string {
+	const parts = words.map((word, i) =>
+		i > 0 && STARTS_WITH_DIGIT.test(word)
+			? `(?:^|\\D)${escapeRegex(word)}`
+			: escapeRegex(word)
+	);
+	return parts.length > 1
+		? `^${parts.map((part) => `(?=[\\s\\S]*${part})`).join("")}`
+		: (parts[0] ?? "");
+}
+
+/**
+ * The regular expression `search` is on an `itemSearchText`, or null for a
+ * blank search. A name pasted with its codes finds the item too. A search
+ * that is nothing but codes finds nothing: no text holds a code.
+ */
+export function itemSearchPattern(
+	search: string | null | undefined
+): string | null {
+	const typed = (search ?? "").trim();
+	if (!typed) {
+		return null;
+	}
+	return itemTypeSearchTexts(plainText(typed).trim() || typed)
+		.map((text) => everyWord(wordsOf(text)))
+		.join("|");
+}
+
+/** Whether `search` finds an item, by its `itemSearchText`. Blank finds all. */
+export function itemSearchMatcher(
+	search: string | null | undefined
+): (text: string) => boolean {
+	const pattern = itemSearchPattern(search);
+	if (pattern === null) {
+		return () => true;
+	}
+	const found = new RegExp(pattern);
+	return (text) => found.test(text);
+}

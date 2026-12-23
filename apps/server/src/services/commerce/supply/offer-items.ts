@@ -10,8 +10,7 @@ import {
 	SUPPLY_NON_ROOT_LINE_QUANTITY,
 	type SupplyItemSearch,
 } from "@hype/contracts/supply";
-import { StoreItemModel } from "@hype/db";
-import { escapeRegex } from "@hype/db/lib/text";
+import { itemSearchFilter, StoreItemModel } from "@hype/db";
 
 import { VALUE_ITEM_FUNCTION_RE } from "../../challenges/factory-rewards";
 import { CommerceError } from "../errors";
@@ -133,7 +132,7 @@ export async function searchOfferItems(
 	}
 	const rows = await StoreItemModel.find(
 		{
-			name: { $options: "i", $regex: escapeRegex(q) },
+			...itemSearchFilter(q),
 			quality: { $ne: EXCLUDED_QUALITY },
 		},
 		"name quality image type function"

@@ -5,11 +5,8 @@ import type {
 	CatalogItem,
 	CatalogQuery,
 } from "@hype/contracts/item-catalog-schemas";
-import {
-	itemFilterType,
-	itemTypeName,
-	itemTypeSearchTexts,
-} from "@hype/contracts/item-type-names";
+import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
+import { itemFilterType, itemTypeName } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 
 /** A catalog item with the keys the list sorts and searches by. */
@@ -19,7 +16,7 @@ export interface CatalogEntry {
 	item: CatalogItem;
 	/** Copies the shop sold, in total and in the last 7 days. */
 	sold: { total: number; week: number };
-	/** Lower-case "quality name type" for the search. */
+	/** What the search looks through, the type included. */
 	text: string;
 }
 
@@ -60,7 +57,7 @@ export function catalogEntry(
 		createdAt: createdAt ? new Date(createdAt).getTime() || 0 : 0,
 		item,
 		sold,
-		text: `${item.quality} ${item.name} ${item.type} ${itemTypeName(item.type)}`.toLowerCase(),
+		text: itemSearchText(item, item.type, itemTypeName(item.type)),
 	};
 }
 
@@ -110,9 +107,7 @@ export function filterCatalog(
 	entries: readonly CatalogEntry[],
 	query: Omit<CatalogQuery, "limit" | "page">
 ): CatalogEntry[] {
-	const texts = query.search.trim()
-		? itemTypeSearchTexts(query.search.trim()).map((t) => t.toLowerCase())
-		: [];
+	const found = itemSearchMatcher(query.search);
 	const type = query.type ? itemFilterType(query.type) : "";
 	const out = entries.filter(({ item, text }) => {
 		if (type && itemFilterType(item.type) !== type) {
@@ -133,7 +128,7 @@ export function filterCatalog(
 		if (query.tradable && item.tradable !== (query.tradable === "yes")) {
 			return false;
 		}
-		return texts.length === 0 || texts.some((t) => text.includes(t));
+		return found(text);
 	});
 	return out.sort(ORDERS[query.order]);
 }

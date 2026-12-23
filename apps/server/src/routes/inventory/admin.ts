@@ -3,7 +3,7 @@
 // oneself or an alt could be sold on the market). Grants to oneself are
 // refused (another admin has to grant them), and every grant is posted to the
 // staff Discord channel.
-import { ProfileModel, StoreItemModel } from "@hype/db";
+import { itemSearchFilter, ProfileModel, StoreItemModel } from "@hype/db";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -22,7 +22,6 @@ import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { postAdminDiscord } from "../../services/game/server-admin/notify";
 import {
-	escapeRegex,
 	grantTitanium,
 	sortSpec,
 	toItemDefView,
@@ -38,7 +37,7 @@ export const inventoryAdminRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { q } = c.req.valid("query");
 			const items = await StoreItemModel.find({
-				name: { $options: "i", $regex: escapeRegex(q) },
+				...itemSearchFilter(q),
 				quality: { $ne: "Titanium" },
 				// The picker does not offer items staff retired.
 				retiredAt: null,

@@ -22,6 +22,7 @@ import {
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import {
 	InventoryItemModel,
+	itemSearchFilter,
 	LoadoutSlotModel,
 	mongoose,
 	ProfileModel,
@@ -109,7 +110,7 @@ function itemMatch(q: Query): Record<string, unknown> | null {
 	if (search) {
 		and.push({
 			$or: [
-				{ searchName: { $regex: escapeRegex(search.toUpperCase()) } },
+				itemSearchFilter(search),
 				{ type: { $options: "i", $regex: escapeRegex(search) } },
 			],
 		});

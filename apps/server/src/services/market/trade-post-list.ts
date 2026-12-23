@@ -2,6 +2,7 @@
 // posts, one post with its offers, the catalogue search of the "Wants"
 // picker and the one-line summary the game server broadcasts for `!wts`.
 import { colouredName } from "@hype/contracts/colour-codes";
+import { itemSearchMatcher } from "@hype/contracts/item-search";
 import type { MarketItem } from "@hype/contracts/market";
 import type {
 	TradePost,
@@ -48,16 +49,16 @@ const EMPTY_PAGE: TradePostPage = { items: [], nextCursor: null };
 const sortField = (sort: TradePostSort) =>
 	sort === "newest" ? "createdAt" : "bumpedAt";
 
-/** Catalogue items whose "QUALITY NAME" contains `search` (in-memory catalogue, no collection scan). */
+/** The catalogue items `search` finds (in-memory catalogue, no collection scan). */
 export async function searchCatalog(
 	search: string | undefined,
 	limit = CATALOG_PAGE
 ): Promise<MarketItem[]> {
-	const needle = (search ?? "").trim().toUpperCase();
+	const found = itemSearchMatcher(search);
 	const catalog = await storeCatalog();
 	const hits: MarketItem[] = [];
 	for (const item of catalog.values()) {
-		if (needle && !item.searchName.includes(needle)) {
+		if (!found(item.searchName)) {
 			continue;
 		}
 		hits.push({

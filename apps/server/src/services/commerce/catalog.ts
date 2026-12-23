@@ -1,10 +1,8 @@
 // Shop catalogue (load_shop_items.php / load_shop_item.php) and the gift shop
 // listing (gifts.php). Read-only.
-import { itemTypeSearchTexts } from "@hype/contracts/item-type-names";
 import { SITE_ITEM_TYPE, type SiteItemKind } from "@hype/contracts/site-items";
-import { ItemSalesModel, StoreItemModel } from "@hype/db";
+import { ItemSalesModel, itemSearchFilter, StoreItemModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
-import { escapeRegex } from "@hype/db/lib/text";
 import { siteItemFunctionsOfKind } from "../inventory/site-items";
 import { cached } from "../stats/cache";
 import { QUALITY_ORDER_DESC } from "./constants";
@@ -143,17 +141,7 @@ async function loadCatalog(q: CatalogQuery, search: string) {
 	}
 	const pipeline: PipelineStage[] = [{ $match: match }];
 	if (search) {
-		pipeline.push({
-			$match: {
-				// "QUALITY NAME" without colour codes (#1534): a name tag has one
-				// before each letter. A new type name also finds the stored one (#846).
-				searchName: {
-					$regex: itemTypeSearchTexts(search)
-						.map((text) => escapeRegex(text.toUpperCase()))
-						.join("|"),
-				},
-			},
-		});
+		pipeline.push({ $match: itemSearchFilter(search) });
 	}
 	const [result] = await StoreItemModel.aggregate<{
 		items: StoreItemLean[];

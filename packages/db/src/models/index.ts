@@ -66,6 +66,7 @@ export * from "./inventory";
 export * from "./ip-bans";
 export * from "./item-changes";
 export * from "./item-history";
+export * from "./item-names";
 export * from "./item-sales";
 export * from "./items";
 // Scheduler: delayed job queue (apps/server/src/jobs/queue).

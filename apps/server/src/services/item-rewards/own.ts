@@ -5,6 +5,8 @@
 // that is one of a kind (wrapped, an unusual effect, a kept weapon): the
 // author picks an item, not a copy, so it could not be told apart.
 import type { RewardItemChoice } from "@hype/contracts/item-rewards";
+import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 
 import { cleanItemText } from "../challenges/rules";
@@ -25,7 +27,6 @@ type Session = mongoose.ClientSession;
 export const STACK_UNITS_MAX = 20;
 
 const LIST_MAX = 100;
-const SPACES = /\s+/;
 
 /**
  * Why an item cannot be offered, or null. The gift rules, and the items that
@@ -85,7 +86,7 @@ export async function searchOwnItems(
 		{ _id: { $in: [...counts.keys()] } },
 		{ function: 1, image: 1, legacyId: 1, name: 1, quality: 1, type: 1 }
 	).lean();
-	const words = q.toLowerCase().split(SPACES).filter(Boolean);
+	const found = itemSearchMatcher(q);
 	return defs
 		.filter((def) => blockReason(def) === null)
 		.map((def) => ({
@@ -97,10 +98,9 @@ export async function searchOwnItems(
 			quality: def.quality ?? "",
 			type: def.type ?? "",
 		}))
-		.filter((item) => {
-			const text = `${item.quality} ${item.name} ${item.type}`.toLowerCase();
-			return words.every((word) => text.includes(word));
-		})
+		.filter((item) =>
+			found(itemSearchText(item, item.type, itemTypeName(item.type)))
+		)
 		.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
 		.slice(0, LIST_MAX);
 }

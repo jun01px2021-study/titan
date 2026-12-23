@@ -1,5 +1,7 @@
 "use client";
 
+import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import {
 	SUPPLY_DROP_LIMITS,
 	type SupplyDropAdmin,
@@ -11,7 +13,6 @@ import { Label } from "@hype/ui/components/label";
 import { useId, useState } from "react";
 import { formatNumber } from "@/lib/format";
 
-import { itemName } from "./item-line";
 import { PoolAddDialog } from "./pool-add-dialog";
 import { PoolRow } from "./pool-row";
 
@@ -26,12 +27,12 @@ const SHOWS: { label: string; value: Show }[] = [
 /** Rows shown at first, and added by "Show more". */
 const PAGE = 40;
 
-const matches = (entry: SupplyDropPoolEntry, show: Show, q: string) =>
-	(show === "all" || (show === "blocked") === (entry.blocked !== null)) &&
-	(q === "" ||
-		`${itemName(entry)} ${entry.quality} ${entry.type}`
-			.toLowerCase()
-			.includes(q));
+const isShown = (entry: SupplyDropPoolEntry, show: Show) =>
+	show === "all" || (show === "blocked") === (entry.blocked !== null);
+
+/** What the filter looks through, the type included. */
+const searchText = (entry: SupplyDropPoolEntry) =>
+	itemSearchText(entry, entry.type, itemTypeName(entry.type));
 
 /** The items the daily drop picks from: filter, weights, add and remove. */
 export function PoolEditor({ view }: { view: SupplyDropAdmin }) {
@@ -40,8 +41,10 @@ export function PoolEditor({ view }: { view: SupplyDropAdmin }) {
 	const [show, setShow] = useState<Show>("all");
 	const [limit, setLimit] = useState(PAGE);
 	const [adding, setAdding] = useState(false);
-	const q = query.trim().toLowerCase();
-	const rows = view.pool.filter((entry) => matches(entry, show, q));
+	const found = itemSearchMatcher(query);
+	const rows = view.pool.filter(
+		(entry) => isShown(entry, show) && found(searchText(entry))
+	);
 	const full = view.pool.length >= SUPPLY_DROP_LIMITS.pool;
 	const rarities = view.settings.rarities as Record<
 		string,

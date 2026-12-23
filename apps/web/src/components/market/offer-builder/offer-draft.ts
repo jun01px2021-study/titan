@@ -4,7 +4,7 @@ import {
 	tradesCreditsForGems,
 } from "@hype/contracts/market-limits";
 // Pure model of a trade offer being built (unit-tested in offer-draft.test.ts).
-import { matchesSearch } from "../../items/picker/model";
+import { itemSearch } from "../../items/picker/model";
 import type { InventoryEntry, SendOfferBody } from "../types";
 
 export type Side = "mine" | "theirs";
@@ -129,19 +129,17 @@ export function availableEntries(
 	selected: string[],
 	search: string
 ): InventoryEntry[] {
+	const found = itemSearch(search);
 	return entries.filter(
 		(e) =>
 			!selected.includes(e.inventoryItemId) &&
-			matchesSearch(
-				{
-					id: e.inventoryItemId,
-					image: e.item.image,
-					name: e.item.name,
-					quality: e.item.quality,
-					type: e.item.type,
-				},
-				search
-			)
+			found({
+				id: e.inventoryItemId,
+				image: e.item.image,
+				name: e.item.name,
+				quality: e.item.quality,
+				type: e.item.type,
+			})
 	);
 }
 

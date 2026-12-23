@@ -5,7 +5,6 @@
 // bank (copies a game holds; the players' bank was retired 3 Dec 2026),
 // store_loadout (equipped slots).
 // SteamIDs are SteamID64 strings; owners are referenced by `userId`.
-import { plainText } from "@hype/contracts/colour-codes";
 import { normalizeItemDescription } from "@hype/contracts/item-description";
 import { ITEM_GIFT_KINDS, ITEM_GIFT_VIAS } from "@hype/contracts/item-origin";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
@@ -15,6 +14,7 @@ import { type InferSchemaType, Schema } from "mongoose";
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
 import { itemBountyHeadSchema } from "./item-bounty-head";
+import { itemSearchName } from "./item-names";
 import { keptWeaponSchema } from "./kept-weapon";
 
 const { ObjectId } = Schema.Types;
@@ -25,18 +25,6 @@ export { ITEM_QUALITIES, type ItemQuality } from "@hype/contracts/items";
 /** Rank of a quality in ITEM_QUALITIES (-1 when unknown). */
 export const qualityRank = (quality: string): number =>
 	(ITEM_QUALITIES as readonly string[]).indexOf(quality);
-
-/**
- * Legacy names embed in-game colour codes (#RRGGBB) and SQL-doubled quotes;
- * strip them for display. The one parser is `plainText`
- * (@hype/contracts/colour-codes): a code is "#" plus exactly 6 hex digits,
- * also when the letter it colours is a hex digit ("#3379852" reads "2").
- */
-export const cleanItemName = (name: string): string => plainText(name).trim();
-
-/** Upper-cased "QUALITY NAME" used for inventory search (legacy UPPER(CONCAT(...)) LIKE). */
-export const itemSearchName = (quality: string, name: string): string =>
-	`${quality} ${cleanItemName(name)}`.toUpperCase();
 
 /* store_items → StoreItem ------------------------------------------------- */
 const storeItemSchema = new Schema(
@@ -79,7 +67,7 @@ const storeItemSchema = new Schema(
 		retiredAt: { type: Date },
 		/** Discount fraction 0..1 (legacy `sale`). Effective price = price × (1 − sale). */
 		sale: { default: 0, max: 1, min: 0, type: Number }, // sale
-		/** Derived: itemSearchName(quality, name). Maintained by the validate hook (save/create/insertMany); update queries must set it. */
+		/** Derived: itemSearchName(quality, name). Maintained by the validate hook (save/create/insertMany); update queries must set it, and services/inventory/item-search-names.ts mends what is out of date. */
 		searchName: { default: "", type: String },
 		sold: { default: 0, type: Number }, // sold
 		/**

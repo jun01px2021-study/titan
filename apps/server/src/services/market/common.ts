@@ -9,7 +9,7 @@
 import { colouredName, plainText } from "@hype/contracts/colour-codes";
 import { DomainError } from "@hype/contracts/errors";
 import type { ItemCopyView } from "@hype/contracts/item-copy";
-import { itemTypeSearchTexts } from "@hype/contracts/item-type-names";
+import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
 import type { MarketItem, MarketUser } from "@hype/contracts/market";
 import { dollarInputToCents } from "@hype/contracts/money";
 import { titleColourCode } from "@hype/contracts/player-titles";
@@ -176,17 +176,10 @@ export const loadItemViewsEffect = (
 ): Effect.Effect<Map<string, ItemView>> =>
 	fromPromise(() => loadItemViews(ids, session));
 
-/** Case-insensitive "quality name" search (legacy UPPER(CONCAT(quality,' ',name)) LIKE). */
-export const matchesSearch = (item: ItemView, search?: string): boolean => {
-	if (!search) {
-		return true;
-	}
-	// A new type name also finds the stored one (#846).
-	const text = itemLabel(item).toUpperCase();
-	return itemTypeSearchTexts(search.trim()).some((s) =>
-		text.includes(s.toUpperCase())
-	);
-};
+/** The one item search (@hype/contracts/item-search), "Unusual" included. */
+export const matchesSearch = (item: ItemView, search?: string): boolean =>
+	!search ||
+	itemSearchMatcher(search)(itemSearchText({ name: itemLabel(item) }));
 
 /* ------------------------------ user summaries ---------------------------- */
 

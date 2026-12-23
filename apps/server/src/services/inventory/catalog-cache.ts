@@ -10,7 +10,7 @@
 // INNER JOIN) are remembered until the next TTL reload, so a backpack holding
 // one does not reload the whole catalog on every page view. Writers that
 // change existing definitions call `invalidateStoreCatalog()`.
-import { StoreItemModel } from "@hype/db";
+import { itemSearchName, StoreItemModel } from "@hype/db";
 
 import type { StoreItemLike } from "./catalog";
 
@@ -21,6 +21,7 @@ export interface CatalogItem extends StoreItemLike {
 	name: string;
 	price: number;
 	quality: string;
+	/** `itemSearchName` of the name and quality, made here. */
 	searchName: string;
 	type: string;
 }
@@ -56,7 +57,6 @@ async function load(at: number): Promise<Snapshot> {
 			price: 1,
 			quality: 1,
 			sale: 1,
-			searchName: 1,
 			titleKey: 1,
 			type: 1,
 		}
@@ -64,13 +64,15 @@ async function load(at: number): Promise<Snapshot> {
 	const items = new Map<string, CatalogItem>();
 	for (const row of rows) {
 		const id = String(row._id);
+		const name = row.name ?? "";
+		const quality = row.quality ?? "Common";
 		items.set(id, {
 			...(row as unknown as StoreItemLike),
 			id,
-			name: row.name ?? "",
+			name,
 			price: row.price ?? 0,
-			quality: row.quality ?? "Common",
-			searchName: row.searchName ?? "",
+			quality,
+			searchName: itemSearchName(quality, name),
 			type: row.type ?? "Miscellaneous",
 		});
 	}

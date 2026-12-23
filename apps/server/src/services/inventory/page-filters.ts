@@ -6,10 +6,8 @@ import type {
 	InventoryFacets,
 } from "@hype/contracts/inventory";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
-import {
-	itemFilterType,
-	itemTypeSearchTexts,
-} from "@hype/contracts/item-type-names";
+import { itemSearchMatcher } from "@hype/contracts/item-search";
+import { itemFilterType } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 
 import { isFlairLocked } from "../market/tradable";
@@ -52,18 +50,6 @@ const isTradable = (item: CatalogItem): boolean =>
 const qualityOf = (quality: string): string =>
 	normalizeQuality(quality) ?? quality.trim();
 
-/**
- * In-memory legacy search (UPPER(quality name) LIKE / name ILIKE). A new type
- * name also finds the stored one (#846: "Battle Cry: X", "Battle Call: X").
- */
-function matchesSearch(item: CatalogItem, search: string): boolean {
-	return itemTypeSearchTexts(search).some(
-		(text) =>
-			item.searchName.includes(text.toUpperCase()) ||
-			item.name.toLowerCase().includes(text.toLowerCase())
-	);
-}
-
 const isItem = (item: CatalogItem, ref: string): boolean =>
 	item.id === ref.toLowerCase() || String(item.legacyId ?? "") === ref;
 
@@ -88,7 +74,7 @@ function filterTests(filters: PageFilters) {
 			? itemFilterType(filters.category)
 			: null;
 	const quality = filters.quality ? qualityOf(filters.quality) : null;
-	const search = filters.search?.trim() ?? "";
+	const found = itemSearchMatcher(filters.search);
 	const deleting = filters.mode === "delete";
 	// Quick sell / quick delete only show items with a price.
 	const priced = deleting || filters.mode === "sell";
@@ -99,7 +85,7 @@ function filterTests(filters: PageFilters) {
 			// Badges, medals and bounty heads are never deleted (#1469).
 			!(deleting && isKeepsakeItemType(item.type)) &&
 			(!only || isItem(item, only)) &&
-			(!search || matchesSearch(item, search)),
+			found(item.searchName),
 		book: (item: CatalogItem) => !book || bookSide(item, ownBook) === book,
 		quality: (item: CatalogItem) =>
 			quality === null || qualityOf(item.quality) === quality,

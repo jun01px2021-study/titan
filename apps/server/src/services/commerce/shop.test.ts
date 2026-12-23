@@ -376,6 +376,9 @@ describe("catalogue", () => {
 		expect(await find("umamus")).toBe(1);
 		expect(await find("epic umamus")).toBe(1);
 		expect(await find("f88759")).toBe(0);
+		// Every word counts, in any order.
+		expect(await find("umamus epic")).toBe(1);
+		expect(await find("umamus rare")).toBe(0);
 	});
 
 	test("pages without a search are cached per category, order, page and limit; a search reads fresh", async () => {

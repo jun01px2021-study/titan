@@ -18,13 +18,19 @@ import type {
 
 import {
 	cleanItemDescription,
+	cleanItemName,
 	isShopItem,
 	type StoreItemLean,
 	shopCatalogFilter,
 } from "../../commerce/items";
 import { itemRefFilter, itemRefOf } from "./items";
 
-/** Long names are truncated so a page always fits the plugin's 16 KB buffer. */
+/**
+ * Long names are truncated so a page always fits the plugin's 16 KB buffer.
+ * They go without colour codes, which the shop never shows: with a code before
+ * each letter, "Black Knight" was cut in its last one and no search found it
+ * (#1744).
+ */
 const NAME_MAX = 96;
 const TYPE_MAX = 48;
 const FUNCTION_MAX = 48;
@@ -88,7 +94,7 @@ export function toCatalogItem(
 		f: (doc.function ?? "").slice(0, FUNCTION_MAX),
 		id: itemRefOf(doc),
 		l: Math.trunc(doc.loadoutSlot ?? 0),
-		n: doc.name.slice(0, NAME_MAX),
+		n: cleanItemName(doc.name).slice(0, NAME_MAX),
 		p: Math.trunc(doc.price ?? 0),
 		q: doc.quality ?? "Common",
 		s: Math.min(1, Math.max(0, doc.sale ?? 0)),

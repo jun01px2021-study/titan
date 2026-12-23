@@ -3,6 +3,7 @@
 // finds, filters and orders items the same way.
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
 import { itemFilterType, itemTypeName } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 
@@ -132,8 +133,6 @@ export function parseKeptQuery(
 	}
 }
 
-const SPACES = /\s+/;
-
 /**
  * TF2's own qualities, least to most rare, for a Steam backpack (#1366): the
  * site's rarities (Common to Titanium) do not name them. Staff qualities
@@ -202,18 +201,16 @@ export function popularRank(item: PickerItem): number {
 		: STAPLES.length + 1;
 }
 
-/** Lower-case words of a name with colour codes removed. */
-const searchable = (item: PickerItem): string =>
-	`${plainText(item.name)} ${item.type ?? ""} ${itemTypeName(item.type ?? "")} ${item.quality}`.toLowerCase();
-
-/** True when every word of the search is in the item's name, type or quality. */
-export function matchesSearch(item: PickerItem, search: string): boolean {
-	const words = search.toLowerCase().split(SPACES).filter(Boolean);
-	if (words.length === 0) {
-		return true;
+/** Whether `search` finds an item by its name, type or quality: the one item search. */
+export function itemSearch(search: string): (item: PickerItem) => boolean {
+	if (search.trim() === "") {
+		return () => true;
 	}
-	const text = searchable(item);
-	return words.every((word) => text.includes(word));
+	const found = itemSearchMatcher(search);
+	return ({ name, quality, type }) =>
+		found(
+			itemSearchText({ name, quality }, type ?? "", itemTypeName(type ?? ""))
+		);
 }
 
 const NAMES = new Intl.Collator("en", { sensitivity: "base" });
@@ -254,6 +251,7 @@ export function pickerResults<T extends PickerItem>(
 	query: PickerQuery,
 	picked: ReadonlySet<string>
 ): T[] {
+	const found = itemSearch(query.search);
 	const out = items
 		.map((item) => ({ item, seen: asPresent(item) }))
 		.filter(
@@ -263,7 +261,7 @@ export function pickerResults<T extends PickerItem>(
 				(!query.type || itemFilterType(seen.type ?? "") === query.type) &&
 				(!query.quality || sameQuality(seen.quality, query.quality)) &&
 				(!query.cls || (item.classes ?? []).includes(query.cls)) &&
-				matchesSearch(seen, query.search)
+				found(seen)
 		);
 	const keyOf = SORT_KEY[query.sort];
 	const thenOf = THEN_KEY[query.sort];

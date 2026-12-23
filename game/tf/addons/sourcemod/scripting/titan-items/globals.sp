@@ -11,7 +11,8 @@
 #define CHAT_TAG "\x01\x07C8CBC2titan.tf |\x07FFFFFF"
 
 #define ITEM_ID_LEN 32
-#define ITEM_NAME_LEN 128
+/** As the API sends it: a multi-colour name tag has a "#rrggbb" before each letter ("Name Tag: Machine Manifest" is 131 bytes, #1744). */
+#define ITEM_NAME_LEN 192
 #define ITEM_FN_LEN 128
 #define ITEM_TYPE_LEN 64
 #define SLOT_KEY_LEN 24

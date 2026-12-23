@@ -2,14 +2,14 @@
 // the ones the website shows and `openChest` draws from
 // (services/inventory/chest-contents.ts); this only turns them into pages of
 // short rows with each item's own chance.
-import { StoreItemModel } from "@hype/db";
+import { cleanItemName, StoreItemModel } from "@hype/db";
 import type { ChestContentsPage } from "@hype/game-contract";
 
 import { chestContents } from "../../inventory/chest-contents";
 import { InventoryError } from "../../inventory/errors";
 import { itemRefFilter } from "./items";
 
-/** Long names are truncated so a page always fits the plugin's 16 KB buffer. */
+/** Long names are truncated, after their colour codes (#1744), so a page always fits the plugin's 16 KB buffer. */
 const NAME_MAX = 96;
 
 /** The website's format: two significant digits ("32%", "0.012%"). */
@@ -34,7 +34,7 @@ export async function chestContentsPage(
 	const rows = pools.flatMap((pool) =>
 		pool.items.map((item) => ({
 			c: `${CHANCE.format(pool.chancePct / pool.total)}%`,
-			n: item.name.slice(0, NAME_MAX),
+			n: cleanItemName(item.name).slice(0, NAME_MAX),
 			q: item.quality,
 		}))
 	);

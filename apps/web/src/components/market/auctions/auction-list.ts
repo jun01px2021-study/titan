@@ -1,4 +1,4 @@
-import { plainText } from "@hype/contracts/colour-codes";
+import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
 // Pure helpers of the auction lists: filter, sort, the viewer's own rows and
 // the one-line note of a row. No clock of their own: `now` comes in.
 import { formatCredits } from "@/lib/format";
@@ -72,14 +72,14 @@ export function browseAuctions(
 	},
 	now: number
 ): Auction[] {
-	const q = search.trim().toUpperCase();
+	const found = itemSearchMatcher(search);
 	return auctions
 		.filter(
 			(a) =>
 				msLeft(a, now) > 0 &&
 				MATCH[filter](a, now) &&
 				(quality === "" || a.item.quality === quality) &&
-				`${a.item.quality} ${plainText(a.item.name)}`.toUpperCase().includes(q)
+				found(itemSearchText(a.item))
 		)
 		.sort(ORDER[sort]);
 }

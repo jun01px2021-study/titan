@@ -3,6 +3,7 @@
 // (issue #680: an inventory can hold more items than one list should send).
 // The order is by item (name, then price, then id), newest copy first, so a
 // page is found from the player's item counts and only its own rows are read.
+import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
 import {
 	GIVEAWAY_RULES,
 	InventoryItemModel,
@@ -54,7 +55,7 @@ async function itemCounts(
 		{ name: 1, price: 1, quality: 1 }
 	).lean();
 	const byId = new Map(defs.map((d) => [String(d._id), d]));
-	const q = search?.trim().toUpperCase();
+	const found = itemSearchMatcher(search);
 	return counts
 		.map((c) => {
 			const def = byId.get(String(c._id));
@@ -66,12 +67,7 @@ async function itemCounts(
 				quality: def?.quality ?? "Common",
 			};
 		})
-		.filter(
-			(item) =>
-				!q ||
-				keep?.equals(item.itemId) ||
-				`${item.quality} ${item.name}`.toUpperCase().includes(q)
-		)
+		.filter((item) => keep?.equals(item.itemId) || found(itemSearchText(item)))
 		.sort(
 			(a, b) =>
 				byName.compare(a.name, b.name) ||

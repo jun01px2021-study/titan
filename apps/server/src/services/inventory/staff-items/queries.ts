@@ -15,7 +15,12 @@ import type {
 	StaffItemStats,
 	StaffItemsMeta,
 } from "@hype/contracts/staff-items";
-import { mongoose, StoreItemChangeModel, StoreItemModel } from "@hype/db";
+import {
+	itemSearchFilter,
+	mongoose,
+	StoreItemChangeModel,
+	StoreItemModel,
+} from "@hype/db";
 import { escapeRegex, isObjectIdString } from "@hype/db/lib/text";
 import { CONSUMABLE_FUNCTIONS } from "@hype/game-contract";
 
@@ -102,11 +107,11 @@ export interface StaffItemListQuery {
 	type?: string;
 }
 
-/** Name (with or without colour codes), "QUALITY NAME", an id or a legacy id. */
+/** What every item search finds, part of a stored name (its codes too), an id or a legacy id. */
 function searchFilter(q: string): Filter {
 	const or: Filter[] = [
 		{ name: { $options: "i", $regex: escapeRegex(q) } },
-		{ searchName: { $regex: escapeRegex(q.toUpperCase()) } },
+		itemSearchFilter(q),
 	];
 	if (isObjectIdString(q)) {
 		// Cast here: the quality counts run in an aggregate, which does not.

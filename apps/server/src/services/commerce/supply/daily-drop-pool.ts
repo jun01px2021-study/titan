@@ -11,11 +11,11 @@ import {
 } from "@hype/contracts/supply-drop";
 import type { SupplyCurrency } from "@hype/contracts/supply-limits";
 import {
+	itemSearchFilter,
 	MarketSaleModel,
 	StoreItemModel,
 	SupplyDropPoolEntryModel,
 } from "@hype/db";
-import { escapeRegex } from "@hype/db/lib/text";
 
 import { logStaffAction, type StaffActor } from "../../admin/logs";
 import { CommerceError } from "../errors";
@@ -369,10 +369,7 @@ export async function searchDropItems(
 		return { items: [] };
 	}
 	const settings = await getDropSettings();
-	const rows = await StoreItemModel.find(
-		{ name: { $options: "i", $regex: escapeRegex(q) } },
-		ITEM_FIELDS
-	)
+	const rows = await StoreItemModel.find(itemSearchFilter(q), ITEM_FIELDS)
 		.sort(sortBy(["name", 1], ["_id", 1]))
 		.limit(30)
 		.lean<StoreItemLean[]>();
