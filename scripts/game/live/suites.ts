@@ -118,10 +118,10 @@ async function waitForDrain(rcon: Rcon, timeoutMs: number) {
 
 /**
  * Every console command behind the casino gate (include/titan/arcade.inc), as
- * registered by titan-casino, titan-bounty, titan-items, titan-farm and
- * titan-store. Bots have no Steam account to link, so the suite forces the
- * gate's state on a bot (titan_livetest_arcade, test build only) and runs each
- * command as that bot.
+ * registered by titan-casino, titan-bounty, titan-items and titan-store (not
+ * titan-farm: the farm is open without an 18+ answer, #1753). Bots have no
+ * Steam account to link, so the suite forces the gate's state on a bot
+ * (titan_livetest_arcade, test build only) and runs each command as that bot.
  */
 const ARCADE_COMMANDS = [
 	...["sm_mg", "sm_mini", "sm_minigame", "sm_minigames", "sm_game", "sm_games"],
@@ -132,7 +132,7 @@ const ARCADE_COMMANDS = [
 	...["sm_scissors", "sm_coinbet", "sm_rpsbet", "sm_tow", "sm_tower"],
 	...["sm_towers", "sm_b", "sm_bounty", "sm_bounties", "sm_listbounties"],
 	...["sm_topbounties", "sm_setbounty", "sm_ch", "sm_chest", "sm_chests"],
-	...["sm_openchest", "sm_openchests", "sm_farm", "sm_luck", "sm_lucky"],
+	...["sm_openchest", "sm_openchests", "sm_luck", "sm_lucky"],
 	...["sm_lot", "sm_lottery", "sm_give", "sm_giveaway", "sm_giveaways"],
 ];
 

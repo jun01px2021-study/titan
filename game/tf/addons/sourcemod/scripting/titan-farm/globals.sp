@@ -47,6 +47,7 @@ bool g_Waiting[MAXPLAYERS + 1];             // the player waits on the read (loa
 float g_FetchAt[MAXPLAYERS + 1];
 int g_FetchEpoch[MAXPLAYERS + 1];
 Menu g_FarmMenu[MAXPLAYERS + 1];            // the status menu on screen, null otherwise
+bool g_Opened[MAXPLAYERS + 1];              // the first open of this connection is logged
 int g_SeedCount[MAXPLAYERS + 1][FARM_CROPS];
 char g_SeedId[MAXPLAYERS + 1][FARM_CROPS][FARM_ID_LEN];
 char g_SeedName[MAXPLAYERS + 1][FARM_CROPS][FARM_NAME_LEN];
@@ -58,6 +59,7 @@ void Farm_ResetClient(int client)
 	g_Fetching[client] = false;
 	g_Waiting[client] = false;
 	g_FarmMenu[client] = null;
+	g_Opened[client] = false;
 }
 
 /** True when a farm of this player (not of the slot's previous owner) is kept. */

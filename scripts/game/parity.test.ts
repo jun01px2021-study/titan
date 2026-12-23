@@ -124,7 +124,7 @@ describe("contract events are emitted by their declared emitters", () => {
 	const INDIRECT = new Set([
 		"economy.loot titan-economy", // titan-supply → TitanEconomy natives → titan-economy helper
 		// include/titan/arcade_question.inc, for every plugin with a gated command
-		...["bounty", "casino", "farm", "items", "store"].map(
+		...["bounty", "casino", "items", "store"].map(
 			(plugin) => `casino.age.answer titan-${plugin}`
 		),
 		"store.use titan-consumables", // shared store helper builds the type
@@ -151,6 +151,7 @@ describe("contract events are emitted by their declared emitters", () => {
 	 * server that runs an older plugin.
 	 */
 	const PLUGIN_RETIRED = new Set([
+		"casino.age.answer titan-farm", // #1753: the farm has no 18+ gate
 		"missions.complete titan-missions", // #1251: teamcontracts.complete
 		"sidequests.start titan-missions", // #1251: teamcontracts.start
 		"sidequests.complete titan-missions", // #1251: teamcontracts.complete

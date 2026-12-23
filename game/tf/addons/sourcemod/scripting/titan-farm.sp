@@ -6,6 +6,7 @@
 // `farm.plant`. Each result carries the new farm, so the menu redraws from the
 // server's answer. Found seeds from play time arrive as the `farm.seedFound`
 // notice. No SQL: drips come from the server clock (aged locally for display).
+// The farm is no game of chance, so `!farm` never asks for 18+ (#1753).
 //
 // Modules (titan-farm/*.sp): globals, menu (status menu and seed picker),
 // actions (events and their results).
@@ -18,7 +19,6 @@
 #include <titan/version>
 #include <titan/common/chat>
 #include <titan/common/loading>
-#include <titan/arcade>
 #include <titan/common/format>
 #include <titan/common/time>
 #include <titan/events/farm>
@@ -81,7 +81,7 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 public Action Timer_FarmPrefetch(Handle timer, any userId)
 {
 	int client = GetClientOfUserId(userId);
-	if (Farm_IsHuman(client) && !Farm_HasView(client) && TitanArcade_State(client) == TitanArcade_Allowed)
+	if (Farm_IsHuman(client) && !Farm_HasView(client))
 	{
 		Menu_Fetch(client, false);
 	}
@@ -90,13 +90,13 @@ public Action Timer_FarmPrefetch(Handle timer, any userId)
 
 public Action Command_Farm(int client, int args)
 {
-	Action gate;
-	if (!TitanArcade_Command(client, gate))
-	{
-		return gate;
-	}
 	if (Farm_IsHuman(client))
 	{
+		if (!g_Opened[client])
+		{
+			g_Opened[client] = true;
+			LogMessage("[farm] #%d opened Titan Farm", GetClientUserId(client));
+		}
 		Menu_Load(client); // logs "farm cache" or, on the first open, "farm api"
 	}
 	return Plugin_Handled;

@@ -85,6 +85,16 @@ describe("a refusal says its real reason", () => {
 	});
 });
 
+describe("what has no 18+ gate", () => {
+	test("Titan Farm opens for every player, with or without an answer (#1753)", () => {
+		const farm = ["", "/globals", "/menu", "/actions"]
+			.map((file) => read(`titan-farm${file}.sp`))
+			.join("\n");
+		expect(farm).not.toMatch(/TitanArcade_|titan\/arcade/u);
+		expect(fn(farm, "Command_Farm")).toContain("Menu_Load(client)");
+	});
+});
+
 describe("the in-game 18+ question", () => {
 	test("only a live section with no stored answer opens it", () => {
 		expect(fn(gate, "TitanArcade_WhySection")).toMatch(

@@ -1,6 +1,6 @@
 // The in-game casino gate (CEO, 12 Dec 2026): the website's rule for the
-// casino, coinflips, bounties, the farm, the lottery, giveaways and chest
-// opening (apps/server/src/lib/age-gate.ts `arcadeGate`), read from the
+// casino, coinflips, bounties, the lottery, giveaways and chest opening, not
+// for Titan Farm (#1753; apps/server/src/lib/age-gate.ts `arcadeGate`), read from the
 // player's private `arcade` snapshot section (game-contract
 // domains/casino-arcade.ts: { adult, answer }). Every gated command and menu row
 // goes through these stocks: only a live-loaded player whose linked account
