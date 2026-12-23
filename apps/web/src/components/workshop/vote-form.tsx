@@ -19,6 +19,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PictureField } from "@/components/core/picture-field";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
+import { VOTES_PAGES } from "@/config/workshop-pages";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api, newIdempotencyKey } from "@/lib/api-client";
@@ -117,7 +118,7 @@ function DeleteVoteButton({ vote }: { vote: VoteDetail["vote"] }) {
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: () => {
 			toast.success("Vote deleted.");
-			router.push("/votes?scope=mine");
+			router.push(VOTES_PAGES.mine.path);
 			router.refresh();
 		},
 	});

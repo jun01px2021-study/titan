@@ -1,4 +1,4 @@
-import { Button, buttonVariants } from "@hype/ui/components/button";
+import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -6,90 +6,22 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { Input } from "@hype/ui/components/input";
-import { cn } from "@hype/ui/lib/utils";
-import { PlusIcon, SearchIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { SignInRequired } from "@/components/site/sign-in-required";
-import { SubNav } from "@/components/site/sub-nav";
-import { MyVotesTable } from "@/components/workshop/my-votes";
 import type {
-	MyVotesPage,
 	VoteBoard,
 	VoteCard as VoteCardData,
 } from "@/components/workshop/types";
 import { VoteCard } from "@/components/workshop/vote-card";
+import { NewVoteLink, VotesTabs } from "@/components/workshop/votes-tabs";
+import { VOTES_PAGES } from "@/config/workshop-pages";
 import { apiGet } from "@/lib/api";
-import { NOINDEX, pageMetadata } from "@/lib/seo";
-import { getMe } from "@/lib/session";
+import { pageMetadata } from "@/lib/seo";
 
-interface Props {
-	searchParams: Promise<{ search?: string; scope?: string }>;
-}
-
-const isMine = (scope: string | undefined) => scope === "mine";
-
-export async function generateMetadata({
-	searchParams,
-}: Props): Promise<Metadata> {
-	return isMine((await searchParams).scope)
-		? { ...NOINDEX, title: "My Votes" }
-		: pageMetadata({
-				description:
-					"The Titan voting board: open, closed and featured community questions with the share of votes for each answer. Vote, back an answer with tickets, earn payouts.",
-				path: "/votes",
-				title: "Voting Board",
-			});
-}
-
-/** The board and your own votes, one tab each (/votes/my redirects here). */
-function VotesTabs() {
-	return (
-		<SubNav
-			items={[
-				{ exact: true, href: "/votes", title: "Board" },
-				{ href: "/votes?scope=mine", title: "Your votes" },
-			]}
-			label="Votes"
-		/>
-	);
-}
-
-const newVote = (
-	<Link className={cn(buttonVariants())} href="/votes/new">
-		<PlusIcon />
-		New Vote
-	</Link>
-);
-
-/** `?scope=mine`: the votes you created. */
-async function MyVotes() {
-	const me = await getMe();
-	// A failed first page renders the client's retryable error state.
-	const initial = me
-		? await apiGet<MyVotesPage>("/api/workshop/votes/mine", {
-				limit: 50,
-			}).catch(() => null)
-		: null;
-	return (
-		<PageContainer>
-			<VotesTabs />
-			<PageHeader
-				actions={newVote}
-				description="Votes you created."
-				title="My Votes"
-			/>
-			{me ? (
-				<MyVotesTable initial={initial} />
-			) : (
-				<SignInRequired callbackURL="/votes?scope=mine" />
-			)}
-		</PageContainer>
-	);
-}
+export const metadata: Metadata = pageMetadata(VOTES_PAGES.all);
 
 function Column({ title, votes }: { title: string; votes: VoteCardData[] }) {
 	return (
@@ -115,11 +47,12 @@ function Column({ title, votes }: { title: string; votes: VoteCardData[] }) {
 	);
 }
 
-export default async function VotesPage({ searchParams }: Props) {
-	const { search, scope } = await searchParams;
-	if (isMine(scope)) {
-		return <MyVotes />;
-	}
+export default async function VotesPage({
+	searchParams,
+}: {
+	searchParams: Promise<{ search?: string }>;
+}) {
+	const { search } = await searchParams;
 	const board = await apiGet<VoteBoard>("/api/workshop/votes", {
 		search: search || undefined,
 	});
@@ -130,7 +63,7 @@ export default async function VotesPage({ searchParams }: Props) {
 			/>
 			<VotesTabs />
 			<PageHeader
-				actions={newVote}
+				actions={<NewVoteLink />}
 				description="Community questions. Vote, earn payouts and use voting tickets to back your choice."
 				title="Voting Board"
 			/>

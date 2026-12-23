@@ -19,6 +19,7 @@ import {
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { Prose } from "@/components/site/prose";
 import { RelativeTime } from "@/components/site/relative-time";
+import { COLLECTIONS_PAGES } from "@/config/workshop-pages";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
@@ -80,7 +81,7 @@ function ManageActions({
 		onError: socialErrorToast,
 		onSuccess: () => {
 			toast.success("Collection deleted.");
-			leave("/workshop/collections?scope=mine" as Route);
+			leave(COLLECTIONS_PAGES.mine.path);
 		},
 	});
 	const takeDown = useMutation({

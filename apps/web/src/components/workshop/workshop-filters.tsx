@@ -8,9 +8,8 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { SearchIcon, XIcon } from "lucide-react";
-import type { Route } from "next";
 import dynamic from "next/dynamic";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
@@ -31,6 +30,7 @@ import {
 	WORKSHOP_TYPES,
 	type WorkshopFilters,
 } from "./types";
+import { workshopHref } from "./workshop-href";
 
 /* The phone's filter sheet is a chunk of its own, loaded on first open. */
 const FilterSheet = dynamic(
@@ -53,14 +53,13 @@ const LIST_KEYS = [
 type ListKey = (typeof LIST_KEYS)[number];
 
 /**
- * Filter state lives in the URL. The page passes its parsed query string
+ * Filter state lives in the URL ("By Me" in its path). The page passes its parsed query string
  * (`query`) instead of the components reading `useSearchParams()`: that hook
  * needs a Suspense boundary, and React reveals such a boundary late in the
  * stream, which pushed the grid down after first paint (CLS).
  */
 function useUrlState(query: string) {
 	const router = useRouter();
-	const pathname = usePathname();
 	const params = new URLSearchParams(query);
 	const [pending, startTransition] = useTransition();
 	const list = (key: ListKey) =>
@@ -69,9 +68,8 @@ function useUrlState(query: string) {
 		const next = new URLSearchParams(params.toString());
 		mutate(next);
 		next.delete("page");
-		const qs = next.toString();
 		startTransition(() => {
-			router.push(`${pathname}${qs ? `?${qs}` : ""}` as Route);
+			router.push(workshopHref(next));
 		});
 	};
 	const toggle = (key: ListKey, value: string) =>

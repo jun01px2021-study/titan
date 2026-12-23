@@ -53,7 +53,7 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// Outpost since #1356).
 	["/factions", "/guilds"],
 	["/docs/community/factions", "/docs/community/guilds"],
-	["/votes/my", "/votes?scope=mine"],
+	["/votes/my", "/votes/mine"],
 	["/market/posts/mine", "/outpost/mine?kind=titan"],
 	// The HUD builder is a tab of Studio (18 Dec 2026, #742). Only the page
 	// itself: /hud/tf2/* are the builder's pictures (public/hud). Next keeps
@@ -131,7 +131,7 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/events/edit/:id", "/events/:id"],
 	["/vote", "/votes"],
 	["/votes/edit/:id", "/votes/:id"],
-	["/workshop/my", "/workshop?scope=mine"],
+	["/workshop/my", "/workshop/mine"],
 	["/workshop/edit/:id", "/workshop/:id"],
 	// Creator sponsorship (the YouTube programme).
 	["/sponsor", "/sponsorship"],

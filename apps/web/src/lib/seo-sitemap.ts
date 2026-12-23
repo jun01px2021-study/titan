@@ -117,8 +117,12 @@ export const NOINDEX_SECTIONS: ReadonlySet<string> = new Set([
 	"/search",
 	"/support/report",
 	"/trading",
+	"/votes/mine",
+	"/workshop/collections/mine",
 	"/workshop/contracts/mine",
 	"/workshop/favourites",
+	"/workshop/favourites/collections",
+	"/workshop/mine",
 ]);
 
 /** Sections whose page shows a collection: they change when it does. */

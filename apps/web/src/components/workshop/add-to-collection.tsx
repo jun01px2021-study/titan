@@ -23,10 +23,10 @@ import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Route } from "next";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { QueryView } from "@/components/site/query-state";
+import { COLLECTIONS_PAGES } from "@/config/workshop-pages";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
@@ -260,7 +260,7 @@ export function AddToCollectionDialog({
 				<DialogFooter>
 					<Link
 						className={cn(buttonVariants({ variant: "ghost" }))}
-						href={"/workshop/collections?scope=mine" as Route}
+						href={COLLECTIONS_PAGES.mine.path}
 					>
 						My collections
 					</Link>
