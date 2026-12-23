@@ -8981,9 +8981,18 @@
 										},
 										"helpArticles": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"mapRequests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"missionSubmissions": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"tickets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
-									"required": ["banReviews","events","gallerySubmissions","helpArticles","mapRequests","tickets"],
+									"required": [
+										"banReviews",
+										"events",
+										"gallerySubmissions",
+										"helpArticles",
+										"mapRequests",
+										"missionSubmissions",
+										"tickets"
+									],
 									"additionalProperties": false
 								}
 							}
@@ -22622,17 +22631,61 @@
 															"type": "object",
 															"properties": {
 																"id": {"type":"string"},
+																"image": {"type":"string"},
 																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"type": {"type":"string"},
 																"percent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																"quality": {"type":"string"}
+																"pinned": {"type":"boolean"}
 															},
-															"required": ["id","name","percent","quality"],
+															"required": ["id","image","name","quality","type","percent","pinned"],
 															"additionalProperties": false
 														}
 													},
 													"rolls": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 												},
 												"required": ["day","ended","picks","rolls"],
+												"additionalProperties": false
+											}
+										},
+										"plans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {"type":"string"},
+													"pins": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {"type":"string"},
+																"image": {"type":"string"},
+																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"type": {"type":"string"}
+															},
+															"required": ["id","image","name","quality","type"],
+															"additionalProperties": false
+														}
+													},
+													"skips": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {"type":"string"},
+																"image": {"type":"string"},
+																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"type": {"type":"string"}
+															},
+															"required": ["id","image","name","quality","type"],
+															"additionalProperties": false
+														}
+													}
+												},
+												"required": ["day","pins","skips"],
 												"additionalProperties": false
 											}
 										},
@@ -22665,8 +22718,8 @@
 													}
 												},
 												"excludedTypes": {"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},
-												"maxPercent": {"type":"integer","minimum":5,"maximum":75,"multipleOf":5},
-												"minPercent": {"type":"integer","minimum":5,"maximum":75,"multipleOf":5}
+												"maxPercent": {"type":"integer","minimum":5,"maximum":40,"multipleOf":5},
+												"minPercent": {"type":"integer","minimum":5,"maximum":40,"multipleOf":5}
 											},
 											"required": ["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],
 											"additionalProperties": false
@@ -22742,7 +22795,7 @@
 											"additionalProperties": false
 										}
 									},
-									"required": ["categories","history","settings","today"],
+									"required": ["categories","history","plans","settings","today"],
 									"additionalProperties": false
 								}
 							}
@@ -22769,7 +22822,368 @@
 					}
 				},
 				"tags": ["commerce"],
-				"summary": "Daily shop deals: settings, today's items and the last days",
+				"summary": "Daily shop deals: settings, plans, today, history",
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			}
+		},
+		"/api/commerce/admin/daily-sales/items": {
+			"get": {
+				"operationId": "get_api_commerce_admin_daily_sales_items",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {"type":"string"},
+													"image": {"type":"string"},
+													"name": {"type":"string"},
+													"quality": {"type":"string"},
+													"type": {"type":"string"},
+													"blocked": {"type":["string","null"]},
+													"price": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													}
+												},
+												"required": ["id","image","name","quality","type","blocked","price"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["commerce"],
+				"summary": "Items staff may pin as a daily shop deal",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "q",
+						"required": false,
+						"schema": {"default":"","type":"string","maxLength":100}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			}
+		},
+		"/api/commerce/admin/daily-sales/plans/{day}": {
+			"put": {
+				"operationId": "put_api_commerce_admin_daily_sales_plans_day",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"categories": {"type":"array","items":{"type":"string"}},
+										"history": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {"type":"string"},
+													"ended": {"type":"boolean"},
+													"picks": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {"type":"string"},
+																"image": {"type":"string"},
+																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"type": {"type":"string"},
+																"percent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"pinned": {"type":"boolean"}
+															},
+															"required": ["id","image","name","quality","type","percent","pinned"],
+															"additionalProperties": false
+														}
+													},
+													"rolls": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["day","ended","picks","rolls"],
+												"additionalProperties": false
+											}
+										},
+										"plans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {"type":"string"},
+													"pins": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {"type":"string"},
+																"image": {"type":"string"},
+																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"type": {"type":"string"}
+															},
+															"required": ["id","image","name","quality","type"],
+															"additionalProperties": false
+														}
+													},
+													"skips": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {"type":"string"},
+																"image": {"type":"string"},
+																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"type": {"type":"string"}
+															},
+															"required": ["id","image","name","quality","type"],
+															"additionalProperties": false
+														}
+													}
+												},
+												"required": ["day","pins","skips"],
+												"additionalProperties": false
+											}
+										},
+										"settings": {
+											"type": "object",
+											"properties": {
+												"count": {"type":"integer","minimum":1,"maximum":24},
+												"enabled": {"type":"boolean"},
+												"excludedQualities": {
+													"maxItems": 14,
+													"type": "array",
+													"items": {
+														"type": "string",
+														"enum": [
+															"Common",
+															"Uncommon",
+															"Rare",
+															"Epic",
+															"Legendary",
+															"Mythic",
+															"Holy",
+															"Divine",
+															"Grand",
+															"Sacred",
+															"Exotic",
+															"Corrupted",
+															"Lost",
+															"Titanium"
+														]
+													}
+												},
+												"excludedTypes": {"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},
+												"maxPercent": {"type":"integer","minimum":5,"maximum":40,"multipleOf":5},
+												"minPercent": {"type":"integer","minimum":5,"maximum":40,"multipleOf":5}
+											},
+											"required": ["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],
+											"additionalProperties": false
+										},
+										"today": {
+											"type": "object",
+											"properties": {
+												"day": {"type":"string"},
+												"endsAt": {"type":"string"},
+												"items": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"description": {"type":"string"},
+															"effect": {"type":["string","null"]},
+															"featured": {"type":"boolean"},
+															"id": {"type":"string"},
+															"image": {"type":"string"},
+															"legacyId": {
+																"anyOf": [
+																	{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	{"type":"null"}
+																]
+															},
+															"levelRange": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"max": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"min": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+																		},
+																		"required": ["max","min"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															},
+															"name": {"type":"string"},
+															"parentId": {"type":["string","null"]},
+															"previewable": {"type":"boolean"},
+															"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"quality": {"type":"string"},
+															"sale": {"type":"number"},
+															"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"type": {"type":"string"},
+															"typeExplanation": {"type":["string","null"]}
+														},
+														"required": [
+															"description",
+															"featured",
+															"id",
+															"image",
+															"legacyId",
+															"levelRange",
+															"name",
+															"parentId",
+															"previewable",
+															"price",
+															"quality",
+															"sale",
+															"salePrice",
+															"type",
+															"typeExplanation"
+														],
+														"additionalProperties": false
+													}
+												},
+												"now": {"type":"string"}
+											},
+											"required": ["day","endsAt","items","now"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["categories","history","plans","settings","today"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PLAN_DAY_OUT_OF_RANGE`; `PIN_AND_SKIP`; `NOT_PINNABLE`",
+						"x-error-codes": ["PLAN_DAY_OUT_OF_RANGE","PIN_AND_SKIP","NOT_PINNABLE"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ITEM_NOT_FOUND`",
+						"x-error-codes": ["ITEM_NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["commerce"],
+				"summary": "Pin or skip items on one day of the daily shop deals",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "day",
+						"required": true,
+						"schema": {"type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}$"}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"pins": {"maxItems":24,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+									"skips": {"maxItems":24,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+								},
+								"required": ["pins","skips"]
+							}
+						}
+					},
+					"required": true
+				},
 				"security": [{"session":[]}],
 				"x-required-role": "root"
 			}
@@ -22798,17 +23212,61 @@
 															"type": "object",
 															"properties": {
 																"id": {"type":"string"},
+																"image": {"type":"string"},
 																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"type": {"type":"string"},
 																"percent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																"quality": {"type":"string"}
+																"pinned": {"type":"boolean"}
 															},
-															"required": ["id","name","percent","quality"],
+															"required": ["id","image","name","quality","type","percent","pinned"],
 															"additionalProperties": false
 														}
 													},
 													"rolls": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 												},
 												"required": ["day","ended","picks","rolls"],
+												"additionalProperties": false
+											}
+										},
+										"plans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {"type":"string"},
+													"pins": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {"type":"string"},
+																"image": {"type":"string"},
+																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"type": {"type":"string"}
+															},
+															"required": ["id","image","name","quality","type"],
+															"additionalProperties": false
+														}
+													},
+													"skips": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {"type":"string"},
+																"image": {"type":"string"},
+																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"type": {"type":"string"}
+															},
+															"required": ["id","image","name","quality","type"],
+															"additionalProperties": false
+														}
+													}
+												},
+												"required": ["day","pins","skips"],
 												"additionalProperties": false
 											}
 										},
@@ -22841,8 +23299,8 @@
 													}
 												},
 												"excludedTypes": {"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},
-												"maxPercent": {"type":"integer","minimum":5,"maximum":75,"multipleOf":5},
-												"minPercent": {"type":"integer","minimum":5,"maximum":75,"multipleOf":5}
+												"maxPercent": {"type":"integer","minimum":5,"maximum":40,"multipleOf":5},
+												"minPercent": {"type":"integer","minimum":5,"maximum":40,"multipleOf":5}
 											},
 											"required": ["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],
 											"additionalProperties": false
@@ -22918,7 +23376,7 @@
 											"additionalProperties": false
 										}
 									},
-									"required": ["categories","history","settings","today"],
+									"required": ["categories","history","plans","settings","today"],
 									"additionalProperties": false
 								}
 							}
@@ -22964,7 +23422,7 @@
 					}
 				},
 				"tags": ["commerce"],
-				"summary": "Replace today's shop deals with new random ones",
+				"summary": "Replace today's shop deals with new ones",
 				"parameters": [
 					{
 						"description": "UUID identifying one logical attempt; replays return the stored response.",
@@ -23002,17 +23460,61 @@
 															"type": "object",
 															"properties": {
 																"id": {"type":"string"},
+																"image": {"type":"string"},
 																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"type": {"type":"string"},
 																"percent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																"quality": {"type":"string"}
+																"pinned": {"type":"boolean"}
 															},
-															"required": ["id","name","percent","quality"],
+															"required": ["id","image","name","quality","type","percent","pinned"],
 															"additionalProperties": false
 														}
 													},
 													"rolls": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 												},
 												"required": ["day","ended","picks","rolls"],
+												"additionalProperties": false
+											}
+										},
+										"plans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {"type":"string"},
+													"pins": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {"type":"string"},
+																"image": {"type":"string"},
+																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"type": {"type":"string"}
+															},
+															"required": ["id","image","name","quality","type"],
+															"additionalProperties": false
+														}
+													},
+													"skips": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {"type":"string"},
+																"image": {"type":"string"},
+																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"type": {"type":"string"}
+															},
+															"required": ["id","image","name","quality","type"],
+															"additionalProperties": false
+														}
+													}
+												},
+												"required": ["day","pins","skips"],
 												"additionalProperties": false
 											}
 										},
@@ -23045,8 +23547,8 @@
 													}
 												},
 												"excludedTypes": {"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},
-												"maxPercent": {"type":"integer","minimum":5,"maximum":75,"multipleOf":5},
-												"minPercent": {"type":"integer","minimum":5,"maximum":75,"multipleOf":5}
+												"maxPercent": {"type":"integer","minimum":5,"maximum":40,"multipleOf":5},
+												"minPercent": {"type":"integer","minimum":5,"maximum":40,"multipleOf":5}
 											},
 											"required": ["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],
 											"additionalProperties": false
@@ -23122,7 +23624,7 @@
 											"additionalProperties": false
 										}
 									},
-									"required": ["categories","history","settings","today"],
+									"required": ["categories","history","plans","settings","today"],
 									"additionalProperties": false
 								}
 							}
@@ -23210,8 +23712,8 @@
 										}
 									},
 									"excludedTypes": {"maxItems":64,"type":"array","items":{"type":"string","minLength":1,"maxLength":48}},
-									"maxPercent": {"type":"integer","minimum":5,"maximum":75,"multipleOf":5},
-									"minPercent": {"type":"integer","minimum":5,"maximum":75,"multipleOf":5}
+									"maxPercent": {"type":"integer","minimum":5,"maximum":40,"multipleOf":5},
+									"minPercent": {"type":"integer","minimum":5,"maximum":40,"multipleOf":5}
 								},
 								"required": ["count","enabled","excludedQualities","excludedTypes","maxPercent","minPercent"],
 								"additionalProperties": false
@@ -27274,7 +27776,7 @@
 					}
 				},
 				"tags": ["commerce"],
-				"summary": "Change the settings of the daily drop and the daily deals",
+				"summary": "Change the settings of the daily drop",
 				"parameters": [
 					{
 						"description": "UUID identifying one logical attempt; replays return the stored response.",
@@ -31151,6 +31653,54 @@
 				"tags": ["commerce"]
 			}
 		},
+		"/api/commerce/owned": {
+			"get": {
+				"operationId": "get_api_commerce_owned",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"counts": {
+											"type": "object",
+											"propertyNames": {"type":"string"},
+											"additionalProperties": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}
+										}
+									},
+									"required": ["counts"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["commerce"],
+				"summary": "How many of each item I own",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/commerce/plus": {
 			"get": {
 				"operationId": "get_api_commerce_plus",
@@ -31960,6 +32510,247 @@
 				],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			}
+		},
+		"/api/commerce/shop/front": {
+			"get": {
+				"operationId": "get_api_commerce_shop_front",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"deals": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"endsAt": {"type":"string"},
+														"items": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"description": {"type":"string"},
+																	"effect": {"type":["string","null"]},
+																	"featured": {"type":"boolean"},
+																	"id": {"type":"string"},
+																	"image": {"type":"string"},
+																	"legacyId": {
+																		"anyOf": [
+																			{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			{"type":"null"}
+																		]
+																	},
+																	"levelRange": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"max": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"min": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+																				},
+																				"required": ["max","min"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	},
+																	"name": {"type":"string"},
+																	"parentId": {"type":["string","null"]},
+																	"previewable": {"type":"boolean"},
+																	"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"quality": {"type":"string"},
+																	"sale": {"type":"number"},
+																	"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"type": {"type":"string"},
+																	"typeExplanation": {"type":["string","null"]},
+																	"ownPicture": {"type":"boolean"},
+																	"pinned": {"type":"boolean"}
+																},
+																"required": [
+																	"description",
+																	"featured",
+																	"id",
+																	"image",
+																	"legacyId",
+																	"levelRange",
+																	"name",
+																	"parentId",
+																	"previewable",
+																	"price",
+																	"quality",
+																	"sale",
+																	"salePrice",
+																	"type",
+																	"typeExplanation",
+																	"ownPicture",
+																	"pinned"
+																],
+																"additionalProperties": false
+															}
+														}
+													},
+													"required": ["endsAt","items"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"newItems": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"description": {"type":"string"},
+													"effect": {"type":["string","null"]},
+													"featured": {"type":"boolean"},
+													"id": {"type":"string"},
+													"image": {"type":"string"},
+													"legacyId": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
+													"levelRange": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"max": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"min": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+																},
+																"required": ["max","min"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"name": {"type":"string"},
+													"parentId": {"type":["string","null"]},
+													"previewable": {"type":"boolean"},
+													"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"quality": {"type":"string"},
+													"sale": {"type":"number"},
+													"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"type": {"type":"string"},
+													"typeExplanation": {"type":["string","null"]},
+													"creator": {"type":["string","null"]}
+												},
+												"required": [
+													"description",
+													"featured",
+													"id",
+													"image",
+													"legacyId",
+													"levelRange",
+													"name",
+													"parentId",
+													"previewable",
+													"price",
+													"quality",
+													"sale",
+													"salePrice",
+													"type",
+													"typeExplanation",
+													"creator"
+												],
+												"additionalProperties": false
+											}
+										},
+										"now": {"type":"string"},
+										"popular": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"description": {"type":"string"},
+													"effect": {"type":["string","null"]},
+													"featured": {"type":"boolean"},
+													"id": {"type":"string"},
+													"image": {"type":"string"},
+													"legacyId": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
+													"levelRange": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"max": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"min": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+																},
+																"required": ["max","min"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"name": {"type":"string"},
+													"parentId": {"type":["string","null"]},
+													"previewable": {"type":"boolean"},
+													"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"quality": {"type":"string"},
+													"sale": {"type":"number"},
+													"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"type": {"type":"string"},
+													"typeExplanation": {"type":["string","null"]}
+												},
+												"required": [
+													"description",
+													"featured",
+													"id",
+													"image",
+													"legacyId",
+													"levelRange",
+													"name",
+													"parentId",
+													"previewable",
+													"price",
+													"quality",
+													"sale",
+													"salePrice",
+													"type",
+													"typeExplanation"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["deals","newItems","now","popular"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["commerce"],
+				"summary": "The shop front page: today's deals, new and popular items"
 			}
 		},
 		"/api/commerce/shop/items": {
@@ -35337,7 +36128,10 @@
 												{"type":"null"}
 											]
 										},
-										"inGame": {"description":"Signed in from the game: some actions need Steam (403 SCOPE)","type":"boolean"},
+										"inGame": {
+											"description": "Signed in from the game: some actions need Steam (403 SCOPE)",
+											"type": "boolean"
+										},
 										"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
 										"newItems": {
@@ -35628,7 +36422,7 @@
 													"createdAt": {"type":"string"},
 													"group": {"type":"string","description":"Those of one group are shown as one"},
 													"groupLabel": {"type":"string"},
-													"href": {"anyOf":[{"type":"string"},{"type":"null"}]},
+													"href": {"type":["string","null"]},
 													"id": {"type":"string"},
 													"title": {"type":"string"},
 													"type": {"type":"string"}
@@ -40782,7 +41576,10 @@
 														{"type":"null"}
 													]
 												},
-												"inGame": {"description":"Signed in from the game: some actions need Steam (403 SCOPE)","type":"boolean"},
+												"inGame": {
+													"description": "Signed in from the game: some actions need Steam (403 SCOPE)",
+													"type": "boolean"
+												},
 												"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
 												"newItems": {
@@ -40949,7 +41746,7 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"publicKey":{"anyOf":[{"type":"string"},{"type":"null"}]}},
+									"properties": {"publicKey":{"type":["string","null"]}},
 									"required": ["publicKey"],
 									"additionalProperties": false
 								}
@@ -107406,6 +108203,1448 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/servers/admin/mission-submissions": {
+			"get": {
+				"operationId": "get_api_servers_admin_mission_submissions",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"allowCopy": {"type":"boolean"},
+													"approvedVersion": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
+													"checks": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {"level":{"type":"string","enum":["error","warning"]},"message":{"type":"string"}},
+															"required": ["level","message"],
+															"additionalProperties": false
+														}
+													},
+													"decidedAt": {"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},
+													"id": {"type":"string"},
+													"map": {"type":"string"},
+													"missionName": {"type":"string"},
+													"name": {"type":"string"},
+													"needsRafmod": {"type":"boolean"},
+													"reason": {"type":["string","null"]},
+													"result": {"type":"string","enum":["pending","changes","accepted","closed_mod","closed"]},
+													"submittedAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+													"thumbnail": {"type":"string"},
+													"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+													"title": {"type":"string"},
+													"version": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"waves": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"decidedBy": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"avatar": {"type":"string"},
+																	"id": {"type":"string"},
+																	"name": {"type":"string"},
+																	"steamId": {"type":"string"}
+																},
+																"required": ["avatar","id","name","steamId"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"maker": {
+														"type": "object",
+														"properties": {
+															"avatar": {"type":"string"},
+															"id": {"type":"string"},
+															"name": {"type":"string"},
+															"steamId": {"type":"string"}
+														},
+														"required": ["avatar","id","name","steamId"],
+														"additionalProperties": false
+													},
+													"slug": {"type":"string"},
+													"tests": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"at": {"type":"string","description":"ISO 8601 time (UTC)"},
+																"serverId": {"type":"string"}
+															},
+															"required": ["at","serverId"],
+															"additionalProperties": false
+														}
+													}
+												},
+												"required": [
+													"allowCopy",
+													"approvedVersion",
+													"checks",
+													"decidedAt",
+													"id",
+													"map",
+													"missionName",
+													"name",
+													"needsRafmod",
+													"reason",
+													"result",
+													"submittedAt",
+													"thumbnail",
+													"tier",
+													"title",
+													"version",
+													"waves",
+													"decidedBy",
+													"maker",
+													"slug",
+													"tests"
+												],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]},
+										"pending": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["items","nextCursor","pending"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Mission Maker missions sent to staff, by result",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "cursor",
+						"required": false,
+						"schema": {"type":"string","maxLength":64,"pattern":"^[0-9a-z]+_[0-9a-f]{24}$"}
+					},
+					{"in":"query","name":"map","required":false,"schema":{"type":"string","maxLength":64}},
+					{
+						"in": "query",
+						"name": "result",
+						"required": false,
+						"schema": {
+							"default": "pending",
+							"type": "string",
+							"enum": ["pending","changes","accepted","closed_mod","closed"]
+						}
+					},
+					{
+						"in": "query",
+						"name": "userId",
+						"required": false,
+						"schema": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/mission-submissions/{id}": {
+			"get": {
+				"operationId": "get_api_servers_admin_mission_submissions_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"allowCopy": {"type":"boolean"},
+										"approvedVersion": {
+											"anyOf": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"null"}
+											]
+										},
+										"checks": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"level":{"type":"string","enum":["error","warning"]},"message":{"type":"string"}},
+												"required": ["level","message"],
+												"additionalProperties": false
+											}
+										},
+										"decidedAt": {"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},
+										"id": {"type":"string"},
+										"map": {"type":"string"},
+										"missionName": {"type":"string"},
+										"name": {"type":"string"},
+										"needsRafmod": {"type":"boolean"},
+										"reason": {"type":["string","null"]},
+										"result": {"type":"string","enum":["pending","changes","accepted","closed_mod","closed"]},
+										"submittedAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+										"thumbnail": {"type":"string"},
+										"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+										"title": {"type":"string"},
+										"version": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"waves": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"decidedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"avatar": {"type":"string"},
+														"id": {"type":"string"},
+														"name": {"type":"string"},
+														"steamId": {"type":"string"}
+													},
+													"required": ["avatar","id","name","steamId"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"maker": {
+											"type": "object",
+											"properties": {
+												"avatar": {"type":"string"},
+												"id": {"type":"string"},
+												"name": {"type":"string"},
+												"steamId": {"type":"string"}
+											},
+											"required": ["avatar","id","name","steamId"],
+											"additionalProperties": false
+										},
+										"slug": {"type":"string"},
+										"tests": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"at": {"type":"string","description":"ISO 8601 time (UTC)"},
+													"serverId": {"type":"string"}
+												},
+												"required": ["at","serverId"],
+												"additionalProperties": false
+											}
+										},
+										"mapKnown": {"type":"boolean"},
+										"popfile": {"type":"string"},
+										"servers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"hasMap": {"type":["boolean","null"]},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"warnings": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"kind": {"type":"string","enum":["map","nav","file","rafmod","gone","empty"]},
+																"map": {"type":"string"},
+																"text": {"type":"string"}
+															},
+															"required": ["kind","map","text"],
+															"additionalProperties": false
+														}
+													}
+												},
+												"required": ["hasMap","id","name","warnings"],
+												"additionalProperties": false
+											}
+										},
+										"waveList": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"credits":{"type":"number"},"robots":{"type":"number"},"tanks":{"type":"number"}},
+												"required": ["credits","robots","tanks"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"allowCopy",
+										"approvedVersion",
+										"checks",
+										"decidedAt",
+										"id",
+										"map",
+										"missionName",
+										"name",
+										"needsRafmod",
+										"reason",
+										"result",
+										"submittedAt",
+										"thumbnail",
+										"tier",
+										"title",
+										"version",
+										"waves",
+										"decidedBy",
+										"maker",
+										"slug",
+										"tests",
+										"mapKnown",
+										"popfile",
+										"servers",
+										"waveList"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "One sent mission with its waves, its file and who has the map",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/mission-submissions/{id}/approve": {
+			"post": {
+				"operationId": "post_api_servers_admin_mission_submissions_id_approve",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"added": {
+											"type": "array",
+											"items": {
+												"oneOf": [
+													{
+														"type": "object",
+														"properties": {"scope":{"type":"string","const":"global"}},
+														"required": ["scope"],
+														"additionalProperties": false
+													},
+													{
+														"type": "object",
+														"properties": {
+															"scope": {"type":"string","const":"server"},
+															"serverId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+														},
+														"required": ["scope","serverId"],
+														"additionalProperties": false
+													},
+													{
+														"type": "object",
+														"properties": {
+															"scope": {"type":"string","const":"template"},
+															"templateId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+														},
+														"required": ["scope","templateId"],
+														"additionalProperties": false
+													}
+												]
+											}
+										},
+										"alreadyThere": {
+											"type": "array",
+											"items": {
+												"oneOf": [
+													{
+														"type": "object",
+														"properties": {"scope":{"type":"string","const":"global"}},
+														"required": ["scope"],
+														"additionalProperties": false
+													},
+													{
+														"type": "object",
+														"properties": {
+															"scope": {"type":"string","const":"server"},
+															"serverId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+														},
+														"required": ["scope","serverId"],
+														"additionalProperties": false
+													},
+													{
+														"type": "object",
+														"properties": {
+															"scope": {"type":"string","const":"template"},
+															"templateId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+														},
+														"required": ["scope","templateId"],
+														"additionalProperties": false
+													}
+												]
+											}
+										},
+										"submission": {
+											"type": "object",
+											"properties": {
+												"allowCopy": {"type":"boolean"},
+												"approvedVersion": {
+													"anyOf": [
+														{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														{"type":"null"}
+													]
+												},
+												"checks": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {"level":{"type":"string","enum":["error","warning"]},"message":{"type":"string"}},
+														"required": ["level","message"],
+														"additionalProperties": false
+													}
+												},
+												"decidedAt": {"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},
+												"id": {"type":"string"},
+												"map": {"type":"string"},
+												"missionName": {"type":"string"},
+												"name": {"type":"string"},
+												"needsRafmod": {"type":"boolean"},
+												"reason": {"type":["string","null"]},
+												"result": {"type":"string","enum":["pending","changes","accepted","closed_mod","closed"]},
+												"submittedAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+												"thumbnail": {"type":"string"},
+												"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+												"title": {"type":"string"},
+												"version": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"waves": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"decidedBy": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"avatar": {"type":"string"},
+																"id": {"type":"string"},
+																"name": {"type":"string"},
+																"steamId": {"type":"string"}
+															},
+															"required": ["avatar","id","name","steamId"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"maker": {
+													"type": "object",
+													"properties": {
+														"avatar": {"type":"string"},
+														"id": {"type":"string"},
+														"name": {"type":"string"},
+														"steamId": {"type":"string"}
+													},
+													"required": ["avatar","id","name","steamId"],
+													"additionalProperties": false
+												},
+												"slug": {"type":"string"},
+												"tests": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"at": {"type":"string","description":"ISO 8601 time (UTC)"},
+															"serverId": {"type":"string"}
+														},
+														"required": ["at","serverId"],
+														"additionalProperties": false
+													}
+												},
+												"mapKnown": {"type":"boolean"},
+												"popfile": {"type":"string"},
+												"servers": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"hasMap": {"type":["boolean","null"]},
+															"id": {"type":"string"},
+															"name": {"type":"string"},
+															"warnings": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"kind": {"type":"string","enum":["map","nav","file","rafmod","gone","empty"]},
+																		"map": {"type":"string"},
+																		"text": {"type":"string"}
+																	},
+																	"required": ["kind","map","text"],
+																	"additionalProperties": false
+																}
+															}
+														},
+														"required": ["hasMap","id","name","warnings"],
+														"additionalProperties": false
+													}
+												},
+												"waveList": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {"credits":{"type":"number"},"robots":{"type":"number"},"tanks":{"type":"number"}},
+														"required": ["credits","robots","tanks"],
+														"additionalProperties": false
+													}
+												}
+											},
+											"required": [
+												"allowCopy",
+												"approvedVersion",
+												"checks",
+												"decidedAt",
+												"id",
+												"map",
+												"missionName",
+												"name",
+												"needsRafmod",
+												"reason",
+												"result",
+												"submittedAt",
+												"thumbnail",
+												"tier",
+												"title",
+												"version",
+												"waves",
+												"decidedBy",
+												"maker",
+												"slug",
+												"tests",
+												"mapKnown",
+												"popfile",
+												"servers",
+												"waveList"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": ["added","alreadyThere","submission"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ALREADY_DECIDED`: The submission does not wait for a decision; `SUBMISSION_CHANGED`: The maker sent a newer version than `version`; `MISSION_NAME_TAKEN`: A mission that ships with the servers, or somebody else's, has this name",
+						"x-error-codes": ["ALREADY_DECIDED","SUBMISSION_CHANGED","MISSION_NAME_TAKEN"]
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`MISSION_NEEDS_FIXES`: The checks found errors; `details.checks` lists them",
+						"x-error-codes": ["MISSION_NEEDS_FIXES"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Approve a sent mission and save it to mission pools",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"targets": {
+										"minItems": 1,
+										"maxItems": 50,
+										"type": "array",
+										"items": {
+											"oneOf": [
+												{
+													"type": "object",
+													"properties": {"scope":{"type":"string","const":"global"}},
+													"required": ["scope"]
+												},
+												{
+													"type": "object",
+													"properties": {
+														"scope": {"type":"string","const":"server"},
+														"serverId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+													},
+													"required": ["scope","serverId"]
+												},
+												{
+													"type": "object",
+													"properties": {
+														"scope": {"type":"string","const":"template"},
+														"templateId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+													},
+													"required": ["scope","templateId"]
+												}
+											]
+										}
+									},
+									"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+									"version": {"type":"integer","minimum":1,"maximum":9007199254740991}
+								},
+								"required": ["targets","tier","version"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/mission-submissions/{id}/changes": {
+			"post": {
+				"operationId": "post_api_servers_admin_mission_submissions_id_changes",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"allowCopy": {"type":"boolean"},
+										"approvedVersion": {
+											"anyOf": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"null"}
+											]
+										},
+										"checks": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"level":{"type":"string","enum":["error","warning"]},"message":{"type":"string"}},
+												"required": ["level","message"],
+												"additionalProperties": false
+											}
+										},
+										"decidedAt": {"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},
+										"id": {"type":"string"},
+										"map": {"type":"string"},
+										"missionName": {"type":"string"},
+										"name": {"type":"string"},
+										"needsRafmod": {"type":"boolean"},
+										"reason": {"type":["string","null"]},
+										"result": {"type":"string","enum":["pending","changes","accepted","closed_mod","closed"]},
+										"submittedAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+										"thumbnail": {"type":"string"},
+										"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+										"title": {"type":"string"},
+										"version": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"waves": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"decidedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"avatar": {"type":"string"},
+														"id": {"type":"string"},
+														"name": {"type":"string"},
+														"steamId": {"type":"string"}
+													},
+													"required": ["avatar","id","name","steamId"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"maker": {
+											"type": "object",
+											"properties": {
+												"avatar": {"type":"string"},
+												"id": {"type":"string"},
+												"name": {"type":"string"},
+												"steamId": {"type":"string"}
+											},
+											"required": ["avatar","id","name","steamId"],
+											"additionalProperties": false
+										},
+										"slug": {"type":"string"},
+										"tests": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"at": {"type":"string","description":"ISO 8601 time (UTC)"},
+													"serverId": {"type":"string"}
+												},
+												"required": ["at","serverId"],
+												"additionalProperties": false
+											}
+										},
+										"mapKnown": {"type":"boolean"},
+										"popfile": {"type":"string"},
+										"servers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"hasMap": {"type":["boolean","null"]},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"warnings": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"kind": {"type":"string","enum":["map","nav","file","rafmod","gone","empty"]},
+																"map": {"type":"string"},
+																"text": {"type":"string"}
+															},
+															"required": ["kind","map","text"],
+															"additionalProperties": false
+														}
+													}
+												},
+												"required": ["hasMap","id","name","warnings"],
+												"additionalProperties": false
+											}
+										},
+										"waveList": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"credits":{"type":"number"},"robots":{"type":"number"},"tanks":{"type":"number"}},
+												"required": ["credits","robots","tanks"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"allowCopy",
+										"approvedVersion",
+										"checks",
+										"decidedAt",
+										"id",
+										"map",
+										"missionName",
+										"name",
+										"needsRafmod",
+										"reason",
+										"result",
+										"submittedAt",
+										"thumbnail",
+										"tier",
+										"title",
+										"version",
+										"waves",
+										"decidedBy",
+										"maker",
+										"slug",
+										"tests",
+										"mapKnown",
+										"popfile",
+										"servers",
+										"waveList"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ALREADY_DECIDED`: The submission does not wait for a decision; `SUBMISSION_CHANGED`: The maker sent a newer version than `version`",
+						"x-error-codes": ["ALREADY_DECIDED","SUBMISSION_CHANGED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Ask the maker of a sent mission for changes",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"reason": {"type":"string","minLength":3,"maxLength":500},
+									"version": {"type":"integer","minimum":1,"maximum":9007199254740991}
+								},
+								"required": ["reason","version"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/mission-submissions/{id}/decline": {
+			"post": {
+				"operationId": "post_api_servers_admin_mission_submissions_id_decline",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"allowCopy": {"type":"boolean"},
+										"approvedVersion": {
+											"anyOf": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"null"}
+											]
+										},
+										"checks": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"level":{"type":"string","enum":["error","warning"]},"message":{"type":"string"}},
+												"required": ["level","message"],
+												"additionalProperties": false
+											}
+										},
+										"decidedAt": {"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},
+										"id": {"type":"string"},
+										"map": {"type":"string"},
+										"missionName": {"type":"string"},
+										"name": {"type":"string"},
+										"needsRafmod": {"type":"boolean"},
+										"reason": {"type":["string","null"]},
+										"result": {"type":"string","enum":["pending","changes","accepted","closed_mod","closed"]},
+										"submittedAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+										"thumbnail": {"type":"string"},
+										"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+										"title": {"type":"string"},
+										"version": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"waves": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"decidedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"avatar": {"type":"string"},
+														"id": {"type":"string"},
+														"name": {"type":"string"},
+														"steamId": {"type":"string"}
+													},
+													"required": ["avatar","id","name","steamId"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"maker": {
+											"type": "object",
+											"properties": {
+												"avatar": {"type":"string"},
+												"id": {"type":"string"},
+												"name": {"type":"string"},
+												"steamId": {"type":"string"}
+											},
+											"required": ["avatar","id","name","steamId"],
+											"additionalProperties": false
+										},
+										"slug": {"type":"string"},
+										"tests": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"at": {"type":"string","description":"ISO 8601 time (UTC)"},
+													"serverId": {"type":"string"}
+												},
+												"required": ["at","serverId"],
+												"additionalProperties": false
+											}
+										},
+										"mapKnown": {"type":"boolean"},
+										"popfile": {"type":"string"},
+										"servers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"hasMap": {"type":["boolean","null"]},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"warnings": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"kind": {"type":"string","enum":["map","nav","file","rafmod","gone","empty"]},
+																"map": {"type":"string"},
+																"text": {"type":"string"}
+															},
+															"required": ["kind","map","text"],
+															"additionalProperties": false
+														}
+													}
+												},
+												"required": ["hasMap","id","name","warnings"],
+												"additionalProperties": false
+											}
+										},
+										"waveList": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"credits":{"type":"number"},"robots":{"type":"number"},"tanks":{"type":"number"}},
+												"required": ["credits","robots","tanks"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"allowCopy",
+										"approvedVersion",
+										"checks",
+										"decidedAt",
+										"id",
+										"map",
+										"missionName",
+										"name",
+										"needsRafmod",
+										"reason",
+										"result",
+										"submittedAt",
+										"thumbnail",
+										"tier",
+										"title",
+										"version",
+										"waves",
+										"decidedBy",
+										"maker",
+										"slug",
+										"tests",
+										"mapKnown",
+										"popfile",
+										"servers",
+										"waveList"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ALREADY_DECIDED`: The submission does not wait for a decision; `SUBMISSION_CHANGED`: The maker sent a newer version than `version`",
+						"x-error-codes": ["ALREADY_DECIDED","SUBMISSION_CHANGED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Decline a sent mission",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"reason": {"type":"string","minLength":3,"maxLength":500},
+									"version": {"type":"integer","minimum":1,"maximum":9007199254740991}
+								},
+								"required": ["reason","version"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/mission-submissions/{id}/test": {
+			"post": {
+				"operationId": "post_api_servers_admin_mission_submissions_id_test",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"added": {
+											"type": "array",
+											"items": {
+												"oneOf": [
+													{
+														"type": "object",
+														"properties": {"scope":{"type":"string","const":"global"}},
+														"required": ["scope"],
+														"additionalProperties": false
+													},
+													{
+														"type": "object",
+														"properties": {
+															"scope": {"type":"string","const":"server"},
+															"serverId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+														},
+														"required": ["scope","serverId"],
+														"additionalProperties": false
+													},
+													{
+														"type": "object",
+														"properties": {
+															"scope": {"type":"string","const":"template"},
+															"templateId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+														},
+														"required": ["scope","templateId"],
+														"additionalProperties": false
+													}
+												]
+											}
+										},
+										"alreadyThere": {
+											"type": "array",
+											"items": {
+												"oneOf": [
+													{
+														"type": "object",
+														"properties": {"scope":{"type":"string","const":"global"}},
+														"required": ["scope"],
+														"additionalProperties": false
+													},
+													{
+														"type": "object",
+														"properties": {
+															"scope": {"type":"string","const":"server"},
+															"serverId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+														},
+														"required": ["scope","serverId"],
+														"additionalProperties": false
+													},
+													{
+														"type": "object",
+														"properties": {
+															"scope": {"type":"string","const":"template"},
+															"templateId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+														},
+														"required": ["scope","templateId"],
+														"additionalProperties": false
+													}
+												]
+											}
+										},
+										"submission": {
+											"type": "object",
+											"properties": {
+												"allowCopy": {"type":"boolean"},
+												"approvedVersion": {
+													"anyOf": [
+														{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														{"type":"null"}
+													]
+												},
+												"checks": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {"level":{"type":"string","enum":["error","warning"]},"message":{"type":"string"}},
+														"required": ["level","message"],
+														"additionalProperties": false
+													}
+												},
+												"decidedAt": {"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},
+												"id": {"type":"string"},
+												"map": {"type":"string"},
+												"missionName": {"type":"string"},
+												"name": {"type":"string"},
+												"needsRafmod": {"type":"boolean"},
+												"reason": {"type":["string","null"]},
+												"result": {"type":"string","enum":["pending","changes","accepted","closed_mod","closed"]},
+												"submittedAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+												"thumbnail": {"type":"string"},
+												"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+												"title": {"type":"string"},
+												"version": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"waves": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"decidedBy": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"avatar": {"type":"string"},
+																"id": {"type":"string"},
+																"name": {"type":"string"},
+																"steamId": {"type":"string"}
+															},
+															"required": ["avatar","id","name","steamId"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"maker": {
+													"type": "object",
+													"properties": {
+														"avatar": {"type":"string"},
+														"id": {"type":"string"},
+														"name": {"type":"string"},
+														"steamId": {"type":"string"}
+													},
+													"required": ["avatar","id","name","steamId"],
+													"additionalProperties": false
+												},
+												"slug": {"type":"string"},
+												"tests": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"at": {"type":"string","description":"ISO 8601 time (UTC)"},
+															"serverId": {"type":"string"}
+														},
+														"required": ["at","serverId"],
+														"additionalProperties": false
+													}
+												},
+												"mapKnown": {"type":"boolean"},
+												"popfile": {"type":"string"},
+												"servers": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"hasMap": {"type":["boolean","null"]},
+															"id": {"type":"string"},
+															"name": {"type":"string"},
+															"warnings": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"kind": {"type":"string","enum":["map","nav","file","rafmod","gone","empty"]},
+																		"map": {"type":"string"},
+																		"text": {"type":"string"}
+																	},
+																	"required": ["kind","map","text"],
+																	"additionalProperties": false
+																}
+															}
+														},
+														"required": ["hasMap","id","name","warnings"],
+														"additionalProperties": false
+													}
+												},
+												"waveList": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {"credits":{"type":"number"},"robots":{"type":"number"},"tanks":{"type":"number"}},
+														"required": ["credits","robots","tanks"],
+														"additionalProperties": false
+													}
+												}
+											},
+											"required": [
+												"allowCopy",
+												"approvedVersion",
+												"checks",
+												"decidedAt",
+												"id",
+												"map",
+												"missionName",
+												"name",
+												"needsRafmod",
+												"reason",
+												"result",
+												"submittedAt",
+												"thumbnail",
+												"tier",
+												"title",
+												"version",
+												"waves",
+												"decidedBy",
+												"maker",
+												"slug",
+												"tests",
+												"mapKnown",
+												"popfile",
+												"servers",
+												"waveList"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": ["added","alreadyThere","submission"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ALREADY_DECIDED`: The submission does not wait for a decision; `SUBMISSION_CHANGED`: The maker sent a newer version than `version`; `MISSION_NAME_TAKEN`: A mission that ships with the servers, or somebody else's, has this name",
+						"x-error-codes": ["ALREADY_DECIDED","SUBMISSION_CHANGED","MISSION_NAME_TAKEN"]
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`MISSION_NEEDS_FIXES`: The checks found errors; `details.checks` lists them",
+						"x-error-codes": ["MISSION_NEEDS_FIXES"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Save a sent mission to the pool of one server for a test",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"serverId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
+									"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+									"version": {"type":"integer","minimum":1,"maximum":9007199254740991}
+								},
+								"required": ["serverId","version"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/servers/admin/missions": {
 			"get": {
 				"operationId": "get_api_servers_admin_missions",
@@ -130183,6 +132422,502 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/tf2/creations/missions/{slug}/submission": {
+			"delete": {
+				"operationId": "delete_api_tf2_creations_missions_slug_submission",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"ok":{"type":"boolean","const":true}},
+									"required": ["ok"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": ["FORBIDDEN"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tf2-creations"],
+				"summary": "Take my mission out of review; its Workshop page stays",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "slug",
+						"required": true,
+						"schema": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"get": {
+				"operationId": "get_api_tf2_creations_missions_slug_submission",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"checks": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"level":{"type":"string","enum":["error","warning"]},"message":{"type":"string"}},
+												"required": ["level","message"],
+												"additionalProperties": false
+											}
+										},
+										"entry": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"allowCopy": {"type":"boolean"},
+														"description": {"type":"string"},
+														"screenshots": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {"description":{"type":"string"},"title":{"type":"string"},"url":{"type":"string"}},
+																"required": ["description","title","url"],
+																"additionalProperties": false
+															}
+														},
+														"tags": {"type":"array","items":{"type":"string"}},
+														"thumbnail": {"type":"string"},
+														"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+														"title": {"type":"string"}
+													},
+													"required": ["allowCopy","description","screenshots","tags","thumbnail","tier","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"submission": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"allowCopy": {"type":"boolean"},
+														"approvedVersion": {
+															"anyOf": [
+																{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																{"type":"null"}
+															]
+														},
+														"checks": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {"level":{"type":"string","enum":["error","warning"]},"message":{"type":"string"}},
+																"required": ["level","message"],
+																"additionalProperties": false
+															}
+														},
+														"decidedAt": {"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},
+														"id": {"type":"string"},
+														"map": {"type":"string"},
+														"missionName": {"type":"string"},
+														"name": {"type":"string"},
+														"needsRafmod": {"type":"boolean"},
+														"reason": {"type":["string","null"]},
+														"result": {"type":"string","enum":["pending","changes","accepted","closed_mod","closed"]},
+														"submittedAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+														"thumbnail": {"type":"string"},
+														"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+														"title": {"type":"string"},
+														"version": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"waves": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": [
+														"allowCopy",
+														"approvedVersion",
+														"checks",
+														"decidedAt",
+														"id",
+														"map",
+														"missionName",
+														"name",
+														"needsRafmod",
+														"reason",
+														"result",
+														"submittedAt",
+														"thumbnail",
+														"tier",
+														"title",
+														"version",
+														"waves"
+													],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["checks","entry","submission"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": ["FORBIDDEN"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tf2-creations"],
+				"summary": "What the checks say about my mission, and how it stands",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "slug",
+						"required": true,
+						"schema": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_tf2_creations_missions_slug_submission",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"allowCopy": {"type":"boolean"},
+										"approvedVersion": {
+											"anyOf": [
+												{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												{"type":"null"}
+											]
+										},
+										"checks": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"level":{"type":"string","enum":["error","warning"]},"message":{"type":"string"}},
+												"required": ["level","message"],
+												"additionalProperties": false
+											}
+										},
+										"decidedAt": {"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},
+										"id": {"type":"string"},
+										"map": {"type":"string"},
+										"missionName": {"type":"string"},
+										"name": {"type":"string"},
+										"needsRafmod": {"type":"boolean"},
+										"reason": {"type":["string","null"]},
+										"result": {"type":"string","enum":["pending","changes","accepted","closed_mod","closed"]},
+										"submittedAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+										"thumbnail": {"type":"string"},
+										"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+										"title": {"type":"string"},
+										"version": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"waves": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": [
+										"allowCopy",
+										"approvedVersion",
+										"checks",
+										"decidedAt",
+										"id",
+										"map",
+										"missionName",
+										"name",
+										"needsRafmod",
+										"reason",
+										"result",
+										"submittedAt",
+										"thumbnail",
+										"tier",
+										"title",
+										"version",
+										"waves"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`FORBIDDEN`; `NOT_ENOUGH_GEMS`: The Workshop takes submissions from players with 10 gems",
+						"x-error-codes": ["FORBIDDEN","NOT_ENOUGH_GEMS"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ALREADY_WAITING`: The mission waits for staff already; `MISSION_NAME_TAKEN`: A mission that ships with the servers, or somebody else's, has this name; `TOO_MANY_OPEN`: The player has too many missions in review",
+						"x-error-codes": ["ALREADY_WAITING","MISSION_NAME_TAKEN","TOO_MANY_OPEN"]
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`MISSION_NEEDS_FIXES`: The checks found errors; `details.checks` lists them",
+						"x-error-codes": ["MISSION_NEEDS_FIXES"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tf2-creations"],
+				"summary": "Send my saved mission, or a new version of it, to staff",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "slug",
+						"required": true,
+						"schema": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"allowCopy": {"type":"boolean"},
+									"description": {"default":"","type":"string","maxLength":20000},
+									"note": {"type":"string","maxLength":2000},
+									"screenshots": {
+										"default": [],
+										"maxItems": 20,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"description": {"default":"","type":"string","maxLength":300},
+												"title": {"default":"","type":"string","maxLength":100},
+												"url": {"type":"string","maxLength":2048,"format":"uri"}
+											},
+											"required": ["url"]
+										}
+									},
+									"tags": {"default":[],"maxItems":20,"type":"array","items":{"type":"string","maxLength":64}},
+									"thumbnail": {
+										"default": "",
+										"anyOf": [{"type":"string","const":""},{"type":"string","maxLength":2048,"format":"uri"}]
+									},
+									"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
+									"title": {"type":"string","minLength":1,"maxLength":200}
+								},
+								"required": ["allowCopy","tier","title"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/tf2/creations/missions/mine": {
 			"get": {
 				"operationId": "get_api_tf2_creations_missions_mine",
@@ -143939,7 +146674,7 @@
 																		"required": ["enough","no","percentage","stars","total","yes"],
 																		"additionalProperties": false
 																	},
-																	"result": {"type":"string","enum":["pending","accepted","closed","closed_mod"]},
+																	"result": {"type":"string","enum":["pending","accepted","changes","closed","closed_mod"]},
 																	"score": {"type":"number"},
 																	"subtitle": {"type":"string"},
 																	"thumbnail": {"type":"string"},
@@ -145089,7 +147824,7 @@
 														"required": ["enough","no","percentage","stars","total","yes"],
 														"additionalProperties": false
 													},
-													"result": {"type":"string","enum":["pending","accepted","closed","closed_mod"]},
+													"result": {"type":"string","enum":["pending","accepted","changes","closed","closed_mod"]},
 													"score": {"type":"number"},
 													"subtitle": {"type":"string"},
 													"thumbnail": {"type":"string"},
@@ -145351,10 +148086,17 @@
 					{"in":"query","name":"maps","required":false,"schema":{"type":"string","maxLength":2000}},
 					{
 						"in": "query",
+						"name": "missionMaps",
+						"required": false,
+						"schema": {"type":"string","maxLength":2000}
+					},
+					{
+						"in": "query",
 						"name": "page",
 						"required": false,
 						"schema": {"default":1,"type":"integer","minimum":1,"maximum":10000}
 					},
+					{"in":"query","name":"rafmod","required":false,"schema":{"type":"string","enum":["yes","no"]}},
 					{"in":"query","name":"scope","required":false,"schema":{"type":"string","maxLength":2000}},
 					{"in":"query","name":"search","required":false,"schema":{"type":"string","maxLength":100}},
 					{
@@ -145368,7 +148110,9 @@
 						}
 					},
 					{"in":"query","name":"statuses","required":false,"schema":{"type":"string","maxLength":2000}},
-					{"in":"query","name":"types","required":false,"schema":{"type":"string","maxLength":2000}}
+					{"in":"query","name":"tiers","required":false,"schema":{"type":"string","maxLength":2000}},
+					{"in":"query","name":"types","required":false,"schema":{"type":"string","maxLength":2000}},
+					{"in":"query","name":"waves","required":false,"schema":{"type":"string","maxLength":2000}}
 				]
 			},
 			"post": {
@@ -146150,6 +148894,89 @@
 					},
 					"required": true
 				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/workshop/submissions/{id}/mission-copy": {
+			"get": {
+				"operationId": "get_api_workshop_submissions_id_mission_copy",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"map":{"type":"string"},"name":{"type":"string"},"pop":{"type":"string"}},
+									"required": ["map","name","pop"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`COPY_NOT_ALLOWED`",
+						"x-error-codes": ["COPY_NOT_ALLOWED"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["workshop"],
+				"summary": "The file of a mission whose maker allows copies",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+				],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
