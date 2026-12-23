@@ -90,14 +90,14 @@ describe("skins, wears and effects of a saved loadout", () => {
 	test("each thing an item can't have is named with its field", async () => {
 		expect(
 			await check([
-				{ defindex: 45, skin: 3, slot: "primary", unusual: 701 },
+				{ defindex: 45, skin: 3, slot: "primary", unusual: 13 },
 				{ defindex: 126, skin: 3, slot: "cosmetic", unusual: 701 },
 				{ defindex: 167, slot: "taunt", unusual: 13 },
 			])
 		).toEqual([
 			{ message: "This item doesn't come in skin 3", path: "items.0.skin" },
 			{
-				message: "This weapon can't have unusual effect 701",
+				message: "This weapon can't have unusual effect 13",
 				path: "items.0.unusual",
 			},
 			{ message: "This item doesn't come in skin 3", path: "items.1.skin" },
@@ -113,6 +113,31 @@ describe("skins, wears and effects of a saved loadout", () => {
 			{
 				message: "Night Owl doesn't come in Battle Scarred",
 				path: "items.0.wear",
+			},
+		]);
+	});
+
+	test("any weapon effect goes on any weapon, also without a skin", async () => {
+		expect(
+			await check([{ defindex: 45, slot: "primary", unusual: 701 }])
+		).toEqual([]);
+	});
+
+	test("a spell must be one for the class", async () => {
+		expect(
+			await check([
+				{ defindex: 13, slot: "primary", spells: ["exorcism"] },
+				{ defindex: 126, slot: "cosmetic", spells: ["die-job"] },
+			])
+		).toEqual([]);
+		expect(
+			await check([
+				{ defindex: 13, slot: "primary", spells: ["squash-rockets"] },
+			])
+		).toEqual([
+			{
+				message: "This item can't have Squash Rockets",
+				path: "items.0.spells",
 			},
 		]);
 	});

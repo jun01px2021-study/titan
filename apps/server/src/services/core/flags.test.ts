@@ -40,6 +40,7 @@ const admin = new mongoose.Types.ObjectId();
 const DEFAULTS = {
 	botWithdrawals: true,
 	crossServerChat: true,
+	wearLoadouts: true,
 };
 
 beforeAll(async () => {
@@ -80,6 +81,7 @@ describe("flag reads", () => {
 		expect((await listFlags()).map((f) => f.key)).toEqual([
 			"crossServerChat",
 			"botWithdrawals",
+			"wearLoadouts",
 		]);
 	});
 });

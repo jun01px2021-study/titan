@@ -10,11 +10,16 @@ import {
 
 describe("feature flag registry", () => {
 	test("the registered flags and their defaults", () => {
-		expect(FEATURE_FLAG_KEYS).toEqual(["crossServerChat", "botWithdrawals"]);
+		expect(FEATURE_FLAG_KEYS).toEqual([
+			"crossServerChat",
+			"botWithdrawals",
+			"wearLoadouts",
+		]);
 		expect(FEATURE_FLAGS.botWithdrawals.default).toBe(true);
 		expect(defaultFeatureFlags()).toEqual({
 			botWithdrawals: true,
 			crossServerChat: true,
+			wearLoadouts: true,
 		});
 	});
 

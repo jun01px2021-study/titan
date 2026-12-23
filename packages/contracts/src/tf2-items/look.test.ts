@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	effectsOf,
+	effectsOfKind,
 	type LookItem,
+	onlyOnTitan,
 	sameWeapon,
 	skinProblems,
 	skinsOf,
@@ -130,5 +132,24 @@ describe("skin problems", () => {
 		expect(skinProblems({ skin: 3, wear: 5 }, skins)).toEqual([
 			{ field: "wear", message: "Night Owl doesn't come in Battle Scarred" },
 		]);
+	});
+});
+
+describe("effects only Titan's servers show", () => {
+	test("every kind has all of its own", () => {
+		expect(effectsOfKind(UNUSUALS, "weapon").map((e) => e.id)).toEqual([
+			704, 701,
+		]);
+		expect(effectsOfKind(UNUSUALS, "taunt").map((e) => e.id)).toEqual([3001]);
+	});
+
+	test("a weapon without a skin and a cosmetic that is no hat", () => {
+		expect(onlyOnTitan("weapon", { effect: 701 })).toBe(true);
+		expect(onlyOnTitan("weapon", { effect: 701, skin: 3 })).toBe(false);
+		expect(onlyOnTitan("cosmetic", { effect: 13 }, ["shirt"])).toBe(true);
+		expect(onlyOnTitan("cosmetic", { effect: 13 }, ["whole_head"])).toBe(false);
+		expect(onlyOnTitan("cosmetic", { effect: 13 })).toBe(false);
+		expect(onlyOnTitan("taunt", { effect: 3001 })).toBe(false);
+		expect(onlyOnTitan("weapon", {})).toBe(false);
 	});
 });

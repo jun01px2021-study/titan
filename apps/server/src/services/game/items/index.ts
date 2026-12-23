@@ -9,6 +9,7 @@
 //   `items.weapon.wear` (./weapon-wear, #1599);
 // - snapshot sections `inventory` (private) and `loadout` (public)
 //   (./sections) plus rev watches so website changes reach the game;
+// - the active TF2 loadouts (./tf2-loadouts, #1726), told through `loadout`;
 // - plausibility hooks (bounded payload values beyond the zod schemas).
 //
 // Read endpoints live in routes/game/domains/items.ts (./reads).
@@ -97,6 +98,13 @@ export function register(): void {
 		// from paths that never touch the game. The lookup has no slot field,
 		// so every loadout write re-sends the (small) profile section.
 		sections: ["loadout", "profile"],
+	});
+	// A TF2 loadout picked, edited or taken off on the site or in game (#1726).
+	registerRevWatch({
+		beforeImage: true,
+		collection: "tf2_active_loadouts",
+		keyOf: userIdKey,
+		sections: ["loadout"],
 	});
 	registerRevWatch({
 		collection: "game_loadout_rolls",

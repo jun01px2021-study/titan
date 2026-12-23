@@ -35,6 +35,7 @@ import { serverAdminGameRoutes } from "./domains/server-admin";
 import { serverPluginsGameRoutes } from "./domains/server-plugins";
 import { serverTemplatesGameRoutes } from "./domains/server-templates";
 import { storeGameRoutes } from "./domains/store";
+import { tf2LoadoutsGameRoutes } from "./domains/tf2-loadouts";
 import { eventsRoutes } from "./events";
 import { motdPublicRoutes, motdTokenRoutes } from "./motd";
 import { snapshotRoutes } from "./snapshot";
@@ -73,6 +74,7 @@ const serverRoutes = new Hono<GameEnv>()
 	.route("/", playersChatGameRoutes)
 	.route("/", economyGameRoutes)
 	.route("/", itemsGameRoutes)
+	.route("/", tf2LoadoutsGameRoutes)
 	.route("/", storeGameRoutes)
 	.route("/", questsLawGameRoutes)
 	.route("/", challengesContractsGameRoutes)

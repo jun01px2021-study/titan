@@ -323,6 +323,7 @@ export function createCreationService<Contract extends CreationContract>(
 					userId: record.userId,
 				}).session(session);
 				await saves.dropAll(record._id, session);
+				await kind.onRemove?.(record, session);
 			});
 			await tellFeed(record, null);
 		},
@@ -374,6 +375,7 @@ export function createCreationService<Contract extends CreationContract>(
 			if (!updated) {
 				throw creationNotFound();
 			}
+			await kind.onChange?.(updated);
 			await tellFeed(record, updated);
 			return detail(updated, userId);
 		},

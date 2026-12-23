@@ -1,14 +1,15 @@
 // One item of a saved TF2 loadout and the rules a list of them follows
 // without the item catalog: one item per weapon slot, one taunt, at most three
 // cosmetics, each item once, Australium, Festive and killstreaks only on
-// weapons. The builder checks these before sending; the server adds the catalog
-// checks (the item exists for the class, in its slot, with a skin, wear and
-// effect it can have).
+// weapons, spells only where they go. The builder checks these before sending;
+// the server adds the catalog checks (the item exists for the class, in its
+// slot, with a skin, wear and effect it can have).
 
 import { z } from "zod";
 
-import { KILLSTREAK_SHEENS } from "../player-setting-types";
+import { KILLSTREAK_EFFECTS, KILLSTREAK_SHEENS } from "../player-setting-types";
 import { skinSchema, wearSchema } from "../tf2-items/skin";
+import { MAX_ITEM_SPELLS, SPELL_IDS, spellProblem } from "./spells";
 
 /** Item slots as the item catalog names them, and the taunt (taunts.json). A
  * class wears up to three cosmetics. */
@@ -43,6 +44,20 @@ const MAX_KILLSTREAK = 3;
 const SHEEN_KILLSTREAK = 2;
 /** The last sheen TF2 has; KILLSTREAK_SHEENS names them by id, 0 for none. */
 const MAX_SHEEN = KILLSTREAK_SHEENS.length - 1;
+/** The first killstreaker's id in TF2, Fire Horns: the one after "Off" in
+ * KILLSTREAK_EFFECTS. */
+const FIRST_KILLSTREAKER = 2002;
+
+/** The eye effects of a Professional killstreak, by TF2's id. */
+export const KILLSTREAKERS: readonly { id: number; name: string }[] =
+	KILLSTREAK_EFFECTS.slice(1).map((name, index) => ({
+		id: FIRST_KILLSTREAKER + index,
+		name,
+	}));
+const LAST_KILLSTREAKER = FIRST_KILLSTREAKER + KILLSTREAKERS.length - 1;
+
+export const killstreakerName = (id: number): string | undefined =>
+	KILLSTREAKERS[id - FIRST_KILLSTREAKER]?.name;
 
 export const loadoutItemSchema = z
 	.object({
@@ -51,6 +66,13 @@ export const loadoutItemSchema = z
 		festive: z.boolean().optional(),
 		/** 1 Killstreak, 2 Specialized, 3 Professional. */
 		killstreak: z.number().int().min(1).max(MAX_KILLSTREAK).optional(),
+		/** A Professional killstreak's eye effect, by TF2's id. */
+		killstreaker: z
+			.number()
+			.int()
+			.min(FIRST_KILLSTREAKER)
+			.max(LAST_KILLSTREAKER)
+			.optional(),
 		/** Paint as a 24 bit RGB colour, the way TF2 stores it. */
 		paint: z.number().int().min(0).max(MAX_PAINT).optional(),
 		/** Killstreak sheen by its id in KILLSTREAK_SHEENS. */
@@ -58,6 +80,8 @@ export const loadoutItemSchema = z
 		/** Weapon skin: its paint kit id (tf2-items/skin.ts). */
 		skin: skinSchema.optional(),
 		slot: loadoutSlotSchema,
+		/** Halloween spells (./spells). */
+		spells: z.array(z.enum(SPELL_IDS)).min(1).max(MAX_ITEM_SPELLS).optional(),
 		style: z.number().int().min(0).max(MAX_STYLE).optional(),
 		/** Unusual effect id from the effects list. */
 		unusual: z.number().int().min(1).max(MAX_EFFECT_ID).optional(),
@@ -67,13 +91,17 @@ export const loadoutItemSchema = z
 	.strict();
 export type LoadoutItem = z.infer<typeof loadoutItemSchema>;
 
-type Killstreak = Pick<LoadoutItem, "killstreak" | "sheen">;
+export type Killstreak = Pick<
+	LoadoutItem,
+	"killstreak" | "killstreaker" | "sheen"
+>;
 
-/** What an item keeps of a killstreak: nothing on a cosmetic or a taunt, and
- * a sheen only from a Specialized killstreak up, when TF2 has that sheen. */
+/** What an item keeps of a killstreak: nothing on a cosmetic or a taunt, a
+ * sheen only from a Specialized killstreak up and a killstreaker only on a
+ * Professional one, when TF2 has them. */
 export function killstreakFor(
 	slot: LoadoutSlot,
-	{ killstreak, sheen }: Killstreak
+	{ killstreak, killstreaker, sheen }: Killstreak
 ): Killstreak {
 	if (!killstreak || slot === "cosmetic" || slot === "taunt") {
 		return {};
@@ -83,7 +111,15 @@ export function killstreakFor(
 		sheen >= 1 &&
 		sheen <= MAX_SHEEN &&
 		killstreak >= SHEEN_KILLSTREAK;
-	return shines ? { killstreak, sheen } : { killstreak };
+	const burns =
+		killstreaker !== undefined &&
+		killstreakerName(killstreaker) !== undefined &&
+		killstreak === MAX_KILLSTREAK;
+	return {
+		killstreak,
+		...(shines && { sheen }),
+		...(burns && { killstreaker }),
+	};
 }
 
 /** What an item says of a killstreak it cannot have. */
@@ -92,9 +128,12 @@ function killstreakProblem(item: LoadoutItem): string | undefined {
 	if (kept.killstreak !== item.killstreak) {
 		return "Only weapons can have a killstreak";
 	}
-	return kept.sheen === item.sheen
+	if (kept.sheen !== item.sheen) {
+		return "A sheen needs a Specialized or Professional Killstreak";
+	}
+	return kept.killstreaker === item.killstreaker
 		? undefined
-		: "A sheen needs a Specialized or Professional Killstreak";
+		: "A killstreaker needs a Professional Killstreak";
 }
 
 /** Slot and attribute rules that need no catalog. */
@@ -129,9 +168,13 @@ export function findLoadoutItemProblems(
 				message: "Only weapons can be Australium or Festive",
 			});
 		}
-		const refused = killstreakProblem(item);
-		if (refused) {
-			problems.push({ index, message: refused });
+		for (const refused of [
+			killstreakProblem(item),
+			spellProblem(null, item.slot, item.spells ?? []),
+		]) {
+			if (refused) {
+				problems.push({ index, message: refused });
+			}
 		}
 	}
 	return problems;

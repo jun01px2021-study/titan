@@ -1,6 +1,8 @@
 // Loadout rules that need the TF2 item data: every item exists for the class
-// and sits in its own slot, a taunt is one the class has, and a skin, wear
-// and unusual effect are ones the item can have. The rules that need no item
+// and sits in its own slot, a taunt is one the class has, and a skin and wear
+// are ones the item can have. An unusual effect only has to be one TF2 has for
+// that kind of item: Titan's servers show any hat effect on any cosmetic, any
+// weapon effect on any weapon (#1726). The rules that need no item
 // data (one item per slot, three cosmetics, each item once) are in the
 // contract. The item data comes through the server's one TF2 file source
 // (../catalog); when a file an item needs cannot be read the check fails with
@@ -13,11 +15,10 @@
 
 import type { Issue } from "@hype/contracts/tf2-creations/common";
 import type { Loadout } from "@hype/contracts/tf2-creations/loadout";
+import { spellProblem } from "@hype/contracts/tf2-creations/spells";
 import {
-	effectsOf,
-	type LookItem,
+	effectsOfKind,
 	type LookItemKind,
-	type SkinChoice,
 	skinProblems,
 	skinsOf,
 } from "@hype/contracts/tf2-items/look";
@@ -65,19 +66,18 @@ async function itemIssue(
 		: { field: "slot", message: `This item goes in the ${known.slot} slot` };
 }
 
-/** Whether the item can have the unusual effect. A hat's effect is looked up
- * among all of TF2's effects while the list per kind is not there. */
+/** Whether TF2 has the unusual effect for this kind of item. A hat's effect is
+ * looked up among all of TF2's effects while the list per kind is not there. */
 async function hasEffect(
 	{ catalog, looks }: LoadoutItemData,
-	item: LookItem,
-	effect: number,
-	skins: readonly SkinChoice[]
+	kind: LookItemKind,
+	effect: number
 ): Promise<boolean> {
 	try {
 		const unusuals = await looks.unusuals();
-		return effectsOf(unusuals, item, skins).some(({ id }) => id === effect);
+		return effectsOfKind(unusuals, kind).some(({ id }) => id === effect);
 	} catch (error) {
-		if (item.kind === "cosmetic" && error instanceof Tf2CatalogUnavailable) {
+		if (kind === "cosmetic" && error instanceof Tf2CatalogUnavailable) {
 			return (await catalog.effectName(effect)) !== undefined;
 		}
 		throw error;
@@ -99,22 +99,25 @@ async function checkItem(
 	const issues: Issue[] = wrong
 		? [{ message: wrong.message, path: at(wrong.field) }]
 		: [];
+	const spells = spellProblem(payload.class, item.slot, item.spells ?? []);
+	if (spells) {
+		issues.push({ message: spells, path: at("spells") });
+	}
 	const looked = [skin, unusual, wear].some((value) => value !== undefined);
 	if (!looked) {
 		return issues;
 	}
 	const kind = kindOf(item.slot);
-	const skins =
-		kind === "weapon"
-			? skinsOf(await data.looks.skins(), { defindex, kind })
-			: [];
-	for (const { field, message } of skinProblems({ skin, wear }, skins)) {
-		issues.push({ message, path: at(field) });
+	if (skin !== undefined || wear !== undefined) {
+		const skins =
+			kind === "weapon"
+				? skinsOf(await data.looks.skins(), { defindex, kind })
+				: [];
+		for (const { field, message } of skinProblems({ skin, wear }, skins)) {
+			issues.push({ message, path: at(field) });
+		}
 	}
-	if (
-		unusual !== undefined &&
-		!(await hasEffect(data, { defindex, kind }, unusual, skins))
-	) {
+	if (unusual !== undefined && !(await hasEffect(data, kind, unusual))) {
 		issues.push({
 			message:
 				kind === "cosmetic"

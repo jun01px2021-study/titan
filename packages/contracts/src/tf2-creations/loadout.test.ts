@@ -4,9 +4,12 @@ import { creationNameSchema } from "./common";
 import { type Loadout, loadoutContract } from "./loadout";
 import {
 	findLoadoutItemProblems,
+	KILLSTREAKERS,
+	killstreakFor,
 	type LoadoutItem,
 	loadoutItemSchema,
 } from "./loadout-item";
+import { LOADOUT_SPELLS, spellProblem, spellsFor } from "./spells";
 
 /** Stock Scout weapons: a loadout every rule here accepts. */
 const STOCK_SCOUT_PAYLOAD: Loadout["Payload"] = {
@@ -19,6 +22,8 @@ const STOCK_SCOUT_PAYLOAD: Loadout["Payload"] = {
 	],
 	schemaVersion: 1,
 };
+
+const LINK_CODE = /^[a-z0-9]$/;
 
 describe("findLoadoutItemProblems", () => {
 	test("a stock loadout has no problems", () => {
@@ -102,6 +107,68 @@ describe("killstreaks on a loadout", () => {
 				slot: "primary",
 			}).success;
 		expect([0, 1, 7, 8].map(reads)).toEqual([false, true, true, false]);
+	});
+});
+
+describe("killstreakers on a loadout", () => {
+	test("TF2's seven, by id", () => {
+		expect(KILLSTREAKERS.at(0)).toEqual({ id: 2002, name: "Fire Horns" });
+		expect(KILLSTREAKERS.at(-1)).toEqual({ id: 2008, name: "Hypno-Beam" });
+	});
+
+	test("only a Professional killstreak keeps one", () => {
+		const look = { killstreak: 3, killstreaker: 2004, sheen: 1 };
+		expect(killstreakFor("primary", look)).toEqual(look);
+		expect(killstreakFor("primary", { ...look, killstreak: 2 })).toEqual({
+			killstreak: 2,
+			sheen: 1,
+		});
+		expect(
+			findLoadoutItemProblems([
+				{ defindex: 18, slot: "primary", ...look, killstreak: 2 },
+			])
+		).toEqual([
+			{ index: 0, message: "A killstreaker needs a Professional Killstreak" },
+		]);
+	});
+});
+
+describe("spells on a loadout", () => {
+	test("ids and link codes are each their own", () => {
+		const { length } = LOADOUT_SPELLS;
+		expect(new Set(LOADOUT_SPELLS.map(({ id }) => id)).size).toBe(length);
+		expect(new Set(LOADOUT_SPELLS.map(({ code }) => code)).size).toBe(length);
+		expect(LOADOUT_SPELLS.every(({ code }) => LINK_CODE.test(code))).toBe(true);
+	});
+
+	test("a weapon has the spells of its class and slot", () => {
+		const names = (...item: Parameters<typeof spellsFor>) =>
+			spellsFor(...item).map(({ id }) => id);
+		expect(names("soldier", "primary")).toEqual(["exorcism", "squash-rockets"]);
+		expect(names("soldier", "melee")).toEqual(["exorcism"]);
+		expect(names("scout", "taunt")).toEqual([]);
+		expect(names("scout", "cosmetic")).toHaveLength(13);
+	});
+
+	test("one of each kind, only where it goes", () => {
+		expect(
+			spellProblem("spy", "cosmetic", [
+				"die-job",
+				"headless-horseshoes",
+				"voices-from-below",
+			])
+		).toBeUndefined();
+		expect(
+			spellProblem("spy", "cosmetic", ["die-job", "spectral-spectrum"])
+		).toBe("Spectral Spectrum can't go with another spell of its kind");
+		expect(spellProblem("scout", "primary", ["squash-rockets"])).toBe(
+			"This item can't have Squash Rockets"
+		);
+		expect(
+			findLoadoutItemProblems([
+				{ defindex: 1, slot: "cosmetic", spells: ["exorcism"] },
+			])
+		).toEqual([{ index: 0, message: "This item can't have Exorcism" }]);
 	});
 });
 

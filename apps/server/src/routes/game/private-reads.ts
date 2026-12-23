@@ -3,11 +3,14 @@
 // it (or one that ended < 10 min ago). Shared by the domain routers.
 import type { Context } from "hono";
 
-import { HttpError } from "../../lib/http";
+import { HttpError, notFound } from "../../lib/http";
 import {
 	presentOnServer,
 	privateReadsAllowed,
 } from "../../services/game/core/presence";
+import type { ObjectId } from "../../services/game/core/types";
+import { activePreset } from "../../services/game/items/common";
+import { playerOf } from "../../services/game/items/reads";
 import { type GameEnv, gameServer } from "./auth";
 
 /** Throws 403 FORBIDDEN_CAPABILITY or 403 NOT_PRESENT. */
@@ -31,4 +34,17 @@ export async function assertPrivateRead(
 			"The player has no session on this server."
 		);
 	}
+}
+
+/** The player, when present on the calling server (private visibility). */
+export async function privatePlayer(c: Context<GameEnv>, steamId: string) {
+	const player = await playerOf(steamId);
+	if (!player?.userId) {
+		throw notFound();
+	}
+	await assertPrivateRead(c, steamId);
+	return {
+		preset: activePreset(player),
+		userId: player.userId as unknown as ObjectId,
+	};
 }

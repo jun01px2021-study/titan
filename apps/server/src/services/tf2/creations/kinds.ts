@@ -8,6 +8,7 @@ import { missionContract } from "@hype/contracts/tf2-creations/mission";
 
 import { createClassItems } from "../catalog/class-items";
 import { tf2JsonSource } from "../catalog/source";
+import { loadoutChanged, loadoutRemoved } from "./active";
 import type { CreationKindConfig } from "./kind";
 import {
 	checkLoadoutAgainstCatalog,
@@ -23,6 +24,8 @@ export function loadoutKind(
 		check: (payload) => checkLoadoutAgainstCatalog(data, payload),
 		contract: loadoutContract,
 		filterPaths: { class: "payload.class" },
+		onChange: loadoutChanged,
+		onRemove: loadoutRemoved,
 	};
 }
 

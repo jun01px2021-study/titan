@@ -23,6 +23,11 @@ export const FEATURE_FLAGS = {
 		description:
 			"The trade bot sends the metal withdrawals staff approved for it, once the server is set up for that. Off stops the bot at once: nothing is approved, handed out or sent. Offers already sent are followed to their end, and staff still deliver by hand.",
 	},
+	wearLoadouts: {
+		default: true,
+		description:
+			"TF2 loadouts in game: a player wears the loadout they built on /loadout/tf2 on every Titan server, for free, looks only. Off takes them all away: the servers give nothing and everyone wears their own Steam items. One server alone is switched off with its own setting.",
+	},
 } as const satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;

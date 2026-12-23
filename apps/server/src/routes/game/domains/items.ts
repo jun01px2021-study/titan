@@ -32,18 +32,15 @@ import {
 	ObjectIdString,
 	SteamId64,
 } from "@hype/game-contract";
-import { type Context, Hono } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
 
 import { notFound, validate } from "../../../lib/http";
 import { describe } from "../../../lib/route-meta";
-import type { ObjectId } from "../../../services/game/core/types";
-import { activePreset } from "../../../services/game/items/common";
 import {
 	inventoryDetail,
 	inventoryPage,
 	itemDefinition,
-	playerOf,
 } from "../../../services/game/items/reads";
 import { setItemStyle } from "../../../services/inventory/item-styles";
 import { gameWeapons } from "../../../services/inventory/loadout-weapons";
@@ -51,20 +48,7 @@ import { applyPaint } from "../../../services/inventory/paint";
 import { styleRows } from "../../../services/inventory/style-view";
 import { refreshGameTitles } from "../../../services/titles/game-tag";
 import { type GameEnv, perServerLimit, requireCapability } from "../auth";
-import { assertPrivateRead } from "../private-reads";
-
-/** The player, when present on the calling server (private visibility). */
-async function privatePlayer(c: Context<GameEnv>, steamId: string) {
-	const player = await playerOf(steamId);
-	if (!player?.userId) {
-		throw notFound();
-	}
-	await assertPrivateRead(c, steamId);
-	return {
-		preset: activePreset(player),
-		userId: player.userId as unknown as ObjectId,
-	};
-}
+import { privatePlayer } from "../private-reads";
 
 export const itemsGameRoutes = new Hono<GameEnv>()
 	.get(

@@ -265,6 +265,7 @@ export async function saveToList(
 /** Every stored creation and save goes, so a list test sees only its own. */
 export async function clearCreations(): Promise<void> {
 	await Promise.all([
+		db.Tf2ActiveLoadoutModel.deleteMany({}),
 		db.Tf2CreationModel.deleteMany({}),
 		db.Tf2CreationSaveModel.deleteMany({}),
 	]);

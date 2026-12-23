@@ -139,15 +139,52 @@ export function effectsOf(
 	item: LookItem,
 	skins: readonly SkinChoice[]
 ): EffectChoice[] {
+	return item.kind === "weapon" && skins.length === 0
+		? []
+		: effectsOfKind(file, item.kind);
+}
+
+/** Every effect TF2 has for this kind of item. Titan's servers put any of
+ * them on any item of the kind (#1726), also where TF2 never did. */
+export function effectsOfKind(
+	file: Pick<UnusualsFile, "hat" | "taunt" | "weapon">,
+	kind: LookItemKind
+): EffectChoice[] {
 	const kinds = {
 		cosmetic: file.hat,
 		taunt: file.taunt,
 		warpaint: file.weapon,
-		weapon: skins.length > 0 ? file.weapon : {},
+		weapon: file.weapon,
 	};
-	return Object.entries(kinds[item.kind])
+	return Object.entries(kinds[kind])
 		.map(([id, name]) => ({ id: Number(id), name }))
 		.sort(byName);
+}
+
+const HAT_REGIONS: readonly string[] = ["hat", "whole_head"];
+
+/**
+ * Whether an effect sits where TF2 itself never puts one, so it only shows on
+ * Titan's servers and can't be traded: on a weapon without a skin, or on a
+ * cosmetic that is no hat. `regions` is where a cosmetic sits; one whose
+ * place isn't known is given the benefit of the doubt.
+ */
+export function onlyOnTitan(
+	kind: LookItemKind,
+	{ effect, skin }: ItemLook,
+	regions?: readonly string[]
+): boolean {
+	if (effect === undefined) {
+		return false;
+	}
+	if (kind === "weapon") {
+		return skin === undefined;
+	}
+	return (
+		kind === "cosmetic" &&
+		regions !== undefined &&
+		!regions.some((region) => HAT_REGIONS.includes(region))
+	);
 }
 
 /** The look with a new skin (undefined takes it off), without a wear the new

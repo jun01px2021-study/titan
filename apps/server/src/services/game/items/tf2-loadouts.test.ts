@@ -1,0 +1,248 @@
+// The TF2 loadouts as the game server reads and picks them (#1726).
+//
+// Run: bun test src/services/game/items/tf2-loadouts.test.ts (test env, see BRIEF)
+import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import type { Loadout } from "@hype/contracts/tf2-creations/loadout";
+import { weaponSlotId } from "@hype/contracts/weapon-loadout";
+import {
+	InventoryItemModel,
+	LoadoutSlotModel,
+	ProfileModel,
+	Tf2ActiveLoadoutModel,
+	Tf2CreationModel,
+} from "@hype/db";
+import type {
+	Tf2LoadoutsResponse,
+	Tf2SavedLoadoutsResponse,
+} from "@hype/game-contract";
+
+import type { App } from "../../../app";
+import { clearFlagsCache, setFlag } from "../../core/flags";
+import { clearGameDb, setupGameTests } from "../testing/setup";
+import { createSimServer, type SimServer } from "../testing/sim";
+
+const A = "76561198000004321";
+const B = "76561198000000001";
+const SOLDIER = 3;
+
+let app: App;
+let sim: SimServer;
+let userId: string;
+
+beforeAll(async () => {
+	app = await setupGameTests([
+		"LoadoutSlot",
+		"StoreItem",
+		"Tf2ActiveLoadout",
+		"Tf2Creation",
+	]);
+}, 120_000);
+
+beforeEach(async () => {
+	await clearGameDb();
+	await Promise.all([
+		Tf2ActiveLoadoutModel.deleteMany({}),
+		Tf2CreationModel.deleteMany({}),
+	]);
+	clearFlagsCache();
+	sim = await createSimServer(app);
+	sim.connect(A);
+	await sim.flush();
+	const profile = await ProfileModel.findOne({ steamId: A }).lean();
+	userId = String(profile?.userId);
+});
+
+type Items = Loadout["Payload"]["items"];
+
+let made = 0;
+async function saved(
+	items: Items,
+	{ name = "Fancy", owner = userId, tfClass = "soldier" } = {}
+): Promise<string> {
+	made += 1;
+	const slug = `Loadout${String(made).padStart(3, "0")}`;
+	await Tf2CreationModel.create({
+		kind: "loadout",
+		name,
+		payload: { class: tfClass, held: "primary", items, schemaVersion: 1 },
+		slug,
+		userId: owner,
+		visibility: "private",
+	});
+	return slug;
+}
+
+const pick = (slug: string | null, classType = SOLDIER, steamId = A) =>
+	sim.request("POST", "/tf2-loadout", { classType, slug, steamId });
+
+async function worn(): Promise<Tf2LoadoutsResponse> {
+	const res = await sim.request("GET", `/players/${A}/tf2-loadouts`);
+	expect(res.status).toBe(200);
+	return (await res.json()) as Tf2LoadoutsResponse;
+}
+
+const NOTHING = {
+	australium: false,
+	festive: false,
+	keptWeapon: false,
+	killstreak: 0,
+	killstreaker: 0,
+	paint: 0,
+	paint2: 0,
+	sheen: 0,
+	skin: 0,
+	spells: [],
+	style: -1,
+	unusual: 0,
+	wear: 0,
+};
+
+describe("the TF2 loadout in game", () => {
+	test("every item has every field", async () => {
+		const slug = await saved([
+			{
+				defindex: 18,
+				killstreak: 3,
+				killstreaker: 2002,
+				sheen: 1,
+				skin: 3,
+				slot: "primary",
+				spells: ["exorcism", "squash-rockets"],
+				unusual: 701,
+				wear: 1,
+			},
+			{ defindex: 10, slot: "secondary" },
+			{
+				defindex: 378,
+				paint: 0xb8_38_3b,
+				slot: "cosmetic",
+				spells: ["die-job"],
+				style: 0,
+				unusual: 13,
+			},
+			{ defindex: 167, slot: "taunt", unusual: 3001 },
+		]);
+		expect(await worn()).toEqual({ enabled: true, loadouts: [] });
+		const answer = await pick(slug);
+		expect(answer.status).toBe(200);
+		const now = await worn();
+		expect(await answer.json()).toEqual(now);
+		expect(now).toEqual({
+			enabled: true,
+			loadouts: [
+				{
+					classType: SOLDIER,
+					items: [
+						{
+							...NOTHING,
+							defindex: 18,
+							killstreak: 3,
+							killstreaker: 2002,
+							sheen: 1,
+							skin: 3,
+							slot: "primary",
+							spells: [
+								{ attribute: 1009, value: 1 },
+								{ attribute: 1007, value: 1 },
+							],
+							unusual: 701,
+							wear: 1,
+						},
+						{ ...NOTHING, defindex: 10, slot: "secondary" },
+						{
+							...NOTHING,
+							defindex: 378,
+							paint: 0xb8_38_3b,
+							paint2: 0x58_85_a2,
+							slot: "cosmetic",
+							spells: [{ attribute: 1004, value: 0 }],
+							style: 0,
+							unusual: 13,
+						},
+						{ ...NOTHING, defindex: 167, slot: "taunt", unusual: 3001 },
+					],
+					name: "Fancy",
+					slug,
+				},
+			],
+		});
+		// Looks only: no Titan item was made.
+		expect(await InventoryItemModel.countDocuments({})).toBe(0);
+	});
+
+	test("a kept MvM weapon in the active preset wins its slot", async () => {
+		await pick(await saved([{ defindex: 18, slot: "primary" }]));
+		const row = sim.emit("items.weapon.keep", A, {
+			attrs: [{ id: 2, value: 1.5 }],
+			classType: SOLDIER,
+			defindex: 18,
+			entityClass: "tf_weapon_rocketlauncher",
+			slot: 0,
+			source: "giant",
+			title: "Giant Soldier's Rocket Launcher",
+		});
+		const { results } = await sim.flush();
+		const kept = results.get(sim.eventId(row.seq))?.result as
+			| { inventoryId: string }
+			| undefined;
+		const inventoryId = kept?.inventoryId;
+		expect((await worn()).loadouts[0]?.items[0]?.keptWeapon).toBe(false);
+		const copy = await InventoryItemModel.findById(inventoryId).lean();
+		await LoadoutSlotModel.create({
+			inventoryId,
+			itemId: copy?.itemId,
+			preset: 0,
+			slot: weaponSlotId(SOLDIER, 0),
+			steamId: A,
+			userId,
+		});
+		expect((await worn()).loadouts[0]?.items[0]?.keptWeapon).toBe(true);
+	});
+
+	test("the list has only this class, the worn one marked", async () => {
+		const first = await saved([], { name: "First" });
+		const second = await saved([], { name: "Second" });
+		await saved([], { name: "Scout", tfClass: "scout" });
+		await pick(first);
+		const res = await sim.request(
+			"GET",
+			`/players/${A}/tf2-loadouts/saved?classType=${SOLDIER}`
+		);
+		expect(((await res.json()) as Tf2SavedLoadoutsResponse).loadouts).toEqual([
+			{ active: false, name: "Second", slug: second },
+			{ active: true, name: "First", slug: first },
+		]);
+		const bad = await sim.request(
+			"GET",
+			`/players/${A}/tf2-loadouts/saved?classType=10`
+		);
+		expect(bad.status).toBe(400);
+	});
+
+	test("null goes back to the player's own items", async () => {
+		await pick(await saved([]));
+		expect(await (await pick(null)).json()).toEqual({
+			enabled: true,
+			loadouts: [],
+		});
+	});
+
+	test("another class's, another player's and an unknown one are refused", async () => {
+		const scout = await saved([], { tfClass: "scout" });
+		expect((await pick(scout)).status).toBe(409);
+		const theirs = await saved([], { owner: "a".repeat(24) });
+		expect((await pick(theirs)).status).toBe(404);
+		expect((await pick("AAAAAAAAAA")).status).toBe(404);
+		// Not on this server.
+		expect((await pick(null, SOLDIER, B)).status).toBeGreaterThan(399);
+		expect((await worn()).loadouts).toEqual([]);
+	});
+
+	test("switched off everywhere, the game gives nothing", async () => {
+		await pick(await saved([{ defindex: 18, slot: "primary" }]));
+		await setFlag("wearLoadouts", false, userId);
+		expect(await worn()).toEqual({ enabled: false, loadouts: [] });
+		await setFlag("wearLoadouts", true, userId);
+		expect((await worn()).loadouts).toHaveLength(1);
+	});
+});
