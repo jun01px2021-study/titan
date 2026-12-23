@@ -132,11 +132,20 @@ describe("key list", () => {
 	});
 
 	test("a stock choice shows what Rafmod adds to it", () => {
-		const choices = keyInfo("bot", "WeaponRestrictions")?.choices ?? [];
-		expect(choices.filter((c) => c.rafmod).map((c) => c.value)).toEqual([
-			"PDAOnly",
-			"BuildingOnly",
-		]);
+		for (const block of ["bot", "event"]) {
+			const choices = keyInfo(block, "WeaponRestrictions")?.choices ?? [];
+			expect(choices.filter((c) => c.rafmod).map((c) => c.value)).toEqual([
+				"PDAOnly",
+				"BuildingOnly",
+			]);
+		}
+	});
+
+	test("an event setup has Rafmod's robot keys but for the robot's own", () => {
+		expect(keyInfo("event", "AddCond")).toEqual(keyInfo("bot", "AddCond"));
+		expect(keyInfo("event", "FireWeapon")?.rafmod).toBe(true);
+		expect(keyInfo("event", "Skill")?.rafmod).toBe(false);
+		expect(keyInfo("event", "SpawnTemplate")).toBeNull();
 	});
 
 	test("marks Rafmod's keys and only those", () => {

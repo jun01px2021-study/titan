@@ -19,7 +19,7 @@ const ONE_VALUE = new Set(
 	`BeginAtWave BehaviorModifiers Class ClassIcon CooldownTime DesiredCount
 	Health InitialCooldown MaxActive Name Objective RespawnWaveTime
 	RunForThisManyWaves Scale Skill Skin SpawnCount Speed StartingCurrency
-	StartingPathTrackNode TotalCount TotalCurrency WaitBeforeStarting
+	StartingPathTrackNode Support TotalCount TotalCurrency WaitBeforeStarting
 	WaitBetweenSpawns WaitForAllDead WaitForAllSpawned WaitWhenDone
 	WeaponRestrictions`
 		.toLowerCase()

@@ -148,7 +148,30 @@ function read(key: string, line: string, isRafmod: boolean): KeyInfo {
 type Blocks = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
 const STOCK: Blocks = stock;
-const RAFMOD: Blocks = { ...rafmodMission, ...rafmodRobot, ...rafmodMap };
+
+/** Robot keys Rafmod reads on the robot alone, not in an event setup. */
+const ROBOT_ONLY: ReadonlySet<string> = new Set([
+	"Action",
+	"AddTemplate",
+	"DropWeapon",
+	"EventChangeAttributesSig",
+	"ForceRomeVision",
+	"Neutral",
+	"NoIdleSound",
+	"PreferExtraSlots",
+	"PreferNormalSlots",
+	"SpawnTemplate",
+	"SuppressTimedFetchFlag",
+]);
+
+const RAFMOD: Blocks = {
+	...rafmodMission,
+	...rafmodRobot,
+	...rafmodMap,
+	event: Object.fromEntries(
+		Object.entries(rafmodRobot.bot).filter(([key]) => !ROBOT_ONLY.has(key))
+	),
+};
 
 const linesOf = (blocks: Blocks, block: string, isRafmod: boolean) =>
 	Object.entries(blocks[block] ?? {}).map(([key, line]) =>

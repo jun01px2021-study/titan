@@ -118,7 +118,7 @@ describe("rafmodUses", () => {
 		const [wave] = read.mission.waves;
 		const uses = rafmodUses(read.mission);
 		expect(uses.map((use) => use.spawnId)).toEqual(
-			wave?.spawns.map((spawn) => spawn.id)
+			(wave?.spawns ?? []).map((spawn) => spawn.id)
 		);
 		expect(uses.every((use) => use.waveId === wave?.id)).toBe(true);
 		expect(rafmodOptions(uses).map((use) => use.name)).toEqual(["HideIcon"]);
