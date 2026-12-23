@@ -30,6 +30,15 @@ export const KNOWN: Record<string, string> = {
 	),
 	"game POST /api/game/v1/players/:steamId64/auto-seed/stop":
 		"player not present on the server (403 NOT_PRESENT)",
+	// The probed player has no Steam trade link and takes no offers, so the
+	// handler refuses everyone who got past requireUser (#1738). Who gets the
+	// link is tested in routes/market/trade-offer-options.routes.test.ts.
+	...Object.fromEntries(
+		["userA", "userB", "mod", "admin", "root", "native"].map((p) => [
+			`${p} GET /api/market/trades/steam/:steamId`,
+			"the player takes no Steam offers from the caller (403 OFFERS_CLOSED)",
+		])
+	),
 };
 
 /**
