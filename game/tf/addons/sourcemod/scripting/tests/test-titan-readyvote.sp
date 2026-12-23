@@ -24,6 +24,7 @@ public void OnPluginStart()
 	Tests_Run("ReadyVote_Refusal", Test_Refusal);
 	Tests_Run("ReadyVote_Passed", Test_Passed);
 	Tests_Run("ReadyVote_Due", Test_Due);
+	Tests_Run("ReadyVote_IsPresent", Test_IsPresent);
 	Tests_Run("ReadyVote_CountingDown", Test_CountingDown);
 	Tests_Run("ReadyVote_AfterWin", Test_AfterWin);
 	Tests_Run("ReadyVote_InSetup", Test_InSetup);
@@ -69,6 +70,14 @@ void Test_Due()
 	AssertTrue("after a loss, one wave", ReadyVote_Due(ReadyMode_Wave, 3.0, true, 1));
 	AssertFalse("everyone AFK", ReadyVote_Due(ReadyMode_Map, 60.0, true, 0));
 	AssertFalse("off", ReadyVote_Due(ReadyMode_Off, 60.0, true, 3));
+}
+
+void Test_IsPresent()
+{
+	AssertTrue("active", ReadyVote_IsPresent(false, false, false));
+	AssertTrue("AFK, readied up by hand", ReadyVote_IsPresent(true, true, false));
+	AssertFalse("AFK, readied up by the plugin", ReadyVote_IsPresent(true, true, true));
+	AssertFalse("AFK, not ready", ReadyVote_IsPresent(true, false, false));
 }
 
 void Test_CountingDown()

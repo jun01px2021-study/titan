@@ -64,6 +64,12 @@ stock bool ReadyVote_Due(ReadyMode mode, float setupFor, bool lost, int active)
 		&& setupFor >= (lost ? READYVOTE_SETTLE_LOST : READYVOTE_SETTLE);
 }
 
+/** Does this defender count as there? Not AFK, or readied up by hand (not `byPlugin`) while AFK. */
+stock bool ReadyVote_IsPresent(bool afk, bool ready, bool byPlugin)
+{
+	return !afk || (ready && !byPlugin);
+}
+
 /** TF2's final countdown runs: `left` is what m_flRestartRoundTime has to go, below 0 with no clock. */
 stock bool ReadyVote_CountingDown(float left)
 {
