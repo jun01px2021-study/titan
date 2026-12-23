@@ -6,6 +6,7 @@
 // names of the phrase files into colours (titantf/titan#682). Centre text gets the tag without colours.
 // Only chat and centre messages change: server log, error log and console keep "[SM]", scripts read it
 // there. Player chat is left alone, and a line without a tag stays without one.
+// The players named in those lines get their name loadout, as in normal chat (#1729): titan-chattag/names.sp.
 // A hex colour at the very end of a chat line is dropped: the game shows it as text (#1127, a level line
 // read "Season Lvl 114FFFFFF"), and with nothing after it the colour does nothing anyway.
 //
@@ -21,6 +22,9 @@
 #include <sourcemod>
 #include <titan/version>
 #include <titan/common/tag>
+#undef REQUIRE_PLUGIN
+#include <titan/chat>
+#define REQUIRE_PLUGIN
 
 #define MAX_DATA 255     // bytes of one user message (engine limit)
 #define TEXT_MAX 512
@@ -38,8 +42,12 @@ char g_sColours[][][] = {
 };
 
 /** The tags players must not see, and our own one (a phrase can have it behind a plugin's "[SM] ").
- *  "[UMC]": Ultimate Mapchooser, Multi-Mod's map vote, nominate and rtv (titantf/titan#682). */
-char g_sTags[][] = {"[SM]", "[UMC]", "[titan]", "[titan.tf]", "titan.tf |"};
+ *  "[UMC]": Ultimate Mapchooser, Multi-Mod's map vote, nominate and rtv (titantf/titan#682). "[SF2]": Slender
+ *  Fortress. "[titan:names]": TITAN_TAG_NAMES. Ours are first: OWN_TAGS of them, whose lines style their names. */
+#define OWN_TAGS 2
+char g_sTags[][] = {"[titan.tf]", "titan.tf |", "[titan]", "[titan:names]", "[SM]", "[UMC]", "[SF2]"};
+
+#include "titan-chattag/names.sp"
 
 enum struct Line
 {
@@ -233,6 +241,10 @@ bool Rewrite(Line line, int start)
 		strcopy(text, sizeof(text), line.data[start]);
 	}
 	int body = SkipTags(text);
+	if (body == 0 && line.id == g_TextMsg && !centre)
+	{
+		body = SayBody(text);
+	}
 	// Nothing to tag (SayText2 without a tag can be a player's words): only an end colour may go.
 	bool asIs = body == 0 && (centre || !coloured || line.id == g_SayText2);
 
@@ -264,6 +276,10 @@ bool Rewrite(Line line, int start)
 		if (centre)
 		{
 			FormatEx(result, sizeof(result), "%s%s", TITAN_TAG_PLAIN, text[body]);
+		}
+		else if (g_bPlainNames)
+		{
+			Names_Put(result, sizeof(result), text, body, colour, room);
 		}
 		if (strlen(result) > room && !centre)
 		{
@@ -332,6 +348,8 @@ bool HexDigits(const char[] text, int count)
 int SkipTags(const char[] text)
 {
 	int end, at;
+	g_bPlainNames = false;
+	g_iNamesEnd = TEXT_MAX;
 	for (;;)
 	{
 		int size;
@@ -352,6 +370,7 @@ int SkipTags(const char[] text)
 		{
 			return end;
 		}
+		g_bPlainNames = g_bPlainNames || tag >= OWN_TAGS;
 		at += strlen(g_sTags[tag]);
 		end = at;
 	}

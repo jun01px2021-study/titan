@@ -195,10 +195,10 @@ static void Vote_Start(int client, ReadyMode want)
 	LogMessage("%N started a ready vote (%s) with %d voters.", client, want == ReadyMode_Off ? "off" : ask, count);
 	if (want == ReadyMode_Off)
 	{
-		PrintToChatAll(TITAN_TAG ... "%N asks to turn auto ready off: vote now.", client);
+		PrintToChatAll(TITAN_TAG_NAMES ... "%N asks to turn auto ready off: vote now.", client);
 		return;
 	}
-	PrintToChatAll(TITAN_TAG ... "%N asks to ready everyone up (%s): vote now.", client, ask);
+	PrintToChatAll(TITAN_TAG_NAMES ... "%N asks to ready everyone up (%s): vote now.", client, ask);
 }
 
 public int Vote_OnResult(Handle vote, MenuAction action, int param1, int param2)

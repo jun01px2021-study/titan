@@ -135,15 +135,16 @@ class GithubTest(unittest.TestCase):
         self.assertIn("0 changed, 2 unchanged", self.run_pull("updates on\ntitan stable\n")[1])
 
     def test_disabled_copy_rolls_back_in_place(self):
-        os.makedirs(os.path.join(self.plugins, "disabled"))
+        os.makedirs(os.path.join(self.plugins, "disabled", "slender"))
         self.write("disabled/tf2x10.smx", b"old x10")
-        self.release("titan", "plugins-v3.1.0.2", {"tf2x10.smx": b"new x10"})
+        self.write("disabled/slender/sf2.smx", b"old sf2")
+        self.release("titan", "plugins-v3.1.0.2", {"tf2x10.smx": b"new x10", "sf2.smx": b"new sf2"})
         self.assertEqual(self.run_pull("updates on\ntitan stable\n")[0], 0)
-        self.assertEqual(self.read("disabled/tf2x10.smx"), b"new x10")
+        self.assertEqual((self.read("disabled/tf2x10.smx"), self.read("disabled/slender/sf2.smx")), (b"new x10", b"new sf2"))
         self.assertFalse(os.path.exists(os.path.join(self.plugins, "tf2x10.smx")))
         self.assertEqual(self.run_pull("updates on\ntitan stable\n", "--rollback")[0], 0)
-        self.assertEqual(self.read("disabled/tf2x10.smx"), b"old x10")
-        self.assertEqual(os.listdir(os.path.join(self.plugins, "disabled")), ["tf2x10.smx"])
+        self.assertEqual((self.read("disabled/tf2x10.smx"), self.read("disabled/slender/sf2.smx")), (b"old x10", b"old sf2"))
+        self.assertEqual(sorted(os.listdir(os.path.join(self.plugins, "disabled"))), ["slender", "tf2x10.smx"])
 
     def test_off_is_the_default(self):
         self.release(REPO, "v1.0.2", {NAME: b"new"})

@@ -202,7 +202,10 @@ void AttemptRTV(int client)
 		return;
 	}
 	
-	if (GetClientCount(true) < g_Cvar_MinPlayers.IntValue)
+	// titan (#1729): people only, bots do not count towards the minimum.
+	int afk;
+	int active = TitanAfk_Count(afk);
+	if (active + afk < g_Cvar_MinPlayers.IntValue)
 	{
 		ReplyToCommand(client, "%s%t", TITAN_TAG, "Minimal Players Not Met");
 		return;			
@@ -219,11 +222,10 @@ void AttemptRTV(int client)
 	
 	g_Voted[client] = true;
 	Recount();
-	int afk;
-	int active = TitanAfk_Count(afk);
+	active = TitanAfk_Count(afk);
 	LogMessage("%N wants to rock the vote: %d of %d needed (%d active players, %d AFK do not count).", client, g_Votes, g_VotesNeeded, active, afk);
 	
-	PrintToChatAll("%s%t", TITAN_TAG, "RTV Requested", name, g_Votes, g_VotesNeeded);
+	PrintToChatAll("%s%t", TITAN_TAG_NAMES, "RTV Requested", name, g_Votes, g_VotesNeeded);
 	
 	if (TitanAfk_Met(g_Votes, g_VotesNeeded))
 	{

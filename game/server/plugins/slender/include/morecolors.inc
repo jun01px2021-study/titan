@@ -150,9 +150,15 @@ stock CSendMessage(client, const String:message[], author=0) {
 	if(author == 0) {
 		author = client;
 	}
-	decl String:buffer[MAX_MESSAGE_LENGTH], String:game[16];
+	// titan (#1729): every Slender Fortress line but the authors' credits has its "[SF2]" tag, and the message goes
+	// through the hooks, so titan-chattag can put the titan.tf tag and the name loadouts in. SayText2 has room for 252.
+	decl String:buffer[253], String:game[16];
 	GetGameFolderName(game, sizeof(game));
-	strcopy(buffer, sizeof(buffer), message);
+	if(StrContains(message, "[SF2]") == -1 && StrContains(message, "== ") == -1) {
+		Format(buffer, sizeof(buffer), "[SF2] %s", message);
+	} else {
+		strcopy(buffer, sizeof(buffer), message);
+	}
 	new UserMsg:index = GetUserMessageId("SayText2");
 	if(index == INVALID_MESSAGE_ID) {
 		if(StrEqual(game, "dod")) {
@@ -168,7 +174,7 @@ stock CSendMessage(client, const String:message[], author=0) {
 		PrintToChat(client, "%s", buffer);
 		return;
 	}
-	new Handle:buf = StartMessageOne("SayText2", client, USERMSG_RELIABLE|USERMSG_BLOCKHOOKS);
+	new Handle:buf = StartMessageOne("SayText2", client, USERMSG_RELIABLE);
 	if(GetFeatureStatus(FeatureType_Native, "GetUserMessageType") == FeatureStatus_Available && GetUserMessageType() == UM_Protobuf) {
 		PbSetInt(buf, "ent_idx", author);
 		PbSetBool(buf, "chat", true);

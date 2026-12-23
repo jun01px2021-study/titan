@@ -48,7 +48,7 @@ MAIN = {"titan", "Deathrun-Rebalance", "Freak-Fortress-x10", "Machine-Attacks", 
 # Repo -> the plugins it may replace. titan-*.smx and the server's own plugins (game/server/plugins) are titan's.
 REPOS = {
     "titan": {"Amplifier", "TF2_DrivableVehicles", "achievement_strange", "addcond", "brofist", "buildinghats", "cash", "default-dance", "engipads",
-              "gamevoting", "map-downloads", "mvm_headshots", "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode", "pets_tf2", "rockthevote", "sandbox-noupdater", "smugdance",
+              "gamevoting", "map-downloads", "mvm_headshots", "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode", "pets_tf2", "rockthevote", "sandbox-noupdater", "sf2", "smugdance",
               "steamtools-noop", "tf2attributes", "tf2x10", "tf2x1000", "translationhook", "unrestricted_fov",
               "vshbots_move"},
     "1-vs-All-Respawn": {"respawn"},
@@ -176,9 +176,9 @@ def load(source, sources, plugins_dir, timeout):
                 raise ValueError(f"manifest: {name} is not a plugin of {repo}")
             # Never adds a plugin: what is in neither plugins/ nor plugins/disabled/ is not on this server. The copy in
             # plugins/disabled/ is kept current too: map configs load it by hand (tf2x10 on FF2 maps, #1144). It stays
-            # disabled; only its file is replaced.
+            # disabled; only its file is replaced. So does Slender Fortress in plugins/disabled/slender/ (#1729).
             if name[:-4] not in taken:
-                for rel in (name, f"disabled/{name}"):
+                for rel in (name, f"disabled/{name}", f"disabled/slender/{name}"):
                     if os.path.isfile(os.path.join(plugins_dir, rel)):
                         files.append({"name": rel, "size": size, "sha256": digest, "url": f"{base}/{tag}/{name}"})
         elif ((re.match(r"^addons/sourcemod/(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._/-]*$", path) and ".." not in path)

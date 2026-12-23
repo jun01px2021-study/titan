@@ -12,7 +12,10 @@ Slender Fortress mode of the Multi-Mod server (titantf/titan#43).
 
 The SF2 files are the release's `addons/sourcemod/scripting`, unchanged except one line taken from
 upstream master after the release (286b382, 29 Aug 2025): `sf2/npc.sp` creates the boss with
-`new CBaseNPC()`, as the CBaseNPC 1.15 include expects.
+`new CBaseNPC()`, as the CBaseNPC 1.15 include expects. Ours (titantf/titan#1729): `include/morecolors.inc`
+puts `[SF2]` on every chat line but the authors' credits and sends it through the message hooks, so
+`titan-chattag` writes the titan.tf tag and the players' name loadouts; two lines that used `PrintToChat`
+use `CPrintToChat`.
 
 Built by `game/scripts/compile-sf2.sh` (CI and `game/server/setup-addons.sh`), never from
 `server/plugins/*.sp` like the other server plugins. The extension builds the includes belong to are
@@ -28,6 +31,9 @@ What it needs on the server, all required (the plugin does not load without them
 SteamWorks and SteamTools are optional (the game description); the `store` includes are not used.
 
 ## On the server
+
+A new `sf2.smx` comes with the plugin releases (`plugin-release.sh`, `plugin_github.py`): it replaces the
+one in `plugins/disabled/slender/` and loads with the next Slender map.
 
 `setup-addons.sh` builds it on every run with `TITAN_MODE=x1000` and `TITAN_GAMEMODES=1` (the
 pinned compiler) into `plugins/disabled/slender/sf2.smx`, which `map-cfg/slender/slender_.cfg` loads

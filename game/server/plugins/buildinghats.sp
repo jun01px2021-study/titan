@@ -13,6 +13,7 @@
 #include <sourcemod>
 #include <sdktools>
 #include <clientprefs>
+#include <titan/common/tag>
 
 #define PLUGIN_VERSION "2.0.1"
 #define MAX_BUILDINGS 2049
@@ -355,7 +356,7 @@ public Action Command_RerollHats(int client, int args)
 	}
 	if (!CheckCommandAccess(client, "sm_buildinghats_access", 0))
 	{
-		ReplyToCommand(client, "[Building Hats] You do not have access to this command.");
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "You do not have access to this command.");
 		return Plugin_Handled;
 	}
 	if (g_RollCooldown[client] >= GetTickedTime())
@@ -391,20 +392,20 @@ public Action Command_iDontWantHatsOnMyThings(int client, int args)
 	}
 	if (!CheckCommandAccess(client, "sm_buildinghats_access", 0))
 	{
-		ReplyToCommand(client, "[Building Hats] You do not have access to this command.");
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "You do not have access to this command.");
 		return Plugin_Handled;
 	}
 	if (!g_bWantsTheH[client])
 	{
 		g_hClientCookie.Set(client, "1");
 		g_bWantsTheH[client] = true;
-		PrintToChat(client, "[Building Hats] On");
+		PrintToChat(client, TITAN_TAG ... "Building Hats: on");
 		return Plugin_Handled;
 	}
 
 	g_hClientCookie.Set(client, "0");
 	g_bWantsTheH[client] = false;
-	PrintToChat(client, "[Building Hats] Off");
+	PrintToChat(client, TITAN_TAG ... "Building Hats: off");
 
 	int building = -1;
 	while ((building = FindEntityByClassname(building, "obj_*")) != -1)

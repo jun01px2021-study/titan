@@ -132,7 +132,7 @@ describe("only lines that had a tag have one", () => {
 
 	test("titan-chattag leaves a line without a tag alone", () => {
 		expect(plugin).toContain(
-			"int body = SkipTags(text);\n\t// Nothing to tag (SayText2 without a tag can be a player's words): only an end colour may go.\n\tbool asIs = body == 0 && ("
+			"\t// Nothing to tag (SayText2 without a tag can be a player's words): only an end colour may go.\n\tbool asIs = body == 0 && ("
 		);
 		expect(plugin).toContain(
 			"if (asIs)\n\t{\n\t\tstrcopy(result, sizeof(result), line.data[start]);"
@@ -278,6 +278,75 @@ describe("the Legends tag and credit amounts (#1717)", () => {
 					.map((line) => `${file}: ${line.trim()}`)
 			);
 		expect(found).toEqual([]);
+	});
+});
+
+// Every line that names a player shows the name loadout (#1729), put in at one place for all plugins.
+describe("player names in other plugins' lines", () => {
+	const swap = read("server/plugins/titan-chattag/names.sp");
+	const slender = read("server/plugins/slender/include/morecolors.inc");
+
+	test("titan-chattag styles them, lines with our own tag keep theirs", () => {
+		expect(plugin).toContain(
+			'#define OWN_TAGS 2\nchar g_sTags[][] = {"[titan.tf]", "titan.tf |", '
+		);
+		expect(plugin).toContain("tag >= OWN_TAGS");
+		expect(plugin).toContain(
+			"else if (g_bPlainNames)\n\t\t{\n\t\t\tNames_Put(result"
+		);
+		expect(swap).toContain("TitanChat_StyledName(client, g_sNameStyled");
+		expect(swap).toContain("IsFakeClient(client)");
+	});
+
+	test("a line without room gets plain names, never a cut one", () => {
+		const put = swap.slice(
+			swap.indexOf("void Names_Put("),
+			swap.indexOf("void Names_Read()")
+		);
+		expect(put).toContain("if (strlen(line) <= room)");
+		expect(put).toContain("limit -= NAMES_STEP");
+		expect(put).toContain("LogMessage(");
+		expect(swap).toContain(
+			"Names_Letters(name) == Names_Letters(g_sNameStyled[i])"
+		);
+	});
+
+	test("our plugins without titan-chat mark their lines with names", () => {
+		for (const [file, line] of [
+			[
+				"rockthevote.sp",
+				'PrintToChatAll("%s%t", TITAN_TAG_NAMES, "RTV Requested"',
+			],
+			[
+				"gamevoting.sp",
+				'PrintToChatAll("%s%t", TITAN_TAG_NAMES, phrase, voter',
+			],
+			[
+				"mvm_speedmode/vote.sp",
+				'PrintToChatAll(TITAN_TAG_NAMES ... "%N asks to',
+			],
+		] as const) {
+			expect(read(`server/plugins/${file}`)).toContain(line);
+		}
+		expect(plugin).toContain('"[titan:names]"');
+	});
+
+	test("Slender Fortress lines pass titan-chattag with a tag, the credits without", () => {
+		expect(plugin).toContain('"[SF2]"');
+		expect(slender).toContain(
+			'StartMessageOne("SayText2", client, USERMSG_RELIABLE);'
+		);
+		expect(slender).toContain(
+			'if(StrContains(message, "[SF2]") == -1 && StrContains(message, "== ") == -1) {'
+		);
+		expect(read("scripts/plugin-release.sh")).toContain("compile-sf2.sh");
+		expect(read("server/plugin_github.py")).toContain('"sf2"');
+	});
+
+	test("rtv counts people towards the minimum, not bots", () => {
+		const rtv = read("server/plugins/rockthevote.sp");
+		expect(rtv).toContain("active + afk < g_Cvar_MinPlayers.IntValue");
+		expect(rtv).not.toContain("GetClientCount(true)");
 	});
 });
 

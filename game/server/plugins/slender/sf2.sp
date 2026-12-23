@@ -5160,7 +5160,7 @@ void SetPageCount(int num)
 								averageTime += 5.0;
 							}
 						}
-						PrintToChatAll("Time before bosses spawn: %f seconds", averageTime);
+						CPrintToChatAll("Time before bosses spawn: %f seconds", averageTime);
 						CreateTimer(averageTime, Timer_SlaughterRunSpawnBosses, _, TIMER_FLAG_NO_MAPCHANGE);
 					}
 				}

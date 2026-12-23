@@ -311,7 +311,7 @@ int Menu_ProxyAsk(Handle menu, MenuAction action,int param1,int param2)
 					}
 					else
 					{
-						PrintToChat(param1, "%T", "SF2 Too Many Proxies", param1);
+						CPrintToChat(param1, "%T", "SF2 Too Many Proxies", param1);
 					}
 				}
 			}

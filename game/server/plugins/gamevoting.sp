@@ -198,7 +198,7 @@ void CastVote(int client, int target, int kind)
 	Format(phrase, sizeof(phrase), "gv_voted_for_%s", KINDS[kind]);
 	GetClientName(client, voter, sizeof(voter));
 	GetClientName(target, name, sizeof(name));
-	PrintToChatAll("%s%t", TITAN_TAG, phrase, voter, name, votes, needed);
+	PrintToChatAll("%s%t", TITAN_TAG_NAMES, phrase, voter, name, votes, needed);
 	Recount();
 }
 
