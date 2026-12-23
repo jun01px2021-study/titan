@@ -90,9 +90,7 @@ describe("only what can progress on this map (#1419)", () => {
 	test("contracts, challenges and quests", () => {
 		expect(panel).toContain('"jobStats") && Panel_FitsMap(client);');
 		expect(panel).toContain("if (automatic || !shown)");
-		expect(challenges).toContain("slot.pinned && slot.local && Panel_Block(");
 		expect(challenges).toContain("!= -1 && slot.local && Panel_Block(");
-		expect(quests).toContain("g_Quest[index].pinned && s_bLocal[index]");
 		expect(quests).toContain("s_bLocal[index] && StrEqual(");
 		expect(quests).toContain("|| !s_bLocal[index] || g_Quest");
 	});
@@ -137,11 +135,15 @@ describe("only what the player tracks, on Auto and on Manual (#1419)", () => {
 	});
 
 	test("only tracked challenges are offered", () => {
-		expect(challenges).toContain("if (slot.pinned && slot.local)");
-		expect(challenges).toContain("Panel_OfferSlot(client, slot, 0);");
 		expect(challenges).toContain("Panel_OfferSlot(client, slot, i);");
-		expect(offers(challenges)?.length).toBe(3);
+		expect(offers(challenges)?.length).toBe(2);
 		expect(challenges).not.toContain("PICKS");
+	});
+
+	test("old pins never stand in for the tracked list", () => {
+		for (const owner of [panel, challenges, quests]) {
+			expect(owner).not.toContain(".pinned");
+		}
 	});
 
 	test("the Team Contract is never added by Auto", () => {

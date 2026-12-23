@@ -70,36 +70,21 @@ static void Panel_Lines(int client)
 	int top = -1;
 	Panel_CheckLocal(client);
 	int count = g_bLoaded[client] ? TitanTracking_Count(client) : 0;
-	if (count < 0)
+	// -1 before the list is known: nothing shows, the old pins are no stand-in (#1419).
+	char kind[16], id[40];
+	for (int i = 0; i < count; i++)
 	{
-		// No `tracking` section yet: the pinned ones, as before #748.
+		if (!TitanTracking_At(client, i, kind, sizeof(kind), id, sizeof(id)) || !StrEqual(kind, "quest"))
+		{
+			continue;
+		}
 		for (int slot = 0; slot < QUESTS_MAX; slot++)
 		{
 			int index = Quest_Index(client, slot);
-			if (g_Quest[index].pinned && s_bLocal[index])
+			if (s_bLocal[index] && StrEqual(g_Quest[index].id, id))
 			{
 				Panel_Add(index, text, sizeof(text));
-				top = 0;
-			}
-		}
-	}
-	else
-	{
-		char kind[16], id[40];
-		for (int i = 0; i < count; i++)
-		{
-			if (!TitanTracking_At(client, i, kind, sizeof(kind), id, sizeof(id)) || !StrEqual(kind, "quest"))
-			{
-				continue;
-			}
-			for (int slot = 0; slot < QUESTS_MAX; slot++)
-			{
-				int index = Quest_Index(client, slot);
-				if (s_bLocal[index] && StrEqual(g_Quest[index].id, id))
-				{
-					Panel_Add(index, text, sizeof(text));
-					top = top == -1 ? i : top;
-				}
+				top = top == -1 ? i : top;
 			}
 		}
 	}
@@ -133,11 +118,6 @@ static void Panel_Offer(int client)
 	int ranks[QUESTS_MAX] = { -1, ... };
 	int tracked = TitanTracking_Count(client);
 	char kind[16], id[40];
-	for (int slot = 0; tracked < 0 && slot < QUESTS_MAX; slot++)
-	{
-		// No `tracking` section yet: the pinned ones, as on Manual.
-		ranks[slot] = g_Quest[Quest_Index(client, slot)].pinned ? 0 : -1;
-	}
 	for (int i = 0; i < tracked; i++)
 	{
 		if (!TitanTracking_At(client, i, kind, sizeof(kind), id, sizeof(id)) || !StrEqual(kind, "quest"))
