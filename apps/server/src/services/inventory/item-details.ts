@@ -24,6 +24,7 @@ import {
 import { isAllowedTarget } from "../chemistry/targets";
 import { cardSeriesOf, seasonOf } from "../item-catalog/view";
 import { giftBlockReason, marketBlockReason } from "../market/tradable";
+import { isBroken } from "./broken";
 import { isSellable, type StoreItemLike, toItemDefView } from "./catalog";
 import { COLLECTION_SECTIONS, inCollectionBook } from "./collection-sections";
 import { type PaintRead, paintView, type WeaponRead } from "./copy-marks";
@@ -60,6 +61,7 @@ const COPY_FIELDS = [
 	"wrap",
 ] as const;
 
+const BROKEN = "Broken: nothing can be done with it.";
 const FAVOURITE = "Favourite: unfavourite it first.";
 const EQUIPPED = "Equipped: unequip it first.";
 
@@ -154,6 +156,7 @@ export function itemDetails(
 		viewer !== null &&
 		String(viewer.id) === String(copy.userId);
 	const uses = copy === null ? [] : defUses(def);
+	const broken = copy !== null && isBroken(copy);
 	const paint = paintView(copy?.paint);
 	return {
 		collection: inCollectionBook(def)
@@ -165,6 +168,9 @@ export function itemDetails(
 		season: seasonOf(def.legacyId),
 		unusual: unusualView(copy?.unusual)?.name ?? null,
 		uses: uses.map((use) => {
+			if (broken) {
+				return { ...use, allowed: false, note: BROKEN };
+			}
 			const note = mine && use.allowed ? copyNote(copy, use.kind) : null;
 			return note === null ? use : { ...use, allowed: false, note };
 		}),

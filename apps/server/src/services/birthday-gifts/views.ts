@@ -175,6 +175,7 @@ export async function listGiftable(
 			favourite: 1,
 			itemId: 1,
 			loadoutSlot: 1,
+			"weapon.brokenAt": 1,
 		})
 			.sort({ _id: -1 })
 			.skip(page.skip)

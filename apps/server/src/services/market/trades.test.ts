@@ -14,6 +14,7 @@ import { MarketError } from "./common";
 import {
 	balanceOf,
 	giveItem,
+	giveWeapon,
 	makeItem,
 	makeTrader,
 	offerInput,
@@ -80,6 +81,31 @@ describe("trade offers", () => {
 		await expect(
 			sendOffer(alice, offerInput(bob, secret, { myCredits: 5000 }))
 		).rejects.toMatchObject({ code: "INSUFFICIENT" });
+	});
+
+	test("a custom weapon goes as a gift, a broken one is refused from either side (#1718)", async () => {
+		const { alice, bob, secret } = await setupTrade();
+		const item = await makeItem(0, "Giant Heavy's Minigun");
+		const mine = await giveWeapon(alice, item._id, { broken: true });
+		const theirs = await giveWeapon(bob, item._id, { broken: true });
+		for (const items of [
+			{ myItems: [String(mine._id)] },
+			{ theirItems: [String(theirs._id)] },
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one side after the other
+			await expect(
+				sendOffer(alice, offerInput(bob, secret, items))
+			).rejects.toMatchObject({ code: "ITEM_BROKEN" });
+		}
+		const weapon = await giveWeapon(alice, item._id);
+		const offer = await sendOffer(
+			alice,
+			offerInput(bob, secret, { gift: true, myItems: [String(weapon._id)] })
+		);
+		await acceptOffer(bob, offer.id);
+		const given = await InventoryItemModel.findById(weapon._id).lean();
+		expect(String(given?.userId)).toBe(String(bob.userId));
+		expect(given?.weapon?.title).toBe("Giant Heavy's Minigun");
 	});
 
 	test("accept swaps items and currencies once, even when double-clicked", async () => {

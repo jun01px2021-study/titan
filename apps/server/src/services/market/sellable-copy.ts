@@ -3,6 +3,7 @@
 // inventory, so it is never found here.
 import { InventoryItemModel } from "@hype/db";
 
+import { NOT_BROKEN } from "../inventory/broken";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 import type { ObjectId } from "./common";
 import { marketBlockReason, type TradableDef } from "./tradable";
@@ -16,7 +17,13 @@ export async function sellableCopyId(
 		return null;
 	}
 	const copy = await InventoryItemModel.findOne(
-		{ ...NOT_WRAPPED, favourite: { $ne: true }, itemId: def._id, userId },
+		{
+			...NOT_BROKEN,
+			...NOT_WRAPPED,
+			favourite: { $ne: true },
+			itemId: def._id,
+			userId,
+		},
 		{ _id: 1 }
 	)
 		.sort({ _id: -1 })

@@ -11,6 +11,7 @@ import { findFlairItem, flairTradeable } from "@hype/contracts/flair-catalog";
 import { siteItemOfFunction } from "@hype/contracts/site-items";
 import { StoreItemModel } from "@hype/db";
 
+import { brokenMessage, isBroken } from "../inventory/broken";
 import { trophyLockedMessage } from "../medals/locked";
 import { type Id, MarketError, type Session, toObjectId } from "./common";
 
@@ -84,6 +85,8 @@ export function giftBlockReason(def: TradableDef): string | null {
 export interface CopyState {
 	favourite?: boolean | null;
 	loadoutSlot?: number | null;
+	/** Read it wherever a kept weapon can be offered: a broken one stays. */
+	weapon?: object | null;
 }
 
 /** Not favourited and not equipped: the copies a swap or a gift may take. */
@@ -99,6 +102,9 @@ export const PLAIN_COPY_FILTER = {
 
 /** Why a copy cannot leave its owner's inventory as a gift, or null. */
 export function copyBlockReason(copy: CopyState): string | null {
+	if (isBroken(copy)) {
+		return brokenMessage("given");
+	}
 	if (copy.favourite) {
 		return "Favourited items cannot be given. Unfavourite it first.";
 	}

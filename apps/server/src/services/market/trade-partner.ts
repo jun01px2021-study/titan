@@ -14,6 +14,7 @@ import { Effect } from "effect";
 
 import { fromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
+import { NOT_BROKEN } from "../inventory/broken";
 import { staysWithOwner } from "../medals/locked";
 
 import {
@@ -230,7 +231,7 @@ export const tradeInventoryEffect = Effect.fn("market.tradeInventory")(
 	function* (userId: Id, search?: string, viewerId: Id = userId) {
 		const rows = yield* fromPromise(() =>
 			InventoryItemModel.find(
-				{ userId: toObjectId(userId) },
+				{ ...NOT_BROKEN, userId: toObjectId(userId) },
 				{ favourite: 1, itemId: 1, unusual: 1, wrap: 1 }
 			)
 				.sort({ _id: -1 })

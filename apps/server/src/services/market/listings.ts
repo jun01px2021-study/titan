@@ -22,6 +22,7 @@ import {
 	moveToMarket,
 	pruneLoadout,
 } from "../inventory";
+import { brokenMessage, ITEM_BROKEN, isBroken } from "../inventory/broken";
 import {
 	ITEM_WRAPPED,
 	isWrapped,
@@ -124,8 +125,15 @@ function listingTerms(
  */
 const LISTING_TX = { maxRetries: 30 };
 
-/** Why a copy cannot be listed: a favourite, or a wrapped present (#1351). */
-function listRefusal(inv: { favourite?: boolean | null; wrap?: unknown }) {
+/** Why a copy cannot be listed: broken, a favourite, or a wrapped present. */
+function listRefusal(inv: {
+	favourite?: boolean | null;
+	weapon?: object | null;
+	wrap?: unknown;
+}) {
+	if (isBroken(inv)) {
+		return { code: ITEM_BROKEN, message: brokenMessage("listed") };
+	}
 	if (inv.favourite) {
 		return {
 			code: "FAVOURITE",

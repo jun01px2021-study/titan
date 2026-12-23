@@ -16,6 +16,7 @@ import { InventoryItemModel, MarketBuyOrderModel } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
+import { NOT_BROKEN } from "../inventory/broken";
 import { staysWithOwner } from "../medals/locked";
 import { cached } from "../stats/cache";
 import {
@@ -189,7 +190,7 @@ export async function itemViewerState(
 			userId: owner,
 		}).lean<OrderLean>(),
 		InventoryItemModel.find(
-			{ favourite: { $ne: true }, itemId, userId: owner },
+			{ ...NOT_BROKEN, favourite: { $ne: true }, itemId, userId: owner },
 			{ loadoutSlot: 1 }
 		)
 			.sort({ _id: 1 })

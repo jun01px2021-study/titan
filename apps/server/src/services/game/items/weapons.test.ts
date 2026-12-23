@@ -64,9 +64,9 @@ describe("items.weapon.keep", () => {
 			weaponKey: "giant:15:Giant Heavy's Minigun:Uncommon",
 		}).lean();
 		expect(def).toMatchObject({
-			isGiftable: false,
-			isMarketable: false,
-			isTradable: false,
+			isGiftable: true,
+			isMarketable: true,
+			isTradable: true,
 			name: "Giant Heavy's Minigun",
 			quality: "Uncommon",
 			type: KEPT_WEAPON_ITEM_TYPE,

@@ -5,7 +5,9 @@
 // and refuses to move or end such a copy, so no path can forget it. The paths
 // a player takes also call these guards, to say why.
 import { InventoryItemModel, type mongoose } from "@hype/db";
+import { KEPT_WEAPON_ITEM_TYPE } from "@hype/game-contract";
 
+import { storeCatalog } from "./catalog-cache";
 import { InventoryError } from "./errors";
 
 type Id = string | mongoose.Types.ObjectId;
@@ -53,4 +55,28 @@ export async function refuseIfBroken(
 	if (broken) {
 		throw new InventoryError(409, ITEM_BROKEN, brokenMessage(action));
 	}
+}
+
+/**
+ * Filter part that leaves a player's broken weapons out of a list. They are
+ * looked up first, by the item index, and left out by `_id`: the list's own
+ * indexes hold `_id` and not `weapon` (as in ./present-view.ts).
+ */
+export async function withoutBroken(
+	userId: mongoose.Types.ObjectId
+): Promise<Record<string, unknown>> {
+	const kept = [...(await storeCatalog()).values()].filter(
+		(item) => item.type === KEPT_WEAPON_ITEM_TYPE
+	);
+	const rows = await InventoryItemModel.find(
+		{
+			itemId: { $in: kept.map((item) => item.id) },
+			userId,
+			"weapon.brokenAt": { $ne: null },
+		},
+		{ _id: 1 }
+	).lean();
+	return rows.length > 0
+		? { $and: [{ _id: { $nin: rows.map((row) => row._id) } }] }
+		: {};
 }

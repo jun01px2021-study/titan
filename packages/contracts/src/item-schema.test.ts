@@ -50,6 +50,11 @@ describe("itemTypeExplanation", () => {
 		expect(itemTypeExplanation("Name Dye")).toBe(entry("Name Dye"));
 	});
 
+	test("a robot head no longer says it stays with its owner (#1718)", () => {
+		expect(entry("Robot Head")).not.toContain("stays with you");
+		expect(entry("Bounty Head")).toContain("stays with you");
+	});
+
 	test("unknown, empty and inherited keys have none", () => {
 		expect(itemTypeExplanation("Spaceship")).toBeNull();
 		expect(itemTypeExplanation("")).toBeNull();

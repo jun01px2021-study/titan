@@ -30,7 +30,7 @@ async function keep(sim: SimServer, head: RobotHead) {
 }
 
 describe("items.head.keep", () => {
-	test("adds the head as an untradable copy", async () => {
+	test("adds the head as a copy that can be traded", async () => {
 		const sim = await createSimServer(app);
 		sim.connect(A);
 		await sim.flush();
@@ -48,9 +48,9 @@ describe("items.head.keep", () => {
 			weaponKey: "head:giant:3",
 		}).lean();
 		expect(def).toMatchObject({
-			isGiftable: false,
-			isMarketable: false,
-			isTradable: false,
+			isGiftable: true,
+			isMarketable: true,
+			isTradable: true,
 			name: "Giant Soldier Robot Head",
 			quality: "Epic",
 			type: ROBOT_HEAD_ITEM_TYPE,

@@ -12,6 +12,7 @@ import {
 } from "./history-test-helpers";
 import { getItemHistory } from "./history-views";
 import { detailsOfSerial } from "./item-details";
+import { listInventory } from "./queries";
 
 setupHistoryDb();
 
@@ -71,6 +72,47 @@ describe("details of a copy", () => {
 			],
 			tier: "base",
 		});
+	});
+
+	test("a broken weapon can be put to no use, and says so", async () => {
+		const { serial, set, viewer } = await setUp("Custom Weapon");
+		const offered = async () =>
+			(
+				await listInventory(viewer.id, {
+					limit: 50,
+					mode: "inspect",
+					order: 1,
+					page: 1,
+					tradable: true,
+				})
+			).total;
+		expect(await offered()).toBe(1);
+		expect(use(await detailsOfSerial(serial, null), "trade")?.allowed).toBe(
+			true
+		);
+		await set({
+			weapon: {
+				attrs: [],
+				brokenAt: new Date(),
+				classType: 6,
+				defindex: 15,
+				durability: 0,
+				entityClass: "tf_weapon_minigun",
+				slot: 0,
+				source: "giant",
+				title: "Giant Heavy's Minigun",
+			},
+		});
+		const uses = (await detailsOfSerial(serial, null))?.uses ?? [];
+		expect(uses).not.toHaveLength(0);
+		for (const { allowed, note } of uses) {
+			expect([allowed, note]).toEqual([
+				false,
+				"Broken: nothing can be done with it.",
+			]);
+		}
+		// The pickers of what to list or trade leave it out.
+		expect(await offered()).toBe(0);
 	});
 
 	test("has what a Mythic weapon gives its holder", async () => {

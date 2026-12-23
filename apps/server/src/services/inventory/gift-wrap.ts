@@ -50,6 +50,7 @@ interface WrapRow {
 	favourite?: boolean | null;
 	loadoutSlot?: number | null;
 	quantity?: number | null;
+	weapon?: object | null;
 	wrap?: StoredItemWrap | null;
 }
 

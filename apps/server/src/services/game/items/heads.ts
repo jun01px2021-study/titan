@@ -3,8 +3,8 @@
 // the way a kept weapon does (./weapons):
 // - the definition is one StoreItem per robot class and size, found by its
 //   `weaponKey` `head:<size>:<classType>` (`head:buster`) and made on the
-//   first keep (type ROBOT_HEAD_ITEM_TYPE, untradable, unmarketable, not
-//   giftable);
+//   first keep (type ROBOT_HEAD_ITEM_TYPE); it can be traded, listed and
+//   given (#1718);
 // - it is a game drop: item history and drops feed with origin `drop`, and
 //   one found-items entry (method `drop`) in the event transaction.
 import type { ItemQuality } from "@hype/contracts/items";
@@ -102,9 +102,9 @@ async function ensureHeadDef(
 			{
 				description: `The head of a ${robot}, taken from its wreck in Mann vs. Machine.`,
 				image: HEAD_IMAGE,
-				isGiftable: false,
-				isMarketable: false,
-				isTradable: false,
+				isGiftable: true,
+				isMarketable: true,
+				isTradable: true,
 				name: `${robot} Head`,
 				price: 0,
 				quality: HEAD_QUALITY[head.size],

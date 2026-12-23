@@ -21,6 +21,7 @@ import {
 	balanceOf,
 	codeOf,
 	giveItem,
+	giveWeapon,
 	makeItem,
 	makeTrader,
 	setupMarketDatabase,
@@ -62,6 +63,26 @@ describe("marketplace listings", () => {
 		const inv = await giveItem(seller, item._id);
 		const ok = await createListing(seller, inv._id, 1_000_000);
 		expect(ok.price).toBe(1_000_000);
+	});
+
+	test("a custom weapon sells with its own stats, a broken one does not (#1718)", async () => {
+		const seller = await makeTrader("seller");
+		const buyer = await makeTrader("buyer", { credits: 5000 });
+		const item = await makeItem(0, "Giant Heavy's Minigun");
+		const broken = await giveWeapon(seller, item._id, { broken: true });
+		await expect(createListing(seller, broken._id, 500)).rejects.toMatchObject({
+			code: "ITEM_BROKEN",
+		});
+		const weapon = await giveWeapon(seller, item._id);
+		const listing = await createListing(seller, weapon._id, 500);
+		await buyListing(buyer, listing.id);
+		const [bought] = await InventoryItemModel.find({
+			userId: buyer.userId,
+		}).lean();
+		expect(bought?.weapon).toMatchObject({
+			attrs: [{ id: 2, value: 1.5 }],
+			title: "Giant Heavy's Minigun",
+		});
 	});
 
 	test("parallel buyers: exactly one gets the item, seller paid once", async () => {

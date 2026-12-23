@@ -44,6 +44,7 @@ export interface GiftCopy {
 	favourite?: boolean | null;
 	itemId: ObjectId;
 	loadoutSlot?: number | null;
+	weapon?: object | null;
 }
 
 export interface CheckedContents {
@@ -85,7 +86,7 @@ export async function assertGiftContents(
 	}
 	const rows = await InventoryItemModel.find(
 		{ _id: { $in: ids }, userId: senderId },
-		{ favourite: 1, itemId: 1, loadoutSlot: 1 },
+		{ favourite: 1, itemId: 1, loadoutSlot: 1, "weapon.brokenAt": 1 },
 		session ? { session } : {}
 	).lean<GiftCopy[]>();
 	if (rows.length !== ids.length) {

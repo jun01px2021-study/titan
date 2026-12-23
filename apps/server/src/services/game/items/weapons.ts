@@ -3,8 +3,9 @@
 // becomes a real inventory copy:
 // - the definition is one StoreItem per kept weapon name and rarity (#1656),
 //   found by its `weaponKey` `<source>:<defindex>:<title>:<rarity>` and made on
-//   the first keep (type KEPT_WEAPON_ITEM_TYPE, untradable, unmarketable, not
-//   giftable), so a copy shows its own rarity wherever items do;
+//   the first keep (type KEPT_WEAPON_ITEM_TYPE), so a copy shows its own
+//   rarity wherever items do; it can be traded, listed and given (#1718)
+//   until it breaks (../../inventory/broken.ts);
 // - the copy carries the weapon exactly as it dropped as its per-copy
 //   `weapon` (KeptWeapon), so two copies of one name keep their own stats;
 //   a robot's or giant's weapon also keeps how worn it was (#1599; wear after
@@ -122,9 +123,9 @@ export async function ensureKeptWeaponDef(
 			{
 				description: keptWeaponDescription(weapon),
 				image,
-				isGiftable: false,
-				isMarketable: false,
-				isTradable: false,
+				isGiftable: true,
+				isMarketable: true,
+				isTradable: true,
 				name: weapon.title,
 				price: 0,
 				quality: weaponRarity(weapon),

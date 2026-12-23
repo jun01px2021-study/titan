@@ -64,8 +64,7 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Profile Theme":
 		"Equip it to give your whole profile page its look: scene, colours, banner, avatar frame and name. Take it off and your own look is back.",
 	REM: "Equip it to a REM slot: when your team wins a round, it can play as the round end music for everyone.",
-	"Robot Head":
-		"A trophy from a robot you met in Mann vs. Machine. It stays with you: it cannot be sold, traded or given.",
+	"Robot Head": "A trophy from a robot you met in Mann vs. Machine.",
 	"Site Look":
 		"Wear it on the website: open your Loadout and pick it there. It stays yours to wear for as long as you hold a copy.",
 	"Spawn Music":

@@ -37,6 +37,28 @@ export const makeItem = (price = 1000, name = "#ff0000Cool Hat") =>
 export const giveItem = ({ steamId, userId }: ItemOwner, itemId: Id) =>
 	InventoryItemModel.create({ itemId, steamId, userId });
 
+/** A weapon kept from MvM (#1348) owned by `owner`; `broken`: it wore out. */
+export const giveWeapon = (
+	{ steamId, userId }: ItemOwner,
+	itemId: Id,
+	{ broken = false } = {}
+) =>
+	InventoryItemModel.create({
+		itemId,
+		steamId,
+		userId,
+		weapon: {
+			attrs: [{ id: 2, value: 1.5 }],
+			classType: 6,
+			defindex: 15,
+			entityClass: "tf_weapon_minigun",
+			slot: 0,
+			source: "giant" as const,
+			title: "Giant Heavy's Minigun",
+			...(broken ? { brokenAt: new Date(), durability: 0 } : {}),
+		},
+	});
+
 /**
  * `count` inventory rows of `itemId` owned by `owner`, to put into a mystery
  * box; returns their ids.

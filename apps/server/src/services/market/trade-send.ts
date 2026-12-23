@@ -16,6 +16,7 @@ import { fromPromise, tryFromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
 import { now, transaction } from "../../lib/effect/services";
 import { emailTradeOffer } from "../email/triggers";
+import { brokenMessage, ITEM_BROKEN, isBroken } from "../inventory/broken";
 import { eitherBlocked } from "../social/block-checks";
 
 import {
@@ -57,7 +58,7 @@ const ownedItems = Effect.fnUntraced(function* (
 	const rows = yield* fromPromise(() =>
 		InventoryItemModel.find(
 			{ _id: { $in: ids.map(toObjectId) }, userId: ownerId },
-			{ itemId: 1, serial: 1 },
+			{ itemId: 1, serial: 1, "weapon.brokenAt": 1 },
 			{ session }
 		).lean()
 	);
@@ -67,6 +68,9 @@ const ownedItems = Effect.fnUntraced(function* (
 			"ITEM_UNAVAILABLE",
 			"One or more of the items in the trade offer is no longer available. Please try again."
 		);
+	}
+	if (rows.some(isBroken)) {
+		return yield* marketFail(409, ITEM_BROKEN, brokenMessage("traded"));
 	}
 	return rows;
 });

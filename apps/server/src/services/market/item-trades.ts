@@ -15,6 +15,7 @@ import {
 import { getBalances } from "@hype/db/lib/wallet";
 
 import { handOver } from "../inventory";
+import { NOT_BROKEN } from "../inventory/broken";
 
 import {
 	type Actor,
@@ -129,7 +130,7 @@ async function copiesOf(
 	for (const want of wants) {
 		// biome-ignore lint/performance/noAwaitInLoops: at most 4 wants, one session
 		const rows = await InventoryItemModel.find(
-			{ itemId: want.itemId, userId: toObjectId(userId) },
+			{ ...NOT_BROKEN, itemId: want.itemId, userId: toObjectId(userId) },
 			{ favourite: 1, itemId: 1, loadoutSlot: 1 },
 			session ? { session } : {}
 		)

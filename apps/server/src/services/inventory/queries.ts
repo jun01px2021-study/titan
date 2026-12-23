@@ -12,6 +12,7 @@ import {
 } from "@hype/db";
 import { headsOnCopies } from "../bounty-heads/view";
 import { staysWithOwner } from "../medals/locked";
+import { withoutBroken } from "./broken";
 import {
 	type ItemDefView,
 	isPreviewableType,
@@ -374,6 +375,7 @@ export async function listInventory(
 	const input = { ...asked, book: ownBook ? asked.book : undefined, ownBook };
 	const match: Record<string, unknown> = {
 		...(await presentFilter(owner, input, viewer)),
+		...(input.tradable ? await withoutBroken(owner) : {}),
 		userId: owner,
 	};
 	// Quick sell / quick delete only show unfavourited items with a price.
