@@ -18,6 +18,7 @@ export const KNOWN: Record<string, string> = {
 			"inventory/:inventoryId",
 			"networth",
 			"farm",
+			"farm/perks",
 			"launcher",
 			"favorite-servers",
 			"sponsor-line",
