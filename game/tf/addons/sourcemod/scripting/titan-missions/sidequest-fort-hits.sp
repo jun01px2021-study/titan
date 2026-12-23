@@ -6,14 +6,20 @@
 //                      metal sound at the fort
 //   a hit that does not  a short chat reason: their own fort, setup, or the most
 //                      a fort loses in a second is reached
+// Two kinds of weapon never tell the engine that they hit a prop, so we help:
+//   flames             burn a prop only when its class is func_breakable
+//   arrows, bolts, the Dragon's Fury and the Righteous Bison  stop at a prop
+//                      without a hit; we make the hit when they touch the fort
 // The log says when a fort lost its next tenth, and at the end what each fort
 // lost to players, by weapon.
 
 #define SQ_FORT_HIT_SOUND "physics/metal/metal_box_impact_bullet1.wav"
 #define SQ_FORT_HIT_SOUND_GAP 0.2 // at most one metal sound a fort in this time
 #define SQ_FORT_TELL_GAP 8.0      // at most one reason a player in this time
-#define SQ_FORT_WEAPONS 32        // weapons a fort's log line keeps apart
+#define SQ_FORT_WEAPONS 40        // weapons a fort's log line keeps apart
 #define SQ_FORT_WEAPON_LEN 40
+#define SQ_FORT_SHOT_DAMAGE 45.0   // a shot whose own damage we cannot read, times the server's damage factor
+#define SQ_FORT_SHOT_MOST 1000000.0
 #define SQ_FORT_NUMBER_MOST 32767 // npc_hurt sends its numbers in 16 bits
 
 static bool s_bSqFortPlaced[4];       // its last log line is still to come
@@ -30,6 +36,58 @@ static float s_flSqFortWeaponHurt[4][SQ_FORT_WEAPONS];
 void SideQuestFortHits_OnMapStart()
 {
 	PrecacheSound(SQ_FORT_HIT_SOUND, true);
+}
+
+/** Every weapon can hurt this entity, and SideQuestFort_OnHurt decides what a hit does. */
+void SideQuestFortHits_Hook(int fort)
+{
+	SetEntProp(fort, Prop_Data, "m_takedamage", 2);
+	DispatchKeyValue(fort, "classname", "func_breakable"); // the only class of a prop that TF2's flames burn
+	SDKHook(fort, SDKHook_OnTakeDamage, SideQuestFort_OnHurt);
+}
+
+/** While the contract runs: the shots that stop at a prop without a hit. */
+void SideQuestFortHits_OnEntityCreated(int entity, const char[] classname)
+{
+	if (g_iSqKind != SQ_KIND_FORT || entity <= MaxClients || strncmp(classname, "tf_projectile_", 14) != 0)
+	{
+		return;
+	}
+	if (StrEqual(classname[14], "arrow") || StrEqual(classname[14], "healing_bolt") || StrEqual(classname[14], "balloffire")
+		|| StrEqual(classname[14], "energy_ring"))
+	{
+		SDKHook(entity, SDKHook_StartTouch, SideQuestFort_OnShotTouch);
+	}
+}
+
+/** The damage of a shot: TF2 keeps it right after m_iDeflected; the Bison's has no such field. */
+static float SideQuestFort_ShotDamage(int shot)
+{
+	float damage = 0.0;
+	if (HasEntProp(shot, Prop_Send, "m_iDeflected"))
+	{
+		damage = GetEntDataFloat(shot, GetEntSendPropOffs(shot, "m_iDeflected", true) + 4);
+	}
+	return damage >= 1.0 && damage <= SQ_FORT_SHOT_MOST ? damage : SQ_FORT_SHOT_DAMAGE * (g_flSqFortFactor > 1.0 ? g_flSqFortFactor : 1.0);
+}
+
+/** A shot touches something: on a fort it is a hit like any other, once. */
+public Action SideQuestFort_OnShotTouch(int shot, int other)
+{
+	if (SideQuestFort_TeamOf(other) == 0)
+	{
+		return Plugin_Continue;
+	}
+	SDKUnhook(shot, SDKHook_StartTouch, SideQuestFort_OnShotTouch);
+	int attacker = GetEntPropEnt(shot, Prop_Send, "m_hOwnerEntity");
+	int inflictor = shot;
+	int weapon = HasEntProp(shot, Prop_Send, "m_hLauncher") ? GetEntPropEnt(shot, Prop_Send, "m_hLauncher") : -1;
+	float damage = SideQuestFort_ShotDamage(shot);
+	int type = DMG_GENERIC;
+	float force[3];
+	float at[3];
+	SideQuestFort_OnHurt(other, attacker, inflictor, damage, type, weapon, force, at);
+	return Plugin_Continue;
 }
 
 /** A new fort: nothing lost, nobody told. */
@@ -289,7 +347,7 @@ void SideQuestFortHits_Report(int team)
 		return;
 	}
 	s_bSqFortPlaced[team] = false;
-	char list[1024];
+	char list[1600];
 	char one[SQ_FORT_WEAPON_LEN + 16];
 	for (int i = 0; i < SQ_FORT_WEAPONS && s_sSqFortWeapon[team][i][0] != '\0'; i++)
 	{

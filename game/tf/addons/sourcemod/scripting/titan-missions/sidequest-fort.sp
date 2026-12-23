@@ -347,8 +347,7 @@ static bool SideQuestFort_Spawn(int team, const float spot[3], float yaw)
 		RemoveEntity(fort);
 		return false;
 	}
-	SetEntProp(fort, Prop_Data, "m_takedamage", 2);
-	SDKHook(fort, SDKHook_OnTakeDamage, SideQuestFort_OnHurt);
+	SideQuestFortHits_Hook(fort);
 	g_iSqFortRef[team] = EntIndexToEntRef(fort);
 	g_flSqFortSpot[team][0] = spot[0];
 	g_flSqFortSpot[team][1] = spot[1];

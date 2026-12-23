@@ -6,7 +6,7 @@
 #   fort-damage.sh <out dir>     gets the plugin's log lines
 #
 # Nine bots a team, one of each class, stand at the other team's fort and use the stock weapon of each slot in turn
-# (fort-damage-test.sp). What a player sees (the damage number, the hit sound) needs a client and is not tested here.
+# (fort-damage-test.sp); then an arrow, a crossbow bolt, a Dragon's Fury ball and a Bison ring fly at each fort. What a player sees (the damage number, the hit sound) needs a client and is not tested here.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1
@@ -60,7 +60,7 @@ sleep 5
 send 'mp_waitingforplayers_cancel 1'
 sleep 15
 send 'fort_test'
-wait_for 60 'Fort test: (done|no place)' || die "the test did not end"
+wait_for 75 'Fort test: (done|no place)' || die "the test did not end"
 smlog | grep -E 'Fort test|Team contract fort' | tee "$OUT/fort.txt"
 
 say "every weapon on both forts"
@@ -69,6 +69,9 @@ for team in 2 3; do
 	for weapon in scattergun rocketlauncher flamethrower grenadelauncher minigun shotgun_primary syringegun_medic sniperrifle revolver \
 		pistol shotgun_soldier shotgun_pyro pipebomblauncher shotgun_hwg smg bat shovel fireaxe bottle fists wrench bonesaw club knife; do
 		if grep -qE "tf_weapon_$weapon [1-9]" <<<"$line"; then echo "ok: team $team's fort, $weapon"; else echo "NO DAMAGE: team $team's fort, $weapon"; fi
+	done
+	for shot in arrow healing_bolt balloffire energy_ring; do
+		if grep -qE "tf_projectile_$shot [1-9]" <<<"$line"; then echo "ok: team $team's fort, $shot"; else echo "NO DAMAGE: team $team's fort, $shot"; fi
 	done
 	grep -qE 'hits without damage: [1-9][0-9]* by its own team, [1-9][0-9]* in setup' <<<"$line" || { echo "NO refused hits on team $team's fort"; }
 done | tee "$OUT/weapons.txt"

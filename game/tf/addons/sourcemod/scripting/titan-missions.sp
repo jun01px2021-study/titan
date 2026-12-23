@@ -267,10 +267,11 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	return SideQuestEscort_RunCmd(client, buttons, vel, angles);
 }
 
-/** Money magnet: credit packs as they drop and go (sidequest-mvm-credits.sp). */
+/** Money magnet: credit packs as they drop and go (sidequest-mvm-credits.sp); arrows and the like at a fort. */
 public void OnEntityCreated(int entity, const char[] classname)
 {
 	SideQuestMvM_OnEntityCreated(entity, classname);
+	SideQuestFortHits_OnEntityCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)

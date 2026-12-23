@@ -1,6 +1,7 @@
 // Bots of every class hit both forts of the Defend the Fort contract with every weapon, for game/tests/fort-damage.sh
 // (titantf/titan#1742). Never on a live server. The damage hook, its log lines and the rules are titan-missions' own
-// files; the rest of the plugin is not here, and the forts are made as sidequest-fort.sp makes them.
+// files; the rest of the plugin is not here, and the forts are made as sidequest-fort.sp makes them. Weapons that are not
+// stock (the Huntsman, the Crusader's Crossbow, the Dragon's Fury, the Righteous Bison) are shown by their shots alone.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -16,7 +17,8 @@
 #define FORT_MODEL "models/props_doomsday/power_core_type1b.mdl"
 #define FORT_HEALTH 10000000 // nothing falls here: every weapon gets its turn
 #define PHASE_SECONDS 6.0
-#define PHASES 5             // setup, own fort, then slots 0, 1 and 2
+#define PHASE_SHOTS 5        // after setup, own fort and slots 0, 1 and 2: the shots of weapons that are not stock
+#define PHASES 6
 
 int g_iSqKind = SQ_KIND_FORT;
 bool g_bSqRace = true;
@@ -26,6 +28,7 @@ bool g_bSqFortLive;
 int g_iSqFortRef[4] = { INVALID_ENT_REFERENCE, ... };
 int g_iSqFortMost = FORT_HEALTH;
 float g_flSqFortHealth[4];
+float g_flSqFortFactor = 1.0;
 float g_flSqFortSecondAt[4];
 float g_flSqFortSecondHurt[4];
 float g_flSqFortHitAt[4];
@@ -133,8 +136,7 @@ bool Fort(int team)
 	{
 		return false;
 	}
-	SetEntProp(fort, Prop_Data, "m_takedamage", 2);
-	SDKHook(fort, SDKHook_OnTakeDamage, SideQuestFort_OnHurt);
+	SideQuestFortHits_Hook(fort);
 	g_iSqFortRef[team] = EntIndexToEntRef(fort);
 	g_flSqFortHealth[team] = float(FORT_HEALTH);
 	SideQuestFortHits_Reset(team);
@@ -160,6 +162,44 @@ public Action Command_Test(int args)
 	Timer_Phase(null);
 	CreateTimer(PHASE_SECONDS, Timer_Phase, _, TIMER_REPEAT);
 	return Plugin_Handled;
+}
+
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	SideQuestFortHits_OnEntityCreated(entity, classname);
+}
+
+/** A shot of `team` from between two bots, 150 from the enemy's fort, straight at it. */
+void Shoot(int team, const char[] kind)
+{
+	int owner = 0;
+	for (int client = 1; client <= MaxClients && owner == 0; client++)
+	{
+		owner = IsClientInGame(client) && GetClientTeam(client) == team ? client : 0;
+	}
+	int shot = owner != 0 ? CreateEntityByName(kind) : -1;
+	if (shot == -1)
+	{
+		LogMessage("Fort test: no %s", kind);
+		return;
+	}
+	float at[3], speed[3], angles[3];
+	float turn = DegToRad(20.0);
+	at = g_flSpot[SideQuest_Enemy(team)];
+	at[0] += Cosine(turn) * 150.0;
+	at[1] += Sine(turn) * 150.0;
+	at[2] += 60.0;
+	speed[0] = Cosine(turn) * -1500.0;
+	speed[1] = Sine(turn) * -1500.0;
+	GetVectorAngles(speed, angles);
+	SetEntPropEnt(shot, Prop_Send, "m_hOwnerEntity", owner);
+	SetEntProp(shot, Prop_Send, "m_iTeamNum", team);
+	DispatchSpawn(shot);
+	if (HasEntProp(shot, Prop_Send, "m_iDeflected"))
+	{
+		SetEntDataFloat(shot, GetEntSendPropOffs(shot, "m_iDeflected", true) + 4, 60.0);
+	}
+	TeleportEntity(shot, at, angles, speed);
 }
 
 void SwapForts()
@@ -214,6 +254,18 @@ public Action Timer_Phase(Handle timer)
 		g_iPhase = -1;
 		return Plugin_Stop;
 	}
+	if (g_iPhase == PHASE_SHOTS)
+	{
+		for (int team = SQ_TEAM_RED; team <= SQ_TEAM_BLU; team++)
+		{
+			Shoot(team, "tf_projectile_arrow");
+			Shoot(team, "tf_projectile_healing_bolt");
+			Shoot(team, "tf_projectile_balloffire");
+			Shoot(team, "tf_projectile_energy_ring");
+		}
+		LogMessage("Fort test: phase %d, shots", g_iPhase);
+		return Plugin_Continue;
+	}
 	g_bSqFortLive = g_iPhase > 0;
 	g_iSlot = g_iPhase < 2 ? 0 : g_iPhase - 2;
 	int count[4];
@@ -252,15 +304,17 @@ void Place(int client, int index)
 	float turn = DegToRad(40.0 * index);
 	float from[3], to[3], at[3];
 	to = g_flSpot[team];
-	to[2] += 40.0;
+	float view[3];
+	GetEntPropVector(client, Prop_Data, "m_vecViewOffset", view);
+	to[2] += view[2]; // the fort is not as wide at every height: in reach where the eyes are
 	from[0] = to[0] + Cosine(turn) * 400.0;
 	from[1] = to[1] + Sine(turn) * 400.0;
 	from[2] = to[2];
 	int fort = EntRefToEntIndex(g_iPhase == 1 ? g_iSqFortRef[SideQuest_Enemy(team)] : g_iSqFortRef[team]);
 	TR_ClipRayToEntity(from, to, MASK_SHOT, RayType_EndPoint, fort);
 	TR_GetEndPosition(at);
-	at[0] += Cosine(turn) * 40.0;
-	at[1] += Sine(turn) * 40.0;
+	at[0] += Cosine(turn) * 32.0;
+	at[1] += Sine(turn) * 32.0;
 	at[2] = g_flSpot[team][2] + 2.0;
 	TeleportEntity(client, at, NULL_VECTOR, { 0.0, 0.0, 0.0 });
 	SetEntityMoveType(client, MOVETYPE_NONE);
@@ -279,6 +333,10 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	to[2] = eye[2] - 5.0; // the fort is 180 high: level, so a melee weapon reaches it
 	SubtractVectors(to, eye, to);
 	GetVectorAngles(to, angles);
+	if (g_iSlot == 0 && TF2_GetPlayerClass(client) == TFClass_DemoMan)
+	{
+		angles[0] = 60.0; // a grenade bounces off a fort: at its foot it stays there until it goes off
+	}
 	TeleportEntity(client, NULL_VECTOR, angles, NULL_VECTOR); // a bot shoots where its own head looks, not where the command says
 	vel[0] = 0.0;
 	vel[1] = 0.0;
