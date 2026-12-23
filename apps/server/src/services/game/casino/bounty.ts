@@ -15,6 +15,7 @@ import type {
 
 import { giveBountyHead } from "../../bounty-heads/give";
 import { headVictims, type StoredHeadItem } from "../../bounty-heads/view";
+import { shareBountyHead } from "../../social/moment-events-more";
 import { causeServer } from "../core/item-cause";
 import type { EventCtx } from "../core/registry";
 import type { ClientSession } from "../core/types";
@@ -196,7 +197,7 @@ export async function applyBountyClaim(
 		claimedCents
 	);
 	if (taken && head) {
-		await giveBountyHead(
+		const inventoryId = await giveBountyHead(
 			me,
 			{
 				...head,
@@ -214,6 +215,17 @@ export async function applyBountyClaim(
 				server: await causeServer(ctx),
 			}
 		);
+		if (inventoryId) {
+			await shareBountyHead(
+				me.userId,
+				{
+					inventoryId,
+					victimName: taken.name,
+					victimSteamId: p.victimSteamId,
+				},
+				{ now: ctx.occurredAt, session: ctx.session }
+			);
+		}
 		ctx.touch(me.steamId, "inventory");
 	}
 	ctx.budget("p2pTransfersCents", claimedCents);

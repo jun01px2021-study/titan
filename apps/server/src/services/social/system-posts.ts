@@ -28,6 +28,8 @@ export {
 export interface NamedThing extends PostItemRef {
 	/** What the post links to while it tells of one event. */
 	id?: string;
+	/** The map it happened on, for the post's picture. */
+	map?: string;
 	/** Without colour codes. */
 	name: string;
 }
@@ -48,16 +50,31 @@ export interface NamedThings {
 export interface SystemPayloads {
 	/** Lifetime goals (kills, ...) and the name of the flair each unlocks. */
 	achievement: { goals: { goal: number; item: string; stat: string }[] };
+	/** Every door of the calendar of `year`, from the player's first one. */
+	advent_done: { year: number };
+	/** `years` since the wedding with this partner. */
+	anniversary: {
+		partnerName: string;
+		partnerSteamId: string;
+		years: number;
+	};
 	battlepass_done: { level: number; name: string; slug: string };
 	/** `what` is the product's slug. The amount is never stored. */
 	big_purchase: { count: number; what: string };
+	/** `year` is the one of this birthday, never the birth year. */
+	birthday: { steamId: string; year: number };
 	blog: { blogId?: string; legacyBlogId?: number };
+	bounty_head: NamedThings;
+	card_set_done: NamedThings;
+	/** The best floor of the Climb the player ever reached. */
+	climb_best: { floor: number };
 	/** `valueCents` is the whole pot, summed over `wins`; `number` the last one. */
 	coinflip_win: {
 		number: number;
 		valueCents: number;
 		wins: number;
 	} & Partial<PostItemsPayload>;
+	collection_done: NamedThings;
 	community_challenge_completed: {
 		/** The week pays by place when it ends (#1406). */
 		byPlace?: boolean;
@@ -78,6 +95,8 @@ export interface SystemPayloads {
 		points?: number;
 		progress?: number;
 	};
+	/** A place in the top 3 of a community goal. */
+	community_place: { rank: number; week: number };
 	contract_done: NamedThings;
 	daily_raid: { gamemode: string };
 	flair_unlocked: NamedThings;
@@ -86,11 +105,14 @@ export interface SystemPayloads {
 		hostName?: string;
 		title?: string;
 	} & Partial<PostItemsPayload>;
+	/** The medals of a guild's finished week of contracts. */
+	guild_contract: { gold: number; name: string; silver: number; tag: string };
 	/** One per guild (services/guilds/founding-post): its name and tag now. */
 	guild_founded: { name: string; tag: string };
 	guild_joined: { name: string; tag: string };
 	guild_owner: { name: string; tag: string };
 	guild_renamed: { name: string; tag: string };
+	item_crafted: NamedThings;
 	/** As `coinflip_win`, with the winner's chance in the last round. */
 	jackpot_win: {
 		chance: number;
@@ -137,6 +159,7 @@ export interface SystemPayloads {
 		proposerName?: string;
 		proposerSteamId?: string;
 	};
+	mission_done: NamedThings;
 	mystery_box: {
 		boxId?: string;
 		creatorName?: string;
@@ -147,6 +170,8 @@ export interface SystemPayloads {
 	};
 	pack_done: NamedThings;
 	patch: { legacyPatchId?: number; patchId?: string };
+	/** Whole hours on the servers, a milestone. */
+	playtime: { hours: number };
 	/** Legacy rows: amountSgd; new purchases: amountCents + ISO currency. */
 	plus_donation: {
 		amountCents?: number;
@@ -169,6 +194,8 @@ export interface SystemPayloads {
 		from: number;
 		to: number;
 	};
+	/** Good trade ratings so far, a milestone. */
+	reputation: { count: number; steamId: string };
 	safe_exploded: { safeNumber: number };
 	safe_new: { safeNumber?: number };
 	safe_status: { attempts: number; potCents: number; safeNumber: number };
@@ -179,6 +206,8 @@ export interface SystemPayloads {
 		winnerName?: string;
 		winnerSteamId?: string;
 	};
+	santa_opened: NamedThings;
+	screenshot_shared: NamedThings;
 	/** The player finished a season in the top 3. */
 	season_place: { name: string; rank: number; season: number };
 	/** A frozen season was paid (services/progression/seasons/rewards.ts). */

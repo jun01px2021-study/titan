@@ -161,8 +161,7 @@ export function AnnouncementBanner({
 	}
 	const parts = splitSubtitle(event.subtitle);
 	const { big, lead, sub } = lines(style, headline(event.title), parts.text);
-	const picture = style.theme === "news" || style.theme === "patch";
-	const banner = picture && event.banner ? event.banner : null;
+	const banner = style.tier === "banner" && event.banner ? event.banner : null;
 	const item = bestItem(event);
 
 	return (

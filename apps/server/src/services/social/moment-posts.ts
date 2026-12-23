@@ -26,19 +26,33 @@ const HOUR_MS = 3_600_000;
 /** The next event of the same kind this soon after a post joins it. */
 export const MERGE_MS: Readonly<Record<MomentKind, number>> = {
 	achievement: 24 * HOUR_MS,
+	advent_done: 24 * HOUR_MS,
+	anniversary: 24 * HOUR_MS,
 	battlepass_done: 24 * HOUR_MS,
 	big_purchase: 24 * HOUR_MS,
+	birthday: 24 * HOUR_MS,
+	bounty_head: 24 * HOUR_MS,
+	card_set_done: 24 * HOUR_MS,
+	climb_best: 24 * HOUR_MS,
 	coinflip_win: 6 * HOUR_MS,
+	collection_done: 24 * HOUR_MS,
+	community_place: 24 * HOUR_MS,
 	contract_done: 24 * HOUR_MS,
 	flair_unlocked: 24 * HOUR_MS,
 	guild_joined: 24 * HOUR_MS,
 	guild_owner: 24 * HOUR_MS,
+	item_crafted: 24 * HOUR_MS,
 	jackpot_win: 6 * HOUR_MS,
 	level_up: 24 * HOUR_MS,
 	loadout_shared: 24 * HOUR_MS,
+	mission_done: 24 * HOUR_MS,
 	pack_done: 24 * HOUR_MS,
+	playtime: 24 * HOUR_MS,
 	rare_drop: 6 * HOUR_MS,
 	rebirth: 24 * HOUR_MS,
+	reputation: 24 * HOUR_MS,
+	santa_opened: 24 * HOUR_MS,
+	screenshot_shared: 24 * HOUR_MS,
 	season_place: 24 * HOUR_MS,
 	thread_new: 24 * HOUR_MS,
 	// The titles of a day are given out together.
@@ -53,6 +67,7 @@ export const MERGE_MS: Readonly<Record<MomentKind, number>> = {
 
 /** Feed posts about a guild itself, by `refId` (they have no `guildId`). */
 export const GUILD_NEWS_KINDS = [
+	"guild_contract",
 	"guild_founded",
 	"guild_joined",
 	"guild_owner",
@@ -61,7 +76,12 @@ export const GUILD_NEWS_KINDS = [
 
 /** Kinds that show what is in a player's inventory. */
 const INVENTORY_KINDS: ReadonlySet<FeedKind> = new Set<FeedKind>([
+	"bounty_head",
+	"card_set_done",
+	"collection_done",
+	"item_crafted",
 	"rare_drop",
+	"santa_opened",
 	"trade_posted",
 	"trade_sold",
 	"unusual_drop",
@@ -180,12 +200,20 @@ export async function withdrawMoments(
 	if (kinds.length === 0) {
 		return;
 	}
-	// A wedding has no author: it names the two.
-	const player = kinds.includes("marriage") ? await feedPlayer(userId) : null;
+	// A wedding has no author, and an anniversary only one: they name the two.
+	const wedding = kinds.includes("marriage");
+	const anniversary = kinds.includes("anniversary");
+	const player = wedding || anniversary ? await feedPlayer(userId) : null;
 	const theirs: Record<string, unknown>[] = [
 		{ authorId: userId, kind: { $in: [...kinds] } },
 	];
-	if (player) {
+	if (player && anniversary) {
+		theirs.push({
+			kind: "anniversary",
+			"payload.partnerSteamId": player.steamId,
+		});
+	}
+	if (player && wedding) {
 		theirs.push(
 			{ kind: "marriage", "payload.proposerSteamId": player.steamId },
 			{ kind: "marriage", "payload.accepterSteamId": player.steamId }

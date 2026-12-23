@@ -15,6 +15,7 @@ import { GalleryImageModel, mongoose } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
 import { z } from "zod";
 
+import { withdrawScreenshot } from "../social/moment-events-more";
 import { galleryExtOf, isGalleryKey } from "./images-keys";
 
 export {
@@ -95,11 +96,16 @@ export async function hideGalleryImage(
 	if (!(isObjectIdString(id) && isObjectIdString(actorId))) {
 		return false;
 	}
-	const { modifiedCount } = await GalleryImageModel.updateOne(
+	const image = await GalleryImageModel.findOneAndUpdate(
 		{ _id: id, hidden: false },
 		{ $set: { hidden: true, hiddenAt: new Date(), hiddenBy: actorId } }
-	);
-	return modifiedCount === 1;
+	)
+		.select("key set")
+		.lean<{ key: string; set: string } | null>();
+	if (image?.set === "weare") {
+		await withdrawScreenshot(image.key);
+	}
+	return image !== null;
 }
 
 /** Puts a hidden picture back on its wall. */

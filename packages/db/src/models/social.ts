@@ -75,6 +75,22 @@ export const POST_KINDS = [
 	"vote_accepted", // votes accepted
 	"guild_renamed", // (new, #755) refId = the guild, new name and tag in `payload`
 	"legend_defeated", // (new, #163) the server's Legend fell, and who struck last
+	// (new, #1739) more moments of a player, and a guild's finished contracts
+	"mission_done",
+	"playtime",
+	"climb_best",
+	"community_place",
+	"advent_done",
+	"santa_opened",
+	"card_set_done",
+	"item_crafted",
+	"reputation",
+	"bounty_head",
+	"screenshot_shared",
+	"collection_done",
+	"birthday",
+	"anniversary",
+	"guild_contract", // refId = the guild
 ] as const;
 export type PostKind = (typeof POST_KINDS)[number];
 

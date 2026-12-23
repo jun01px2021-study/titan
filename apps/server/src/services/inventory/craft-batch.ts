@@ -19,7 +19,13 @@ import {
 	tally,
 } from "../core/batch-action";
 import { toItemDefView } from "./catalog";
-import { cardSeries, consumeSet, openSupplyCrate, seriesCards } from "./chests";
+import {
+	cardSeries,
+	consumeSet,
+	openSupplyCrate,
+	seriesCards,
+	shareSet,
+} from "./chests";
 import { InventoryError } from "./errors";
 import type { ClientSession, Owner, StoreItemDoc } from "./items";
 import { pruneLoadout } from "./loadout";
@@ -142,6 +148,7 @@ export async function craftBatch(
 			itemIds: cards.map((card) => card._id),
 			session,
 		});
+		await shareSet(owner, series, cards, session);
 		const left = possible - take;
 		return {
 			crafted: take,

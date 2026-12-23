@@ -38,6 +38,7 @@ import {
 	DefinitionRaceError,
 	findOrCreateVariant,
 } from "../inventory/variants";
+import { shareThings } from "../social/moment-events-site";
 import { pickCopies } from "./copies";
 import { ChemistryError, setNotFound } from "./errors";
 import { destroyRows, grantOne } from "./movement";
@@ -300,6 +301,20 @@ export function completeSet(
 			"chemistry.craft",
 			session
 		);
+		if (variant !== base) {
+			await shareThings(
+				"item_crafted",
+				owner.userId,
+				[
+					{
+						id: String(run._id),
+						itemId: String(variant._id),
+						name: variant.name,
+					},
+				],
+				{ session }
+			);
+		}
 		await ChemistrySetProgressModel.updateOne(
 			{ _id: run._id },
 			{ $set: { craftedInventoryId: inventoryId, craftedItemId: variant._id } },

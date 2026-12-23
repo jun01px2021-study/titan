@@ -25,6 +25,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import type { ClientSession } from "mongoose";
 
 import { grantArcadePlay } from "../arcade/play-reward";
+import { shareClimbBest } from "../social/moment-events-more";
 import {
 	dayClosed,
 	replayRejected,
@@ -211,6 +212,9 @@ export async function finishRun(
 			throw runFinished();
 		}
 		const allTimeRaised = await raiseBest(run.userId, ALL_TIME, best, session);
+		if (allTimeRaised) {
+			await shareClimbBest(run.userId, verdict.floor, { now, session });
+		}
 		const dayRaised =
 			day !== null && (await raiseBest(run.userId, day, best, session));
 		const paid =

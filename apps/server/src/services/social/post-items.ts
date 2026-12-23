@@ -99,7 +99,15 @@ function refOf(raw: unknown): StoredRef[] {
 	return typeof row.name === "string" && row.name ? [{ name: row.name }] : [];
 }
 
-const TRADES: ReadonlySet<unknown> = new Set(["trade_posted", "trade_sold"]);
+const ITEM_THINGS: ReadonlySet<unknown> = new Set([
+	"bounty_head",
+	"card_set_done",
+	"collection_done",
+	"item_crafted",
+	"santa_opened",
+	"trade_posted",
+	"trade_sold",
+]);
 /** What a trade names that is no item to look up. */
 const NOT_ITEMS: ReadonlySet<unknown> = new Set([
 	"Credits",
@@ -109,7 +117,7 @@ const NOT_ITEMS: ReadonlySet<unknown> = new Set([
 
 /** The rows a payload keeps of its items, and how many items there were. */
 function rowsOf(p: Record<string, unknown>, kind: unknown): [unknown, unknown] {
-	if (TRADES.has(kind) && Array.isArray(p.things)) {
+	if (ITEM_THINGS.has(kind) && Array.isArray(p.things)) {
 		const things = p.things as (StoredRef | null)[];
 		const items = things.filter(
 			(row) => row?.itemId || row?.serial || !NOT_ITEMS.has(row?.name)

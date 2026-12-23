@@ -6,6 +6,7 @@ import type { MomentKind } from "@hype/contracts/feed-settings";
 import { titleValueText } from "@hype/contracts/titles-catalog";
 
 import type { FoundItem } from "./item-refs";
+import { DESCRIBE_MORE_MOMENT } from "./moment-describe-more";
 import { DESCRIBE_SITE_MOMENT } from "./moment-describe-site";
 import { manyFinds, rowsOf, someOf, who } from "./moment-words";
 import { count, fmt, price } from "./post-words";
@@ -171,6 +172,7 @@ function jackpotWin({ n }: Reader, ctx: DescribeContext): SystemDescription {
 
 export const DESCRIBE_MOMENT: Readonly<Record<MomentKind, Describe>> = {
 	...DESCRIBE_SITE_MOMENT,
+	...DESCRIBE_MORE_MOMENT,
 	achievement,
 	battlepass_done: battlepassDone,
 	coinflip_win: coinflipWin,

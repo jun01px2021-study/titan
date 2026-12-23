@@ -114,10 +114,10 @@ describe("the query of a choice", () => {
 	test("names the shorter list of kinds", () => {
 		expect(kindClauses(NO_FILTER)).toEqual([]);
 		expect(kindClauses(parseFeedChoice({ hide: "together" }))).toEqual([
-			{ kind: { $nin: ["marriage", "lfg"] } },
+			{ kind: { $nin: ["marriage", "anniversary", "birthday", "lfg"] } },
 		]);
 		expect(kindClauses(parseFeedChoice({ show: "together" }))).toEqual([
-			{ kind: { $in: ["marriage", "lfg"] } },
+			{ kind: { $in: ["marriage", "anniversary", "birthday", "lfg"] } },
 		]);
 	});
 });

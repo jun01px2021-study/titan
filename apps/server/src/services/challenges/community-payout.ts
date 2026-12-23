@@ -43,6 +43,7 @@ import { type FoundRef, itemRefs, recordFound } from "../inventory/found";
 import { grantItems } from "../inventory/items";
 import { seasonExcludedIds } from "../progression/seasons/excluded";
 import { type Place, skipsOf } from "../progression/seasons/rewards";
+import { shareCommunityPlace } from "../social/moment-events-more";
 
 import { accountsOf, completeCommunityWeek } from "./community";
 
@@ -273,6 +274,11 @@ async function payRow(
 			{ rewardedAt: null, steamId, weekId: week._id },
 			{ $set: { rewardedAt: now } },
 			{ session }
+		);
+		await shareCommunityPlace(
+			userId,
+			{ rank, week: week.week },
+			{ now, session }
 		);
 		return true;
 	});

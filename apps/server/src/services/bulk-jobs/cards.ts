@@ -9,6 +9,7 @@ import {
 	consumeSet,
 	openSupplyCrate,
 	seriesCards,
+	shareSet,
 } from "../inventory/chests";
 import { cardCounts, setsPossible } from "../inventory/craft-batch";
 import { InventoryError } from "../inventory/errors";
@@ -37,7 +38,8 @@ export const cardsHandler: BulkHandler = {
 	},
 	refused: (error): error is InventoryError => error instanceof InventoryError,
 	async work(job, owner, sets, session) {
-		const cards = await seriesCards(cardSeries(job.pick?.series ?? 0), session);
+		const series = cardSeries(job.pick?.series ?? 0);
+		const cards = await seriesCards(series, session);
 		const crates = await eachInOrder(sets, async () => {
 			await consumeSet(owner, cards, session);
 			return await openSupplyCrate(owner, session);
@@ -46,6 +48,7 @@ export const cardsHandler: BulkHandler = {
 			itemIds: cards.map((card) => card._id),
 			session,
 		});
+		await shareSet(owner, series, cards, session);
 		const rewards = crates.flat();
 		// One copy of every card per set, of all sets so far.
 		const used = job.done + sets.length;

@@ -113,33 +113,40 @@ const bigPurchase: Describe = ({ n, s }, ctx) => ({
 });
 
 /** One kind of small event: its words for one and for many, and its pages. */
-interface Things {
+export interface Things {
 	/** The page of one, from its id; the list when it has none. */
 	href?: (id: string) => string;
 	icon: SystemIcon;
 	list: string;
 	many: (times: string) => string;
+	/** Tiles do not say it all: the names always stand under the headline. */
+	named?: true;
 	one: string;
+	/** The headline of one event with one name, with that name in it. */
+	oneOf?: (name: string) => string;
 }
 
 /** "Ana posted 3 trades" with the names under it, unless tiles show them. */
-const things =
-	({ href, icon, list, many, one }: Things): Describe =>
+export const things =
+	({ href, icon, list, many, named, one, oneOf }: Things): Describe =>
 	(r, ctx) => {
 		const rows = rowsOf<NamedThing>(r, "things");
-		const told =
-			ctx.items && rows.every(({ itemId, serial }) => itemId || serial);
-		const names = told ? [] : rows.flatMap(({ name }) => plainText(name) || []);
+		const all = rows.flatMap(({ name }) => plainText(name) || []);
+		const total = Math.max(r.n("total"), all.length);
 		const times = r.n("count");
+		const only = oneOf && times <= 1 && total === 1 ? all[0] : undefined;
+		const told =
+			!named &&
+			ctx.items &&
+			rows.every(({ itemId, serial }) => itemId || serial);
+		const names = told || only ? [] : all;
+		const single = only && oneOf ? oneOf(only) : one;
 		const id = times > 1 ? "" : (rows[0]?.id ?? "");
 		return {
 			href: id && href ? href(encodeURIComponent(id)) : list,
 			icon,
-			subtitle:
-				names.length > 0
-					? `${someOf(names, Math.max(r.n("total"), names.length))}.`
-					: "",
-			title: `${who(ctx)} ${times > 1 ? many(fmt(times)) : one}`,
+			subtitle: names.length > 0 ? `${someOf(names, total)}.` : "",
+			title: `${who(ctx)} ${times > 1 ? many(fmt(times)) : single}`,
 		};
 	};
 

@@ -22,6 +22,7 @@ import {
 	WEEKLY_REWARD_TIERS,
 } from "@hype/game-contract";
 
+import { sharePlaytime } from "../../social/moment-events-more";
 import {
 	type CounterWindow,
 	type EventCtx,
@@ -179,14 +180,26 @@ async function handlePlaytime(
 		{ session: ctx.session, upsert: true }
 	);
 	if (kept.total > 0) {
-		await ServerPlaytimeModel.updateOne(
+		const played = await ServerPlaytimeModel.findOneAndUpdate(
 			{ steamId },
 			{
 				$inc: { ...kept.team, total: kept.total },
 				$setOnInsert: { userId: ctx.userId },
 			},
-			{ session: ctx.session, upsert: true }
-		);
+			{
+				projection: { total: 1 },
+				returnDocument: "after",
+				session: ctx.session,
+				upsert: true,
+			}
+		).lean<{ total?: number }>();
+		const total = played?.total ?? 0;
+		if (ctx.userId) {
+			await sharePlaytime(ctx.userId, total - kept.total, total, {
+				now: ctx.occurredAt,
+				session: ctx.session,
+			});
+		}
 	}
 	const weekly = await secondsSinceTx(ctx, steamId, 7);
 	ctx.hot(steamId, "social.weeklyHours", hoursOf(weekly));

@@ -18,6 +18,9 @@ import {
 import type { mvmMissionComplete, mvmWave } from "@hype/game-contract";
 import type { z } from "zod";
 
+import { loadProfileCards } from "../../core/user-cards";
+import { shareMissionDone } from "../../social/moment-events-more";
+import { missionNamed } from "../../stats/mission-records";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { payRating, rateMission } from "./mvm-rating";
@@ -149,6 +152,49 @@ export async function applyMvmWave(ctx: EventCtx, p: WavePayload) {
 	};
 }
 
+/** The players who finish this mission by the rules for the first time. */
+async function newToMission(
+	ctx: EventCtx,
+	p: MissionPayload,
+	players: readonly string[]
+): Promise<string[]> {
+	if (ctx.server.trust === "dev" || p.unranked) {
+		return [];
+	}
+	const before = await NovusMissionCompletionModel.distinct("steamId", {
+		// A row from before the rules counts as finished too.
+		$or: [{ unranked: "" }, { unranked: { $exists: false } }],
+		map: p.map,
+		popfile: p.popfile,
+		steamId: { $in: players },
+	}).session(ctx.session);
+	const done = new Set(before.map(String));
+	return players.filter((steamId) => !done.has(steamId));
+}
+
+/** Their first finish of the mission is a moment for the feed (#1739). */
+async function shareFirstFinish(
+	ctx: EventCtx,
+	p: MissionPayload,
+	steamIds: readonly string[]
+): Promise<void> {
+	if (steamIds.length === 0) {
+		return;
+	}
+	const [mission, cards] = await Promise.all([
+		missionNamed(p),
+		loadProfileCards(steamIds, { by: "steamId", session: ctx.session }),
+	]);
+	for (const { userId } of cards.values()) {
+		// biome-ignore lint/performance/noAwaitInLoops: a transaction runs one operation at a time
+		await shareMissionDone(
+			userId,
+			{ ...mission, map: p.map },
+			{ now: ctx.occurredAt, session: ctx.session }
+		);
+	}
+}
+
 export async function applyMvmMissionComplete(
 	ctx: EventCtx,
 	p: MissionPayload
@@ -173,6 +219,7 @@ export async function applyMvmMissionComplete(
 		sessionId,
 		waves: share.waves,
 	});
+	const firstTimers = await newToMission(ctx, p, players);
 	await NovusMissionCompletionModel.insertMany(
 		players.map((steamId) => ({
 			...field,
@@ -195,6 +242,7 @@ export async function applyMvmMissionComplete(
 		})),
 		{ session: ctx.session }
 	);
+	await shareFirstFinish(ctx, p, firstTimers);
 	ctx.audit({
 		creditGrade: rating.grade,
 		map: p.map,

@@ -1,6 +1,7 @@
 // Work package: social — extra scheduled jobs owned by this package (append here).
 import { ENV } from "../env.server";
 import { syncActivityPosts } from "../services/social/activity-bridge";
+import { shareAnniversaries } from "../services/social/anniversaries";
 import { reindexSocialCounters } from "../services/social/counters";
 import { sendGlobalLine } from "../services/social/global-line-sender";
 import {
@@ -152,6 +153,17 @@ export const profileInsightsJob = defineJob({
 	timeoutMs: 30 * 60_000,
 });
 
+/** Couples who married on this day of an earlier year (#1739). */
+export const weddingAnniversariesJob = defineJob({
+	name: "wedding-anniversaries",
+	async run(ctx) {
+		const result = await shareAnniversaries(ctx.startedAt);
+		ctx.log("posted", { ...result });
+		return result;
+	},
+	schedule: "7 0 * * *", // daily 00:07 UTC
+});
+
 export const socialJobs: Job[] = [
 	temperatureOfLoveJob,
 	activityBridgeJob,
@@ -160,6 +172,7 @@ export const socialJobs: Job[] = [
 	ownerFollowJob,
 	socialReindexJob,
 	profileInsightsJob,
+	weddingAnniversariesJob,
 	...birthdayGiftJobs,
 	...discordFeedJobs,
 ];

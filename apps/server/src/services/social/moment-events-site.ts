@@ -17,10 +17,17 @@ const THINGS_KEPT = 12;
 /** The kinds whose post only names things. */
 export type ThingKind = Extract<
 	MomentKind,
+	| "bounty_head"
+	| "card_set_done"
+	| "collection_done"
 	| "contract_done"
 	| "flair_unlocked"
+	| "item_crafted"
 	| "loadout_shared"
+	| "mission_done"
 	| "pack_done"
+	| "santa_opened"
+	| "screenshot_shared"
 	| "thread_new"
 	| "trade_posted"
 	| "trade_sold"
@@ -47,7 +54,7 @@ export async function shareThings(
 	opts: MomentOptions = {}
 ): Promise<void> {
 	const things = about.flatMap((thing): NamedThing[] => {
-		const { effect, id, itemId, name, serial } = thing;
+		const { effect, id, itemId, map, name, serial } = thing;
 		const text = plainText(name).trim();
 		return text
 			? [
@@ -55,6 +62,7 @@ export async function shareThings(
 						...(effect && { effect }),
 						...(id && { id }),
 						...(itemId && { itemId }),
+						...(map && { map }),
 						name: text,
 						...(serial && { serial }),
 					},

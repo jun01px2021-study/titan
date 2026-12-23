@@ -75,7 +75,12 @@ describe("who is posted about", () => {
 			].sort()
 		);
 		expect(switchedOff({ privateInventory: true }).sort()).toEqual([
+			"bounty_head",
+			"card_set_done",
+			"collection_done",
+			"item_crafted",
 			"rare_drop",
+			"santa_opened",
 			"trade_posted",
 			"trade_sold",
 			"unusual_drop",
@@ -331,6 +336,62 @@ describe("headlines", () => {
 		]);
 		expect(read("vote_accepted", one)[2]).toBe("/votes/a1");
 		expect(read("trade_sold", one)[2]).toBe("/market/posts/a1");
+	});
+
+	test("missions, milestones and events link to their own page", () => {
+		const thing = (id: string, name: string) => ({
+			count: 1,
+			things: [{ id, name }],
+			total: 1,
+		});
+		expect(
+			read("mission_done", thing("mvm_decoy_expert1", "Disk Deletion"))
+		).toEqual([
+			"Ana finished Disk Deletion for the first time",
+			"",
+			"/leaderboards/missions/mvm_decoy_expert1",
+		]);
+		expect(read("bounty_head", thing("a1", "Bo"))[0]).toBe(
+			"Ana collected the bounty on Bo"
+		);
+		expect(read("card_set_done", thing("set-1", "The Nine"))).toEqual([
+			"Ana finished a card set",
+			"The Nine.",
+			"/inventory/cards",
+		]);
+		expect(read("screenshot_shared", thing("a1b2", "Sunset"))).toEqual([
+			"Ana has a new screenshot on the wall",
+			"Sunset.",
+			"/weare?photo=a1b2",
+		]);
+		expect(read("playtime", { hours: 1500 })).toEqual([
+			"Ana has played for 1,500 hours",
+			"",
+			"/leaderboards/playtime",
+		]);
+		expect(read("climb_best", { floor: 42 })[0]).toBe(
+			"Ana reached floor 42 of the Climb"
+		);
+		expect(read("community_place", { rank: 2, week: 12 })).toEqual([
+			"Ana finished #2 in the community goal",
+			"Week 12.",
+			"/contracts/community",
+		]);
+		expect(read("reputation", { count: 25, steamId: "7" })).toEqual([
+			"Ana has 25 good trade ratings",
+			"Rated by the players they traded with.",
+			"/u/7",
+		]);
+		expect(
+			read("anniversary", { partnerName: "Bo", partnerSteamId: "7", years: 1 })
+		).toEqual([
+			"Ana and Bo have been married for 1 year",
+			"Happy anniversary!",
+			"/leaderboards/couples",
+		]);
+		expect(read("advent_done", { year: 2026 })[0]).toBe(
+			"Ana finished the 2026 advent calendar"
+		);
 	});
 
 	test("a damaged payload still reads as a sentence", () => {

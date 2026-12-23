@@ -19,6 +19,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { runPromise } from "../../lib/effect/runtime";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { assertNotTradeBanned } from "../core/trade-bans";
+import { shareReputation } from "../social/moment-events-more";
 import {
 	type Actor,
 	type Id,
@@ -160,6 +161,9 @@ export async function rateTrade(
 			],
 			{ session }
 		);
+		if (input.value === "positive") {
+			await shareReputation(ratedId, { now, session });
+		}
 		await runPromise(
 			notifyTrade(
 				offer,

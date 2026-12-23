@@ -141,6 +141,15 @@ const catalogue = (): Promise<Map<string, Listed>> =>
 		STALE_MS
 	);
 
+/** What the pages call a mission that was just played, and its id there. */
+export async function missionNamed(
+	saved: SavedAs
+): Promise<{ id: string; name: string }> {
+	const id = missionId(saved);
+	const known = (await catalogue()).get(id);
+	return { id, name: known?.name ?? nameFromFile(mapKey(saved.map), id) };
+}
+
 interface RunsRow {
 	_id: SavedAs & { x1000: boolean };
 	runs: number;

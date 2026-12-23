@@ -30,6 +30,7 @@ const KINDS = [
 	"community_challenge_started",
 	"community_challenge_completed",
 	"season_top",
+	"guild_contract",
 	"guild_founded",
 	"guild_renamed",
 	"legend_defeated",

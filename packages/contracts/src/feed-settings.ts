@@ -32,6 +32,20 @@ export const MOMENT_KINDS = [
 	"loadout_shared",
 	"workshop_accepted",
 	"vote_accepted",
+	"mission_done",
+	"playtime",
+	"climb_best",
+	"community_place",
+	"advent_done",
+	"santa_opened",
+	"card_set_done",
+	"item_crafted",
+	"reputation",
+	"bounty_head",
+	"screenshot_shared",
+	"collection_done",
+	"birthday",
+	"anniversary",
 ] as const;
 export type MomentKind = (typeof MOMENT_KINDS)[number];
 
@@ -150,6 +164,76 @@ export const FEED_SETTINGS = [
 		"Workshop and Votes",
 		"Post when your workshop item or your vote is accepted."
 	),
+	post(
+		"feedMissions",
+		"Finished Missions",
+		"Post when you finish a Mann vs. Machine mission for the first time."
+	),
+	post(
+		"feedPlaytime",
+		"Playtime Milestones",
+		"Post when you reach 10, 50, 100, 250 or 500 hours, and every 500 hours after that."
+	),
+	post(
+		"feedClimb",
+		"Climb Records",
+		"Post when you beat your best floor in the Climb, from floor 25."
+	),
+	post(
+		"feedCollection",
+		"Collection Sections",
+		"Post when you complete a section of your collection book. A private inventory never posts these."
+	),
+	post(
+		"feedCommunity",
+		"Community Goal Winners",
+		"Post when you finish a community goal in the top 3."
+	),
+	post(
+		"feedAdvent",
+		"Finished Advent Calendar",
+		"Post when you finish the advent calendar without missing a day."
+	),
+	post(
+		"feedSanta",
+		"Secret Santa Gifts",
+		"Post when you open your Secret Santa gift. A private inventory never posts these."
+	),
+	post(
+		"feedCrafting",
+		"Crafted Items",
+		"Post when you make a better version of an item in the lab. A private inventory never posts these."
+	),
+	post(
+		"feedCards",
+		"Card Sets",
+		"Post when you finish a card set. A private inventory never posts these."
+	),
+	post(
+		"feedBounties",
+		"Bounty Heads",
+		"Post when you collect the bounty on a player. A private inventory never posts these."
+	),
+	post(
+		"feedReputation",
+		"Trade Reputation",
+		"Post when you reach 10, 25, 50 or 100 good trade ratings, and every 100 after that."
+	),
+	post(
+		"feedScreenshots",
+		"Screenshots",
+		"Post when your screenshot is accepted for the site, with your name on it."
+	),
+	post(
+		"feedBirthday",
+		"Birthday",
+		"Post on your birthday. Your age and birth date are never shown."
+	),
+	post(
+		"feedAnniversaries",
+		"Wedding Anniversaries",
+		"Post on the day you got married, every year."
+	),
 ];
 
 export type FeedSettingKey = (typeof FEED_SETTINGS)[number]["key"];
@@ -161,22 +245,36 @@ export const FEED_SETTING_KEYS: readonly FeedSettingKey[] = FEED_SETTINGS.map(
 /** The switch that keeps each kind out of the feed. */
 export const FEED_SWITCH: Readonly<Record<FeedKind, FeedSettingKey>> = {
 	achievement: "feedAchievements",
+	advent_done: "feedAdvent",
+	anniversary: "feedAnniversaries",
 	battlepass_done: "feedBattlepass",
 	big_purchase: "feedPurchases",
+	birthday: "feedBirthday",
+	bounty_head: "feedBounties",
+	card_set_done: "feedCards",
+	climb_best: "feedClimb",
 	coinflip_win: "feedCoinflips",
+	collection_done: "feedCollection",
+	community_place: "feedCommunity",
 	contract_done: "feedContracts",
 	flair_unlocked: "feedFlair",
 	guild_founded: "feedGuildFounded",
 	guild_joined: "feedGuildJoins",
 	guild_owner: "feedGuildOwner",
+	item_crafted: "feedCrafting",
 	jackpot_win: "feedJackpots",
 	level_up: "feedLevels",
 	loadout_shared: "feedLoadouts",
 	marriage: "feedWeddings",
+	mission_done: "feedMissions",
 	pack_done: "feedPacks",
+	playtime: "feedPlaytime",
 	plus_donation: "feedPurchases",
 	rare_drop: "feedDrops",
 	rebirth: "feedRebirths",
+	reputation: "feedReputation",
+	santa_opened: "feedSanta",
+	screenshot_shared: "feedScreenshots",
 	season_place: "feedSeasons",
 	thread_new: "feedThreads",
 	title_won: "feedTitles",

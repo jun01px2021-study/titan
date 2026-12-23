@@ -5,6 +5,7 @@
 // (@hype/db/lib/legacy-post and the importer's lookups), so every part of a
 // sentence that reads a payload value has a wording for the value missing:
 // no "0th" safe, no "$0" pot, no blank game mode and no "#" without a number.
+import { plainText } from "@hype/contracts/colour-codes";
 import { UPDATE_TYPE_PATHS } from "@hype/contracts/updates-limits";
 import type { PostKind } from "@hype/db";
 
@@ -80,6 +81,8 @@ export interface DescribeContext {
 	/** The post's item tiles (./post-items.ts); none for a post without items. */
 	items?: PostItems | null;
 	patch?: { number: string; banner: string } | null;
+	/** A map or a photo behind the banner (./post-pictures.ts). */
+	picture?: string | null;
 	postId: string;
 }
 
@@ -264,6 +267,18 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 		subtitle: s("title"),
 		title: `${s("hostName") || ctx.actorName || "Someone"} is hosting a new giveaway`,
 	}),
+	guild_contract: ({ n, s }) => {
+		const medals = [
+			n("gold") > 0 ? count(n("gold"), "gold medal") : "",
+			n("silver") > 0 ? count(n("silver"), "silver medal") : "",
+		].filter(Boolean);
+		return {
+			href: s("tag") ? `/guilds/${encodeURIComponent(s("tag"))}` : "/guilds",
+			icon: "trophy",
+			subtitle: medals.length > 0 ? `${medals.join(" and ")} this week.` : "",
+			title: `${s("name") || "A guild"} finished its guild contracts`,
+		};
+	},
 	guild_founded: ({ s }, ctx) => ({
 		href: s("tag") ? `/guilds/${encodeURIComponent(s("tag"))}` : "/guilds",
 		icon: "users",
@@ -391,6 +406,13 @@ export function describeSystemPost(
 	if (!describe) {
 		return null;
 	}
-	const description = describe(reader(payloadRaw), ctx);
-	return ctx.items ? { ...description, items: ctx.items } : description;
+	const description = describe(reader(payloadRaw), {
+		...ctx,
+		actorName: ctx.actorName && plainText(ctx.actorName),
+	});
+	return {
+		...description,
+		...(ctx.items && { items: ctx.items }),
+		...(ctx.picture && { banner: ctx.picture }),
+	};
 }

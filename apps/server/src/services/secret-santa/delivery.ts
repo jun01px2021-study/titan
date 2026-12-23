@@ -2,10 +2,14 @@
 // By hand from opening day (`openParcel`), or by the job for parcels nobody
 // opened in the open window (`autoDeliver`). See ./parcels.ts for the rules
 // every item move follows.
+import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import { SecretSantaEventModel, SecretSantaParcelModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { loadProfileCards } from "../core/user-cards";
+import { storeCatalog } from "../inventory/catalog-cache";
+import { itemRefOf } from "../social/held-items";
+import { shareSantaGift } from "../social/moment-events-more";
 import {
 	type EventDoc,
 	type ObjectId,
@@ -17,6 +21,31 @@ import {
 } from "./common";
 import { putRows, returnParcel } from "./parcels";
 import { requireEvent } from "./schedule";
+
+/**
+ * The opened gift is a moment for the feed (#1739), unless the giver kept it
+ * off. A present inside stays a present: the post never says what is in it.
+ */
+async function shareGift(
+	parcel: ParcelDoc,
+	recipientId: ObjectId,
+	now: Date,
+	session: Session
+): Promise<void> {
+	if (parcel.offFeed) {
+		return;
+	}
+	const catalog = await storeCatalog(
+		parcel.items.map(({ itemId }) => String(itemId))
+	);
+	const items = parcel.items.map(({ itemId, wrap }) => ({
+		...itemRefOf({ itemId, wrap }),
+		name: wrap
+			? PRESENT_NAME
+			: (catalog.get(String(itemId))?.name ?? "An item"),
+	}));
+	await shareSantaGift(recipientId, parcel._id, items, { now, session });
+}
 
 /** Move a wrapped parcel's items to its recipient. Null when it was not wrapped. */
 async function deliver(
@@ -51,6 +80,7 @@ async function deliver(
 		{ steamId: recipient.steamId, userId: recipientId },
 		session
 	);
+	await shareGift(parcel, recipientId, now, session);
 	// From here on the Santa is no secret: the recipient has the gift.
 	const santaName = cards.get(String(parcel.santaId))?.name || "A player";
 	await santaNotify(

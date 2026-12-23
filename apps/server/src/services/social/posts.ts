@@ -41,6 +41,7 @@ import { notifyMentions } from "./notify";
 import { loadPageLinks, type PageLink } from "./page-threads";
 import { type GuildLabel, loadPostGuilds, postGuildOf } from "./post-guilds";
 import { loadPostItems, type PostItems } from "./post-items";
+import { loadPostPictures } from "./post-pictures";
 import { loadRefs, type Refs, refKey } from "./post-refs";
 import { replyAllowed, replyAudienceOf } from "./reply-rules";
 import { describeSystemPost, type SystemDescription } from "./system-posts";
@@ -143,6 +144,8 @@ interface SerializeContext {
 	news: Map<string, NewsItem>;
 	/** The pages of the rows of kind "page", by row id (#1636). */
 	pages: Map<string, PageLink>;
+	/** Pictures behind a banner, by post id. */
+	pictures: Map<string, string>;
 	refs: Refs;
 	subscribed: Set<string>;
 	text: ContentRenderContext;
@@ -214,6 +217,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 					blog: ctx.refs.blogBy.get(key) ?? null,
 					items: ctx.items.get(id),
 					patch: ctx.refs.patchBy.get(key) ?? null,
+					picture: ctx.pictures.get(id),
 					postId: id,
 				})
 			: null,
@@ -255,6 +259,7 @@ export async function serializePosts(
 		text,
 		canReply,
 		pages,
+		pictures,
 	] = await Promise.all([
 		loadAuthors(posts.flatMap((p) => [p.authorId, p.guestbookOfId])),
 		loadPostGuilds(posts),
@@ -278,6 +283,7 @@ export async function serializePosts(
 		),
 		replyAllowed(posts, viewer?.id ?? null),
 		loadPageLinks(posts),
+		loadPostPictures(posts),
 	]);
 	const ctx: SerializeContext = {
 		authors,
@@ -288,6 +294,7 @@ export async function serializePosts(
 		moderator: isModerator(asShown(viewer)),
 		news,
 		pages,
+		pictures,
 		refs,
 		subscribed: new Set(subscribed.map((s) => String(s.postId))),
 		text,

@@ -17,6 +17,7 @@ import {
 	birthdayDaysFilter,
 } from "../core/birthday";
 import { mutualFriends } from "../social/follows";
+import { shareBirthday } from "../social/moment-events-more";
 import type { ObjectId } from "./common";
 import { isPrivateHolder } from "./friends";
 import { alertNotice, birthdayNotify } from "./notices";
@@ -120,8 +121,17 @@ async function celebrate(
 	if (isPrivateHolder(profile)) {
 		return;
 	}
+	const window = giftWindow(profile, now);
 	try {
 		result.told += await alertFriendsOf(profile, now);
+		// The feed post (#1739): once a birthday, like the friends' notice.
+		if (profile.userId && window?.today) {
+			await shareBirthday(
+				profile.userId,
+				{ steamId: profile.steamId, year: window.birthdayYear },
+				{ now }
+			);
+		}
 	} catch {
 		// Nothing of this birthday is lost: the next run tries again.
 		result.failed += 1;

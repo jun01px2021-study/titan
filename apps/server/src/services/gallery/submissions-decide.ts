@@ -23,6 +23,7 @@ import { logStaffAction, type StaffActor } from "../admin/logs";
 import { adminXpForGallery } from "../admin-xp/hooks-site";
 import { notify } from "../core/notifications";
 import { loadProfileCards } from "../core/user-cards";
+import { shareThings } from "../social/moment-events-site";
 import { addGalleryImage, galleryObjectKeys } from "./images";
 import { closed, type SubmissionRow, submissionNotFound } from "./submissions";
 import {
@@ -216,6 +217,15 @@ export async function acceptSubmission(
 				},
 				session
 			);
+			// Only a picture that names its player on the wall (#1739).
+			if (showName) {
+				await shareThings(
+					"screenshot_shared",
+					claimed.userId,
+					[{ id: claimed.galleryKey, name: caption || map || "Screenshot" }],
+					{ session }
+				);
+			}
 			return done;
 		});
 		// Public now; the pending copy has done its job.

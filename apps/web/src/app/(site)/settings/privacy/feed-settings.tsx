@@ -1,7 +1,10 @@
 "use client";
 
 // Settings > Privacy > Activity feed (#755): a switch for each kind of post
-// the feed writes about the player (@hype/contracts/feed-settings).
+// the feed writes about the player (@hype/contracts/feed-settings), under the
+// headings of the feed's filter, each with one switch for all of it (#1739).
+import { Switch } from "@hype/ui/components/switch";
+
 import {
 	PlayerSettingRow,
 	SaveNote,
@@ -15,10 +18,52 @@ import {
 	useSavePlayerSettings,
 } from "@/components/core/use-player-settings";
 import { QueryError } from "@/components/site/query-state";
-import { patchOf, sentenceLabel, settingsIn } from "@/lib/player-settings";
+import {
+	patchOf,
+	type SettingValue,
+	sentenceLabel,
+	settingsIn,
+} from "@/lib/player-settings";
+import {
+	FEED_SETTING_GROUPS,
+	type FeedSettingGroup,
+	groupPatch,
+} from "./feed-setting-groups";
 
-const FEED_SETTINGS = settingsIn("feed");
-const FEED_KEYS = FEED_SETTINGS.map(({ key }) => key);
+const FEED_KEYS = settingsIn("feed").map(({ key }) => key);
+
+type Values = Readonly<Partial<Record<string, SettingValue>>>;
+
+/** The heading of a group with the switch for everything in it. */
+function GroupHeading({
+	group,
+	onChange,
+	values,
+}: {
+	group: FeedSettingGroup;
+	onChange: (on: boolean) => void;
+	values: Values;
+}) {
+	const on = group.settings.filter(({ key }) => values[key] === true).length;
+	const all = group.settings.length;
+	return (
+		<div className="flex items-center justify-between gap-3 py-3">
+			<h3 className="font-semibold">{group.label}</h3>
+			<div className="flex shrink-0 items-center gap-3">
+				{on > 0 && on < all ? (
+					<span className="text-muted-foreground text-xs tabular-nums">
+						{on} of {all} on
+					</span>
+				) : null}
+				<Switch
+					aria-label={`All of ${group.label}`}
+					checked={on > 0}
+					onCheckedChange={onChange}
+				/>
+			</div>
+		</div>
+	);
+}
 
 export function FeedCard() {
 	const { data, error, isPending, refetch } = usePlayerSettings({
@@ -44,16 +89,27 @@ export function FeedCard() {
 			id="feed"
 			title="Activity feed"
 		>
-			{FEED_SETTINGS.map((setting) => (
-				<PlayerSettingRow
-					key={setting.key}
-					label={sentenceLabel(setting.label)}
-					onChange={(value, onSaved) =>
-						save.mutate(patchOf(setting.key, value), { onSuccess: onSaved })
-					}
-					setting={setting}
-					value={data.values[setting.key]}
-				/>
+			{FEED_SETTING_GROUPS.map((group) => (
+				<section className="divide-y py-3 first:pt-0 last:pb-0" key={group.id}>
+					<GroupHeading
+						group={group}
+						onChange={(on) => save.mutate(groupPatch(group, on))}
+						values={data.values}
+					/>
+					{group.settings.map((setting) => (
+						<PlayerSettingRow
+							key={setting.key}
+							label={sentenceLabel(setting.label)}
+							onChange={(value, onSaved) =>
+								save.mutate(patchOf(setting.key, value), {
+									onSuccess: onSaved,
+								})
+							}
+							setting={setting}
+							value={data.values[setting.key]}
+						/>
+					))}
+				</section>
 			))}
 		</SettingsCard>
 	);

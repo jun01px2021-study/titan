@@ -21,6 +21,7 @@ import {
 	type WeekLean,
 	weekRow,
 } from "./contract-bars";
+import { shareGuildContracts } from "./contract-news";
 import { logGuildEvent } from "./events";
 import { loadGuildByTag, requireMember } from "./guards";
 import { guildRivalResult, guildTrophies } from "./rivals";
@@ -64,6 +65,7 @@ async function closeWeek(week: WeekLean, nowMs: number): Promise<WeekLean> {
 				);
 			}
 		}
+		await shareGuildContracts(week, bars, nowMs, session);
 		return row;
 	});
 	// Someone else closed it first: theirs is the frozen one.

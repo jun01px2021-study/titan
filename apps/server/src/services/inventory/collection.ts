@@ -2,18 +2,55 @@
 import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import type { SlotResult } from "@hype/contracts/inventory";
 import { isMedalItemType } from "@hype/contracts/medal-items";
-import { CollectionSlotModel } from "@hype/db";
+import { CollectionSlotModel, type mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { MILLI_XP, raiseCareerXp } from "../core/career-xp";
 import { recordXpDay } from "../core/xp-day";
 import { addSeasonXp } from "../progression/seasons/xp";
+import { shareThings } from "../social/moment-events-site";
 
 import { toItemDefView } from "./catalog";
+import { storeCatalog } from "./catalog-cache";
 import { COLLECTION_REWARDS } from "./collection-data";
+import { COLLECTION_SECTIONS, sectionMembers } from "./collection-sections";
 import { InventoryError } from "./errors";
 import { consumeAndRelease, type Id, loadOwned, type Owner } from "./items";
 import { isManagedTitle } from "./staff-items/title-guard";
+
+/** The sections this item was the last one of are news for the feed (#1739). */
+async function shareFullSections(
+	owner: Owner,
+	itemId: string,
+	session: mongoose.ClientSession
+): Promise<void> {
+	const members = sectionMembers(await storeCatalog());
+	const holding = COLLECTION_SECTIONS.flatMap(({ key, title }, i) => {
+		const ids = (members[i] ?? []).map((item) => item.itemId);
+		return ids.includes(itemId) ? [{ ids, key, title }] : [];
+	});
+	if (holding.length === 0) {
+		return;
+	}
+	const slotted = new Set(
+		(
+			await CollectionSlotModel.distinct("itemId", {
+				userId: owner.userId,
+			}).session(session)
+		).map(String)
+	);
+	for (const { ids, key, title } of holding) {
+		if (ids.every((id) => slotted.has(id))) {
+			// biome-ignore lint/performance/noAwaitInLoops: a transaction runs one operation at a time
+			await shareThings(
+				"collection_done",
+				owner.userId,
+				[{ id: key, itemId, name: title }],
+				{ session }
+			);
+		}
+	}
+}
 
 /**
  * slot_item.php: permanently move an item into the collection book (+XP by
@@ -70,6 +107,7 @@ export function slotIntoCollection(
 			[{ itemId: item._id, steamId: owner.steamId, userId: owner.userId }],
 			{ session }
 		);
+		await shareFullSections(owner, String(item._id), session);
 		const reward = COLLECTION_REWARDS[item.quality ?? ""] ?? 0;
 		let xp = reward;
 		if (reward > 0) {

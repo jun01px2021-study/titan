@@ -17,6 +17,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { getActiveBan } from "../core/bans";
+import { shareAdventDone } from "../social/moment-events-more";
 import { type CalendarDoc, currentCalendar } from "./calendar";
 import {
 	adventBanned,
@@ -235,6 +236,9 @@ export async function openDoor(
 				kind === "door" && day === last
 					? await giveKeepsake(cal, viewer, { base, now, total }, session)
 					: null;
+			if (keepsake) {
+				await shareAdventDone(viewer.userId, cal.year, { now, session });
+			}
 			return { alreadyOpened: false, claim, keepsake };
 		});
 	} catch (error) {

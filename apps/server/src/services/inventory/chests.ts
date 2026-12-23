@@ -3,11 +3,13 @@
 // come out Unusual, ./unusual.ts) and craft a full trading-card series into
 // supply crates.
 import type { ChestResult, CraftReward } from "@hype/contracts/inventory";
+import { qualityRankOf } from "@hype/contracts/item-history";
 import { ITEM_QUALITIES, type ItemQuality } from "@hype/contracts/items";
 import { type StoreItem, StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 import { maybeDropSet } from "../chemistry/sources";
+import { shareCardSet } from "../social/moment-events-more";
 import {
 	CARD_SERIES,
 	CHEST_UPGRADE_THRESHOLD,
@@ -393,6 +395,21 @@ export async function openSupplyCrate(
 	}));
 }
 
+/** A finished set is a moment for the feed (#1739); its best card shows it. */
+export async function shareSet(
+	owner: Owner,
+	series: CardSeriesDef,
+	cards: readonly StoreItemDoc[],
+	session: ClientSession
+): Promise<void> {
+	const [best] = cards.toSorted(
+		(a, b) => qualityRankOf(b.quality) - qualityRankOf(a.quality)
+	);
+	await shareCardSet(owner.userId, series, best && String(best._id), {
+		session,
+	});
+}
+
 /** craft_set.php: consume one of each card of the series → 10 supply crate rewards. */
 export async function craftSet(
 	owner: Owner,
@@ -406,6 +423,7 @@ export async function craftSet(
 			itemIds: cards.map((card) => card._id),
 			session,
 		});
+		await shareSet(owner, series, cards, session);
 		return await openSupplyCrate(owner, session);
 	});
 }
