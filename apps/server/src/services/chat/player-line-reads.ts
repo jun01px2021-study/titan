@@ -1,6 +1,7 @@
 // The stored join, leave and hop lines (player-lines.ts) as the website and the
 // game servers show them.
 import type { ChatPresence } from "@hype/contracts/chat";
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { isSteamId64 } from "@hype/contracts/mentions";
 import { ChatPlayerLineModel, GLOBAL_CHAT_CHANNEL } from "@hype/db";
 
@@ -131,7 +132,8 @@ export async function playerLineText(row: PlayerLineRow): Promise<string> {
 	const who =
 		steamIds.length > 1
 			? `${steamIds.length} players`
-			: stripGameMarkup(cards.get(first)?.name ?? "", 64) || "A player";
+			: stripGameMarkup(plainPlayerName(cards.get(first)?.name), 64) ||
+				"A player";
 	const server = tag(row.channel, row.serverName);
 	if (row.kind === "hop") {
 		return `${who} moved from ${tag(row.fromChannel ?? "", row.fromServerName)} to ${server}`;
