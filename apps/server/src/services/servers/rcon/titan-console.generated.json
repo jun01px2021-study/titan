@@ -400,7 +400,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-players"
+			"plugin": "titan-farm"
 		},
 		{
 			"default": "https://titan.tf",
@@ -456,7 +456,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-chat"
+			"plugin": "titan-farm"
 		},
 		{
 			"default": "4",
@@ -552,7 +552,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-items"
+			"plugin": "titan-farm"
 		},
 		{
 			"default": "1",
@@ -568,7 +568,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-store"
+			"plugin": "titan-farm"
 		},
 		{
 			"default": "https://titan.tf",
@@ -784,7 +784,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-battlepass"
+			"plugin": "titan-farm"
 		},
 		{
 			"default": "https://titan.tf/battlepass",
@@ -1256,7 +1256,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-contracts"
+			"plugin": "titan-farm"
 		},
 		{
 			"default": "180",
@@ -1272,7 +1272,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-bounty"
+			"plugin": "titan-farm"
 		},
 		{
 			"default": "0",
@@ -1280,7 +1280,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-server"
+			"plugin": "titan-farm"
 		},
 		{
 			"default": "Unknown",
@@ -1432,7 +1432,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-hop"
+			"plugin": "titan-farm"
 		},
 		{
 			"default": "10",
@@ -1579,22 +1579,6 @@
 			"plugin": "titan-mvm"
 		},
 		{
-			"default": "8",
-			"description": "Robot and tank health factor on top of the defender scaling while TF2x1000 is on",
-			"max": "50",
-			"min": "1",
-			"name": "titan_mvm_scale_x1000_health",
-			"plugin": "titan-mvm"
-		},
-		{
-			"default": "1.5",
-			"description": "Robot damage factor on top of the defender scaling while TF2x1000 is on",
-			"max": "10",
-			"min": "1",
-			"name": "titan_mvm_scale_x1000_damage",
-			"plugin": "titan-mvm"
-		},
-		{
 			"default": "1",
 			"description": "Robot and tank health grows with the defenders' upgrade spend and waves: 0 off, 1 Machine Attacks maps (mvm_ma_), 2 every mvm_ map",
 			"max": "2",
@@ -1632,6 +1616,102 @@
 			"max": "10",
 			"min": "1",
 			"name": "titan_mvm_scale_progress_cap",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "20",
+			"description": "Robot and tank health factor on top of the defender scaling while TF2x1000 is on",
+			"max": "200",
+			"min": "1",
+			"name": "titan_mvm_scale_x1000_health",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "14",
+			"description": "Percent robot and tank health taken off per defender below 6 while TF2x1000 is on, in place of titan_mvm_scale_health",
+			"max": "15",
+			"min": "0",
+			"name": "titan_mvm_scale_x1000_cut",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.75",
+			"description": "Robot damage factor on top of the defender scaling while TF2x1000 is on",
+			"max": "20",
+			"min": "1",
+			"name": "titan_mvm_scale_x1000_damage",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "5",
+			"description": "Percent robot damage added per defender above 6 while TF2x1000 is on",
+			"max": "50",
+			"min": "0",
+			"name": "titan_mvm_scale_extra_damage",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.5",
+			"description": "Tank health factor on top of titan_mvm_scale_x1000_health while TF2x1000 is on",
+			"max": "20",
+			"min": "1",
+			"name": "titan_mvm_scale_x1000_tank",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
+			"description": "While TF2x1000 is on robot health also grows with the defenders' upgrade spend (needs titan_mvm_scale_progress 1 or 2)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_scale_progress_x1000",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.3",
+			"description": "Most the progress factor reaches while TF2x1000 is on",
+			"max": "10",
+			"min": "1",
+			"name": "titan_mvm_scale_progress_x1000_cap",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.0",
+			"description": "Health factor of robots, tanks and Legends in a normal mission (robots and tanks only while TF2x1000 is on)",
+			"max": "10",
+			"min": "0.5",
+			"name": "titan_mvm_difficulty_normal",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.15",
+			"description": "Health factor of robots, tanks and Legends in an intermediate mission",
+			"max": "10",
+			"min": "0.5",
+			"name": "titan_mvm_difficulty_intermediate",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.3",
+			"description": "Health factor of robots, tanks and Legends in an advanced mission",
+			"max": "10",
+			"min": "0.5",
+			"name": "titan_mvm_difficulty_advanced",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1.5",
+			"description": "Health factor of robots, tanks and Legends in an expert mission",
+			"max": "10",
+			"min": "0.5",
+			"name": "titan_mvm_difficulty_expert",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "2.0",
+			"description": "Health factor of robots, tanks and Legends in a 666 mission",
+			"max": "10",
+			"min": "0.5",
+			"name": "titan_mvm_difficulty_666",
 			"plugin": "titan-mvm"
 		},
 		{
@@ -1796,7 +1876,7 @@
 		},
 		{
 			"default": "4",
-			"description": "Most charged robots with the big Unusual effect at once, strongest tiers first (0 off: the tint and outline stay)",
+			"description": "Most charged robots with fire over their whole body at once, strongest tiers first (0 off: the tint and outline stay)",
 			"max": "24",
 			"min": "0",
 			"name": "titan_mvm_charge_particles",
@@ -2016,7 +2096,7 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_loading_braille",
-			"plugin": "titan-dodgeball"
+			"plugin": "titan-farm"
 		},
 		{
 			"default": "0",
@@ -2148,46 +2228,6 @@
 		},
 		{
 			"default": "1.0",
-			"description": "Legend robot health multiplier on an MvM Normal mission (or one that names no difficulty)",
-			"max": null,
-			"min": "0",
-			"name": "titan_legends_scale_mvm_normal",
-			"plugin": "titan-legends"
-		},
-		{
-			"default": "1.15",
-			"description": "Legend robot health multiplier on an MvM Intermediate mission",
-			"max": null,
-			"min": "0",
-			"name": "titan_legends_scale_mvm_intermediate",
-			"plugin": "titan-legends"
-		},
-		{
-			"default": "1.3",
-			"description": "Legend robot health multiplier on an MvM Advanced mission",
-			"max": null,
-			"min": "0",
-			"name": "titan_legends_scale_mvm_advanced",
-			"plugin": "titan-legends"
-		},
-		{
-			"default": "1.5",
-			"description": "Legend robot health multiplier on an MvM Expert mission",
-			"max": null,
-			"min": "0",
-			"name": "titan_legends_scale_mvm_expert",
-			"plugin": "titan-legends"
-		},
-		{
-			"default": "2.0",
-			"description": "Legend robot health multiplier on an MvM Wave 666 mission",
-			"max": null,
-			"min": "0",
-			"name": "titan_legends_scale_mvm_666",
-			"plugin": "titan-legends"
-		},
-		{
-			"default": "1.0",
 			"description": "Legend robot health multiplier on Attack on Teufort",
 			"max": null,
 			"min": "0",
@@ -2200,6 +2240,22 @@
 			"max": null,
 			"min": "0",
 			"name": "titan_legends_scale_normal",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "5",
+			"description": "Legend robot health for each point its pool loses while TF2x1000 is on (MvM, Attack on Teufort), with one human",
+			"max": "100",
+			"min": "1",
+			"name": "titan_legends_scale_x1000",
+			"plugin": "titan-legends"
+		},
+		{
+			"default": "0.6",
+			"description": "Added to titan_legends_scale_x1000 for each human in a team past the first",
+			"max": "20",
+			"min": "0",
+			"name": "titan_legends_scale_x1000_team",
 			"plugin": "titan-legends"
 		},
 		{

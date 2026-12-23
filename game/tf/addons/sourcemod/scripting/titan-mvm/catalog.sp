@@ -26,7 +26,7 @@ enum struct MissionEntry
 	int kind;                     // MISSION_*
 }
 
-// Same order and names as Attack on Teufort's mission menu.
+// Same order and names as Attack on Teufort's mission menu and TitanTier_* (titan/difficulty).
 static const char g_sTiers[][] = { "norm", "int", "adv", "exp", "666" };
 char g_sTierNames[][] = { "Normal", "Intermediate", "Advanced", "Expert", "666", "Other" };
 
@@ -175,26 +175,8 @@ int Catalog_Compare(int a, int b, Handle array, Handle data)
 /** Index of a difficulty word ("adv", "advanced2", "2int"), TIER_OTHER for any other word. */
 int Catalog_TierOf(const char[] word)
 {
-	char text[32];
-	int start, len;
-	while (IsCharNumeric(word[start]))
-	{
-		start++;
-	}
-	strcopy(text, sizeof(text), word[start]);
-	for (len = strlen(text); len > 0 && IsCharNumeric(text[len - 1]); len--)
-	{
-		text[len - 1] = '\0';
-	}
-	if (len == 0)
-	{
-		return StrEqual(word, "666") ? 4 : TIER_OTHER;
-	}
-	if (StrEqual(text, "nor", false) || StrEqual(text, "norm", false) || StrEqual(text, "normal", false) || StrEqual(text, "easy", false)) return 0;
-	if (StrEqual(text, "int", false) || StrEqual(text, "intermediate", false)) return 1;
-	if (StrEqual(text, "adv", false) || StrEqual(text, "advanced", false)) return 2;
-	if (StrEqual(text, "exp", false) || StrEqual(text, "expert", false)) return 3;
-	return TIER_OTHER;
+	int tier = Titan_TierOfWord(word, 0);
+	return tier == -1 ? TIER_OTHER : tier;
 }
 
 /** Name and difficulty of a community mission, from what its file name has after the map's name. */

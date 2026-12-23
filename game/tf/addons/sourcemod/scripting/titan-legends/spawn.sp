@@ -145,9 +145,11 @@ bool Spawn_Promote(int client, const Legend legend, int origin)
 	for (int i = 0; i <= MaxClients; i++)
 	{
 		g_iBossDamage[slot][i] = 0;
+		g_iBossDealt[slot][i] = 0;
 	}
 	// Tougher with every human in the fight and by mode (#862, #1052), still capped by the pool.
-	int robotHealth = SpawnOpts_Health(client, legend, Scale_SpawnHealth(legend)); // sm_spawnlegend health (#1081)
+	int poolHealth = Scale_SpawnHealth(legend);
+	int robotHealth = SpawnOpts_Health(client, legend, poolHealth, Scale_PlayHealth(poolHealth)); // more on x1000 (#1464), or sm_spawnlegend health (#1081)
 	g_iBossRobotHealth[slot] = robotHealth;
 	g_iBossLastHealth[slot] = robotHealth;
 	g_iBossFatalRemaining[slot] = -1;
@@ -224,7 +226,7 @@ bool Spawn_Promote(int client, const Legend legend, int origin)
 
 	char color[8], health[16];
 	Legends_TeamColor(legend, color, sizeof(color));
-	Titan_FormatNumber(robotHealth, health, sizeof(health));
+	Titan_FormatBigNumber(robotHealth, health, sizeof(health));
 	if (g_bRobotServer)
 	{
 		PrintToChatAll("\x07%s%s\x01 has joined the wave with \x07%s%s\x01 health!", color, title, color, health);

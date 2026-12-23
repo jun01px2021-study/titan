@@ -256,9 +256,9 @@ there once setup writes them.
 
 - x1000 stays on for the stock and community MvM maps: `unload_gamemodes.cfg` loads `tf2x1000` and
   sets `tf2x1000_enabled 1` on every map.
-- Robot scaling with x1000 (titantf/titan#915): the same file sets `titan_mvm_scale_x1000_health 12`
+- Robot scaling with x1000 (titantf/titan#915): the same file sets `titan_mvm_scale_x1000_health 20`
   and `titan_mvm_scale_x1000_damage 1.75`, factors on top of the defender scaling while x1000 is on
-  (docs/game/CONVARS.md). The wave-start line shows the final numbers and the x1000 factors.
+  (docs/game/CONVARS.md; one defender gets x6 of the x20, `titan_mvm_scale_x1000_cut`; difficulty, upgrades and a tank factor count too, #1464). The wave-start line shows the final numbers and the x1000 factors. `tf2x1000`'s 210,000 health cap is for humans only. Weapons (titantf/titan#1517): the same file sets `tf2x1000_list mvm`, so `configs/x1000.mvm.txt` goes on top of the default list, on these servers only. A weapon in it replaces its whole default block. Each map logs `x1000 list "mvm" loaded: <n> weapons on top of the default, map <map>`; `sm_tf2x1000_getmod` names the list. `setup.sh` installs the file (`weapon-config-pull` only updates the default). Change its damage and the robot scaling below together.
 - Machine Attacks maps (`mvm_ma_*`, also `mvm_machine_attacks_*` and `ma_*`) run with stock weapon
   stats: their configs set `tf2x1000_enabled 0` and unload `tf2x1000`.
 - Cash regen, as on the old Titan MvM servers: `cash` (`sm_addcash`) and `comcycle` from

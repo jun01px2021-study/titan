@@ -13,7 +13,7 @@
 //
 // Robots scale to the number of human defenders (scale.sp, #615): health and
 // damage, and below 6 defenders smaller waves and fewer robots alive at once
-// (#1073).
+// (#1073). With TF2x1000 the mission's difficulty counts too (scale-x1000.sp, #1464).
 //
 // Players change the mission between waves with !mission (#683). Escort, Raid,
 // Demolition, Civilian and Defend the Fort are team contracts of titan-missions
@@ -21,7 +21,8 @@
 //
 // Modules (titan-mvm/*.sp): globals, mission, mission-pool, mission-pool-list,
 // mission-pool-files, catalog, menu, vote, wave, entities, novus, upgrade-files,
-// mission-files, mission-files-assets, scale-pure, scale, scale-wave, ma-intel.
+// mission-files, mission-files-assets, scale-pure, scale, scale-x1000,
+// scale-wave, ma-intel.
 // mission-files puts the custom files of the map's missions in the download list and precaches them (#890).
 // mission-pool, mission-pool-list and mission-pool-files: the missions staff switched on for
 // this server in the admin panel, and the files of those that do not ship with the servers (#1488).
@@ -75,6 +76,7 @@
 #include <titan/events/presentation-gamemodes>
 #include <titan/events/server-admin>
 #include <titan/spots>
+#include <titan/difficulty>
 #include <entitylump>
 #include <titan/giant>
 #include <titan/readyvote>
@@ -95,6 +97,7 @@
 #include "titan-mvm/mission-files-assets.sp"
 #include "titan-mvm/scale-pure.sp"
 #include "titan-mvm/scale.sp"
+#include "titan-mvm/scale-x1000.sp"
 #include "titan-mvm/scale-wave.sp"
 #include "titan-mvm/ma-intel.sp"
 #include "titan-mvm/ma-intel-near.sp"
@@ -347,4 +350,5 @@ public void OnEntityCreated(int entity, const char[] classname)
 public void OnEntityDestroyed(int entity)
 {
 	MaIntel_OnDestroyed(entity);
+	ScaleX1000_OnDestroyed(entity);
 }

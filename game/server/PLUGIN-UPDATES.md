@@ -120,6 +120,9 @@ over 7 characters. When it differs from the server's file it first warns in chat
 The plugin reads its config when a map starts, so the stats change at the next map change; no warning (no server), no
 install. The plugin itself (`.smx`) and the x-1/x100 configs are never touched: the Titan servers build their own.
 
+The list of the MvM servers, `configs/x1000.mvm.txt` (#1517), is not in that release: `setup.sh` installs it from this
+repo, and a change needs a copy to the four MvM servers.
+
 - Install (timer and updates ON): `sudo sh game/server/weapon-config-pull-install.sh /srv/tf2/server/tf/addons/sourcemod/configs`.
   Settings in `/etc/weapon-config-pull.conf`: `updates on|off` (read on every run), `mode safe|pure`, `delay <minutes>`
   (default 5), `console <pipe>`. Logs: `journalctl -u weapon-config-pull`.

@@ -246,20 +246,30 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
 - Health and cadence scale with the humans and the mode (#1052, `titan-legends/scale.sp`, one
   pure function each in `pure.sp` and `pure-scale.sp`): robot health is the roster's robot health times
   (1 + `titan_legends_scale_per_human` x humans) times the mode's multiplier, never more than
-  the pool left or 200,000 (defaults: 1.5x alone, 6x with 10 players; MvM Normal 1.0,
+  the pool left or 10,000,000 (defaults: 1.5x alone, 6x with 10 players; MvM Normal 1.0,
   Intermediate 1.15, Advanced 1.3, Expert 1.5, Wave 666 2.0, Attack on Teufort 1.0, normal
-  servers 1.0; humans count up to `titan_legends_scale_humans_cap`). The MvM difficulty is read
-  from the mission's popfile name like titan-mvm's catalogue (a community title such as "Int
+  servers 1.0; humans count up to `titan_legends_scale_humans_cap`). The MvM factors are
+  titan-mvm's `titan_mvm_difficulty_*`, which its robots use too on x1000. The difficulty is read
+  from the mission's popfile name (`include/titan/difficulty.inc`; a community title such as "Int
   ..." too). When a human joins or leaves, the legend's robot health is rescaled and it keeps
   the same share of it. The pool and the credited damage per hit do not change. The seconds
   between legends (#910's one-wave interval, a normal server's cadence) are divided by
   (1 + `titan_legends_interval_per_human` x the humans past the first), never under
   `titan_legends_interval_min` (120 s). Every spawn writes one line to the server log:
   `titan-legends: legend spawn legend="Legend IV · <name>" id=<id> mode=mvm difficulty=advanced
-  humans=6 multiplier=1.30 health=91000 next_interval=0` (`mode` mvm, aot or normal;
-  `difficulty` normal, intermediate, advanced, expert, 666 or none; `next_interval` the
-  seconds to the next legend after this one leaves, 0 when it is one per wave). A rescale logs
+  humans=6 multiplier=1.30 health=832000 next_interval=0 x1000=8.00 pool_units=104000`
+  (`mode` mvm, aot or normal; `difficulty` normal, intermediate, advanced, expert, 666 or none;
+  `next_interval` the seconds to the next legend after this one leaves, 0 when it is one per
+  wave; `x1000` the x1000 factor below, `pool_units` the robot health without it). A rescale logs
   `Legend <legend id> rescaled for <n> humans: <health> / <max> health`.
+- x1000 (#1464, #1466): while TF2x1000 is on (`tf2x1000_enabled 1`) in MvM or Attack on Teufort,
+  the players hit many times harder, so the legend fights with its robot health times
+  `titan_legends_scale_x1000` (5) plus `titan_legends_scale_x1000_team` (0.6) for each human past
+  the first: 5x alone, 8x with 6 players, 10.4x with 10 (set for the MvM weapon list, #1517). The pool does not see it: a hit takes the
+  share of the robot health without x1000 it stands for, still at most 150, and a kill takes no
+  more from the pool than on another server. Machine Attacks maps and normal servers have x1000
+  off and get none of it. The factors are estimates to be tuned with the spawn and kill lines
+  of the server log.
 - Giant robot strength (#1083, `titan-legends/stats.sp`), on top of health and size: body
   knockback and airblast 0.1 (MvM giants 0.4), blast, bullet and fire damage taken 0.75, move
   speed 0.6; stuns and scares (TFCond_Dazed) are taken off at once; under half its max health it
@@ -327,7 +337,7 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   a time; admin spawns and eggs may add more up to the cap. Legends never hurt, heal or share
   the pool with each other; two on different sides fight like players. The boss bar follows the
   legend with the lowest share of its health.
-- Spawn options (#1081, `titan-legends/spawn-options.sp`): `health` (1 to 200,000) and `size`
+- Spawn options (#1081, `titan-legends/spawn-options.sp`): `health` (1 to 10,000,000) and `size`
   (model scale through `SetModelScale`, so the hull grows too; clamped to 0.5 to 3.0) of
   `sm_spawnlegend` change only that spawn; 0 or `-` keeps the default. The robot gets that
   health (HUD, boss bar, loot cap) and is not rescaled for the humans, but the pool still loses

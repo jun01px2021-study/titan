@@ -72,7 +72,7 @@ const NEWLINE = /\r?\n/u;
 /** A quoted string, a brace or a bare word. */
 const TOKEN = /"[^"]*"?|[{}]|[^\s{}"]+/gu;
 
-/** catalog.sp Catalog_TierOf: the difficulty a word of the file name means. */
+/** include/titan/difficulty.inc Titan_TierOfWord: the difficulty a word of the file name means. */
 export function tierOf(word: string): MissionTier {
 	const text = word
 		.replace(LEADING_DIGITS, "")

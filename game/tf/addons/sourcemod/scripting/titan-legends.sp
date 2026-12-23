@@ -10,9 +10,10 @@
 // sm_spawnlegend. The fight:
 // - counter `legend:<legendId>`: damage a player dealt to the legend robot,
 //   each hit capped at 150 (law `boss_damage` like titan-seasonal/boss.sp; on
-//   a robot server the hit still deals all its damage, mvm-boss.sp #1294);
+//   a robot server the hit still deals all its damage, mvm-boss.sp #1294; on
+//   x1000 in pool points, a part of the damage, spawn-options.sp #1464);
 // - `legend.killed` {killer, legendId, remaining}: the robot died; `remaining`
-//   is the robot health no scored hit took (0 for a player kill);
+//   is the pool points no scored hit took (0 when every hit scored whole);
 // - `legend.wave.lost` {legendId}: the robots won a wave with the legend
 //   alive (the legend heals 2% of its pool), once per wave.
 // On every server, while a legend is awake, what players do hits the legend
@@ -83,6 +84,7 @@
 #include <titan/hidden>
 #include <titan/overhead>
 #include <titan/spots>
+#include <titan/difficulty>
 #include <titan/events/presentation-gamemodes>
 #include <titan/legends>
 #undef REQUIRE_PLUGIN
