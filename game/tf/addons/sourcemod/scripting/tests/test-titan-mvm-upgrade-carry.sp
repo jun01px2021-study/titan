@@ -38,7 +38,7 @@ public void OnPluginStart()
 	Tests_Run("a lost wave", Test_LostWave);
 	Tests_Run("other slots, classes and players", Test_Others);
 	Tests_Run("the swap refund leaves carried upgrades alone", Test_SwapRefund);
-	Tests_Run("Carry_Mark", Test_Marks);
+	Tests_Run("AutoCarry_Mark", Test_Marks);
 	Tests_Run("AUTO_TEXT_CARRIED", Test_ChatLines);
 	Tests_End();
 }
@@ -50,7 +50,7 @@ static void Buy(ArrayList bought, int class, int item, int upgrade, int cost)
 	entry.item = item;
 	entry.upgrade = upgrade;
 	entry.cost = cost;
-	entry.mark = Carry_Mark(upgrade);
+	entry.mark = AutoCarry_Mark(upgrade);
 	bought.PushArray(entry, sizeof(entry));
 }
 
@@ -79,7 +79,7 @@ static int Worth(ArrayList bought)
 static int CountOn(ArrayList bought, int class, int item)
 {
 	ArrayList which = new ArrayList();
-	Carry_On(bought, class, item, which);
+	AutoCarry_On(bought, class, item, which);
 	int count = which.Length;
 	delete which;
 	return count;
@@ -95,15 +95,15 @@ static void Put(ArrayList bought, ArrayList used, int item, bool all, int refuse
 	sum = none;
 	if (all)
 	{
-		Carry_Use(used, ACCOUNT, 3, 0, item);
+		AutoCarry_Use(used, ACCOUNT, 3, 0, item);
 	}
-	ArrayList from = Carry_UsedIn(used, ACCOUNT, 3, 0);
+	ArrayList from = AutoCarry_UsedIn(used, ACCOUNT, 3, 0);
 	from.Push(OWN);
 	ArrayList which = new ArrayList();
-	Carry_Retag(bought, 3, from, item, which, sum);
+	AutoCarry_Retag(bought, 3, from, item, which, sum);
 	if (all)
 	{
-		Carry_On(bought, 3, item, which);
+		AutoCarry_On(bought, 3, item, which);
 	}
 	ArrayList refused = new ArrayList();
 	for (int i = 0; i < which.Length; i++)
@@ -113,7 +113,7 @@ static void Put(ArrayList bought, ArrayList used, int item, bool all, int refuse
 			refused.Push(which.Get(i));
 		}
 	}
-	Carry_PayBack(bought, which, refused, sum);
+	AutoCarry_PayBack(bought, which, refused, sum);
 	delete refused;
 	delete which;
 	delete from;
@@ -223,8 +223,8 @@ void Test_Others()
 	ArrayList bought = Soldier();
 	Buy(bought, 6, OWN, 4, 500); // another class, the same number
 	ArrayList used = new ArrayList(sizeof(CarryUsed));
-	Carry_Use(used, ACCOUNT, 3, 1, 10);
-	Carry_Use(used, ACCOUNT + 1, 3, 0, 489);
+	AutoCarry_Use(used, ACCOUNT, 3, 1, 10);
+	AutoCarry_Use(used, ACCOUNT + 1, 3, 0, 489);
 	CarrySum sum;
 	Put(bought, used, ROBOT, true, -1, sum);
 	AssertEq("only the launcher's", sum.moved, 2);
@@ -232,7 +232,7 @@ void Test_Others()
 	AssertEq("the body too", CountOn(bought, 3, LOST_BODY), 1);
 	AssertEq("the canteen too", CountOn(bought, 3, 489), 1);
 	AssertEq("the other class too", CountOn(bought, 6, OWN), 1);
-	ArrayList items = Carry_UsedIn(used, ACCOUNT, 3, 0);
+	ArrayList items = AutoCarry_UsedIn(used, ACCOUNT, 3, 0);
 	AssertEq("one in this slot", items.Length, 1);
 	AssertEq("the robot weapon", items.Get(0), ROBOT);
 	delete items;
@@ -260,16 +260,16 @@ void Test_SwapRefund()
 
 void Test_Marks()
 {
-	AssertEq("the first", Carry_MarkId(Carry_Mark(0), 1), 0);
-	AssertEq("the last", Carry_MarkId(Carry_Mark(CARRY_MARK_MOST), CARRY_MARK_MOST + 1), CARRY_MARK_MOST);
-	AssertEq("not known", Carry_MarkId(Carry_Mark(5), 5), -1);
-	AssertEq("empty bytes", Carry_MarkId(0, 100), -1);
-	AssertEq("other bytes", Carry_MarkId(0xFFFF, CARRY_MARK_MOST + 1), -1);
+	AssertEq("the first", AutoCarry_MarkId(AutoCarry_Mark(0), 1), 0);
+	AssertEq("the last", AutoCarry_MarkId(AutoCarry_Mark(CARRY_MARK_MOST), CARRY_MARK_MOST + 1), CARRY_MARK_MOST);
+	AssertEq("not known", AutoCarry_MarkId(AutoCarry_Mark(5), 5), -1);
+	AssertEq("empty bytes", AutoCarry_MarkId(0, 100), -1);
+	AssertEq("other bytes", AutoCarry_MarkId(0xFFFF, CARRY_MARK_MOST + 1), -1);
 	ArrayList bought = Soldier();
 	ArrayList used = new ArrayList(sizeof(CarryUsed));
 	CarrySum sum;
 	Put(bought, used, ROBOT, true, -1, sum);
-	AssertEq("the mark moves with the upgrade", Carry_MarkId(bought.Get(2, LostEntry::mark), 100), 5);
+	AssertEq("the mark moves with the upgrade", AutoCarry_MarkId(bought.Get(2, LostEntry::mark), 100), 5);
 	delete used;
 	delete bought;
 }

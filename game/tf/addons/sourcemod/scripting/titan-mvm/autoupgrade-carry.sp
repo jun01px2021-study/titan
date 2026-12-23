@@ -12,7 +12,7 @@
 // bought for, so the entries of the slot get the number of the new weapon, and TF2's own code puts each on it,
 // on top of the weapon's own stats and with TF2's own limits. What does not fit or is over the limit leaves the
 // list and its price is cash. After a lost wave TF2 puts the list and the spending back together, and the next
-// weapon change does the same again, so no money is lost or paid twice. CARRY_SETTLE seconds after a player got
+// weapon change does the same again, so no money is lost or paid twice. AUTOCARRY_SETTLE seconds after a player got
 // their weapons, the upgrades of a custom weapon they do not have any more go back to their own.
 //
 // The list names an upgrade by its place in the station's list, and Machine Attacks maps change that list
@@ -32,7 +32,7 @@
 #define CARRY_BEGIN "CTFPlayer::BeginPurchasableUpgrades"
 #define CARRY_END "CTFPlayer::EndPurchasableUpgrades"
 /** After titan-robotweapons (0.15) and titan-legends (0.2) gave theirs, before the check for swapped weapons (1.0). */
-#define CARRY_SETTLE 0.3
+#define AUTOCARRY_SETTLE 0.3
 
 /** One entry of TF2's list of bought upgrades, and its unused bytes. */
 #define CARRY_ENTRY 16
@@ -191,7 +191,7 @@ void AutoCarry_AfterCommand(int client, const char[] command)
 			break; // new entries are at the end
 		}
 		int id = CarryDefs_Note(index);
-		StoreToAddress(entry + view_as<Address>(CARRY_AT_MARK), id == -1 ? 0 : Carry_Mark(id), NumberType_Int16, false);
+		StoreToAddress(entry + view_as<Address>(CARRY_AT_MARK), id == -1 ? 0 : AutoCarry_Mark(id), NumberType_Int16, false);
 	}
 }
 
@@ -214,8 +214,8 @@ public any Native_CarryUpgrades(Handle plugin, int numParams)
 		return false;
 	}
 	int account = GetSteamAccountID(client);
-	Carry_Use(s_hCarryUsed, account, view_as<int>(type), slot, item);
-	ArrayList from = Carry_UsedIn(s_hCarryUsed, account, view_as<int>(type), slot);
+	AutoCarry_Use(s_hCarryUsed, account, view_as<int>(type), slot, item);
+	ArrayList from = AutoCarry_UsedIn(s_hCarryUsed, account, view_as<int>(type), slot);
 	int own = AutoLost_OwnItem(client, slot);
 	if (own != -1)
 	{
@@ -233,7 +233,7 @@ public void AutoCarry_OnInventory(Event event, const char[] name, bool dontBroad
 	int client = GetClientOfUserId(user);
 	if (client > 0 && !IsFakeClient(client) && s_hCarryUsed.Length > 0)
 	{
-		CreateTimer(CARRY_SETTLE, AutoCarry_Settle, user, TIMER_FLAG_NO_MAPCHANGE);
+		CreateTimer(AUTOCARRY_SETTLE, AutoCarry_Settle, user, TIMER_FLAG_NO_MAPCHANGE);
 	}
 }
 
@@ -282,17 +282,17 @@ static bool AutoCarry_Put(int client, int weapon, int slot, int item, ArrayList 
 	int class = view_as<int>(TF2_GetPlayerClass(client));
 	ArrayList which = new ArrayList();
 	CarrySum sum;
-	Carry_Retag(bought, class, from, item, which, sum);
+	AutoCarry_Retag(bought, class, from, item, which, sum);
 	if (all)
 	{
-		Carry_On(bought, class, item, which);
+		AutoCarry_On(bought, class, item, which);
 	}
 	bool any = which.Length > 0;
 	if (any)
 	{
 		AutoLost_Write(list, bought); // TF2 adds up what was spent from it while it sets them
 		ArrayList refused = AutoCarry_Apply(client, weapon, slot, bought, which);
-		Carry_PayBack(bought, which, refused, sum);
+		AutoCarry_PayBack(bought, which, refused, sum);
 		delete refused;
 		int before = AutoUpgrade_Cash(client);
 		if (sum.refused > 0)

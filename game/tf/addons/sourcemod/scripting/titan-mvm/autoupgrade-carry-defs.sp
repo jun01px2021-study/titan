@@ -43,7 +43,7 @@ void CarryDefs_Clear()
 /** What the marked entry for upgrade `index` was. False for a mark that is not ours. */
 bool CarryDefs_Of(int mark, int index, CarryDef def)
 {
-	int id = Carry_MarkId(mark & 0xFFFF, s_hCarryDefs.Length);
+	int id = AutoCarry_MarkId(mark & 0xFFFF, s_hCarryDefs.Length);
 	if (id != -1)
 	{
 		s_hCarryDefs.GetArray(id, def, sizeof(def));

@@ -34,20 +34,20 @@ enum struct CarrySum
 	int cash;
 }
 
-int Carry_Mark(int id)
+int AutoCarry_Mark(int id)
 {
 	return CARRY_MARK | id;
 }
 
 /** The definition an entry was marked with, -1 for none (`count` definitions are known). */
-int Carry_MarkId(int mark, int count)
+int AutoCarry_MarkId(int mark, int count)
 {
 	int id = mark & CARRY_MARK_MOST;
 	return (mark & ~CARRY_MARK_MOST) == CARRY_MARK && id < count ? id : -1;
 }
 
 /** Notes a custom weapon once. */
-void Carry_Use(ArrayList used, int account, int class, int slot, int item)
+void AutoCarry_Use(ArrayList used, int account, int class, int slot, int item)
 {
 	CarryUsed one;
 	for (int i = 0; i < used.Length; i++)
@@ -66,7 +66,7 @@ void Carry_Use(ArrayList used, int account, int class, int slot, int item)
 }
 
 /** The numbers of the custom weapons this player had in the slot. */
-ArrayList Carry_UsedIn(ArrayList used, int account, int class, int slot)
+ArrayList AutoCarry_UsedIn(ArrayList used, int account, int class, int slot)
 {
 	ArrayList items = new ArrayList();
 	CarryUsed one;
@@ -82,7 +82,7 @@ ArrayList Carry_UsedIn(ArrayList used, int account, int class, int slot)
 }
 
 /** The class's upgrades on an item of `from` are on `to` now. `which` gets their places in the list. */
-void Carry_Retag(ArrayList bought, int class, ArrayList from, int to, ArrayList which, CarrySum sum)
+void AutoCarry_Retag(ArrayList bought, int class, ArrayList from, int to, ArrayList which, CarrySum sum)
 {
 	LostEntry entry;
 	for (int i = 0; i < bought.Length; i++)
@@ -103,7 +103,7 @@ void Carry_Retag(ArrayList bought, int class, ArrayList from, int to, ArrayList 
 }
 
 /** The places in the list of everything the class has on this item. */
-void Carry_On(ArrayList bought, int class, int item, ArrayList which)
+void AutoCarry_On(ArrayList bought, int class, int item, ArrayList which)
 {
 	LostEntry entry;
 	which.Clear();
@@ -118,7 +118,7 @@ void Carry_On(ArrayList bought, int class, int item, ArrayList which)
 }
 
 /** Of `which`, the ones in `refused` (both in list order) leave the list and are paid back. */
-void Carry_PayBack(ArrayList bought, ArrayList which, ArrayList refused, CarrySum sum)
+void AutoCarry_PayBack(ArrayList bought, ArrayList which, ArrayList refused, CarrySum sum)
 {
 	for (int i = 0; i < which.Length; i++)
 	{
