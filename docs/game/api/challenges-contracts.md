@@ -1453,6 +1453,9 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
               "items": {
                 "type": "object",
                 "properties": {
+                  "bonus": {
+                    "type": "boolean"
+                  },
                   "filter": {
                     "type": "object",
                     "properties": {

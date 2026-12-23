@@ -31,6 +31,10 @@ export const KNOWN: Record<string, string> = {
 	),
 	"game POST /api/game/v1/players/:steamId64/auto-seed/stop":
 		"player not present on the server (403 NOT_PRESENT)",
+	// Moderators have no live console until an owner allows it (#1748):
+	// routes/servers/admin/console.routes.test.ts tests who gets in.
+	"mod GET /api/servers/admin/console/servers":
+		"moderators need an owner's yes (handler, 403 CONSOLE_NOT_ALLOWED)",
 	// The probed player has no Steam trade link and takes no offers, so the
 	// handler refuses everyone who got past requireUser (#1738). Who gets the
 	// link is tested in routes/market/trade-offer-options.routes.test.ts.
