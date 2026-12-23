@@ -53,7 +53,7 @@ const dropBase = () => ({
 
 /** Candidate filter for a chest (use_chest.php), or null if it cannot be opened. */
 export function chestDropFilter(
-	chest: Pick<StoreItem, "function" | "quality">,
+	chest: { function?: string | null; quality?: string | null },
 	upgrade: boolean
 ): Record<string, unknown> | null {
 	const fn = chest.function ?? "";
