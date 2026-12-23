@@ -7,8 +7,20 @@
 // Every other model here includes the class (or its own) animations; one that
 // does not is refused (SkinApply_Put).
 
-/** TFClassType -> the class's model file name (models/player/<name>.mdl). */
-char g_sClassFile[][] = { "", "scout", "sniper", "soldier", "demo", "medic", "heavy", "pyro", "spy", "engineer" };
+// TFClassType -> the class's model file name (models/player/<name>.mdl).
+char g_sClassFile[][] =
+{
+	"",
+	"scout",
+	"sniper",
+	"soldier",
+	"demo",
+	"medic",
+	"heavy",
+	"pyro",
+	"spy",
+	"engineer",
+};
 
 // legacy g_sSkinPaths (25 entries)
 char g_sSkinFree[][] =
