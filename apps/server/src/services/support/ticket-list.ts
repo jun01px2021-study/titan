@@ -15,6 +15,7 @@ import {
 	searchWords,
 	underSearchCap,
 } from "../core/list-search";
+import { BAN_APPEAL_CATEGORY } from "./categories";
 import type { ObjectIdType } from "./mongo";
 
 export const statusLabel = (status: number): string =>
@@ -78,6 +79,8 @@ export async function listUserTickets(
 	const { page, limit, skip } = parsePage(query, { defaultLimit: 25 });
 	const words = searchWords(query.q);
 	const filter: Record<string, unknown> = {
+		// Ban appeals have their own records and page (#1629).
+		category: { $ne: BAN_APPEAL_CATEGORY },
 		userId,
 		...rowWordsFilter(words, { fields: SEARCH_FIELDS, numberField: "number" }),
 	};

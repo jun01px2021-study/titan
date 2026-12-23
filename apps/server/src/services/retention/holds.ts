@@ -1,12 +1,15 @@
 // Holds: players whose rows no retention rule deletes while the hold lasts.
 // - Active bans: a `bans` row that is permanent or not yet expired and not
 //   revoked, or the ban mirrored onto `user.banned` (the sign-in check).
-// - Open tickets (reports and appeals are tickets): the author, every SteamID
+// - Open tickets (reports are tickets) and open ban appeals: the author, every SteamID
 //   written in the ticket or its replies, and the player a player report
 //   names (`ref.id`, the nickname typed in the form).
 // Each held player is held by user id, SteamID64 and lower-case name, so a
 // row that carries only one of them is still found.
+import { OPEN_BAN_APPEAL_STATUSES } from "@hype/contracts/ban-appeal";
 import {
+	BanAppealMessageModel,
+	BanAppealModel,
 	BanModel,
 	SupportReplyModel,
 	SupportTicketModel,
@@ -24,6 +27,7 @@ export interface Holds {
 	activeBans: number;
 	/** Lower-case names of held players and nicknames named by open reports. */
 	names: ReadonlySet<string>;
+	/** Open ban appeals count here too. */
 	openTickets: number;
 	steamIds: ReadonlySet<string>;
 	userIds: ReadonlySet<string>;
@@ -100,6 +104,30 @@ async function addOpenTickets(seeds: Seeds): Promise<number> {
 	return tickets.length;
 }
 
+async function addOpenAppeals(seeds: Seeds): Promise<number> {
+	const appeals = await BanAppealModel.find(
+		{ status: { $in: [...OPEN_BAN_APPEAL_STATUSES] } },
+		{ message: 1, steamId: 1, userId: 1 }
+	).lean();
+	if (appeals.length === 0) {
+		return 0;
+	}
+	const replies = await BanAppealMessageModel.find(
+		{ appealId: { $in: appeals.map((a) => a._id) } },
+		{ message: 1 }
+	).lean();
+	for (const appeal of appeals) {
+		addId(seeds.userIds, appeal.userId);
+		addId(seeds.steamIds, appeal.steamId);
+	}
+	for (const { message } of [...appeals, ...replies]) {
+		for (const id of steamIdsIn(message ?? "")) {
+			seeds.steamIds.add(id);
+		}
+	}
+	return appeals.length;
+}
+
 /** Complete every held player's ids and name from their user document. */
 async function addUsers(seeds: Seeds): Promise<void> {
 	const byId = [...seeds.userIds];
@@ -143,7 +171,8 @@ export async function loadHolds(now: Date): Promise<Holds> {
 		userIds: new Set(),
 	};
 	const activeBans = await addActiveBans(seeds, now);
-	const openTickets = await addOpenTickets(seeds);
+	const openTickets =
+		(await addOpenTickets(seeds)) + (await addOpenAppeals(seeds));
 	await addUsers(seeds);
 	return {
 		activeBans,

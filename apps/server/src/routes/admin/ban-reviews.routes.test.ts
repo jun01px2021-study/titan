@@ -6,11 +6,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { requiredVotes } from "@hype/contracts/ban-reviews";
 import {
+	BanAppealModel,
 	BanReviewModel,
 	BanReviewSettingsModel,
 	NotificationModel,
 	StrikeModel,
-	SupportTicketModel,
 	UserModel,
 } from "@hype/db";
 
@@ -348,7 +348,7 @@ describe("unbans", () => {
 });
 
 describe("appeals", () => {
-	test("an appeal opens a case, its ticket stays open until the vote ends", async () => {
+	test("an appeal opens a case, and the vote decides it", async () => {
 		const player = await makeUser("user");
 		await ban(staff.mod, player, 2);
 		const token = signBanToken(ENV.BETTER_AUTH_SECRET, player.steamId);
@@ -367,18 +367,21 @@ describe("appeals", () => {
 			ticketNumber: number,
 		}).lean();
 		expect(open?.kind).toBe("appeal");
-		const close = await call(
+		const early = await call(
 			"POST",
-			`/api/support/admin/tickets/${number}/close`,
-			{ user: staff.admin }
+			`/api/admin/ban-appeals/${number}/decide`,
+			{
+				body: { outcome: "denied", reason: "the demo is clear to me" },
+				user: staff.admin,
+			}
 		);
-		expect(close.status).toBe(409);
-		expect(await codeOf(close)).toBe("BAN_REVIEW_OPEN");
+		expect(early.status).toBe(409);
+		expect(await codeOf(early)).toBe("DECISION_NOT_ALLOWED");
 		const id = String(open?._id);
 		await vote(id, staff.admin, "uphold");
 		await vote(id, mod2, "uphold");
-		const ticket = await SupportTicketModel.findOne({ number }).lean();
-		expect(ticket?.status).toBe(0);
+		const appeal = await BanAppealModel.findOne({ number }).lean();
+		expect(appeal?.status).toBe("denied");
 		expect(await getActiveBan(player.steamId)).not.toBeNull();
 	});
 });

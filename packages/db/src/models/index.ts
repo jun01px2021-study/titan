@@ -7,6 +7,7 @@ export * from "./admin";
 export * from "./admin-xp";
 export * from "./advent";
 export * from "./auth.model";
+export * from "./ban-appeals";
 export * from "./ban-reviews";
 export * from "./birthday-gifts";
 export * from "./casino";

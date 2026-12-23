@@ -1,5 +1,9 @@
 "use client";
 
+import {
+	BAN_APPEAL_TEXT_MAX,
+	BAN_APPEAL_TEXT_MIN,
+} from "@hype/contracts/ban-appeal";
 import { Button } from "@hype/ui/components/button";
 import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
@@ -8,10 +12,8 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { toast } from "@/lib/toast";
 import { useBanAppealSubmit } from "./use-ban-appeal-submit";
 
-const MIN_LENGTH = 20;
-
 /**
- * Ban appeal, one "Appeal a Ban" support ticket. A banned player can not sign
+ * Sends a ban appeal, one at a time (#1629). A banned player can not sign
  * in, so the ban token from the refused Steam sign-in authorizes it; a session
  * the ban locked out (#835) appeals for its own account without a token. Once
  * sent, the page shows it as a conversation (ban-appeal-thread.tsx).
@@ -38,16 +40,16 @@ export function BanAppealForm({ token }: { token?: string }) {
 				() => appeal.mutate({ message, token }),
 				() => ({
 					"ban-appeal":
-						message.trim().length >= MIN_LENGTH
+						message.trim().length >= BAN_APPEAL_TEXT_MIN
 							? null
-							: `Use at least ${MIN_LENGTH} characters.`,
+							: `Use at least ${BAN_APPEAL_TEXT_MIN} characters.`,
 				})
 			)}
 		>
 			<Label htmlFor="ban-appeal">Appeal this ban</Label>
 			<Textarea
 				id="ban-appeal"
-				maxLength={8000}
+				maxLength={BAN_APPEAL_TEXT_MAX}
 				onChange={(e) => {
 					setMessage(e.target.value);
 					form.clear("ban-appeal");

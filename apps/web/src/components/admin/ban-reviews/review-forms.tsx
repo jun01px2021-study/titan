@@ -57,7 +57,7 @@ const falseBanValue = (falseBan: boolean) => (falseBan ? "false" : "other");
  * Nothing is picked beforehand, because a false ban gives the staff member who
  * issued it a strike.
  */
-function LiftReasonChoice({
+export function LiftReasonChoice({
 	id,
 	onChange,
 	value,

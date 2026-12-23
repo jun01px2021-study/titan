@@ -60,7 +60,7 @@ const TICKET_BULK_COPY: Record<TicketBulkAction, ActionCopy> = {
 	close: {
 		confirm: (n) => `Close ${n}`,
 		done: "Closed",
-		says: "Each player is told their ticket was closed. A ban appeal that a staff vote still decides stays open.",
+		says: "Each player is told their ticket was closed.",
 		title: "Close tickets",
 	},
 	delete: {

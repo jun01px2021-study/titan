@@ -1,6 +1,6 @@
 // The staff console's one search (#1126, GET /api/admin/search): one query
 // over players, their orders, items, game servers, support tickets, reports,
-// bug issues, ban reviews and invoices. The player lookup is the staff player search (names,
+// bug issues, ban appeals, ban reviews and invoices. The player lookup is the staff player search (names,
 // every SteamID format, Steam profile links), and its players also find
 // their own tickets, reviews and orders. Each group runs only for a role
 // that may open its pages, so a moderator never gets an admin's results.
@@ -15,8 +15,10 @@ import {
 	adminServerAnchor,
 	recordNumberOf,
 } from "@hype/contracts/admin-search";
+import { BAN_APPEAL_STATUS_TEXT } from "@hype/contracts/ban-appeal";
 import { cleanServerName } from "@hype/contracts/server-name";
 import {
+	BanAppealModel,
 	BanReviewModel,
 	GameServerModel,
 	itemSearchName,
@@ -32,13 +34,15 @@ import { escapeRegex } from "@hype/db/lib/text";
 import { SEARCH_MAX_TIME_MS } from "../core/text-search";
 import { serverRegion } from "../servers/format";
 import { liveRows } from "../servers/live-state/read";
-import { groupMembers } from "../support/categories";
+import { adminAppealHref } from "../support/ban-appeal-store";
+import { BAN_APPEAL_CATEGORY, groupMembers } from "../support/categories";
 import { searchUsers, type UserRow } from "./users";
 
 type ObjectId = mongoose.Types.ObjectId;
 
 /** The lowest role that sees each group (the role its pages need). */
 export const ADMIN_SEARCH_ROLES: Record<AdminSearchKind, Role> = {
+	appeals: "mod",
 	invoices: "root",
 	issues: "mod",
 	items: "admin",
@@ -134,7 +138,10 @@ async function searchServers(q: string): Promise<AdminSearchHit[]> {
 		}));
 }
 
-const REPORT_CATEGORIES = { $in: groupMembers("reports").names };
+const REPORT_NAMES = groupMembers("reports").names;
+const REPORT_CATEGORIES = { $in: REPORT_NAMES };
+/** Not a ticket any more (#1629): searchAppeals finds them. */
+const NO_APPEAL = { $ne: BAN_APPEAL_CATEGORY };
 const FILED = { $gt: 0 };
 
 /**
@@ -142,10 +149,10 @@ const FILED = { $gt: 0 };
  * and content reports, bug tickets with a GitHub issue, and the rest.
  */
 const TICKET_SLICES = {
-	issues: { "github.issue": FILED },
+	issues: { category: NO_APPEAL, "github.issue": FILED },
 	reports: { category: REPORT_CATEGORIES, "github.issue": { $not: FILED } },
 	tickets: {
-		category: { $not: REPORT_CATEGORIES },
+		category: { $nin: [...REPORT_NAMES, BAN_APPEAL_CATEGORY] },
 		"github.issue": { $not: FILED },
 	},
 } as const;
@@ -201,7 +208,33 @@ async function searchTickets(
 	}));
 }
 
-/** Ban reviews of the players found, by name at the time, or an appeal ticket number. */
+/** Ban appeals by number, by the name at the time, or of the players found. */
+async function searchAppeals(
+	q: string,
+	userIds: ObjectId[]
+): Promise<AdminSearchHit[]> {
+	const n = recordNumberOf(q);
+	const appeals = await BanAppealModel.find({
+		$or: [
+			{ playerName: contains(q) },
+			...(n === null ? [] : [{ number: n }]),
+			...(userIds.length > 0 ? [{ userId: { $in: userIds } }] : []),
+		],
+	})
+		.sort({ createdAt: -1 })
+		.select({ number: 1, playerName: 1, status: 1, steamId: 1 })
+		.limit(LIMIT)
+		.maxTimeMS(SEARCH_MAX_TIME_MS)
+		.lean();
+	return appeals.map((a) => ({
+		href: adminAppealHref(a.number),
+		id: String(a._id),
+		sub: `#${a.number} · ${BAN_APPEAL_STATUS_TEXT[a.status]}`,
+		title: a.playerName || a.steamId || "Ban appeal",
+	}));
+}
+
+/** Ban reviews of the players found, by name at the time, or an appeal number. */
 async function searchReviews(
 	q: string,
 	userIds: ObjectId[]
@@ -270,6 +303,7 @@ export async function adminSearch(
 	const players = may("players") ? await findPlayers(q).catch(() => []) : [];
 	const userIds = players.map((p) => new mongoose.Types.ObjectId(p.id));
 	const runs: Record<AdminSearchKind, () => Promise<AdminSearchHit[]>> = {
+		appeals: () => searchAppeals(q, userIds),
 		invoices: () => searchInvoices(q, userIds),
 		issues: () => searchTickets("issues", q, userIds),
 		items: () => searchItems(q),

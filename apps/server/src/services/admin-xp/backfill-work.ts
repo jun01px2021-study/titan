@@ -10,9 +10,13 @@
 // - Server issues: staff game server bug tickets whose GitHub issue was
 //   closed as fixed (./sweep-server-issues.ts, needs a GitHub token), and
 //   closed ones that never got an issue (the legacy tickets): `ticket:<n>`.
-// - Appeals: a closed ban appeal ticket without a ban case pays the staff
-//   member whose reply is its last word: `ticket:<n>:<staff id>`.
+// - Appeals: a decided ban appeal without a ban case pays the staff member
+//   whose reply is its last word: `ticket:<n>:<staff id>` (appeals were
+//   tickets until #1629 and kept their numbers, so none pays twice).
+import { OPEN_BAN_APPEAL_STATUSES } from "@hype/contracts/ban-appeal";
 import {
+	BanAppealMessageModel,
+	BanAppealModel,
 	BanReviewModel,
 	EventModel,
 	GamePresenceModel,
@@ -22,7 +26,6 @@ import {
 } from "@hype/db";
 
 import { ENV } from "../../env.server";
-import { categoryGroup } from "../support/categories";
 import { issueLabels } from "../support/github-issue-text";
 import {
 	type BackfillCollector,
@@ -32,7 +35,6 @@ import {
 	sinceFilter,
 	staffIdOf,
 } from "./backfill";
-import { lastReplies, TICKET_FIELDS, type TicketRow } from "./backfill-site";
 import {
 	EVENT_MIN_PLAYERS,
 	eventPlayers,
@@ -42,8 +44,6 @@ import {
 import { issueState, serverIssueCandidates } from "./sweep-server-issues";
 
 type ObjectId = mongoose.Types.ObjectId;
-
-const BATCH = 500;
 
 const staffOids = (ctx: BackfillCtx) =>
 	[...ctx.staff.keys()].map((id) => new mongoose.Types.ObjectId(id));
@@ -214,48 +214,70 @@ export const collectServerIssues: BackfillCollector = async (ctx) => [
 	...(await ticketIssueSteps(ctx)),
 ];
 
-/** Closed ban appeal tickets without a ban case: the staff member with the last word. */
-export const collectTicketAppeals: BackfillCollector = async (ctx) => {
-	const [tickets, cased] = await Promise.all([
-		SupportTicketModel.find(
-			{ status: TICKET_STATUS.closed, ...sinceFilter(ctx, "updatedAt") },
-			TICKET_FIELDS
-		).lean<TicketRow[]>(),
+interface AppealWord {
+	_id: ObjectId;
+	at: Date;
+	staff?: boolean | null;
+	steamId?: string | null;
+	userId?: ObjectId | null;
+}
+
+/** Decided ban appeals without a ban case: the staff member with the last word. */
+export const collectAppeals: BackfillCollector = async (ctx) => {
+	const [appeals, cased] = await Promise.all([
+		BanAppealModel.find(
+			{
+				status: { $nin: [...OPEN_BAN_APPEAL_STATUSES] },
+				...sinceFilter(ctx, "updatedAt"),
+			},
+			{ number: 1, steamId: 1, userId: 1 }
+		).lean<
+			{
+				_id: ObjectId;
+				number: number;
+				steamId?: string | null;
+				userId: ObjectId;
+			}[]
+		>(),
 		BanReviewModel.distinct("ticketNumber", { ticketNumber: { $ne: null } }),
 	]);
 	const withCase = new Set(cased.map(Number));
-	const appeals = tickets.filter(
-		(t) => categoryGroup(t.category ?? "") === "bans" && !withCase.has(t.number)
-	);
-	const steps: BackfillStep[] = [];
-	for (let at = 0; at < appeals.length; at += BATCH) {
-		const batch = appeals.slice(at, at + BATCH);
-		// biome-ignore lint/performance/noAwaitInLoops: one batch at a time keeps the load flat
-		const last = await lastReplies(batch.map((t) => t._id));
-		for (const t of batch) {
-			const reply = last.get(String(t._id));
-			const by = reply?.staff
-				? staffIdOf(ctx, reply.userId, reply.steamId)
-				: null;
-			if (reply && by) {
-				steps.push(
-					grantStep({
-						at: reply.at,
-						reason: `answered the ban appeal in ticket #${t.number}`,
-						source: "appeal",
-						sourceId: `ticket:${t.number}:${by}`,
-						target: { steamId: t.steamId ?? null, userId: t.userId },
-						userId: by,
-					})
-				);
-			}
+	const open = appeals.filter((a) => !withCase.has(a.number));
+	const words = await BanAppealMessageModel.aggregate<AppealWord>([
+		{ $match: { appealId: { $in: open.map((a) => a._id) } } },
+		{ $sort: { createdAt: -1, _id: -1 } },
+		{
+			$group: {
+				_id: "$appealId",
+				at: { $first: "$createdAt" },
+				staff: { $first: "$staff" },
+				steamId: { $first: "$steamId" },
+				userId: { $first: "$userId" },
+			},
+		},
+	]);
+	const last = new Map(words.map((w) => [String(w._id), w]));
+	return open.flatMap((a) => {
+		const word = last.get(String(a._id));
+		const by = word?.staff ? staffIdOf(ctx, word.userId, word.steamId) : null;
+		if (!(word && by)) {
+			return [];
 		}
-	}
-	return steps;
+		return [
+			grantStep({
+				at: word.at,
+				reason: `answered ban appeal #${a.number}`,
+				source: "appeal",
+				sourceId: `ticket:${a.number}:${by}`,
+				target: { steamId: a.steamId ?? null, userId: a.userId },
+				userId: by,
+			}),
+		];
+	});
 };
 
 export const WORK_COLLECTORS: readonly BackfillCollector[] = [
 	collectEvents,
 	collectServerIssues,
-	collectTicketAppeals,
+	collectAppeals,
 ];

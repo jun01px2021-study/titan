@@ -1,8 +1,8 @@
 // Staff console home (#1333): the network and staff numbers of a 7, 30 or 90
 // day range, each with the same length of time before it, plus the servers
-// now, Team levels this week and the two ticket queues the staff queue counts
-// do not split out. A day is a day in the zone the caller asks for
-// (../core/zone-days.ts), UTC without one.
+// now, Team levels this week, and the reports and ban appeals that wait. A day
+// is a day in the zone the caller asks for (../core/zone-days.ts), UTC without
+// one.
 //
 // Sources: players and hours from the network-wide "all" player-count
 // samples (raw and hourly rollups, ../stats/samples.ts); new players from
@@ -24,6 +24,7 @@ import {
 import { adminLevelForXp, adminRankForLevel } from "@hype/contracts/admin-xp";
 import {
 	AdminXpEventModel,
+	BanAppealMessageModel,
 	type mongoose,
 	ProfileModel,
 	SERVER_STAT_ALL,
@@ -37,6 +38,7 @@ import { getServerViews } from "../servers/live";
 import { aggregateSamples, DAY_MS, HOUR_MS, hourStart } from "../stats/samples";
 import { SERVER_STAT_SLOT_MS } from "../stats/server-stat";
 import { groupFilter, STATUS_VALUES } from "../support/ticket-query";
+import { countWaitingAppeals } from "./ban-appeals";
 
 const CACHE_MS = 5 * 60_000;
 /** A live server without a sign of life for this long shows as slow. */
@@ -207,10 +209,17 @@ async function readNewPlayers(w: Windows) {
 
 type ActionFacets = CountFacets<{ day: string; source: string }>;
 
-/** Bans, mutes, kicks and appeals from the ledger; ticket replies from support. */
+/** Bans, mutes, kicks and appeals from the ledger; ticket and appeal replies. */
 async function readActions(w: Windows) {
 	const span = { $gte: w.prevFrom, $lt: w.now };
-	const [[ledger], [replies]] = await Promise.all([
+	const staffReplies = [
+		{ $match: { createdAt: span, staff: true } },
+		facetsOf(w, "createdAt", {
+			day: dayOf("$createdAt", w.zone),
+			source: { $literal: "ticket" },
+		}),
+	];
+	const [[ledger], [replies], [appealReplies]] = await Promise.all([
 		AdminXpEventModel.aggregate<ActionFacets>([
 			{
 				$match: {
@@ -224,16 +233,13 @@ async function readActions(w: Windows) {
 				source: "$source",
 			}),
 		]),
-		SupportReplyModel.aggregate<ActionFacets>([
-			{ $match: { createdAt: span, staff: true } },
-			facetsOf(w, "createdAt", {
-				day: dayOf("$createdAt", w.zone),
-				source: { $literal: "ticket" },
-			}),
-		]),
+		SupportReplyModel.aggregate<ActionFacets>(staffReplies),
+		// Ban appeals have their own messages (#1629); they count as before.
+		BanAppealMessageModel.aggregate<ActionFacets>(staffReplies),
 	]);
+	const facets = [ledger, replies, appealReplies];
 	const daily = new Map<string, Partial<Record<ActionKind, number>>>();
-	for (const r of [...(ledger?.daily ?? []), ...(replies?.daily ?? [])]) {
+	for (const r of facets.flatMap((f) => f?.daily ?? [])) {
 		const kind = ACTION_OF[r._id.source];
 		if (!kind) {
 			continue;
@@ -242,7 +248,7 @@ async function readActions(w: Windows) {
 		day[kind] = (day[kind] ?? 0) + r.n;
 		daily.set(r._id.day, day);
 	}
-	const totals = [...(ledger?.totals ?? []), ...(replies?.totals ?? [])];
+	const totals = facets.flatMap((f) => f?.totals ?? []);
 	const sum = (key: Halves["_id"]) =>
 		totals.filter((t) => t._id === key).reduce((n, t) => n + t.n, 0);
 	return {
@@ -435,11 +441,11 @@ async function readServers(now: Date): Promise<OverviewServer[]> {
 /** Tickets of a group that need a reply (open, or the player answered). */
 // groupFilter() is an untyped Mongo clause, which countDocuments' typed
 // filter does not take; a $match stage does.
-const needsReply = async (group: "bans" | "reports") => {
+const reportsWaiting = async () => {
 	const [row] = await SupportTicketModel.aggregate<{ n: number }>([
 		{
 			$match: {
-				...groupFilter(group),
+				...groupFilter("reports"),
 				status: { $in: STATUS_VALUES["needs-reply"] },
 			},
 		},
@@ -455,8 +461,8 @@ export async function adminOverviewSeries(
 	const [numbers, servers, reports, banAppeals] = await Promise.all([
 		cachedRangeNumbers(range, now, chartZone(timezone)),
 		readServers(now),
-		needsReply("reports"),
-		needsReply("bans"),
+		reportsWaiting(),
+		countWaitingAppeals(),
 	]);
 	const { onlinePrevious, ...rest } = numbers;
 	return {

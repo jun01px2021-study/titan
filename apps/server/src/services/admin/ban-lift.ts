@@ -1,5 +1,6 @@
-// The writes behind lifting a ban, shared by the website unban (./bans.ts)
-// and the staff vote that lifts one (./ban-reviews.ts): revoke the active
+// The writes behind lifting or shortening a ban, shared by the website unban
+// (./bans.ts), the staff vote that lifts one (./ban-reviews.ts) and a ban
+// appeal that is granted in part (./ban-appeal-admin.ts): revoke the active
 // Ban rows, re-mirror what is left onto the user, and have the game servers
 // re-read the player's bans after the commit (rev bump for the player, and
 // `sm_reloadadmins` queued on the online servers concerned, ./staff-sync.ts).
@@ -122,4 +123,45 @@ export async function liftActiveBans(
 	session: Session
 ): Promise<number> {
 	return (await liftActiveBanRows(input, now, session)).length;
+}
+
+/**
+ * Bring the end of the player's active bans forward to `endsAt` inside the
+ * caller's transaction and re-mirror the user. Bans that end sooner stay as
+ * they are. Returns how many rows changed. Call `resyncBans` after the commit.
+ */
+export async function shortenActiveBans(
+	input: { endsAt: Date; target: { id: Id; steamId: string } },
+	now: Date,
+	session: Session
+): Promise<number> {
+	const { endsAt, target } = input;
+	const rows = await BanModel.find(
+		{
+			$and: [
+				activeBanFilter(target.steamId, now, "any"),
+				{ $or: [{ permanent: true }, { expiresAt: { $gt: endsAt } }] },
+			],
+		},
+		{ createdAt: 1 }
+	)
+		.session(session)
+		.lean();
+	for (const row of rows) {
+		const seconds = (endsAt.getTime() - row.createdAt.getTime()) / 1000;
+		// biome-ignore lint/performance/noAwaitInLoops: one transaction runs its writes in order
+		await BanModel.updateOne(
+			{ _id: row._id },
+			{
+				$set: {
+					expiresAt: endsAt,
+					lengthSeconds: Math.max(1, Math.round(seconds)),
+					permanent: false,
+				},
+			},
+			{ session }
+		);
+	}
+	await mirrorActiveBan(target.id, target.steamId, now, session);
+	return rows.length;
 }

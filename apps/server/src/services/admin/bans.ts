@@ -38,6 +38,11 @@ import {
 	banCleanupNote,
 	closeTradingOnBan,
 } from "../market/ban-cleanup";
+import {
+	APPEAL_ACCEPTED_TEXT,
+	mailAppealDecision,
+	postAppealDecision,
+} from "../support/ban-appeal-decision";
 import { liftActiveBanRows, mirrorActiveBan, resyncBans } from "./ban-lift";
 import { reviewNewBan, voidOpenReview } from "./ban-review-cases";
 import { assertBanWithinScope, assertScopeExists } from "./ban-scope";
@@ -234,7 +239,8 @@ export async function banFromWebsite(
 /**
  * Lift a ban now: revoke every active Ban row (any issuer, website or
  * in-game) and clear the user mirror in one transaction; an open staff vote
- * on the player ends with nothing to decide. Returns the number of revoked
+ * on the player ends with nothing to decide, and an open appeal is accepted
+ * with it. Returns the number of revoked
  * rows. Staff go through `requestUnban` (./ban-reviews.ts), which calls this
  * only when no vote is needed.
  */
@@ -247,7 +253,7 @@ export async function unbanFromWebsite(
 	now = new Date()
 ): Promise<{ revoked: number }> {
 	const { target } = input;
-	const lifted = await withTransaction(async (session) => {
+	const { lifted, mail } = await withTransaction(async (session) => {
 		const rows = await liftActiveBanRows(
 			{ revokedById: actor.id, target },
 			now,
@@ -265,8 +271,22 @@ export async function unbanFromWebsite(
 			now,
 			session
 		);
-		return rows;
+		const appeal = await postAppealDecision(
+			{ userId: target.id },
+			{
+				byId: actor.id,
+				message: APPEAL_ACCEPTED_TEXT,
+				note: input.reason ?? null,
+				outcome: "accepted",
+			},
+			now,
+			session
+		);
+		return { lifted: rows, mail: appeal };
 	});
+	if (mail) {
+		mailAppealDecision(mail);
+	}
 	await adminXpBansLifted(lifted, { byId: actor.id, review: false }, now);
 	await resyncBans(target.steamId, now);
 	return { revoked: lifted.length };

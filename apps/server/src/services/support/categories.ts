@@ -42,6 +42,13 @@ export const SECTION_CATEGORIES: readonly string[] = [
 	...STAFF_POSITIONS.map(applicationCategory), // /admin/applications
 ];
 
+/**
+ * Ban appeals before they got their own records (#1629, ./ban-appeal-store.ts).
+ * No ticket is made with it any more; the old ones were copied and are read
+ * by nobody, so their numbers lead to the appeal instead.
+ */
+export const BAN_APPEAL_CATEGORY = "Appeal a Ban";
+
 /** True for a category that lives in its own staff section. */
 export const inOwnSection = (category: string): boolean =>
 	SECTION_CATEGORIES.includes(category);
@@ -51,7 +58,6 @@ export const FALLBACK_GROUP: TicketGroupId = "general";
 
 /** Optgroups of the player's new-ticket form, in form order. */
 const FORM_SECTIONS = {
-	bans: "Bans",
 	behaviour: "Behavioural Issues",
 	bugs: "Bug Reports",
 	exploits: "Exploits",
@@ -67,7 +73,6 @@ const FORM_ORDER: readonly FormSection[] = [
 	"bugs",
 	"exploits",
 	"plus",
-	"bans",
 	"gems",
 	"titanium",
 	"staff",
@@ -105,7 +110,6 @@ const CATEGORIES: readonly CategoryDef[] = [
 	{ form: "exploits", group: "exploits", name: "Forum Exploit" },
 	{ form: "plus", group: "payments", name: "Titan Plus Not Assigned" },
 	{ form: "plus", group: "payments", name: "Missing Titan+ Payment" },
-	{ form: "bans", group: "bans", name: "Appeal a Ban" },
 	{ form: "gems", group: "payments", name: "Recover a Failed Delivery" },
 	{ form: "gems", group: "payments", name: "Missing Items" },
 	{ form: "titanium", group: "payments", name: "Request for Titanium Item" },
@@ -141,6 +145,8 @@ const CATEGORIES: readonly CategoryDef[] = [
 	),
 	{ group: "applications", name: "Sponsorship Request" },
 	{ group: "payments", name: "Sponsor Order" },
+	// Old tickets only: appeals are in /admin/ban-appeals now.
+	{ group: "bans", name: BAN_APPEAL_CATEGORY },
 	// Imported legacy tickets only.
 	{ group: "payments", name: "Missing Donation Records" },
 	{ group: "bugs", name: "Item Bug" },

@@ -78,7 +78,7 @@ const banReviewSchema = new Schema(
 			type: String,
 		},
 		steamId: { default: null, type: String },
-		/** Appeal ticket number, when the player appealed. */
+		/** Number of the ban appeal (BanAppeal), when the player appealed. */
 		ticketNumber: { default: null, type: Number },
 		userId: { ref: "User", required: true, type: ObjectId },
 		votes: { default: [], type: [banReviewVoteSchema] },

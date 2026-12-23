@@ -1,18 +1,20 @@
 // A banned player's own appeal on the ban page (#1474): the latest appeal
 // opens as a conversation and takes answers, from a session the ban locked
-// out or with the ban token of a refused sign-in. Every other ticket, a bad
-// token and a decided appeal are refused, and the staff vote never shows.
+// out or with the ban token of a refused sign-in. Every other appeal and
+// ticket, a bad token and a decided appeal are refused, and the staff vote
+// never shows. Appeals are their own records since #1629.
 import { afterEach, describe, expect, test } from "bun:test";
 import type {
 	BanAppealResponse,
 	BanAppealThread,
 } from "@hype/contracts/ban-appeal";
 import {
+	BanAppealMessageModel,
+	BanAppealModel,
 	BanModel,
 	BanReviewModel,
 	SupportReplyModel,
 	SupportTicketModel,
-	TICKET_STATUS,
 } from "@hype/db";
 
 import type { SessionUser } from "../../testing/session-users";
@@ -23,9 +25,8 @@ const { call, ENV, makeUser, staff } = await loadParityAdminSuite();
 const { signBanToken } = await import("@hype/auth/lib/ban-token");
 const { forgetBanLockouts } = await import("../../lib/ban-gate");
 const { SITE_AUTHOR_ID } = await import("../../services/support/people");
-const { createBanAppeal, createUserTicket } = await import(
-	"../../services/support/tickets"
-);
+const { createBanAppeal } = await import("../../services/support/ban-appeals");
+const { createUserTicket } = await import("../../services/support/tickets");
 
 const APPEAL = "/api/core/bans/appeal";
 const REPLIES = `${APPEAL}/replies`;
@@ -61,10 +62,16 @@ async function appellant(name?: string) {
 const tokenOf = (user: SessionUser, at?: Date) =>
 	signBanToken(ENV.BETTER_AUTH_SECRET, user.steamId, at);
 
-const readRes = (user?: SessionUser, token?: string) =>
-	call("GET", token ? `${APPEAL}?${new URLSearchParams({ token })}` : APPEAL, {
-		user,
-	});
+const readRes = (user?: SessionUser, token?: string, number?: number) => {
+	const query = new URLSearchParams();
+	if (token) {
+		query.set("token", token);
+	}
+	if (number !== undefined) {
+		query.set("number", String(number));
+	}
+	return call("GET", query.size > 0 ? `${APPEAL}?${query}` : APPEAL, { user });
+};
 
 async function read(
 	user?: SessionUser,
@@ -81,17 +88,16 @@ const answer = (
 ) => call("POST", REPLIES, { body, user });
 
 const staffReply = async (number: number, message: string) => {
-	const res = await call(
-		"POST",
-		`/api/support/admin/tickets/${number}/replies`,
-		{ body: { message }, user: staff.mod }
-	);
-	expect(res.status).toBeLessThan(300);
+	const res = await call("POST", `/api/admin/ban-appeals/${number}/replies`, {
+		body: { message },
+		user: staff.mod,
+	});
+	expect(res.status).toBe(201);
 };
 
 const repliesOn = async (number: number) => {
-	const ticket = await SupportTicketModel.findOne({ number }).lean();
-	return await SupportReplyModel.countDocuments({ ticketId: ticket?._id });
+	const appeal = await BanAppealModel.findOne({ number }).lean();
+	return await BanAppealMessageModel.countDocuments({ appealId: appeal?._id });
 };
 
 async function refused(res: Response, status: number, code: string) {
@@ -111,6 +117,7 @@ describe("their own appeal", () => {
 			appeal: BanAppealThread;
 		};
 		expect(Object.keys(appeal).sort()).toEqual([
+			"ban",
 			"canReply",
 			"createdAt",
 			"messages",
@@ -121,7 +128,7 @@ describe("their own appeal", () => {
 		expect(appeal).toMatchObject({
 			canReply: true,
 			number,
-			status: TICKET_STATUS.supportReply,
+			status: "reviewing",
 		});
 		expect(appeal.messages.map((m) => [m.author, m.staff])).toEqual([
 			["Locked Player", false],
@@ -143,7 +150,7 @@ describe("their own appeal", () => {
 		expect(sent.status).toBe(201);
 		expect(await sent.json()).toMatchObject({
 			number,
-			status: TICKET_STATUS.open,
+			status: "reviewing",
 		});
 		const after = await read(player);
 		expect(after?.messages).toHaveLength(3);
@@ -152,7 +159,7 @@ describe("their own appeal", () => {
 			staff: false,
 		});
 		expect(after?.messages[2]?.html).toContain("Round three.");
-		// Staff read the answer on the same ticket.
+		// Staff read the answer on the same appeal.
 		expect(await repliesOn(number)).toBe(2);
 	});
 
@@ -170,6 +177,20 @@ describe("their own appeal", () => {
 		});
 		expect(sent.status).toBe(201);
 		expect((await read(undefined, token))?.messages).toHaveLength(2);
+	});
+
+	test("no ticket is made, and the ban is kept with the appeal", async () => {
+		const { number, player } = await appellant();
+		expect(await SupportTicketModel.countDocuments({ userId: player.id })).toBe(
+			0
+		);
+		const body = (await (await readRes(player)).json()) as BanAppealResponse;
+		expect(body).toMatchObject({
+			appeal: { ban: { permanent: true, reason: "Aimbot" }, number },
+			ban: { permanent: true, reason: "Aimbot" },
+			canAppeal: false,
+			others: [],
+		});
 	});
 
 	test("without an appeal there is nothing to read or answer", async () => {
@@ -219,6 +240,12 @@ describe("refused", () => {
 			);
 			await refused(res, 404, "NOT_FOUND");
 			expect((await read(user, token))?.number).not.toBe(theirs);
+			// Asking for it by number finds nothing.
+			const asked = (await (
+				await readRes(user, token, theirs)
+			).json()) as BanAppealResponse;
+			expect(asked.appeal).toBeNull();
+			expect(asked.others.map((o) => o.number)).not.toContain(theirs);
 		}
 		expect(await repliesOn(theirs)).toBe(0);
 		expect((await read(other))?.messages).toHaveLength(1);
@@ -236,7 +263,10 @@ describe("refused", () => {
 			404,
 			"NOT_FOUND"
 		);
-		expect(await repliesOn(number)).toBe(0);
+		const ticket = await SupportTicketModel.findOne({ number }).lean();
+		expect(
+			await SupportReplyModel.countDocuments({ ticketId: ticket?._id })
+		).toBe(0);
 		// The newer normal ticket does not take the appeal's place.
 		expect((await read(player))?.number).toBe(appeal);
 		for (const path of [
@@ -267,7 +297,7 @@ describe("after the decision", () => {
 		const appeal = await read(player);
 		expect(appeal).toMatchObject({
 			canReply: false,
-			status: TICKET_STATUS.closed,
+			status: "denied",
 		});
 		expect(appeal?.messages).toHaveLength(2);
 		expect(appeal?.messages[1]?.html).toContain("kept your ban.");
@@ -281,19 +311,19 @@ describe("after the decision", () => {
 			409,
 			"APPEAL_CLOSED"
 		);
-		const ticket = await SupportTicketModel.findOne({ number }).lean();
-		expect(ticket?.status).toBe(TICKET_STATUS.closed);
+		const saved = await BanAppealModel.findOne({ number }).lean();
+		expect(saved?.status).toBe("denied");
 		expect(await repliesOn(number)).toBe(1);
 	});
 
 	test("a result posted before the change loses its vote count", async () => {
 		const { number, player } = await appellant();
-		const ticket = await SupportTicketModel.findOne({ number }).lean();
-		await SupportReplyModel.create({
+		const saved = await BanAppealModel.findOne({ number }).lean();
+		await BanAppealMessageModel.create({
+			appealId: saved?._id,
 			message:
 				"Staff reviewed your appeal and kept your ban. Staff voted 1 to lift, 3 to uphold.",
 			staff: true,
-			ticketId: ticket?._id,
 			userId: SITE_AUTHOR_ID,
 		});
 		const html = (await read(player))?.messages[1]?.html ?? "";

@@ -26,10 +26,15 @@ export const CRITICAL_READS: ReadonlySet<string> = new Set([
 export const ROUTINE: ReadonlySet<string> = new Set([
 	// The staff desk: applications, reviews, notes, previews.
 	"PATCH /api/admin/applications/:id",
+	"PATCH /api/admin/ban-appeals/:number",
 	"PATCH /api/admin/sponsorships/:id",
 	"POST /api/admin/activity/:id/followup",
 	"POST /api/admin/activity/:id/review",
 	"POST /api/admin/applications",
+	"POST /api/admin/ban-appeals",
+	"POST /api/admin/ban-appeals/:number/decide",
+	"POST /api/admin/ban-appeals/:number/notes",
+	"POST /api/admin/ban-appeals/:number/replies",
 	"POST /api/admin/ban-reviews/:id/decide",
 	"POST /api/admin/ban-reviews/:id/vote",
 	"POST /api/admin/feeds/picture",
@@ -150,6 +155,7 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 	],
 	"deleting content": [
 		"DELETE /api/admin/applications/:id",
+		"DELETE /api/admin/ban-appeals/:number",
 		"DELETE /api/admin/seasonal-events/:id",
 		"DELETE /api/admin/sponsorships/:id",
 		"DELETE /api/factions/admin/:id",

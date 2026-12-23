@@ -3,6 +3,8 @@
  * the staff console's sidebar and on its home page.
  */
 export interface StaffQueues {
+	/** Open ban appeals the player wrote on last. */
+	banAppeals: number;
 	/** Staff votes on bans still waiting for the viewer's vote. */
 	banReviews: number;
 	/** Community events waiting for review (a series counts once). */

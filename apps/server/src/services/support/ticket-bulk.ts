@@ -34,10 +34,9 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
-import { appealUnderReview } from "../admin/ban-review-cases";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { adminXpReportsReopened } from "../admin-xp/hooks-site";
-import { emailTicketReply } from "../email/triggers";
+import { BAN_APPEAL_CATEGORY } from "./categories";
 import { alertStaff, DISCORD_COLORS } from "./discord";
 import { SupportError } from "./errors";
 import type { ClientSession, ObjectIdType } from "./mongo";
@@ -54,7 +53,6 @@ import {
 	statusFilter,
 } from "./ticket-query";
 import { ticketClosedNotification } from "./ticket-replies";
-import { BAN_APPEAL_CATEGORY } from "./tickets";
 
 /** Who runs the action (resolved by the route from the session). */
 export interface BulkActor {
@@ -83,9 +81,7 @@ interface TicketDoc {
 }
 
 /** One ticket's outcome: the staff log line, or why it was left alone. */
-type Step =
-	| { done: string; after?: () => void; files?: StoredAttachment[] }
-	| { skip: string };
+type Step = { done: string; files?: StoredAttachment[] } | { skip: string };
 
 const bulkError = (code: string, message: string) =>
 	new SupportError(400, code, message);
@@ -210,25 +206,10 @@ async function closeStep(
 	if (t.status === TICKET_STATUS.closed) {
 		return { skip: "already closed" };
 	}
-	const appeal = t.category === BAN_APPEAL_CATEGORY;
-	if (appeal && (await appealUnderReview(t.number, session))) {
-		return { skip: "a staff vote on the ban decides it" };
-	}
 	await setOn(t, { $set: { status: TICKET_STATUS.closed } }, session);
 	await notifyUser(t.userId, ticketClosedNotification(t.number), session);
 	await queueTicketRelay(t, { kind: "closed" }, session);
-	const after = appeal
-		? () =>
-				emailTicketReply({
-					appeal: true,
-					closed: true,
-					ownerId: t.userId,
-					replyId: `close-${Date.now()}`,
-					subject: t.subject,
-					ticketNumber: t.number,
-				})
-		: undefined;
-	return { after, done: `closed ${n}` };
+	return { done: `closed ${n}` };
 }
 
 async function statusStep(
@@ -382,7 +363,11 @@ export async function bulkTickets(
 	for (const number of numbers) {
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction per ticket, in order
 		const step = await withTransaction(async (session) => {
-			const t = await SupportTicketModel.findOne({ number })
+			const t = await SupportTicketModel.findOne({
+				// An old ban appeal is its copy in /admin/ban-appeals now (#1629).
+				category: { $ne: BAN_APPEAL_CATEGORY },
+				number,
+			})
 				.session(session)
 				.lean<TicketDoc>();
 			if (!t) {
@@ -399,7 +384,6 @@ export async function bulkTickets(
 			continue;
 		}
 		result.changed.push(number);
-		step.after?.();
 		files.push(...(step.files ?? []));
 	}
 	if (files.length > 0) {

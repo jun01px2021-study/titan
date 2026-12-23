@@ -14,11 +14,19 @@ export const bansArticles: HelpPackArticle[] = [
 4. Under **Appeal this ban**, explain why the ban is wrong and include anything staff should check. Use at least 20 characters.
 5. Choose **Send appeal**.
 
-Your appeal becomes an **Appeal a Ban** support ticket and goes to a staff vote.
+Your appeal gets a number and goes to a staff vote. It is not a support ticket.
 
 ## Read the answer and reply
 
-Your appeal stays on the ban page under **Your appeal**, with what staff answered. While it is open, write under **Reply to staff** and choose **Send reply**. After the decision you can still read it there.
+Your appeal stays on the ban page under **Your appeal**, with its status and what staff answered. While it is **New** or **Reviewing**, write under **Reply to staff** and choose **Send reply**. After the decision you can still read it there.
+
+| Status | Meaning |
+|---|---|
+| New | Waiting for staff |
+| Reviewing | Staff are looking at it |
+| Accepted | Your ban is lifted |
+| Shortened | Your ban now ends earlier |
+| Denied | Your ban stays as it is |
 
 ## How the vote works
 
@@ -31,8 +39,7 @@ Your appeal stays on the ban page under **Your appeal**, with what staff answere
 
 - The link from the refused sign-in works for 1 hour. If it runs out, sign in with Steam again to get a fresh one.
 - You can have one open appeal at a time. To add something, reply on it.
-- Once your ban is lifted, your appeal is under [Tickets](/tickets) too.
-- If you can still sign in (for example after a ban has ended), you can open an **Appeal a Ban** ticket yourself at [/tickets/new](/tickets/new).
+- If you can still sign in (for example with a ban on some game servers only), open your [ban page](/banned) to appeal. It also keeps your earlier appeals.
 - Do not use another account to get around a ban. That breaks the [rules](/rules).
 
 ## What makes a good appeal
@@ -50,7 +57,7 @@ Related: [What are strikes?](/help/article/220) · [What does a website ban do?]
 		featured: true,
 		legacy: true,
 		number: 13,
-		revised: "2026-12-23T12:00:00.000Z",
+		revised: "2026-12-23T13:00:00.000Z",
 		slug: "bans-how-to-appeal-a-ban",
 		title: "How and where can I appeal a ban?",
 	},

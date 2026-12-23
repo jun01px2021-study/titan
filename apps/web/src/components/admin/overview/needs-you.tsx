@@ -43,7 +43,7 @@ export function NeedsYou({
 			n: reports,
 		},
 		{
-			href: "/admin/support/tickets?group=bans" as Route,
+			href: "/admin/ban-appeals" as Route,
 			key: "appeals",
 			label: "Ban appeals",
 			n: banAppeals,

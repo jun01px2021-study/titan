@@ -20,6 +20,7 @@ import {
 	BugIcon,
 	FileTextIcon,
 	FlagIcon,
+	GavelIcon,
 	LifeBuoyIcon,
 	type LucideIcon,
 	PackageIcon,
@@ -41,6 +42,7 @@ import { type ConsoleEntry, consoleEntries } from "./admin-search-index";
 import { matchEntries } from "./admin-search-match";
 
 const KIND_ICONS: Record<AdminSearchKind, LucideIcon> = {
+	appeals: GavelIcon,
 	invoices: FileTextIcon,
 	issues: BugIcon,
 	items: PackageIcon,

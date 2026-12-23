@@ -47,6 +47,7 @@ import {
 } from "lucide-react";
 
 import { APPLICATIONS_NAV_ITEM } from "@/components/admin/applications/applications-nav";
+import { BAN_APPEALS_NAV_ITEM } from "@/components/admin/ban-appeals/ban-appeals-nav";
 import { BUG_REPORTS_NAV_ITEM } from "@/components/admin/bug-reports/bug-reports-nav";
 import { MISSION_SUBMISSIONS_NAV_ITEM } from "@/components/admin/mission-submissions/mission-submissions-nav";
 import { SPONSOR_LINES_NAV_ITEM } from "@/components/admin/sponsor-lines/sponsor-lines-nav";
@@ -102,6 +103,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				minRole: "mod",
 				title: "Players",
 			},
+			BAN_APPEALS_NAV_ITEM,
 			{
 				description: "Staff votes on long bans, appeals and unbans",
 				href: "/admin/ban-reviews",

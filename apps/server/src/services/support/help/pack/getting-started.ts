@@ -193,14 +193,14 @@ Report a player at [Support, Report](/support/report) while signed in. Add their
 
 ## If you were banned
 
-Staff enforce the rules with bans, mutes and gags. Only bans you believe are mistaken can be appealed. If a ban stops you signing in, the site shows the reason, the end date and an appeal form, and your appeal becomes a support ticket.
+Staff enforce the rules with bans, mutes and gags. Only bans you believe are mistaken can be appealed. If a ban stops you signing in, the site shows the reason, the end date and an appeal form. Your appeal and the answers stay on that page.
 
 Related: [Full rules in the docs](https://titan.tf/docs/rules)
 `,
 		featured: false,
 		legacy: true,
 		number: 16,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T12:00:00.000Z",
 		slug: "getting-started-rules",
 		title: "Are there rules to follow?",
 	},

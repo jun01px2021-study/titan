@@ -7,6 +7,7 @@ import {
 	BookOpenIcon,
 	CalendarIcon,
 	CircleCheckIcon,
+	GavelIcon,
 	ImageIcon,
 	type LucideIcon,
 	MapIcon,
@@ -83,6 +84,14 @@ const QUEUES: Queue[] = [
 		waiting: (n) => (n === 1 ? "article to review" : "articles to review"),
 	},
 	{
+		empty: "No appeals to answer",
+		href: "/admin/ban-appeals" as Route,
+		icon: GavelIcon,
+		key: "banAppeals",
+		title: "Ban appeals",
+		waiting: (n) => (n === 1 ? "appeal to answer" : "appeals to answer"),
+	},
+	{
 		empty: "No votes waiting on you",
 		href: "/admin/ban-reviews",
 		icon: ScaleIcon,
@@ -94,6 +103,7 @@ const QUEUES: Queue[] = [
 
 /** Layout only, never shown: two busy queues and three quiet ones. */
 const SAMPLE_QUEUES: StaffQueues = {
+	banAppeals: 0,
 	banReviews: 0,
 	events: 0,
 	gallerySubmissions: null,

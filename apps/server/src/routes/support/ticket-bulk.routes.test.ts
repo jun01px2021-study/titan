@@ -9,7 +9,6 @@ import type {
 } from "@hype/contracts/support-bulk";
 import type { AdminTicketList } from "@hype/contracts/support-queues";
 import {
-	BanReviewModel,
 	NotificationModel,
 	RateLimitModel,
 	ServerLogModel,
@@ -148,16 +147,10 @@ describe("close and reopen", () => {
 		expect(await logsAbout(c)).toBe(0);
 	});
 
-	test("an appeal under a staff ban vote is not closed", async () => {
+	test("a ban appeal kept from the old tickets is not touched", async () => {
 		const n = await ticket({ category: "Appeal a Ban" });
-		await BanReviewModel.collection.insertOne({
-			status: "open",
-			ticketNumber: n,
-		});
 		const result = await bulkOk(staff.admin, { action: "close", numbers: [n] });
-		expect(result.skipped).toEqual([
-			{ number: n, why: "a staff vote on the ban decides it" },
-		]);
+		expect(result.skipped).toEqual([{ number: n, why: "not found" }]);
 		expect((await loaded(n))?.status).toBe(open);
 	});
 
