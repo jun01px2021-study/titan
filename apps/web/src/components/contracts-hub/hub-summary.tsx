@@ -10,6 +10,7 @@
 import { formatSpan } from "@hype/contracts/contract-time";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { LocalTime } from "./hub-clock";
 import {
@@ -17,6 +18,7 @@ import {
 	endingSoonest,
 	ms,
 	openCount,
+	PLUS_DAILY_SLOTS,
 	readyIds,
 } from "./hub-model";
 import type { ContractsTab } from "./hub-tabs";
@@ -163,7 +165,18 @@ function SlotsRow({ hub, nowMs }: CellProps) {
 	return (
 		<Row
 			label="Daily slots"
-			note="Daily contracts have no time limit"
+			note={
+				hub.quests.max < PLUS_DAILY_SLOTS ? (
+					<>
+						No time limit.{" "}
+						<Link className="underline underline-offset-2" href="/plus">
+							{PLUS_DAILY_SLOTS} slots with Titan+
+						</Link>
+					</>
+				) : (
+					"Daily contracts have no time limit"
+				)
+			}
 			value={`${held} of ${hub.quests.max}`}
 		/>
 	);

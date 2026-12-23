@@ -6,12 +6,14 @@ import {
 	DEFAULT_VIEW,
 	type HubStatus,
 } from "@hype/contracts/contracts-hub-view";
+import { QUESTS } from "@hype/game-contract";
 import {
 	displayState,
 	endingSoonest,
 	endsAtMs,
 	fractionDone,
 	openCount,
+	PLUS_DAILY_SLOTS,
 	readyIds,
 	sortContracts,
 } from "./hub-model";
@@ -27,6 +29,11 @@ const byId = (id: string, from = hub) => {
 	}
 	return found;
 };
+
+test("the page names the Titan+ slots the game gives", () => {
+	expect(PLUS_DAILY_SLOTS).toBe(QUESTS.maxActivePlus);
+	expect(PLUS_DAILY_SLOTS).toBeGreaterThan(QUESTS.maxActive);
+});
 
 describe("displayState", () => {
 	test("follows the server status", () => {
