@@ -41,12 +41,17 @@ export default defineConfig({
 	// give-item gives one player one free copy of an item, once (#1485, dry run
 	// by default);
 	// old-comments-to-pages copies old event, vote, workshop and trade comments
-	// into the comments of their pages (#1636, rerunnable, dry run by default).
+	// into the comments of their pages (#1636, rerunnable, dry run by default);
+	// backfill-legend-titles gives the Legend titles to players who helped beat
+	// one before the contracts came (#1715, rerunnable, dry run by default);
+	// welcome-boost-launch turns the welcome XP boost on and gives it to recent
+	// players (#1716, rerunnable, dry run by default).
 	entry: {
 		"backfill-admin-xp": "./src/scripts/backfill-admin-xp.ts",
 		"backfill-bounty-heads": "./src/scripts/backfill-bounty-heads.ts",
 		"backfill-discord-bans": "./src/scripts/backfill-discord-bans.ts",
 		"backfill-item-levels": "./src/scripts/backfill-item-levels.ts",
+		"backfill-legend-titles": "./src/scripts/backfill-legend-titles.ts",
 		"backfill-medal-items": "./src/scripts/backfill-medal-items.ts",
 		"backfill-weapon-rarity": "./src/scripts/backfill-weapon-rarity.ts",
 		"collectable-usable-fix": "./src/scripts/collectable-usable-fix.ts",
@@ -61,6 +66,7 @@ export default defineConfig({
 		"settle-full-quests": "./src/scripts/settle-full-quests.ts",
 		"sync-indexes": "./src/scripts/sync-indexes.ts",
 		"two-step": "./src/scripts/two-step.ts",
+		"welcome-boost-launch": "./src/scripts/welcome-boost-launch.ts",
 	},
 	format: "esm",
 	outDir: "./dist",
