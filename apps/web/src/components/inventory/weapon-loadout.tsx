@@ -11,7 +11,9 @@ import {
 	LOADOUT_WEAPON_SLOTS,
 	WEAPON_CLASSES,
 	type WeaponClass,
+	type WeaponClassId,
 	type WeaponCopy,
+	type WeaponLoadout as WeaponLoadoutData,
 	weaponSlotLabel,
 } from "@hype/contracts/weapon-loadout";
 import { cn } from "@hype/ui/lib/utils";
@@ -32,6 +34,7 @@ import {
 	type WornWeapon,
 } from "@/components/tf2/loadouts/use-worn-weapons";
 
+import { isFiltering, matchingWeapon, type SlotFilter } from "./loadout-filter";
 import { ownWeaponOf, positionOf, useOwnTf2Weapons } from "./own-tf2-weapons";
 import {
 	pickedIn,
@@ -206,28 +209,27 @@ function WhereToFind({
 /** The player in 3D, and next to them their class, its three weapon slots
  * and the kept weapons of the chosen slot. */
 function ClassWeapons({
+	at,
 	copies,
+	onCls,
 	pickedId,
 	preset,
 }: {
+	/** The class and slot to open on; a slot the player picks wins. */
+	at: { cls: WeaponClass; slot: number };
 	copies: readonly WeaponCopy[];
+	onCls: (cls: WeaponClassId) => void;
 	/** The copy picked for a class slot of this preset. */
 	pickedId: (classType: number, slot: number) => string | null;
 	preset: number;
 }) {
-	const [chosen, setChosen] = useState<WeaponClass | null>(null);
-	const [slot, setSlot] = useState(0);
+	const [chosenSlot, setSlot] = useState<number | null>(null);
+	const { cls } = at;
+	const slot = chosenSlot ?? at.slot;
 	const { look, peek, stop } = usePeek();
 	const own = useOwnTf2Weapons();
 	const save = useSetWeapon();
 
-	// Opens on a class that has something to pick.
-	const cls =
-		chosen ??
-		WEAPON_CLASSES.find((c) =>
-			copies.some((copy) => copy.classType === c.classType)
-		) ??
-		WEAPON_CLASSES[0];
 	const worn = useWornWeapons(cls.id);
 	const wornIn = (of: number) => worn[positionOf(cls.id, of)];
 	const fitting = (of: number) =>
@@ -263,13 +265,7 @@ function ClassWeapons({
 				slot={slot}
 			/>
 			<div className="min-w-0 space-y-3">
-				<ClassPicker
-					at={cls.id}
-					className="sm:grid-cols-3"
-					onPick={(id) =>
-						setChosen(WEAPON_CLASSES.find((c) => c.id === id) ?? null)
-					}
-				/>
+				<ClassPicker at={cls.id} className="sm:grid-cols-3" onPick={onCls} />
 				<div className="grid grid-cols-3 gap-2">
 					{LOADOUT_WEAPON_SLOTS.map(({ label, slot: of }) => (
 						<WeaponTile
@@ -322,13 +318,67 @@ function ClassWeapons({
 	);
 }
 
-/** The Weapons part of a preset. */
-export function WeaponLoadout({ preset }: { preset: number }) {
+/** The class and slot the Weapons part opens on; null: no slot passes. */
+function openAt(
+	data: WeaponLoadoutData,
+	own: Parameters<typeof ownWeaponOf>[0],
+	{
+		cls,
+		filter,
+		preset,
+	}: { cls: WeaponClassId | ""; filter: SlotFilter; preset: number }
+): { cls: WeaponClass; slot: number } | null {
+	if (isFiltering(filter)) {
+		return matchingWeapon(
+			({ classType, id }, slot) => {
+				const picked = pickedIn(data, { classType, preset, slot });
+				const copy = data.copies.find((c) => c.inventoryId === picked);
+				const free = ownWeaponOf(own, id, slot);
+				return copy
+					? { kept: true, name: copy.name, quality: copy.quality }
+					: free && { kept: false, name: free.name };
+			},
+			filter,
+			cls
+		);
+	}
+	return {
+		cls:
+			WEAPON_CLASSES.find((c) => c.id === cls) ??
+			// Opens on a class that has something to pick.
+			WEAPON_CLASSES.find((c) =>
+				data.copies.some((copy) => copy.classType === c.classType)
+			) ??
+			WEAPON_CLASSES[0],
+		slot: 0,
+	};
+}
+
+/** The Weapons part of a preset, or `none` when the filter leaves no slot. */
+export function WeaponLoadout({
+	cls,
+	filter,
+	none = null,
+	onCls,
+	preset,
+}: {
+	/** The class to show, "" for one that has kept weapons. */
+	cls: WeaponClassId | "";
+	filter: SlotFilter;
+	none?: ReactNode;
+	onCls: (cls: WeaponClassId) => void;
+	preset: number;
+}) {
 	const { data, error, isPending, refetch } = useWeaponLoadout();
+	const own = useOwnTf2Weapons();
+	const at = data ? openAt(data, own.data, { cls, filter, preset }) : null;
+	if (data && !at) {
+		return none ? <div className="md:col-span-2">{none}</div> : null;
+	}
 	return (
 		<section
 			aria-labelledby="loadout-weapons"
-			className="space-y-3 rounded-lg bg-tint p-3"
+			className="space-y-3 rounded-lg bg-tint p-3 md:col-span-2"
 		>
 			<h3
 				className="font-medium text-muted-foreground text-xs uppercase tracking-wide"
@@ -351,9 +401,11 @@ export function WeaponLoadout({ preset }: { preset: number }) {
 					title="Couldn't load your weapons"
 				/>
 			) : null}
-			{data ? (
+			{data && at ? (
 				<ClassWeapons
+					at={at}
 					copies={data.copies}
+					onCls={onCls}
 					pickedId={(classType, slot) =>
 						pickedIn(data, { classType, preset, slot })
 					}

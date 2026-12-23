@@ -1,22 +1,18 @@
 "use client";
 
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-
-import { useStoredValue } from "@/hooks/use-stored-value";
 
 import {
 	EMPTY_QUERY,
-	hasTradableChoice,
-	hasUnusualChoice,
-	keptQuery,
 	type PickerItem,
 	type PickerQuery,
 	type PickerSort,
-	parseKeptQuery,
-	pickerFacets,
+	pickerOffer,
 	pickerResults,
-	pickerSorts,
+	usableQuery,
 } from "./model";
+import { pickerList } from "./picker-memory";
 
 export type ItemPickerState<T extends PickerItem> = ReturnType<
 	typeof useItemPicker<T>
@@ -32,13 +28,65 @@ export interface ItemPickerOptions {
 	onSearch?: (search: string) => void;
 	/**
 	 * Keep the sort and filters in the browser under this name, one per page,
-	 * so they are there on the next visit.
+	 * so they are there on the next visit (#1623).
 	 */
 	remember?: string;
 }
 
 /** Wait after the last key before a server search. */
 const SEARCH_WAIT_MS = 250;
+
+/** Sends the search to the feature's server, a moment after the last key. */
+function useServerSearch(
+	onSearch: ItemPickerOptions["onSearch"],
+	search: string
+) {
+	const remote = Boolean(onSearch);
+	const send = useRef(onSearch);
+	send.current = onSearch;
+	useEffect(() => {
+		if (!remote) {
+			return;
+		}
+		const timer = setTimeout(
+			() => send.current?.(search.trim()),
+			SEARCH_WAIT_MS
+		);
+		return () => clearTimeout(timer);
+	}, [remote, search]);
+	return remote;
+}
+
+/** The query, kept for the next visit when the picker has a name for it. */
+function usePickerQuery(remember?: string, defaultSort?: PickerSort) {
+	const list = useMemo(
+		() => pickerList(remember ?? "picker", defaultSort),
+		[remember, defaultSort]
+	);
+	const memory = useListMemory(list);
+	const [typed, setTyped] = useState<PickerQuery>(() => ({
+		...EMPTY_QUERY,
+		...list.defaults,
+	}));
+	return {
+		changed: Boolean(remember) && memory.changed,
+		pending: remember ? memory.pending : undefined,
+		query: remember ? { ...typed, ...memory.values } : typed,
+		restart: () => {
+			setTyped({ ...EMPTY_QUERY, ...list.defaults });
+			if (remember) {
+				memory.reset();
+			}
+		},
+		set: (patch: Partial<PickerQuery>) => {
+			setTyped((now) => ({ ...now, ...patch }));
+			if (remember) {
+				const { pickedOnly: _picks, search: _search, ...kept } = patch;
+				memory.set(kept);
+			}
+		},
+	};
+}
 
 /**
  * Search, filter and sort state of one picker over `items`, and the items
@@ -47,88 +95,70 @@ const SEARCH_WAIT_MS = 250;
 export function useItemPicker<T extends PickerItem>(
 	items: readonly T[],
 	picked: readonly string[],
-	options: ItemPickerOptions = {}
+	{ defaultSort, onSearch, remember }: ItemPickerOptions = {}
 ) {
-	const { defaultSort, onSearch, remember } = options;
-	const [typed, setTyped] = useState<PickerQuery>(() => ({
-		...EMPTY_QUERY,
-		sort: defaultSort ?? EMPTY_QUERY.sort,
-	}));
-	const [stored, setStored] = useStoredValue(`titan.picker.${remember ?? ""}`);
-	const query = useMemo<PickerQuery>(
-		() => (remember ? { ...typed, ...parseKeptQuery(stored) } : typed),
-		[remember, stored, typed]
-	);
-	const setQuery = (next: PickerQuery) => {
-		setTyped(next);
-		if (remember) {
-			setStored(JSON.stringify(keptQuery(next)));
-		}
-	};
+	const asked = usePickerQuery(remember, defaultSort);
 	const given = defaultSort === "given";
-	const sorts = useMemo(() => pickerSorts(items, given), [items, given]);
-	const sort = sorts.includes(query.sort) ? query.sort : (sorts[0] ?? "name");
-	// Typing stays smooth on a big inventory: the list catches up.
-	const deferred = useDeferredValue(query.search);
-	const remote = Boolean(onSearch);
-	const search = remote ? "" : deferred;
-	const sendSearch = useRef(onSearch);
-	sendSearch.current = onSearch;
-	useEffect(() => {
-		if (!remote) {
-			return;
-		}
-		const timer = setTimeout(
-			() => sendSearch.current?.(query.search.trim()),
-			SEARCH_WAIT_MS
-		);
-		return () => clearTimeout(timer);
-	}, [remote, query.search]);
+	const offer = useMemo(() => pickerOffer(items, given), [items, given]);
 	const pickedSet = useMemo(() => new Set(picked), [picked]);
-	const pickedOnly = query.pickedOnly && pickedSet.size > 0;
-	const tradableChoice = useMemo(() => hasTradableChoice(items), [items]);
-	const tradableOnly = query.tradableOnly && tradableChoice;
-	const unusualChoice = useMemo(() => hasUnusualChoice(items), [items]);
-	const unusualOnly = query.unusualOnly && unusualChoice;
+	const query = usableQuery(asked.query, offer, {
+		kept: Boolean(remember),
+		picks: pickedSet.size,
+	});
+	const { cls, paintedOnly, pickedOnly, quality, sort } = query;
+	const { tradableOnly, type, unusualOnly } = query;
+	const remote = useServerSearch(onSearch, query.search);
+	// Typing stays smooth on a big inventory: the list catches up.
+	const typed = useDeferredValue(query.search);
+	const search = remote ? "" : typed;
 	const results = useMemo(
 		() =>
 			pickerResults(
 				items,
-				{ ...query, pickedOnly, search, sort, tradableOnly, unusualOnly },
+				{
+					cls,
+					paintedOnly,
+					pickedOnly,
+					quality,
+					search,
+					sort,
+					tradableOnly,
+					type,
+					unusualOnly,
+				},
 				pickedSet
 			),
 		[
 			items,
-			query,
+			cls,
+			paintedOnly,
 			pickedOnly,
+			quality,
 			search,
 			sort,
 			tradableOnly,
+			type,
 			unusualOnly,
 			pickedSet,
 		]
 	);
-	const facets = useMemo(() => pickerFacets(items), [items]);
-	const filtered =
-		Boolean(query.search || query.type || query.quality || query.cls) ||
-		pickedOnly ||
-		tradableOnly ||
-		unusualOnly;
+	const on = [query.search, type, quality, cls];
+	const switches = [paintedOnly, pickedOnly, tradableOnly, unusualOnly];
 	return {
-		facets,
-		filtered,
-		pickedOnly,
+		/** The kept choices are not the default ones. */
+		changed: asked.changed,
+		filtered: on.some(Boolean) || switches.some(Boolean),
+		offer,
+		/** For the element around a picker that keeps its choices. */
+		pending: asked.pending,
 		pickedSet,
-		query: { ...query, sort },
+		query,
 		/** Clear the search and filters (the sort stays). */
-		reset: () => setQuery({ ...EMPTY_QUERY, sort: query.sort }),
+		reset: () => asked.set({ ...EMPTY_QUERY, sort: query.sort }),
+		/** The default sort and no filters: what a kept list starts from. */
+		restart: asked.restart,
 		results,
-		set: (patch: Partial<PickerQuery>) => setQuery({ ...query, ...patch }),
-		sorts,
+		set: asked.set,
 		total: items.length,
-		tradableChoice,
-		tradableOnly,
-		unusualChoice,
-		unusualOnly,
 	};
 }

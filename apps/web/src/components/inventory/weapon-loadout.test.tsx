@@ -51,7 +51,12 @@ const render = (data: WeaponLoadoutData, preset = 0) => {
 	client.setQueryData(OWN_WEAPONS_KEY, CLASSES);
 	return renderToStaticMarkup(
 		<QueryClientProvider client={client}>
-			<WeaponLoadout preset={preset} />
+			<WeaponLoadout
+				cls=""
+				filter={{ search: "", show: "" }}
+				onCls={() => undefined}
+				preset={preset}
+			/>
 		</QueryClientProvider>
 	);
 };

@@ -30,15 +30,20 @@ interface OwnRow extends StoredCopy {
 }
 
 export interface LoadoutOption extends ItemDefView, ItemCopyView {
+	/** When the copy came in, ISO: the newest of those that are alike. */
+	addedAt: string;
 	count: number;
 	favourite: boolean;
 	/** The copy that is equipped: the oldest of those that are alike. */
 	id: string;
 }
 
+const addedAt = (row: OwnRow): string => row._id.getTimestamp().toISOString();
+
 /** A stack stands for several copies: no serial and no giver of one of them. */
 const stacked = (tile: LoadoutOption, row: OwnRow): LoadoutOption => ({
 	...tile,
+	addedAt: addedAt(row),
 	count: tile.count + 1,
 	favourite: tile.favourite || Boolean(row.favourite),
 	gift: null,
@@ -97,6 +102,7 @@ export async function loadoutOptions(
 		} else if (item) {
 			tiles.set(key, {
 				...withCopy(item, view),
+				addedAt: addedAt(row),
 				count: 1,
 				favourite: Boolean(row.favourite),
 				id: String(row._id),

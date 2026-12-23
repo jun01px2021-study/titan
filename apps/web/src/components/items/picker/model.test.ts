@@ -6,12 +6,12 @@ import {
 	EMPTY_QUERY,
 	hasTradableChoice,
 	hasUnusualChoice,
-	keptQuery,
 	type PickerItem,
-	parseKeptQuery,
 	pickerFacets,
+	pickerOffer,
 	pickerResults,
 	pickerSorts,
+	usableQuery,
 } from "./model";
 
 const item = (id: string, fields: Partial<PickerItem> = {}): PickerItem => ({
@@ -220,33 +220,61 @@ describe("item picker", () => {
 	});
 });
 
-describe("the filters and sort a page keeps", () => {
-	test("come back as they were, without the search and the picks", () => {
-		const query = {
-			...EMPTY_QUERY,
-			cls: "Scout",
-			pickedOnly: true,
-			search: "hat",
-			sort: "value-asc" as const,
-			type: "Cosmetic",
-		};
-		expect(parseKeptQuery(JSON.stringify(keptQuery(query)))).toEqual({
-			cls: "Scout",
-			quality: "",
-			sort: "value-asc",
-			tradableOnly: false,
-			type: "Cosmetic",
-			unusualOnly: false,
-		});
+describe("what a copy has", () => {
+	const list = [
+		item("low", { level: 3 }),
+		item("high", { level: 90, paint: { hex: "#e6e6e6" } as never }),
+		item("none"),
+	];
+
+	test("sorts by level, offered only when a copy has one", () => {
+		const query = { ...EMPTY_QUERY, sort: "level" as const };
+		expect(ids(pickerResults(list, query, new Set()))).toEqual([
+			"high",
+			"low",
+			"none",
+		]);
+		expect(pickerSorts(list)).toContain("level");
+		expect(pickerSorts([item("none")])).not.toContain("level");
 	});
 
-	test("anything else in the browser's storage is left out", () => {
-		expect(parseKeptQuery(null)).toBeNull();
-		expect(parseKeptQuery("not json")).toBeNull();
-		expect(parseKeptQuery("3")).toBeNull();
-		expect(parseKeptQuery('{"sort":"cheapest","type":4,"cls":"Spy"}')).toEqual({
-			cls: "Spy",
-		});
+	test("Painted only, offered when some are painted and some are not", () => {
+		const query = { ...EMPTY_QUERY, paintedOnly: true };
+		expect(ids(pickerResults(list, query, new Set()))).toEqual(["high"]);
+		expect(pickerOffer(list).painted).toBe(true);
+		expect(pickerOffer([item("none")]).painted).toBe(false);
+	});
+});
+
+describe("the query that counts", () => {
+	const asked = {
+		...EMPTY_QUERY,
+		paintedOnly: true,
+		sort: "level" as const,
+		type: "Pet",
+	};
+	const VISIT = { kept: false, picks: 0 };
+	const BACK = { kept: true, picks: 0 };
+
+	test("a sort and a switch the items have no use for are off", () => {
+		const used = usableQuery(asked, pickerOffer(ITEMS), VISIT);
+		expect(used.sort).toBe("popular");
+		expect(used.paintedOnly).toBe(false);
+		expect(used.type).toBe("Pet");
+	});
+
+	test("Picked is off once nothing is picked", () => {
+		const picked = { ...EMPTY_QUERY, pickedOnly: true };
+		const offer = pickerOffer(ITEMS);
+		expect(usableQuery(picked, offer, VISIT).pickedOnly).toBe(false);
+		const some = { kept: false, picks: 2 };
+		expect(usableQuery(picked, offer, some).pickedOnly).toBe(true);
+	});
+
+	test("a type kept from an earlier visit counts only while an item has it", () => {
+		expect(usableQuery(asked, pickerOffer(ITEMS), BACK).type).toBe("");
+		const pets = pickerOffer([item("p", { type: "Pet" })]);
+		expect(usableQuery(asked, pets, BACK).type).toBe("Pet");
 	});
 });
 

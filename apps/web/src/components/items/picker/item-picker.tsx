@@ -15,6 +15,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
+import { ListReset } from "@hype/ui/components/list-reset";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
@@ -22,6 +23,7 @@ import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { formatNumberFull } from "@/lib/format";
 
 import { FilterPill } from "./facet-select";
+import { ClearFilters, ListLine, NoMatch } from "./list-bar";
 import type { PickerItem, PickerSort } from "./model";
 import { PICKER_GRID, PickerGrid, type PickerSteps } from "./picker-grid";
 import { PickerToolbar } from "./picker-toolbar";
@@ -69,7 +71,24 @@ function Skeleton() {
 	);
 }
 
-/** "142 of 300 items", "Picked only" and "Clear filters". */
+/** Back to the default list; a picker that keeps its choices forgets them. */
+function PickerReset<T extends PickerItem>({
+	picker,
+}: {
+	picker: ItemPickerState<T>;
+}) {
+	if (picker.pending) {
+		return (
+			<ListReset
+				changed={picker.changed || picker.filtered}
+				onReset={picker.restart}
+			/>
+		);
+	}
+	return picker.filtered ? <ClearFilters onClear={picker.reset} /> : null;
+}
+
+/** "142 of 300 items", the switches and the way back to the whole list. */
 function ResultLine<T extends PickerItem>({
 	loading,
 	picker,
@@ -86,59 +105,42 @@ function ResultLine<T extends PickerItem>({
 		status = `${formatNumberFull(shown)} of ${status}`;
 	}
 	const picked = picker.pickedSet.size;
+	const { offer, query, set } = picker;
 	return (
-		<div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
-			<span className="tabular-nums" role="status">
-				{status}
-			</span>
-			{picker.tradableChoice ? (
+		<ListLine action={<PickerReset picker={picker} />} status={status}>
+			{offer.tradable ? (
 				<FilterPill
-					on={picker.tradableOnly}
-					onChange={(tradableOnly) => picker.set({ tradableOnly })}
+					on={query.tradableOnly}
+					onChange={(tradableOnly) => set({ tradableOnly })}
 				>
 					Tradable only
 				</FilterPill>
 			) : null}
-			{picker.unusualChoice ? (
+			{offer.unusual ? (
 				<FilterPill
-					on={picker.unusualOnly}
-					onChange={(unusualOnly) => picker.set({ unusualOnly })}
+					on={query.unusualOnly}
+					onChange={(unusualOnly) => set({ unusualOnly })}
 				>
 					Unusual only
 				</FilterPill>
 			) : null}
+			{offer.painted ? (
+				<FilterPill
+					on={query.paintedOnly}
+					onChange={(paintedOnly) => set({ paintedOnly })}
+				>
+					Painted only
+				</FilterPill>
+			) : null}
 			{picked > 0 ? (
 				<FilterPill
-					on={picker.pickedOnly}
-					onChange={(pickedOnly) => picker.set({ pickedOnly })}
+					on={query.pickedOnly}
+					onChange={(pickedOnly) => set({ pickedOnly })}
 				>
 					Picked ({picked})
 				</FilterPill>
 			) : null}
-			{picker.filtered ? (
-				<button
-					className="rounded-full px-2.5 py-1 font-medium text-foreground hover:bg-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-					onClick={picker.reset}
-					type="button"
-				>
-					Clear filters
-				</button>
-			) : null}
-		</div>
-	);
-}
-
-function NoMatch({ onReset }: { onReset: () => void }) {
-	return (
-		<div className="rounded-2xl bg-tint p-5 text-sm">
-			<p className="font-semibold">No item matches</p>
-			<p className="mt-1 text-muted-foreground">
-				Try another word, or clear the filters to see everything again.
-			</p>
-			<Button className="mt-3" onClick={onReset} size="sm" variant="secondary">
-				Clear filters
-			</Button>
-		</div>
+		</ListLine>
 	);
 }
 
@@ -163,7 +165,7 @@ function Results<T extends PickerItem>({
 			skeleton={<Skeleton />}
 		>
 			{picker.results.length === 0 ? (
-				<NoMatch onReset={picker.reset} />
+				<NoMatch onClear={picker.reset} />
 			) : (
 				<PickerGrid
 					blockedAction={props.blockedAction}
@@ -195,7 +197,10 @@ export function ItemPicker<T extends PickerItem>({
 		remember: props.remember,
 	});
 	return (
-		<div className={cn("flex shrink-0 flex-col gap-2", className)}>
+		<div
+			className={cn("flex shrink-0 flex-col gap-2", className)}
+			{...picker.pending}
+		>
 			<PickerToolbar picker={picker} />
 			{props.toolbar}
 			<ResultLine

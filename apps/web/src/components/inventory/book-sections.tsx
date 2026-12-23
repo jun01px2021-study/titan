@@ -1,0 +1,249 @@
+"use client";
+
+import { ListReset } from "@hype/ui/components/list-reset";
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
+import { useSearchParams } from "next/navigation";
+import { useDeferredValue, useMemo, useState } from "react";
+
+import {
+	ListBar,
+	type ListFilter,
+	ListLine,
+	NoMatch,
+} from "@/components/items/picker/list-bar";
+import type { CollectionView } from "@/config/collection-views";
+import { formatNumberFull } from "@/lib/format";
+
+import {
+	BOOK_LISTS,
+	BOOK_SORT_LABELS,
+	BOOK_SORTS,
+	BOOK_STATES,
+	bookQualities,
+	bookSections,
+	bookWeapons,
+	isBookFiltered,
+	WEAPONS_SECTION,
+} from "./collection-filter";
+import { SectionPanel, WeaponsPanel } from "./collection-panels";
+import type { CollectionItem, CollectionSection } from "./types";
+
+/** Found items open their sections by themselves up to this many tiles. */
+const OPEN_MAX = 300;
+
+/** What the states are called: the checklist is about owning, not slotting. */
+const STATE_NAMES: Record<CollectionView, Readonly<Record<string, string>>> = {
+	book: {
+		available: "You can slot this",
+		missing: "Missing",
+		owned: "Slotted",
+	},
+	checklist: { missing: "Missing", owned: "Owned" },
+};
+
+const sum = <T,>(list: readonly T[], of: (one: T) => number): number =>
+	list.reduce((total, one) => total + of(one), 0);
+
+/** The choices of this page, the search, and what they leave to show. */
+function useBook({
+	canSlot,
+	sections,
+	view,
+	weapons,
+}: {
+	canSlot: boolean;
+	sections: CollectionSection[];
+	view: CollectionView;
+	weapons: CollectionItem[];
+}) {
+	const { changed, pending, reset, set, values } = useListMemory(
+		BOOK_LISTS[view],
+		useSearchParams()
+	);
+	const [search, setSearch] = useState("");
+	const typed = useDeferredValue(search);
+	const { quality, section: kept, sort } = values;
+	// Only the owner's own book says what can be slotted.
+	const state = values.state === "available" && !canSlot ? "" : values.state;
+	// A section kept from an earlier visit counts only while the book has it.
+	const known =
+		kept === WEAPONS_SECTION
+			? weapons.length > 0
+			: sections.some((one) => one.key === kept);
+	const section = known ? kept : "";
+	const query = useMemo(
+		() => ({ quality, search: typed, section, sort, state }),
+		[quality, section, sort, state, typed]
+	);
+	const found = useMemo(() => bookSections(sections, query), [query, sections]);
+	const foundWeapons = useMemo(
+		() => bookWeapons(weapons, query),
+		[query, weapons]
+	);
+	return {
+		changed: changed || search !== "",
+		clear: () => {
+			setSearch("");
+			set({ quality: "", section: "", state: "" });
+		},
+		found,
+		foundWeapons,
+		pending,
+		query,
+		reset: () => {
+			setSearch("");
+			reset();
+		},
+		search,
+		set,
+		setSearch,
+		shown: sum(found, (one) => one.items.length),
+	};
+}
+
+type Book = ReturnType<typeof useBook>;
+
+function sectionFilter(
+	sections: readonly CollectionSection[],
+	weapons: number,
+	{ query, set }: Book
+): ListFilter {
+	const titles = new Map(sections.map((one) => [one.key, one.title]));
+	const facets = sections.map((one) => ({ count: one.total, value: one.key }));
+	if (weapons > 0) {
+		titles.set(WEAPONS_SECTION, "MvM Weapons");
+		facets.push({ count: weapons, value: WEAPONS_SECTION });
+	}
+	return {
+		anyLabel: "All sections",
+		display: (key) => titles.get(key) ?? key,
+		facets,
+		label: "Section",
+		onChange: (key) => set({ section: key }),
+		value: query.section,
+	};
+}
+
+function stateFilter(
+	sections: readonly CollectionSection[],
+	{ canSlot, view }: { canSlot: boolean; view: CollectionView },
+	{ query, set }: Book
+): ListFilter {
+	const names = STATE_NAMES[view];
+	const owned = sum(sections, (one) => one.count);
+	const counts = {
+		available: sum(
+			sections,
+			(one) => one.items.filter((item) => item.available).length
+		),
+		missing: sum(sections, (one) => one.total) - owned,
+		owned,
+	};
+	const states = BOOK_STATES.filter((one) => canSlot || one !== "available");
+	return {
+		anyLabel: view === "book" ? "Slotted or not" : "Owned or not",
+		display: (state) => names[state] ?? state,
+		facets: states.map((value) => ({ count: counts[value], value })),
+		label: "Show",
+		onChange: (value) =>
+			set({ state: states.find((one) => one === value) ?? "" }),
+		value: query.state,
+	};
+}
+
+/**
+ * The sections of the Collection Book or the Checklist, under the shared
+ * search, filter and sort bar (#1771). A filter opens the sections it leaves
+ * items in; the numbers on their headings stay those of the whole section.
+ */
+export function BookSections({
+	canSlot,
+	onSlot,
+	sections,
+	view,
+	wanted,
+	weapons,
+}: {
+	canSlot: boolean;
+	onSlot: (item: CollectionItem) => void;
+	sections: CollectionSection[];
+	view: CollectionView;
+	/** The item a link opens the book at (`?item=`, #1619). */
+	wanted: string | null;
+	weapons: CollectionItem[];
+}) {
+	const book = useBook({ canSlot, sections, view, weapons });
+	const { found, foundWeapons, query, set, shown } = book;
+	const qualities = useMemo(() => bookQualities(sections), [sections]);
+	const total = formatNumberFull(sum(sections, (one) => one.total));
+	const filtering = isBookFiltered(query);
+	const tiles = shown + foundWeapons.length;
+	const open = filtering && tiles <= OPEN_MAX;
+	const opened = sections.find((one) =>
+		one.items.some((item) => item.itemId === wanted)
+	);
+
+	return (
+		<div className="space-y-3" {...book.pending}>
+			<div className="space-y-2">
+				<ListBar
+					filters={[
+						sectionFilter(sections, weapons.length, book),
+						stateFilter(sections, { canSlot, view }, book),
+						{
+							anyLabel: "All rarities",
+							facets: qualities,
+							label: "Rarity",
+							onChange: (value) => set({ quality: value }),
+							value: query.quality,
+						},
+					]}
+					onClear={() => set({ quality: "", section: "", state: "" })}
+					search={{
+						label: "Search items",
+						onChange: book.setSearch,
+						placeholder: "Search name or rarity",
+						value: book.search,
+					}}
+					shown={tiles}
+					sort={{
+						labels: BOOK_SORT_LABELS,
+						onChange: (value) =>
+							set({
+								sort: BOOK_SORTS.find((one) => one === value) ?? "given",
+							}),
+						options: BOOK_SORTS,
+						value: query.sort,
+					}}
+				/>
+				<ListLine
+					action={<ListReset changed={book.changed} onReset={book.reset} />}
+					status={
+						filtering
+							? `${formatNumberFull(shown)} of ${total} items`
+							: `${total} items`
+					}
+				/>
+			</div>
+			{found.map(({ items, section }) => (
+				<SectionPanel
+					canSlot={canSlot}
+					filtering={filtering}
+					items={items}
+					key={`${section.key}-${open}`}
+					onSlot={onSlot}
+					open={open}
+					section={section}
+					wanted={section === opened ? wanted : null}
+				/>
+			))}
+			<WeaponsPanel
+				items={foundWeapons}
+				key={`weapons-${open}`}
+				open={open}
+				weapons={weapons}
+			/>
+			{tiles === 0 ? <NoMatch onClear={book.clear} /> : null}
+		</div>
+	);
+}

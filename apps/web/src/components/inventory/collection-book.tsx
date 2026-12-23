@@ -44,7 +44,7 @@ import { type CollectionView, collectionHref } from "@/config/collection-views";
 import { ApiError, api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
-import { SectionPanel, WeaponsPanel } from "./collection-panels";
+import { BookSections } from "./book-sections";
 import { formatPercent, percentTone, visibleSections } from "./constants";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 
@@ -62,6 +62,8 @@ function BookTotal({ data }: { data: CollectionResponse }) {
 		</p>
 	);
 }
+
+const NO_WEAPONS: CollectionItem[] = [];
 
 /** collection.php + load_collection.php */
 export function CollectionBook({
@@ -125,9 +127,6 @@ export function CollectionBook({
 	const canSlot = data.owner.isOwner && view === "book";
 	const percent = data.total > 0 ? data.percent : null;
 	const sections = visibleSections(data.sections);
-	const opened = sections.find((section) =>
-		section.items.some((item) => item.itemId === wanted)
-	);
 
 	return (
 		<div className="space-y-3">
@@ -185,16 +184,15 @@ export function CollectionBook({
 				sets={sections.map((s) => ({ owned: s.count, total: s.total }))}
 			/>
 			<BookTotal data={data} />
-			{sections.map((section) => (
-				<SectionPanel
-					canSlot={canSlot}
-					key={section.key}
-					onSlot={setSlotting}
-					section={section}
-					wanted={section === opened ? wanted : null}
-				/>
-			))}
-			<WeaponsPanel weapons={data.weapons ?? []} />
+			<BookSections
+				canSlot={canSlot}
+				key={view}
+				onSlot={setSlotting}
+				sections={sections}
+				view={view}
+				wanted={wanted}
+				weapons={data.weapons ?? NO_WEAPONS}
+			/>
 			<SlotDialog item={slotting} onClose={() => setSlotting(null)} />
 		</div>
 	);

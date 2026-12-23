@@ -92,7 +92,7 @@ function BookPanel({
 	aside: ReactNode;
 	children: ReactNode;
 	note?: string;
-	/** Starts open, for a link to an item in it. */
+	/** Starts open: for a link to an item in it, or a filter that found some. */
 	open?: boolean;
 	subtitle?: string;
 	title: string;
@@ -131,12 +131,20 @@ function BookPanel({
 export function SectionPanel({
 	section,
 	canSlot,
+	filtering = false,
+	items,
 	onSlot,
+	open = false,
 	wanted,
 }: {
 	section: CollectionSection;
 	canSlot: boolean;
+	/** A filter is on: the heading also says how many of it passed. */
+	filtering?: boolean;
+	/** The items to show, of all of `section`'s. */
+	items: CollectionItem[];
 	onSlot: (item: CollectionItem) => void;
+	open?: boolean;
 	/** The item a link opens this section at. */
 	wanted: string | null;
 }) {
@@ -145,6 +153,11 @@ export function SectionPanel({
 		<BookPanel
 			aside={
 				<>
+					{filtering ? (
+						<span className="shrink-0 text-xs tabular-nums">
+							{formatNumber(items.length)} found
+						</span>
+					) : null}
 					<span className="font-mono text-muted-foreground text-xs tabular-nums">
 						{section.count}/{section.total}
 					</span>
@@ -168,11 +181,11 @@ export function SectionPanel({
 				</>
 			}
 			note={section.note}
-			open={wanted !== null}
+			open={open || wanted !== null}
 			subtitle={section.subtitle}
 			title={section.title}
 		>
-			{section.items.map((item) => (
+			{items.map((item) => (
 				<BookTile
 					item={item}
 					key={item.itemId}
@@ -185,8 +198,17 @@ export function SectionPanel({
 }
 
 /** The weapons kept from MvM the player has or had, broken ones counted. */
-export function WeaponsPanel({ weapons }: { weapons: CollectionItem[] }) {
-	if (weapons.length === 0) {
+export function WeaponsPanel({
+	items,
+	open = false,
+	weapons,
+}: {
+	/** The weapons to show, of all of `weapons`. */
+	items: CollectionItem[];
+	open?: boolean;
+	weapons: CollectionItem[];
+}) {
+	if (items.length === 0) {
 		return null;
 	}
 	const sum = (key: "broken" | "total") =>
@@ -200,10 +222,11 @@ export function WeaponsPanel({ weapons }: { weapons: CollectionItem[] }) {
 					{broken > 0 ? `, ${formatNumber(broken)} broke` : null}
 				</span>
 			}
+			open={open}
 			subtitle="Kept from Mann vs. Machine. They don't count toward the percentage."
 			title="MvM Weapons"
 		>
-			{weapons.map((item) => (
+			{items.map((item) => (
 				<BookTile item={item} key={item.itemId} />
 			))}
 		</BookPanel>

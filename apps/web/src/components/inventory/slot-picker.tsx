@@ -142,6 +142,7 @@ export function SlotPicker({
 			}
 			open={Boolean(target)}
 			picked={[]}
+			remember="loadout-item"
 			title="Select item to equip"
 			toolbar={
 				<SlotChoices

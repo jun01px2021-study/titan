@@ -38,6 +38,8 @@ export interface ItemDef {
 }
 
 export interface InventoryRow extends ItemDef {
+	/** When this copy came in, ISO; the newest of a stack. Loadout picker only. */
+	addedAt?: string;
 	count: number;
 	favourite: boolean;
 	/**

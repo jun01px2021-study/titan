@@ -1,0 +1,56 @@
+"use client";
+
+import {
+	BottomSheet,
+	SheetBody,
+	SheetFooter,
+} from "@hype/ui/components/bottom-sheet";
+import { Button } from "@hype/ui/components/button";
+
+import { formatNumber } from "@/lib/format";
+
+import { type ListChoices, ListControls } from "./list-controls";
+
+/** The sort and filters of `ListBar` on a phone. Every change counts at once. */
+export function ListDrawer({
+	canClear,
+	onClear,
+	onOpenChange,
+	open,
+	shown,
+	title,
+	...choices
+}: ListChoices & {
+	canClear: boolean;
+	onClear: () => void;
+	onOpenChange: (open: boolean) => void;
+	open: boolean;
+	shown: number | undefined;
+	title: string;
+}) {
+	return (
+		<BottomSheet onOpenChange={onOpenChange} open={open} title={title}>
+			<SheetBody className="flex flex-col gap-3 px-4 pt-1 pb-4">
+				<ListControls {...choices} inDrawer />
+			</SheetBody>
+			<SheetFooter className="flex gap-2 px-4 pb-4">
+				<Button
+					className="flex-1"
+					disabled={!canClear}
+					onClick={onClear}
+					type="button"
+					variant="secondary"
+				>
+					Clear filters
+				</Button>
+				<Button
+					className="flex-1"
+					onClick={() => onOpenChange(false)}
+					type="button"
+				>
+					{shown === undefined ? "Show items" : `Show ${formatNumber(shown)}`}
+				</Button>
+			</SheetFooter>
+		</BottomSheet>
+	);
+}

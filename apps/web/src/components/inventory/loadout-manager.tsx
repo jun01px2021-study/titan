@@ -1,22 +1,16 @@
 "use client";
 
-import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { Spinner } from "@hype/ui/components/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import dynamic from "next/dynamic";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { ItemGridSkeleton } from "@/components/items/item-tile";
-import { NameLoadout } from "@/components/name-tags/name-loadout";
-import { NAME_TAG_SLOT } from "@/components/name-tags/types";
 import { QueryError } from "@/components/site/query-state";
-import { SKULLET_BLOCK } from "@/components/site/skullet";
-import { TitleStyleButton } from "@/components/styles/copy-styles";
 import { PRESETS } from "./constants";
-import { inGameUse } from "./equip-words";
-import { EmptyPoolNote, SlotTile } from "./loadout-slot-tile";
+import { LoadoutSlots } from "./loadout-slots";
 import type { LoadoutSlotView } from "./types";
 import { useClearPreset, useLoadout, useSetActivePreset } from "./use-loadout";
 
@@ -26,23 +20,9 @@ const SlotPicker = dynamic(
 	{ ssr: false }
 );
 
-/* Kept MvM weapons (the first card) pull in TF2 icon helpers: own chunk. */
-const WeaponLoadout = dynamic(
-	() => import("./weapon-loadout").then((m) => m.WeaponLoadout),
-	{
-		loading: () => (
-			<div className="h-[36rem] rounded-lg md:h-[32rem]" {...SKULLET_BLOCK} />
-		),
-		ssr: false,
-	}
-);
-
-/** The group whose picker says how a slot is used in game (its !cb key). */
-const CHAT_BUBBLE_GROUP = "Chat Bubbles";
-
 /**
  * loadout.php: 8 presets of every in-game slot with item picker, and the
- * weapons kept in MvM per class (weapon-loadout.tsx). The site look is the
+ * weapons kept in MvM per class (loadout-slots.tsx). The site look is the
  * Loadout's Site part (components/loadout/site-look.tsx).
  */
 export function LoadoutManager() {
@@ -62,19 +42,6 @@ export function LoadoutManager() {
 	const clear = useClearPreset();
 
 	const current = query.data?.presets.find((p) => p.preset === preset);
-	const groups = new Map<string, LoadoutSlotView[]>();
-	for (const slot of current?.slots ?? []) {
-		groups.set(slot.group, [...(groups.get(slot.group) ?? []), slot]);
-	}
-	// The group of the name tags is drawn as the name card: its slots, the
-	// name and a live preview (components/name-tags).
-	const nameGroup = current?.slots.find(
-		(slot) => slot.slot === NAME_TAG_SLOT.front
-	)?.group;
-	const nameSlots = nameGroup ? groups.get(nameGroup) : undefined;
-	if (nameGroup) {
-		groups.delete(nameGroup);
-	}
 
 	return (
 		<div className="space-y-5">
@@ -137,57 +104,14 @@ export function LoadoutManager() {
 					title="Couldn't load your loadout"
 				/>
 			) : null}
-			<div className="grid gap-4 md:grid-cols-2">
-				{query.data ? (
-					<div className="md:col-span-2">
-						<WeaponLoadout preset={preset} />
-					</div>
-				) : null}
-				{nameSlots ? (
-					<NameLoadout
-						activePreset={active}
-						preset={preset}
-						renderSlot={(slot) => (
-							<Fragment key={slot.slot}>
-								<SlotTile
-									onClick={() => setPicking({ preset, slot })}
-									slot={slot}
-								/>
-								{slot.slot === TITLE_SLOT_ID ? (
-									<TitleStyleButton slot={slot} />
-								) : null}
-							</Fragment>
-						)}
-						slots={nameSlots}
-					/>
-				) : null}
-				{[...groups.entries()].map(([group, slots]) => (
-					<section className="rounded-lg bg-tint p-3" key={group}>
-						<h3 className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
-							{group}
-						</h3>
-						<div className="flex flex-wrap gap-2">
-							{slots.map((slot) => (
-								<SlotTile
-									key={slot.slot}
-									onClick={() =>
-										setPicking({
-											preset,
-											slot,
-											tip:
-												group === CHAT_BUBBLE_GROUP
-													? inGameUse(slots, slot.slot)?.text
-													: undefined,
-										})
-									}
-									slot={slot}
-								/>
-							))}
-						</div>
-						<EmptyPoolNote slots={slots} />
-					</section>
-				))}
-			</div>
+			{query.data ? (
+				<LoadoutSlots
+					activePreset={active}
+					onPick={(slot, tip) => setPicking({ preset, slot, tip })}
+					preset={preset}
+					slots={current?.slots ?? []}
+				/>
+			) : null}
 
 			{pickerMounted ? (
 				<SlotPicker onClose={() => setPicking(null)} target={picking} />

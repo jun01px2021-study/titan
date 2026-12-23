@@ -80,6 +80,10 @@ test("copies that differ are a tile each, copies that are alike share one (#1621
 		[ids[1], 42, 2, true],
 		[ids[0], 3, 1, false],
 	]);
+	// "Newest first" goes by the newest copy of a stack.
+	expect(options[0]?.addedAt).toBe(
+		new InventoryItemModel({ _id: ids[2] })._id.getTimestamp().toISOString()
+	);
 	// A copy never shows the range its item rolls in.
 	expect(options.map((option) => option.levelRange)).toEqual([null, null]);
 });

@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 
 import { formatNumber } from "@/lib/format";
 
-import type { Facet } from "./model";
+import type { FilterValue } from "./model";
 
 // The filter controls of every list of items: the item picker (#937) and the
 // inventory (#1547) use these same ones.
@@ -32,7 +32,7 @@ export function FacetSelect({
 	display?: (value: string) => string;
 	label: string;
 	anyLabel: string;
-	facets: readonly Facet[];
+	facets: readonly FilterValue[];
 	value: string;
 	onChange: (value: string) => void;
 }) {
@@ -51,9 +51,11 @@ export function FacetSelect({
 				{facets.map((f) => (
 					<SelectItem key={f.value} value={f.value}>
 						{display(f.value)}
-						<span className="ml-auto pl-3 text-muted-foreground tabular-nums">
-							{formatNumber(f.count)}
-						</span>
+						{f.count === undefined ? null : (
+							<span className="ml-auto pl-3 text-muted-foreground tabular-nums">
+								{formatNumber(f.count)}
+							</span>
+						)}
 					</SelectItem>
 				))}
 			</SelectContent>

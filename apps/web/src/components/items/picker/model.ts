@@ -47,6 +47,7 @@ export type PickerSort =
 	| "popular"
 	| "newest"
 	| "oldest"
+	| "level"
 	| "value-desc"
 	| "value-asc"
 	| "name"
@@ -54,6 +55,7 @@ export type PickerSort =
 
 export const SORT_LABELS: Record<PickerSort, string> = {
 	given: "Suggested order",
+	level: "Highest level",
 	name: "Name (A to Z)",
 	newest: "Newest first",
 	oldest: "Oldest first",
@@ -66,6 +68,8 @@ export const SORT_LABELS: Record<PickerSort, string> = {
 export interface PickerQuery {
 	/** Only this TF2 class ("" for any). */
 	cls: string;
+	/** Only copies with a paint on. */
+	paintedOnly: boolean;
 	/** Only picked items. */
 	pickedOnly: boolean;
 	/** Only this quality ("" for any). */
@@ -83,6 +87,7 @@ export interface PickerQuery {
 /** The default sort is Popular: keys and metal first (#1366). */
 export const EMPTY_QUERY: PickerQuery = {
 	cls: "",
+	paintedOnly: false,
 	pickedOnly: false,
 	quality: "",
 	search: "",
@@ -91,66 +96,6 @@ export const EMPTY_QUERY: PickerQuery = {
 	type: "",
 	unusualOnly: false,
 };
-
-/** The parts of a query a page keeps for the player's next visit. */
-export type KeptQuery = Pick<
-	PickerQuery,
-	"cls" | "quality" | "sort" | "tradableOnly" | "type" | "unusualOnly"
->;
-
-export const keptQuery = ({
-	cls,
-	quality,
-	sort,
-	tradableOnly,
-	type,
-	unusualOnly,
-}: PickerQuery): KeptQuery => ({
-	cls,
-	quality,
-	sort,
-	tradableOnly,
-	type,
-	unusualOnly,
-});
-
-const isSort = (value: unknown): value is PickerSort =>
-	typeof value === "string" && Object.hasOwn(SORT_LABELS, value);
-
-/** What the browser kept, field by field; null when it kept nothing usable. */
-export function parseKeptQuery(
-	stored: string | null
-): Partial<KeptQuery> | null {
-	if (!stored) {
-		return null;
-	}
-	try {
-		const value: unknown = JSON.parse(stored);
-		if (typeof value !== "object" || value === null) {
-			return null;
-		}
-		const kept: Partial<Record<keyof KeptQuery, unknown>> = value;
-		const query: Partial<KeptQuery> = {};
-		for (const field of ["cls", "quality", "type"] as const) {
-			const text = kept[field];
-			if (typeof text === "string") {
-				query[field] = text;
-			}
-		}
-		if (isSort(kept.sort)) {
-			query.sort = kept.sort;
-		}
-		for (const field of ["tradableOnly", "unusualOnly"] as const) {
-			const on = kept[field];
-			if (typeof on === "boolean") {
-				query[field] = on;
-			}
-		}
-		return query;
-	} catch {
-		return null;
-	}
-}
 
 /**
  * TF2's own qualities, least to most rare, for a Steam backpack (#1366): the
@@ -250,6 +195,7 @@ const time = (item: PickerItem): number =>
  */
 const SORT_KEY: Record<PickerSort, ((item: PickerItem) => number) | null> = {
 	given: null,
+	level: (item) => -(item.level ?? 0),
 	name: null,
 	newest: (item) => -time(item),
 	oldest: time,
@@ -264,6 +210,19 @@ const THEN_KEY: Partial<Record<PickerSort, (item: PickerItem) => number>> = {
 	popular: (item) => -(item.valueCents ?? 0),
 };
 
+/** The test of the filters for an item; `seen` is what it shows as. */
+function filterTest(query: PickerQuery, picked: ReadonlySet<string>) {
+	const fitsType = typeFilterTest(query.type);
+	return (item: PickerItem, seen: PickerItem): boolean =>
+		(!query.pickedOnly || picked.has(item.id)) &&
+		(!query.tradableOnly || item.tradable !== false) &&
+		(!query.unusualOnly || Boolean(seen.unusual)) &&
+		(!query.paintedOnly || Boolean(seen.paint)) &&
+		fitsType(seen) &&
+		(!query.quality || sameQuality(seen.quality, query.quality)) &&
+		(!query.cls || (item.classes ?? []).includes(query.cls));
+}
+
 /**
  * The items to show for a query, in order. Items that cannot be picked go
  * after the ones that can (they stay listed, greyed out, with the reason).
@@ -276,19 +235,10 @@ export function pickerResults<T extends PickerItem>(
 	picked: ReadonlySet<string>
 ): T[] {
 	const found = itemSearch(query.search);
-	const fitsType = typeFilterTest(query.type);
+	const passes = filterTest(query, picked);
 	const out = items
 		.map((item) => ({ item, seen: asPresent(item) }))
-		.filter(
-			({ item, seen }) =>
-				(!query.pickedOnly || picked.has(item.id)) &&
-				(!query.tradableOnly || item.tradable !== false) &&
-				(!query.unusualOnly || Boolean(seen.unusual)) &&
-				fitsType(seen) &&
-				(!query.quality || sameQuality(seen.quality, query.quality)) &&
-				(!query.cls || (item.classes ?? []).includes(query.cls)) &&
-				found(seen)
-		);
+		.filter(({ item, seen }) => passes(item, seen) && found(seen));
 	const keyOf = SORT_KEY[query.sort];
 	const thenOf = THEN_KEY[query.sort];
 	const byName = query.sort === "name" || query.sort === "popular";
@@ -312,9 +262,14 @@ export function pickerResults<T extends PickerItem>(
 		.map(({ item }) => item);
 }
 
-export interface Facet {
-	count: number;
+/** A value to filter by, with how many items have it when that says something. */
+export interface FilterValue {
+	count?: number;
 	value: string;
+}
+
+export interface Facet extends FilterValue {
+	count: number;
 }
 
 const facet = (values: Iterable<string>): Facet[] => {
@@ -359,6 +314,11 @@ export const hasUnusualChoice = (items: readonly PickerItem[]): boolean =>
 	items.some((i) => asPresent(i).unusual) &&
 	items.some((i) => !asPresent(i).unusual);
 
+/** True when the list mixes painted and plain copies. */
+export const hasPaintedChoice = (items: readonly PickerItem[]): boolean =>
+	items.some((i) => asPresent(i).paint) &&
+	items.some((i) => !asPresent(i).paint);
+
 /**
  * The sorts the data allows: no value sort without values, and so on.
  * `given` adds "Suggested order" first, for a feature whose own order matters.
@@ -368,13 +328,60 @@ export function pickerSorts(
 	given = false
 ): PickerSort[] {
 	const hasTime = items.some((i) => i.addedAt);
+	const hasLevel = items.some((i) => asPresent(i).level);
 	const hasValue = items.some((i) => (i.valueCents ?? 0) > 0);
 	return [
 		...(given ? (["given"] as const) : []),
 		"popular",
 		...(hasTime ? (["newest", "oldest"] as const) : []),
+		...(hasLevel ? (["level"] as const) : []),
 		...(hasValue ? (["value-desc", "value-asc"] as const) : []),
 		"rarity",
 		"name",
 	];
+}
+
+export interface PickerOffer {
+	facets: ReturnType<typeof pickerFacets>;
+	painted: boolean;
+	sorts: PickerSort[];
+	tradable: boolean;
+	unusual: boolean;
+}
+
+/** Every filter and sort `items` have a use for. */
+export const pickerOffer = (
+	items: readonly PickerItem[],
+	given = false
+): PickerOffer => ({
+	facets: pickerFacets(items),
+	painted: hasPaintedChoice(items),
+	sorts: pickerSorts(items, given),
+	tradable: hasTradableChoice(items),
+	unusual: hasUnusualChoice(items),
+});
+
+/**
+ * The query as it counts for these items: a sort or switch they have no use
+ * for is off, and so is "Picked" with no picks. `kept`: the choices come from
+ * an earlier visit, so a type, rarity or class no item has now is off too.
+ */
+export function usableQuery(
+	query: PickerQuery,
+	{ facets, painted, sorts, tradable, unusual }: PickerOffer,
+	{ kept, picks }: { kept: boolean; picks: number }
+): PickerQuery {
+	const held = (value: string, among: readonly Facet[]): string =>
+		!kept || among.some((f) => f.value === value) ? value : "";
+	return {
+		cls: held(query.cls, facets.classes),
+		paintedOnly: query.paintedOnly && painted,
+		pickedOnly: query.pickedOnly && picks > 0,
+		quality: held(query.quality, facets.qualities),
+		search: query.search,
+		sort: sorts.includes(query.sort) ? query.sort : (sorts[0] ?? "name"),
+		tradableOnly: query.tradableOnly && tradable,
+		type: held(query.type, facets.types),
+		unusualOnly: query.unusualOnly && unusual,
+	};
 }

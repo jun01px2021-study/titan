@@ -1,0 +1,200 @@
+"use client";
+
+import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
+import { WEAPON_CLASSES } from "@hype/contracts/weapon-loadout";
+import { ListReset } from "@hype/ui/components/list-reset";
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
+import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
+import { Fragment, useDeferredValue, useState } from "react";
+
+import { ListBar, ListLine, NoMatch } from "@/components/items/picker/list-bar";
+import { NameLoadout } from "@/components/name-tags/name-loadout";
+import { NAME_TAG_SLOT } from "@/components/name-tags/types";
+import { SKULLET_BLOCK } from "@/components/site/skullet";
+import { TitleStyleButton } from "@/components/styles/copy-styles";
+
+import { inGameUse } from "./equip-words";
+import {
+	isFiltering,
+	LOADOUT_LIST,
+	matchingSlots,
+	SLOT_STATE_LABELS,
+	SLOT_STATES,
+	slotState,
+} from "./loadout-filter";
+import { EmptyPoolNote, SlotTile } from "./loadout-slot-tile";
+import type { LoadoutSlotView } from "./types";
+
+/* Kept MvM weapons (the first card) pull in TF2 icon helpers: own chunk. */
+const WeaponLoadout = dynamic(
+	() => import("./weapon-loadout").then((m) => m.WeaponLoadout),
+	{
+		loading: () => (
+			<div
+				className="h-[36rem] rounded-lg md:col-span-2 md:h-[32rem]"
+				{...SKULLET_BLOCK}
+			/>
+		),
+		ssr: false,
+	}
+);
+
+/** The group whose picker says how a slot is used in game (its !cb key). */
+const CHAT_BUBBLE_GROUP = "Chat Bubbles";
+
+const CLASS_VALUES = WEAPON_CLASSES.map((c) => ({ value: c.id }));
+const className = (id: string): string =>
+	WEAPON_CLASSES.find((c) => c.id === id)?.name ?? id;
+
+function byGroup(slots: readonly LoadoutSlotView[]) {
+	const groups = new Map<string, LoadoutSlotView[]>();
+	for (const slot of slots) {
+		groups.set(slot.group, [...(groups.get(slot.group) ?? []), slot]);
+	}
+	return groups;
+}
+
+/**
+ * The slots of one preset in their groups, under the shared search and
+ * filter bar (#1771). The weapons come first; the group of the name tags is
+ * drawn as the name card (its slots, the name and a live preview) until a
+ * filter is on, which leaves only the tiles that pass.
+ */
+export function LoadoutSlots({
+	activePreset,
+	onPick,
+	preset,
+	slots,
+}: {
+	activePreset: number;
+	/** `tip`: how the slot is used in game, for its picker. */
+	onPick: (slot: LoadoutSlotView, tip?: string) => void;
+	preset: number;
+	slots: LoadoutSlotView[];
+}) {
+	const memory = useListMemory(LOADOUT_LIST, useSearchParams());
+	const [search, setSearch] = useState("");
+	const { class: cls, show } = memory.values;
+	const filter = { search: useDeferredValue(search), show };
+	const filtering = isFiltering(filter);
+	const shown = matchingSlots(slots, filter);
+	const groups = byGroup(shown);
+	const clear = () => {
+		setSearch("");
+		memory.set({ show: "" });
+	};
+
+	const nameGroup = slots.find((s) => s.slot === NAME_TAG_SLOT.front)?.group;
+	const nameSlots = nameGroup && !filtering ? groups.get(nameGroup) : undefined;
+	if (nameSlots && nameGroup) {
+		groups.delete(nameGroup);
+	}
+
+	const tile = (slot: LoadoutSlotView) => (
+		<Fragment key={slot.slot}>
+			<SlotTile
+				onClick={() =>
+					onPick(
+						slot,
+						slot.group === CHAT_BUBBLE_GROUP
+							? inGameUse(slots, slot.slot)?.text
+							: undefined
+					)
+				}
+				slot={slot}
+			/>
+			{slot.slot === TITLE_SLOT_ID ? <TitleStyleButton slot={slot} /> : null}
+		</Fragment>
+	);
+
+	return (
+		<div className="space-y-4" {...memory.pending}>
+			<div className="space-y-2">
+				<ListBar
+					filters={[
+						{
+							anyLabel: "All slots",
+							display: (state) => SLOT_STATE_LABELS[state] ?? state,
+							facets: SLOT_STATES.map((value) => ({
+								count: slots.filter((s) => slotState(s) === value).length,
+								value,
+							})),
+							label: "Slots",
+							onChange: (value) =>
+								memory.set({
+									show: SLOT_STATES.find((state) => state === value) ?? "",
+								}),
+							value: show,
+						},
+						{
+							anyLabel: "All classes",
+							display: className,
+							facets: CLASS_VALUES,
+							label: "Class",
+							onChange: (id) =>
+								memory.set({
+									class: WEAPON_CLASSES.find((c) => c.id === id)?.id ?? "",
+								}),
+							value: cls,
+						},
+					]}
+					onClear={() => memory.set({ class: "", show: "" })}
+					search={{
+						label: "Search slots",
+						onChange: setSearch,
+						placeholder: "Search slot or item name",
+						value: search,
+					}}
+					shown={shown.length}
+				/>
+				<ListLine
+					action={
+						<ListReset
+							changed={memory.changed || search !== ""}
+							onReset={() => {
+								setSearch("");
+								memory.reset();
+							}}
+						/>
+					}
+					status={
+						filtering
+							? `${shown.length} of ${slots.length} slots`
+							: `${slots.length} slots`
+					}
+				/>
+			</div>
+			<div className="grid gap-4 md:grid-cols-2">
+				<WeaponLoadout
+					cls={cls}
+					filter={filter}
+					none={
+						shown.length === 0 ? (
+							<NoMatch onClear={clear} title="No slot matches" />
+						) : null
+					}
+					onCls={(id) => memory.set({ class: id })}
+					preset={preset}
+				/>
+				{nameSlots ? (
+					<NameLoadout
+						activePreset={activePreset}
+						preset={preset}
+						renderSlot={tile}
+						slots={nameSlots}
+					/>
+				) : null}
+				{[...groups].map(([group, inGroup]) => (
+					<section className="rounded-lg bg-tint p-3" key={group}>
+						<h3 className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+							{group}
+						</h3>
+						<div className="flex flex-wrap gap-2">{inGroup.map(tile)}</div>
+						<EmptyPoolNote slots={inGroup} />
+					</section>
+				))}
+			</div>
+		</div>
+	);
+}
