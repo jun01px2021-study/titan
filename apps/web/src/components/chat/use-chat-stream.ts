@@ -7,6 +7,7 @@ import {
 	afterFailure,
 	parseData,
 	STREAM_CHECK_MS,
+	STREAM_HIDDEN_MS,
 	STREAM_RETRY_AFTER_FALLBACK_MS,
 	type StreamStatus,
 	streamStale,
@@ -52,6 +53,9 @@ interface Options {
  * replaced when no event, not even the server's 15 s `ping`, came for a
  * while, when the device slept, when the network comes back and when the
  * page is shown again with a stream that is down or silent.
+ *
+ * A tab that stays hidden closes its stream after a few minutes; shown again
+ * it resumes from the last cursor.
  */
 export function useChatStream({
 	channelId,
@@ -79,6 +83,9 @@ export function useChatStream({
 		lastId.current = null;
 		let source: EventSource | null = null;
 		let retry: ReturnType<typeof setTimeout> | undefined;
+		let pause: ReturnType<typeof setTimeout> | undefined;
+		/** The tab has been hidden for a while: no stream until it is shown. */
+		let paused = false;
 		let failures = 0;
 		let stopped = false;
 		/** When the current connection last sent anything (or was opened). */
@@ -168,6 +175,7 @@ export function useChatStream({
 			source?.close();
 			source = null;
 			failures = 0;
+			paused = false;
 			connect();
 		};
 
@@ -182,11 +190,24 @@ export function useChatStream({
 			}
 		}, STREAM_CHECK_MS);
 
+		/** Hidden for long enough: let go of the stream. */
+		const waitHidden = () => {
+			clearTimeout(pause);
+			pause = setTimeout(() => {
+				paused = true;
+				clearTimeout(retry);
+				source?.close();
+				source = null;
+			}, STREAM_HIDDEN_MS);
+		};
+
 		/** The page is shown again: a stream that is down or silent is replaced. */
 		const back = () => {
 			if (document.hidden) {
+				waitHidden();
 				return;
 			}
+			clearTimeout(pause);
 			lastCheck = Date.now();
 			if (
 				!source ||
@@ -197,18 +218,28 @@ export function useChatStream({
 			}
 		};
 
+		const online = () => {
+			if (!paused) {
+				reconnect();
+			}
+		};
+
 		document.addEventListener("visibilitychange", back);
 		window.addEventListener("focus", back);
 		// Back online: the old connection went with the network.
-		window.addEventListener("online", reconnect);
+		window.addEventListener("online", online);
+		if (document.hidden) {
+			waitHidden();
+		}
 		connect();
 		return () => {
 			stopped = true;
 			clearTimeout(retry);
+			clearTimeout(pause);
 			clearInterval(check);
 			document.removeEventListener("visibilitychange", back);
 			window.removeEventListener("focus", back);
-			window.removeEventListener("online", reconnect);
+			window.removeEventListener("online", online);
 			source?.close();
 		};
 	}, [channelId, enabled]);

@@ -28,6 +28,12 @@ export const STREAM_CHECK_MS = 5000;
  * (timers stop during sleep): the connection is not trusted any more.
  */
 export const STREAM_WAKE_GAP_MS = 20_000;
+/**
+ * A tab hidden for this long lets go of its stream and opens it again when it
+ * is shown: the server holds a limited number per player, and tabs left open
+ * in the background used them up.
+ */
+export const STREAM_HIDDEN_MS = 5 * 60_000;
 
 /**
  * Whether an open stream must be replaced: nothing heard for too long, or
