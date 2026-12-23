@@ -16,8 +16,10 @@ import {
 	ContractOfferModel,
 	ContractRunModel,
 	ContractTaskModel,
+	GameQuestDefModel,
 	LedgerEntryModel,
 	mongoose,
+	PlayerQuestModel,
 	ProfileModel,
 	QuestModel,
 	QuestReportModel,
@@ -42,7 +44,7 @@ import {
 	streakGems,
 	streakPearls,
 } from "./dailies";
-import { reportedQuests } from "./quests";
+import { activeQuests, reportedQuests } from "./quests";
 
 const DB_URL = SERVER_TEST_DB_URL;
 
@@ -295,6 +297,31 @@ describe("quests and battle pass views", () => {
 			["Gamma", 2, false],
 			["Alpha", 1, false],
 			["Beta", 1, true],
+		]);
+	});
+
+	test("held quests say who counts, as in the game (titantf/titan#1607)", async () => {
+		const quest = await QuestModel.create({
+			description: "Rocket Launcher Eliminations",
+			filter: { v: 1 },
+			points: 20,
+		});
+		await GameQuestDefModel.create({
+			code: "kill",
+			questId: quest._id,
+			type: "All",
+		});
+		const userId = await makeProfile();
+		await PlayerQuestModel.create({
+			progress: 3,
+			questId: quest._id,
+			status: 0,
+			steamId: "76561198000009999",
+			userId,
+		});
+		const held = await activeQuests(userId, null);
+		expect(held.map((q) => [q.description, q.progress])).toEqual([
+			["Rocket Launcher Eliminations (real players)", 3],
 		]);
 	});
 
