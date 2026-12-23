@@ -23,10 +23,19 @@ native int TitanRevives_AddMarker(int client, const float origin[3], int maxHeal
 /** Do revive markers run on this map now (titan_revive_enabled, the mode, the map)? */
 native bool TitanRevives_IsActive();
 
+/**
+ * Does this dead player's respawn wait for a revive now (#1680)? A plugin that
+ * respawns the downed as a group leaves such a player out for a moment: the
+ * revive brings them back, or titan-revives lets the normal respawn go on. False
+ * for any other number.
+ */
+native bool TitanRevives_IsHeld(int client);
+
 public SharedPlugin __pl_titan_revives = { name = "titan-revives", file = "titan-revives.smx", required = 0, };
 
 public void __pl_titan_revives_SetNTVOptional()
 {
 	MarkNativeAsOptional("TitanRevives_AddMarker");
 	MarkNativeAsOptional("TitanRevives_IsActive");
+	MarkNativeAsOptional("TitanRevives_IsHeld");
 }

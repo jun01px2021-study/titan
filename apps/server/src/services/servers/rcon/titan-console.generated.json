@@ -2759,6 +2759,22 @@
 			"plugin": "titan-revives"
 		},
 		{
+			"default": "2.0",
+			"description": "Seconds a player's respawn still waits after their reviver left or died (#1680); TF2's own markers wait 2",
+			"max": "10",
+			"min": "0",
+			"name": "titan_revive_hold_grace",
+			"plugin": "titan-revives"
+		},
+		{
+			"default": "20.0",
+			"description": "Longest time (seconds) revives keep a player from respawning in one death (#1680); then they respawn",
+			"max": "120",
+			"min": "5",
+			"name": "titan_revive_hold_limit",
+			"plugin": "titan-revives"
+		},
+		{
 			"default": "0",
 			"description": "1 = a player must own a sound's shop item to play it; 0 = everyone can play every sound",
 			"max": "1",

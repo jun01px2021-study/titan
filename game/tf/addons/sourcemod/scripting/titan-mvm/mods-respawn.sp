@@ -9,14 +9,21 @@
 //
 // TF2 respawns defenders by RED's respawn wave time, so it is held very high: by Hardcore while a
 // wave runs, by No Respawns all the time. The one second tick of mods.sp puts it back when TF2
-// resets it. When neither holds it any more, RED's own time comes back and the downed respawn.
+// resets it. When neither holds it any more, RED's own time comes back and the downed respawn;
+// someone a teammate is reviving at that moment is left to the revive first (#1680).
+
+#undef REQUIRE_PLUGIN
+#include <titan/revives>
+#define REQUIRE_PLUGIN
 
 #define MODS_WIPE_DELAY 1.0      // after a death: a revive on the same tick and TF2's death handling are done
 #define MODS_RESPAWN_DELAY 0.5   // after the hold ends, before the downed respawn
+#define MODS_REVIVE_TRIES 40     // looks at a player who is being revived, MODS_RESPAWN_DELAY apart (20 s)
 
 static bool g_bModsHeld;            // RED's respawn time is held
 static float g_fModsSavedRespawn;   // RED's own respawn time
 static int g_iModsPropOk = -1;      // m_TeamRespawnWaveTimes exists: 1 yes, 0 no, -1 not checked yet
+static int g_iModsReviveTries;      // looks so far at the downed who are being revived
 
 static bool Mods_RespawnPropOk()
 {
@@ -74,6 +81,7 @@ void Mods_ReleaseRespawns(bool respawnDowned)
 	}
 	if (respawnDowned)
 	{
+		g_iModsReviveTries = 0;
 		CreateTimer(MODS_RESPAWN_DELAY, Timer_ModsRespawnDowned, g_iModsSerial, TIMER_FLAG_NO_MAPCHANGE);
 	}
 }
@@ -85,12 +93,25 @@ public Action Timer_ModsRespawnDowned(Handle timer, any serial)
 	{
 		return Plugin_Stop;
 	}
+	bool revives = ++g_iModsReviveTries < MODS_REVIVE_TRIES
+		&& GetFeatureStatus(FeatureType_Native, "TitanRevives_IsHeld") == FeatureStatus_Available;
+	bool again = false;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (Mods_IsDefender(client) && !IsPlayerAlive(client))
+		if (!Mods_IsDefender(client) || IsPlayerAlive(client))
 		{
-			TF2_RespawnPlayer(client);
+			continue;
 		}
+		if (revives && TitanRevives_IsHeld(client))
+		{
+			again = true;
+			continue;
+		}
+		TF2_RespawnPlayer(client);
+	}
+	if (again)
+	{
+		CreateTimer(MODS_RESPAWN_DELAY, Timer_ModsRespawnDowned, serial, TIMER_FLAG_NO_MAPCHANGE);
 	}
 	return Plugin_Stop;
 }

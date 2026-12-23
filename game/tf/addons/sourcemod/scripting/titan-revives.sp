@@ -24,6 +24,11 @@
 // back, the other finds a living player and stops (Timer_Reanimate and
 // Tick_Markers both check IsPlayerAlive).
 //
+// The respawn waits while a teammate revives the player, for a Medic too, and
+// goes on titan_revive_hold_grace after the reviver left. It never waits longer
+// than titan_revive_hold_limit in one death, and the player can press reload to
+// respawn at once (#1680, titan-revives/hold.sp).
+//
 // Net load (#900): one marker and at most one beam per dead player, no temp
 // entities, at most two HUD box messages a second per helper (box.sp) and one
 // HUD line for the dead player each 0.25 s tick; markers stop when the server is
@@ -31,9 +36,9 @@
 //
 // Modules (titan-revives/*.sp): gate (where), native (TF2's heal), markers
 // (making, finding, beams), box and box_pure (the helper's HUD box, #1438), hud
-// (the dead player's line, the prompt), tick (the revive itself), api (natives
-// for other plugins, include/titan/revives.inc: the side quest's downed Medic,
-// #1184).
+// (the dead player's line, the prompt), hold and hold_pure (the respawn waits for
+// a revive, #1680), tick (the revive itself), api (natives for other plugins,
+// include/titan/revives.inc: the side quest's downed Medic, #1184).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -82,6 +87,8 @@ ConVar g_cvSeconds;
 ConVar g_cvRadius;
 ConVar g_cvLifetime;
 ConVar g_cvBots;
+ConVar g_cvHoldGrace;
+ConVar g_cvHoldLimit;
 bool g_bActive;
 bool g_bPrompted[MAXPLAYERS + 1];
 
@@ -91,6 +98,8 @@ bool g_bPrompted[MAXPLAYERS + 1];
 #include "titan-revives/box_pure.sp"
 #include "titan-revives/hud.sp"
 #include "titan-revives/box.sp"
+#include "titan-revives/hold_pure.sp"
+#include "titan-revives/hold.sp"
 #include "titan-revives/tick.sp"
 #include "titan-revives/api.sp"
 
@@ -118,12 +127,23 @@ public void OnPluginStart()
 	g_cvRadius = CreateConVar("titan_revive_radius", "96.0", "How close (units) a teammate stands to a revive marker to revive", _, true, 32.0, true, 512.0);
 	g_cvLifetime = CreateConVar("titan_revive_marker_lifetime", "30", "Seconds a revive marker of this plugin stays (0 = until the player respawns); TF2's own MvM markers keep TF2's rules", _, true, 0.0);
 	g_cvBots = CreateConVar("titan_revive_bots", "0", "Tests: bots also leave revive markers (1); humans always revive", _, true, 0.0, true, 1.0);
+	g_cvHoldGrace = CreateConVar("titan_revive_hold_grace", "2.0", "Seconds a player's respawn still waits after their reviver left or died (#1680); TF2's own markers wait 2", _, true, 0.0, true, 10.0);
+	g_cvHoldLimit = CreateConVar("titan_revive_hold_limit", "20.0", "Longest time (seconds) revives keep a player from respawning in one death (#1680); then they respawn", _, true, 5.0, true, 120.0);
 	g_cvEnabled.AddChangeHook(Revives_OnGateCvar);
 	g_cvModes.AddChangeHook(Revives_OnGateCvar);
 
 	HookEvent("player_death", Event_ReviveDeath);
 	HookEvent("player_spawn", Event_ReviveSpawn);
 	HookEvent("teamplay_round_start", Event_ReviveRoundStart, EventHookMode_PostNoCopy);
+	HookEvent("teamplay_round_win", Event_ReviveRoundOver, EventHookMode_PostNoCopy);
+	HookEvent("teamplay_round_stalemate", Event_ReviveRoundOver, EventHookMode_PostNoCopy);
+	HookEvent("mvm_wave_failed", Event_ReviveRoundOver, EventHookMode_PostNoCopy);
+	HookEvent("mvm_wave_complete", Event_ReviveWaveComplete, EventHookMode_PostNoCopy);
+	HookEvent("player_team", Event_ReviveTeam);
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		Hold_Clear(client);
+	}
 
 	// Late load: markers already in the world.
 	int marker = -1;
@@ -135,6 +155,7 @@ public void OnPluginStart()
 
 public void OnPluginEnd()
 {
+	Hold_CancelAll();
 	Markers_RemoveAllOwn();
 }
 
@@ -149,6 +170,7 @@ public void OnMapStart()
 		g_bPrompted[client] = false;
 		g_bHudOn[client] = false;
 		Box_Reset(client);
+		Hold_Clear(client);
 	}
 	CreateTimer(REVIVE_TICK, Timer_ReviveTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
@@ -171,6 +193,7 @@ public void Revives_OnGateCvar(ConVar convar, const char[] oldValue, const char[
 
 public void OnClientDisconnect(int client)
 {
+	Hold_Clear(client);
 	Markers_RemoveOwned(client);
 	g_bPrompted[client] = false;
 	g_bHudOn[client] = false;
@@ -221,6 +244,7 @@ public void Event_ReviveSpawn(Event event, const char[] name, bool dontBroadcast
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (client > 0)
 	{
+		Hold_OnSpawn(client);
 		Markers_RemoveOwned(client);
 		g_bPrompted[client] = false;
 	}
@@ -228,8 +252,35 @@ public void Event_ReviveSpawn(Event event, const char[] name, bool dontBroadcast
 
 public void Event_ReviveRoundStart(Event event, const char[] name, bool dontBroadcast)
 {
+	Hold_CancelAll();
 	Markers_RemoveAllOwn();
 	Gate_Update();
+}
+
+/** Round over or wave lost: TF2 respawns everyone when it starts again. */
+public void Event_ReviveRoundOver(Event event, const char[] name, bool dontBroadcast)
+{
+	Hold_CancelAll();
+}
+
+/** The wave is won: whoever would be up without a revive is up now. */
+public void Event_ReviveWaveComplete(Event event, const char[] name, bool dontBroadcast)
+{
+	Hold_EndAll();
+}
+
+/**
+ * Another team: TF2 removes the marker. A class change needs nothing here: past
+ * their respawn time TF2 respawns the player at once (player_spawn), before it
+ * the revive brings them back as the new class.
+ */
+public void Event_ReviveTeam(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (client > 0)
+	{
+		Hold_Cancel(client);
+	}
 }
 
 public Action Timer_EnsureReviveMarker(Handle timer, any userid)

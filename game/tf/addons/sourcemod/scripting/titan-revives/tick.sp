@@ -5,10 +5,12 @@
 public Action Timer_ReviveTick(Handle timer)
 {
 	Hud_Begin();
+	Hold_TickBegin();
 	if (g_bActive)
 	{
 		Tick_Markers();
 	}
+	Hold_TickEnd();
 	Hud_End();
 	return Plugin_Continue;
 }
@@ -42,6 +44,11 @@ static void Tick_Markers()
 
 		int helpers[MAXPLAYERS];
 		int helperCount = Tick_Helpers(owner, marker, helpers);
+		if (Hold_Tick(owner, marker, helperCount > 0))
+		{
+			// Their respawn waited long enough: player_spawn removed the marker.
+			continue;
+		}
 		if (helperCount == 0)
 		{
 			Prompt_Stop(owner);
@@ -189,6 +196,8 @@ static void Tick_Fallback(int record, int marker, int owner, const int[] helpers
 	// The row and marker go first: the respawn fires player_spawn.
 	Markers_Erase(record);
 	Native_SetReviver(marker, -1);
+	// Full, so player_spawn sees a finished revive (Hold_OnSpawn).
+	Markers_SetHealth(marker, markerMax);
 	AcceptEntityInput(marker, "Kill");
 	g_bPrompted[owner] = false;
 	TF2_RespawnPlayer(owner);

@@ -5,6 +5,7 @@ void Api_Register()
 {
 	CreateNative("TitanRevives_AddMarker", Api_AddMarker);
 	CreateNative("TitanRevives_IsActive", Api_IsActive);
+	CreateNative("TitanRevives_IsHeld", Api_IsHeld);
 	RegPluginLibrary("titan-revives");
 }
 
@@ -32,4 +33,9 @@ public any Api_AddMarker(Handle plugin, int numParams)
 public any Api_IsActive(Handle plugin, int numParams)
 {
 	return g_bActive;
+}
+
+public any Api_IsHeld(Handle plugin, int numParams)
+{
+	return Hold_IsActive(GetNativeCell(1));
 }

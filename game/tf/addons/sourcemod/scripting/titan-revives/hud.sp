@@ -13,10 +13,15 @@
 // text as a line lower centre, under TF2's hint box. Screen-height fractions,
 // so the same at 16:9 and 4:3. The hold is a little over one tick, and the line
 // is cleared on the tick a helper steps away (Hud_End).
+//
+// While a revive keeps the dead player from respawning (hold.sp) the line also
+// says how to respawn at once. That is three lines with the empty one, too many
+// for the strip, so it then stands above the revive panel.
 
 #define REVIVE_HUD_X -1.0
 #define REVIVE_HUD_Y 0.82
 #define REVIVE_HUD_OWNER_Y 0.79
+#define REVIVE_HUD_HELD_Y 0.46
 #define REVIVE_HUD_HOLD 0.5
 
 Handle g_hReviveHud = null;
@@ -108,7 +113,20 @@ void Hud_Show(int owner, int marker, const int[] helpers, int helperCount, int h
 	{
 		FormatEx(line, sizeof(line), "%s is reviving you  %d%%", name, percent);
 	}
-	Hud_Line(owner, line, REVIVE_HUD_OWNER_Y);
+	Hud_OwnerLine(owner, line);
+}
+
+/** The dead player's line, with the way out while their respawn waits for the revive. */
+void Hud_OwnerLine(int owner, const char[] line)
+{
+	if (!Hold_MayChoose(owner))
+	{
+		Hud_Line(owner, line, REVIVE_HUD_OWNER_Y);
+		return;
+	}
+	char text[REVIVE_BOX_LEN + 48];
+	FormatEx(text, sizeof(text), "%s\n\nPress your reload key to respawn now", line);
+	Hud_Line(owner, text, REVIVE_HUD_HELD_Y);
 }
 
 /** TF2's "a teammate is reviving you" prompt, once per revive (Valve sends it for the dead player). */
