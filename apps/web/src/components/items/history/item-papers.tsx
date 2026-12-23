@@ -67,8 +67,8 @@ export function DateText({ iso }: { iso: string }) {
 	return <ViewerDate at={iso} />;
 }
 
-/** One number of the papers. `wide` text (a time like "6 years ago") wraps
- * at a smaller size on phones instead of being cut off. */
+/** One number of the papers. `wide` text (a time like "50 minutes ago") has
+ * its own row on phones and a smaller size until the columns are wide. */
 function Figure({
 	label,
 	children,
@@ -79,11 +79,16 @@ function Figure({
 	wide?: boolean;
 }) {
 	return (
-		<div className="min-w-0 rounded-2xl bg-tint px-3 py-2.5 sm:px-4">
+		<div
+			className={cn(
+				"min-w-0 rounded-2xl bg-tint px-3 py-2.5 sm:px-4",
+				wide && "col-span-2 sm:col-span-1"
+			)}
+		>
 			<dd
 				className={cn(
-					"font-display font-extrabold uppercase tabular-nums leading-tight sm:text-3xl",
-					wide ? "text-lg sm:truncate" : "truncate text-2xl"
+					"font-display font-extrabold uppercase tabular-nums leading-tight",
+					wide ? "text-xl lg:text-3xl" : "truncate text-2xl sm:text-3xl"
 				)}
 			>
 				{children}
@@ -225,7 +230,7 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 					)}
 				</div>
 			</div>
-			<dl className="relative mt-5 grid grid-cols-3 gap-2 sm:mt-7 sm:gap-3">
+			<dl className="relative mt-5 grid grid-cols-2 gap-2 sm:mt-7 sm:grid-cols-3 sm:gap-3">
 				<Figure label={stats.owners === 1 ? "Owner" : "Owners"}>
 					<Num value={stats.owners} />
 				</Figure>

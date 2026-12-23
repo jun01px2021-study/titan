@@ -14,28 +14,31 @@ function OwnerRow({ owner }: { owner: HistoryOwner }) {
 	const now = owner.until === null;
 	return (
 		<li className="rounded-2xl bg-tint px-3 py-2 text-sm">
-			<p className="flex min-w-0 items-center gap-2">
+			<p className="flex min-w-0 items-center">
 				{owner.player ? (
 					<HistoryPlayerChip className="min-w-0" player={owner.player} />
 				) : (
 					<span className="text-muted-foreground">An unknown player</span>
 				)}
+			</p>
+			{/* Not beside the player: their marks would leave no room for the name. */}
+			<p className="mt-0.5 flex flex-wrap items-center justify-between gap-x-2 text-muted-foreground text-xs">
+				<span>
+					{HOW[owner.how]}
+					{" · "}
+					{owner.recorded ? null : "since at least "}
+					<DateText iso={owner.from} />
+					{owner.until ? (
+						<>
+							{" to "}
+							<DateText iso={owner.until} />
+						</>
+					) : null}
+				</span>
 				{now ? (
-					<span className="ml-auto shrink-0 rounded-full bg-brand/15 px-2 py-0.5 font-semibold text-brand-text text-xs">
+					<span className="shrink-0 rounded-full bg-brand/15 px-2 py-0.5 font-semibold text-brand-text">
 						Owner now
 					</span>
-				) : null}
-			</p>
-			<p className="text-muted-foreground text-xs">
-				{HOW[owner.how]}
-				{" · "}
-				{owner.recorded ? null : "since at least "}
-				<DateText iso={owner.from} />
-				{owner.until ? (
-					<>
-						{" to "}
-						<DateText iso={owner.until} />
-					</>
 				) : null}
 			</p>
 		</li>
