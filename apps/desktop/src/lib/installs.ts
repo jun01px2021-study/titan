@@ -1,6 +1,7 @@
 // What the folders and files of tf/custom are, in words, for the Installations
 // page (pure, unit tested).
 import { fileCount, type PackFile } from "./files-tree";
+import type { ModSource } from "./gamebanana";
 
 export type ContentType =
 	| "titan_pack"
@@ -14,8 +15,8 @@ export type ContentType =
 
 /** Where an entry comes from (src-tauri/src/custom/files.rs). */
 export type Origin =
-	/** A pack, HUD or mod from Downloads, under the name it has there. */
-	| { kind: "download" | "titan_pack"; name: string }
+	/** A pack, HUD or mod from Downloads or GameBanana, by its name there. */
+	| { kind: "download" | "gamebanana" | "titan_pack"; name: string }
 	/** `set_aside`: old Titan 2 DLC the launcher moved; `game`: made by TF2. */
 	| { kind: "game" | "manual" | "set_aside" };
 
@@ -30,6 +31,8 @@ export interface CustomEntry {
 	name: string;
 	origin: Origin;
 	size: number;
+	/** Where a GameBanana mod comes from. */
+	source?: ModSource | null;
 }
 
 export interface CustomOverview {
@@ -65,11 +68,15 @@ export const TYPE_LABEL: Record<ContentType, string> = {
 export const fromDownloads = ({ origin }: CustomEntry) =>
 	origin.kind === "download" || origin.kind === "titan_pack";
 
-export function originText({ origin }: CustomEntry): string {
+export function originText({ origin, source }: CustomEntry): string {
 	switch (origin.kind) {
 		case "download":
 		case "titan_pack":
 			return `${origin.name} from Downloads`;
+		case "gamebanana":
+			return source?.author
+				? `by ${source.author}, from GameBanana`
+				: "From GameBanana";
 		case "game":
 			return "Made by TF2";
 		case "set_aside":
@@ -110,6 +117,10 @@ export function filterEntries(
 ): CustomEntry[] {
 	const text = query.trim().toLowerCase();
 	return entries.filter(
-		(entry) => KEEP[filter](entry) && entry.name.toLowerCase().includes(text)
+		(entry) =>
+			KEEP[filter](entry) &&
+			[entry.name, entry.source?.name ?? ""].some((name) =>
+				name.toLowerCase().includes(text)
+			)
 	);
 }

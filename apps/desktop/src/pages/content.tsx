@@ -1,7 +1,8 @@
 // Downloads: every Titan pack, HUD and mod by section, and the pictures and
 // brand kit. One download's own page is pages/pack.tsx, at
 // #downloads/<key>; this list stays mounted behind it, so the search and the
-// scroll position are still there on the way back.
+// scroll position are still there on the way back. GameBanana's mods are at
+// #downloads/mods (pages/mods.tsx).
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "cn";
@@ -9,6 +10,7 @@ import {
 	DownloadIcon,
 	FolderIcon,
 	RefreshCwIcon,
+	SearchIcon,
 	WifiOffIcon,
 } from "lucide-react";
 import { type RefObject, useRef, useState } from "react";
@@ -42,6 +44,8 @@ import { type Retryable, useConnection, useRetry } from "../lib/connection";
 import { NO_PACKS } from "../lib/empty-states";
 import { BRAND_KIT } from "../lib/extras";
 import { formatNumber } from "../lib/format";
+import { isModsItem, modIdOf } from "../lib/gamebanana";
+import { setModsView } from "../lib/mods-view";
 import { goBack } from "../lib/nav-history";
 import { packSize, sizeText } from "../lib/pack-look";
 import { bulkLabel, groupPacks, matchesSearch } from "../lib/pack-sections";
@@ -56,6 +60,7 @@ import type { PackView } from "../lib/types";
 import { useTf2Folder } from "../lib/use-tf2-folder";
 import { useViewMode, type ViewMode } from "../lib/view-mode";
 import { CollectionPage } from "./collection";
+import { ModsPage } from "./mods";
 import { DownloadPage } from "./pack";
 import "../components/downloads.css";
 import "../components/downloads-items.css";
@@ -251,6 +256,16 @@ function OpenedPage({
 			onGo(parent);
 		}
 	};
+	if (isModsItem(item)) {
+		const id = modIdOf(item);
+		return (
+			<ModsPage
+				id={id}
+				onBack={() => back(id === null ? "downloads" : "downloads/mods")}
+				onOpen={(mod) => open(`mods/${mod}`)}
+			/>
+		);
+	}
 	const collection = collections.find((c) => c.key === collectionOf(item));
 	if (collection) {
 		return (
@@ -336,7 +351,14 @@ export function ContentPage({
 				<DownloadsSection
 					action={
 						// HUDs replace each other, so they are picked one by one.
-						section.id === "mods" ? null : (
+						section.id === "mods" ? (
+							<DlButton
+								icon={<SearchIcon />}
+								label="Browse GameBanana"
+								name="HUDs and mods: browse GameBanana"
+								onClick={() => open("mods")}
+							/>
+						) : (
 							<BulkAction
 								onGet={queue.enqueue}
 								packs={section.packs}
@@ -434,7 +456,21 @@ export function ContentPage({
 					</DownloadsSection>
 				)}
 				{nothing ? (
-					<p className="dl-empty">Nothing here is called "{search.trim()}".</p>
+					<>
+						<p className="dl-empty">
+							Nothing here is called "{search.trim()}".
+						</p>
+						<div className="mt-3 flex justify-center">
+							<DlButton
+								icon={<SearchIcon />}
+								label="Search GameBanana"
+								onClick={() => {
+									setModsView({ query: search.trim() });
+									open("mods");
+								}}
+							/>
+						</div>
+					</>
 				) : null}
 			</PageBody>
 		</>

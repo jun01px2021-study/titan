@@ -9,6 +9,7 @@ import { createConnectionMock } from "./mock-connection";
 import { createCustomMock, seedCustomEntries } from "./mock-custom";
 import { createFavoritesMock } from "./mock-favorites";
 import { createGameMock, hasTf2, mockGame } from "./mock-game";
+import { createGamebananaMock } from "./mock-gamebanana";
 import { createLegacyMock } from "./mock-legacy";
 import { mockLiveEvents, noLiveEvents } from "./mock-live";
 import { createMockMe } from "./mock-me";
@@ -56,17 +57,12 @@ export function mockListen<E extends keyof Events>(
 /**
  * Preview / e2e scenarios, from `?mock=a,b` on the page URL:
  * - `no-tf2`: TF2 isn't found (content and installations unavailable);
- * - `mac-no-tf2`, `mac-bottles`, `playing`, `idle`: see mock-game.ts;
  * - `signed-in`: start with a session;
  * - `age-unanswered`, `age-under16`, `worn-look`: see mock-me.ts;
  *   `age-fails`: the first answer isn't saved;
- * - `banned`, `ban-permanent`, `ban-lifts`, `ban-lands`: see mock-ban.ts;
  * - `sign-in-waits`: a started sign-in never comes back from the browser;
  * - `pack-damaged`: Verify finds a file missing;
  * - `account-offline`: a session exists but the API is unreachable;
- * - `servers-error`, `favourite-on-site`: see mock-favorites.ts;
- * - `split-pack`, `catalog`, `pictures`, `nothing-installed`: see mock-packs.ts;
- * - `old-mysthud`: see mock-mods.ts; `files-error`: see mock-custom.ts;
  * - `no-packs`, `no-servers`: the API answers with an empty pack / server list;
  * - `notifications-error`: the notifications fail to load (bad response);
  * - `chat-error`, `chat-send-fails`, `chat-offline`: the channels fail to
@@ -77,16 +73,12 @@ export function mockListen<E extends keyof Events>(
  * - `caption-custom`: the UI draws the window buttons over the page
  *   (Windows); `caption-overlay`: macOS's traffic lights over the app;
  * - `no-auto-update`: auto-update content is off;
- * - `legacy-dlc`: see mock-legacy.ts;
- * - `update-downloading`, `update-ready`: see mock-updates.ts;
- * - `nav-layout-404`, `nav-layout-saved`: see mock-shell.ts;
- * - `settings-on-site`: see mock-settings.ts; `notices-off`,
- *   `notices-blocked`, `notice-clicked`: see mock-notices.ts;
- * - `site-offline`, `site-sign-in`: see mock-site.ts;
- * - `offline`, `titan-down`, `nothing-saved`: see mock-connection.ts;
  * - `live-none`: no legend, raid or community goal runs (mock-live.ts);
  * - `portable`: the portable launcher (#961): its data folder and the
  *   launcher-links switch in Settings.
+ * More are in the file they belong to: mock-ban, mock-connection, mock-custom,
+ * mock-favorites, mock-game, mock-gamebanana, mock-legacy, mock-mods,
+ * mock-notices, mock-packs, mock-settings, mock-shell, mock-site, mock-updates.
  */
 const scenarios = new Set(
 	typeof window === "undefined"
@@ -282,6 +274,13 @@ const onDisk = {
 const installs = createCustomMock(onDisk);
 const mods = createModsMock(onDisk);
 const legacy = createLegacyMock(onDisk);
+const gamebanana = createGamebananaMock({
+	...onDisk,
+	cancelled,
+	emit,
+	running: () => mods.commands.tf2_running(undefined),
+	withJob,
+});
 const signedIn = createAccountMock(scenarios, mockError, {
 	account: () => account,
 	signIn: () => {
@@ -309,6 +308,7 @@ const impl: Impl = {
 	...installs,
 	...legacy.commands,
 	...mods.commands,
+	...gamebanana,
 	...signedIn.commands,
 	...shell.commands,
 	...connection.commands,

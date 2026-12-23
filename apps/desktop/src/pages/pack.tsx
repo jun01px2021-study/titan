@@ -117,16 +117,16 @@ function PackActions({
 }
 
 /** The strip under the picture while the pack runs, or why it failed or waits. */
-function Live({
+export function Live({
 	pack,
 	progress,
 	state,
 	waits,
 }: {
-	pack: PackView;
+	pack: Pick<PackView, "name">;
 	progress?: ProgressEvent;
 	state: PackControls["state"];
-	waits: PackControls["waits"];
+	waits?: PackControls["waits"];
 }) {
 	if (waits) {
 		return <div className="dl-activity">{waits}</div>;

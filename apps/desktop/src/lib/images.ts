@@ -26,6 +26,22 @@ const HOSTS = new Set(IMAGE_HOSTS);
 // itself; nothing else on that host is a picture for the launcher.
 const CLASS_PORTRAIT = /^\/api\/core\/avatar\/class\/[a-z]+\/[a-z0-9-]+\.png$/u;
 
+/** `url` as an https address on its default port, with no credentials in it. */
+function httpsUrl(url: string): URL | null {
+	let parsed: URL;
+	try {
+		parsed = new URL(url);
+	} catch {
+		return null;
+	}
+	const plain =
+		parsed.protocol === "https:" &&
+		parsed.port === "" &&
+		parsed.username === "" &&
+		parsed.password === "";
+	return plain ? parsed : null;
+}
+
 /**
  * `url` when the launcher may show it: an https URL on IMAGE_HOSTS or a class
  * portrait on titan.tf (default port, no credentials), or an inline
@@ -38,18 +54,21 @@ export function shownImage(url: string | null | undefined): string | null {
 	if (url.startsWith("data:image/")) {
 		return url;
 	}
-	let parsed: URL;
-	try {
-		parsed = new URL(url);
-	} catch {
-		return null;
-	}
+	const parsed = httpsUrl(url);
 	const allowed =
-		parsed.protocol === "https:" &&
-		parsed.port === "" &&
-		parsed.username === "" &&
-		parsed.password === "" &&
+		parsed &&
 		(HOSTS.has(parsed.hostname) ||
 			(parsed.hostname === "titan.tf" && CLASS_PORTRAIT.test(parsed.pathname)));
 	return allowed ? parsed.href : null;
+}
+
+const GAMEBANANA_PICTURES = "images.gamebanana.com";
+
+/** A GameBanana mod's picture (#684): only from its own picture host. */
+export function modPicture(url: string | null | undefined): string | null {
+	if (!url || url.startsWith("data:image/")) {
+		return url || null;
+	}
+	const parsed = httpsUrl(url);
+	return parsed?.hostname === GAMEBANANA_PICTURES ? parsed.href : null;
 }

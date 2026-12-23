@@ -9,6 +9,7 @@ import {
 	DownloadIcon,
 	EyeOffIcon,
 	FolderIcon,
+	InfoIcon,
 	PowerIcon,
 	RefreshCwIcon,
 	SaveIcon,
@@ -71,10 +72,17 @@ export interface CustomMenuActions {
 	/** Asks first, like the row's delete button. Absent for Titan packs (uninstalled from Downloads). */
 	delete?: () => void;
 	open: () => void;
+	/** A GameBanana mod's own page. */
+	page?: () => void;
 	toggle: () => void;
+	/** A GameBanana mod with a newer file. */
+	update?: () => void;
 }
 
-/** An entry of the Installations page: Enable or Disable, Show in folder, Delete. */
+/**
+ * An entry of the Installations page: Enable or Disable, Show in folder, for a
+ * GameBanana mod its page and update, Delete.
+ */
 export function customMenuItems(
 	entry: { enabled: boolean },
 	actions: CustomMenuActions
@@ -93,6 +101,22 @@ export function customMenuItems(
 			run: actions.open,
 		},
 	];
+	if (actions.page) {
+		entries.push({
+			icon: InfoIcon,
+			id: "page",
+			label: "Open its page",
+			run: actions.page,
+		});
+	}
+	if (actions.update) {
+		entries.push({
+			icon: RefreshCwIcon,
+			id: "update",
+			label: "Update",
+			run: actions.update,
+		});
+	}
 	if (actions.delete) {
 		entries.push(separator("delete"), {
 			danger: true,

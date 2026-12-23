@@ -17,6 +17,7 @@ import type { ContentCollection } from "./collection-types";
 import type { ConnectionCommands, ConnectionEvents } from "./connection";
 import type { PackFile } from "./files-tree";
 import type { GameCommands } from "./game-run";
+import type { GamebananaCommands } from "./gamebanana";
 import type { HudCommands } from "./huds";
 import type { QueueCommands, QueueEvents } from "./install-queue";
 import type { CustomOverview, InstallCommands } from "./installs";
@@ -324,6 +325,7 @@ export type UpdateStatus = UpdatePhase & {
 export interface Commands
 	extends ConnectionCommands,
 		GameCommands,
+		GamebananaCommands,
 		HudCommands,
 		InstallCommands,
 		LiveCommands,

@@ -8,6 +8,7 @@ import { BanScreen } from "./components/ban-screen";
 import { ConnectionBanner } from "./components/connection-banner";
 import { InstallProvider } from "./components/install-provider";
 import { LegacyDlc } from "./components/legacy-dlc";
+import { ModWindow } from "./components/mod-window";
 import { OthersFlairStyle } from "./components/others-flair-style";
 import type { PageId } from "./components/sidebar";
 import { isPage, Sidebar } from "./components/sidebar";
@@ -261,6 +262,7 @@ export function App() {
 					<>
 						<AgeQuestion page={page} />
 						<SiteConnect />
+						<ModWindow />
 					</>
 				)}
 				<UpdatePrompt />

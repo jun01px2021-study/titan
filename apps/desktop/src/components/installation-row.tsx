@@ -19,7 +19,9 @@ import {
 	FileIcon,
 	FolderIcon,
 	FolderOpenIcon,
+	InfoIcon,
 	PackageIcon,
+	RefreshCwIcon,
 	Trash2Icon,
 	TriangleAlertIcon,
 } from "lucide-react";
@@ -44,12 +46,15 @@ import {
 	updateRow,
 	useInstallsView,
 } from "../lib/installs-view";
+import { useModInstall, useModUpdates } from "../lib/mod-install";
+import { goTo } from "../lib/nav-history";
 import { keys, useCommand } from "../lib/queries";
 import { call } from "../lib/tauri";
 import { timeAgo } from "../lib/time";
 import { ConfirmAction } from "./confirm-action";
 import { menuKeys, useContextMenu } from "./context-menu";
 import { FileSearch, FileTree } from "./file-tree";
+import { ModPicture } from "./mod-picture";
 
 /** Type chips in the team colours (index.css `.ln-team`), the rest plain. */
 const TYPE_TEAM: Partial<Record<ContentType, "blu" | "grn" | "red" | "ylw">> = {
@@ -95,13 +100,17 @@ const KIND_ICON = {
 	vpk: PackageIcon,
 } as const;
 
-/** Icon, name and the line that says what it is. */
+/** Icon or picture, name and the line that says what it is. */
 function EntryName({ entry }: { entry: CustomEntry }) {
 	const Icon = KIND_ICON[entry.kind];
 	const about = aboutEntry(entry);
 	return (
 		<>
-			<Icon className="size-4 shrink-0 text-muted-foreground" />
+			<ModPicture
+				blank={<Icon className="size-4 shrink-0 text-muted-foreground" />}
+				className="h-8 w-12 shrink-0 rounded-md object-cover"
+				url={entry.source?.picture}
+			/>
 			<span className="min-w-0 flex-1">
 				<span className="flex items-center gap-2">
 					<span
@@ -111,7 +120,7 @@ function EntryName({ entry }: { entry: CustomEntry }) {
 						)}
 						title={entry.name}
 					>
-						{entry.name}
+						{entry.source?.name ?? entry.name}
 					</span>
 					{entry.conflicts > 0 ? (
 						<span
@@ -279,6 +288,25 @@ function NameCell({
 	);
 }
 
+/** A GameBanana mod's own page, and its update when there is a newer file. */
+function useModActions({ enabled, source }: CustomEntry) {
+	const updates = useModUpdates(Boolean(source));
+	const { start } = useModInstall();
+	if (!source) {
+		return null;
+	}
+	const { id, name } = source;
+	const page = () => goTo(`downloads/mods/${id}`);
+	const update = enabled ? updates.find((u) => u.id === id) : undefined;
+	return {
+		name,
+		page,
+		update: update && {
+			run: () => (update.fileId ? start({ id, name }, update.fileId) : page()),
+		},
+	};
+}
+
 const NUMBER_CELL =
 	"py-2 pr-3 text-right font-mono text-muted-foreground text-xs tabular-nums";
 
@@ -295,6 +323,7 @@ export function InstallationRow({ entry }: { entry: CustomEntry }) {
 	// These are removed from the Downloads page (uninstall), so installs and
 	// updates stay consistent.
 	const isDownload = fromDownloads(entry);
+	const mod = useModActions(entry);
 	const turn = (on: boolean) => {
 		carryRow(id, rowId({ enabled: on, name }));
 		toggle.mutate({ enabled: on, name });
@@ -303,7 +332,9 @@ export function InstallationRow({ entry }: { entry: CustomEntry }) {
 		customMenuItems(entry, {
 			delete: isDownload ? undefined : () => setConfirming(true),
 			open: () => open.mutate({ enabled, name }),
+			page: mod?.page,
 			toggle: () => turn(!enabled),
+			update: mod?.update?.run,
 		});
 	return (
 		<>
@@ -343,6 +374,26 @@ export function InstallationRow({ entry }: { entry: CustomEntry }) {
 				</td>
 				<td className="py-2 pr-4">
 					<div className="flex justify-end gap-1">
+						{mod?.update ? (
+							<Button
+								aria-label={`Update ${mod.name}`}
+								onClick={mod.update.run}
+								size="icon-sm"
+								variant="ghost"
+							>
+								<RefreshCwIcon />
+							</Button>
+						) : null}
+						{mod ? (
+							<Button
+								aria-label={`${mod.name}: its page`}
+								onClick={mod.page}
+								size="icon-sm"
+								variant="ghost"
+							>
+								<InfoIcon />
+							</Button>
+						) : null}
 						<Button
 							aria-label={`Show ${name}`}
 							onClick={() => open.mutate({ enabled, name })}

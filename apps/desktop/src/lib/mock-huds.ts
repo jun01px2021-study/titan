@@ -49,12 +49,13 @@ export function createHudsMock({
 		const own = custom
 			.get()
 			.filter((e) => e.contentType === "hud")
-			.map(({ enabled, fileCount, name, size }) => ({
+			.map(({ enabled, fileCount, name, size, source }) => ({
 				enabled,
 				fileCount,
 				name,
 				pack: null,
 				size,
+				source,
 			}));
 		const mysthud = packs.find((p) => p.key === "mysthud");
 		const fromPacks = mysthud?.local

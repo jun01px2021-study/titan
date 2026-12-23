@@ -30,7 +30,33 @@ const entry = (patch: Partial<CustomEntry>): CustomEntry => ({
 	...patch,
 });
 
+const SOURCE = {
+	author: "therealdeal594",
+	fileId: 479_947,
+	id: 25_900,
+	licence: "",
+	name: "smiley class portraits",
+	picture: null,
+	url: "https://gamebanana.com/mods/25900",
+	version: "",
+};
+const fromGameBanana = entry({
+	name: "gamebanana-25900",
+	origin: { kind: "gamebanana", name: SOURCE.name },
+	source: SOURCE,
+});
+
 describe("what an entry is", () => {
+	test("a GameBanana mod says who made it", () => {
+		expect(aboutEntry(fromGameBanana)).toBe(
+			"by therealdeal594, from GameBanana · 12 files"
+		);
+		expect(aboutEntry({ ...fromGameBanana, source: null })).toBe(
+			"From GameBanana · 12 files"
+		);
+		expect(fromDownloads(fromGameBanana)).toBe(false);
+	});
+
 	test("where it comes from and how much it holds", () => {
 		expect(aboutEntry(entry({}))).toBe("Added by hand · 12 files");
 		expect(aboutEntry(entry({ fileCount: 1 }))).toBe("Added by hand · 1 file");
@@ -82,6 +108,7 @@ test("the filters and the search work together", () => {
 	expect(names("enabled", "hud")).toEqual(["toonhud"]);
 	expect(names("disabled", "")).toEqual(["RaysHUD"]);
 	expect(names("conflicts", "")).toEqual(["toonhud"]);
+	expect(filterEntries([fromGameBanana], "all", "Smiley")).toHaveLength(1);
 });
 
 describe("the open rows", () => {

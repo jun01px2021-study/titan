@@ -1,6 +1,7 @@
 // The HUDs this PC has (src-tauri/src/custom/huds.rs), and the words of the
 // window before one moves (components/hud-window.tsx).
 import { formatBytes } from "./format";
+import type { ModSource } from "./gamebanana";
 
 export interface Hud {
 	/** In `tf/custom`; false: parked in `tf/custom_disabled`. */
@@ -11,6 +12,8 @@ export interface Hud {
 	/** Its key in Downloads, when it was installed from there. */
 	pack: string | null;
 	size: number;
+	/** Where a GameBanana one comes from. */
+	source?: ModSource | null;
 }
 
 /** Part of `Commands` in types.ts. */
@@ -33,16 +36,27 @@ export interface HudCommands {
 
 const VPK = /(?:_dir)?\.vpk$/iu;
 
-/** What to call a HUD: its name in Downloads, else its folder or file. */
+/** What to call a HUD: its name where it comes from, else its folder or file. */
 export function hudName(
-	{ name, pack }: Pick<Hud, "name" | "pack">,
+	{ name, pack, source }: Pick<Hud, "name" | "pack" | "source">,
 	packs: readonly { key: string; name: string }[]
 ): string {
-	return packs.find((p) => p.key === pack)?.name ?? name.replace(VPK, "");
+	return (
+		packs.find((p) => p.key === pack)?.name ??
+		source?.name ??
+		name.replace(VPK, "")
+	);
 }
 
-export const hudSource = ({ pack, size }: Hud) =>
-	`${pack ? "From Downloads" : "Found in your custom folder"} · ${formatBytes(size)}`;
+function placeOf({ pack, source }: Hud): string {
+	if (pack) {
+		return "From Downloads";
+	}
+	return source ? "From GameBanana" : "Found in your custom folder";
+}
+
+export const hudSource = (hud: Hud) =>
+	`${placeOf(hud)} · ${formatBytes(hud.size)}`;
 
 /** TF2 reads `tf/custom` by name, so the first enabled HUD is in use. */
 export function splitHuds(huds: readonly Hud[]) {

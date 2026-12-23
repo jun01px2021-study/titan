@@ -12,6 +12,7 @@ use super::swap::{self, Incoming, Swap};
 use super::{archive, dirs_for, entry_files, entry_job_key, rel_lower, scan_dir};
 use crate::content::manifest::{pack_dir_name, PACK_PREFIX, STATE_FILE};
 use crate::content::mods;
+use crate::content::mods::gamebanana::record::Source;
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use crate::steam::running::{self, Running};
@@ -49,6 +50,8 @@ pub struct Hud {
     pub pack: Option<&'static str>,
     pub size: u64,
     pub file_count: u64,
+    /// Where a GameBanana one comes from.
+    pub source: Option<Source>,
 }
 
 /// In the order TF2 loads them, then the parked ones.
@@ -63,6 +66,7 @@ fn list(tf2: &Tf2Install) -> Vec<Hud> {
             enabled: s.entry.enabled,
             size: s.entry.size,
             file_count: s.entry.file_count,
+            source: s.entry.source,
         })
         .collect()
 }

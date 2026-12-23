@@ -16,6 +16,19 @@ const hud = (
 	size: 1024 * 1024,
 });
 const PACKS = [{ key: "mysthud", name: "mysthud" }];
+const FROM_GAMEBANANA: Hud = {
+	...hud("gamebanana-502", true),
+	source: {
+		author: "papercut",
+		fileId: 1,
+		id: 502,
+		licence: "",
+		name: "Quiet Menu HUD",
+		picture: null,
+		url: "https://gamebanana.com/mods/502",
+		version: "",
+	},
+};
 
 describe("huds", () => {
 	test("names come from Downloads, else from the folder or VPK", () => {
@@ -24,6 +37,7 @@ describe("huds", () => {
 		);
 		expect(hudName(hud("rayshud", true), PACKS)).toBe("rayshud");
 		expect(hudName(hud("packed_dir.vpk", true), PACKS)).toBe("packed");
+		expect(hudName(FROM_GAMEBANANA, PACKS)).toBe("Quiet Menu HUD");
 	});
 
 	test("the first enabled HUD is in use, the rest are on or parked", () => {
@@ -49,5 +63,6 @@ describe("huds", () => {
 		expect(hudSource(hud("x", true))).toStartWith(
 			"Found in your custom folder"
 		);
+		expect(hudSource(FROM_GAMEBANANA)).toStartWith("From GameBanana");
 	});
 });

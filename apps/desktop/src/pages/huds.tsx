@@ -9,6 +9,7 @@ import {
 	FolderIcon,
 	PowerIcon,
 	SaveIcon,
+	SearchIcon,
 	Trash2Icon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -19,6 +20,7 @@ import { menuKeys, useContextMenu } from "../components/context-menu";
 import { DlButton, StateChip } from "../components/download-item";
 import { HudWindow } from "../components/hud-window";
 import { LoadError } from "../components/load-error";
+import { ModPicture } from "../components/mod-picture";
 import { PageBody, PageHeader } from "../components/page";
 import { Picture } from "../components/picture";
 import { hudMenuItems } from "../lib/element-menus";
@@ -32,6 +34,7 @@ import {
 	makesRoom,
 	splitHuds,
 } from "../lib/huds";
+import { modPicture } from "../lib/images";
 import { MODS } from "../lib/mods";
 import type { PackState, Team } from "../lib/pack-look";
 import { keys, useCommand, useContent, useHuds } from "../lib/queries";
@@ -55,12 +58,17 @@ function Art({ className, hud }: { className?: string; hud: Hud }) {
 			{art ? (
 				<Picture alt="" src={art.cover} />
 			) : (
-				<span
-					aria-hidden="true"
-					className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_40%,rgb(255_255_255/0.16),transparent_70%)] text-white/80"
-				>
-					<CrosshairIcon className="size-1/3" />
-				</span>
+				<ModPicture
+					blank={
+						<span
+							aria-hidden="true"
+							className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_40%,rgb(255_255_255/0.16),transparent_70%)] text-white/80"
+						>
+							<CrosshairIcon className="size-1/3" />
+						</span>
+					}
+					url={hud.source?.picture}
+				/>
 			)}
 		</div>
 	);
@@ -105,9 +113,10 @@ function useHudActions(huds: readonly Hud[], nameOf: (hud: Hud) => string) {
 				action: "Delete",
 				checks: [
 					{
-						text: hud.pack
-							? "You can install it again from Downloads. Changes you made to its files are gone."
-							: "It can't be brought back. Save it as a file first to keep a copy.",
+						text:
+							hud.pack || hud.source
+								? "You can install it again from Downloads. Changes you made to its files are gone."
+								: "It can't be brought back. Save it as a file first to keep a copy.",
 						title: `Deletes ${formatNumberFull(hud.fileCount)} files, ${formatBytes(hud.size)}`,
 						tone: "stop",
 					},
@@ -223,7 +232,9 @@ function InUse({
 	name,
 }: HudProps & { /** Another HUD is on too. */ mixed: boolean }) {
 	const menuFor = useContextMenu();
-	const pictured = Boolean(MODS[hud.pack ?? ""]?.art);
+	const pictured = Boolean(
+		MODS[hud.pack ?? ""]?.art ?? modPicture(hud.source?.picture)
+	);
 	const menu = () =>
 		hudMenuItems({
 			delete: () => actions.delete(hud),
@@ -362,15 +373,20 @@ function NoneInUse({
 			<p className="mt-1.5 text-muted-foreground text-sm">
 				{parked
 					? "No other HUD is in use. Pick a parked one below."
-					: "No other HUD is in your custom folder. Downloads has one to install."}
+					: "No other HUD is in your custom folder. Get one from Downloads or GameBanana."}
 			</p>
 			{parked ? null : (
-				<div className="mt-5">
+				<div className="mt-5 flex flex-wrap gap-2">
 					<DlButton
 						icon={<DownloadIcon />}
 						label="Open Downloads"
 						look="brand"
 						onClick={() => onGo("downloads")}
+					/>
+					<DlButton
+						icon={<SearchIcon />}
+						label="Browse GameBanana"
+						onClick={() => onGo("downloads/mods")}
 					/>
 				</div>
 			)}

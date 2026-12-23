@@ -30,7 +30,7 @@ const ICON: Record<PlanCheck["tone"], ReactNode> = {
 	swap: <ArrowLeftRightIcon className="text-brand-text" />,
 };
 
-function Check({ text, title, tone }: PlanCheck) {
+export function Check({ text, title, tone }: PlanCheck) {
 	return (
 		<li
 			className={cn(
@@ -50,7 +50,7 @@ function Check({ text, title, tone }: PlanCheck) {
 }
 
 /** `running`: null when Steam doesn't say. */
-function gameCheck(running: boolean | null | undefined): PlanCheck {
+export function gameCheck(running: boolean | null | undefined): PlanCheck {
 	if (running) {
 		return {
 			text: "Close it to go on. This window waits. If TF2 is closed already, start Steam once.",
@@ -59,7 +59,7 @@ function gameCheck(running: boolean | null | undefined): PlanCheck {
 		};
 	}
 	return {
-		text: "HUD files only change while the game is off.",
+		text: "Files only change while the game is off.",
 		title: running === false ? "TF2 is closed" : "Close TF2 first",
 		tone: running === false ? "ok" : "info",
 	};

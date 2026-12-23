@@ -57,6 +57,17 @@ describe("customMenuItems", () => {
 			labels(customMenuItems({ enabled: false }, { open: noop, toggle: noop }))
 		).toEqual(["Enable", "Show in folder"]);
 	});
+	test("a GameBanana mod: its page and its update too", () => {
+		const mod = { ...actions, page: noop, update: noop };
+		expect(labels(customMenuItems({ enabled: true }, mod))).toEqual([
+			"Disable",
+			"Show in folder",
+			"Open its page",
+			"Update",
+			"---",
+			"Delete",
+		]);
+	});
 });
 
 describe("packMenuItems", () => {

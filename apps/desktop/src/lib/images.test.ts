@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { messageParts } from "./chat";
-import { IMAGE_HOSTS, shownImage } from "./images";
+import { IMAGE_HOSTS, modPicture, shownImage } from "./images";
 
 describe("launcher images", () => {
 	test("titan media and Steam avatars are shown", () => {
@@ -48,6 +48,27 @@ describe("launcher images", () => {
 			"https://www.evil.example/api/core/avatar/class/soldier/team-spirit-red.png",
 		]) {
 			expect(shownImage(url), url).toBeNull();
+		}
+	});
+
+	test("a mod's picture comes from GameBanana's picture host only", () => {
+		const picture =
+			"https://images.gamebanana.com/img/ss/mods/530-90_5f33794795de2.jpg";
+		expect(modPicture(picture)).toBe(picture);
+		// Chat and avatars don't get that host.
+		expect(shownImage(picture)).toBeNull();
+		for (const url of [
+			null,
+			"",
+			"http://images.gamebanana.com/a.jpg",
+			"https://images.gamebanana.com:8443/a.jpg",
+			"https://user@images.gamebanana.com/a.jpg",
+			"https://images.gamebanana.com.evil.example/a.jpg",
+			"https://gamebanana.com/a.jpg",
+			"https://media.titan.tf/a.jpg",
+			"javascript:alert(1)",
+		]) {
+			expect(modPicture(url), String(url)).toBeNull();
 		}
 	});
 

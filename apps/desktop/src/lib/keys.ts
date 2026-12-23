@@ -11,12 +11,15 @@ export const keys = {
 	custom: ["custom"],
 	files: ["pack-files"],
 	game: ["game"],
+	gamebanana: ["gamebanana"],
 	gameRun: ["game-run"],
 	/** Refreshed with the custom folder. */
 	huds: ["custom", "huds"],
 	info: ["info"],
 	legacy: ["legacy"],
 	liveEvents: ["live-events"],
+	/** Refreshed with the custom folder. */
+	modUpdates: ["custom", "gamebanana"],
 	/** What is new per part of titan.tf: the sidebar's counters (#1559). */
 	news: ["news"],
 	/** Refreshed with the notifications. */

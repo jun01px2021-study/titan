@@ -168,7 +168,12 @@ export function CustomPage() {
 									<th className={cn(HEAD, "w-24 text-right", MODIFIED_CELL)}>
 										<span className="max-lg:hidden">Modified</span>
 									</th>
-									<th className="w-24 pt-3.5 pr-4 pb-1" />
+									<th
+										className={cn(
+											"pt-3.5 pr-4 pb-1",
+											entries.some((entry) => entry.source) ? "w-40" : "w-24"
+										)}
+									/>
 								</tr>
 							</thead>
 							<tbody>
