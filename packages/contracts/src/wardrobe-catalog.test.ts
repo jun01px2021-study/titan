@@ -2,11 +2,13 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	CREDIT_CENTS_PER_HOUR,
+	cleanWardrobe,
 	findWardrobeItem,
 	formatPlay,
 	priceCents,
 	progressToward,
 	WARDROBE,
+	wardrobeKindsOff,
 } from "./wardrobe-catalog";
 
 describe("wardrobe catalogue", () => {
@@ -33,6 +35,24 @@ describe("wardrobe catalogue", () => {
 		expect(new Set(WARDROBE.map((i) => i.id)).size).toBe(WARDROBE.length);
 		expect(findWardrobeItem("taunt-kazotsky")?.name).toBe("Kazotsky Kick");
 		expect(findWardrobeItem("nope")).toBeUndefined();
+	});
+
+	test("a loadout keeps known items of the right kind only", () => {
+		expect(
+			cleanWardrobe({
+				avatar: "stance-1",
+				hat: "hat-party",
+				stance: "stance-1",
+				taunt: "nope",
+				unusual: 13,
+			})
+		).toEqual({ stance: "stance-1" });
+		expect(cleanWardrobe(undefined)).toEqual({});
+	});
+
+	test("a stance, a taunt and an avatar replace each other; an effect does not", () => {
+		expect(wardrobeKindsOff("stance")).toEqual(["taunt", "avatar"]);
+		expect(wardrobeKindsOff("unusual")).toEqual([]);
 	});
 
 	test("formatPlay and progressToward", () => {

@@ -2,12 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { WARDROBE, type WardrobeItemDto } from "@hype/contracts/wardrobe";
 
 import { TF_CLASSES } from "@/lib/class-avatar";
-import {
-	wardrobeFitsEveryClass,
-	wardrobeMerc,
-	wardrobeModels,
-	wardrobeTurn,
-} from "./wardrobe-models";
+import { wardrobeFitsEveryClass, wardrobeWorn } from "./wardrobe-acts";
+import { wardrobeMerc, wardrobeModels, wardrobeTurn } from "./wardrobe-models";
 
 const dto = (id: string): WardrobeItemDto => {
 	const item = WARDROBE.find((i) => i.id === id);
@@ -57,6 +53,15 @@ describe("wardrobe 3D models", () => {
 		// 0.18 of the idle loop; from 0.19 the right hand comes up to the head.
 		expect(act?.hold).toBeGreaterThanOrEqual(0);
 		expect(act?.hold).toBeLessThan(0.18);
+	});
+
+	test("a figure does one thing, with a worn effect over it", () => {
+		expect(wardrobeWorn(undefined)).toEqual({});
+		expect(
+			wardrobeWorn({ stance: "stance-2", unusual: "unusual-burning-flames" })
+		).toEqual({ act: { clip: "crouch_melee" }, unusual: 13 });
+		// An item without a clip on every class changes nothing on a figure.
+		expect(wardrobeWorn({ avatar: "avatar-laugh" })).toEqual({});
 	});
 
 	test("the figure opens facing the viewer and a taunt does not turn", () => {

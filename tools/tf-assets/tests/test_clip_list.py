@@ -8,10 +8,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LIST = os.path.join(HERE, "..", "lists", "anims.txt")
 
 
-def sequence(name, anim=True, delta=False, loop=False, post=False, seconds=1.0):
+def sequence(name, anim=True, delta=False, empty=False, loop=False, post=False, seconds=1.0):
     return {
         "anim": name if anim else None,
         "delta": delta,
+        "empty": empty,
         "loop": loop,
         "name": name,
         "post": post,
@@ -88,6 +89,18 @@ class ClipListTest(unittest.TestCase):
         self.assertTrue(by_name["kazotsky_kick"]["loop"])
         self.assertFalse(by_name["taunt_soldier"]["loop"])
         self.assertEqual(missing, ["rps"])
+
+    def test_an_empty_taunt_plays_the_layer_that_holds_its_motion(self):
+        sequences = {
+            "taunt_laugh": sequence("taunt_laugh", empty=True, seconds=4.8),
+            "layer_taunt_laugh": sequence("layer_taunt_laugh", seconds=5.0),
+            "taunt_flat": sequence("taunt_flat", empty=True),
+        }
+        entries = parse("schadenfreude taunt once taunt_laugh\nflat taunt once taunt_flat\n")
+        clips, missing = expand(entries, "soldier", sequences)
+        self.assertEqual([clip["anim"] for clip in clips], ["layer_taunt_laugh", "taunt_flat"])
+        self.assertEqual(clips[0]["seconds"], 5.0)
+        self.assertEqual(missing, [])
 
 
 if __name__ == "__main__":

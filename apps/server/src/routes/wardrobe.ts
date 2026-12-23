@@ -1,10 +1,13 @@
 // Work package: wardrobe (avatar cosmetics bought with credits, priced in
 // hours of play). Mounted at /api/wardrobe by ./index.ts.
 //
-//   GET  /                   catalogue; + owned ids and goal when signed in
+//   GET  /                   catalogue; + owned ids, what is worn and goal when signed in
 //   POST /:itemId/unlock     user  spend the price in credits, own the item
+//   PUT  /equip { kind, itemId }  user  wear an owned item (null takes it off)
 //   PUT  /goal { itemId }    user  pin the item you are saving for (null clears)
 import {
+	wardrobeEquipResultSchema,
+	wardrobeEquipSchema,
 	wardrobeGoalSchema,
 	wardrobeItemIdSchema,
 	wardrobeResponseSchema,
@@ -23,6 +26,7 @@ import {
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { itemiseWardrobeUnlocks } from "../services/inventory/site-unlocks";
+import { equipWardrobe } from "../services/wardrobe/equip";
 import {
 	getWardrobe,
 	setGoal,
@@ -35,6 +39,12 @@ const unlockLimit = rateLimit({
 	max: 30,
 	windowMs: 60_000,
 });
+const equipLimit = rateLimit({
+	key: "wardrobe.equip",
+	max: 60,
+	store: "memory",
+	windowMs: 60_000,
+});
 const goalLimit = rateLimit({
 	key: "wardrobe.goal",
 	max: 60,
@@ -43,15 +53,37 @@ const goalLimit = rateLimit({
 });
 
 export const wardrobeRoutes = new Hono<AppEnv>()
-	/** GET /api/wardrobe → { items, creditCentsPerHour, owned, goal } (owned null when signed out). */
+	/** GET /api/wardrobe → { items, creditCentsPerHour, equipped, owned, goal } (owned null when signed out). */
 	.get(
 		"/",
 		describe({
 			response: wardrobeResponseSchema,
-			summary: "Wardrobe catalogue, with owned items and goal when signed in",
+			summary:
+				"Wardrobe catalogue, with what you own, wear and pinned when signed in",
 			tags: ["wardrobe"],
 		}),
 		async (c) => c.json(await getWardrobe(c.get("user")?.id ?? null))
+	)
+	/** PUT /api/wardrobe/equip { kind, itemId | null } → { equipped }. */
+	.put(
+		"/equip",
+		describe({
+			errors: [
+				{ code: "ITEM_NOT_FOUND", status: 404 },
+				{ code: "WRONG_KIND", status: 400 },
+				{ code: "NOT_OWNED", status: 403 },
+			],
+			response: wardrobeEquipResultSchema,
+			summary: "Wear a wardrobe item you own, or take one off",
+			tags: ["wardrobe"],
+		}),
+		requireUser,
+		equipLimit,
+		validate("json", wardrobeEquipSchema),
+		async (c) => {
+			const { itemId, kind } = c.req.valid("json");
+			return c.json(await equipWardrobe(currentUser(c).id, kind, itemId));
+		}
 	)
 	/** PUT /api/wardrobe/goal { itemId | null } → { itemId }. */
 	.put(

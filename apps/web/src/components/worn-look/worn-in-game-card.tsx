@@ -255,8 +255,8 @@ function WornCard({
 	const card = useRef<HTMLDivElement>(null);
 	const { catalog, state } = useCatalog(look.class, useReached(card));
 	const spec = useMemo(
-		() => (catalog ? wornSpec(catalog, look) : null),
-		[catalog, look]
+		() => (catalog ? wornSpec(catalog, look, worn.wardrobe) : null),
+		[catalog, look, worn.wardrobe]
 	);
 	const names = useMemo(
 		() => (catalog ? wornNames(catalog, look) : []),

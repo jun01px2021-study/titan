@@ -1,7 +1,10 @@
 "use client";
 
 import type { WardrobeItemDto } from "@hype/contracts/wardrobe";
-import { formatPlay } from "@hype/contracts/wardrobe-catalog";
+import {
+	formatPlay,
+	type WardrobeLoadout,
+} from "@hype/contracts/wardrobe-catalog";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -10,7 +13,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { CheckIcon, ClockIcon } from "lucide-react";
+import { CheckIcon, ClockIcon, ShirtIcon } from "lucide-react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { HoldButton } from "@/components/core/micro/hold-button";
@@ -19,23 +22,74 @@ import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 
 import { unlockState } from "./state";
 import { Wardrobe3D } from "./wardrobe-3d";
+import { wardrobeFitsEveryClass } from "./wardrobe-acts";
 import { KindChip, Price, Progress } from "./wardrobe-parts";
 
 type Item = WardrobeItemDto;
 
-/** The dialog's action: sign in, owned, hold to unlock, or the play left. */
+/** Wears an owned item on the player's figure, or takes it off. */
+function WearAction({
+	className,
+	item,
+	onWear,
+	pending,
+	worn,
+}: {
+	className: string;
+	item: Item;
+	onWear: (on: boolean) => void;
+	pending: boolean;
+	worn: boolean;
+}) {
+	if (!wardrobeFitsEveryClass(item)) {
+		return (
+			<Button className={className} disabled variant="secondary">
+				<CheckIcon aria-hidden="true" />
+				Owned
+			</Button>
+		);
+	}
+	return (
+		<div className="space-y-2">
+			<Button
+				className={className}
+				disabled={pending}
+				onClick={() => onWear(!worn)}
+				variant={worn ? "secondary" : "default"}
+			>
+				{worn ? (
+					<CheckIcon aria-hidden="true" />
+				) : (
+					<ShirtIcon aria-hidden="true" />
+				)}
+				{worn ? "Take it off" : "Wear it"}
+			</Button>
+			<p className="text-center text-muted-foreground text-xs">
+				{worn
+					? "You are wearing it. It shows on your figure on your profile."
+					: "It shows on your figure on your profile."}
+			</p>
+		</div>
+	);
+}
+
+/** The dialog's action: sign in, wear, hold to unlock, or the play left. */
 function UnlockAction({
 	item,
 	viewer,
 	rate,
 	pending,
+	worn,
 	onUnlock,
+	onWear,
 }: {
 	item: Item;
 	viewer: { balance: number; owned: readonly string[] } | null;
 	rate: number;
 	pending: boolean;
+	worn: boolean;
 	onUnlock: () => void;
+	onWear: (on: boolean) => void;
 }) {
 	const state = unlockState(item, viewer, rate);
 	const wide = "h-11 w-full rounded-full font-bold";
@@ -55,10 +109,13 @@ function UnlockAction({
 			);
 		case "owned":
 			return (
-				<Button className={wide} disabled variant="secondary">
-					<CheckIcon aria-hidden="true" />
-					Owned
-				</Button>
+				<WearAction
+					className={wide}
+					item={item}
+					onWear={onWear}
+					pending={pending}
+					worn={worn}
+				/>
 			);
 		case "ready":
 			return (
@@ -104,20 +161,26 @@ function ItemPicture({ item }: { item: Item }) {
 export function PreviewDialog({
 	item,
 	balance,
+	equipped,
 	live3d,
 	viewer,
 	rate,
 	pending,
 	onUnlock,
+	onWear,
 	onClose,
 }: {
 	item: Item | null;
 	balance: number | null;
+	/** What the player wears now. */
+	equipped: WardrobeLoadout;
 	live3d: boolean;
 	viewer: { balance: number; owned: readonly string[] } | null;
 	rate: number;
 	pending: boolean;
 	onUnlock: (item: Item) => void;
+	/** Puts the item on, or takes it off. */
+	onWear: (item: Item, on: boolean) => void;
 	onClose: () => void;
 }) {
 	const owned = Boolean(item && viewer?.owned.includes(item.id));
@@ -166,9 +229,11 @@ export function PreviewDialog({
 								<UnlockAction
 									item={item}
 									onUnlock={() => onUnlock(item)}
+									onWear={(on) => onWear(item, on)}
 									pending={pending}
 									rate={rate}
 									viewer={viewer}
+									worn={equipped[item.kind] === item.id}
 								/>
 							</div>
 						</div>

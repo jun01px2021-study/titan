@@ -15,6 +15,8 @@ import {
 	priceCents,
 	WARDROBE,
 	type WardrobeItem,
+	type WardrobeKind,
+	type WardrobeLoadout,
 } from "@hype/contracts/wardrobe-catalog";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -36,6 +38,7 @@ import {
 import { siteShopRef } from "@/components/commerce/site-shop";
 import { useItemDialog } from "@/components/commerce/use-item-dialog";
 import { tryOn } from "@/components/flair/flair-model";
+import { wardrobeFitsEveryClass } from "@/components/wardrobe/wardrobe-acts";
 import {
 	FlairPicture,
 	FlairPreview,
@@ -47,6 +50,7 @@ import {
 } from "./flair-preview";
 import { type LookSlot, slotLabel } from "./look-slots";
 import { ChoiceTile } from "./look-tiles";
+import { WardrobePicture } from "./wardrobe-picture";
 
 /**
  * What a press on a locked (or not wearable) tile says: how to get the item
@@ -78,7 +82,7 @@ export const flairLockedNote = (
 		: saleOf(siteShopRef("flair", item.id))),
 });
 
-/** The note of a Wardrobe tile: its shop item, or where an owned one is. */
+/** The note of a Wardrobe tile that cannot be put on: its shop item, or where an owned one is. */
 export const wardrobeNote = (item: WardrobeItem, owned: boolean): LockedNote =>
 	owned
 		? {
@@ -97,6 +101,14 @@ const WARDROBE_HINT: LockedNote = {
 	label: "Browse Site Look items",
 	text: "Wardrobe cosmetics are sold in the Shop for credits.",
 };
+
+/** What an item of a slot does once worn, for a player who owns one. */
+const wardrobeHint = (kind: WardrobeKind): LockedNote => ({
+	text:
+		kind === "unusual"
+			? "It burns over your figure on your profile and the podiums."
+			: "Your figure on your profile and the podiums does it. A stance, a taunt and an animated avatar take turns: a new one replaces the last.",
+});
 
 /** The note, until the player owns the item it sells. */
 function openNote(
@@ -147,19 +159,6 @@ function NoteBar({
 				</Button>
 			) : null}
 		</div>
-	);
-}
-
-function WardrobePicture({ item }: { item: WardrobeItem }) {
-	return (
-		// biome-ignore lint/performance/noImgElement: tiny static stills from public/
-		<img
-			alt=""
-			className="size-full rounded-md object-cover"
-			height={68}
-			src={item.image}
-			width={68}
-		/>
 	);
 }
 
@@ -235,6 +234,60 @@ export function FlairChoices({
 }
 
 /**
+ * The Wardrobe tiles of one kind: the empty slot, then every item. An owned
+ * one goes on with a press; a locked one says where it is sold.
+ */
+function WardrobeChoices({
+	equipped,
+	kind,
+	onLocked,
+	onPick,
+	owned,
+	pending,
+}: {
+	equipped: WardrobeLoadout;
+	kind: WardrobeKind;
+	onLocked: (note: LockedNote) => void;
+	onPick: (itemId: string | null) => void;
+	owned: ReadonlySet<string>;
+	pending: boolean;
+}) {
+	return (
+		<div className="flex max-h-[50vh] flex-wrap gap-2 overflow-y-auto pt-1">
+			<ChoiceTile
+				disabled={pending}
+				name="Empty slot"
+				onClick={() => onPick(null)}
+				selected={equipped[kind] === undefined}
+			>
+				<CircleSlashIcon className="size-6 text-muted-foreground" />
+			</ChoiceTile>
+			{WARDROBE.filter((i) => i.kind === kind).map((item) => {
+				const mine = owned.has(item.id);
+				return (
+					<ChoiceTile
+						disabled={pending}
+						key={item.id}
+						locked={!mine}
+						lockText={mine ? undefined : formatPlay(HOURS[item.kind])}
+						name={plainText(item.name)}
+						note={mine ? "Owned" : undefined}
+						onClick={() =>
+							mine && wardrobeFitsEveryClass(item)
+								? onPick(item.id)
+								: onLocked(wardrobeNote(item, mine))
+						}
+						selected={equipped[kind] === item.id}
+					>
+						<WardrobePicture item={item} />
+					</ChoiceTile>
+				);
+			})}
+		</div>
+	);
+}
+
+/**
  * The "Select item to wear" dialog of one slot. A chunk of its own:
  * profile-look.tsx loads it when a slot is first pressed.
  */
@@ -247,6 +300,8 @@ export function LookPicker({
 	progress,
 	onClose,
 	onEquip,
+	onWardrobe,
+	wardrobeEquipped,
 	wardrobeOwned,
 }: {
 	slot: LookSlot | null;
@@ -257,7 +312,9 @@ export function LookPicker({
 	progress: SeasonProgressMap;
 	onClose: () => void;
 	onEquip: (kind: FlairKind, itemId: string | null) => void;
-	/** The Wardrobe items the player owns (GET /api/wardrobe). */
+	onWardrobe: (kind: WardrobeKind, itemId: string | null) => void;
+	/** The Wardrobe items the player wears and owns (GET /api/wardrobe). */
+	wardrobeEquipped: WardrobeLoadout;
 	wardrobeOwned: ReadonlySet<string>;
 }) {
 	const [trying, setTrying] = useState<{
@@ -299,31 +356,28 @@ export function LookPicker({
 			</>
 		);
 	} else if (slot?.source === "wardrobe") {
-		const items = WARDROBE.filter((i) => i.kind === slot.kind);
+		const { kind } = slot;
+		const mine = WARDROBE.some(
+			(i) => i.kind === kind && wardrobeOwned.has(i.id)
+		);
 		body = (
 			<>
-				<div className="flex max-h-[50vh] flex-wrap gap-2 overflow-y-auto">
-					<ChoiceTile name="Empty slot" onClick={close} selected>
-						<CircleSlashIcon className="size-6 text-muted-foreground" />
-					</ChoiceTile>
-					{items.map((item) => {
-						const mine = wardrobeOwned.has(item.id);
-						return (
-							<ChoiceTile
-								key={item.id}
-								locked={!mine}
-								lockText={mine ? undefined : formatPlay(HOURS[item.kind])}
-								name={plainText(item.name)}
-								note={mine ? "Owned" : undefined}
-								onClick={() => setNote(wardrobeNote(item, mine))}
-							>
-								<WardrobePicture item={item} />
-							</ChoiceTile>
-						);
-					})}
-				</div>
+				<WardrobeChoices
+					equipped={wardrobeEquipped}
+					kind={kind}
+					onLocked={setNote}
+					onPick={(id) => {
+						onWardrobe(kind, id);
+						close();
+					}}
+					owned={wardrobeOwned}
+					pending={pending}
+				/>
 				<NoteBar
-					note={openNote(note, wardrobeOwned) ?? WARDROBE_HINT}
+					note={
+						openNote(note, wardrobeOwned) ??
+						(mine ? wardrobeHint(kind) : WARDROBE_HINT)
+					}
 					onBuy={shopItem.open}
 				/>
 			</>

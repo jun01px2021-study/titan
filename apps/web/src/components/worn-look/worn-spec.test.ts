@@ -65,6 +65,21 @@ describe("a worn look on the stage", () => {
 		expect(wornSpec(CATALOG, look(item(1))).unusual).toBeUndefined();
 	});
 
+	test("worn Wardrobe items change what he does and what burns over him", () => {
+		const worn = look(item(1, { effect: 13 }));
+		const spec = wornSpec(CATALOG, worn, {
+			taunt: "taunt-kazotsky",
+			unusual: "unusual-circling-heart",
+		});
+		expect(spec).toMatchObject({
+			act: { clip: "kazotsky_kick" },
+			unusual: 19,
+		});
+		expect(spec.yaw).toBeUndefined();
+		expect(wornSpec(CATALOG, worn, { stance: "stance-2" }).unusual).toBe(13);
+		expect(wornSpec(CATALOG, worn, {})).toEqual(wornSpec(CATALOG, worn));
+	});
+
 	test("a bounty head is the same merc, seen as a head", () => {
 		const worn = look(item(1));
 		expect(headSpec(CATALOG, worn)).toEqual({

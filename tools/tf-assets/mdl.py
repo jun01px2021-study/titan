@@ -20,7 +20,8 @@ _LOOPING = 0x0001
 _DELTA = 0x0004
 # A delta laid after the pose under it (pose * delta), not before it.
 _POST = 0x0010
-# mstudioanimdesc_t
+# mstudioanimdesc_t: an animation whose every value is zero, kept for its length.
+_ALL_ZEROS = 0x20
 _ANIM_SIZE = 100
 
 
@@ -84,10 +85,10 @@ def _anim_length(data, anim_offset):
 
 
 def sequences(data):
-    """Every sequence: name, activity, delta, post, looping, seconds,
-    frames, `weight` (how often the engine picks it among the sequences of
-    its activity) and `anim`, the name of the animation it plays (SourceIO
-    names its Blender action after that).
+    """Every sequence: name, activity, delta, post, looping, empty (its animation
+    holds no motion of its own), seconds, frames, `weight` (how often the engine
+    picks it among the sequences of its activity) and `anim`, the name of the
+    animation it plays (SourceIO names its Blender action after that).
 
     A sequence that blends several animations (an aim matrix) is told by its
     first one.
@@ -102,18 +103,20 @@ def sequences(data):
         flags, _activity_id, weight = struct.unpack_from("<3i", data, base + 12)
         blends = struct.unpack_from("<i", data, base + 56)[0]
         anim_list = struct.unpack_from("<i", data, base + 60)[0]
-        seconds, frames, anim = 0.0, 1, None
+        seconds, frames, anim, empty = 0.0, 1, None, False
         if blends > 0 and anim_count > 0:
             first = struct.unpack_from("<h", data, base + anim_list)[0]
             if 0 <= first < anim_count:
                 anim_offset = anim_index + first * _ANIM_SIZE
                 seconds, frames = _anim_length(data, anim_offset)
+                empty = bool(struct.unpack_from("<i", data, anim_offset + 12)[0] & _ALL_ZEROS)
                 anim = cstr(data, anim_offset + struct.unpack_from("<i", data, anim_offset + 4)[0])
         out.append(
             {
                 "activity": activity,
                 "anim": anim,
                 "delta": bool(flags & _DELTA),
+                "empty": empty,
                 "frames": frames,
                 "loop": bool(flags & _LOOPING),
                 "name": label,

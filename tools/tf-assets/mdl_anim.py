@@ -4,6 +4,7 @@ animation data, inline or in the model's .ani blocks. Used by stances.py.
 
   bones(data)                      -> [Bone]
   animation_index(data)            -> {animation name: index}
+  animation_length(data, index)    -> (frames a second, frame count)
   frame_pose(data, ani, index, 0)  -> {bone index: (quat or None, pos or None)}
   local_pose(bones, decoded)       -> [(quat, pos)] every bone, rest filled in
 
@@ -75,6 +76,12 @@ def animation_index(data):
         base = index + i * _ANIM_SIZE
         out[cstr(data, base + struct.unpack_from("<i", data, base + 4)[0])] = i
     return out
+
+
+def animation_length(data, index):
+    """(frames a second, frame count) of an animation."""
+    base = struct.unpack_from("<i", data, _ANIMS + 4)[0] + index * _ANIM_SIZE
+    return struct.unpack_from("<f", data, base + 8)[0], struct.unpack_from("<i", data, base + 16)[0]
 
 
 def half(bits):
@@ -162,28 +169,39 @@ def _bone_entry(data, at, frame, bone):
     return quat, pos
 
 
-def _anim_data(data, ani, index):
-    """(buffer, offset) of an animation's first section, inline or in the
-    model's .ani file (its animation blocks)."""
+def _section(frames, section_frames, frame):
+    """(section, frame inside it): a long animation is cut into runs of
+    `section_frames`, and its last frame has a section of its own."""
+    if frames > section_frames and frame == frames - 1:
+        return frames // section_frames + 1, 0
+    return divmod(frame, section_frames)
+
+
+def _anim_data(data, ani, index, frame):
+    """(buffer, offset, frame) of the section that holds a frame, inline or
+    in the model's .ani file (its animation blocks), and the frame's number
+    in it."""
     base = struct.unpack_from("<i", data, _ANIMS + 4)[0] + index * _ANIM_SIZE
+    frames = struct.unpack_from("<i", data, base + 16)[0]
     block, offset = struct.unpack_from("<2i", data, base + 52)
     section_index, section_frames = struct.unpack_from("<2i", data, base + 80)
     if section_frames:
-        block, offset = struct.unpack_from("<2i", data, base + section_index)
+        section, frame = _section(frames, section_frames, frame)
+        block, offset = struct.unpack_from("<2i", data, base + section_index + section * 8)
     if block == 0:
-        return data, base + offset
+        return data, base + offset, frame
     if ani is None:
         raise ValueError("the animation is in the model's .ani file, which is missing")
     _count, block_index = struct.unpack_from("<2i", data, _ANIM_BLOCKS)
     start = struct.unpack_from("<i", data, block_index + block * 8)[0]
-    return ani, start + offset
+    return ani, start + offset, frame
 
 
 def frame_pose(data, ani, index, frame=0):
     """What one animation sets at a frame, by bone index. A bone it leaves
     out keeps its rest pose."""
     model_bones = bones(data)
-    buffer, at = _anim_data(data, ani, index)
+    buffer, at, frame = _anim_data(data, ani, index, frame)
     out = {}
     while True:
         bone, _flags, step = struct.unpack_from("<BBh", buffer, at)

@@ -15,12 +15,8 @@ import {
 import { useLook } from "@/hooks/use-look";
 import { accentTeam, type FigureTeam } from "@/lib/accent";
 import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
-import {
-	wardrobeFitsEveryClass,
-	wardrobeMerc,
-	wardrobeModels,
-	wardrobeTurn,
-} from "./wardrobe-models";
+import { wardrobeFitsEveryClass } from "./wardrobe-acts";
+import { wardrobeMerc, wardrobeModels, wardrobeTurn } from "./wardrobe-models";
 
 const MercStageView = dynamic(
 	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),

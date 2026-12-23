@@ -9,6 +9,20 @@ import { defineModel } from "../lib/model";
 const { ObjectId } = Schema.Types;
 
 /**
+ * What a player wears from the Wardrobe (Profile.wardrobe, ./core.ts): one
+ * item id per kind. Only the server writes it, after the ownership check.
+ */
+export const wardrobeLoadoutSchema = new Schema(
+	{
+		avatar: { type: String },
+		stance: { type: String },
+		taunt: { type: String },
+		unusual: { type: String },
+	},
+	{ _id: false }
+);
+
+/**
  * WardrobeUnlock — one owned catalogue item. Unique on (userId, itemId): the
  * exactly-once guard of an unlock (written in the same transaction as the
  * credit debit, whose ledger ref is this row's id). `requestId` is the

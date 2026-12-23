@@ -1,6 +1,10 @@
 // "Worn in game" on the profile: reads the looks the game servers reported
 // (services/game/players-chat/look.ts writes them) and the player's own switch.
 import {
+	cleanWardrobe,
+	type WardrobeLoadout,
+} from "@hype/contracts/wardrobe-catalog";
+import {
 	WORN_CLASSES,
 	type WornClass,
 	type WornClassLook,
@@ -41,6 +45,12 @@ function looksOf(doc: StoredLooks): WornClassLook[] {
 	}).sort((a, b) => b.seenAt.localeCompare(a.seenAt));
 }
 
+/** The Wardrobe items worn, as the answer's own field; none, no field. */
+function wardrobeOf(raw: unknown): { wardrobe?: WardrobeLoadout } {
+	const wardrobe = cleanWardrobe(raw);
+	return Object.keys(wardrobe).length > 0 ? { wardrobe } : {};
+}
+
 /**
  * The looks of a player as `viewer` may see them. Others get no looks when the
  * player hides the card or their profile is private. A player without an
@@ -63,7 +73,7 @@ export async function wornLooks(
 		// Whether someone else hides their card is not told either.
 		return { hidden: false, looks: [] };
 	}
-	return { hidden, looks: looksOf(doc) };
+	return { hidden, looks: looksOf(doc), ...wardrobeOf(profile.wardrobe) };
 }
 
 /** Show or hide the card of one's own profile. */

@@ -1,6 +1,6 @@
 // Which TF2 animation or effect shows a Wardrobe item. Most stances and the
 // taunt are clips every class has (packages/tf-stage's clip library), so they
-// can be tried on all nine. Three clips are only on the posing Soldier
+// can be tried on all nine (./wardrobe-acts.ts). Three clips are only on the posing Soldier
 // (components/worn-look/sample-looks.ts), and the effects burn on his look.
 
 import type { WardrobeItemDto } from "@hype/contracts/wardrobe";
@@ -13,21 +13,7 @@ import {
 } from "@/components/worn-look/sample-looks";
 import type { TfClass } from "@/lib/class-avatar";
 
-/**
- * TF2's animations on every class, by their name in the clip library. A
- * stance is one held moment, or a loop that stays in place (the crouch, the
- * raised hand); a taunt plays. At Ease holds the losing team's idle at 0.1:
- * a Soldier's hands hang at the hips until 0.18, then one comes up.
- */
-const ACTS: Record<string, NonNullable<MercSpec["act"]>> = {
-	"stance-1": { clip: "loser", hold: 0.1 },
-	"stance-2": { clip: "crouch_melee" },
-	"stance-3": { clip: "conga", hold: 0.6 },
-	"stance-4": { clip: "kazotsky_kick", hold: 0.3 },
-	"stance-7": { clip: "mannrobics", hold: 0.4 },
-	"stance-8": { clip: "high_five_wait" },
-	"taunt-kazotsky": { clip: "kazotsky_kick" },
-};
+import { WARDROBE_ACTS, WARDROBE_EFFECTS } from "./wardrobe-acts";
 
 /** Clips only the posing Soldier has. */
 const POSES: Record<string, { clip: SampleClip; hold?: number }> = {
@@ -36,16 +22,6 @@ const POSES: Record<string, { clip: SampleClip; hold?: number }> = {
 	"stance-6": { clip: "salute", hold: 0.5 },
 };
 
-const EFFECTS: Record<string, number> = {
-	"unusual-blizzardy-storm": 30,
-	"unusual-burning-flames": 13,
-	"unusual-circling-heart": 19,
-};
-
-/** Whether an item can be tried on every class, or only on the Soldier. */
-export const wardrobeFitsEveryClass = (item: WardrobeItemDto): boolean =>
-	item.id in EFFECTS || item.id in ACTS;
-
 /** The merc in an item's animation, empty-handed; null for an item that is
  * drawn as a worn look (`wardrobeModels`). */
 export function wardrobeMerc(
@@ -53,7 +29,7 @@ export function wardrobeMerc(
 	cls: TfClass,
 	team: "red" | "blu"
 ): MercSpec | null {
-	const act = ACTS[item.id];
+	const act = WARDROBE_ACTS[item.id];
 	return act ? { act, cls, team } : null;
 }
 
@@ -72,7 +48,7 @@ export function wardrobeModels(
 	tfClass: TfClass,
 	team: "red" | "blu"
 ): WornModels | null {
-	const effect = EFFECTS[item.id];
+	const effect = WARDROBE_EFFECTS[item.id];
 	if (effect !== undefined) {
 		return sampleLook(tfClass, team, true, effect);
 	}

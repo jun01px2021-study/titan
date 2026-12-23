@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookmarkIcon, ClockIcon, PlayIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
+import { WARDROBE_KEY } from "@/components/commerce/use-site-shop";
 import { PopIcon } from "@/components/core/micro/pop-icon";
 import { RubberThumb } from "@/components/core/micro/rubber-thumb";
 import { SloshGauge } from "@/components/core/micro/slosh-gauge";
@@ -24,13 +25,13 @@ import { formatCredits } from "@/lib/format";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 import { progressOf } from "./state";
+import { useWearWardrobe } from "./use-wear-wardrobe";
 import { PreviewDialog } from "./wardrobe-dialog";
 import { KindChip, Price, Progress } from "./wardrobe-parts";
 
 type Item = WardrobeItemDto;
 
 const GOAL_KEY = "hype-wardrobe-goal";
-const WARDROBE_KEY = ["wardrobe"] as const;
 
 const FILTERS: { label: string; value: "all" | WardrobeKind }[] = [
 	{ label: "All", value: "all" },
@@ -302,6 +303,8 @@ export function WardrobeView({
 		},
 	});
 
+	const wear = useWearWardrobe();
+
 	const [filter, setFilter] =
 		useState<(typeof FILTERS)[number]["value"]>("all");
 	const [open, setOpen] = useState<Item | null>(null);
@@ -397,11 +400,15 @@ export function WardrobeView({
 
 			<PreviewDialog
 				balance={balance}
+				equipped={data.equipped}
 				item={open}
 				live3d={live3d}
 				onClose={() => setOpen(null)}
 				onUnlock={(item) => unlock.mutate(item)}
-				pending={unlock.isPending}
+				onWear={(item, on) =>
+					wear.mutate({ itemId: on ? item.id : null, kind: item.kind })
+				}
+				pending={unlock.isPending || wear.isPending}
 				rate={rate}
 				viewer={viewer}
 			/>

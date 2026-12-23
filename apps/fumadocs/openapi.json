@@ -148997,6 +148997,16 @@
 									"type": "object",
 									"properties": {
 										"creditCentsPerHour": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"equipped": {
+											"type": "object",
+											"properties": {
+												"avatar": {"type":"string"},
+												"stance": {"type":"string"},
+												"taunt": {"type":"string"},
+												"unusual": {"type":"string"}
+											},
+											"additionalProperties": false
+										},
 										"goal": {"type":["string","null"]},
 										"items": {
 											"type": "array",
@@ -149018,7 +149028,7 @@
 										},
 										"owned": {"anyOf":[{"type":"array","items":{"type":"string"}},{"type":"null"}]}
 									},
-									"required": ["creditCentsPerHour","goal","items","owned"],
+									"required": ["creditCentsPerHour","equipped","goal","items","owned"],
 									"additionalProperties": false
 								}
 							}
@@ -149045,7 +149055,7 @@
 					}
 				},
 				"tags": ["wardrobe"],
-				"summary": "Wardrobe catalogue, with owned items and goal when signed in"
+				"summary": "Wardrobe catalogue, with what you own, wear and pinned when signed in"
 			}
 		},
 		"/api/wardrobe/{itemId}/unlock": {
@@ -149164,6 +149174,131 @@
 						"schema": {"format":"uuid","type":"string"}
 					}
 				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/wardrobe/equip": {
+			"put": {
+				"operationId": "put_api_wardrobe_equip",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"equipped": {
+											"type": "object",
+											"properties": {
+												"avatar": {"type":"string"},
+												"stance": {"type":"string"},
+												"taunt": {"type":"string"},
+												"unusual": {"type":"string"}
+											},
+											"additionalProperties": false
+										}
+									},
+									"required": ["equipped"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`WRONG_KIND`",
+						"x-error-codes": ["WRONG_KIND"]
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_OWNED`",
+						"x-error-codes": ["NOT_OWNED"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ITEM_NOT_FOUND`",
+						"x-error-codes": ["ITEM_NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["wardrobe"],
+				"summary": "Wear a wardrobe item you own, or take one off",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"itemId": {"anyOf":[{"type":"string","minLength":1,"maxLength":64},{"type":"null"}]},
+									"kind": {"type":"string","enum":["stance","taunt","avatar","unusual"]}
+								},
+								"required": ["itemId","kind"]
+							}
+						}
+					},
+					"required": true
+				},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -153366,6 +153501,16 @@
 												"required": ["class","items","seenAt","team"],
 												"additionalProperties": false
 											}
+										},
+										"wardrobe": {
+											"type": "object",
+											"properties": {
+												"avatar": {"type":"string"},
+												"stance": {"type":"string"},
+												"taunt": {"type":"string"},
+												"unusual": {"type":"string"}
+											},
+											"additionalProperties": false
 										}
 									},
 									"required": ["hidden","looks"],

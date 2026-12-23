@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { priceCents, WARDROBE } from "@hype/contracts/wardrobe";
 import {
 	LedgerEntryModel,
+	ProfileModel,
 	WardrobeGoalModel,
 	WardrobeUnlockModel,
 } from "@hype/db";
@@ -15,6 +16,7 @@ import {
 	race,
 	setupTestDb,
 } from "../commerce/test-helpers";
+import { equipWardrobe, takeOffLostWardrobe } from "./equip";
 import {
 	getGoal,
 	getWardrobe,
@@ -147,10 +149,52 @@ describe("unlock", () => {
 	});
 });
 
+describe("wearing", () => {
+	const TAUNT = "taunt-kazotsky";
+
+	test("a taunt takes the stance off, an effect stays; null takes one off", async () => {
+		const userId = await makeUser({ credits: 100_000 });
+		for (const id of [STANCE, TAUNT, UNUSUAL]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one balance, one unlock at a time
+			await unlockItem(userId, id, key());
+		}
+		await equipWardrobe(userId, "stance", STANCE);
+		expect(await equipWardrobe(userId, "unusual", UNUSUAL)).toEqual({
+			equipped: { stance: STANCE, unusual: UNUSUAL },
+		});
+		expect(await equipWardrobe(userId, "taunt", TAUNT)).toEqual({
+			equipped: { taunt: TAUNT, unusual: UNUSUAL },
+		});
+		expect(await equipWardrobe(userId, "taunt", null)).toEqual({
+			equipped: { unusual: UNUSUAL },
+		});
+		expect((await getWardrobe(userId)).equipped).toEqual({ unusual: UNUSUAL });
+	});
+
+	test("an unknown item is ITEM_NOT_FOUND", async () => {
+		const userId = await makeUser();
+		await expect(
+			equipWardrobe(userId, "stance", "stance-99")
+		).rejects.toMatchObject({ code: "ITEM_NOT_FOUND" });
+	});
+
+	test("an item whose last copy left comes off, the rest stays on", async () => {
+		const userId = await makeUser({ credits: 5000 });
+		await unlockItem(userId, STANCE, key());
+		await ProfileModel.updateOne(
+			{ userId },
+			{ $set: { wardrobe: { stance: STANCE, unusual: UNUSUAL } } }
+		);
+		expect(await takeOffLostWardrobe(userId)).toBe(1);
+		expect((await getWardrobe(userId)).equipped).toEqual({ stance: STANCE });
+	});
+});
+
 describe("catalogue and goal", () => {
 	test("signed out: the catalogue only", async () => {
 		const res = await getWardrobe(null);
 		expect(res.owned).toBeNull();
+		expect(res.equipped).toEqual({});
 		expect(res.goal).toBeNull();
 		expect(res.creditCentsPerHour).toBe(600);
 		expect(res.items.map((i) => i.id)).toEqual(WARDROBE.map((i) => i.id));

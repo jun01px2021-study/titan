@@ -5,7 +5,7 @@ import { DomainError } from "@hype/contracts/errors";
  * services stay unit-testable); the global `onError` renders it.
  */
 export class WardrobeError extends DomainError {
-	declare readonly status: 404 | 409;
+	declare readonly status: 400 | 403 | 404 | 409;
 	constructor(status: WardrobeError["status"], code: string, message: string) {
 		super(status, code, message);
 		this.name = "WardrobeError";
@@ -14,6 +14,12 @@ export class WardrobeError extends DomainError {
 
 export const itemNotFound = (itemId: string) =>
 	new WardrobeError(404, "ITEM_NOT_FOUND", `No wardrobe item ${itemId}`);
+
+export const wrongKind = () =>
+	new WardrobeError(400, "WRONG_KIND", "That item does not go in that slot");
+
+export const notOwned = () =>
+	new WardrobeError(403, "NOT_OWNED", "You do not own this item yet");
 
 export const alreadyOwned = () =>
 	new WardrobeError(409, "ALREADY_OWNED", "You already own this item");

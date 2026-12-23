@@ -5,6 +5,8 @@
  */
 import { z } from "zod";
 
+import { wardrobeLoadoutSchema } from "./wardrobe";
+
 export const WORN_CLASSES = [
 	"scout",
 	"soldier",
@@ -46,6 +48,8 @@ export const wornLooksSchema = z.object({
 	hidden: z.boolean(),
 	/** Newest first. Empty: there is no card. */
 	looks: z.array(wornClassLookSchema),
+	/** The Wardrobe items the figure wears on top; absent when none are. */
+	wardrobe: wardrobeLoadoutSchema.optional(),
 });
 export type WornLooks = z.infer<typeof wornLooksSchema>;
 

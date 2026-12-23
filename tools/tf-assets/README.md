@@ -113,6 +113,19 @@ that pose. Writes `anims/<class>.glb` (the clips) and `anims/<class>.json`
 what failed and what a class does not have. A class already written for the
 same picks is skipped.
 
+Many taunts are an empty sequence in the game, and the motion is in a second
+one, `layer_<name>`, that TF2 lays over it; `clip_list.py` takes that one.
+
+To add a clip or two to files that are already written, without Blender:
+
+```sh
+python -I tools/tf-assets/add_clips.py --clips schadenfreude,commending_clap,bear_hug --out E:\party-tf\assets [--classes demoman]
+```
+
+It reads the motion with `mdl_anim.py` and puts it after the clips the file
+has, which stay as they are. `--loose <folder>` reads extracted game files
+(`models/...`) in place of the install.
+
 ## Stand poses
 
 ```sh
@@ -176,7 +189,7 @@ server.
 
 Shared by the tools: `vpk.py` (reading the VPKs), `vdf.py` (Valve's KeyValues text), `mdl.py` (an MDL's
 materials, included models and sequences), `mdl_anim.py` (an MDL's bones and
-one frame of an animation), `toolkit.py` (options, Blender,
+any frame of an animation), `toolkit.py` (options, Blender,
 gltf-transform) and, inside Blender, `blender_sourceio.py`.
 
 ## Trade goods

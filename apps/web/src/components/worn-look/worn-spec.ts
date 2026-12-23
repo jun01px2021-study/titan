@@ -2,6 +2,7 @@
 // draws, and the names of what is worn. The models and names come from the
 // class's item catalog, which the Loadout's TF2 builder uses too.
 import type { HeadLook } from "@hype/contracts/bounty-head";
+import type { WardrobeLoadout } from "@hype/contracts/wardrobe-catalog";
 import type { WornItem } from "@hype/contracts/worn-look";
 import {
 	type CatalogEntry,
@@ -11,6 +12,8 @@ import {
 	type MercSpec,
 	toItems,
 } from "@hype/tf-stage";
+
+import { wardrobeWorn } from "@/components/wardrobe/wardrobe-acts";
 
 /** The style whose model the player wears, when the server sent none. */
 function styleOf(entry: CatalogEntry, item: WornItem): number | undefined {
@@ -42,8 +45,17 @@ function wornEntry(
  */
 const FRONT_YAW = 0.15;
 
-/** The figure: cosmetics and worn weapons on, hands free, arms crossed. */
-export function wornSpec(catalog: ClassCatalog, look: HeadLook): MercSpec {
+/**
+ * The figure: cosmetics and worn weapons on, hands free, arms crossed. In a
+ * worn stance, taunt or animated avatar he does that instead, facing the way
+ * the item's own preview does; a worn unusual effect takes the hat's place.
+ */
+export function wornSpec(
+	catalog: ClassCatalog,
+	look: HeadLook,
+	wardrobe?: WardrobeLoadout
+): MercSpec {
+	const { act, unusual } = wardrobeWorn(wardrobe);
 	const items = look.items.flatMap((item) => {
 		const entry = wornEntry(catalog, item);
 		if (!entry) {
@@ -64,8 +76,10 @@ export function wornSpec(catalog: ClassCatalog, look: HeadLook): MercSpec {
 		pose: "proud",
 		team: look.team,
 		unusual:
-			look.items.find((item) => item.effect !== null)?.effect ?? undefined,
-		yaw: FRONT_YAW,
+			unusual ??
+			look.items.find((item) => item.effect !== null)?.effect ??
+			undefined,
+		...(act ? { act } : { yaw: FRONT_YAW }),
 	};
 }
 
