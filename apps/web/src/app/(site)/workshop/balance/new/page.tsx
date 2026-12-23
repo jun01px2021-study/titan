@@ -1,9 +1,15 @@
-// Suggest a weapon change for the x1000 servers (#1706).
-// `?weapon=<id>` starts with that weapon.
+// Suggest a weapon change (#1706). `?list=` picks the servers, `?weapon=<id>`
+// starts with that weapon.
+import { BALANCE_LISTS } from "@hype/contracts/balance/lists";
 import type { BalanceLive } from "@hype/contracts/balance/suggestions";
 import type { Metadata } from "next";
 
 import { SuggestForm } from "@/components/balance/suggestions/suggest-form";
+import {
+	balanceListParam,
+	suggestHref,
+	votesHref,
+} from "@/components/balance/suggestions/vote-links";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
@@ -14,42 +20,39 @@ import { getMe } from "@/lib/session";
 export const metadata: Metadata = {
 	...NOINDEX,
 	description:
-		"Suggest new stats for a weapon of Titan's x1000 servers and let players vote on it.",
+		"Suggest new stats for a weapon of Titan's servers and let players vote on it.",
 	title: "Suggest a weapon change",
 };
-
-const PATH = "/workshop/balance/new";
-const LIST = "x1000";
 
 export default async function SuggestWeaponChangePage({
 	searchParams,
 }: {
 	searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-	const { weapon } = await searchParams;
+	const { list: rawList, weapon } = await searchParams;
+	const list = balanceListParam(rawList);
 	const weaponId = typeof weapon === "string" && weapon ? weapon : null;
 	const me = await getMe();
 	if (!me?.profile) {
 		return (
 			<PageContainer className="max-w-4xl">
 				<SignInRequired
-					callbackURL={
-						weaponId ? `${PATH}?weapon=${encodeURIComponent(weaponId)}` : PATH
-					}
+					callbackURL={suggestHref(list, weaponId ?? undefined)}
 					description="Sign in with Steam to suggest a weapon change."
 				/>
 			</PageContainer>
 		);
 	}
-	const live = await apiGet<BalanceLive>(`/api/balance/${LIST}`);
+	const live = await apiGet<BalanceLive>(`/api/balance/${list}`);
+	const { note, where } = BALANCE_LISTS[list];
 	return (
 		<PageContainer className="max-w-4xl">
-			<BackLink href="/workshop/balance">Weapon balance votes</BackLink>
+			<BackLink href={votesHref(list)}>Weapon balance votes</BackLink>
 			<PageHeader
-				description="Pick a weapon of the x1000 servers and change what it does. Players vote on it, then staff decide."
+				description={`Pick a weapon of the ${where} and change what it does. ${note ? `${note} ` : ""}Players vote on it, then staff decide.`}
 				title="Suggest a weapon change"
 			/>
-			<SuggestForm list={LIST} live={live} weaponId={weaponId} />
+			<SuggestForm key={list} list={list} live={live} weaponId={weaponId} />
 		</PageContainer>
 	);
 }

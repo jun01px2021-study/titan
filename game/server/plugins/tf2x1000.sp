@@ -16,7 +16,7 @@
 	servers). Empty, as in every other mode: the default only.
 	TitanX1000_BoostWeapon (include/titan/x1000.inc, titantf/titan#1601) gives the stats to one weapon that a player got
 	after that event: one picked up from a robot, a giant or a Legend. Its maths are tf2x1000/boost-pure.sp.
-	Changes accepted on titan.tf (Balance Workshop, titantf/titan#1706) go over the default list: tf2x1000/balance.sp.
+	Changes accepted on titan.tf (Balance Workshop, titantf/titan#1706) go over the default and the MvM list: tf2x1000/balance.sp.
 */
 
 #pragma semicolon 1
@@ -117,7 +117,29 @@ ConVar cvarCritsManmelter;
 ConVar cvarZatoichiSheathThreshold;
 ConVar cvarFeignDeathDuration;
 
+// The website's lists over the config files (titantf/titan#1706).
+#define BALANCE_DEFAULT  "x1000"
+#define BALANCE_TOP      "x1000-mvm"
+#define BALANCE_TOP_FILE "mvm"
 #include "tf2x1000/balance.sp"
+
+/** The default list is under every other one; the MvM list plays when tf2x1000_list names it. */
+bool Balance_Plays(int slot)
+{
+	return cvarEnabled.BoolValue && (slot == 0 || StrEqual(selectedMod, BALANCE_TOP_FILE));
+}
+
+void Balance_ReadFile(int slot)
+{
+	if(slot == 0)
+	{
+		LoadFileIntoTrie("default", "tf2x1000_base_items");
+	}
+	else
+	{
+		LoadFileIntoTrie(BALANCE_TOP_FILE);
+	}
+}
 
 public Plugin myinfo =
 {
@@ -497,10 +519,7 @@ int LoadFileIntoTrie(const char[] rawname, const char[] basename = "")
 	}
 	kv.Close();
 	weaponsLoaded = weapons;
-	if(StrEqual(rawname, "default"))
-	{
-		Balance_FileRead();
-	}
+	Balance_FileRead(rawname);
 	return 1;
 }
 

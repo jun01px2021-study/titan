@@ -1,6 +1,7 @@
-// Balance Workshop (#1706): weapon changes of the x1000 servers that players
-// suggest and vote on. Staff decide about the ones that pass.
+// Balance Workshop (#1706): weapon changes that players suggest and vote on,
+// `?list=` picks the servers. Staff decide about the ones that pass.
 import { baseWeapon } from "@hype/contracts/balance/base";
+import { BALANCE_LISTS } from "@hype/contracts/balance/lists";
 import {
 	BALANCE_PASS_SHARE,
 	BALANCE_VOTE_DAYS,
@@ -17,19 +18,24 @@ import {
 	suggestionQuery,
 } from "@/components/balance/suggestions/suggestion-list";
 import { SuggestionCard } from "@/components/balance/suggestions/suggestion-parts";
+import {
+	balanceListParam,
+	suggestHref,
+	votesHref,
+} from "@/components/balance/suggestions/vote-links";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet } from "@/lib/api";
+import { balanceTotals } from "@/lib/balance-totals";
 import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 const PATH = "/workshop/balance";
-const LIST = "x1000";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Suggest new weapon stats for Titan's x1000 servers and vote on what other players suggest. Changes that pass go to staff and then into the game.",
+		"Suggest new weapon stats for Titan's x1000, x1000 MvM and Freak Fortress servers and vote on what other players suggest. Changes that pass go to staff and then into the game.",
 	path: PATH,
 	title: "Weapon balance votes",
 });
@@ -39,14 +45,18 @@ export default async function BalanceWorkshopPage({
 }: {
 	searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-	const query = suggestionQuery(await searchParams, "open");
-	const [result, me] = await Promise.all([
-		apiGet<BalanceSuggestionPage>(`/api/balance/${LIST}/suggestions`, {
+	const params = await searchParams;
+	const list = balanceListParam(params.list);
+	const { note, where } = BALANCE_LISTS[list];
+	const query = suggestionQuery(params, "open");
+	const [result, totals, me] = await Promise.all([
+		apiGet<BalanceSuggestionPage>(`/api/balance/${list}/suggestions`, {
 			...query,
 		}),
+		balanceTotals("open"),
 		getMe(),
 	]);
-	const weapon = query.weapon ? baseWeapon(LIST, query.weapon) : null;
+	const weapon = query.weapon ? baseWeapon(list, query.weapon) : null;
 	return (
 		<PageContainer className="max-w-7xl">
 			<JsonLd
@@ -60,33 +70,31 @@ export default async function BalanceWorkshopPage({
 				actions={
 					<Link
 						className={buttonVariants()}
-						href={
-							(weapon
-								? `${PATH}/new?weapon=${encodeURIComponent(weapon.id)}`
-								: `${PATH}/new`) as Route
-						}
+						href={suggestHref(list, weapon?.id)}
 					>
 						<PlusIcon />
 						Suggest a change
 					</Link>
 				}
-				description={`Weapon stats of the x1000 servers, changed by players. A vote runs ${BALANCE_VOTE_DAYS} days and passes with ${BALANCE_VOTES_MIN} votes or more and ${BALANCE_PASS_SHARE}% of them for it. Staff decide what goes into the game.`}
+				description={`Weapon stats of the ${where}, changed by players. ${note ? `${note} ` : ""}A vote runs ${BALANCE_VOTE_DAYS} days and passes with ${BALANCE_VOTES_MIN} votes or more and ${BALANCE_PASS_SHARE}% of them for it. Staff decide what goes into the game.`}
 				title="Weapon balance votes"
 			/>
 			{weapon ? (
 				<p className="mb-4 text-sm">
 					Only {weapon.name}.{" "}
-					<Link className="underline" href={PATH as Route}>
+					<Link className="underline" href={votesHref(list)}>
 						Show every weapon
 					</Link>
 				</p>
 			) : null}
 			<SuggestionList
 				defaultView="open"
+				list={list}
 				name="balance-suggestions"
 				pathname={PATH}
 				query={query}
 				result={result}
+				totals={totals}
 			>
 				{(suggestion) => (
 					<SuggestionCard

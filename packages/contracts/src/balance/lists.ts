@@ -3,14 +3,38 @@
 // (./base/<list>.json); a version holds the weapons that differ from it, and
 // the newest version is what the servers load at their next map change.
 
-export const BALANCE_LIST_IDS = ["x1000"] as const;
+export const BALANCE_LIST_IDS = ["x1000", "x1000-mvm", "x10", "ff2"] as const;
 export type BalanceListId = (typeof BALANCE_LIST_IDS)[number];
+
+export const isBalanceList = (id: unknown): id is BalanceListId =>
+	(BALANCE_LIST_IDS as readonly unknown[]).includes(id);
 
 export const BALANCE_LISTS: Record<
 	BalanceListId,
-	{ label: string; where: string }
+	{
+		label: string;
+		/** What its weapons do not count for. */
+		note?: string;
+		/** The list on top of this one in a mode: its weapons do not use this one. */
+		over?: BalanceListId;
+		/** "a weapon of the …" */
+		where: string;
+	}
 > = {
-	x1000: { label: "x1000", where: "x1000 servers" },
+	ff2: { label: "Freak Fortress", where: "Freak Fortress maps" },
+	x10: {
+		label: "x10",
+		note: "It counts for weapons that are not in the Freak Fortress list.",
+		over: "ff2",
+		where: "Freak Fortress maps",
+	},
+	x1000: {
+		label: "x1000",
+		note: "On MvM servers it counts for weapons that are not in the x1000 MvM list.",
+		over: "x1000-mvm",
+		where: "x1000 servers",
+	},
+	"x1000-mvm": { label: "x1000 MvM", where: "x1000 MvM servers" },
 };
 
 /** One attribute of a weapon; the value is the number as the game reads it. */
@@ -37,7 +61,7 @@ export interface BalanceChange {
 
 /** The game reads the value into eight characters. */
 export const BALANCE_VALUE_MAX = 7;
-export const BALANCE_ATTRIBUTES_MAX = 15;
+export const BALANCE_ATTRIBUTES_MAX = 16;
 export const BALANCE_NOTE_MAX = 300;
 /** Versions on one page of the history. */
 export const BALANCE_VERSIONS_PAGE = 20;

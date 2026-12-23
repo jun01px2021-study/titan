@@ -17,7 +17,7 @@ import {
 export interface BalanceLimit {
 	max: number;
 	min: number;
-	/** Only these values: numbers that name a sound or an effect. */
+	/** Only these values: numbers that name a sound, an effect or a projectile. */
 	only?: readonly number[];
 }
 
@@ -41,11 +41,16 @@ const TIGHT: Record<string, Partial<BalanceLimit>> = {
 	"max health additive penalty": { min: -100 },
 };
 
-/** The value picks a sound or an effect: only the ones in use. */
+/** The value picks a sound, an effect or a projectile: only the ones in use. */
 const CHOICES = new Set([
 	"attach particle effect static",
 	"kill eater score type",
+	"killstreak effect",
+	"killstreak idleeffect",
+	"override projectile type",
+	"sapper voice pak",
 	"set bonus: special dsp",
+	"set damagetype ignite",
 ]);
 
 /** Stock attributes that break the weapon, or only change how it looks. */
@@ -165,7 +170,7 @@ export function balanceAttributeNames(
 	return [...own.values(), ...others.map(({ name }) => name)];
 }
 
-const NUMBER = /^-?\d{1,6}(?:\.\d{1,5})?$/u;
+const NUMBER = /^-?\d{1,7}(?:\.\d{1,5})?$/u;
 
 const plainText = (n: number) => String(n).replace("-", "−");
 

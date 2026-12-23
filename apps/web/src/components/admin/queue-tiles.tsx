@@ -21,7 +21,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { Num } from "@/components/core/num";
-import { balanceSuggestionsHref } from "@/components/servers/admin/balance/balance-links";
+import { WAITING_VOTES_HREF } from "@/components/servers/admin/balance/balance-links";
 import { SkeletonOf } from "@/components/site/skullet";
 
 import { useStaffQueues } from "./admin-sidebar";
@@ -80,7 +80,7 @@ const QUEUES: Queue[] = [
 	},
 	{
 		empty: "No weapon votes to decide",
-		href: balanceSuggestionsHref("x1000"),
+		href: WAITING_VOTES_HREF,
 		icon: SwordIcon,
 		key: "balanceSuggestions",
 		title: "Weapon votes",

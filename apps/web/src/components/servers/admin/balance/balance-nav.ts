@@ -8,7 +8,7 @@ import type { AdminNavItem } from "@/config/admin-nav";
  */
 export const BALANCE_NAV_ITEM: AdminNavItem = {
 	description:
-		"Weapon stats of the x1000 servers, the changes players voted for and every older version",
+		"Weapon stats of x1000, x1000 MvM, x10 and Freak Fortress, the changes players voted for and every older version",
 	href: "/admin/servers/balance",
 	icon: ScaleIcon,
 	minRole: "mod",

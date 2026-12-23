@@ -35,6 +35,15 @@ test("skins with the same stats are one weapon, others keep their name", () => {
 	]);
 });
 
+test("the later block and the later line count, and names can come from another list", () => {
+	expect(
+		baseLines(
+			`"list"\n{\n"1"\n{\n"damage bonus" "2"\n}\n"1" //Bottle\n{\n"damage bonus" "3"\n"Damage Bonus" "4"\n}\n"2"\n{\n}\n}`,
+			new Map([["2", "Bat"]])
+		)
+	).toEqual(["Bottle | 1 | Damage Bonus=4", "Bat | 2"]);
+});
+
 test("names lose what makes a copy a copy, numbers read as the game does", () => {
 	expect(plainName("Silver Botkiller Knife Mk.I")).toBe("Knife");
 	expect(plainName("The Kukri")).toBe("Kukri");

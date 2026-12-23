@@ -1,24 +1,35 @@
-// The x1000 weapon list of titan.tf's Balance Workshop (titantf/titan#1706), over configs/x1000.default.txt.
+// The weapon lists of titan.tf's Balance Workshop (titantf/titan#1706), over the config files of tf2x1000 and
+// tf2x10. Both plugins include this file.
 //
 // Staff accept a change on the website, which makes a new version of the list. The server asks for the newest
 // version once a map, a few seconds in, so a change is in use from the next map change on. The answer is kept in
-// data/tf2x1000_balance.json: that copy is put over the config file whenever the file is read, also while the
+// data/balance_<list>.json: that copy is put over the config file whenever the file is read, also while the
 // website cannot be reached. Version 0 is "nobody changed the list": the config file alone.
 //
-// titan-api and the JSON extension are optional: without them the config file is the list, as before. A server
-// that plays another list (tf2x1000_list) keeps its own.
+// titan-api and the JSON extension are optional: without them the config files are the lists, as before.
+//
+// A plugin plays up to two lists: its default one, and one on top of it for a mode (Mann vs. Machine, Freak
+// Fortress). A weapon in the top list does not use the default one. Before the include the plugin defines
+//   BALANCE_DEFAULT       the website's name of its default list
+//   BALANCE_TOP           the website's name of the list on top
+//   BALANCE_TOP_FILE      the config file of that list, as LoadFileIntoTrie and the item names know it
+// and it has two functions:
+//   bool Balance_Plays(int slot)     whether this map uses the list
+//   void Balance_ReadFile(int slot)  reads its config file again
 
-#define BALANCE_LIST       "x1000"
-#define BALANCE_FILE       "data/tf2x1000_balance.json"
+#define BALANCE_SLOTS      2     // 0 the default list, 1 the one on top of it
 #define BALANCE_ASK_AFTER  5.0   // seconds after the config file is read: the map's settings are in by then
 #define BALANCE_ASK_UNTIL  120.0 // later in a map no new list comes in: players would have two lists at once
 #define BALANCE_CHAT_AFTER 45.0  // most players are back from the map change
-#define BALANCE_ATTRIBUTES 15    // of one weapon, as the website allows
+#define BALANCE_ATTRIBUTES 16    // of one weapon, as the website allows
 #define BALANCE_CHAT_NAMES 3
 
-bool balanceApplying; // the saved copy goes in on the next frame
-bool balanceAsking;   // a question is planned or on its way
-bool balanceAnswered; // this map's answer is in
+char balanceLists[BALANCE_SLOTS][] = {BALANCE_DEFAULT, BALANCE_TOP};
+char balanceFiles[BALANCE_SLOTS][] = {"default", BALANCE_TOP_FILE};
+
+bool balanceApplying[BALANCE_SLOTS]; // the saved copy goes in on the next frame
+bool balanceAsking[BALANCE_SLOTS];   // a question is planned or on its way
+bool balanceAnswered[BALANCE_SLOTS]; // this map's answer is in
 
 /** Without these the plugin still loads on a server that has no JSON extension. */
 void Balance_MarkOptional()
@@ -41,44 +52,39 @@ bool Balance_HasJson()
 	return GetFeatureStatus(FeatureType_Native, "JSONObject.FromFile") == FeatureStatus_Available;
 }
 
-/** Whether this server plays the default list: another one is not titan.tf's x1000 list. */
-bool Balance_OwnsList()
+/** A config file was read (again): the saved copy goes over it, and titan.tf is asked once a map. */
+void Balance_FileRead(const char[] file)
 {
-	char list[16];
-	cvarList.GetString(list, sizeof(list));
-	TrimString(list);
-	return cvarEnabled.BoolValue && (!list[0] || StrEqual(list, "default"));
+	for(int slot = 0; slot < BALANCE_SLOTS; slot++)
+	{
+		if(StrEqual(file, balanceFiles[slot]) && Balance_HasJson())
+		{
+			if(!balanceApplying[slot])
+			{
+				balanceApplying[slot] = true;
+				RequestFrame(Balance_ApplySaved, slot); // in a call of its own: a broken copy stops only that
+			}
+			Balance_Plan(slot, BALANCE_ASK_AFTER);
+		}
+	}
 }
 
-/** The config file was read (again): the saved copy goes over it, and titan.tf is asked once a map. */
-void Balance_FileRead()
+void Balance_Plan(int slot, float seconds)
 {
-	if(!Balance_HasJson())
+	if(!balanceAsking[slot] && !balanceAnswered[slot])
 	{
-		return;
-	}
-
-	if(!balanceApplying)
-	{
-		balanceApplying = true;
-		RequestFrame(Balance_ApplySaved); // in a call of its own: a broken copy stops only that
-	}
-	Balance_Plan(BALANCE_ASK_AFTER);
-}
-
-void Balance_Plan(float seconds)
-{
-	if(!balanceAsking && !balanceAnswered)
-	{
-		balanceAsking = true;
-		CreateTimer(seconds, Balance_Ask, _, TIMER_FLAG_NO_MAPCHANGE);
+		balanceAsking[slot] = true;
+		CreateTimer(seconds, Balance_Ask, slot, TIMER_FLAG_NO_MAPCHANGE);
 	}
 }
 
 void Balance_MapEnd()
 {
-	balanceAsking = false;
-	balanceAnswered = false;
+	for(int slot = 0; slot < BALANCE_SLOTS; slot++)
+	{
+		balanceAsking[slot] = false;
+		balanceAnswered[slot] = false;
+	}
 }
 
 /** titan-api starts later than this plugin, or the website was away for a moment. */
@@ -97,76 +103,91 @@ public void TitanAPI_OnStateChanged(TitanApiState oldState, TitanApiState newSta
 
 void Balance_Retry()
 {
-	if(itemInfoTrie != null && Balance_HasJson() && Balance_OwnsList())
+	for(int slot = 0; slot < BALANCE_SLOTS; slot++)
 	{
-		Balance_Plan(1.0);
+		if(itemInfoTrie != null && Balance_HasJson() && Balance_Plays(slot))
+		{
+			Balance_Plan(slot, 1.0);
+		}
 	}
 }
 
-public Action Balance_Ask(Handle timer)
+public Action Balance_Ask(Handle timer, int slot)
 {
-	balanceAsking = false;
-	if(GetGameTime() > BALANCE_ASK_UNTIL || !Balance_OwnsList() || !LibraryExists(TITAN_API_LIBRARY)
+	balanceAsking[slot] = false;
+	if(GetGameTime() > BALANCE_ASK_UNTIL || !Balance_Plays(slot) || !LibraryExists(TITAN_API_LIBRARY)
 		|| GetFeatureStatus(FeatureType_Native, "TitanAPI_Get") != FeatureStatus_Available)
 	{
 		return Plugin_Stop;
 	}
 
-	balanceAsking = true;
-	TitanAPI_Get("/balance/" ... BALANCE_LIST, null, Balance_OnList);
+	balanceAsking[slot] = true;
+	char path[48];
+	Format(path, sizeof(path), "/balance/%s", balanceLists[slot]);
+	StringMap query = null;
+	if(slot == 0 && Balance_Plays(1))
+	{
+		// Its chat line leaves out the weapons that play by the list on top.
+		query = new StringMap();
+		query.SetString("over", balanceLists[1]);
+	}
+	TitanAPI_Get(path, query, Balance_OnList, slot);
+	delete query;
 	return Plugin_Stop;
 }
 
-public void Balance_OnList(int httpStatus, JSON body, const char[] error, any data)
+public void Balance_OnList(int httpStatus, JSON body, const char[] error, int slot)
 {
-	balanceAsking = false;
+	balanceAsking[slot] = false;
 	if(httpStatus != 200 || body == null)
 	{
-		LogMessage("x1000 list: no answer from titan.tf (%d %s), the last one stays", httpStatus, error);
+		LogMessage("%s list: no answer from titan.tf (%d %s), the last one stays", balanceLists[slot], httpStatus, error);
 		return;
 	}
-	if(GetGameTime() > BALANCE_ASK_UNTIL || !Balance_OwnsList())
+	if(GetGameTime() > BALANCE_ASK_UNTIL || !Balance_Plays(slot))
 	{
 		return;
 	}
 
-	balanceAnswered = true;
+	balanceAnswered[slot] = true;
 	JSONObject list = view_as<JSONObject>(body);
 	int version = list.GetInt("version");
 	if(version == 0)
 	{
-		Balance_Forget();
-		LogMessage("x1000 list: version 0, the config file");
+		Balance_Forget(slot);
+		LogMessage("%s list: version 0, the config file", balanceLists[slot]);
 	}
 	else
 	{
-		Balance_Save(list);
-		LogMessage("x1000 list: version %d from titan.tf, %d weapon keys", version, Balance_Apply(list));
+		Balance_Save(slot, list);
+		LogMessage("%s list: version %d from titan.tf, %d weapon keys", balanceLists[slot], version, Balance_Apply(slot, list));
 	}
 
-	Balance_Report(version);
+	Balance_Report(slot, version);
 	Balance_PlanChat(list);
 }
 
 /** Tells the website which version is in use here. */
-void Balance_Report(int version)
+void Balance_Report(int slot, int version)
 {
 	if(GetFeatureStatus(FeatureType_Native, "TitanAPI_Post") != FeatureStatus_Available)
 	{
 		return;
 	}
 
+	char path[48];
+	Format(path, sizeof(path), "/balance/%s/loaded", balanceLists[slot]);
 	JSONObject report = new JSONObject();
 	report.SetInt("version", version);
-	TitanAPI_Post("/balance/" ... BALANCE_LIST ... "/loaded", report, Balance_OnReported);
+	TitanAPI_Post(path, report, Balance_OnReported, slot);
 	delete report;
 }
 
-public void Balance_OnReported(int httpStatus, JSON body, const char[] error, any data)
+public void Balance_OnReported(int httpStatus, JSON body, const char[] error, int slot)
 {
 	if(httpStatus != 200)
 	{
-		LogMessage("x1000 list: titan.tf did not take the report (%d %s)", httpStatus, error);
+		LogMessage("%s list: titan.tf did not take the report (%d %s)", balanceLists[slot], httpStatus, error);
 	}
 }
 
@@ -176,41 +197,41 @@ The saved copy
 
 ******************************************************************/
 
-void Balance_Path(char[] path, int length)
+void Balance_Path(int slot, char[] path, int length)
 {
-	BuildPath(Path_SM, path, length, BALANCE_FILE);
+	BuildPath(Path_SM, path, length, "data/balance_%s.json", balanceLists[slot]);
 }
 
 /** Written beside the old copy first, so a server that stops halfway keeps a whole file. */
-void Balance_Save(JSONObject list)
+void Balance_Save(int slot, JSONObject list)
 {
 	char path[PLATFORM_MAX_PATH], fresh[PLATFORM_MAX_PATH];
-	Balance_Path(path, sizeof(path));
+	Balance_Path(slot, path, sizeof(path));
 	Format(fresh, sizeof(fresh), "%s.new", path);
 	if(!list.ToFile(fresh) || !RenameFile(path, fresh))
 	{
-		LogError("x1000 list: could not write %s", path);
+		LogError("%s list: could not write %s", balanceLists[slot], path);
 	}
 }
 
 /** Back to the config file: the copy goes away and the file is read again. */
-void Balance_Forget()
+void Balance_Forget(int slot)
 {
 	char path[PLATFORM_MAX_PATH];
-	Balance_Path(path, sizeof(path));
+	Balance_Path(slot, path, sizeof(path));
 	if(FileExists(path))
 	{
 		DeleteFile(path);
-		LoadFileIntoTrie("default", "tf2x1000_base_items");
+		Balance_ReadFile(slot);
 	}
 }
 
-public void Balance_ApplySaved(any data)
+public void Balance_ApplySaved(int slot)
 {
-	balanceApplying = false;
+	balanceApplying[slot] = false;
 	char path[PLATFORM_MAX_PATH];
-	Balance_Path(path, sizeof(path));
-	if(!Balance_OwnsList() || !FileExists(path))
+	Balance_Path(slot, path, sizeof(path));
+	if(!Balance_Plays(slot) || !FileExists(path))
 	{
 		return;
 	}
@@ -221,9 +242,9 @@ public void Balance_ApplySaved(any data)
 		return;
 	}
 	int version = list.GetInt("version");
-	int keys = Balance_Apply(list);
+	int keys = Balance_Apply(slot, list);
 	delete list;
-	LogMessage("x1000 list: version %d from the saved copy, %d weapon keys", version, keys);
+	LogMessage("%s list: version %d from the saved copy, %d weapon keys", balanceLists[slot], version, keys);
 }
 
 /******************************************************************
@@ -232,8 +253,8 @@ The list in memory
 
 ******************************************************************/
 
-/** Puts every weapon of the list over the default one; returns the item ids and classes it did. */
-int Balance_Apply(JSONObject list)
+/** Puts every weapon of the list over the config file's; returns the item ids and classes it did. */
+int Balance_Apply(int slot, JSONObject list)
 {
 	if(!list.HasKey("weapons"))
 	{
@@ -245,14 +266,14 @@ int Balance_Apply(JSONObject list)
 	for(int i = 0; i < weapons.Length; i++)
 	{
 		JSONObject weapon = view_as<JSONObject>(weapons.Get(i));
-		done += Balance_ApplyWeapon(weapon);
+		done += Balance_ApplyWeapon(slot, weapon);
 		delete weapon;
 	}
 	delete weapons;
 	return done;
 }
 
-int Balance_ApplyWeapon(JSONObject weapon)
+int Balance_ApplyWeapon(int slot, JSONObject weapon)
 {
 	char names[BALANCE_ATTRIBUTES][64];
 	char values[BALANCE_ATTRIBUTES][8]; // ApplyItemStats reads eight characters
@@ -279,12 +300,12 @@ int Balance_ApplyWeapon(JSONObject weapon)
 		keys.GetString(k, key, sizeof(key));
 		for(int i = 0; i < count; i++)
 		{
-			Format(entry, sizeof(entry), "default__%s_%i_name", key, i);
+			Format(entry, sizeof(entry), "%s__%s_%i_name", balanceFiles[slot], key, i);
 			itemInfoTrie.SetString(entry, names[i]);
-			Format(entry, sizeof(entry), "default__%s_%i_val", key, i);
+			Format(entry, sizeof(entry), "%s__%s_%i_val", balanceFiles[slot], key, i);
 			itemInfoTrie.SetString(entry, values[i]);
 		}
-		Format(entry, sizeof(entry), "default__%s_size", key);
+		Format(entry, sizeof(entry), "%s__%s_size", balanceFiles[slot], key);
 		itemInfoTrie.SetValue(entry, count);
 	}
 	delete keys;

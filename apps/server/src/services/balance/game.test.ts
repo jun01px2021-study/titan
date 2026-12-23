@@ -14,6 +14,7 @@ import { balanceList, rollBackBalance, saveBalance } from "./versions";
 let app: App;
 const LIST = "/balance/x1000";
 const BAT = "tf_weapon_bat";
+const MEDI_GUN = "tf_weapon_medigun";
 const userId = String(new mongoose.Types.ObjectId());
 const log = () => Promise.resolve();
 
@@ -77,6 +78,28 @@ describe("GET /balance/:list", () => {
 		await rollBackBalance({ base: 1, list: "x1000", log, to: 0, userId });
 		const back = await read(sim);
 		expect([back.version, back.changed]).toEqual([2, ["Bat"]]);
+	});
+
+	test("with a list on top, names only what still plays by this one", async () => {
+		const sim = await createSimServer(app);
+		await loaded(sim, 0);
+		await saveBat(0, "8");
+		await saveBalance({
+			base: 1,
+			edits: [
+				{ attributes: [{ name: "heal rate bonus", value: "2" }], id: MEDI_GUN },
+			],
+			list: "x1000",
+			log,
+			userId,
+		});
+		expect((await read(sim)).changed.sort()).toEqual(["Bat", "Medi Gun"]);
+		const over = await sim.request("GET", `${LIST}?over=x1000-mvm`);
+		expect(((await over.json()) as BalanceListResponse).changed).toEqual([
+			"Medi Gun",
+		]);
+		const wrong = await sim.request("GET", `${LIST}?over=nope`);
+		expect(wrong.status).toBe(400);
 	});
 });
 

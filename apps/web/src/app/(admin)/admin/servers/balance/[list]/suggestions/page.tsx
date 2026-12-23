@@ -1,4 +1,5 @@
 import { hasRole } from "@hype/auth/role-rank";
+import { isBalanceList } from "@hype/contracts/balance/lists";
 import type {
 	BalanceLive,
 	BalanceSuggestionPage,
@@ -14,10 +15,7 @@ import {
 } from "@/components/balance/suggestions/suggestion-list";
 import { SuggestionCard } from "@/components/balance/suggestions/suggestion-parts";
 import { balanceSuggestionsHref } from "@/components/servers/admin/balance/balance-links";
-import {
-	BalancePage,
-	isBalanceList,
-} from "@/components/servers/admin/balance/balance-page";
+import { BalancePage } from "@/components/servers/admin/balance/balance-page";
 import { SuggestionActions } from "@/components/servers/admin/balance/suggestion-actions";
 import { apiGet } from "@/lib/api";
 

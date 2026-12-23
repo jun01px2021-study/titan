@@ -1,3 +1,4 @@
+import type { BalanceListId } from "@hype/contracts/balance/lists";
 import type {
 	BalanceSuggestion,
 	BalanceSuggestionPage,
@@ -14,10 +15,12 @@ import { ScaleIcon } from "lucide-react";
 import type { Route } from "next";
 import type { ReactNode } from "react";
 
+import type { BalanceTotals } from "@/components/balance/list-select";
 import { RememberedList } from "@/components/site/remembered-list";
 import { PageLinks } from "@/components/support/page-links";
 
 import { SuggestionControls } from "./suggestion-controls";
+import { listParams } from "./vote-links";
 
 export interface SuggestionQuery {
 	page: number;
@@ -57,28 +60,40 @@ export function suggestionQuery(
 export function SuggestionList({
 	children,
 	defaultView,
+	list,
 	name,
 	pathname,
 	query,
 	result,
+	totals,
 }: {
 	/** One card. */
 	children: (suggestion: BalanceSuggestion) => ReactNode;
 	defaultView: BalanceSuggestionView;
+	/** For a page that shows every list, each under its own `list`. */
+	list?: BalanceListId;
 	/** Unique on the site: what the view is remembered under. */
 	name: string;
 	pathname: string;
 	query: SuggestionQuery;
 	result: BalanceSuggestionPage;
+	/** Shown with the lists. */
+	totals?: BalanceTotals;
 }) {
 	const { sort, view, weapon } = query;
 	return (
-		<RememberedList choices="view sort" linkedBy="weapon page" name={name}>
+		<RememberedList
+			choices={list ? "list view sort" : "view sort"}
+			linkedBy="weapon page"
+			name={name}
+		>
 			<div className="space-y-4">
 				<SuggestionControls
 					defaultView={defaultView}
+					list={list}
 					pathname={pathname}
 					sort={sort}
+					totals={totals}
 					view={view}
 					weapon={weapon}
 				/>
@@ -99,7 +114,7 @@ export function SuggestionList({
 					page={result.page}
 					pages={result.pages}
 					pathname={pathname as Route}
-					query={{ sort, view, weapon }}
+					query={{ ...(list ? listParams(list) : {}), sort, view, weapon }}
 				/>
 			</div>
 		</RememberedList>

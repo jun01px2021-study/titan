@@ -1,5 +1,4 @@
 import {
-	BALANCE_LIST_IDS,
 	BALANCE_LISTS,
 	type BalanceListId,
 } from "@hype/contracts/balance/lists";
@@ -13,9 +12,7 @@ import {
 	balanceHref,
 	balanceSuggestionsHref,
 } from "./balance-links";
-
-export const isBalanceList = (id: string): id is BalanceListId =>
-	(BALANCE_LIST_IDS as readonly string[]).includes(id);
+import { BalanceListSwitch } from "./balance-list-switch";
 
 /** The title and tabs of a weapon list's pages. */
 export function BalancePage({
@@ -25,10 +22,11 @@ export function BalancePage({
 	children: ReactNode;
 	list: BalanceListId;
 }) {
-	const { label, where } = BALANCE_LISTS[list];
+	const { label, note, where } = BALANCE_LISTS[list];
 	return (
 		<StaffPage
-			description={`What each weapon does on the ${where}. A saved change is in game after the next map change.`}
+			actions={<BalanceListSwitch list={list} />}
+			description={`What each weapon does on the ${where}. ${note ? `${note} ` : ""}A saved change is in game after the next map change.`}
 			title={`${label} weapons`}
 		>
 			<SubNav

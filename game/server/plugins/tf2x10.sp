@@ -11,6 +11,7 @@ Github: https://github.com/50DKP/TF2x10
 titan port (titantf/titan#593, Dec 2026): runs without SteamTools (it only set the server browser's game
 description) and without the Updater plugin. EquipWearable comes from gamedata/tf2.titan.txt: the randomizer
 gamedata it used had offset 431, today's TF2 has 440. Built by game/server/setup.sh with TITAN_GAMEMODES=1.
+Changes accepted on titan.tf (Balance Workshop, titantf/titan#1706) go over both lists: tf2x1000/balance.sp.
 */
 
 #pragma semicolon 1
@@ -22,7 +23,11 @@ gamedata it used had offset 431, today's TF2 has 440. Built by game/server/setup
 #include <tf2_stocks>
 #include <tf2items>
 #include <tf2attributes>
+#include <titan/common/tag>
 #undef REQUIRE_PLUGIN
+#undef REQUIRE_EXTENSIONS
+#include <titan/api> // optional: the weapon lists of titan.tf (#1706)
+#define REQUIRE_EXTENSIONS
 #tryinclude <freak_fortress_2>
 #tryinclude <saxtonhale>
 #define REQUIRE_PLUGIN
@@ -100,6 +105,30 @@ ConVar cvarCritsManmelter;
 ConVar cvarZatoichiSheathThreshold;
 ConVar cvarFeignDeathDuration;
 
+// The website's lists over the config files (titantf/titan#1706).
+#define BALANCE_DEFAULT  "x10"
+#define BALANCE_TOP      "ff2"
+#define BALANCE_TOP_FILE "vshff2"
+#include "tf2x1000/balance.sp"
+
+/** The default list is under every other one; the Freak Fortress list plays on its maps. */
+bool Balance_Plays(int slot)
+{
+	return cvarEnabled.BoolValue && (slot == 0 || StrEqual(selectedMod, BALANCE_TOP_FILE));
+}
+
+void Balance_ReadFile(int slot)
+{
+	if (slot == 0)
+	{
+		LoadFileIntoTrie("default", "tf2x10_base_items");
+	}
+	else
+	{
+		LoadFileIntoTrie(BALANCE_TOP_FILE);
+	}
+}
+
 public Plugin myinfo =
 {
 	name = PLUGIN_NAME,
@@ -133,6 +162,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 	MarkNativeAsOptional("FF2_GetBossIndex");
 	MarkNativeAsOptional("FF2_GetBossTeam");
 	MarkNativeAsOptional("FF2_SetBossCharge");
+	Balance_MarkOptional();
 
 	return APLRes_Success;
 }
@@ -399,6 +429,7 @@ int LoadFileIntoTrie(const char[] rawname, const char[] basename = "")
 		return -1;
 	}
 	kv.Close();
+	Balance_FileRead(rawname);
 	return 1;
 }
 
@@ -655,6 +686,11 @@ public void OnMapStart()
 			PrecacheSound("ambient/bumper_car_quack11.wav");
 		}
 	}
+}
+
+public void OnMapEnd()
+{
+	Balance_MapEnd();
 }
 
 /******************************************************************

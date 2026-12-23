@@ -1,17 +1,26 @@
 // Domain contract: balance, the weapon lists players and staff change on
 // titan.tf (titantf/titan#1706).
 //
-//   GET  /balance/:list          the list as it is now (ETag/304)
+//   GET  /balance/:list?over=    the list as it is now (ETag/304)
 //   POST /balance/:list/loaded   the version the server put in use
 //
-// A server asks once a map, keeps the answer on disk and puts it over its
+// A server asks once a map for each list it uses, keeps the answer on disk and puts it over its
 // config file. Without an answer it uses the copy on disk, then the file.
 import { z } from "zod";
 
-/** The lists a server can ask for: configs/x1000.default.txt is `x1000`. */
-export const BALANCE_GAME_LISTS = ["x1000"] as const;
+/**
+ * The lists a server can ask for. An x1000 server uses `x1000`, on Mann vs.
+ * Machine maps with `x1000-mvm` on top; Freak Fortress maps use `x10` with
+ * `ff2` on top. A weapon in the list on top does not use the one below.
+ */
+export const BALANCE_GAME_LISTS = ["x1000", "x1000-mvm", "x10", "ff2"] as const;
 
 export const BalanceListParam = z.object({ list: z.enum(BALANCE_GAME_LISTS) });
+
+/** `over`: the list on top this map; `changed` leaves out what it replaces. */
+export const BalanceListQuery = z.object({
+	over: z.enum(BALANCE_GAME_LISTS).optional(),
+});
 
 const BalanceVersionNumber = z.number().int().min(0).max(2_147_483_647);
 

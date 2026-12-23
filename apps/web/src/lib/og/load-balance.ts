@@ -2,6 +2,7 @@
  * The share card of a suggested weapon change (#1706): the weapon, what
  * changes on it, who suggested it and the votes. Null when there is none.
  */
+import { BALANCE_LISTS } from "@hype/contracts/balance/lists";
 import {
 	type BalanceSuggestion,
 	suggestedChanges,
@@ -40,11 +41,12 @@ export async function loadBalance(
 	if (!suggestion) {
 		return null;
 	}
-	const { after, author, before, downvotes, upvotes, weapon } = suggestion;
+	const { after, author, before, downvotes, list, upvotes, weapon } =
+		suggestion;
 	const text = suggestedChanges(before, after).map(changeLine).join(", ");
 	return {
 		alt: clampText(
-			`A suggested change to the ${weapon.name} on Titan's x1000 servers: ${text}`,
+			`A suggested change to the ${weapon.name} on Titan's ${BALANCE_LISTS[list].where}: ${text}`,
 			ALT_TEXT
 		),
 		art: { kind: "cover", src: modeCover("classic") },
@@ -52,7 +54,7 @@ export async function loadBalance(
 			{ label: "For", value: formatCount(upvotes) },
 			{ label: "Against", value: formatCount(downvotes) },
 		],
-		kind: "Balance vote",
+		kind: `${BALANCE_LISTS[list].label} weapon vote`,
 		person: { avatar: author.avatar || null, name: author.name },
 		text,
 		title: weapon.name,

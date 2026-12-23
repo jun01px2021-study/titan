@@ -3,10 +3,11 @@
 // Mounted by ../index.ts at /api/game/v1 behind the Bearer server-token
 // middleware.
 //
-//   GET  /balance/:list          the list as it is now (ETag/304)
+//   GET  /balance/:list?over=    the list as it is now (ETag/304)
 //   POST /balance/:list/loaded   the version the calling server put in use
 import {
 	BalanceListParam,
+	BalanceListQuery,
 	BalanceListResponse,
 	BalanceLoadedBody,
 	BalanceLoadedResponse,
@@ -29,11 +30,16 @@ export const balanceGameRoutes = new Hono<GameEnv>()
 		}),
 		perServerLimit("game.balance.read", 60),
 		validate("param", BalanceListParam),
+		validate("query", BalanceListQuery),
 		async (c) =>
 			jsonWithEtag(
 				c,
 				BalanceListResponse.parse(
-					await gameBalance(gameServer(c)._id, c.req.valid("param").list)
+					await gameBalance(
+						gameServer(c)._id,
+						c.req.valid("param").list,
+						c.req.valid("query").over
+					)
 				)
 			)
 	)

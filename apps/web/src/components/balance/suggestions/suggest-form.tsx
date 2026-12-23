@@ -31,11 +31,13 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { AttributeChanges } from "@/components/balance/attribute-changes";
+import { BalanceListSelect } from "@/components/balance/list-select";
 import { WeaponEditor } from "@/components/balance/weapon-editor";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import { SuggestionStatus } from "./suggestion-parts";
+import { suggestHref } from "./vote-links";
 
 const SearchPicker = dynamic(
 	() =>
@@ -217,6 +219,7 @@ export function SuggestForm({
 	/** The weapon to start with. */
 	weaponId: string | null;
 }) {
+	const router = useRouter();
 	const weapons = useMemo(
 		() => balanceWeapons(list, live.changes),
 		[list, live.changes]
@@ -240,12 +243,18 @@ export function SuggestForm({
 	const after = edited ?? weapon?.attributes ?? [];
 	return (
 		<div className="space-y-4">
-			<Button
-				onClick={() => setPicking(true)}
-				variant={weapon ? "outline" : "default"}
-			>
-				{weapon ? "Pick another weapon" : "Pick a weapon"}
-			</Button>
+			<div className="flex flex-wrap items-center gap-2">
+				<BalanceListSelect
+					list={list}
+					onPick={(next) => router.replace(suggestHref(next))}
+				/>
+				<Button
+					onClick={() => setPicking(true)}
+					variant={weapon ? "outline" : "default"}
+				>
+					{weapon ? "Pick another weapon" : "Pick a weapon"}
+				</Button>
+			</div>
 			{weapon ? (
 				<>
 					<Suggestion

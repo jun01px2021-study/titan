@@ -13,8 +13,24 @@ const CONFIGS = join(ROOT, "game", "tf", "addons", "sourcemod", "configs");
 const OUT = join(ROOT, "packages", "contracts", "src", "balance", "base");
 
 /** The website's list and the config file it starts from. */
-export const BASES = { x1000: "x1000.default.txt" } as const;
+export const BASES = {
+	ff2: "x10.vshff2.txt",
+	x10: "x10.default.txt",
+	x1000: "x1000.default.txt",
+	"x1000-mvm": "x1000.mvm.txt",
+} as const;
 type BaseId = keyof typeof BASES;
+
+/** A list whose file leaves out some names has them from this one. */
+const NAMES: Partial<Record<BaseId, BaseId>> = { ff2: "x10" };
+/** Weapon classes that no list has a name for: they stand for several weapons. */
+const CLASS_NAMES: readonly (readonly [string, string])[] = [
+	["tf_weapon_builder", "Other Sappers"],
+	["tf_weapon_compound_bow", "Bows"],
+	["tf_weapon_lunchbox_drink", "Drinks"],
+	["tf_weapon_shotgun", "Shotguns"],
+	["tf_weapon_sword", "Swords"],
+];
 
 const TOKEN = /"([^"]*)"|([{}])/gu;
 const COMMENT = /\/\/(.*)$/u;
@@ -31,8 +47,27 @@ interface Weapon {
 export const plainNumber = (value: string): string =>
 	value.trim() === "" ? "0" : String(Number(value));
 
+/**
+ * What the game has after it read a list: of two blocks for one weapon, or two
+ * lines for one attribute, the later one counts.
+ */
+function lastWins(weapons: readonly Weapon[]): Weapon[] {
+	const byKey = new Map(weapons.map((weapon) => [weapon.key, weapon]));
+	return [...byKey.values()].map((weapon) => ({
+		...weapon,
+		attributes: [
+			...new Map(
+				weapon.attributes.map((row) => [row[0].toLowerCase(), row])
+			).values(),
+		],
+	}));
+}
+
 /** Every weapon of a list in file order, its name from the comment beside it. */
-export function readWeapons(text: string): Weapon[] {
+export function readWeapons(
+	text: string,
+	names?: ReadonlyMap<string, string>
+): Weapon[] {
 	const weapons: Weapon[] = [];
 	let depth = 0;
 	let key: string | null = null;
@@ -43,7 +78,11 @@ export function readWeapons(text: string): Weapon[] {
 			if (brace) {
 				depth += brace === "{" ? 1 : -1;
 				if (brace === "{" && depth === 2 && key !== null) {
-					weapons.push({ attributes: [], key, name: name || key });
+					weapons.push({
+						attributes: [],
+						key,
+						name: name || names?.get(key) || key,
+					});
 				}
 				key = null;
 			} else if (depth === 2 && key !== null) {
@@ -55,7 +94,7 @@ export function readWeapons(text: string): Weapon[] {
 			}
 		}
 	}
-	return weapons;
+	return lastWins(weapons);
 }
 
 const RESKIN = /^(.*?) Reskin, ?(.*)$/u;
@@ -87,9 +126,12 @@ const ownName = (name: string): string =>
 		.trim();
 
 /** The list as lines, one a weapon: `name | keys | attribute=value | …`. */
-export function baseLines(text: string): string[] {
+export function baseLines(
+	text: string,
+	names?: ReadonlyMap<string, string>
+): string[] {
 	const groups = new Map<string, Weapon[]>();
-	for (const weapon of readWeapons(text)) {
+	for (const weapon of readWeapons(text, names)) {
 		const stats = weapon.attributes.map((row) => row.join("=")).sort();
 		const same = [plainName(weapon.name), ...stats].join("|");
 		groups.set(same, [...(groups.get(same) ?? []), weapon]);
@@ -110,9 +152,20 @@ export function baseLines(text: string): string[] {
 	});
 }
 
+const config = (id: BaseId): string =>
+	readFileSync(join(CONFIGS, BASES[id]), "utf8");
+
 /** What the JSON file of a list must hold. */
-export const baseFile = (id: BaseId): string =>
-	`${JSON.stringify(baseLines(readFileSync(join(CONFIGS, BASES[id]), "utf8")), null, 2)}\n`;
+export function baseFile(id: BaseId): string {
+	const from = NAMES[id];
+	const names = new Map<string, string>([
+		...CLASS_NAMES,
+		...(from ? readWeapons(config(from)) : []).map(
+			({ key, name }) => [key, name] as const
+		),
+	]);
+	return `${JSON.stringify(baseLines(config(id), names), null, 2)}\n`;
+}
 
 export const basePath = (id: BaseId): string => join(OUT, `${id}.json`);
 

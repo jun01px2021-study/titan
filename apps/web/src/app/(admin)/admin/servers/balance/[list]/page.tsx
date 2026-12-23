@@ -1,12 +1,10 @@
 import { hasRole } from "@hype/auth/role-rank";
+import { isBalanceList } from "@hype/contracts/balance/lists";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { requireAdminRole } from "@/components/admin/require-role";
-import {
-	BalancePage,
-	isBalanceList,
-} from "@/components/servers/admin/balance/balance-page";
+import { BalancePage } from "@/components/servers/admin/balance/balance-page";
 import { BalanceView } from "@/components/servers/admin/balance/balance-view";
 
 export const metadata: Metadata = { title: "Weapon balance · Servers admin" };
@@ -24,7 +22,11 @@ export default async function Page({
 	}
 	return (
 		<BalancePage list={list}>
-			<BalanceView canEdit={hasRole(me.user.role, "admin")} list={list} />
+			<BalanceView
+				canEdit={hasRole(me.user.role, "admin")}
+				key={list}
+				list={list}
+			/>
 		</BalancePage>
 	);
 }
