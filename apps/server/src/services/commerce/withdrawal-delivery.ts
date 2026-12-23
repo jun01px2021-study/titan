@@ -15,6 +15,7 @@ import { ProfileModel } from "@hype/db";
 import { SCRAP_PER_REFINED } from "./constants";
 import { CommerceError } from "./errors";
 import { type ExchangeOrderLean, orderDate } from "./exchange";
+import { refundGemsOf } from "./order-settle";
 import {
 	STEAM_BAN_MAX_AGE_MS,
 	type SteamBanState,
@@ -30,7 +31,13 @@ import {
 
 type Order = Pick<
 	ExchangeOrderLean,
-	"_id" | "amount" | "date" | "type" | "userId"
+	| "_id"
+	| "amount"
+	| "date"
+	| "gemsSpent"
+	| "gemsWithdrawable"
+	| "type"
+	| "userId"
 >;
 type SteamBans = ReadonlyMap<string, SteamBanState>;
 
@@ -42,10 +49,13 @@ export interface UnmetWithdrawal {
 }
 
 /** An order that exists, as the rules read it. */
-export const checkOf = (
-	order: Pick<Order, "_id" | "amount" | "date" | "userId">
-): WithdrawalCheck => ({
-	order: { id: order._id, placedAt: orderDate(order) },
+export const checkOf = (order: Order): WithdrawalCheck => ({
+	gems: refundGemsOf(order),
+	order: {
+		gemsWithdrawable: order.gemsWithdrawable ?? null,
+		id: order._id,
+		placedAt: orderDate(order),
+	},
 	refined: order.amount / SCRAP_PER_REFINED,
 	userId: order.userId,
 });

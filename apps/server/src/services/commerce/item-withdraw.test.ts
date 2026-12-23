@@ -393,7 +393,10 @@ describe("ordering", () => {
 		await expect(
 			buy(player, keys?.key ?? "", { quantity: 2, total: 2 * KEY_GEMS })
 		).rejects.toMatchObject({ code: "ORDER_TOO_LARGE" });
-		await expect(buy(player, itemKey)).rejects.toBeDefined();
+		await expect(buy(player, itemKey)).rejects.toMatchObject({
+			code: "REQUIREMENTS_NOT_MET",
+			details: { requirements: [{ have: 100, key: "gems", need: GUN_GEMS }] },
+		});
 		expect(await ExchangeOrderModel.countDocuments({})).toBe(0);
 		expect(await gemsOf(player)).toBe(100);
 	});

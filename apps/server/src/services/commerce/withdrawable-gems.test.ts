@@ -18,6 +18,7 @@ import {
 	setupTestDb,
 } from "./test-helpers";
 import { openWithdrawals } from "./testing/open-withdrawals";
+import { checkWithdrawals, withdrawalRequirements } from "./withdrawal-rules";
 
 setupTestDb("withdrawable-gems");
 beforeAll(openWithdrawals);
@@ -47,7 +48,10 @@ describe("withdrawing", () => {
 	test("gems for spending here only are refused, with nothing taken", async () => {
 		const player = await makePlayer(5000, 1000);
 		await expect(withdrawGems(player, 2, key())).rejects.toMatchObject({
-			code: "INSUFFICIENT_FUNDS",
+			code: "REQUIREMENTS_NOT_MET",
+			details: { requirements: [{ have: 1000, key: "gems", need: 2000 }] },
+			message:
+				"You cannot withdraw this yet. Gems that can be withdrawn. You have 1,000 and need 2,000.",
 		});
 		expect(await partsOf(player)).toEqual([5000, 1000]);
 		expect(await ExchangeOrderModel.countDocuments({ userId: player })).toBe(0);
@@ -68,6 +72,41 @@ describe("withdrawing", () => {
 			gems: 5000,
 			gemsWithdrawable: 1000,
 		});
+	});
+});
+
+describe("the requirement", () => {
+	test("the Bank page asks for any at all: items can cost less than 1 refined", async () => {
+		const some = await makePlayer(5000, 1);
+		const none = await makePlayer(5000, 0);
+		expect((await withdrawalRequirements(some)).allowed).toBe(true);
+		const { allowed, requirements } = await withdrawalRequirements(none);
+		expect(allowed).toBe(false);
+		expect(requirements.filter((r) => r.state !== "met")).toEqual([
+			{ have: 0, key: "gems", need: 1, state: "missing" },
+		]);
+	});
+
+	test("an order that exists is judged by its own gems, not by what is left", async () => {
+		const userId = await makePlayer(5000, 0);
+		const amounts = [2000, 1999, null];
+		const lists = await checkWithdrawals(
+			amounts.map((gemsWithdrawable) => ({
+				gems: 2000,
+				order: {
+					gemsWithdrawable,
+					id: new mongoose.Types.ObjectId(),
+					placedAt: new Date(),
+				},
+				refined: 2,
+				userId,
+			})),
+			new Map(),
+			new Date()
+		);
+		expect(
+			lists.map((list) => list.find((r) => r.key === "gems")?.state)
+		).toEqual(["met", "missing", "unknown"]);
 	});
 });
 

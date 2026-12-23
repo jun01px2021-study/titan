@@ -126,11 +126,12 @@ describe("withdraw gems", () => {
 		expect((await profileOf(userId))?.gems).toBe(98_000);
 	});
 
-	test("insufficient gems releases the stock reservation", async () => {
+	test("insufficient gems reserves no stock", async () => {
 		await StockModel.create({ priceCents: 5, quantity: 2, type: "refined" });
 		const userId = await makeUser({ gems: 999 });
 		await expect(withdrawGems(userId, 1, key())).rejects.toMatchObject({
-			code: "INSUFFICIENT_FUNDS",
+			code: "REQUIREMENTS_NOT_MET",
+			details: { requirements: [{ have: 999, key: "gems", need: 1000 }] },
 		});
 		expect((await getStock()).refined.quantity).toBe(2);
 	});

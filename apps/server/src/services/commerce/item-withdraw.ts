@@ -132,7 +132,7 @@ async function place(
 	const picked = pickCopies(await freeCopies(copies, session), request.items);
 	const price = priceOf(picked, request.total, maxRefined);
 	await assertMayWithdraw(
-		{ refined: price.scrap / SCRAP_PER_REFINED, userId },
+		{ gems: price.gems, refined: price.scrap / SCRAP_PER_REFINED, userId },
 		steamBans,
 		session
 	);

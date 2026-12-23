@@ -1,9 +1,9 @@
 // Who may withdraw metal (titantf/titan#1695): Steam linked, a level, time
 // played on titan servers, an account age, no ban or trade ban here or on
-// Steam, a trade reputation that is not below zero, and a daily limit that
-// grows with the level and the reputation. Staff set the numbers
-// (./withdrawal-settings). One place decides, for the Bank page and for the
-// order itself.
+// Steam, a trade reputation that is not below zero, gems that were bought or
+// earned by playing (#524), and a daily limit that grows with the level and
+// the reputation. Staff set the numbers (./withdrawal-settings). One place
+// decides, for the Bank page and for the order itself.
 import {
 	type WithdrawalRequirementState,
 	withdrawalRequirementText,
@@ -23,6 +23,7 @@ import {
 } from "@hype/db";
 import { activeBanFilter, userMirrorBanned } from "@hype/db/lib/bans";
 import { dateOrNull } from "@hype/db/lib/created-at";
+import { withdrawableGemsOf } from "@hype/db/lib/gem-parts";
 
 import { calculateLevel } from "../core/level";
 import { tradeBannedAmong } from "../core/trade-bans";
@@ -43,8 +44,15 @@ const DAY_MS = 86_400_000;
 const HOUR_S = 3600;
 
 export interface WithdrawalCheck {
+	/** What the withdrawal costs. */
+	gems: number;
 	/** An order that exists already: itself never counts towards its limit. */
-	order?: { id: string | ObjectId; placedAt: Date };
+	order?: {
+		/** Its gems that could be withdrawn when they were taken; null = not known. */
+		gemsWithdrawable: number | null;
+		id: string | ObjectId;
+		placedAt: Date;
+	};
 	refined: number;
 	userId: string | ObjectId;
 }
@@ -60,6 +68,8 @@ interface PlayerFacts {
 	score: number;
 	steamId: string;
 	tradeBanned: boolean;
+	/** Gems they can withdraw now. Read for new withdrawals only. */
+	withdrawable: number;
 }
 
 type PlayerFactsOf = (userId: string | ObjectId) => PlayerFacts;
@@ -131,6 +141,11 @@ async function loadFacts(
 		session
 	);
 	const reputations = await tradeScoresOf(userIds, session);
+	// An order that exists has paid: its own gems count, not what is left.
+	const paying = new Set(
+		checks.flatMap((c) => (c.order ? [] : [String(c.userId)]))
+	);
+	const withdrawable = await withdrawableGemsOf([...paying], session);
 
 	const profileBy = new Map(profiles.map((p) => [String(p.userId), p]));
 	const userBy = new Map(users.map((u) => [String(u._id), u]));
@@ -160,6 +175,7 @@ async function loadFacts(
 			score: profile?.score ?? 0,
 			steamId,
 			tradeBanned: tradeBanned.has(id),
+			withdrawable: withdrawable.get(id) ?? 0,
 		};
 	};
 }
@@ -200,14 +216,32 @@ function usedBefore(
 	return scrap / SCRAP_PER_REFINED;
 }
 
+const metIf = (met: boolean): WithdrawalRequirementState =>
+	met ? "met" : "missing";
+
+/**
+ * Gems from other players, chance games and unknown sources never leave the
+ * site. An order that does not say where its gems came from is not checked.
+ */
+function gemsRequirement(
+	{ withdrawable }: PlayerFacts,
+	{ gems, order }: WithdrawalCheck
+): WithdrawalRequirement {
+	const have = order ? order.gemsWithdrawable : withdrawable;
+	return {
+		have,
+		key: "gems",
+		need: gems,
+		state: have === null ? "unknown" : metIf(have >= gems),
+	};
+}
+
 /** Requirements that still mean something at 0; any other one is off then. */
 const ZERO_COUNTS = new Set<WithdrawalRequirement["key"]>([
 	"dailyLimit",
+	"gems",
 	"reputation",
 ]);
-
-const metIf = (met: boolean): WithdrawalRequirementState =>
-	met ? "met" : "missing";
 
 const STEAM_STATE: Record<SteamBanState, WithdrawalRequirementState> = {
 	banned: "missing",
@@ -264,6 +298,7 @@ function requirementsOf(
 			need: settings.minReputation,
 			state: metIf(facts.reputation >= settings.minReputation),
 		},
+		gemsRequirement(facts, check),
 		{
 			have: used,
 			key: "dailyLimit",
@@ -356,13 +391,14 @@ export async function readSteamBans(
 	]);
 }
 
-/** GET /exchange/requirements: may this player withdraw at least 1 refined now? */
+/** GET /exchange/requirements: may this player withdraw anything now? */
 export async function withdrawalRequirements(
 	userId: string | ObjectId
 ): Promise<WithdrawalRequirementsResponse> {
 	const steam = await readSteamBans(userId);
 	const [requirements = []] = await checkWithdrawals(
-		[{ refined: 1, userId }],
+		// The cheapest item costs less than 1 refined: any gems will do here.
+		[{ gems: 1, refined: 1, userId }],
 		steam,
 		new Date()
 	);

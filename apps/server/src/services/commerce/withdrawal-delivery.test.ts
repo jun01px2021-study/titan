@@ -87,6 +87,22 @@ describe("a withdrawal delivered by hand", () => {
 		expect(await lastLog()).not.toContain("did not meet");
 	});
 
+	test("an order from before gems had a source is not checked: staff confirm it", async () => {
+		const { orderId } = await withdrawal();
+		await ExchangeOrderModel.updateOne(
+			{ _id: orderId },
+			{ $unset: { gemsWithdrawable: 1 } }
+		);
+		const { unmet } = await previewOrders("deliver", { orderId });
+		expect(unmet.map((u) => u.missing)).toEqual([
+			[{ have: null, key: "gems", need: 5000, state: "unknown" }],
+		]);
+		await expect(processOrders("deliver", { orderId }, staff)).rejects.toThrow(
+			"Gems that can be withdrawn (not checked)"
+		);
+		expect(await statusOf(orderId)).toBe("pending");
+	});
+
 	test("is refused until staff confirm what is not met, and then logged", async () => {
 		const { orderId, userId } = await withdrawal();
 		await dropLevel(userId);

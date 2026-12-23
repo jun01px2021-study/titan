@@ -115,6 +115,7 @@ describe("each requirement at the order", () => {
 			"tradeBan",
 			"steamBan",
 			"reputation",
+			"gems",
 			"dailyLimit",
 		]);
 		const { order } = await withdrawGems(userId, 10, key());
@@ -220,6 +221,12 @@ describe("each requirement at the order", () => {
 			"steamBan",
 			"unknown",
 			(p) => steam.set(p.steamId, { players: [] }),
+		],
+		[
+			"no gems that can be withdrawn",
+			"gems",
+			"missing",
+			(p) => profile(p, { gemsWithdrawable: 0 }),
 		],
 		[
 			"the daily limit used up",
@@ -414,7 +421,12 @@ describe("the daily limit", () => {
 		const [list = []] = await checkWithdrawals(
 			[
 				{
-					order: { id: order._id, placedAt: order.date ?? new Date() },
+					gems: 6000,
+					order: {
+						gemsWithdrawable: 6000,
+						id: order._id,
+						placedAt: order.date ?? new Date(),
+					},
 					refined: 6,
 					userId,
 				},

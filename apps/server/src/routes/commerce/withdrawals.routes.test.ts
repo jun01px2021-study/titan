@@ -65,7 +65,7 @@ describe("withdrawal requirements", () => {
 		expect(body.allowed).toBe(false);
 		expect(
 			body.requirements.filter((r) => r.state !== "met").map((r) => r.key)
-		).toEqual(["level", "playtime", "accountAge"]);
+		).toEqual(["level", "playtime", "accountAge", "gems"]);
 	});
 
 	test("only admins read and change the settings", async () => {

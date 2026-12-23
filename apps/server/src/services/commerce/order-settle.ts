@@ -13,7 +13,9 @@ import { notify } from "./users";
 export type AdminOrderAction = "deliver" | "fail" | "refund";
 
 /** Gems a refund of this order gives back (exact amount taken, 0 for other types). */
-export const refundGemsOf = (o: ExchangeOrderLean): number => {
+export const refundGemsOf = (
+	o: Pick<ExchangeOrderLean, "amount" | "gemsSpent" | "type">
+): number => {
 	if (o.type !== "Withdraw Gems") {
 		return 0;
 	}

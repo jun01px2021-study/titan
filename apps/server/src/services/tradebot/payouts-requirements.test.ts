@@ -167,6 +167,22 @@ const changes: [name: string, change: (o: Order) => Promise<unknown>][] = [
 			}),
 	],
 	[
+		"gems of the order that cannot be withdrawn",
+		({ id }) =>
+			ExchangeOrderModel.updateOne(
+				{ _id: id },
+				{ $set: { gemsWithdrawable: 9999 } }
+			),
+	],
+	[
+		"an order that does not say where its gems came from",
+		({ id }) =>
+			ExchangeOrderModel.updateOne(
+				{ _id: id },
+				{ $unset: { gemsWithdrawable: 1 } }
+			),
+	],
+	[
 		"a lower daily limit",
 		() =>
 			WithdrawalSettingsModel.create({

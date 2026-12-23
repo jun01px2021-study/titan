@@ -287,7 +287,11 @@ export function withdrawGems(
 			const placed = await withTransaction(async (session) => {
 				const profile = await getProfileByUserId(userId, session);
 				// First: without a Steam account no trade URL could be right.
-				await assertMayWithdraw({ refined, userId }, steamBans, session);
+				await assertMayWithdraw(
+					{ gems: gemsCost, refined, userId },
+					steamBans,
+					session
+				);
 				assertTradeUrl(profile);
 				const stock = await StockModel.findOneAndUpdate(
 					{ quantity: { $gte: refined }, type: "refined" },

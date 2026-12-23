@@ -26,6 +26,7 @@ export const WITHDRAWAL_REQUIREMENT_KEYS = [
 	"tradeBan",
 	"steamBan",
 	"reputation",
+	"gems",
 	"dailyLimit",
 ] as const;
 export type WithdrawalRequirementKey =
@@ -41,7 +42,7 @@ export type WithdrawalRequirementState =
 	(typeof WITHDRAWAL_REQUIREMENT_STATES)[number];
 
 export interface WithdrawalRequirementFacts {
-	/** What the player has: a level, hours, days or refined. */
+	/** What the player has: a level, hours, days, gems or refined. */
 	have: number | null;
 	key: WithdrawalRequirementKey;
 	/** What it takes, in the same unit. */
@@ -62,6 +63,24 @@ export const unmetRequirementsText = (
 				`${withdrawalRequirementText(r).title}${r.state === "unknown" ? " (not checked)" : ""}`
 		)
 		.join("; ");
+
+/** Bought or earned by playing: the only gems that leave the site (#524). */
+function gemsText(
+	{ state }: WithdrawalRequirementFacts,
+	have: number,
+	need: number
+): string {
+	if (state === "unknown") {
+		return "It is not known where the gems of this order came from.";
+	}
+	if (have === 0) {
+		return "You have none. Gems you buy or earn by playing count.";
+	}
+	const some = `You have ${have.toLocaleString("en-US")}`;
+	return state === "met"
+		? `${some}.`
+		: `${some} and need ${need.toLocaleString("en-US")}.`;
+}
 
 /** One requirement in words, shared by the Bank page and the API's refusal. */
 export function withdrawalRequirementText(r: WithdrawalRequirementFacts): {
@@ -120,6 +139,11 @@ export function withdrawalRequirementText(r: WithdrawalRequirementFacts): {
 					need === 0
 						? "Trade reputation not below zero"
 						: `Trade reputation of at least ${need}`,
+			};
+		case "gems":
+			return {
+				detail: gemsText(r, have, need),
+				title: "Gems that can be withdrawn",
 			};
 		case "steamBan":
 			if (r.state === "unknown") {

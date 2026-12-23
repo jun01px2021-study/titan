@@ -16953,7 +16953,7 @@
 												"type": "array",
 												"items": {
 													"type": "object",
-													"properties": {"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]}},
+													"properties": {"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","gems","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]}},
 													"required": ["key","state"]
 												}
 											}
@@ -16969,7 +16969,7 @@
 												"type": "array",
 												"items": {
 													"type": "object",
-													"properties": {"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]}},
+													"properties": {"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","gems","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]}},
 													"required": ["key","state"]
 												}
 											},
@@ -21112,7 +21112,7 @@
 												"type": "object",
 												"properties": {
 													"have": {"type":["number","null"]},
-													"key": {"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","dailyLimit"]},
+													"key": {"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","gems","dailyLimit"]},
 													"need": {"type":["number","null"]},
 													"state": {"type":"string","enum":["met","missing","unknown"]}
 												},
@@ -96656,7 +96656,7 @@
 															"type": "object",
 															"properties": {
 																"have": {"type":["number","null"]},
-																"key": {"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","dailyLimit"]},
+																"key": {"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","gems","dailyLimit"]},
 																"need": {"type":["number","null"]},
 																"state": {"type":"string","enum":["met","missing","unknown"]}
 															},
