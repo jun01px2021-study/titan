@@ -9,13 +9,16 @@ import {
 	checkLimits,
 	comparePaths,
 	DEFAULT_FOLDERS,
+	dropUnworn,
 	isDefault,
 	LIST_PATH,
 	MAX_DEFAULT_BYTES,
 	MAX_DEFAULT_FILES,
 	parseDefaults,
+	parseUnworn,
 	renderDefaults,
 	selectDefaults,
+	UNWORN_PATH,
 } from "./content-defaults";
 
 const ROOT = join(import.meta.dir, "..", "..");
@@ -92,6 +95,21 @@ describe("content defaults generator", () => {
 		]);
 	});
 
+	test("leaves out the items no active player has equipped", () => {
+		const unworn = parseUnworn(
+			`// why\r\n${TRAILS}b.vmt\r\n\n${TRAILS}b.vtf\n`
+		);
+		expect([...unworn]).toEqual([`${TRAILS}b.vmt`, `${TRAILS}b.vtf`]);
+		const files = [
+			file(`${TRAILS}a.vmt`),
+			file(`${TRAILS}b.vmt`),
+			file(`${TRAILS}b.vtf`),
+		];
+		expect(dropUnworn(files, unworn).map((f) => f.path)).toEqual([
+			`${TRAILS}a.vmt`,
+		]);
+	});
+
 	test("an empty, too long or too big list stops the generator", () => {
 		const emote = (i: number, size = 1) => file(`${EMOTES}${i}.vtf`, size, i);
 		const count = MAX_DEFAULT_FILES + 1;
@@ -126,6 +144,14 @@ describe("committed content-defaults.txt", () => {
 		const total = text.match(TOTAL);
 		expect(Number(total?.[1])).toBe(lines.length);
 		expect(Number(total?.[2])).toBeLessThanOrEqual(MAX_DEFAULT_BYTES);
+	});
+
+	test("lists none of the unworn items, and those are default files without duplicates", () => {
+		const source = read(UNWORN_PATH);
+		const unworn = parseUnworn(source);
+		expect(entryLines(source).length).toBe(unworn.size);
+		expect(paths.filter((p) => unworn.has(p))).toEqual([]);
+		expect([...unworn].filter((p) => !isDefault(p))).toEqual([]);
 	});
 
 	test("each default folder has files, so a pack that moved them fails here", () => {
@@ -201,6 +227,15 @@ describe("defaults reach the game server and the players", () => {
 		expect(setup).toContain(
 			'"$G/tf/addons/sourcemod/configs/titan/content-defaults.txt" "$SM/configs/titan/"'
 		);
+	});
+
+	test("players download straight from fastdl.titan.tf: zeus.titan.tf redirects each file, which doubles the wait (#1690)", () => {
+		const address = "https://fastdl.titan.tf/tf/";
+		const cvars = read(
+			"game/tf/addons/sourcemod/scripting/titan-server/cvars.sp"
+		);
+		expect(setup).toContain(`sv_downloadurl "${address}"`);
+		expect(cvars).toContain(`"titan_fastdl_url", "${address}"`);
 	});
 
 	test("setup-defaults.sh checks every file's sha256, installs into custom/titan-defaults and never stops setup", () => {

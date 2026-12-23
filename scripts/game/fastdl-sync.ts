@@ -3,7 +3,7 @@
  * (docs/ops/fastdl.md).
  *
  * Players download custom maps, materials, models, sounds and particles from
- * `sv_downloadurl` (https://zeus.titan.tf/tf/). The client asks for
+ * `sv_downloadurl` (https://fastdl.titan.tf/tf/). The client asks for
  * `<file>.bz2` first, so every file is stored bzip2-compressed under
  * `tf/<folder>/<path>.bz2`, readable by everyone, with the SHA-256 of the
  * uncompressed file in the object's metadata (`src-sha256`).

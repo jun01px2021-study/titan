@@ -273,7 +273,7 @@ Config file: `cfg/sourcemod/titan-server.cfg`.
 | `titan_multimod` | `0` | 0 … 1 | 1 = multi-mod server (keeps mp_match_end_at_timelimit / stalemate timelimit). |
 | `titan_custom_fastdl_url` | `""` |  | sv_downloadurl override ("" = titan_fastdl_url). |
 | `titan_server_web_url` | `https://titan.tf` |  | Website origin for MOTD links (no trailing slash). |
-| `titan_fastdl_url` | `https://zeus.titan.tf/tf/` |  | Default sv_downloadurl (titan_custom_fastdl_url wins). |
+| `titan_fastdl_url` | `https://fastdl.titan.tf/tf/` |  | Default sv_downloadurl (titan_custom_fastdl_url wins). |
 | `titan_map_download_base` | `https://zeus.titan.tf/tf/maps` |  | sm_map_download_base of the map downloader plugin. |
 | `titan_dynamicmotd_url` | `https://titan.tf/welcome?ingame=1` |  | dynamicmotd_url of the dynamic MOTD plugin: the page TF2 shows on every connect and map change (the welcome page, #1510; keep it light, #1262). |
 | `titan_idle` | `0` | 0 … 1 | 1 = idle server: no time limit, instant respawn, up to 8 bots that leave AFK players alone, no AFK spawn protection, named Idle (the name goes back at the next map change). |

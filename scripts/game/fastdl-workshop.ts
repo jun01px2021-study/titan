@@ -3,7 +3,7 @@
  *
  * A player who joins while a Workshop map runs gets it from the Steam
  * Workshop. When that download fails, the game asks the server's
- * `sv_downloadurl` (https://zeus.titan.tf/tf/) for
+ * `sv_downloadurl` (https://fastdl.titan.tf/tf/) for
  * `maps/workshop/<name>.ugc<id>.bsp`, and with no file there the player is
  * dropped with "Missing map maps/workshop/<name>.ugc<id>.bsp, disconnecting".
  * This script lays out every Workshop map of the Hub's UMC map cycle

@@ -434,7 +434,7 @@ exec titan-secrets.cfg            // sv_password (empty: open server) and rcon_p
 // No uploads (sprays) and no file transfer from the game server: players download from FastDL only.
 sv_allowupload 0
 sv_allowdownload 0
-sv_downloadurl "https://zeus.titan.tf/tf/"
+sv_downloadurl "https://fastdl.titan.tf/tf/"
 sv_allow_point_servercommand "disallow"
 // RCON is TCP on the game port: the cloud firewall must not allow TCP there. This line only spares
 // this machine's own address from failed-login bans (a ban also stops players.py); it does not limit where RCON is accepted from.

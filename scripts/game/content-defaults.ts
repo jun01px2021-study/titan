@@ -13,7 +13,9 @@
  * downloads table at map start; setup-defaults.sh downloads them onto the game
  * server (tf/custom/titan-defaults). Clients fetch them from FastDL, which
  * already serves the whole pack. Run it after a pack release that adds or
- * changes items in these folders, then commit the list. `--check` writes
+ * changes items in these folders, then commit the list. Items no active player
+ * has equipped are left out (UNWORN_PATH, #1690): TF2 fetches the files one by
+ * one, so each one makes every first join longer. `--check` writes
  * nothing and exits 1 when the committed list is out of date.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -23,6 +25,9 @@ export const MANIFEST_URL = "https://titan.tf/api/content/packs/core/manifest";
 
 export const LIST_PATH =
 	"game/tf/addons/sourcemod/configs/titan/content-defaults.txt";
+
+/** Files of default items no active player has equipped (#1690): one path per line, "//" comments. */
+export const UNWORN_PATH = "game/custom/hub/content-defaults-unworn.txt";
 
 /** The folders of the pack that every player downloads, each with what uses it. */
 export const DEFAULT_FOLDERS: readonly { prefix: string; why: string }[] = [
@@ -122,6 +127,24 @@ export function selectDefaults(files: readonly PackFile[]): PackFile[] {
 	return sorted;
 }
 
+/** The paths of UNWORN_PATH, comments and empty lines skipped. */
+export function parseUnworn(text: string): Set<string> {
+	return new Set(
+		text
+			.replaceAll("\r\n", "\n")
+			.split("\n")
+			.filter((line) => line !== "" && !line.startsWith("//"))
+	);
+}
+
+/** The files without those of items nobody active wears. */
+export function dropUnworn(
+	files: readonly PackFile[],
+	unworn: ReadonlySet<string>
+): PackFile[] {
+	return files.filter((file) => !unworn.has(file.path));
+}
+
 export function totalBytes(files: readonly PackFile[]): number {
 	return files.reduce((sum, file) => sum + file.size, 0);
 }
@@ -174,10 +197,12 @@ async function main(): Promise<void> {
 		throw new Error(`${MANIFEST_URL}: HTTP ${res.status}`);
 	}
 	const manifest = (await res.json()) as { files?: PackFile[] };
-	const files = selectDefaults(manifest.files ?? []);
+	const root = join(import.meta.dir, "..", "..");
+	const unworn = parseUnworn(readFileSync(join(root, UNWORN_PATH), "utf8"));
+	const files = dropUnworn(selectDefaults(manifest.files ?? []), unworn);
 	checkLimits(files);
 	const text = renderDefaults(files);
-	const target = join(import.meta.dir, "..", "..", LIST_PATH);
+	const target = join(root, LIST_PATH);
 	const current = existsSync(target) ? readFileSync(target, "utf8") : "";
 	const summary = `${files.length} files, ${totalBytes(files)} bytes`;
 	if (current === text) {

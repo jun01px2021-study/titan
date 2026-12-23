@@ -1391,7 +1391,7 @@
 			"plugin": "titan-server"
 		},
 		{
-			"default": "https://zeus.titan.tf/tf/",
+			"default": "https://fastdl.titan.tf/tf/",
 			"description": "Default sv_downloadurl (titan_custom_fastdl_url wins).",
 			"max": null,
 			"min": null,
