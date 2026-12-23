@@ -1504,6 +1504,2774 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/admin/ban-appeals": {
+			"get": {
+				"operationId": "get_api_admin_ban_appeals",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"ban": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"bannedBy": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																				"required": ["id","name"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	},
+																	"expiresAt": {"type":["string","null"]},
+																	"id": {"type":["string","null"]},
+																	"issuedAt": {"type":["string","null"]},
+																	"length": {"type":"string"},
+																	"permanent": {"type":"boolean"},
+																	"reason": {"type":"string"},
+																	"revokedAt": {"type":["string","null"]},
+																	"scope": {"type":"string"}
+																},
+																"required": [
+																	"bannedBy",
+																	"expiresAt",
+																	"id",
+																	"issuedAt",
+																	"length",
+																	"permanent",
+																	"reason",
+																	"revokedAt",
+																	"scope"
+																],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"createdAt": {"type":"string"},
+													"id": {"type":"string"},
+													"lastMessageAt": {"type":"string"},
+													"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"player": {
+														"type": "object",
+														"properties": {
+															"avatar": {"type":["string","null"]},
+															"id": {"type":["string","null"]},
+															"name": {"type":"string"},
+															"role": {"type":"string"},
+															"steamId": {"type":["string","null"]}
+														},
+														"required": ["avatar","id","name","role","steamId"],
+														"additionalProperties": false
+													},
+													"status": {"type":"string","enum":["new","reviewing","accepted","shortened","denied"]},
+													"waiting": {"type":"boolean"}
+												},
+												"required": ["ban","createdAt","id","lastMessageAt","number","player","status","waiting"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`INVALID_CURSOR`",
+						"x-error-codes": ["INVALID_CURSOR"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Ban appeals, newest first, by the list's filters",
+				"parameters": [
+					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
+					{
+						"in": "query",
+						"name": "date",
+						"required": false,
+						"schema": {"default":"all","type":"string","enum":["all","7d","30d","90d","365d"]}
+					},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {"default":30,"type":"integer","minimum":1,"maximum":100}
+					},
+					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":64}},
+					{
+						"in": "query",
+						"name": "status",
+						"required": false,
+						"schema": {
+							"default": "all",
+							"type": "string",
+							"enum": ["all","open","new","reviewing","accepted","shortened","denied"]
+						}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"post": {
+				"operationId": "post_api_admin_ban_appeals",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ban": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"bannedBy": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"expiresAt": {"type":["string","null"]},
+														"id": {"type":["string","null"]},
+														"issuedAt": {"type":["string","null"]},
+														"length": {"type":"string"},
+														"permanent": {"type":"boolean"},
+														"reason": {"type":"string"},
+														"revokedAt": {"type":["string","null"]},
+														"scope": {"type":"string"}
+													},
+													"required": [
+														"bannedBy",
+														"expiresAt",
+														"id",
+														"issuedAt",
+														"length",
+														"permanent",
+														"reason",
+														"revokedAt",
+														"scope"
+													],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"createdAt": {"type":"string"},
+										"id": {"type":"string"},
+										"lastMessageAt": {"type":"string"},
+										"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"player": {
+											"type": "object",
+											"properties": {
+												"avatar": {"type":["string","null"]},
+												"id": {"type":["string","null"]},
+												"name": {"type":"string"},
+												"role": {"type":"string"},
+												"steamId": {"type":["string","null"]}
+											},
+											"required": ["avatar","id","name","role","steamId"],
+											"additionalProperties": false
+										},
+										"status": {"type":"string","enum":["new","reviewing","accepted","shortened","denied"]},
+										"waiting": {"type":"boolean"},
+										"addedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"bans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"bannedBy": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																"required": ["id","name"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"expiresAt": {"type":["string","null"]},
+													"id": {"type":["string","null"]},
+													"issuedAt": {"type":["string","null"]},
+													"length": {"type":"string"},
+													"permanent": {"type":"boolean"},
+													"reason": {"type":"string"},
+													"revokedAt": {"type":["string","null"]},
+													"scope": {"type":"string"}
+												},
+												"required": [
+													"bannedBy",
+													"expiresAt",
+													"id",
+													"issuedAt",
+													"length",
+													"permanent",
+													"reason",
+													"revokedAt",
+													"scope"
+												],
+												"additionalProperties": false
+											}
+										},
+										"can": {
+											"type": "object",
+											"properties": {
+												"accept": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												},
+												"deny": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												},
+												"reply": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												},
+												"shorten": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												}
+											},
+											"required": ["accept","deny","reply","shorten"],
+											"additionalProperties": false
+										},
+										"currentBan": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"bannedBy": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"expiresAt": {"type":["string","null"]},
+														"id": {"type":["string","null"]},
+														"issuedAt": {"type":["string","null"]},
+														"length": {"type":"string"},
+														"permanent": {"type":"boolean"},
+														"reason": {"type":"string"},
+														"revokedAt": {"type":["string","null"]},
+														"scope": {"type":"string"}
+													},
+													"required": [
+														"bannedBy",
+														"expiresAt",
+														"id",
+														"issuedAt",
+														"length",
+														"permanent",
+														"reason",
+														"revokedAt",
+														"scope"
+													],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"decidedAt": {"type":["string","null"]},
+										"decidedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"decisionNote": {"type":["string","null"]},
+										"earlier": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"status": {"type":"string","enum":["new","reviewing","accepted","shortened","denied"]}
+												},
+												"required": ["createdAt","number","status"],
+												"additionalProperties": false
+											}
+										},
+										"evidence": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"href": {"type":"string"},
+													"id": {"type":"string"},
+													"text": {"type":"string"},
+													"title": {"type":"string"}
+												},
+												"required": ["createdAt","href","id","text","title"],
+												"additionalProperties": false
+											}
+										},
+										"message": {"type":"string"},
+										"messages": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"author": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"html": {"type":"string"},
+													"id": {"type":"string"},
+													"staff": {"type":"boolean"}
+												},
+												"required": ["author","createdAt","html","id","staff"],
+												"additionalProperties": false
+											}
+										},
+										"notes": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"author": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"id": {"type":"string"},
+													"text": {"type":"string"}
+												},
+												"required": ["author","createdAt","id","text"],
+												"additionalProperties": false
+											}
+										},
+										"vote": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {"type":"string"},
+														"lift": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"open": {"type":"boolean"},
+														"required": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"uphold": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"votes": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"choice": {"type":"string","enum":["lift","uphold"]},
+																	"createdAt": {"type":"string"},
+																	"reason": {"type":"string"},
+																	"voter": {"type":"string"}
+																},
+																"required": ["choice","createdAt","reason","voter"],
+																"additionalProperties": false
+															}
+														}
+													},
+													"required": ["id","lift","open","required","uphold","votes"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": [
+										"ban",
+										"createdAt",
+										"id",
+										"lastMessageAt",
+										"number",
+										"player",
+										"status",
+										"waiting",
+										"addedBy",
+										"bans",
+										"can",
+										"currentBan",
+										"decidedAt",
+										"decidedBy",
+										"decisionNote",
+										"earlier",
+										"evidence",
+										"message",
+										"messages",
+										"notes",
+										"vote"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`OWN_APPEAL`",
+						"x-error-codes": ["OWN_APPEAL"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PLAYER_NOT_FOUND`",
+						"x-error-codes": ["PLAYER_NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_BANNED`; `APPEAL_OPEN`",
+						"x-error-codes": ["NOT_BANNED","APPEAL_OPEN"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Add a ban appeal on a banned player's behalf; opens the staff vote (logged)",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"message": {"type":"string","minLength":20,"maxLength":8000},
+									"steamId": {"type":"string","minLength":1,"maxLength":64}
+								},
+								"required": ["message","steamId"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/ban-appeals/{number}": {
+			"delete": {
+				"operationId": "delete_api_admin_ban_appeals_number",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"ok":{"type":"boolean","const":true}},
+									"required": ["ok"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`APPEAL_NOT_FOUND`",
+						"x-error-codes": ["APPEAL_NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`BAN_REVIEW_OPEN`",
+						"x-error-codes": ["BAN_REVIEW_OPEN"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Delete a ban appeal and its messages (logged)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "number",
+						"required": true,
+						"schema": {"type":"integer","exclusiveMinimum":0,"maximum":2147483647}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"reason":{"type":"string","minLength":3,"maxLength":500}},
+								"required": ["reason"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"get": {
+				"operationId": "get_api_admin_ban_appeals_number",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ban": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"bannedBy": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"expiresAt": {"type":["string","null"]},
+														"id": {"type":["string","null"]},
+														"issuedAt": {"type":["string","null"]},
+														"length": {"type":"string"},
+														"permanent": {"type":"boolean"},
+														"reason": {"type":"string"},
+														"revokedAt": {"type":["string","null"]},
+														"scope": {"type":"string"}
+													},
+													"required": [
+														"bannedBy",
+														"expiresAt",
+														"id",
+														"issuedAt",
+														"length",
+														"permanent",
+														"reason",
+														"revokedAt",
+														"scope"
+													],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"createdAt": {"type":"string"},
+										"id": {"type":"string"},
+										"lastMessageAt": {"type":"string"},
+										"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"player": {
+											"type": "object",
+											"properties": {
+												"avatar": {"type":["string","null"]},
+												"id": {"type":["string","null"]},
+												"name": {"type":"string"},
+												"role": {"type":"string"},
+												"steamId": {"type":["string","null"]}
+											},
+											"required": ["avatar","id","name","role","steamId"],
+											"additionalProperties": false
+										},
+										"status": {"type":"string","enum":["new","reviewing","accepted","shortened","denied"]},
+										"waiting": {"type":"boolean"},
+										"addedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"bans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"bannedBy": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																"required": ["id","name"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"expiresAt": {"type":["string","null"]},
+													"id": {"type":["string","null"]},
+													"issuedAt": {"type":["string","null"]},
+													"length": {"type":"string"},
+													"permanent": {"type":"boolean"},
+													"reason": {"type":"string"},
+													"revokedAt": {"type":["string","null"]},
+													"scope": {"type":"string"}
+												},
+												"required": [
+													"bannedBy",
+													"expiresAt",
+													"id",
+													"issuedAt",
+													"length",
+													"permanent",
+													"reason",
+													"revokedAt",
+													"scope"
+												],
+												"additionalProperties": false
+											}
+										},
+										"can": {
+											"type": "object",
+											"properties": {
+												"accept": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												},
+												"deny": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												},
+												"reply": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												},
+												"shorten": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												}
+											},
+											"required": ["accept","deny","reply","shorten"],
+											"additionalProperties": false
+										},
+										"currentBan": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"bannedBy": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"expiresAt": {"type":["string","null"]},
+														"id": {"type":["string","null"]},
+														"issuedAt": {"type":["string","null"]},
+														"length": {"type":"string"},
+														"permanent": {"type":"boolean"},
+														"reason": {"type":"string"},
+														"revokedAt": {"type":["string","null"]},
+														"scope": {"type":"string"}
+													},
+													"required": [
+														"bannedBy",
+														"expiresAt",
+														"id",
+														"issuedAt",
+														"length",
+														"permanent",
+														"reason",
+														"revokedAt",
+														"scope"
+													],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"decidedAt": {"type":["string","null"]},
+										"decidedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"decisionNote": {"type":["string","null"]},
+										"earlier": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"status": {"type":"string","enum":["new","reviewing","accepted","shortened","denied"]}
+												},
+												"required": ["createdAt","number","status"],
+												"additionalProperties": false
+											}
+										},
+										"evidence": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"href": {"type":"string"},
+													"id": {"type":"string"},
+													"text": {"type":"string"},
+													"title": {"type":"string"}
+												},
+												"required": ["createdAt","href","id","text","title"],
+												"additionalProperties": false
+											}
+										},
+										"message": {"type":"string"},
+										"messages": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"author": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"html": {"type":"string"},
+													"id": {"type":"string"},
+													"staff": {"type":"boolean"}
+												},
+												"required": ["author","createdAt","html","id","staff"],
+												"additionalProperties": false
+											}
+										},
+										"notes": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"author": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"id": {"type":"string"},
+													"text": {"type":"string"}
+												},
+												"required": ["author","createdAt","id","text"],
+												"additionalProperties": false
+											}
+										},
+										"vote": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {"type":"string"},
+														"lift": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"open": {"type":"boolean"},
+														"required": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"uphold": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"votes": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"choice": {"type":"string","enum":["lift","uphold"]},
+																	"createdAt": {"type":"string"},
+																	"reason": {"type":"string"},
+																	"voter": {"type":"string"}
+																},
+																"required": ["choice","createdAt","reason","voter"],
+																"additionalProperties": false
+															}
+														}
+													},
+													"required": ["id","lift","open","required","uphold","votes"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": [
+										"ban",
+										"createdAt",
+										"id",
+										"lastMessageAt",
+										"number",
+										"player",
+										"status",
+										"waiting",
+										"addedBy",
+										"bans",
+										"can",
+										"currentBan",
+										"decidedAt",
+										"decidedBy",
+										"decisionNote",
+										"earlier",
+										"evidence",
+										"message",
+										"messages",
+										"notes",
+										"vote"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`APPEAL_NOT_FOUND`",
+						"x-error-codes": ["APPEAL_NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "One ban appeal with the ban, earlier bans and appeals, the vote, notes and messages",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "number",
+						"required": true,
+						"schema": {"type":"integer","exclusiveMinimum":0,"maximum":2147483647}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"patch": {
+				"operationId": "patch_api_admin_ban_appeals_number",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ban": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"bannedBy": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"expiresAt": {"type":["string","null"]},
+														"id": {"type":["string","null"]},
+														"issuedAt": {"type":["string","null"]},
+														"length": {"type":"string"},
+														"permanent": {"type":"boolean"},
+														"reason": {"type":"string"},
+														"revokedAt": {"type":["string","null"]},
+														"scope": {"type":"string"}
+													},
+													"required": [
+														"bannedBy",
+														"expiresAt",
+														"id",
+														"issuedAt",
+														"length",
+														"permanent",
+														"reason",
+														"revokedAt",
+														"scope"
+													],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"createdAt": {"type":"string"},
+										"id": {"type":"string"},
+										"lastMessageAt": {"type":"string"},
+										"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"player": {
+											"type": "object",
+											"properties": {
+												"avatar": {"type":["string","null"]},
+												"id": {"type":["string","null"]},
+												"name": {"type":"string"},
+												"role": {"type":"string"},
+												"steamId": {"type":["string","null"]}
+											},
+											"required": ["avatar","id","name","role","steamId"],
+											"additionalProperties": false
+										},
+										"status": {"type":"string","enum":["new","reviewing","accepted","shortened","denied"]},
+										"waiting": {"type":"boolean"},
+										"addedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"bans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"bannedBy": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																"required": ["id","name"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"expiresAt": {"type":["string","null"]},
+													"id": {"type":["string","null"]},
+													"issuedAt": {"type":["string","null"]},
+													"length": {"type":"string"},
+													"permanent": {"type":"boolean"},
+													"reason": {"type":"string"},
+													"revokedAt": {"type":["string","null"]},
+													"scope": {"type":"string"}
+												},
+												"required": [
+													"bannedBy",
+													"expiresAt",
+													"id",
+													"issuedAt",
+													"length",
+													"permanent",
+													"reason",
+													"revokedAt",
+													"scope"
+												],
+												"additionalProperties": false
+											}
+										},
+										"can": {
+											"type": "object",
+											"properties": {
+												"accept": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												},
+												"deny": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												},
+												"reply": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												},
+												"shorten": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												}
+											},
+											"required": ["accept","deny","reply","shorten"],
+											"additionalProperties": false
+										},
+										"currentBan": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"bannedBy": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"expiresAt": {"type":["string","null"]},
+														"id": {"type":["string","null"]},
+														"issuedAt": {"type":["string","null"]},
+														"length": {"type":"string"},
+														"permanent": {"type":"boolean"},
+														"reason": {"type":"string"},
+														"revokedAt": {"type":["string","null"]},
+														"scope": {"type":"string"}
+													},
+													"required": [
+														"bannedBy",
+														"expiresAt",
+														"id",
+														"issuedAt",
+														"length",
+														"permanent",
+														"reason",
+														"revokedAt",
+														"scope"
+													],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"decidedAt": {"type":["string","null"]},
+										"decidedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"decisionNote": {"type":["string","null"]},
+										"earlier": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"status": {"type":"string","enum":["new","reviewing","accepted","shortened","denied"]}
+												},
+												"required": ["createdAt","number","status"],
+												"additionalProperties": false
+											}
+										},
+										"evidence": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"href": {"type":"string"},
+													"id": {"type":"string"},
+													"text": {"type":"string"},
+													"title": {"type":"string"}
+												},
+												"required": ["createdAt","href","id","text","title"],
+												"additionalProperties": false
+											}
+										},
+										"message": {"type":"string"},
+										"messages": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"author": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"html": {"type":"string"},
+													"id": {"type":"string"},
+													"staff": {"type":"boolean"}
+												},
+												"required": ["author","createdAt","html","id","staff"],
+												"additionalProperties": false
+											}
+										},
+										"notes": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"author": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"id": {"type":"string"},
+													"text": {"type":"string"}
+												},
+												"required": ["author","createdAt","id","text"],
+												"additionalProperties": false
+											}
+										},
+										"vote": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {"type":"string"},
+														"lift": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"open": {"type":"boolean"},
+														"required": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"uphold": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"votes": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"choice": {"type":"string","enum":["lift","uphold"]},
+																	"createdAt": {"type":"string"},
+																	"reason": {"type":"string"},
+																	"voter": {"type":"string"}
+																},
+																"required": ["choice","createdAt","reason","voter"],
+																"additionalProperties": false
+															}
+														}
+													},
+													"required": ["id","lift","open","required","uphold","votes"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": [
+										"ban",
+										"createdAt",
+										"id",
+										"lastMessageAt",
+										"number",
+										"player",
+										"status",
+										"waiting",
+										"addedBy",
+										"bans",
+										"can",
+										"currentBan",
+										"decidedAt",
+										"decidedBy",
+										"decisionNote",
+										"earlier",
+										"evidence",
+										"message",
+										"messages",
+										"notes",
+										"vote"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`OWN_APPEAL`",
+						"x-error-codes": ["OWN_APPEAL"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`APPEAL_NOT_FOUND`",
+						"x-error-codes": ["APPEAL_NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_EDITABLE`; `APPEAL_OPEN`",
+						"x-error-codes": ["NOT_EDITABLE","APPEAL_OPEN"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Edit a ban appeal, or open a decided one again (logged)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "number",
+						"required": true,
+						"schema": {"type":"integer","exclusiveMinimum":0,"maximum":2147483647}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"message": {"type":"string","minLength":20,"maxLength":8000},
+									"status": {"type":"string","enum":["new","reviewing"]}
+								}
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/ban-appeals/{number}/decide": {
+			"post": {
+				"operationId": "post_api_admin_ban_appeals_number_decide",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"appeal": {
+											"type": "object",
+											"properties": {
+												"ban": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"bannedBy": {
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																			"required": ["id","name"],
+																			"additionalProperties": false
+																		},
+																		{"type":"null"}
+																	]
+																},
+																"expiresAt": {"type":["string","null"]},
+																"id": {"type":["string","null"]},
+																"issuedAt": {"type":["string","null"]},
+																"length": {"type":"string"},
+																"permanent": {"type":"boolean"},
+																"reason": {"type":"string"},
+																"revokedAt": {"type":["string","null"]},
+																"scope": {"type":"string"}
+															},
+															"required": [
+																"bannedBy",
+																"expiresAt",
+																"id",
+																"issuedAt",
+																"length",
+																"permanent",
+																"reason",
+																"revokedAt",
+																"scope"
+															],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"createdAt": {"type":"string"},
+												"id": {"type":"string"},
+												"lastMessageAt": {"type":"string"},
+												"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"player": {
+													"type": "object",
+													"properties": {
+														"avatar": {"type":["string","null"]},
+														"id": {"type":["string","null"]},
+														"name": {"type":"string"},
+														"role": {"type":"string"},
+														"steamId": {"type":["string","null"]}
+													},
+													"required": ["avatar","id","name","role","steamId"],
+													"additionalProperties": false
+												},
+												"status": {"type":"string","enum":["new","reviewing","accepted","shortened","denied"]},
+												"waiting": {"type":"boolean"},
+												"addedBy": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+															"required": ["id","name"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"bans": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"bannedBy": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															},
+															"expiresAt": {"type":["string","null"]},
+															"id": {"type":["string","null"]},
+															"issuedAt": {"type":["string","null"]},
+															"length": {"type":"string"},
+															"permanent": {"type":"boolean"},
+															"reason": {"type":"string"},
+															"revokedAt": {"type":["string","null"]},
+															"scope": {"type":"string"}
+														},
+														"required": [
+															"bannedBy",
+															"expiresAt",
+															"id",
+															"issuedAt",
+															"length",
+															"permanent",
+															"reason",
+															"revokedAt",
+															"scope"
+														],
+														"additionalProperties": false
+													}
+												},
+												"can": {
+													"type": "object",
+													"properties": {
+														"accept": {
+															"type": "object",
+															"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+															"required": ["ok","text"],
+															"additionalProperties": false
+														},
+														"deny": {
+															"type": "object",
+															"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+															"required": ["ok","text"],
+															"additionalProperties": false
+														},
+														"reply": {
+															"type": "object",
+															"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+															"required": ["ok","text"],
+															"additionalProperties": false
+														},
+														"shorten": {
+															"type": "object",
+															"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+															"required": ["ok","text"],
+															"additionalProperties": false
+														}
+													},
+													"required": ["accept","deny","reply","shorten"],
+													"additionalProperties": false
+												},
+												"currentBan": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"bannedBy": {
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																			"required": ["id","name"],
+																			"additionalProperties": false
+																		},
+																		{"type":"null"}
+																	]
+																},
+																"expiresAt": {"type":["string","null"]},
+																"id": {"type":["string","null"]},
+																"issuedAt": {"type":["string","null"]},
+																"length": {"type":"string"},
+																"permanent": {"type":"boolean"},
+																"reason": {"type":"string"},
+																"revokedAt": {"type":["string","null"]},
+																"scope": {"type":"string"}
+															},
+															"required": [
+																"bannedBy",
+																"expiresAt",
+																"id",
+																"issuedAt",
+																"length",
+																"permanent",
+																"reason",
+																"revokedAt",
+																"scope"
+															],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"decidedAt": {"type":["string","null"]},
+												"decidedBy": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+															"required": ["id","name"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"decisionNote": {"type":["string","null"]},
+												"earlier": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"createdAt": {"type":"string"},
+															"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"status": {"type":"string","enum":["new","reviewing","accepted","shortened","denied"]}
+														},
+														"required": ["createdAt","number","status"],
+														"additionalProperties": false
+													}
+												},
+												"evidence": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"createdAt": {"type":"string"},
+															"href": {"type":"string"},
+															"id": {"type":"string"},
+															"text": {"type":"string"},
+															"title": {"type":"string"}
+														},
+														"required": ["createdAt","href","id","text","title"],
+														"additionalProperties": false
+													}
+												},
+												"message": {"type":"string"},
+												"messages": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"author": {"type":"string"},
+															"createdAt": {"type":"string"},
+															"html": {"type":"string"},
+															"id": {"type":"string"},
+															"staff": {"type":"boolean"}
+														},
+														"required": ["author","createdAt","html","id","staff"],
+														"additionalProperties": false
+													}
+												},
+												"notes": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"author": {"type":"string"},
+															"createdAt": {"type":"string"},
+															"id": {"type":"string"},
+															"text": {"type":"string"}
+														},
+														"required": ["author","createdAt","id","text"],
+														"additionalProperties": false
+													}
+												},
+												"vote": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"id": {"type":"string"},
+																"lift": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"open": {"type":"boolean"},
+																"required": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"uphold": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"votes": {
+																	"type": "array",
+																	"items": {
+																		"type": "object",
+																		"properties": {
+																			"choice": {"type":"string","enum":["lift","uphold"]},
+																			"createdAt": {"type":"string"},
+																			"reason": {"type":"string"},
+																			"voter": {"type":"string"}
+																		},
+																		"required": ["choice","createdAt","reason","voter"],
+																		"additionalProperties": false
+																	}
+																}
+															},
+															"required": ["id","lift","open","required","uphold","votes"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												}
+											},
+											"required": [
+												"ban",
+												"createdAt",
+												"id",
+												"lastMessageAt",
+												"number",
+												"player",
+												"status",
+												"waiting",
+												"addedBy",
+												"bans",
+												"can",
+												"currentBan",
+												"decidedAt",
+												"decidedBy",
+												"decisionNote",
+												"earlier",
+												"evidence",
+												"message",
+												"messages",
+												"notes",
+												"vote"
+											],
+											"additionalProperties": false
+										},
+										"pending": {"type":"boolean"}
+									},
+									"required": ["appeal","pending"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`APPEAL_NOT_FOUND`",
+						"x-error-codes": ["APPEAL_NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`DECISION_NOT_ALLOWED`; `NOT_SHORTER`",
+						"x-error-codes": ["DECISION_NOT_ALLOWED","NOT_SHORTER"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Accept (lifts the ban), shorten or deny a ban appeal; opens a staff vote when someone else gave the ban (logged)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "number",
+						"required": true,
+						"schema": {"type":"integer","exclusiveMinimum":0,"maximum":2147483647}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"endsInMinutes": {"type":"integer","minimum":1,"maximum":5256000},
+									"falseBan": {"type":"boolean"},
+									"outcome": {"type":"string","enum":["accepted","shortened","denied"]},
+									"reason": {"type":"string","minLength":10,"maxLength":1000}
+								},
+								"required": ["outcome","reason"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/ban-appeals/{number}/notes": {
+			"post": {
+				"operationId": "post_api_admin_ban_appeals_number_notes",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ban": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"bannedBy": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"expiresAt": {"type":["string","null"]},
+														"id": {"type":["string","null"]},
+														"issuedAt": {"type":["string","null"]},
+														"length": {"type":"string"},
+														"permanent": {"type":"boolean"},
+														"reason": {"type":"string"},
+														"revokedAt": {"type":["string","null"]},
+														"scope": {"type":"string"}
+													},
+													"required": [
+														"bannedBy",
+														"expiresAt",
+														"id",
+														"issuedAt",
+														"length",
+														"permanent",
+														"reason",
+														"revokedAt",
+														"scope"
+													],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"createdAt": {"type":"string"},
+										"id": {"type":"string"},
+										"lastMessageAt": {"type":"string"},
+										"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"player": {
+											"type": "object",
+											"properties": {
+												"avatar": {"type":["string","null"]},
+												"id": {"type":["string","null"]},
+												"name": {"type":"string"},
+												"role": {"type":"string"},
+												"steamId": {"type":["string","null"]}
+											},
+											"required": ["avatar","id","name","role","steamId"],
+											"additionalProperties": false
+										},
+										"status": {"type":"string","enum":["new","reviewing","accepted","shortened","denied"]},
+										"waiting": {"type":"boolean"},
+										"addedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"bans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"bannedBy": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																"required": ["id","name"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"expiresAt": {"type":["string","null"]},
+													"id": {"type":["string","null"]},
+													"issuedAt": {"type":["string","null"]},
+													"length": {"type":"string"},
+													"permanent": {"type":"boolean"},
+													"reason": {"type":"string"},
+													"revokedAt": {"type":["string","null"]},
+													"scope": {"type":"string"}
+												},
+												"required": [
+													"bannedBy",
+													"expiresAt",
+													"id",
+													"issuedAt",
+													"length",
+													"permanent",
+													"reason",
+													"revokedAt",
+													"scope"
+												],
+												"additionalProperties": false
+											}
+										},
+										"can": {
+											"type": "object",
+											"properties": {
+												"accept": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												},
+												"deny": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												},
+												"reply": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												},
+												"shorten": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												}
+											},
+											"required": ["accept","deny","reply","shorten"],
+											"additionalProperties": false
+										},
+										"currentBan": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"bannedBy": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"expiresAt": {"type":["string","null"]},
+														"id": {"type":["string","null"]},
+														"issuedAt": {"type":["string","null"]},
+														"length": {"type":"string"},
+														"permanent": {"type":"boolean"},
+														"reason": {"type":"string"},
+														"revokedAt": {"type":["string","null"]},
+														"scope": {"type":"string"}
+													},
+													"required": [
+														"bannedBy",
+														"expiresAt",
+														"id",
+														"issuedAt",
+														"length",
+														"permanent",
+														"reason",
+														"revokedAt",
+														"scope"
+													],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"decidedAt": {"type":["string","null"]},
+										"decidedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"decisionNote": {"type":["string","null"]},
+										"earlier": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"status": {"type":"string","enum":["new","reviewing","accepted","shortened","denied"]}
+												},
+												"required": ["createdAt","number","status"],
+												"additionalProperties": false
+											}
+										},
+										"evidence": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"href": {"type":"string"},
+													"id": {"type":"string"},
+													"text": {"type":"string"},
+													"title": {"type":"string"}
+												},
+												"required": ["createdAt","href","id","text","title"],
+												"additionalProperties": false
+											}
+										},
+										"message": {"type":"string"},
+										"messages": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"author": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"html": {"type":"string"},
+													"id": {"type":"string"},
+													"staff": {"type":"boolean"}
+												},
+												"required": ["author","createdAt","html","id","staff"],
+												"additionalProperties": false
+											}
+										},
+										"notes": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"author": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"id": {"type":"string"},
+													"text": {"type":"string"}
+												},
+												"required": ["author","createdAt","id","text"],
+												"additionalProperties": false
+											}
+										},
+										"vote": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {"type":"string"},
+														"lift": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"open": {"type":"boolean"},
+														"required": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"uphold": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"votes": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"choice": {"type":"string","enum":["lift","uphold"]},
+																	"createdAt": {"type":"string"},
+																	"reason": {"type":"string"},
+																	"voter": {"type":"string"}
+																},
+																"required": ["choice","createdAt","reason","voter"],
+																"additionalProperties": false
+															}
+														}
+													},
+													"required": ["id","lift","open","required","uphold","votes"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": [
+										"ban",
+										"createdAt",
+										"id",
+										"lastMessageAt",
+										"number",
+										"player",
+										"status",
+										"waiting",
+										"addedBy",
+										"bans",
+										"can",
+										"currentBan",
+										"decidedAt",
+										"decidedBy",
+										"decisionNote",
+										"earlier",
+										"evidence",
+										"message",
+										"messages",
+										"notes",
+										"vote"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`OWN_APPEAL`",
+						"x-error-codes": ["OWN_APPEAL"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`APPEAL_NOT_FOUND`",
+						"x-error-codes": ["APPEAL_NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Add a note only staff see to a ban appeal",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "number",
+						"required": true,
+						"schema": {"type":"integer","exclusiveMinimum":0,"maximum":2147483647}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"text":{"type":"string","minLength":1,"maxLength":2000}},
+								"required": ["text"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/ban-appeals/{number}/replies": {
+			"post": {
+				"operationId": "post_api_admin_ban_appeals_number_replies",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ban": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"bannedBy": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"expiresAt": {"type":["string","null"]},
+														"id": {"type":["string","null"]},
+														"issuedAt": {"type":["string","null"]},
+														"length": {"type":"string"},
+														"permanent": {"type":"boolean"},
+														"reason": {"type":"string"},
+														"revokedAt": {"type":["string","null"]},
+														"scope": {"type":"string"}
+													},
+													"required": [
+														"bannedBy",
+														"expiresAt",
+														"id",
+														"issuedAt",
+														"length",
+														"permanent",
+														"reason",
+														"revokedAt",
+														"scope"
+													],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"createdAt": {"type":"string"},
+										"id": {"type":"string"},
+										"lastMessageAt": {"type":"string"},
+										"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"player": {
+											"type": "object",
+											"properties": {
+												"avatar": {"type":["string","null"]},
+												"id": {"type":["string","null"]},
+												"name": {"type":"string"},
+												"role": {"type":"string"},
+												"steamId": {"type":["string","null"]}
+											},
+											"required": ["avatar","id","name","role","steamId"],
+											"additionalProperties": false
+										},
+										"status": {"type":"string","enum":["new","reviewing","accepted","shortened","denied"]},
+										"waiting": {"type":"boolean"},
+										"addedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"bans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"bannedBy": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																"required": ["id","name"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"expiresAt": {"type":["string","null"]},
+													"id": {"type":["string","null"]},
+													"issuedAt": {"type":["string","null"]},
+													"length": {"type":"string"},
+													"permanent": {"type":"boolean"},
+													"reason": {"type":"string"},
+													"revokedAt": {"type":["string","null"]},
+													"scope": {"type":"string"}
+												},
+												"required": [
+													"bannedBy",
+													"expiresAt",
+													"id",
+													"issuedAt",
+													"length",
+													"permanent",
+													"reason",
+													"revokedAt",
+													"scope"
+												],
+												"additionalProperties": false
+											}
+										},
+										"can": {
+											"type": "object",
+											"properties": {
+												"accept": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												},
+												"deny": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												},
+												"reply": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												},
+												"shorten": {
+													"type": "object",
+													"properties": {"ok":{"type":"boolean"},"text":{"type":["string","null"]}},
+													"required": ["ok","text"],
+													"additionalProperties": false
+												}
+											},
+											"required": ["accept","deny","reply","shorten"],
+											"additionalProperties": false
+										},
+										"currentBan": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"bannedBy": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"expiresAt": {"type":["string","null"]},
+														"id": {"type":["string","null"]},
+														"issuedAt": {"type":["string","null"]},
+														"length": {"type":"string"},
+														"permanent": {"type":"boolean"},
+														"reason": {"type":"string"},
+														"revokedAt": {"type":["string","null"]},
+														"scope": {"type":"string"}
+													},
+													"required": [
+														"bannedBy",
+														"expiresAt",
+														"id",
+														"issuedAt",
+														"length",
+														"permanent",
+														"reason",
+														"revokedAt",
+														"scope"
+													],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"decidedAt": {"type":["string","null"]},
+										"decidedBy": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+													"required": ["id","name"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"decisionNote": {"type":["string","null"]},
+										"earlier": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"status": {"type":"string","enum":["new","reviewing","accepted","shortened","denied"]}
+												},
+												"required": ["createdAt","number","status"],
+												"additionalProperties": false
+											}
+										},
+										"evidence": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"href": {"type":"string"},
+													"id": {"type":"string"},
+													"text": {"type":"string"},
+													"title": {"type":"string"}
+												},
+												"required": ["createdAt","href","id","text","title"],
+												"additionalProperties": false
+											}
+										},
+										"message": {"type":"string"},
+										"messages": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"author": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"html": {"type":"string"},
+													"id": {"type":"string"},
+													"staff": {"type":"boolean"}
+												},
+												"required": ["author","createdAt","html","id","staff"],
+												"additionalProperties": false
+											}
+										},
+										"notes": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"author": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"id": {"type":"string"},
+													"text": {"type":"string"}
+												},
+												"required": ["author","createdAt","id","text"],
+												"additionalProperties": false
+											}
+										},
+										"vote": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {"type":"string"},
+														"lift": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"open": {"type":"boolean"},
+														"required": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"uphold": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"votes": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"choice": {"type":"string","enum":["lift","uphold"]},
+																	"createdAt": {"type":"string"},
+																	"reason": {"type":"string"},
+																	"voter": {"type":"string"}
+																},
+																"required": ["choice","createdAt","reason","voter"],
+																"additionalProperties": false
+															}
+														}
+													},
+													"required": ["id","lift","open","required","uphold","votes"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": [
+										"ban",
+										"createdAt",
+										"id",
+										"lastMessageAt",
+										"number",
+										"player",
+										"status",
+										"waiting",
+										"addedBy",
+										"bans",
+										"can",
+										"currentBan",
+										"decidedAt",
+										"decidedBy",
+										"decisionNote",
+										"earlier",
+										"evidence",
+										"message",
+										"messages",
+										"notes",
+										"vote"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`OWN_APPEAL`",
+						"x-error-codes": ["OWN_APPEAL"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`APPEAL_NOT_FOUND`",
+						"x-error-codes": ["APPEAL_NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`APPEAL_CLOSED`",
+						"x-error-codes": ["APPEAL_CLOSED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Answer the player on their open ban appeal",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "number",
+						"required": true,
+						"schema": {"type":"integer","exclusiveMinimum":0,"maximum":2147483647}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"message":{"type":"string","minLength":1,"maxLength":8000}},
+								"required": ["message"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/admin/ban-reviews": {
 			"get": {
 				"operationId": "get_api_admin_ban_reviews",
@@ -8971,6 +11739,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"banAppeals": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"banReviews": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"events": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"gallerySubmissions": {
@@ -8985,6 +11754,7 @@
 										"tickets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
 									"required": [
+										"banAppeals",
 										"banReviews",
 										"events",
 										"gallerySubmissions",
@@ -9064,6 +11834,7 @@
 															"tickets",
 															"reports",
 															"issues",
+															"appeals",
 															"reviews",
 															"invoices"
 														]
@@ -17863,6 +20634,7 @@
 													"description": {"type":"string"},
 													"id": {"type":"string"},
 													"image": {"type":"string"},
+													"itemId": {"type":"string"},
 													"name": {"type":"string"},
 													"price": {"type":"number"},
 													"quality": {"type":"string"},
@@ -17939,6 +20711,7 @@
 															"description": {"type":"string"},
 															"id": {"type":"string"},
 															"image": {"type":"string"},
+															"itemId": {"type":"string"},
 															"name": {"type":"string"},
 															"price": {"type":"number"},
 															"quality": {"type":"string"},
@@ -22724,6 +25497,7 @@
 													"description": {"type":"string"},
 													"id": {"type":"string"},
 													"image": {"type":"string"},
+													"itemId": {"type":"string"},
 													"name": {"type":"string"},
 													"price": {"type":"number"},
 													"quality": {"type":"string"}
@@ -35899,8 +38673,27 @@
 												{
 													"type": "object",
 													"properties": {
-														"canReply": {"type":"boolean"},
 														"createdAt": {"type":"string"},
+														"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"status": {"type":"string","enum":["new","reviewing","accepted","shortened","denied"]},
+														"statusLabel": {"type":"string"},
+														"ban": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"expiresAt": {"type":["string","null"]},
+																		"issuedAt": {"type":["string","null"]},
+																		"permanent": {"type":"boolean"},
+																		"reason": {"type":"string"}
+																	},
+																	"required": ["expiresAt","issuedAt","permanent","reason"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"canReply": {"type":"boolean"},
 														"messages": {
 															"type": "array",
 															"items": {
@@ -35915,19 +38708,47 @@
 																"required": ["author","createdAt","html","id","staff"],
 																"additionalProperties": false
 															}
-														},
-														"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-														"status": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-														"statusLabel": {"type":"string"}
+														}
 													},
-													"required": ["canReply","createdAt","messages","number","status","statusLabel"],
+													"required": ["createdAt","number","status","statusLabel","ban","canReply","messages"],
 													"additionalProperties": false
 												},
 												{"type":"null"}
 											]
+										},
+										"ban": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"expiresAt": {"type":["string","null"]},
+														"issuedAt": {"type":["string","null"]},
+														"permanent": {"type":"boolean"},
+														"reason": {"type":"string"}
+													},
+													"required": ["expiresAt","issuedAt","permanent","reason"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"canAppeal": {"type":"boolean"},
+										"others": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"status": {"type":"string","enum":["new","reviewing","accepted","shortened","denied"]},
+													"statusLabel": {"type":"string"}
+												},
+												"required": ["createdAt","number","status","statusLabel"],
+												"additionalProperties": false
+											}
 										}
 									},
-									"required": ["appeal"],
+									"required": ["appeal","ban","canAppeal","others"],
 									"additionalProperties": false
 								}
 							}
@@ -35973,8 +38794,16 @@
 					}
 				},
 				"tags": ["core"],
-				"summary": "Your latest ban appeal with the staff replies, or null. Needs the ban token of a refused sign-in or your own session.",
-				"parameters": [{"in":"query","name":"token","required":false,"schema":{"type":"string","maxLength":128}}],
+				"summary": "Your ban appeals: one with the staff replies (the latest, or `number`), the others, and the ban that holds now. Needs the ban token of a refused sign-in or your own session.",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "number",
+						"required": false,
+						"schema": {"type":"integer","exclusiveMinimum":0,"maximum":2147483647}
+					},
+					{"in":"query","name":"token","required":false,"schema":{"type":"string","maxLength":128}}
+				],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			},
@@ -36028,7 +38857,7 @@
 									"properties": {
 										"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"replyId": {"type":"string"},
-										"status": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"status": {"type":"string","enum":["new","reviewing","accepted","shortened","denied"]},
 										"statusLabel": {"type":"string"}
 									},
 									"required": ["number","replyId","status","statusLabel"],
@@ -97556,6 +100385,16 @@
 												"type": "object",
 												"properties": {
 													"author": {"type":"string"},
+													"campaign": {
+														"type": "object",
+														"properties": {
+															"image": {"type":["string","null"]},
+															"name": {"type":"string"},
+															"setId": {"type":"string"}
+														},
+														"required": ["image","name","setId"],
+														"additionalProperties": false
+													},
 													"claimedAt": {"type":["string","null"]},
 													"completedAt": {"type":["string","null"]},
 													"deadline": {"type":["string","null"]},
@@ -97608,6 +100447,7 @@
 																						"item": {
 																							"type": "object",
 																							"properties": {
+																								"id": {"type":"string"},
 																								"image": {"type":"string"},
 																								"name": {"type":"string"},
 																								"quality": {"type":"string"}
@@ -97677,6 +100517,7 @@
 																					"item": {
 																						"type": "object",
 																						"properties": {
+																							"id": {"type":"string"},
 																							"image": {"type":"string"},
 																							"name": {"type":"string"},
 																							"quality": {"type":"string"}
@@ -97716,7 +100557,12 @@
 																"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																"item": {
 																	"type": "object",
-																	"properties": {"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},
+																	"properties": {
+																		"id": {"type":"string"},
+																		"image": {"type":"string"},
+																		"name": {"type":"string"},
+																		"quality": {"type":"string"}
+																	},
 																	"required": ["image","name","quality"],
 																	"additionalProperties": false
 																},
@@ -97835,7 +100681,7 @@
 													"type": "object",
 													"propertyNames": {
 														"type": "string",
-														"enum": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+														"enum": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 													},
 													"additionalProperties": {
 														"type": "array",
@@ -97849,7 +100695,7 @@
 															"additionalProperties": false
 														}
 													},
-													"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+													"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 												},
 												"filter": {
 													"type": "object",
@@ -97861,6 +100707,7 @@
 																"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]
 															}
 														},
+														"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 														"kind": {
 															"type": "array",
 															"items": {"type":"string","enum":["job","side","class","quest","challenge"]}
@@ -97891,7 +100738,21 @@
 														"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 														"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 													},
-													"required": ["cls","kind","level","map","mode","q","reward","sort","status","tier","time","track"],
+													"required": [
+														"cls",
+														"from",
+														"kind",
+														"level",
+														"map",
+														"mode",
+														"q",
+														"reward",
+														"sort",
+														"status",
+														"tier",
+														"time",
+														"track"
+													],
 													"additionalProperties": false
 												},
 												"ids": {"type":"array","items":{"type":"string"}},
@@ -97944,7 +100805,7 @@
 				},
 				"tags": ["progression"],
 				"summary": "Contracts hub",
-				"description": "Every contract run (open and the 20 most recent) and active daily contract of the signed-in player, the live Contract market (offered, or locked with the reason), the server clock, the side contract count and the daily contract drop timer. Visitors get the market only. Filters are comma lists in the query (track, status, kind, cls, mode, map, reward, level, tier, time; OR inside one, AND across them), `q` searches the text and `sort` is one of board, progress, newest, ending, reward, difficulty, az. `status` defaults to new,active,ready (`any` for all). `use=saved` applies the view saved with PUT /view instead. `view` in the answer holds the matching ids in order and the count of every filter value; `contracts` always holds them all."
+				"description": "Every contract run (open and the 20 most recent) and active daily contract of the signed-in player, the live Contract market (offered, or locked with the reason), the server clock, the side contract count and the daily contract drop timer. Visitors get the market only. Filters are comma lists in the query (track, status, kind, from, cls, mode, map, reward, level, tier, time; OR inside one, AND across them), `q` searches the text and `sort` is one of board, progress, newest, ending, reward, difficulty, az. `status` defaults to new,active,ready (`any` for all). `use=saved` applies the view saved with PUT /view instead. `view` in the answer holds the matching ids in order and the count of every filter value; `contracts` always holds them all."
 			}
 		},
 		"/api/progression/hub/challenges/{id}/drop": {
@@ -97966,6 +100827,16 @@
 														"type": "object",
 														"properties": {
 															"author": {"type":"string"},
+															"campaign": {
+																"type": "object",
+																"properties": {
+																	"image": {"type":["string","null"]},
+																	"name": {"type":"string"},
+																	"setId": {"type":"string"}
+																},
+																"required": ["image","name","setId"],
+																"additionalProperties": false
+															},
 															"claimedAt": {"type":["string","null"]},
 															"completedAt": {"type":["string","null"]},
 															"deadline": {"type":["string","null"]},
@@ -98018,6 +100889,7 @@
 																								"item": {
 																									"type": "object",
 																									"properties": {
+																										"id": {"type":"string"},
 																										"image": {"type":"string"},
 																										"name": {"type":"string"},
 																										"quality": {"type":"string"}
@@ -98087,6 +100959,7 @@
 																							"item": {
 																								"type": "object",
 																								"properties": {
+																									"id": {"type":"string"},
 																									"image": {"type":"string"},
 																									"name": {"type":"string"},
 																									"quality": {"type":"string"}
@@ -98126,7 +100999,12 @@
 																		"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"item": {
 																			"type": "object",
-																			"properties": {"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},
+																			"properties": {
+																				"id": {"type":"string"},
+																				"image": {"type":"string"},
+																				"name": {"type":"string"},
+																				"quality": {"type":"string"}
+																			},
 																			"required": ["image","name","quality"],
 																			"additionalProperties": false
 																		},
@@ -98248,7 +101126,7 @@
 															"type": "object",
 															"propertyNames": {
 																"type": "string",
-																"enum": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+																"enum": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 															},
 															"additionalProperties": {
 																"type": "array",
@@ -98262,7 +101140,7 @@
 																	"additionalProperties": false
 																}
 															},
-															"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+															"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 														},
 														"filter": {
 															"type": "object",
@@ -98285,6 +101163,7 @@
 																		]
 																	}
 																},
+																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {
 																	"type": "array",
 																	"items": {"type":"string","enum":["job","side","class","quest","challenge"]}
@@ -98325,6 +101204,7 @@
 															},
 															"required": [
 																"cls",
+																"from",
 																"kind",
 																"level",
 																"map",
@@ -98447,6 +101327,16 @@
 														"type": "object",
 														"properties": {
 															"author": {"type":"string"},
+															"campaign": {
+																"type": "object",
+																"properties": {
+																	"image": {"type":["string","null"]},
+																	"name": {"type":"string"},
+																	"setId": {"type":"string"}
+																},
+																"required": ["image","name","setId"],
+																"additionalProperties": false
+															},
 															"claimedAt": {"type":["string","null"]},
 															"completedAt": {"type":["string","null"]},
 															"deadline": {"type":["string","null"]},
@@ -98499,6 +101389,7 @@
 																								"item": {
 																									"type": "object",
 																									"properties": {
+																										"id": {"type":"string"},
 																										"image": {"type":"string"},
 																										"name": {"type":"string"},
 																										"quality": {"type":"string"}
@@ -98568,6 +101459,7 @@
 																							"item": {
 																								"type": "object",
 																								"properties": {
+																									"id": {"type":"string"},
 																									"image": {"type":"string"},
 																									"name": {"type":"string"},
 																									"quality": {"type":"string"}
@@ -98607,7 +101499,12 @@
 																		"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"item": {
 																			"type": "object",
-																			"properties": {"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},
+																			"properties": {
+																				"id": {"type":"string"},
+																				"image": {"type":"string"},
+																				"name": {"type":"string"},
+																				"quality": {"type":"string"}
+																			},
 																			"required": ["image","name","quality"],
 																			"additionalProperties": false
 																		},
@@ -98729,7 +101626,7 @@
 															"type": "object",
 															"propertyNames": {
 																"type": "string",
-																"enum": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+																"enum": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 															},
 															"additionalProperties": {
 																"type": "array",
@@ -98743,7 +101640,7 @@
 																	"additionalProperties": false
 																}
 															},
-															"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+															"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 														},
 														"filter": {
 															"type": "object",
@@ -98766,6 +101663,7 @@
 																		]
 																	}
 																},
+																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {
 																	"type": "array",
 																	"items": {"type":"string","enum":["job","side","class","quest","challenge"]}
@@ -98806,6 +101704,7 @@
 															},
 															"required": [
 																"cls",
+																"from",
 																"kind",
 																"level",
 																"map",
@@ -98966,6 +101865,16 @@
 														"type": "object",
 														"properties": {
 															"author": {"type":"string"},
+															"campaign": {
+																"type": "object",
+																"properties": {
+																	"image": {"type":["string","null"]},
+																	"name": {"type":"string"},
+																	"setId": {"type":"string"}
+																},
+																"required": ["image","name","setId"],
+																"additionalProperties": false
+															},
 															"claimedAt": {"type":["string","null"]},
 															"completedAt": {"type":["string","null"]},
 															"deadline": {"type":["string","null"]},
@@ -99018,6 +101927,7 @@
 																								"item": {
 																									"type": "object",
 																									"properties": {
+																										"id": {"type":"string"},
 																										"image": {"type":"string"},
 																										"name": {"type":"string"},
 																										"quality": {"type":"string"}
@@ -99087,6 +101997,7 @@
 																							"item": {
 																								"type": "object",
 																								"properties": {
+																									"id": {"type":"string"},
 																									"image": {"type":"string"},
 																									"name": {"type":"string"},
 																									"quality": {"type":"string"}
@@ -99126,7 +102037,12 @@
 																		"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"item": {
 																			"type": "object",
-																			"properties": {"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},
+																			"properties": {
+																				"id": {"type":"string"},
+																				"image": {"type":"string"},
+																				"name": {"type":"string"},
+																				"quality": {"type":"string"}
+																			},
 																			"required": ["image","name","quality"],
 																			"additionalProperties": false
 																		},
@@ -99248,7 +102164,7 @@
 															"type": "object",
 															"propertyNames": {
 																"type": "string",
-																"enum": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+																"enum": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 															},
 															"additionalProperties": {
 																"type": "array",
@@ -99262,7 +102178,7 @@
 																	"additionalProperties": false
 																}
 															},
-															"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+															"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 														},
 														"filter": {
 															"type": "object",
@@ -99285,6 +102201,7 @@
 																		]
 																	}
 																},
+																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {
 																	"type": "array",
 																	"items": {"type":"string","enum":["job","side","class","quest","challenge"]}
@@ -99325,6 +102242,7 @@
 															},
 															"required": [
 																"cls",
+																"from",
 																"kind",
 																"level",
 																"map",
@@ -99373,7 +102291,12 @@
 													"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
 													"item": {
 														"type": "object",
-														"properties": {"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},
+														"properties": {
+															"id": {"type":"string"},
+															"image": {"type":"string"},
+															"name": {"type":"string"},
+															"quality": {"type":"string"}
+														},
 														"required": ["image","name","quality"],
 														"additionalProperties": false
 													},
@@ -99487,6 +102410,16 @@
 														"type": "object",
 														"properties": {
 															"author": {"type":"string"},
+															"campaign": {
+																"type": "object",
+																"properties": {
+																	"image": {"type":["string","null"]},
+																	"name": {"type":"string"},
+																	"setId": {"type":"string"}
+																},
+																"required": ["image","name","setId"],
+																"additionalProperties": false
+															},
 															"claimedAt": {"type":["string","null"]},
 															"completedAt": {"type":["string","null"]},
 															"deadline": {"type":["string","null"]},
@@ -99539,6 +102472,7 @@
 																								"item": {
 																									"type": "object",
 																									"properties": {
+																										"id": {"type":"string"},
 																										"image": {"type":"string"},
 																										"name": {"type":"string"},
 																										"quality": {"type":"string"}
@@ -99608,6 +102542,7 @@
 																							"item": {
 																								"type": "object",
 																								"properties": {
+																									"id": {"type":"string"},
 																									"image": {"type":"string"},
 																									"name": {"type":"string"},
 																									"quality": {"type":"string"}
@@ -99647,7 +102582,12 @@
 																		"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"item": {
 																			"type": "object",
-																			"properties": {"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},
+																			"properties": {
+																				"id": {"type":"string"},
+																				"image": {"type":"string"},
+																				"name": {"type":"string"},
+																				"quality": {"type":"string"}
+																			},
 																			"required": ["image","name","quality"],
 																			"additionalProperties": false
 																		},
@@ -99769,7 +102709,7 @@
 															"type": "object",
 															"propertyNames": {
 																"type": "string",
-																"enum": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+																"enum": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 															},
 															"additionalProperties": {
 																"type": "array",
@@ -99783,7 +102723,7 @@
 																	"additionalProperties": false
 																}
 															},
-															"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+															"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 														},
 														"filter": {
 															"type": "object",
@@ -99806,6 +102746,7 @@
 																		]
 																	}
 																},
+																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {
 																	"type": "array",
 																	"items": {"type":"string","enum":["job","side","class","quest","challenge"]}
@@ -99846,6 +102787,7 @@
 															},
 															"required": [
 																"cls",
+																"from",
 																"kind",
 																"level",
 																"map",
@@ -99986,6 +102928,16 @@
 														"type": "object",
 														"properties": {
 															"author": {"type":"string"},
+															"campaign": {
+																"type": "object",
+																"properties": {
+																	"image": {"type":["string","null"]},
+																	"name": {"type":"string"},
+																	"setId": {"type":"string"}
+																},
+																"required": ["image","name","setId"],
+																"additionalProperties": false
+															},
 															"claimedAt": {"type":["string","null"]},
 															"completedAt": {"type":["string","null"]},
 															"deadline": {"type":["string","null"]},
@@ -100038,6 +102990,7 @@
 																								"item": {
 																									"type": "object",
 																									"properties": {
+																										"id": {"type":"string"},
 																										"image": {"type":"string"},
 																										"name": {"type":"string"},
 																										"quality": {"type":"string"}
@@ -100107,6 +103060,7 @@
 																							"item": {
 																								"type": "object",
 																								"properties": {
+																									"id": {"type":"string"},
 																									"image": {"type":"string"},
 																									"name": {"type":"string"},
 																									"quality": {"type":"string"}
@@ -100146,7 +103100,12 @@
 																		"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"item": {
 																			"type": "object",
-																			"properties": {"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},
+																			"properties": {
+																				"id": {"type":"string"},
+																				"image": {"type":"string"},
+																				"name": {"type":"string"},
+																				"quality": {"type":"string"}
+																			},
 																			"required": ["image","name","quality"],
 																			"additionalProperties": false
 																		},
@@ -100268,7 +103227,7 @@
 															"type": "object",
 															"propertyNames": {
 																"type": "string",
-																"enum": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+																"enum": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 															},
 															"additionalProperties": {
 																"type": "array",
@@ -100282,7 +103241,7 @@
 																	"additionalProperties": false
 																}
 															},
-															"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+															"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 														},
 														"filter": {
 															"type": "object",
@@ -100305,6 +103264,7 @@
 																		]
 																	}
 																},
+																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {
 																	"type": "array",
 																	"items": {"type":"string","enum":["job","side","class","quest","challenge"]}
@@ -100345,6 +103305,7 @@
 															},
 															"required": [
 																"cls",
+																"from",
 																"kind",
 																"level",
 																"map",
@@ -100473,6 +103434,16 @@
 														"type": "object",
 														"properties": {
 															"author": {"type":"string"},
+															"campaign": {
+																"type": "object",
+																"properties": {
+																	"image": {"type":["string","null"]},
+																	"name": {"type":"string"},
+																	"setId": {"type":"string"}
+																},
+																"required": ["image","name","setId"],
+																"additionalProperties": false
+															},
 															"claimedAt": {"type":["string","null"]},
 															"completedAt": {"type":["string","null"]},
 															"deadline": {"type":["string","null"]},
@@ -100525,6 +103496,7 @@
 																								"item": {
 																									"type": "object",
 																									"properties": {
+																										"id": {"type":"string"},
 																										"image": {"type":"string"},
 																										"name": {"type":"string"},
 																										"quality": {"type":"string"}
@@ -100594,6 +103566,7 @@
 																							"item": {
 																								"type": "object",
 																								"properties": {
+																									"id": {"type":"string"},
 																									"image": {"type":"string"},
 																									"name": {"type":"string"},
 																									"quality": {"type":"string"}
@@ -100633,7 +103606,12 @@
 																		"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"item": {
 																			"type": "object",
-																			"properties": {"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},
+																			"properties": {
+																				"id": {"type":"string"},
+																				"image": {"type":"string"},
+																				"name": {"type":"string"},
+																				"quality": {"type":"string"}
+																			},
 																			"required": ["image","name","quality"],
 																			"additionalProperties": false
 																		},
@@ -100755,7 +103733,7 @@
 															"type": "object",
 															"propertyNames": {
 																"type": "string",
-																"enum": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+																"enum": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 															},
 															"additionalProperties": {
 																"type": "array",
@@ -100769,7 +103747,7 @@
 																	"additionalProperties": false
 																}
 															},
-															"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+															"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 														},
 														"filter": {
 															"type": "object",
@@ -100792,6 +103770,7 @@
 																		]
 																	}
 																},
+																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {
 																	"type": "array",
 																	"items": {"type":"string","enum":["job","side","class","quest","challenge"]}
@@ -100832,6 +103811,7 @@
 															},
 															"required": [
 																"cls",
+																"from",
 																"kind",
 																"level",
 																"map",
@@ -100982,6 +103962,16 @@
 														"type": "object",
 														"properties": {
 															"author": {"type":"string"},
+															"campaign": {
+																"type": "object",
+																"properties": {
+																	"image": {"type":["string","null"]},
+																	"name": {"type":"string"},
+																	"setId": {"type":"string"}
+																},
+																"required": ["image","name","setId"],
+																"additionalProperties": false
+															},
 															"claimedAt": {"type":["string","null"]},
 															"completedAt": {"type":["string","null"]},
 															"deadline": {"type":["string","null"]},
@@ -101034,6 +104024,7 @@
 																								"item": {
 																									"type": "object",
 																									"properties": {
+																										"id": {"type":"string"},
 																										"image": {"type":"string"},
 																										"name": {"type":"string"},
 																										"quality": {"type":"string"}
@@ -101103,6 +104094,7 @@
 																							"item": {
 																								"type": "object",
 																								"properties": {
+																									"id": {"type":"string"},
 																									"image": {"type":"string"},
 																									"name": {"type":"string"},
 																									"quality": {"type":"string"}
@@ -101142,7 +104134,12 @@
 																		"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"item": {
 																			"type": "object",
-																			"properties": {"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},
+																			"properties": {
+																				"id": {"type":"string"},
+																				"image": {"type":"string"},
+																				"name": {"type":"string"},
+																				"quality": {"type":"string"}
+																			},
 																			"required": ["image","name","quality"],
 																			"additionalProperties": false
 																		},
@@ -101264,7 +104261,7 @@
 															"type": "object",
 															"propertyNames": {
 																"type": "string",
-																"enum": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+																"enum": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 															},
 															"additionalProperties": {
 																"type": "array",
@@ -101278,7 +104275,7 @@
 																	"additionalProperties": false
 																}
 															},
-															"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+															"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 														},
 														"filter": {
 															"type": "object",
@@ -101301,6 +104298,7 @@
 																		]
 																	}
 																},
+																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {
 																	"type": "array",
 																	"items": {"type":"string","enum":["job","side","class","quest","challenge"]}
@@ -101341,6 +104339,7 @@
 															},
 															"required": [
 																"cls",
+																"from",
 																"kind",
 																"level",
 																"map",
@@ -101467,6 +104466,16 @@
 														"type": "object",
 														"properties": {
 															"author": {"type":"string"},
+															"campaign": {
+																"type": "object",
+																"properties": {
+																	"image": {"type":["string","null"]},
+																	"name": {"type":"string"},
+																	"setId": {"type":"string"}
+																},
+																"required": ["image","name","setId"],
+																"additionalProperties": false
+															},
 															"claimedAt": {"type":["string","null"]},
 															"completedAt": {"type":["string","null"]},
 															"deadline": {"type":["string","null"]},
@@ -101519,6 +104528,7 @@
 																								"item": {
 																									"type": "object",
 																									"properties": {
+																										"id": {"type":"string"},
 																										"image": {"type":"string"},
 																										"name": {"type":"string"},
 																										"quality": {"type":"string"}
@@ -101588,6 +104598,7 @@
 																							"item": {
 																								"type": "object",
 																								"properties": {
+																									"id": {"type":"string"},
 																									"image": {"type":"string"},
 																									"name": {"type":"string"},
 																									"quality": {"type":"string"}
@@ -101627,7 +104638,12 @@
 																		"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																		"item": {
 																			"type": "object",
-																			"properties": {"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},
+																			"properties": {
+																				"id": {"type":"string"},
+																				"image": {"type":"string"},
+																				"name": {"type":"string"},
+																				"quality": {"type":"string"}
+																			},
 																			"required": ["image","name","quality"],
 																			"additionalProperties": false
 																		},
@@ -101749,7 +104765,7 @@
 															"type": "object",
 															"propertyNames": {
 																"type": "string",
-																"enum": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+																"enum": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 															},
 															"additionalProperties": {
 																"type": "array",
@@ -101763,7 +104779,7 @@
 																	"additionalProperties": false
 																}
 															},
-															"required": ["track","status","kind","cls","mode","map","reward","level","tier","time"]
+															"required": ["track","status","kind","from","cls","mode","map","reward","level","tier","time"]
 														},
 														"filter": {
 															"type": "object",
@@ -101786,6 +104802,7 @@
 																		]
 																	}
 																},
+																"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 																"kind": {
 																	"type": "array",
 																	"items": {"type":"string","enum":["job","side","class","quest","challenge"]}
@@ -101826,6 +104843,7 @@
 															},
 															"required": [
 																"cls",
+																"from",
 																"kind",
 																"level",
 																"map",
@@ -101978,6 +104996,7 @@
 												"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]
 											}
 										},
+										"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 										"kind": {
 											"type": "array",
 											"items": {"type":"string","enum":["job","side","class","quest","challenge"]}
@@ -102005,7 +105024,21 @@
 										"time": {"type":"array","items":{"type":"string","enum":["event","timed","none"]}},
 										"track": {"type":"array","items":{"type":"string","enum":["tracked","untracked"]}}
 									},
-									"required": ["cls","kind","level","map","mode","q","reward","sort","status","tier","time","track"],
+									"required": [
+										"cls",
+										"from",
+										"kind",
+										"level",
+										"map",
+										"mode",
+										"q",
+										"reward",
+										"sort",
+										"status",
+										"tier",
+										"time",
+										"track"
+									],
 									"additionalProperties": false
 								}
 							}
@@ -102075,6 +105108,7 @@
 											"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy","any"]
 										}
 									},
+									"from": {"default":[],"type":"array","items":{"type":"string","enum":["campaign"]}},
 									"kind": {
 										"type": "array",
 										"items": {"type":"string","enum":["job","side","class","quest","challenge"]}
@@ -103288,7 +106322,12 @@
 																"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																"item": {
 																	"type": "object",
-																	"properties": {"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},
+																	"properties": {
+																		"id": {"type":"string"},
+																		"image": {"type":"string"},
+																		"name": {"type":"string"},
+																		"quality": {"type":"string"}
+																	},
 																	"required": ["image","name","quality"],
 																	"additionalProperties": false
 																},
@@ -103375,7 +106414,12 @@
 																"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																"item": {
 																	"type": "object",
-																	"properties": {"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},
+																	"properties": {
+																		"id": {"type":"string"},
+																		"image": {"type":"string"},
+																		"name": {"type":"string"},
+																		"quality": {"type":"string"}
+																	},
 																	"required": ["image","name","quality"],
 																	"additionalProperties": false
 																},
@@ -103472,7 +106516,12 @@
 																"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																"item": {
 																	"type": "object",
-																	"properties": {"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},
+																	"properties": {
+																		"id": {"type":"string"},
+																		"image": {"type":"string"},
+																		"name": {"type":"string"},
+																		"quality": {"type":"string"}
+																	},
 																	"required": ["image","name","quality"],
 																	"additionalProperties": false
 																},
@@ -103628,7 +106677,12 @@
 																"amount": {"type":"integer","minimum":0,"maximum":9007199254740991},
 																"item": {
 																	"type": "object",
-																	"properties": {"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},
+																	"properties": {
+																		"id": {"type":"string"},
+																		"image": {"type":"string"},
+																		"name": {"type":"string"},
+																		"quality": {"type":"string"}
+																	},
 																	"required": ["image","name","quality"],
 																	"additionalProperties": false
 																},
@@ -132604,7 +135658,6 @@
 											"Forum Exploit",
 											"Titan Plus Not Assigned",
 											"Missing Titan+ Payment",
-											"Appeal a Ban",
 											"Recover a Failed Delivery",
 											"Missing Items",
 											"Request for Titanium Item",
