@@ -47,6 +47,7 @@
 #include <titan/chat>
 #include <titan/found-weapon>
 #include <titan/hud>
+#include <titan/x1000>
 #include <tf2attributes>
 #define REQUIRE_PLUGIN
 

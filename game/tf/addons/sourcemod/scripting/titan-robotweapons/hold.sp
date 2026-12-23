@@ -184,6 +184,7 @@ static int Hold_Give(int client)
 	}
 	TitanFound_ClearSlot(client, g_Held[client].slot);
 	EquipPlayerWeapon(client, item);
+	TitanX1000_Boost(client, item);   // #1601
 	if (HasEntProp(item, Prop_Send, "m_iPrimaryAmmoType"))
 	{
 		int type = GetEntProp(item, Prop_Send, "m_iPrimaryAmmoType");
