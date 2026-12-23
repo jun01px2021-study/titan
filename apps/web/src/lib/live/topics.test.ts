@@ -35,6 +35,7 @@ const CONVERTED = [
 	"components/commerce/orders-view.tsx",
 	"components/commerce/withdraw/use-withdraw-items.ts",
 	"components/contracts-hub/contracts-hub-page.tsx",
+	"components/contracts-hub/guild-picks.tsx",
 	"components/core/activity-feed.tsx",
 	"components/events/events-home.tsx",
 	"components/events/upcoming.tsx",
