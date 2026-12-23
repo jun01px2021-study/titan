@@ -288,7 +288,7 @@ describe("headlines", () => {
 		expect(
 			read("season_place", { name: "Season 4", rank: 2, season: 4 })
 		).toEqual([
-			"Ana finished 2nd in Season 4",
+			"Ana finished #2 in Season 4",
 			"",
 			"/leaderboards/seasons?season=4",
 		]);

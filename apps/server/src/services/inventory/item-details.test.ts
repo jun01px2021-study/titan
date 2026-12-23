@@ -89,8 +89,8 @@ describe("details of a copy", () => {
 
 	test("comes with the item page's history too", async () => {
 		const { serial, viewer } = await setUp();
-		const history = await getItemHistory(serial, viewer);
-		expect(history.details).toEqual(
+		const history = await getItemHistory(serial, viewer, { limit: 20 });
+		expect(history?.details).toEqual(
 			(await detailsOfSerial(serial, viewer)) ?? null
 		);
 	});

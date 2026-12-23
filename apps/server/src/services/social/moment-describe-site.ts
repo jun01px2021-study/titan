@@ -151,9 +151,9 @@ export const DESCRIBE_SITE_MOMENT = {
 		one: "unlocked new flair",
 	}),
 	loadout_shared: things({
-		href: (id) => `/loadout?tab=tf2&l=${id}`,
+		href: (id) => `/loadout/tf2?l=${id}`,
 		icon: "list",
-		list: "/loadout?tab=tf2",
+		list: "/loadout/tf2",
 		many: (times) => `shared ${times} loadouts`,
 		one: "shared a loadout",
 	}),
