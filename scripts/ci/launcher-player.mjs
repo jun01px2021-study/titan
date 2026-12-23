@@ -26,10 +26,10 @@ const LOOKS = {
 };
 export const LOOK_NAMES = Object.keys(LOOKS);
 
-const line = (index, author, message) => ({
+const line = (index, author, message, at) => ({
 	author,
 	channel: "global",
-	createdAt: new Date(Date.now() - (4 - index) * 120_000).toISOString(),
+	createdAt: new Date(at ?? Date.now() - (4 - index) * 120_000).toISOString(),
 	id: `6ade8b36${String(index).padStart(16, "0")}`,
 	map: "",
 	message,
@@ -37,6 +37,85 @@ const line = (index, author, message) => ({
 	serverName: "",
 	web: true,
 });
+
+/**
+ * The answers with a live server's chat beside Global: its name, its map, the
+ * map's picture and the time the map started are the real ones (#802). Only
+ * the two lines around the change are the test players'.
+ */
+export function withMapChange(answers, server) {
+	const { commands } = answers;
+	const { chat_channels: list, chat_open: global } = commands;
+	const { map, mapCover, mapSince, players, slots } = server.state;
+	const name = server.alias || server.state.hostname;
+	const channel = { id: server.address, map, name };
+	const started = Date.parse(mapSince);
+	const [other, me] = global.players;
+	const items = [
+		line(5, other, "Test line four", started - 60_000),
+		line(6, me, "Test line five", Math.min(started + 60_000, Date.now())),
+	].map((item) => ({ ...item, channel: channel.id }));
+	const change = {
+		at: mapSince,
+		id: `test-${server.serverId}`,
+		map,
+		mode: null,
+		thumbnail: mapCover ? { tint: null, url: mapCover } : null,
+	};
+	const open = {
+		...global,
+		channel,
+		cursor: { ...global.cursor, after: items[1].id, before: items[0].id },
+		items,
+		maps: [change],
+	};
+	const inGlobal = {
+		...change,
+		server: { connectUrl: server.connectUrl, name },
+	};
+	return {
+		...answers,
+		commands: {
+			...commands,
+			chat_channels: {
+				...list,
+				channels: [
+					...list.channels,
+					{
+						...list.channels[0],
+						...channel,
+						countryId: server.countryId,
+						flagId: server.flagId,
+						kind: "server",
+						players,
+						slots,
+					},
+				],
+			},
+			chat_open: { ...global, maps: [inGlobal] },
+		},
+		rooms: { [channel.id]: open },
+	};
+}
+
+/** Where TF2 can be (#1319): a server that isn't titan.tf's, the menus, or hidden. */
+export const GAMES = {
+	menu: { address: null, map: null, name: null, state: "menu" },
+	server: {
+		address: "192.0.2.1:27015",
+		map: "koth_viaduct",
+		name: "Test community server",
+		state: "server",
+	},
+	unknown: { address: null, map: null, name: null, state: "unknown" },
+};
+
+/** The answers while TF2 runs there. */
+export function withGame(answers, game) {
+	const tf2_state = { canStop: true, running: true };
+	const commands = { ...answers.commands, current_game: game, tf2_state };
+	return { ...answers, commands };
+}
 
 /** What the window hears for each command; `site_api` goes by its path. */
 export function answersOf(look) {
@@ -136,7 +215,7 @@ export function answersOf(look) {
  * Runs in the window before its own scripts. Commands travel as `fetch` calls
  * to ipc.localhost; the ones above are answered here, the rest go to Rust.
  */
-export function answerInWindow({ commands, site }) {
+export function answerInWindow({ commands, rooms, site }) {
 	const real = window.fetch.bind(window);
 	const reply = (body) =>
 		new Response(JSON.stringify(body), {
@@ -148,6 +227,10 @@ export function answerInWindow({ commands, site }) {
 			return real(input, init);
 		}
 		const command = url.pathname.slice(1);
+		if (command === "chat_open" && rooms) {
+			const room = rooms[JSON.parse(init.body).channel];
+			return Promise.resolve(reply(room ?? commands.chat_open));
+		}
 		if (command in commands) {
 			return Promise.resolve(reply(commands[command]));
 		}

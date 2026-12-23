@@ -20,7 +20,14 @@ import { writeFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 
 import { customise } from "./launcher-customise.mjs";
-import { answerInWindow, answersOf, LOOK_NAMES } from "./launcher-player.mjs";
+import {
+	answerInWindow,
+	answersOf,
+	GAMES,
+	LOOK_NAMES,
+	withGame,
+	withMapChange,
+} from "./launcher-player.mjs";
 
 const OUT = process.env.SHOT_OUT ?? "shots";
 const PAGES = (process.env.SHOT_PAGES || "home").split(/\s+/u).filter(Boolean);
@@ -258,6 +265,72 @@ async function player(look, theme) {
 	await take("chat");
 }
 
+/** The live server whose map changed last, once that map has a picture. */
+async function newestMap() {
+	const { servers } = await (
+		await fetch("https://titan.tf/api/servers")
+	).json();
+	const [server] = servers
+		.filter(({ live, state }) => live && state.mapCover && state.mapSince)
+		.sort((a, b) => b.state.mapSince.localeCompare(a.state.mapSince));
+	if (!server) {
+		throw new Error("no live server with a map picture");
+	}
+	return server;
+}
+
+/** A real map change in that server's chat, and its line in Global (#802). */
+async function mapChange(theme) {
+	const server = await newestMap();
+	const { map, mapSince } = server.state;
+	console.log(`::notice::${server.address} plays ${map} since ${mapSince}`);
+	const answers = withMapChange(answersOf(LOOK_NAMES[0]), server);
+	await main.addInitScript(answerInWindow, answers);
+	await show(theme, "chat");
+	const channels = main.getByRole("list", { name: "Channels" });
+	const sizes = { narrow: 760, wide: WIDTH };
+	const places = { global: "map-change-line", server: "map-change" };
+	for (const [index, [place, slot]] of Object.entries(places).entries()) {
+		await channels.getByRole("button").nth(index).click();
+		await sleep(SETTLE_MS);
+		const text = await main.locator(`[data-slot="${slot}"]`).innerText();
+		if (!text.includes(map)) {
+			throw new Error(`the ${place} chat shows "${text}", not ${map}`);
+		}
+		for (const [width, pixels] of Object.entries(sizes)) {
+			const size = { height: HEIGHT, width: pixels };
+			await shoot(main, `map-change-${place}-${width}-${theme}`, size);
+		}
+	}
+}
+
+/** The account card's line about where TF2 is (#1319). */
+async function gameLines(theme) {
+	for (const [place, game] of Object.entries(GAMES)) {
+		const answers = withGame(answersOf(LOOK_NAMES[0]), game);
+		await main.addInitScript(answerInWindow, answers);
+		await show(theme, "home");
+		const size = { height: HEIGHT, width: WIDTH };
+		await shoot(main, `playing-on-${place}-${theme}`, size);
+	}
+}
+
+const FILTER_ON = /^Filter posts: \d+ on$/u;
+
+/** The feed's filter, open with one group switched off, then reset (#1707). */
+async function feedFilter(theme) {
+	const button = (name) => main.getByRole("button", { exact: true, name });
+	await button("Filter posts").click({ timeout: START_MS });
+	const menu = main.getByRole("dialog");
+	await menu.getByRole("switch").first().click({ timeout: START_MS });
+	const counted = main.getByRole("button", { name: FILTER_ON });
+	await counted.waitFor({ timeout: START_MS });
+	const size = { height: HEIGHT, width: WIDTH };
+	await shoot(main, `feed-filter-${theme}`, size);
+	await menu.getByRole("button", { name: "Reset" }).click();
+	await button("Filter posts").waitFor({ timeout: START_MS });
+}
+
 /** The banner's words (apps/desktop/src/lib/connection.ts). */
 const LOST = ["You're offline.", "Can't reach titan.tf right now."];
 const seesOffline = () =>
@@ -310,6 +383,10 @@ if (mode === "player") {
 		for (const theme of ["dark", "light"]) {
 			await player(look, theme);
 		}
+	}
+	for (const theme of ["dark", "light"]) {
+		await mapChange(theme);
+		await gameLines(theme);
 	}
 	await browser.close();
 	process.exit(0);
@@ -369,6 +446,9 @@ for (const theme of ["dark", "light"]) {
 			}
 		} else {
 			await shoot(main, file, { height: HEIGHT, width: WIDTH });
+			if (name === "feed") {
+				await feedFilter(theme);
+			}
 		}
 	}
 }

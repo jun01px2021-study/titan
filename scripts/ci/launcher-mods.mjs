@@ -1,5 +1,5 @@
 // A GameBanana mod in the released Titan Launcher (#684), with the live site:
-// browses, searches, installs mod 25900, checks the files in tf/custom, turns
+// browses, searches, installs mod 12410, checks the files in tf/custom, turns
 // it off and on, looks at Installations and removes it again. Also Home and
 // the mod list in Low performance mode, light (#1720). Runs after
 // launcher-shots.mjs in the open launcher, on a throwaway machine
@@ -11,7 +11,9 @@ import { chromium } from "playwright-core";
 const OUT = process.env.SHOT_OUT ?? "shots";
 const CUSTOM = process.env.TF_CUSTOM;
 const LIST = "downloads/mods";
-const ID = 25_900;
+// One VPK of 1.7 MB: GameBanana sends some files at under 100 KB/s, and the
+// 55 MB of mod 25900 did not arrive in WAIT_MS.
+const ID = 12_410;
 const FOLDER = `gamebanana-${ID}`;
 const A_MOD = /: details$/u;
 const WAIT_MS = 120_000;
@@ -99,7 +101,14 @@ await shoot("mods-search-dark");
 await details().click();
 
 await button("Install").click({ timeout: WAIT_MS });
-await main.getByText(`${mod.name} is installed.`).waitFor({ timeout: WAIT_MS });
+try {
+	await main
+		.getByText(`${mod.name} is installed.`)
+		.waitFor({ timeout: WAIT_MS });
+} catch (error) {
+	await shoot("mods-not-installed");
+	throw error;
+}
 await shoot("mods-installed-toast");
 const files = await readdir(`${CUSTOM}\\${FOLDER}`, { recursive: true });
 const there = await entry();
