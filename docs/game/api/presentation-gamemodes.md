@@ -665,7 +665,7 @@ Result:
 
 ### `mvm.mission.complete`
 
-An MvM mission was completed: one `NovusMissionCompletion` row per present player, with its stars, credit grade and bonus XP (#1483). `durationSec` is the full run from the start of wave 1, `fightSec` only the won waves. `creditsDropped` and `creditsAcquired` are TF2's own totals of the won waves, without bonus credits.
+An MvM mission was completed: one `NovusMissionCompletion` row per present player, with its stars, credit grade and bonus XP (#1483). `fightSec` is the time of the mission: its won waves, without lost tries and breaks. Without it `durationSec` counts, the same number since that rule (before it, the full run from the start of wave 1). `creditsDropped` and `creditsAcquired` are TF2's own totals of the won waves, without bonus credits.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -1244,7 +1244,7 @@ Result:
 
 ### `plus.set`
 
-Set one Titan+ customisation (tag, tag colour, custom trail type/colour, target HUD colour, a lost trail). Requires an active Titan+ (`PLUS_REQUIRED`); text is cleaned, colours are hex, particles allow-listed. Per-key last-write-wins against `Profile.plusUpdatedAt`.
+Set one Titan+ customisation (tag, tag colour, chat prefix colour, custom trail type/colour, target HUD colour, a lost trail). Requires an active Titan+ (`PLUS_REQUIRED`); text is cleaned, colours are hex, particles allow-listed. Per-key last-write-wins against `Profile.plusUpdatedAt`.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -1278,6 +1278,23 @@ Payload:
         "field": {
           "type": "string",
           "const": "tagColor"
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 7
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string",
+          "const": "prefixColor"
         },
         "value": {
           "type": "string",
@@ -1624,7 +1641,7 @@ Hot paths: none
 
 ### Section `plus` (public)
 
-Titan+ customisation: chat tag and colour, custom trail type/colour, lost trails per attachment point, target HUD colour. Read by titan-chat (`plus.customTitle`) and titan-hud.
+Titan+ customisation: chat tag and colour, chat prefix colour, custom trail type/colour, lost trails per attachment point, target HUD colour. Read by titan-chat (`plus.customTitle`) and titan-hud.
 
 Hot paths: none
 
@@ -1632,6 +1649,10 @@ Hot paths: none
 {
   "type": "object",
   "properties": {
+    "chatPrefixColor": {
+      "type": "string",
+      "maxLength": 6
+    },
     "customTitle": {
       "type": "string",
       "maxLength": 63
@@ -1692,6 +1713,7 @@ Hot paths: none
     }
   },
   "required": [
+    "chatPrefixColor",
     "customTitle",
     "customTitleColor",
     "lostTrails",

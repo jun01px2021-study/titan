@@ -605,7 +605,7 @@ _None declared yet._
 
 ### Section `social` (public)
 
-Public social data: unread website notifications, creator links (set by titan.tf: approved sponsorship or staff), weekly hours and weekly reward claims, Discord/content flags, and the cached (10 min) global and national rank.
+Public social data: unread website notifications, creator links (set by titan.tf: approved sponsorship or staff), weekly hours and weekly reward claims, Discord/content flags, the cached (10 min) global and national rank, and the text and colour of the chat prefixes a player earns (season rank, best season place, rebirths, guild tag, season badge).
 
 Hot paths: `social.weeklyHours`
 
@@ -633,6 +633,103 @@ Hot paths: `social.weeklyHours`
     },
     "discordInvited": {
       "type": "boolean"
+    },
+    "prefixes": {
+      "type": "object",
+      "properties": {
+        "guild": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "type": "string",
+              "maxLength": 6
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 48
+            }
+          },
+          "required": [
+            "color",
+            "text"
+          ]
+        },
+        "rebirth": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "type": "string",
+              "maxLength": 6
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 48
+            }
+          },
+          "required": [
+            "color",
+            "text"
+          ]
+        },
+        "seasonBadge": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "type": "string",
+              "maxLength": 6
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 48
+            }
+          },
+          "required": [
+            "color",
+            "text"
+          ]
+        },
+        "seasonHigh": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "type": "string",
+              "maxLength": 6
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 48
+            }
+          },
+          "required": [
+            "color",
+            "text"
+          ]
+        },
+        "seasonRank": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "type": "string",
+              "maxLength": 6
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 48
+            }
+          },
+          "required": [
+            "color",
+            "text"
+          ]
+        }
+      },
+      "required": [
+        "guild",
+        "rebirth",
+        "seasonBadge",
+        "seasonHigh",
+        "seasonRank"
+      ]
     },
     "rank": {
       "type": "object",
@@ -701,6 +798,7 @@ Hot paths: `social.weeklyHours`
     "contentInstalled",
     "creator",
     "discordInvited",
+    "prefixes",
     "rank",
     "unreadNotifications",
     "weeklyHours",

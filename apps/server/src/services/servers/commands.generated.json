@@ -1128,6 +1128,12 @@
 		"description": "Set your Titan+ chat tag colour (hex)"
 	},
 	{
+		"alias": "",
+		"category": "Titan+",
+		"command": "!pcolor",
+		"description": "Set the colour of your chat prefix (hex, empty resets it)"
+	},
+	{
 		"alias": "!targethud, !hudcolor",
 		"category": "Titan+",
 		"command": "!th",
