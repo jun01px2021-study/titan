@@ -73,13 +73,17 @@ function Servers({ servers }: { servers: DropsSummary["servers"] }) {
 							aria-hidden="true"
 							className="size-3.5 shrink-0 text-muted-foreground"
 						/>
-						<span className="min-w-0 flex-1 truncate font-medium">
-							{server.name || "Unnamed server"}
-						</span>
-						<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
-							<Num value={server.notable} /> notable of{" "}
-							{countLabel(server.total, "item")}
-						</span>
+						{/* The count has its own line: beside it, the names of two servers
+						    were cut to the same few letters (#1759). */}
+						<div className="min-w-0 flex-1">
+							<p className="break-words font-medium">
+								{server.name || "Unnamed server"}
+							</p>
+							<p className="text-muted-foreground text-xs tabular-nums">
+								<Num value={server.notable} /> notable of{" "}
+								{countLabel(server.total, "item")}
+							</p>
+						</div>
 					</li>
 				))}
 			</ol>
