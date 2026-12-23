@@ -16949,12 +16949,16 @@
 											"checkedOnSteam": {"type":"boolean"},
 											"orderId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
 											"seenRequirements": {
-												"maxItems": 18,
+												"maxItems": 2000,
 												"type": "array",
 												"items": {
 													"type": "object",
-													"properties": {"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","gems","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]}},
-													"required": ["key","state"]
+													"properties": {
+														"key": {"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","gems","dailyLimit"]},
+														"state": {"type":"string","enum":["met","missing","unknown"]},
+														"orderId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+													},
+													"required": ["key","state","orderId"]
 												}
 											}
 										},
@@ -16965,12 +16969,16 @@
 										"properties": {
 											"checkedOnSteam": {"type":"boolean"},
 											"seenRequirements": {
-												"maxItems": 18,
+												"maxItems": 2000,
 												"type": "array",
 												"items": {
 													"type": "object",
-													"properties": {"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","gems","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]}},
-													"required": ["key","state"]
+													"properties": {
+														"key": {"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","gems","dailyLimit"]},
+														"state": {"type":"string","enum":["met","missing","unknown"]},
+														"orderId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+													},
+													"required": ["key","state","orderId"]
 												}
 											},
 											"type": {"type":"string","enum":["Withdraw Gems","Buy Keys","Buy Refined"]},
@@ -24648,6 +24656,20 @@
 												"feedThreads": {"type":"boolean","description":"Forum Threads. Post when you start a forum thread. Used by: site."},
 												"feedLoadouts": {"type":"boolean","description":"Shared Loadouts. Post when you make a TF2 loadout public. Used by: site."},
 												"feedWorkshop": {"type":"boolean","description":"Workshop and Votes. Post when your workshop item or your vote is accepted. Used by: site."},
+												"feedMissions": {"type":"boolean","description":"Finished Missions. Post when you finish a Mann vs. Machine mission for the first time. Used by: site."},
+												"feedPlaytime": {"type":"boolean","description":"Playtime Milestones. Post when you reach 10, 50, 100, 250 or 500 hours, and every 500 hours after that. Used by: site."},
+												"feedClimb": {"type":"boolean","description":"Climb Records. Post when you beat your best floor in the Climb, from floor 25. Used by: site."},
+												"feedCollection": {"type":"boolean","description":"Collection Sections. Post when you complete a section of your collection book. A private inventory never posts these. Used by: site."},
+												"feedCommunity": {"type":"boolean","description":"Community Goal Winners. Post when you finish a community goal in the top 3. Used by: site."},
+												"feedAdvent": {"type":"boolean","description":"Finished Advent Calendar. Post when you finish the advent calendar without missing a day. Used by: site."},
+												"feedSanta": {"type":"boolean","description":"Secret Santa Gifts. Post when you open your Secret Santa gift. A private inventory never posts these. Used by: site."},
+												"feedCrafting": {"type":"boolean","description":"Crafted Items. Post when you make a better version of an item in the lab. A private inventory never posts these. Used by: site."},
+												"feedCards": {"type":"boolean","description":"Card Sets. Post when you finish a card set. A private inventory never posts these. Used by: site."},
+												"feedBounties": {"type":"boolean","description":"Bounty Heads. Post when you collect the bounty on a player. A private inventory never posts these. Used by: site."},
+												"feedReputation": {"type":"boolean","description":"Trade Reputation. Post when you reach 10, 25, 50 or 100 good trade ratings, and every 100 after that. Used by: site."},
+												"feedScreenshots": {"type":"boolean","description":"Screenshots. Post when your screenshot is accepted for the site, with your name on it. Used by: site."},
+												"feedBirthday": {"type":"boolean","description":"Birthday. Post on your birthday. Your age and birth date are never shown. Used by: site."},
+												"feedAnniversaries": {"type":"boolean","description":"Wedding Anniversaries. Post on the day you got married, every year. Used by: site."},
 												"hideRoleIcons": {"type":"boolean","description":"Role Icons. Show your role icons before your name in game chat: the staff star, the Titan+ heart and the Contributor diamond. Hidden, your name shows without them. True is off. Used by: site."},
 												"hideContributorLevel": {"type":"boolean","description":"Contributor Level. Show your contributor level on your profile. Hidden, others see the Contributor badge without a level. Game chat never shows levels. True is off. Used by: site."},
 												"hideAdminLevel": {
@@ -24777,6 +24799,20 @@
 												"feedThreads",
 												"feedLoadouts",
 												"feedWorkshop",
+												"feedMissions",
+												"feedPlaytime",
+												"feedClimb",
+												"feedCollection",
+												"feedCommunity",
+												"feedAdvent",
+												"feedSanta",
+												"feedCrafting",
+												"feedCards",
+												"feedBounties",
+												"feedReputation",
+												"feedScreenshots",
+												"feedBirthday",
+												"feedAnniversaries",
 												"hideRoleIcons",
 												"hideContributorLevel",
 												"hideAdminLevel",
@@ -24966,6 +25002,20 @@
 												"feedThreads": {"type":"boolean","description":"Forum Threads. Post when you start a forum thread. Used by: site."},
 												"feedLoadouts": {"type":"boolean","description":"Shared Loadouts. Post when you make a TF2 loadout public. Used by: site."},
 												"feedWorkshop": {"type":"boolean","description":"Workshop and Votes. Post when your workshop item or your vote is accepted. Used by: site."},
+												"feedMissions": {"type":"boolean","description":"Finished Missions. Post when you finish a Mann vs. Machine mission for the first time. Used by: site."},
+												"feedPlaytime": {"type":"boolean","description":"Playtime Milestones. Post when you reach 10, 50, 100, 250 or 500 hours, and every 500 hours after that. Used by: site."},
+												"feedClimb": {"type":"boolean","description":"Climb Records. Post when you beat your best floor in the Climb, from floor 25. Used by: site."},
+												"feedCollection": {"type":"boolean","description":"Collection Sections. Post when you complete a section of your collection book. A private inventory never posts these. Used by: site."},
+												"feedCommunity": {"type":"boolean","description":"Community Goal Winners. Post when you finish a community goal in the top 3. Used by: site."},
+												"feedAdvent": {"type":"boolean","description":"Finished Advent Calendar. Post when you finish the advent calendar without missing a day. Used by: site."},
+												"feedSanta": {"type":"boolean","description":"Secret Santa Gifts. Post when you open your Secret Santa gift. A private inventory never posts these. Used by: site."},
+												"feedCrafting": {"type":"boolean","description":"Crafted Items. Post when you make a better version of an item in the lab. A private inventory never posts these. Used by: site."},
+												"feedCards": {"type":"boolean","description":"Card Sets. Post when you finish a card set. A private inventory never posts these. Used by: site."},
+												"feedBounties": {"type":"boolean","description":"Bounty Heads. Post when you collect the bounty on a player. A private inventory never posts these. Used by: site."},
+												"feedReputation": {"type":"boolean","description":"Trade Reputation. Post when you reach 10, 25, 50 or 100 good trade ratings, and every 100 after that. Used by: site."},
+												"feedScreenshots": {"type":"boolean","description":"Screenshots. Post when your screenshot is accepted for the site, with your name on it. Used by: site."},
+												"feedBirthday": {"type":"boolean","description":"Birthday. Post on your birthday. Your age and birth date are never shown. Used by: site."},
+												"feedAnniversaries": {"type":"boolean","description":"Wedding Anniversaries. Post on the day you got married, every year. Used by: site."},
 												"hideRoleIcons": {"type":"boolean","description":"Role Icons. Show your role icons before your name in game chat: the staff star, the Titan+ heart and the Contributor diamond. Hidden, your name shows without them. True is off. Used by: site."},
 												"hideContributorLevel": {"type":"boolean","description":"Contributor Level. Show your contributor level on your profile. Hidden, others see the Contributor badge without a level. Game chat never shows levels. True is off. Used by: site."},
 												"hideAdminLevel": {
@@ -25095,6 +25145,20 @@
 												"feedThreads",
 												"feedLoadouts",
 												"feedWorkshop",
+												"feedMissions",
+												"feedPlaytime",
+												"feedClimb",
+												"feedCollection",
+												"feedCommunity",
+												"feedAdvent",
+												"feedSanta",
+												"feedCrafting",
+												"feedCards",
+												"feedBounties",
+												"feedReputation",
+												"feedScreenshots",
+												"feedBirthday",
+												"feedAnniversaries",
 												"hideRoleIcons",
 												"hideContributorLevel",
 												"hideAdminLevel",
@@ -25267,6 +25331,20 @@
 									"feedThreads": {"type":"boolean","description":"Forum Threads. Post when you start a forum thread. Used by: site."},
 									"feedLoadouts": {"type":"boolean","description":"Shared Loadouts. Post when you make a TF2 loadout public. Used by: site."},
 									"feedWorkshop": {"type":"boolean","description":"Workshop and Votes. Post when your workshop item or your vote is accepted. Used by: site."},
+									"feedMissions": {"type":"boolean","description":"Finished Missions. Post when you finish a Mann vs. Machine mission for the first time. Used by: site."},
+									"feedPlaytime": {"type":"boolean","description":"Playtime Milestones. Post when you reach 10, 50, 100, 250 or 500 hours, and every 500 hours after that. Used by: site."},
+									"feedClimb": {"type":"boolean","description":"Climb Records. Post when you beat your best floor in the Climb, from floor 25. Used by: site."},
+									"feedCollection": {"type":"boolean","description":"Collection Sections. Post when you complete a section of your collection book. A private inventory never posts these. Used by: site."},
+									"feedCommunity": {"type":"boolean","description":"Community Goal Winners. Post when you finish a community goal in the top 3. Used by: site."},
+									"feedAdvent": {"type":"boolean","description":"Finished Advent Calendar. Post when you finish the advent calendar without missing a day. Used by: site."},
+									"feedSanta": {"type":"boolean","description":"Secret Santa Gifts. Post when you open your Secret Santa gift. A private inventory never posts these. Used by: site."},
+									"feedCrafting": {"type":"boolean","description":"Crafted Items. Post when you make a better version of an item in the lab. A private inventory never posts these. Used by: site."},
+									"feedCards": {"type":"boolean","description":"Card Sets. Post when you finish a card set. A private inventory never posts these. Used by: site."},
+									"feedBounties": {"type":"boolean","description":"Bounty Heads. Post when you collect the bounty on a player. A private inventory never posts these. Used by: site."},
+									"feedReputation": {"type":"boolean","description":"Trade Reputation. Post when you reach 10, 25, 50 or 100 good trade ratings, and every 100 after that. Used by: site."},
+									"feedScreenshots": {"type":"boolean","description":"Screenshots. Post when your screenshot is accepted for the site, with your name on it. Used by: site."},
+									"feedBirthday": {"type":"boolean","description":"Birthday. Post on your birthday. Your age and birth date are never shown. Used by: site."},
+									"feedAnniversaries": {"type":"boolean","description":"Wedding Anniversaries. Post on the day you got married, every year. Used by: site."},
 									"hideRoleIcons": {"type":"boolean","description":"Role Icons. Show your role icons before your name in game chat: the staff star, the Titan+ heart and the Contributor diamond. Hidden, your name shows without them. True is off. Used by: site."},
 									"hideContributorLevel": {"type":"boolean","description":"Contributor Level. Show your contributor level on your profile. Hidden, others see the Contributor badge without a level. Game chat never shows levels. True is off. Used by: site."},
 									"hideAdminLevel": {"type":"boolean","description":"Team level. Show your Team level and rank on your profile and on the target panel in game. Hidden, others see only the plain staff badge. Game chat never shows levels. True is off. Used by: site."},
@@ -28670,12 +28748,12 @@
 																						"absorb_damage",
 																						"assist",
 																						"boss_damage",
+																						"bowl_pin",
 																						"capture_block",
 																						"capture_flag",
 																						"capture_point",
 																						"damage",
 																						"damage_tank",
-																						"bowl_pin",
 																						"db_kill_fast",
 																						"deflect",
 																						"deploy_ubercharge",
@@ -28985,12 +29063,12 @@
 																						"absorb_damage",
 																						"assist",
 																						"boss_damage",
+																						"bowl_pin",
 																						"capture_block",
 																						"capture_flag",
 																						"capture_point",
 																						"damage",
 																						"damage_tank",
-																						"bowl_pin",
 																						"db_kill_fast",
 																						"deflect",
 																						"deploy_ubercharge",
@@ -29679,12 +29757,12 @@
 																										"absorb_damage",
 																										"assist",
 																										"boss_damage",
+																										"bowl_pin",
 																										"capture_block",
 																										"capture_flag",
 																										"capture_point",
 																										"damage",
 																										"damage_tank",
-																										"bowl_pin",
 																										"db_kill_fast",
 																										"deflect",
 																										"deploy_ubercharge",
@@ -45831,7 +45909,18 @@
 					}
 				},
 				"tags": ["inventory"],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"favourite":{"type":"boolean"},"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["favourite","itemId"]}}},"required":true},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"favourite":{"type":"boolean"},"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"unusual":{"anyOf":[{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},{"type":"null"}]}},
+								"required": ["favourite","itemId"]
+							}
+						}
+					},
+					"required": true
+				},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -46336,7 +46425,16 @@
 											]
 										},
 										"owned": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"shop": {"type":["string","null"]}
+										"shop": {"type":["string","null"]},
+										"unusual": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"effect":{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}},
+												"required": ["count","effect"],
+												"additionalProperties": false
+											}
+										}
 									},
 									"required": ["book","howToGet","itemId","market","owned","shop"],
 									"additionalProperties": false
@@ -46458,7 +46556,8 @@
 					{"in":"query","name":"quality","required":false,"schema":{"type":"string","maxLength":32}},
 					{"in":"query","name":"search","required":false,"schema":{"type":"string","maxLength":100}},
 					{"in":"query","name":"tradable","required":false,"schema":{"type":"string","enum":["1"]}},
-					{"in":"query","name":"unseen","required":false,"schema":{"type":"string","enum":["1"]}}
+					{"in":"query","name":"unseen","required":false,"schema":{"type":"string","enum":["1"]}},
+					{"in":"query","name":"unusual","required":false,"schema":{"type":"string","pattern":"^(?:any|none|\\d{1,6})$"}}
 				]
 			}
 		},
@@ -50646,11 +50745,7 @@
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
 													},
-													"refusals": {
-														"type": "object",
-														"properties": {"gift":{"type":"string"},"market":{"type":"string"},"trade":{"type":"string"}},
-														"additionalProperties": false
-													}
+													"refusals": {"type":"object","properties":{"gift":{"type":"string"},"market":{"type":"string"},"trade":{"type":"string"}},"additionalProperties":false}
 												},
 												"required": ["favourite","inventoryItemId","item"],
 												"additionalProperties": false
@@ -52217,7 +52312,17 @@
 												"properties": {
 													"copies": {
 														"type": "array",
-														"items": {"type":"object","properties":{"equipped":{"type":"boolean"},"favourite":{"type":"boolean"},"inventoryItemId":{"type":"string"}},"required":["equipped","favourite","inventoryItemId"],"additionalProperties":false}
+														"items": {
+															"type": "object",
+															"properties": {
+																"equipped": {"type":"boolean"},
+																"favourite": {"type":"boolean"},
+																"inventoryItemId": {"type":"string"},
+																"unusual": {"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}
+															},
+															"required": ["equipped","favourite","inventoryItemId"],
+															"additionalProperties": false
+														}
 													},
 													"item": {
 														"type": "object",
@@ -56965,11 +57070,7 @@
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
 													},
-													"refusals": {
-														"type": "object",
-														"properties": {"gift":{"type":"string"},"market":{"type":"string"},"trade":{"type":"string"}},
-														"additionalProperties": false
-													}
+													"refusals": {"type":"object","properties":{"gift":{"type":"string"},"market":{"type":"string"},"trade":{"type":"string"}},"additionalProperties":false}
 												},
 												"required": ["favourite","inventoryItemId","item"],
 												"additionalProperties": false
@@ -59496,11 +59597,7 @@
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
 													},
-													"refusals": {
-														"type": "object",
-														"properties": {"gift":{"type":"string"},"market":{"type":"string"},"trade":{"type":"string"}},
-														"additionalProperties": false
-													}
+													"refusals": {"type":"object","properties":{"gift":{"type":"string"},"market":{"type":"string"},"trade":{"type":"string"}},"additionalProperties":false}
 												},
 												"required": ["favourite","inventoryItemId","item"],
 												"additionalProperties": false
@@ -60648,11 +60745,7 @@
 														"required": ["description","id","image","legacyId","name","price","quality","type"],
 														"additionalProperties": false
 													},
-													"refusals": {
-														"type": "object",
-														"properties": {"gift":{"type":"string"},"market":{"type":"string"},"trade":{"type":"string"}},
-														"additionalProperties": false
-													}
+													"refusals": {"type":"object","properties":{"gift":{"type":"string"},"market":{"type":"string"},"trade":{"type":"string"}},"additionalProperties":false}
 												},
 												"required": ["favourite","inventoryItemId","item"],
 												"additionalProperties": false
@@ -63842,12 +63935,12 @@
 								"absorb_damage",
 								"assist",
 								"boss_damage",
+								"bowl_pin",
 								"capture_block",
 								"capture_flag",
 								"capture_point",
 								"damage",
 								"damage_tank",
-								"bowl_pin",
 								"db_kill_fast",
 								"deflect",
 								"deploy_ubercharge",
@@ -64031,12 +64124,12 @@
 														"absorb_damage",
 														"assist",
 														"boss_damage",
+														"bowl_pin",
 														"capture_block",
 														"capture_flag",
 														"capture_point",
 														"damage",
 														"damage_tank",
-														"bowl_pin",
 														"db_kill_fast",
 														"deflect",
 														"deploy_ubercharge",
@@ -65936,12 +66029,12 @@
 															"absorb_damage",
 															"assist",
 															"boss_damage",
+															"bowl_pin",
 															"capture_block",
 															"capture_flag",
 															"capture_point",
 															"damage",
 															"damage_tank",
-															"bowl_pin",
 															"db_kill_fast",
 															"deflect",
 															"deploy_ubercharge",
@@ -66147,12 +66240,12 @@
 																"absorb_damage",
 																"assist",
 																"boss_damage",
+																"bowl_pin",
 																"capture_block",
 																"capture_flag",
 																"capture_point",
 																"damage",
 																"damage_tank",
-																"bowl_pin",
 																"db_kill_fast",
 																"deflect",
 																"deploy_ubercharge",
@@ -66437,12 +66530,12 @@
 															"absorb_damage",
 															"assist",
 															"boss_damage",
+															"bowl_pin",
 															"capture_block",
 															"capture_flag",
 															"capture_point",
 															"damage",
 															"damage_tank",
-															"bowl_pin",
 															"db_kill_fast",
 															"deflect",
 															"deploy_ubercharge",
@@ -66721,12 +66814,12 @@
 															"absorb_damage",
 															"assist",
 															"boss_damage",
+															"bowl_pin",
 															"capture_block",
 															"capture_flag",
 															"capture_point",
 															"damage",
 															"damage_tank",
-															"bowl_pin",
 															"db_kill_fast",
 															"deflect",
 															"deploy_ubercharge",
