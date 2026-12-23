@@ -13,6 +13,8 @@
 # shoots Home and Downloads in Low performance mode (scripts/ci/launcher-mods.mjs).
 # `core` gets Titan Core on this clean machine and compares every file on disk
 # with the live list (scripts/ci/launcher-core.mjs).
+# `join` presses Join and Play everywhere, with a stand-in for Steam that writes
+# down what it is asked (scripts/ci/launcher-join.mjs, launcher-steam.cs).
 # `player` adds the account button, its menu, the account page and the chat of a
 # made-up signed-in player (scripts/ci/launcher-player.mjs).
 # `customise` arranges the sidebar with a real mouse: drag, Move menu, Hide,
@@ -56,6 +58,10 @@ on:
         description: "Also install Titan Core and compare every file with the live list (1.2 GB)"
         type: boolean
         default: false
+      join:
+        description: "Also press Join and Play everywhere, with a stand-in for Steam"
+        type: boolean
+        default: false
       player:
         description: "Also a made-up signed-in player: account button, menu, page and chat"
         type: boolean
@@ -92,6 +98,8 @@ jobs:
             scripts/ci/launcher-collections.mjs
             scripts/ci/launcher-mods.mjs
             scripts/ci/launcher-core.mjs
+            scripts/ci/launcher-join.mjs
+            scripts/ci/launcher-steam.cs
             scripts/ci/launcher-desktop-shots.ps1
           sparse-checkout-cone-mode: false
       - name: Released launcher and an empty game folder
@@ -240,6 +248,33 @@ jobs:
           Set-Location "$env:RUNNER_TEMP\shots-run"
           Copy-Item "$env:GITHUB_WORKSPACE\scripts\ci\launcher-core.mjs" .
           node launcher-core.mjs
+      - name: Join and Play, up to Steam
+        if: inputs.join
+        shell: pwsh
+        env:
+          SHOT_OUT: ${{ github.workspace }}\shots
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:winexe /out:C:\Steam\steam.exe "$env:GITHUB_WORKSPACE\scripts\ci\launcher-steam.cs"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item C:\Steam\starts | Out-Null
+          $steam = 'HKCU:\Software\Valve\Steam'
+          Set-ItemProperty $steam SteamExe 'c:/steam/steam.exe'
+          New-Item -Force "$steam\ActiveProcess" | Out-Null
+          Set-ItemProperty "$steam\ActiveProcess" pid 4242 -Type DWord
+          $link = 'HKCU:\Software\Classes\steam'
+          New-Item -Force "$link\shell\open\command" | Out-Null
+          Set-ItemProperty $link '(default)' 'URL:steam protocol'
+          Set-ItemProperty $link 'URL Protocol' ''
+          Set-ItemProperty "$link\shell\open\command" '(default)' '"C:\Steam\steam.exe" -- "%1"'
+          $env:LAUNCHER = (Get-ChildItem "$env:LOCALAPPDATA\Titan*\titan-desktop.exe" | Select-Object -First 1).FullName
+          Set-Location "$env:RUNNER_TEMP\shots-run"
+          Copy-Item "$env:GITHUB_WORKSPACE\scripts\ci\launcher-join.mjs" .
+          node launcher-join.mjs
+          $code = $LASTEXITCODE
+          Copy-Item C:\Steam\asked.log "$env:SHOT_OUT\asked.txt" -ErrorAction SilentlyContinue
+          Get-Content "$env:LOCALAPPDATA\tf.titan.desktop\logs\*.log" | Select-String 'join|play|TF2|window' | Set-Content "$env:SHOT_OUT\launcher-log.txt"
+          exit $code
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
