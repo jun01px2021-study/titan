@@ -166,6 +166,40 @@ int Legends_PoolHit(int health, int dealt, int playMax, int poolMax)
 	return points < 0 ? 0 : points;
 }
 
+/** Stats of the x1000 list that raise the damage their holder takes. */
+static const char g_sLegendTakesMore[][] =
+{
+	"dmg taken increased",
+	"dmg taken from bullets increased",
+	"dmg taken from blast increased",
+	"dmg taken from fire increased",
+	"dmg taken from crit increased",
+	"dmg from melee increased",
+	"energy buff dmg taken multiplier"
+};
+
+/**
+ * The value a legend's weapon gets for a stat of the x1000 list: the list's,
+ * but 1 for one that makes its holder take more damage. TF2 multiplies those
+ * onto a hit after the plugins saw it, so the Powerjack's x1001 from bullets
+ * let one shot take all of a legend's health.
+ */
+float Legends_X1000Value(const char[] attribute, float value)
+{
+	if (value <= 1.0)
+	{
+		return value;
+	}
+	for (int i = 0; i < sizeof(g_sLegendTakesMore); i++)
+	{
+		if (StrEqual(attribute, g_sLegendTakesMore[i], false))
+		{
+			return 1.0;
+		}
+	}
+	return value;
+}
+
 /* ----------------------------- sides (#862) ----------------------------------- */
 
 /**

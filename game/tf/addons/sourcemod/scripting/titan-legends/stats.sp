@@ -10,7 +10,8 @@
 // - Weapons: every weapon it holds gets its class's attributes. While
 //   tf2x1000 runs (tf2x1000_enabled 1) the weapon first gets the server's own
 //   x1000 stats (configs/x1000.default.txt, by defindex, then classname), and
-//   the legend's values multiply them, so it beats a normal x1000 player.
+//   the legend's values multiply them, so it beats a normal x1000 player. The
+//   list's "takes more damage" stats stay off (Legends_X1000Value, #1464).
 // Optional tuning without a rebuild: configs/titan-legends-stats.cfg, read at
 // each spawn. Keys are attribute indexes (or names) with values; later blocks
 // win: the code defaults, "body", "classes" > "<class>" > "all" / "primary" /
@@ -196,7 +197,7 @@ static bool Stats_X1000On()
 	return cv != null && cv.BoolValue;
 }
 
-/** The server's x1000 stats of this weapon (by defindex, else classname), as a normal x1000 player has them. */
+/** The server's x1000 stats of this weapon (by defindex, else classname), without those that make its holder take more damage. */
 static void Stats_ApplyX1000(int weapon)
 {
 	if (!s_bX1000Loaded)
@@ -231,7 +232,14 @@ static void Stats_ApplyX1000(int weapon)
 		do
 		{
 			s_kvX1000.GetSectionName(key, sizeof(key));
-			TF2Attrib_SetByName(weapon, key, s_kvX1000.GetFloat(NULL_STRING));
+			float listed = s_kvX1000.GetFloat(NULL_STRING);
+			float value = Legends_X1000Value(key, listed);
+			if (value != listed)
+			{
+				LogMessage("legend x1000 weapon %d: \"%s\" %.0f in the list, set to %.0f (#1464)",
+					GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex"), key, listed, value);
+			}
+			TF2Attrib_SetByName(weapon, key, value);
 		}
 		while (++count < STATS_MAX_ATTRIBS / 2 && s_kvX1000.GotoNextKey(false));
 	}

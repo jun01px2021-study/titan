@@ -213,7 +213,9 @@ What a fallen legend and a killed robot pay, the odds, the caps and the plugin c
   2 = 2.0, 6 = 0.5, 45 = 2.0; Sniper 2 = 2.0, 90 = 3.0, secondary 6 = 0.5; Engineer 2 = 2.0,
   6 = 0.5, 4 = 3.0; Medic and Spy 2 = 2.0, 6 = 0.5. With tf2x1000 on (`tf2x1000_enabled 1`) the
   weapon first gets the server's x1000 stats (`configs/x1000.default.txt`) and these multiply
-  them (fire rate and reload never under 0.1). Tuning without a rebuild: optional
+  them (fire rate and reload never under 0.1). The list's stats that make the holder take more
+  damage are set to 1 (`Legends_X1000Value`, #1464; the server log names each): with the
+  Powerjack's x1001 from bullets one shot took a whole legend. Tuning without a rebuild: optional
   `configs/titan-legends-stats.cfg` (read at each spawn), blocks of `"<index or attribute
   name>" "<value>"`: `body`, `classes/<class>/{body,all,primary,secondary,melee}`,
   `legends/<legend id>/{same}`, and `enrage` (health share, 0 for none) at the top or per legend.

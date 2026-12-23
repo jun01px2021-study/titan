@@ -40,6 +40,7 @@ public void OnPluginStart()
 	Tests_Run("Legends_ScaledRobotHealth", Test_ScaledRobotHealth);
 	Tests_Run("Legends_X1000Factor and Legends_PlayHealth (#1464)", Test_PlayHealth);
 	Tests_Run("Legends_PoolPoints and Legends_PoolHit (#1464)", Test_PoolHit);
+	Tests_Run("Legends_X1000Value (#1464)", Test_X1000Value);
 	Tests_Run("Legends_ScaledInterval", Test_ScaledInterval);
 	Tests_Run("Legends_RescaleHealth", Test_RescaleHealth);
 	Tests_Run("Titan_MissionTier", Test_MissionTier);
@@ -293,6 +294,17 @@ void Test_PoolHit()
 		health -= 3;
 	}
 	AssertEq("small hits add up without a loss", points, 100);
+}
+
+void Test_X1000Value()
+{
+	AssertTrue("Powerjack, bullets", Legends_X1000Value("dmg taken from bullets increased", 1001.0) == 1.0);
+	AssertTrue("Powerjack, melee", Legends_X1000Value("dmg from melee increased", 401.0) == 1.0);
+	AssertTrue("all damage", Legends_X1000Value("dmg taken increased", 101.0) == 1.0);
+	AssertTrue("less damage taken stays", Legends_X1000Value("dmg taken from fire increased", 0.5) == 0.5);
+	AssertTrue("a resistance stays", Legends_X1000Value("dmg taken from fire reduced", 0.1) == 0.1);
+	AssertTrue("a damage bonus stays", Legends_X1000Value("damage bonus HIDDEN", 40.0) == 40.0);
+	AssertTrue("heal on kill stays", Legends_X1000Value("heal on kill", 15000.0) == 15000.0);
 }
 
 void Test_ScaledInterval()
