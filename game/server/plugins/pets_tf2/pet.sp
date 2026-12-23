@@ -227,7 +227,17 @@ public Action Timer_Sound(Handle timer, int userid)
 {
 	int client = GetClientOfUserId(userid);
 	if (client == 0)
+	{
+		// TF2 can spawn a leaving player after OnClientDisconnect: their slot must not keep this timer or pet (#1576).
+		for (int i = 1; i <= MaxClients; i++)
+		{
+			if (g_SoundTimer[i] != timer)
+				continue;
+			g_SoundTimer[i] = null;
+			KillPet(i, false);
+		}
 		return Plugin_Stop;
+	}
 	g_SoundTimer[client] = null;
 	int pet = PetEntity(client);
 	if (pet == -1)
