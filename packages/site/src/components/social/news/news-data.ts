@@ -69,6 +69,7 @@ export function useListsAfterClose() {
 		now.closed = false;
 		return () => {
 			now.closed = true;
+			// biome-ignore lint/suspicious/noUnnecessaryConditions: a save below sets it while the dialog is open
 			if (now.changed) {
 				now.changed = false;
 				refreshLists(queryClient).catch(() => undefined);
@@ -77,6 +78,7 @@ export function useListsAfterClose() {
 	}, [queryClient]);
 	return () => {
 		// A save, or the Undo in its toast, may land after the close.
+		// biome-ignore lint/suspicious/noUnnecessaryConditions: the cleanup above sets it when the dialog closes
 		if (state.current.closed) {
 			refreshLists(queryClient).catch(() => undefined);
 		} else {
