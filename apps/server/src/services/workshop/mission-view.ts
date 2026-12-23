@@ -83,7 +83,7 @@ export async function loadMissionView(
 		approvedVersion: mission.approvedVersion ?? null,
 		canReview: staff && !doc.deleted && (doc.result ?? "pending") === "pending",
 		checks: inside
-			? (mission.checks ?? []).map(({ level, message }) => ({ level, message }))
+			? mission.checks.map(({ level, message }) => ({ level, message }))
 			: [],
 		credits: mission.credits,
 		map: mission.map,
@@ -92,7 +92,7 @@ export async function loadMissionView(
 		slug: inside ? mission.slug : null,
 		tier: mission.tier,
 		version: mission.version,
-		waveList: (mission.waveList ?? []).map(({ credits, robots, tanks }) => ({
+		waveList: mission.waveList.map(({ credits, robots, tanks }) => ({
 			credits,
 			robots,
 			tanks,

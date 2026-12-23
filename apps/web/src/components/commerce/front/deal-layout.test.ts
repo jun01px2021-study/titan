@@ -9,6 +9,7 @@ const deal = (id: string, extra: Partial<Deal> = {}): Deal => ({
 	id,
 	image: "",
 	legacyId: null,
+	levelRange: null,
 	name: id,
 	ownPicture: false,
 	pinned: false,

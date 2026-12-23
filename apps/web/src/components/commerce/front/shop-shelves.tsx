@@ -85,7 +85,7 @@ export function ShopShelves({
 	const deals = front?.deals ?? null;
 	return (
 		<>
-			{query.isPending ? <ShelvesSkeleton /> : null}
+			{front || query.isError ? null : <ShelvesSkeleton />}
 			{front && deals && deals.items.length > 0 ? (
 				<DealsShelf
 					deals={deals}

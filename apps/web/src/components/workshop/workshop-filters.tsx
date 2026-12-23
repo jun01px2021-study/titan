@@ -155,7 +155,7 @@ function MissionGroups({
 			/>
 			<CheckGroup
 				listKey="missionMaps"
-				options={(filters.missionMaps ?? []).map((map) => ({
+				options={filters.missionMaps.map((map) => ({
 					label: map,
 					value: map,
 				}))}

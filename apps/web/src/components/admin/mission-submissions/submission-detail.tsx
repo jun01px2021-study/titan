@@ -75,7 +75,7 @@ function FactsPanel({ detail }: DetailProps) {
 			<dl className="grid gap-3 text-sm">
 				<Fact label="Map">
 					{detail.map}
-					{detail.mapKnown ? null : " (titan does not know this map)"}
+					{detail.mapKnown ? null : " (not in our map list)"}
 				</Fact>
 				<Fact label="Difficulty">{MISSION_TIER_LABELS[detail.tier]}</Fact>
 				<Fact label="Sent in">

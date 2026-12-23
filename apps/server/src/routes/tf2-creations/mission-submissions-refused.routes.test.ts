@@ -56,18 +56,20 @@ describe("who may", () => {
 	test("not with too many in review", async () => {
 		const maker = await makeMaker();
 		const slug = await save(maker);
-		await WorkshopSubmissionModel.create(
-			Array.from({ length: MISSION_SUBMISSIONS_OPEN_MAX }, (_, n) => ({
-				mission: {
-					missionId: new db.mongoose.Types.ObjectId(),
-					submittedAt: new Date(),
-					version: 1,
-				},
-				result: n % 2 === 0 ? "pending" : "changes",
-				title: "Other",
-				type: "Mission",
-				userId: maker.id,
-			}))
+		await Promise.all(
+			Array.from({ length: MISSION_SUBMISSIONS_OPEN_MAX }, (_, n) =>
+				WorkshopSubmissionModel.create({
+					mission: {
+						missionId: new db.mongoose.Types.ObjectId(),
+						submittedAt: new Date(),
+						version: 1,
+					},
+					result: n % 2 === 0 ? "pending" : "changes",
+					title: "Other",
+					type: "Mission",
+					userId: maker.id,
+				})
+			)
 		);
 		await refusal(await submit(maker, slug), 409, "TOO_MANY_OPEN");
 		await WorkshopSubmissionModel.updateOne(
