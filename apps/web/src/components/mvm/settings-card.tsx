@@ -18,11 +18,12 @@ import { type Mission, STOCK_BASES, STOCK_MVM_MAPS } from "@/lib/mvm/mission";
 
 import { CheckedField } from "./check-notes";
 import { ChipField, TypedName } from "./chip-field";
-import { Fold, KvField, TextField, ToggleField } from "./fields";
+import { Fold, TextField, ToggleField } from "./fields";
 import { NumberField } from "./number-field";
 import { FieldLabel } from "./options/field-label";
 import { KeyFields } from "./options/key-fields";
 import { RafmodStatus } from "./rafmod-status";
+import { TemplatesField } from "./templates-field";
 
 /** The mission settings that have a place above the search. */
 const OWN_KEYS: ReadonlySet<string> = new Set([
@@ -156,7 +157,6 @@ export function SettingsCard({
 	onChange: (mission: Mission) => void;
 }) {
 	const set = (patch: Partial<Mission>) => onChange({ ...mission, ...patch });
-	const templateNames = mission.templates.map((node) => node.key);
 	return (
 		<Card>
 			<CardHeader>
@@ -248,18 +248,7 @@ export function SettingsCard({
 						bases={mission.bases}
 						onChange={(bases) => set({ bases })}
 					/>
-					<KvField
-						group="template"
-						hint={
-							templateNames.length > 0
-								? `Templates: ${templateNames.join(", ")}`
-								: "Your own robot templates, one block each. They show in the robot grid."
-						}
-						label="Templates"
-						nodes={mission.templates}
-						onChange={(templates) => set({ templates })}
-						rows={6}
-					/>
+					<TemplatesField mission={mission} onChange={onChange} />
 				</Fold>
 			</CardContent>
 		</Card>

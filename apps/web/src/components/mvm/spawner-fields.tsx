@@ -76,7 +76,7 @@ const modeOptions = (modes: readonly SendMode[]) =>
 	}));
 
 /** One robot or tank: how it looks now, a button to swap it, its settings. */
-function SingleFields({
+export function SingleFields({
 	onChange,
 	robot,
 	sends,
