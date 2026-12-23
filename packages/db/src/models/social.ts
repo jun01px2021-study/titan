@@ -188,11 +188,12 @@ const postSchema = new Schema(
 		refType: { type: String },
 		/**
 		 * (new, #788) Who may reply and quote: "followers" (of the author),
-		 * "following" (profiles the author follows), "mentioned" (in the post).
+		 * "following" (profiles the author follows), "friends" (both ways),
+		 * "guild" (the author's, #1752), "mentioned" (in the post).
 		 * Left out: anyone.
 		 */
 		replyAudience: {
-			enum: ["followers", "following", "mentioned"],
+			enum: ["followers", "following", "friends", "guild", "mentioned"],
 			type: String,
 		},
 		/** (new, #1416) A reply below a comment: the top-level comment above it. */

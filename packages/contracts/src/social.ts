@@ -42,12 +42,15 @@ export type PinPostBody = z.infer<typeof pinPostSchema>;
 
 /**
  * Who may reply to and quote a post (#788): anyone, the author's followers,
- * profiles the author follows, or profiles the post mentions.
+ * profiles the author follows, the author's friends (they follow each other),
+ * members of the author's guild (#1752), or profiles the post mentions.
  */
 export const REPLY_AUDIENCES = [
 	"anyone",
 	"followers",
 	"following",
+	"friends",
+	"guild",
 	"mentioned",
 ] as const;
 export type ReplyAudience = (typeof REPLY_AUDIENCES)[number];
@@ -129,6 +132,8 @@ export interface ReplyRules {
 	/** Nobody may reply: the post is a patch note, and those are an archive. */
 	closed: boolean;
 	replyAudience: ReplyAudience;
+	/** The author's guild, where its members may reply (null: they left it). */
+	replyGuild: string | null;
 	/** The viewer wrote the post: they approve or decline held replies. */
 	reviewsReplies: boolean;
 }

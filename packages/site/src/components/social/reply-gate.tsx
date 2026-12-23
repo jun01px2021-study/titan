@@ -13,12 +13,18 @@ import type { FeedComment } from "./types";
 const CLOSED = "New comments are closed.";
 
 /** Said in place of the reply box when the post's setting leaves the viewer out. */
-const REPLY_LIMIT: Record<ReplyAudience, string> = {
+const REPLY_LIMIT: Record<Exclude<ReplyAudience, "guild">, string> = {
 	anyone: "You can't reply to this post.",
 	followers: "Only the author's followers can reply to this post.",
 	following: "Only profiles the author follows can reply to this post.",
+	friends: "Friends can reply.",
 	mentioned: "Only profiles mentioned in this post can reply to it.",
 };
+
+const limitOf = ({ replyAudience, replyGuild }: ReplyRules) =>
+	replyAudience === "guild"
+		? `Members of ${replyGuild ?? "the author's guild"} can reply.`
+		: REPLY_LIMIT[replyAudience];
 
 export interface ReplyGate {
 	/** May reply (signed in, and the setting lets them). */
@@ -60,7 +66,7 @@ export function replyGate(
 	return {
 		canReply: rules.canReply,
 		closed: false,
-		limit: rules.canReply ? null : REPLY_LIMIT[rules.replyAudience],
+		limit: rules.canReply ? null : limitOf(rules),
 		reviewed: rules.canReply && rules.approveReplies && !rules.reviewsReplies,
 		reviews: rules.reviewsReplies,
 	};

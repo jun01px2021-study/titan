@@ -1,9 +1,8 @@
 "use client";
 
-import {
-	type PostOptionsResponse,
-	REPLY_AUDIENCES,
-	type ReplyAudience,
+import type {
+	PostOptionsResponse,
+	ReplyAudience,
 } from "@hype/contracts/social";
 import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
 import { Button } from "@hype/ui/components/button";
@@ -27,22 +26,21 @@ import { type KeyboardEvent, useId, useState } from "react";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { errorToast } from "./feedback";
-import type { AudienceChoice, ReplySettings } from "./post-options-model";
+import { useViewerGuild } from "./guild-feed";
+import {
+	type AudienceChoice,
+	type ReplySettings,
+	replyChoices,
+} from "./post-options-model";
 import type { FeedPost } from "./types";
-
-/** Who may reply to and quote a post (#788), as the author picks it. */
-export const REPLY_AUDIENCE_LABEL: Record<ReplyAudience, string> = {
-	anyone: "Anyone",
-	followers: "Your followers",
-	following: "Profiles you follow",
-	mentioned: "Profiles you mention",
-};
 
 /** The composer's button text: who can reply, at a glance. */
 const SUMMARY: Record<ReplyAudience, string> = {
 	anyone: "Anyone can reply",
 	followers: "Followers can reply",
 	following: "Profiles you follow can reply",
+	friends: "Friends can reply",
+	guild: "Guild can reply",
 	mentioned: "Mentioned can reply",
 };
 
@@ -148,6 +146,8 @@ export function PostOptionsPanel<T extends string>({
 	value: ReplySettings;
 }) {
 	const switchId = useId();
+	// Only the author sees the panel, so the viewer's guild is the author's.
+	const guild = useViewerGuild();
 	return (
 		<fieldset
 			className="flex min-w-0 flex-col gap-1 disabled:opacity-60"
@@ -156,10 +156,7 @@ export function PostOptionsPanel<T extends string>({
 			<CheckList
 				label="Who can reply and quote"
 				onChange={(replyAudience) => onChange({ ...value, replyAudience })}
-				options={REPLY_AUDIENCES.map((a) => ({
-					label: REPLY_AUDIENCE_LABEL[a],
-					value: a,
-				}))}
+				options={replyChoices(guild?.name ?? null, value.replyAudience)}
 				value={value.replyAudience}
 			/>
 			<div className="mx-2 my-1 h-px bg-border" />

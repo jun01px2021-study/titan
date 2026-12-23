@@ -41653,7 +41653,7 @@
 									"content": {"type":"string","minLength":1,"maxLength":5000},
 									"guildOnly": {"type":"boolean"},
 									"approveReplies": {"type":"boolean"},
-									"replyAudience": {"type":"string","enum":["anyone","followers","following","mentioned"]},
+									"replyAudience": {"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},
 									"linkCard": {"description":"false: the author removed the link preview before posting.","type":"boolean"}
 								},
 								"required": ["content","guildOnly"]
@@ -78702,7 +78702,7 @@
 													"guestbook": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]},
 													"id": {"type":"string"},
 													"pictures": {"type":"array","items":{"type":"string"}},
-													"replyAudience": {"type":"string","enum":["anyone","followers","following","mentioned"]},
+													"replyAudience": {"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},
 													"text": {"type":"string"},
 													"updatedAt": {"type":"string"}
 												},
@@ -78768,7 +78768,7 @@
 										"guestbook": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]},
 										"id": {"type":"string"},
 										"pictures": {"type":"array","items":{"type":"string"}},
-										"replyAudience": {"type":"string","enum":["anyone","followers","following","mentioned"]},
+										"replyAudience": {"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},
 										"text": {"type":"string"},
 										"updatedAt": {"type":"string"}
 									},
@@ -78815,7 +78815,7 @@
 									"cardOff": {"anyOf":[{"type":"string","maxLength":2048},{"type":"null"}]},
 									"guestbookSteamId": {"anyOf":[{"type":"string","pattern":"^\\d{17}$"},{"type":"null"}]},
 									"pictures": {"maxItems":10,"type":"array","items":{"type":"string","maxLength":2048,"format":"uri"}},
-									"replyAudience": {"default":"anyone","type":"string","enum":["anyone","followers","following","mentioned"]},
+									"replyAudience": {"default":"anyone","type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},
 									"text": {"type":"string","maxLength":5000}
 								},
 								"required": ["cardOff","guestbookSteamId","pictures","text"]
@@ -80057,7 +80057,7 @@
 								"properties": {
 									"content": {"type":"string","minLength":1,"maxLength":5000},
 									"approveReplies": {"type":"boolean"},
-									"replyAudience": {"type":"string","enum":["anyone","followers","following","mentioned"]},
+									"replyAudience": {"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},
 									"linkCard": {"description":"false: the author removed the link preview before posting.","type":"boolean"}
 								},
 								"required": ["content"]
@@ -80387,7 +80387,7 @@
 									"properties": {
 										"options": {
 											"type": "object",
-											"properties": {"approveReplies":{"type":"boolean"},"guildOnly":{"type":["boolean","null"]},"replyAudience":{"type":"string","enum":["anyone","followers","following","mentioned"]}},
+											"properties": {"approveReplies":{"type":"boolean"},"guildOnly":{"type":["boolean","null"]},"replyAudience":{"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]}},
 											"required": ["approveReplies","guildOnly","replyAudience"],
 											"additionalProperties": false
 										}
@@ -80411,7 +80411,7 @@
 					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}
 				],
 				"requestBody": {
-					"content": {"application/json":{"schema":{"type":"object","properties":{"approveReplies":{"type":"boolean"},"replyAudience":{"type":"string","enum":["anyone","followers","following","mentioned"]},"guildOnly":{"type":"boolean"}}}}},
+					"content": {"application/json":{"schema":{"type":"object","properties":{"approveReplies":{"type":"boolean"},"replyAudience":{"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},"guildOnly":{"type":"boolean"}}}}},
 					"required": true
 				},
 				"security": [{"session":[]}],
@@ -80745,7 +80745,7 @@
 								"properties": {
 									"content": {"type":"string","minLength":1,"maxLength":5000},
 									"approveReplies": {"type":"boolean"},
-									"replyAudience": {"type":"string","enum":["anyone","followers","following","mentioned"]},
+									"replyAudience": {"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},
 									"linkCard": {"description":"false: the author removed the link preview before posting.","type":"boolean"}
 								},
 								"required": ["content"]

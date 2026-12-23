@@ -43,7 +43,7 @@ import { type GuildLabel, loadPostGuilds, postGuildOf } from "./post-guilds";
 import { loadPostItems, type PostItems } from "./post-items";
 import { loadPostPictures } from "./post-pictures";
 import { loadRefs, type Refs, refKey } from "./post-refs";
-import { replyAllowed, replyAudienceOf } from "./reply-rules";
+import { assertCanPick, replyAllowed, replyAudienceOf } from "./reply-rules";
 import { describeSystemPost, type SystemDescription } from "./system-posts";
 import { isModerator, type Viewer } from "./viewer";
 import { getVisiblePost } from "./visible-post";
@@ -362,6 +362,7 @@ export async function createPost(
 		throw emptyContent();
 	}
 	await assertItemsShareable(viewer.id, content);
+	await assertCanPick(viewer.id, options.replyAudience);
 	const authorId = new ObjectId(viewer.id);
 	const guestbookOfId =
 		on && "guestbookOfId" in on ? on.guestbookOfId : undefined;
@@ -457,6 +458,7 @@ export async function setPostOptions(
 			);
 		}
 	}
+	await assertCanPick(viewer.id, options.replyAudience, post.replyAudience);
 	const set: Record<string, unknown> = { updatedAt: new Date() };
 	const unset: Record<string, ""> = {};
 	const put = (key: string, value: unknown) => {

@@ -158,6 +158,12 @@ describe("saving", () => {
 		} as const;
 		expect(await saved(user, id, options)).toMatchObject(options);
 		expect((await listed(user))[0]).toMatchObject(options);
+		for (const replyAudience of ["friends", "guild"] as const) {
+			expect(
+				// biome-ignore lint/performance/noAwaitInLoops: one draft, saved twice in order
+				await saved(user, id, { ...options, replyAudience })
+			).toMatchObject({ replyAudience });
+		}
 		// Left out, or a row from before the options: the defaults.
 		const open = {
 			approveReplies: false,
