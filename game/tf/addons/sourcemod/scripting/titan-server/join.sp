@@ -60,6 +60,7 @@ public Action Timer_JoinWelcome(Handle timer, int userId)
 		return Plugin_Stop;
 	}
 	s_iWelcomedUserId[client] = userId;
+	DropWatch_OnWelcomePage(client);
 	char steamId[24];
 	if (!g_bApi || !TitanAPI_IsOnline() || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 	{

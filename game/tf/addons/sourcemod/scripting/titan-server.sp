@@ -21,7 +21,8 @@
 // !setspawn spots out of the enemy spawn (#63); teamguard.sp keeps team player
 // lists free of dead entries that crash the server (#1124); launcherlog.sp logs
 // whether a joining player has the Titan launcher (#45), and packwarn.sp tells
-// one with outdated content packs how to update them (#1442).
+// one with outdated content packs how to update them (#1442). dropwatch.sp
+// logs the moment a player's game goes silent before a "timed out" (#1453).
 //
 // Persistence only through titan-api: reads via TitanAPI_Get / bootstrap
 // server sections, writes as `server.*` events (outbox). No SQL.
@@ -79,6 +80,7 @@
 #include "titan-server/join.sp"
 #include "titan-server/packwarn.sp"
 #include "titan-server/launcherlog.sp"
+#include "titan-server/dropwatch.sp"
 #include "titan-server/gameevents.sp"
 #include "titan-server/mappool.sp"
 #include "titan-server/mapvotes.sp"
@@ -133,6 +135,7 @@ public void OnPluginStart()
 	Join_Init();
 	PackWarn_Init();
 	LauncherLog_Init();
+	DropWatch_Init();
 	GameEvents_Init();
 	Edicts_Init();
 	Plugins_Init();
@@ -194,6 +197,7 @@ public void OnMapStart()
 	Edicts_OnMapStart();
 	BotQuota_OnMapStart();
 	TeamGuard_OnMapStart();
+	DropWatch_OnMapStart();
 }
 
 public void OnMapEnd()
@@ -221,6 +225,7 @@ public void OnConfigsExecuted()
 
 public void OnClientConnected(int client)
 {
+	DropWatch_OnClientConnected(client);
 	TeamGuard_OnClientConnected(client);
 	LauncherLog_OnClientConnected(client);
 }
@@ -234,6 +239,7 @@ public void OnClientPutInServer(int client)
 {
 	Join_OnClientPutInServer(client);
 	LauncherLog_OnClientPutInServer(client);
+	DropWatch_OnClientPutInServer(client);
 	PackWarn_OnClientPutInServer(client);
 }
 
