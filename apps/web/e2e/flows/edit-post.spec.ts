@@ -19,12 +19,17 @@ interface PostAnswer {
 	post: { editedAt: string | null; id: string; message: string };
 }
 
+/** A player may post five times a minute; these tests write six posts. */
 const write = async (api: Api, content: string) => {
-	const made = await api.send<PostAnswer>("POST", "/api/social/posts", {
-		content,
-	});
-	expect(made.status).toBeLessThan(300);
-	return made.body.post.id;
+	let id = "";
+	await expect(async () => {
+		const made = await api.send<PostAnswer>("POST", "/api/social/posts", {
+			content,
+		});
+		expect(made.status).toBeLessThan(300);
+		({ id } = made.body.post);
+	}).toPass({ intervals: [5000], timeout: 70_000 });
+	return id;
 };
 const read = async (api: Api, id: string) =>
 	(await api.get<PostAnswer>(`/api/social/posts/${id}`)).body.post;
@@ -239,6 +244,7 @@ for (const size of SIZES) {
 	test(`pictures are moved, taken out and added in an edit (${size.width})`, async ({
 		browser,
 	}, info) => {
+		test.setTimeout(180_000);
 		const { api, page } = await openSession(browser, "user", { touch });
 		await page.setViewportSize(size);
 		await fakeStorage(page);
