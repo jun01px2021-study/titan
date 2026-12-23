@@ -8,7 +8,10 @@
 gold_blob() { { printf 'blob %d\0' "$(stat -c %s "$1")"; cat "$1"; } | sha1sum | cut -c1-40; }
 gold_cache=$VENDOR_CACHE/titan-golden gold_dst=$TF/custom/titan-golden gold_n=0 gold_bad=0
 mkdir -p "$gold_cache"
-gold_rows=$(grep -hv '^#' "$G/server/golden-files.txt" "$G/server/golden-files-cast.txt" | tr -d '\r' | awk -F'\t' 'NF == 3 { print $1 "\t" $3 }' | sort -u)
+# Off since #1659 (white body, dark hats, 26 MB of downloads): golden-files-cast.txt is not fetched, and without these
+# two materials titan-cosmetics offers none of the new gold and ice models, whatever a server still has on disk.
+rm -f "$gold_dst/materials/models/titan/gold/gold.vmt" "$gold_dst/materials/models/titan/ice2/ice2.vmt"
+gold_rows=$(grep -hv '^#' "$G/server/golden-files.txt" | tr -d '\r' | awk -F'\t' 'NF == 3 { print $1 "\t" $3 }' | sort -u)
 while IFS=$'\t' read -r sha p; do
 	[[ -n $p ]] || continue
 	if ! [[ $sha =~ ^[0-9a-f]{40}$ && $p =~ ^(materials|models)/[a-z0-9_./-]+$ && $p != *..* ]]; then
