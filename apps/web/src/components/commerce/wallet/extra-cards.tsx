@@ -3,7 +3,7 @@
 import { REWARD_TICKET_DEFAULTS } from "@hype/contracts/reward-ticket-limits";
 import type { RewardTicketSummary } from "@hype/contracts/reward-tickets";
 import type { ProfileActivity } from "@hype/contracts/social";
-import { boostTimeLeft } from "@hype/contracts/welcome-boost";
+import { boostTimeLeft } from "@hype/contracts/welcome-boost-time";
 import { useQuery } from "@tanstack/react-query";
 import { SparklesIcon, TicketIcon } from "lucide-react";
 import type { Route } from "next";

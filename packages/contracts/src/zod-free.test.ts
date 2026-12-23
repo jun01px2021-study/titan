@@ -64,6 +64,7 @@ describe("zod-free contract entry points", () => {
 		"tf2-shared/steam-id64.ts",
 		"trade-reputation-limits.ts",
 		"umc-cycle.ts",
+		"welcome-boost-time.ts",
 	]) {
 		test(`${file} has no imports`, () => {
 			const source = readFileSync(new URL(file, import.meta.url), "utf8");
