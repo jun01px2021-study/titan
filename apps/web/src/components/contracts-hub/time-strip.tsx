@@ -203,9 +203,13 @@ function offerEndLine(
 		}
 		return `Ends in ${spanText(end - nowMs)}. `;
 	}
-	return offerEnd === null
-		? null
-		: `On the Contract market for ${spanText(offerEnd - nowMs)} more. `;
+	if (offerEnd === null) {
+		return null;
+	}
+	const left = spanText(offerEnd - nowMs);
+	return contract.guildContractId
+		? `Your guild's pick for ${left} more. `
+		: `On the Contract market for ${left} more. `;
 }
 
 function Waiting({

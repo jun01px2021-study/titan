@@ -4,6 +4,7 @@ import {
 	BAR_TABS,
 	BIG_TABS,
 	BOARD_TABS,
+	guildContracts,
 	HEADER_TABS,
 	isBigTab,
 	savedView,
@@ -99,6 +100,24 @@ describe("contracts tabs", () => {
 		expect(daily.contracts.length + board.flat().length).toBeLessThan(
 			hub.contracts.length + 1
 		);
+	});
+
+	test("a guild contract is on the Guild tab and on no other (#1655)", () => {
+		const hub = sampleHub(Date.UTC(2026, 0, 1, 12), "busy");
+		const [job] = scopeHub(hub, "market").contracts;
+		if (!job) {
+			throw new Error("the sample has no market contract");
+		}
+		const marked = { ...job, guildContractId: "pick" };
+		const mixed = {
+			...hub,
+			contracts: hub.contracts.map((c) => (c.id === job.id ? marked : c)),
+		};
+		expect(guildContracts(hub)).toEqual([]);
+		expect(guildContracts(mixed)).toEqual([marked]);
+		for (const tab of BOARD_TABS) {
+			expect(scopeHub(mixed, tab).contracts).not.toContain(marked);
+		}
 	});
 
 	test("the progress time is about the tab's own contracts (#1434)", () => {

@@ -14,7 +14,7 @@ import {
 import { Spinner } from "@hype/ui/components/spinner";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { ResetClock } from "@/components/core/reset-clock";
 import { useGuildAction } from "@/components/guilds/use-guild-action";
@@ -107,11 +107,13 @@ function PickContractDialog({
 
 /** The HQ's guild contracts with the pick and pin calls wired. */
 export function GuildContractsLive({
+	actionOf,
 	members,
 	nowMs,
 	tag,
 	week,
 }: {
+	actionOf?: (contractId: string) => ReactNode;
 	members: number;
 	nowMs: number;
 	tag: string;
@@ -131,6 +133,7 @@ export function GuildContractsLive({
 	return (
 		<>
 			<PickedContracts
+				actionOf={actionOf}
 				busy={pin.isPending}
 				members={members}
 				nowMs={nowMs}

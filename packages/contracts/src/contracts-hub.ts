@@ -296,6 +296,12 @@ export const HubContractSchema = z.object({
 	 * quests, finished runs).
 	 */
 	graceEndsAt: iso.nullable(),
+	/**
+	 * The contract's id, on a guild contract (#1655): one the viewer's guild
+	 * picked this week (on offer or a run of it), or a run of one only guilds
+	 * can pick. The Contracts page shows those on its Guild tab only.
+	 */
+	guildContractId: z.string().optional(),
 	/** Quests: the HARD tier (bigger reward). */
 	hard: z.boolean(),
 	/** Run id (held), contract id (offered, locked) or player quest id. */

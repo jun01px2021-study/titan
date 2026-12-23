@@ -7,30 +7,64 @@ import type { HubFacets, HubView } from "@hype/contracts/contracts-hub-view";
 import { untilLabel } from "@/components/merchants/merchant-events";
 
 import { type DisplayState, displayState } from "./hub-model";
-import { BOARD_TABS, type BoardTab, onBoard, scopeHub } from "./hub-tabs";
+import {
+	type BigTab,
+	BOARD_TABS,
+	guildContracts,
+	onBoard,
+	scopeHub,
+} from "./hub-tabs";
 import type { ContractsHub, HubContract } from "./types";
 
 const HELD: readonly DisplayState[] = ["active", "late", "ready"];
 const WAITING: readonly DisplayState[] = ["offered", "locked"];
 
-const isHeld = (c: HubContract, nowMs: number): boolean =>
+export const isHeld = (c: HubContract, nowMs: number): boolean =>
 	onBoard(c.kind) && HELD.includes(displayState(c, nowMs));
 
 const isReady = (c: HubContract, nowMs: number): boolean =>
 	isHeld(c, nowMs) && displayState(c, nowMs) === "ready";
 
-/** How many finished contracts wait for their claim on each board tab. */
+/** How many finished contracts wait for their claim on each big tab. */
 export function claimCounts(
 	hub: ContractsHub,
 	nowMs: number
-): Record<BoardTab, number> {
-	const counts: Record<BoardTab, number> = { elite: 0, market: 0, side: 0 };
+): Record<BigTab, number> {
+	const count = (list: readonly HubContract[]) =>
+		list.filter((c) => isReady(c, nowMs)).length;
+	const counts = {
+		elite: 0,
+		guild: count(guildContracts(hub)),
+		market: 0,
+		side: 0,
+	};
 	for (const tab of BOARD_TABS) {
-		counts[tab] = scopeHub(hub, tab).contracts.filter((c) =>
-			isReady(c, nowMs)
-		).length;
+		counts[tab] = count(scopeHub(hub, tab).contracts);
 	}
 	return counts;
+}
+
+/**
+ * The guild contracts the Guild tab lists under this week's picks: the one the
+ * player holds when no picked card shows it (picked in another week, or the
+ * player left the guild), and the finished ones, the newest first.
+ */
+export function guildRuns(
+	hub: ContractsHub,
+	picked: readonly string[],
+	nowMs: number
+): { completed: HubContract[]; held: HubContract[] } {
+	const runs = guildContracts(hub).filter(
+		(c) => c.status !== "offered" && c.status !== "locked"
+	);
+	return {
+		completed: runs
+			.filter((c) => !isHeld(c, nowMs))
+			.sort((a, b) => finishedAt(b) - finishedAt(a)),
+		held: runs.filter(
+			(c) => isHeld(c, nowMs) && !picked.includes(c.guildContractId ?? "")
+		),
+	};
 }
 
 const finishedAt = (c: HubContract): number =>

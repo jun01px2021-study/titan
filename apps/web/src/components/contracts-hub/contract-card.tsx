@@ -113,7 +113,7 @@ function ScoreBody({ contract }: { contract: HubContract }) {
  * visitor gets the sign-in link), give it up while it runs (its window says
  * what that costs before anything happens) or claim when ready.
  */
-function MainAction({
+export function MainAction({
 	contract,
 	state,
 	pending,

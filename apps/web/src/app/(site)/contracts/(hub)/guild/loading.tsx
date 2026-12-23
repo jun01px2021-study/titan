@@ -1,3 +1,4 @@
+import type { HubTask } from "@hype/contracts/contracts-hub";
 import type {
 	GuildContractWeek,
 	GuildPickedContract,
@@ -11,6 +12,19 @@ import { PageContainer } from "@/components/site/page-header";
 import { SampleSkeleton } from "@/components/site/skullet";
 
 const START = "2026-01-05T00:00:00.000Z";
+
+const sampleTask = (id: string): HubTask => ({
+	goal: 10,
+	id,
+	label: "One task of a run",
+	progress: 0,
+	rule: {
+		filter: null,
+		module: "kill",
+		moduleClass: "count",
+		moduleDescription: "",
+	},
+});
 
 const SAMPLE: GuildPickedContract = {
 	cap: 1000,
@@ -29,7 +43,13 @@ const SAMPLE: GuildPickedContract = {
 	pinned: false,
 	progress: 2000,
 	qualified: 3,
-	tasks: ["The first task of a run", "The second task", "The third task"],
+	run: {
+		score: 0,
+		scoreGoal: 0,
+		status: null,
+		tasks: [sampleTask("one"), sampleTask("two")],
+	},
+	tasks: [],
 	top: [],
 };
 

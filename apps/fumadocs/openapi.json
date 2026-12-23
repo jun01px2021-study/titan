@@ -67329,6 +67329,7 @@
 														"additionalProperties": false
 													},
 													"graceEndsAt": {"type":["string","null"]},
+													"guildContractId": {"type":"string"},
 													"hard": {"type":"boolean"},
 													"id": {"type":"string"},
 													"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -67605,6 +67606,7 @@
 																"additionalProperties": false
 															},
 															"graceEndsAt": {"type":["string","null"]},
+															"guildContractId": {"type":"string"},
 															"hard": {"type":"boolean"},
 															"id": {"type":"string"},
 															"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -67897,6 +67899,7 @@
 																"additionalProperties": false
 															},
 															"graceEndsAt": {"type":["string","null"]},
+															"guildContractId": {"type":"string"},
 															"hard": {"type":"boolean"},
 															"id": {"type":"string"},
 															"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -68199,6 +68202,7 @@
 																"additionalProperties": false
 															},
 															"graceEndsAt": {"type":["string","null"]},
+															"guildContractId": {"type":"string"},
 															"hard": {"type":"boolean"},
 															"id": {"type":"string"},
 															"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -68509,6 +68513,7 @@
 																"additionalProperties": false
 															},
 															"graceEndsAt": {"type":["string","null"]},
+															"guildContractId": {"type":"string"},
 															"hard": {"type":"boolean"},
 															"id": {"type":"string"},
 															"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -68805,6 +68810,7 @@
 																"additionalProperties": false
 															},
 															"graceEndsAt": {"type":["string","null"]},
+															"guildContractId": {"type":"string"},
 															"hard": {"type":"boolean"},
 															"id": {"type":"string"},
 															"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -69098,6 +69104,7 @@
 																"additionalProperties": false
 															},
 															"graceEndsAt": {"type":["string","null"]},
+															"guildContractId": {"type":"string"},
 															"hard": {"type":"boolean"},
 															"id": {"type":"string"},
 															"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -69518,6 +69525,7 @@
 																"additionalProperties": false
 															},
 															"graceEndsAt": {"type":["string","null"]},
+															"guildContractId": {"type":"string"},
 															"hard": {"type":"boolean"},
 															"id": {"type":"string"},
 															"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -69809,6 +69817,7 @@
 																"additionalProperties": false
 															},
 															"graceEndsAt": {"type":["string","null"]},
+															"guildContractId": {"type":"string"},
 															"hard": {"type":"boolean"},
 															"id": {"type":"string"},
 															"kind": {"type":"string","enum":["job","side","class","quest","challenge"]},
@@ -79966,7 +79975,33 @@
 													"replyAudience": {"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},
 													"replyTo": {"type":["string","null"]},
 													"text": {"type":"string"},
-													"thread": {"anyOf":[{"type":"object","properties":{"locked":{"type":"boolean"},"pinned":{"type":"boolean"},"poll":{"anyOf":[{"type":"object","properties":{"length":{"type":"integer","minimum":0,"maximum":9007199254740991},"options":{"maxItems":20,"type":"array","items":{"type":"string","maxLength":200}},"question":{"type":"string","maxLength":300}},"required":["length","options","question"],"additionalProperties":false},{"type":"null"}]},"tagIds":{"maxItems":10,"type":"array","items":{"type":"string","maxLength":64}},"title":{"type":"string","maxLength":200}},"required":["locked","pinned","poll","tagIds","title"],"additionalProperties":false},{"type":"null"}]},
+													"thread": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"locked": {"type":"boolean"},
+																	"pinned": {"type":"boolean"},
+																	"poll": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"length":{"type":"integer","minimum":0,"maximum":9007199254740991},"options":{"maxItems":20,"type":"array","items":{"type":"string","maxLength":200}},"question":{"type":"string","maxLength":300}},
+																				"required": ["length","options","question"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	},
+																	"tagIds": {"maxItems":10,"type":"array","items":{"type":"string","maxLength":64}},
+																	"title": {"type":"string","maxLength":200}
+																},
+																"required": ["locked","pinned","poll","tagIds","title"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
 													"updatedAt": {"type":"string"}
 												},
 												"required": ["approveReplies","audience","box","cardOff","guestbook","id","kind","pictures","replyAudience","replyTo","text","thread","updatedAt"],
@@ -79988,9 +80023,7 @@
 				},
 				"tags": ["social"],
 				"summary": "Your drafts of posts or forum threads, last saved first",
-				"parameters": [
-					{"in":"query","name":"kind","required":false,"schema":{"default":"post","type":"string","enum":["post","thread"]}}
-				],
+				"parameters": [{"in":"query","name":"kind","required":false,"schema":{"default":"post","type":"string","enum":["post","thread"]}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -80021,7 +80054,33 @@
 													"replyAudience": {"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},
 													"replyTo": {"type":["string","null"]},
 													"text": {"type":"string"},
-													"thread": {"anyOf":[{"type":"object","properties":{"locked":{"type":"boolean"},"pinned":{"type":"boolean"},"poll":{"anyOf":[{"type":"object","properties":{"length":{"type":"integer","minimum":0,"maximum":9007199254740991},"options":{"maxItems":20,"type":"array","items":{"type":"string","maxLength":200}},"question":{"type":"string","maxLength":300}},"required":["length","options","question"],"additionalProperties":false},{"type":"null"}]},"tagIds":{"maxItems":10,"type":"array","items":{"type":"string","maxLength":64}},"title":{"type":"string","maxLength":200}},"required":["locked","pinned","poll","tagIds","title"],"additionalProperties":false},{"type":"null"}]},
+													"thread": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"locked": {"type":"boolean"},
+																	"pinned": {"type":"boolean"},
+																	"poll": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"length":{"type":"integer","minimum":0,"maximum":9007199254740991},"options":{"maxItems":20,"type":"array","items":{"type":"string","maxLength":200}},"question":{"type":"string","maxLength":300}},
+																				"required": ["length","options","question"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	},
+																	"tagIds": {"maxItems":10,"type":"array","items":{"type":"string","maxLength":64}},
+																	"title": {"type":"string","maxLength":200}
+																},
+																"required": ["locked","pinned","poll","tagIds","title"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
 													"updatedAt": {"type":"string"}
 												},
 												"required": ["approveReplies","audience","box","cardOff","guestbook","id","kind","pictures","replyAudience","replyTo","text","thread","updatedAt"],
@@ -80091,7 +80150,33 @@
 										"replyAudience": {"type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},
 										"replyTo": {"type":["string","null"]},
 										"text": {"type":"string"},
-										"thread": {"anyOf":[{"type":"object","properties":{"locked":{"type":"boolean"},"pinned":{"type":"boolean"},"poll":{"anyOf":[{"type":"object","properties":{"length":{"type":"integer","minimum":0,"maximum":9007199254740991},"options":{"maxItems":20,"type":"array","items":{"type":"string","maxLength":200}},"question":{"type":"string","maxLength":300}},"required":["length","options","question"],"additionalProperties":false},{"type":"null"}]},"tagIds":{"maxItems":10,"type":"array","items":{"type":"string","maxLength":64}},"title":{"type":"string","maxLength":200}},"required":["locked","pinned","poll","tagIds","title"],"additionalProperties":false},{"type":"null"}]},
+										"thread": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"locked": {"type":"boolean"},
+														"pinned": {"type":"boolean"},
+														"poll": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"length":{"type":"integer","minimum":0,"maximum":9007199254740991},"options":{"maxItems":20,"type":"array","items":{"type":"string","maxLength":200}},"question":{"type":"string","maxLength":300}},
+																	"required": ["length","options","question"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"tagIds": {"maxItems":10,"type":"array","items":{"type":"string","maxLength":64}},
+														"title": {"type":"string","maxLength":200}
+													},
+													"required": ["locked","pinned","poll","tagIds","title"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"updatedAt": {"type":"string"}
 									},
 									"required": ["approveReplies","audience","box","cardOff","guestbook","id","kind","pictures","replyAudience","replyTo","text","thread","updatedAt"],
@@ -80142,7 +80227,32 @@
 									"replyAudience": {"default":"anyone","type":"string","enum":["anyone","followers","following","friends","guild","mentioned"]},
 									"replyTo": {"default":null,"anyOf":[{"type":"string","maxLength":64},{"type":"null"}]},
 									"text": {"type":"string","maxLength":30000},
-									"thread": {"default":null,"anyOf":[{"type":"object","properties":{"locked":{"type":"boolean"},"pinned":{"type":"boolean"},"poll":{"anyOf":[{"type":"object","properties":{"length":{"type":"integer","minimum":0,"maximum":9007199254740991},"options":{"maxItems":20,"type":"array","items":{"type":"string","maxLength":200}},"question":{"type":"string","maxLength":300}},"required":["length","options","question"]},{"type":"null"}]},"tagIds":{"maxItems":10,"type":"array","items":{"type":"string","maxLength":64}},"title":{"type":"string","maxLength":200}},"required":["locked","pinned","poll","tagIds","title"]},{"type":"null"}]}
+									"thread": {
+										"default": null,
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"locked": {"type":"boolean"},
+													"pinned": {"type":"boolean"},
+													"poll": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"length":{"type":"integer","minimum":0,"maximum":9007199254740991},"options":{"maxItems":20,"type":"array","items":{"type":"string","maxLength":200}},"question":{"type":"string","maxLength":300}},
+																"required": ["length","options","question"]
+															},
+															{"type":"null"}
+														]
+													},
+													"tagIds": {"maxItems":10,"type":"array","items":{"type":"string","maxLength":64}},
+													"title": {"type":"string","maxLength":200}
+												},
+												"required": ["locked","pinned","poll","tagIds","title"]
+											},
+											{"type":"null"}
+										]
+									}
 								},
 								"required": ["cardOff","guestbookSteamId","pictures","text"]
 							}

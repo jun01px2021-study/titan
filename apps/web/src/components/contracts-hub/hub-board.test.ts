@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { HOUR } from "@hype/contracts/contract-time";
 import { DEFAULT_VIEW } from "@hype/contracts/contracts-hub-view";
 
-import { boardParts, claimCounts, limitWords } from "./hub-board";
+import { boardParts, claimCounts, guildRuns, limitWords } from "./hub-board";
 import { scopeHub } from "./hub-tabs";
 import { sampleHub } from "./sample-hub";
 import type { HubContract } from "./types";
@@ -17,12 +17,61 @@ const partsOf = (
 	now = NOW
 ) => boardParts(scopeHub(sampleHub(NOW, state), tab), view, now);
 
+/** The sample with some of its contracts as guild contracts. */
+const guildHub = (
+	state: Parameters<typeof sampleHub>[1],
+	...guild: string[]
+) => {
+	const hub = sampleHub(NOW, state);
+	return {
+		...hub,
+		contracts: hub.contracts.map((c) =>
+			guild.includes(c.id) ? { ...c, guildContractId: c.id } : c
+		),
+	};
+};
+
 describe("claimCounts", () => {
 	test("only finished contracts count, each on its own tab", () => {
 		const counts = (state: Parameters<typeof sampleHub>[1]) =>
 			claimCounts(sampleHub(NOW, state), NOW);
-		expect(counts("taken")).toEqual({ elite: 0, market: 0, side: 0 });
-		expect(counts("ready")).toEqual({ elite: 0, market: 1, side: 0 });
+		expect(counts("taken")).toEqual({
+			elite: 0,
+			guild: 0,
+			market: 0,
+			side: 0,
+		});
+		expect(counts("ready")).toEqual({
+			elite: 0,
+			guild: 0,
+			market: 1,
+			side: 0,
+		});
+	});
+
+	test("a finished guild contract counts on the Guild tab only (#1655)", () => {
+		expect(claimCounts(guildHub("ready", "job-medic"), NOW)).toEqual({
+			elite: 0,
+			guild: 1,
+			market: 0,
+			side: 0,
+		});
+	});
+});
+
+describe("guildRuns", () => {
+	const hub = guildHub("taken", "job-cart", "done-lines", "done-supply");
+
+	test("a held run is listed only while no picked card shows it", () => {
+		expect(ids(guildRuns(hub, ["job-cart"], NOW).held)).toEqual([]);
+		expect(ids(guildRuns(hub, [], NOW).held)).toEqual(["job-cart"]);
+	});
+
+	test("finished ones come newest first, offers never", () => {
+		const { completed } = guildRuns(hub, ["done-supply"], NOW);
+		expect(ids(completed)).toEqual(["done-supply", "done-lines"]);
+		const offer = guildRuns(guildHub("none", "job-night"), [], NOW);
+		expect(offer).toEqual({ completed: [], held: [] });
 	});
 });
 

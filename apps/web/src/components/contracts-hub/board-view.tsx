@@ -5,15 +5,16 @@ import {
 	activeFilterCount,
 	DEFAULT_VIEW,
 } from "@hype/contracts/contracts-hub-view";
-import { Button, buttonVariants } from "@hype/ui/components/button";
+import { buttonVariants } from "@hype/ui/components/button";
 import Link from "next/link";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo } from "react";
 
 import { OpenSection } from "@/components/core/open-section";
 import { newFirst } from "@/hooks/use-news";
 
 import { BoardBanner } from "./board-banner";
 import { BoardTabs } from "./board-tabs";
+import { CompletedContracts } from "./completed-contracts";
 import { ContractCards } from "./contract-cards";
 import { boardParts, claimCounts, limitWords } from "./hub-board";
 import { LocalTime } from "./hub-clock";
@@ -30,8 +31,6 @@ const COLUMNS: Record<BoardTab, string> = {
 	market: "md:grid-cols-2 lg:grid-cols-3",
 	side: "md:grid-cols-2 lg:grid-cols-3",
 };
-/** Finished contracts shown before "Show all". */
-const DONE_SHOWN = 6;
 
 /** When the Market gets new contracts, with the day in the player's time. */
 function Restock({ hub, nowMs }: { hub: ContractsHub; nowMs: number }) {
@@ -88,39 +87,6 @@ function NothingLeft({
 	);
 }
 
-/** Everything done on this tab, dimmed, each with when it was claimed. */
-function Completed({
-	children,
-	count,
-	onAll,
-}: {
-	children: ReactNode;
-	count: number;
-	/** Shows the rest; undefined when all of them are on the page. */
-	onAll?: () => void;
-}) {
-	return (
-		<section aria-labelledby="completed-contracts" className="space-y-4">
-			<h2
-				className="rounded-2xl bg-tint px-4 py-3 text-center font-display font-extrabold text-xl uppercase leading-none"
-				id="completed-contracts"
-			>
-				Completed
-			</h2>
-			<div className="opacity-75 transition-opacity focus-within:opacity-100 hover:opacity-100 motion-reduce:transition-none">
-				{children}
-			</div>
-			{onAll ? (
-				<div className="text-center">
-					<Button onClick={onAll} size="sm" variant="outline">
-						Show all {count}
-					</Button>
-				</div>
-			) : null}
-		</section>
-	);
-}
-
 /**
  * The board page (#1667): the big tabs, and under them the open tab: its
  * banner with the Handler, the contract the player took here as the first
@@ -152,7 +118,6 @@ export function BoardView({
 	tab: BoardTab;
 	view: HubView;
 }) {
-	const [allDone, setAllDone] = useState(false);
 	const hub = useMemo(() => scopeHub(fullHub, tab), [fullHub, tab]);
 	const parts = boardParts(hub, view, nowMs);
 	const { completed, facets, held, stock } = parts;
@@ -222,22 +187,9 @@ export function BoardView({
 				{onTop.length > 0 ? cards(onTop, "Contracts") : null}
 				{none}
 			</div>
-			{completed.length > 0 ? (
-				<Completed
-					count={completed.length}
-					onAll={
-						allDone || completed.length <= DONE_SHOWN
-							? undefined
-							: () => setAllDone(true)
-					}
-				>
-					{cards(
-						allDone ? completed : completed.slice(0, DONE_SHOWN),
-						"Completed contracts",
-						true
-					)}
-				</Completed>
-			) : null}
+			<CompletedContracts list={completed}>
+				{(list) => cards(list, "Completed contracts", true)}
+			</CompletedContracts>
 			{tab === "market" && stock.length > 0 ? (
 				<Restock hub={hub} nowMs={nowMs} />
 			) : null}

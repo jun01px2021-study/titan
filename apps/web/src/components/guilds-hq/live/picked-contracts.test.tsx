@@ -90,10 +90,31 @@ describe("PickedContractCard", () => {
 		expect(html).toContain("+20 points");
 	});
 
-	test("not taken yet: the tasks are there and it says how to start", () => {
+	test("not taken yet: the tasks are there, with the way to take it", () => {
 		const html = card({ run: run({ status: null, tasks: [task(1)] }) });
 		expect(html).toContain("Made up task 1");
-		expect(html).toContain("Take it on the Contracts page to start");
+		expect(html).toContain("Not started yet");
+		expect(html).toContain('href="/contracts/guild"');
+		expect(html).toContain("Take it on the Contracts page");
+	});
+
+	test("finished: the link says to claim it; while it runs there is none", () => {
+		expect(card({ run: run({ status: "complete" }) })).toContain(
+			"Claim it on the Contracts page"
+		);
+		expect(card()).not.toContain('href="/contracts/guild"');
+	});
+
+	test("on the Guild tab the viewer's own buttons take the link's place", () => {
+		const html = renderToStaticMarkup(
+			<PickedContractCard
+				action={<button type="button">Made up button</button>}
+				contract={contract({ run: run({ status: null }) })}
+				members={5}
+			/>
+		);
+		expect(html).toContain("Made up button");
+		expect(html).not.toContain('href="/contracts/guild"');
 	});
 
 	test("an answer without progress still lists the task texts", () => {

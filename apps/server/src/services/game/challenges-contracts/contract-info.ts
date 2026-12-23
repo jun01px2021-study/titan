@@ -47,6 +47,8 @@ export interface ContractInfo {
 	campaignSetId?: Id;
 	category: ContractCategory;
 	description: string;
+	/** Only guilds can pick it (`Contract.origin` "guild"), else unset. */
+	guildOnly?: true;
 	id: Id;
 	level: number;
 	minLevel: number;
@@ -86,6 +88,7 @@ export async function contractInfos(
 				description: 1,
 				kind: 1,
 				name: 1,
+				origin: 1,
 			},
 			opt(session)
 		).lean(),
@@ -128,6 +131,7 @@ export async function contractInfos(
 					...(c.campaignSetId ? { campaignSetId: c.campaignSetId } : {}),
 					category,
 					description: contractWords(c.description ?? ""),
+					...(c.origin === "guild" ? { guildOnly: true as const } : {}),
 					id: c._id,
 					level: meta?.level ?? 1,
 					minLevel: Math.max(0, Math.floor(meta?.minLevel ?? 0)),

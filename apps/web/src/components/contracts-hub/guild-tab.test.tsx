@@ -4,7 +4,11 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { PickAction } from "./guild-picks";
 import { GuildWeekTotals, NoGuildTab, weekTotals } from "./guild-tab";
+import { sampleHub } from "./sample-hub";
+
+const TRACK_RE = />(Track|Tracked)</u;
 
 const html = (invites: number) =>
 	renderToStaticMarkup(<NoGuildTab invites={invites} />);
@@ -44,6 +48,61 @@ const pick = {
 	tasks: [],
 	top: [],
 };
+
+const NOW = Date.UTC(2026, 10, 30, 15, 0, 0);
+const nothing = () => undefined;
+const actions = {
+	onClaim: nothing,
+	onDrop: nothing,
+	onPin: nothing,
+	onReport: nothing,
+	onTake: () => Promise.resolve(null),
+	pending: [],
+};
+
+/** The buttons of the pick `id`, with the sample's contract of that id. */
+const buttons = (state: Parameters<typeof sampleHub>[1], id: string) => {
+	const hub = sampleHub(NOW, state);
+	return renderToStaticMarkup(
+		<PickAction
+			actions={actions}
+			contractId="pick"
+			hub={{
+				...hub,
+				contracts: hub.contracts.map((c) =>
+					c.id === id ? { ...c, guildContractId: "pick" } : c
+				),
+			}}
+			nowMs={NOW}
+		/>
+	);
+};
+
+describe("what the player can do with a pick", () => {
+	test("take it, for as long as the guild has it picked", () => {
+		const card = buttons("none", "job-night");
+		expect(card).toContain("Take contract");
+		expect(card).toContain("Your guild&#x27;s pick for");
+		expect(card).not.toContain("On the Contract market for");
+	});
+
+	test("track it or give it up while it runs, and claim it when done", () => {
+		const running = buttons("taken", "job-cart");
+		expect(running).toContain("Giving up?");
+		expect(running).toMatch(TRACK_RE);
+		expect(buttons("ready", "job-medic")).toContain("Claim Reward");
+	});
+
+	test("holding another contract, it says so instead of the button", () => {
+		const card = buttons("taken", "job-night");
+		expect(card).toContain("You can hold one contract at a time");
+		expect(card).not.toContain("Take contract");
+	});
+
+	test("nothing for a contract the hub does not have", () => {
+		expect(buttons("none", "not there")).toBe("");
+	});
+});
 
 describe("the week in three numbers", () => {
 	test("adds up the picks, with the viewer's part stopped at the cap", () => {

@@ -40,7 +40,7 @@ const RUN_WORDS: Record<NonNullable<GuildContractRun["status"]>, string> = {
 };
 
 const caption = (run: GuildContractRun): string =>
-	run.status ? RUN_WORDS[run.status] : "Take it on the Contracts page to start";
+	run.status ? RUN_WORDS[run.status] : "Not started yet";
 
 /** One task: what to do, how far the viewer is, and the points it gives. */
 function TaskLine({ points, task }: { points: number; task: HubTask }) {

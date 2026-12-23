@@ -72,6 +72,12 @@ const boardTab = (page: Page, name: string) =>
 const cardOf = (page: Page, name: string) =>
 	page.getByRole("article", { exact: true, name });
 
+/** The guild's own card, not one of the player's finished runs under it. */
+const pickOf = (page: Page, name: string) =>
+	page
+		.getByRole("region", { name: "Guild contracts" })
+		.getByRole("article", { exact: true, name });
+
 interface Stand {
 	/** Over the tasks: not taken, on it, or done. */
 	caption: string;
@@ -84,7 +90,7 @@ interface Stand {
 
 /** The card says all of `stand`. */
 async function stands(page: Page, name: string, stand: Stand) {
-	const card = cardOf(page, name);
+	const card = pickOf(page, name);
 	await expect(card.getByText(stand.caption)).toBeVisible();
 	await expect(
 		card
@@ -163,14 +169,34 @@ test.describe("guild contracts", () => {
 				await page.goBack();
 				await here();
 			};
-			const take = async (id: string) => {
-				const taken = await api.send<{ runId: string }>(
-					"POST",
-					`/api/progression/hub/contracts/${id}/take`
+			/** The answer to a press that posts to one of the contract's calls. */
+			const posted = async (what: "claim" | "take", target: Locator) => {
+				const answered = page.waitForResponse(
+					(r) =>
+						r.request().method() === "POST" &&
+						r.url().endsWith(`/${what}`) &&
+						r.url().includes("/api/progression/hub/contracts/")
 				);
-				expect(taken.status).toBe(200);
-				return taken.body.runId;
+				await press(target);
+				expect((await answered).ok()).toBe(true);
 			};
+			// Both with the card's own buttons: the Guild tab is the only place.
+			const take = async () => {
+				const button = { exact: true, name: "Take contract" };
+				await press(pickOf(page, name).getByRole("button", button));
+				const sure = page
+					.getByRole("alertdialog")
+					.filter({ hasText: `Take ${name}?` });
+				await posted("take", sure.getByRole("button", button));
+				await expect(
+					pickOf(page, name).getByRole("button", { name: "Giving up?" })
+				).toBeVisible();
+			};
+			const claim = () =>
+				posted(
+					"claim",
+					pickOf(page, name).getByRole("button", { name: "Claim Reward" })
+				);
 			await page.setViewportSize(size);
 			await forceTheme(page, theme);
 
@@ -198,7 +224,7 @@ test.describe("guild contracts", () => {
 			);
 			await expect(pool).toBeHidden();
 			const stand: Stand = {
-				caption: "Take it on the Contracts page to start",
+				caption: "Not started yet",
 				pinned: false,
 				points: 0,
 				progress: 0,
@@ -211,7 +237,7 @@ test.describe("guild contracts", () => {
 					r.url().endsWith(`/contracts/${contractId}/pin`)
 				);
 				await press(
-					cardOf(page, name).getByRole("button", {
+					pickOf(page, name).getByRole("button", {
 						exact: true,
 						name: `${stand.pinned ? "Unpin" : "Pin"} ${name}`,
 					})
@@ -222,7 +248,7 @@ test.describe("guild contracts", () => {
 			}
 
 			// Take it and do 2 of 5: 40 of the run's 100 points.
-			const first = await take(contractId);
+			await take();
 			testContract("--progress", "2");
 			await open();
 			Object.assign(stand, {
@@ -244,19 +270,17 @@ test.describe("guild contracts", () => {
 				points: 100,
 				progress: 5,
 			});
+			await expect(boardTab(page, "1 to claim")).toBeVisible();
 			await holds(stand);
-			const claimed = await api.send(
-				"POST",
-				`/api/progression/hub/contracts/${first}/claim`
-			);
-			expect(claimed.status).toBe(200);
-			const second = await take(contractId);
+			await claim();
+			await open();
+			await take();
 			testContract("--finish");
 			await open();
 			await holds({ ...stand, points: CAP });
-			await expect(cardOf(page, name).getByText("Cap reached")).toBeVisible();
+			await expect(pickOf(page, name).getByText("Cap reached")).toBeVisible();
 			await look(page, info, `guild-tab-cap-${at}`);
-			await api.send("POST", `/api/progression/hub/contracts/${second}/claim`);
+			await claim();
 			await clearRewards(api);
 			await context.close();
 		});

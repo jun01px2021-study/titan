@@ -18,7 +18,7 @@ import {
 	viewToQuery,
 } from "@hype/contracts/contracts-hub-view";
 
-import type { ContractKind, ContractsHub } from "./types";
+import type { ContractKind, ContractsHub, HubContract } from "./types";
 
 /** The board: the big tabs that list contracts of the hub API. */
 export const BOARD_TABS = ["market", "side", "elite"] as const;
@@ -115,6 +115,10 @@ export const TAB_KINDS = {
 const inTab = (tab: ContractsTab, kind: ContractKind): boolean =>
 	(TAB_KINDS[tab] as readonly ContractKind[]).includes(kind);
 
+/** The viewer's guild contracts: they are on the Guild tab and on no other. */
+export const guildContracts = (hub: ContractsHub): HubContract[] =>
+	hub.contracts.filter((c) => c.guildContractId !== undefined);
+
 /** Board contracts of any of its three tabs. */
 export const onBoard = (kind: ContractKind): boolean =>
 	BOARD_TABS.some((tab) => inTab(tab, kind));
@@ -171,14 +175,17 @@ export function tabViewHref(tab: ContractsTab, view: HubView): string {
 }
 
 /**
- * The hub with only the tab's contracts. The API's own filter answer covers
- * every kind, so it is left out: the page works the view out on the tab's
- * list (the same shared code the API runs). "Progress from the game" is about
- * the tab's contracts too, not the newest of any kind (#1434); a tab whose
- * contracts have no such time (Daily) does not show it.
+ * The hub with only the tab's contracts; guild ones are on the Guild tab
+ * (#1655). The API's own filter answer covers every kind, so it is left out:
+ * the page works the view out on the tab's list (the same shared code the API
+ * runs). "Progress from the game" is about the tab's contracts too, not the
+ * newest of any kind (#1434); a tab whose contracts have no such time (Daily)
+ * does not show it.
  */
 export function scopeHub(hub: ContractsHub, tab: ContractsTab): ContractsHub {
-	const contracts = hub.contracts.filter((c) => inTab(tab, c.kind));
+	const contracts = hub.contracts.filter(
+		(c) => inTab(tab, c.kind) && c.guildContractId === undefined
+	);
 	const times = contracts.flatMap((c) => c.lastProgressAt ?? []).sort();
 	return {
 		...hub,

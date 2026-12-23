@@ -3,6 +3,7 @@
 // is in one guild at a time, so there is one list. Without a guild: the way to
 // one.
 
+import type { ContractsHub } from "@hype/contracts/contracts-hub";
 import type { GuildContractWeek } from "@hype/contracts/guild-contracts";
 import type { MyGuilds } from "@hype/contracts/guilds";
 import { buttonVariants } from "@hype/ui/components/button";
@@ -17,8 +18,9 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { Num } from "@/components/core/num";
-import { GuildContractsLive } from "@/components/guilds-hq/live/guild-contracts-live";
 import { GuildName, guildVars } from "@/components/guilds-hq/parts";
+
+import { GuildPicks } from "./guild-picks";
 
 type OwnGuild = NonNullable<MyGuilds["membership"]>["guild"];
 
@@ -81,10 +83,12 @@ export function GuildWeekTotals({ week }: { week: GuildContractWeek }) {
 /** The player's guild, with the way to its page, over its contracts. */
 export function GuildTab({
 	guild,
+	hub,
 	nowMs,
 	week,
 }: {
 	guild: OwnGuild;
+	hub: ContractsHub;
 	nowMs: number;
 	week: GuildContractWeek;
 }) {
@@ -97,7 +101,8 @@ export function GuildTab({
 				<GuildName flag={guild} />
 			</Link>
 			<GuildWeekTotals week={week} />
-			<GuildContractsLive
+			<GuildPicks
+				initial={hub}
 				members={guild.memberCount}
 				nowMs={nowMs}
 				tag={guild.tag}

@@ -1,36 +1,22 @@
 "use client";
 
-import type { ContractsJobRequest } from "@hype/contracts/bulk-jobs";
-import type {
-	ContractsHub,
-	HubClaimResult,
-	HubDropResult,
-	HubResult,
-	HubTakeResult,
-} from "@hype/contracts/contracts-hub";
-import { UNTRACKED_NOTE } from "@hype/contracts/player-tracking";
+import type { ContractsHub } from "@hype/contracts/contracts-hub";
 import type { NewsSection } from "@hype/contracts/whats-new";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useBulkStart } from "@/components/bulk-jobs/use-bulk-jobs";
-import { creditsToastIcon } from "@/components/core/credits-toast";
-import { useInvalidateMe } from "@/hooks/use-me";
 import { useSectionVisit } from "@/hooks/use-news";
-import { api, errorMessage } from "@/lib/api-client";
-import { formatCredits } from "@/lib/format";
-import { CONTRACTS_HUB_KEY, NEWS_KEY } from "@/lib/live/query-keys";
+import { api } from "@/lib/api-client";
+import { CONTRACTS_HUB_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
-import { toast } from "@/lib/toast";
 
 import { ContractsHubView } from "./contracts-hub-view";
 import { type ContractsTab, savedView, TAB_HREF } from "./hub-tabs";
 import { viewHref, viewToQuery } from "./hub-url";
-import { rewardsLine } from "./hub-words";
-import type { HubActions, HubView } from "./types";
+import type { HubView } from "./types";
+import { HUB, useHubActions } from "./use-hub-actions";
 
-const HUB = "/api/progression/hub";
 const QUERY_KEY = CONTRACTS_HUB_KEY;
 /** How long the view rests before it is saved for the player. */
 const SAVE_DELAY_MS = 800;
@@ -43,14 +29,6 @@ const SECTION: Record<ContractsTab, NewsSection> = {
 	market: "contract-market",
 	side: "contract-market",
 };
-
-/** Where a card's pin goes: a daily contract's own store, else the contract run. */
-function pinPath(hub: ContractsHub, id: string): string {
-	const kind = hub.contracts.find((c) => c.id === id)?.kind;
-	return kind === "quest"
-		? `${HUB}/quests/${id}/pin`
-		: `${HUB}/contracts/${id}/pin`;
-}
 
 /**
  * One tab of the Contracts page on live data: the first answer comes with
@@ -81,16 +59,10 @@ export function ContractsHubPage({
 	tab: ContractsTab;
 }) {
 	const router = useRouter();
-	const queryClient = useQueryClient();
-	const invalidateMe = useInvalidateMe();
 	const newIds = useSectionVisit(SECTION[tab]);
 	const [view, setView] = useState(initialView);
 	const viewRef = useRef(initialView);
 	const savedRef = useRef(viewToQuery(saved ?? savedView(initialView, tab)));
-	const [pending, setPending] = useState<string[]>([]);
-	const startClaims = useBulkStart<ContractsJobRequest>(
-		`${HUB}/contracts/claim-jobs`
-	);
 	const { data: hub, refetch } = useQuery({
 		initialData: initial,
 		queryFn: () => {
@@ -143,131 +115,7 @@ export function ContractsHubPage({
 		refetch().catch(() => undefined);
 	}
 
-	/** Run one contract's request; the answer replaces the hub. */
-	async function act<T extends { hub: ContractsHub }>(
-		id: string,
-		request: Promise<T>,
-		done: (result: T) => void
-	) {
-		setPending((list) => [...list, id]);
-		try {
-			const result = await request;
-			queryClient.setQueryData(QUERY_KEY, result.hub);
-			done(result);
-		} catch (error) {
-			toast.error(errorMessage(error));
-			await queryClient.invalidateQueries({ queryKey: QUERY_KEY });
-		} finally {
-			setPending((list) => list.filter((one) => one !== id));
-		}
-	}
-
-	const claim = (id: string) =>
-		act(
-			id,
-			api.post<HubClaimResult>(`${HUB}/contracts/${id}/claim`),
-			({ name, rewards }) => {
-				invalidateMe();
-				queryClient.invalidateQueries({ queryKey: NEWS_KEY });
-				toast.success(`${name} claimed`, {
-					description:
-						rewards.length > 0
-							? `You received ${rewardsLine(rewards)}.`
-							: undefined,
-				});
-			}
-		);
-
-	/**
-	 * "Claim all" is one bulk job (#1721): the server claims them one after the
-	 * other, the toast shows it, and the hub is read again when it is done.
-	 */
-	async function claimAll(ids: string[]) {
-		setPending((list) => [...list, ...ids]);
-		try {
-			await startClaims({ ids });
-		} catch (error) {
-			toast.error(errorMessage(error));
-		} finally {
-			setPending((list) => list.filter((id) => !ids.includes(id)));
-		}
-	}
-
-	/**
-	 * Take a contract off the board. The answer is the hub with the run on the
-	 * clock. A refusal refetches the hub (the card may be gone or locked now)
-	 * and is said on the card; when the card left the board, in a toast.
-	 */
-	async function take(id: string): Promise<string | null> {
-		setPending((list) => [...list, id]);
-		try {
-			const result = await api.post<HubTakeResult>(
-				`${HUB}/contracts/${id}/take`
-			);
-			queryClient.setQueryData(QUERY_KEY, result.hub);
-			toast.success(`${result.name} taken`, {
-				description: "It is on the clock. Its tasks count while you play.",
-			});
-			return null;
-		} catch (error) {
-			const message = errorMessage(error);
-			await queryClient.invalidateQueries({ queryKey: QUERY_KEY });
-			const after = queryClient.getQueryData<ContractsHub>(QUERY_KEY);
-			if (!after?.contracts.some((c) => c.id === id)) {
-				toast.error(message);
-			}
-			return message;
-		} finally {
-			setPending((list) => list.filter((one) => one !== id));
-		}
-	}
-
-	const actions: HubActions = {
-		onClaim: (ids) => {
-			const [first] = ids;
-			return first !== undefined && ids.length === 1
-				? claim(first)
-				: claimAll(ids);
-		},
-		onDrop: (id) =>
-			act(
-				id,
-				api.post<HubDropResult>(`${HUB}/contracts/${id}/drop`),
-				({ chargedCents, name }) => {
-					invalidateMe();
-					toast.success(`${name} dropped`, {
-						description:
-							chargedCents > 0
-								? `${formatCredits(chargedCents, { unit: true })} was taken from your credits.`
-								: "Dropping it cost nothing.",
-						icon: chargedCents > 0 ? creditsToastIcon : undefined,
-					});
-				}
-			),
-		onPin: (id, pinned) =>
-			act(
-				id,
-				// Daily contracts pin their own entry; market, side and class
-				// contracts their run (#979). Each lives in its own store, and
-				// pinned is tracked: the in-game side panel shows it (#748).
-				api.put<HubResult>(pinPath(hub, id), { pinned }),
-				() =>
-					pinned
-						? toast.success("Tracked", {
-								description:
-									"It shows on your in-game side panel, on maps where it can progress.",
-							})
-						: toast.success("Untracked", { description: UNTRACKED_NOTE })
-			),
-		onReport: (id, body) =>
-			act(id, api.post<HubResult>(`${HUB}/quests/${id}/report`, body), () =>
-				toast.success("Report sent", {
-					description: "Staff see it in the reported contracts list.",
-				})
-			),
-		onTake: take,
-		pending,
-	};
+	const actions = useHubActions(hub);
 
 	return (
 		<ContractsHubView

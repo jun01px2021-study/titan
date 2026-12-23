@@ -15,6 +15,7 @@ import {
 import { HubTakeResultSchema } from "@hype/contracts/contracts-hub";
 import { weekStart } from "@hype/contracts/guilds-week";
 import {
+	ContractModel,
 	ContractOfferModel,
 	ContractRunModel,
 	GuildContractWeekModel,
@@ -97,9 +98,43 @@ describe("guild picks on the hub", () => {
 		const res = await take(pick.contractId, me.userId);
 		expect(res.status).toBe(200);
 		const body = HubTakeResultSchema.parse(await res.json());
+		// Marked on offer and as a run, so the site keeps it on its Guild tab.
+		for (const hub of [mine, body.hub]) {
+			const marked = hub.contracts.filter((c) => c.guildContractId);
+			expect(new Set(marked.map((c) => c.guildContractId))).toEqual(
+				new Set([String(pick.contractId)])
+			);
+		}
+		expect(card(body.hub.contracts, body.runId)?.guildContractId).toBe(
+			String(pick.contractId)
+		);
 		const run = await ContractRunModel.findById(body.runId).lean();
 		expect(run).toMatchObject({ status: "active", userId: me.userId });
 		expect(run?.offerId).toBeUndefined();
+	});
+
+	test("a run of a contract only guilds can pick stays a guild contract", async () => {
+		const me = await player(0);
+		const old = await seedContract("Old Guild Job", {}, 0);
+		await ContractModel.updateOne(
+			{ _id: old.contractId },
+			{ $set: { origin: "guild" } }
+		);
+		const open = await seedContract("Market Job", {}, 1);
+		// No guild and no pick of this week: the run is left from another one.
+		const run = await ContractRunModel.create({
+			acceptedAt: new Date(),
+			contractId: old.contractId,
+			status: "active",
+			userId: me.userId,
+		});
+		const { contracts } = await hubOf(await send("GET", "/hub", me.userId));
+		expect(card(contracts, String(run._id))?.guildContractId).toBe(
+			String(old.contractId)
+		);
+		expect(
+			card(contracts, String(open.contractId))?.guildContractId
+		).toBeUndefined();
 	});
 
 	test("a member's take leaves the board's copy of the pick for others", async () => {

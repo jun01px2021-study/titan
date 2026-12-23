@@ -6,7 +6,7 @@ import type {
 } from "@hype/contracts/guild-contracts";
 import { nextMedal } from "@hype/contracts/guilds-rules";
 import { formatLeft, weekNumber } from "@hype/contracts/guilds-week";
-import { Button } from "@hype/ui/components/button";
+import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	AwardIcon,
@@ -16,7 +16,9 @@ import {
 	PlusIcon,
 	ScrollTextIcon,
 } from "lucide-react";
-import { useState } from "react";
+import type { Route } from "next";
+import Link from "next/link";
+import { type ReactNode, useState } from "react";
 
 import { Num } from "@/components/core/num";
 import { PlayerLevel } from "@/components/player/player-level";
@@ -128,19 +130,41 @@ export function ContractContributors({
 	);
 }
 
+/** Off the Contracts page: the way to the tab where it is taken and claimed. */
+function OnContractsPage({ contract }: { contract: GuildPickedContract }) {
+	const status = contract.run?.status;
+	if (!contract.run || status === "active") {
+		return null;
+	}
+	return (
+		<Link
+			className={cn(
+				buttonVariants({ size: "lg", variant: "outline" }),
+				"w-full"
+			)}
+			href={"/contracts/guild" as Route}
+		>
+			{status === "complete" ? "Claim it" : "Take it"} on the Contracts page
+		</Link>
+	);
+}
+
 /**
  * One picked contract: its tasks with the viewer's progress (#1655), the
  * guild's bar with its three medals, the points so far and the next medal,
  * the viewer's own share, and who carried it. Opening it shows the full text
- * and every task. `wide` lays the only contract of a week out across the page.
+ * and every task. `action` is what the viewer can do with it, else a link to
+ * where they can. `wide` lays the only contract of a week out across the page.
  */
 export function PickedContractCard({
+	action,
 	busy = false,
 	contract,
 	members,
 	onPin,
 	wide = false,
 }: {
+	action?: ReactNode;
 	busy?: boolean;
 	contract: GuildPickedContract;
 	/** Members of the guild, for "4 of 12 added". */
@@ -179,6 +203,7 @@ export function PickedContractCard({
 					<PinMark busy={busy} contract={contract} onPin={onPin} />
 				</div>
 				<CardTasks contract={contract} onOpen={() => setOpen(true)} />
+				{action ?? <OnContractsPage contract={contract} />}
 			</div>
 			<div className="mt-auto flex min-w-0 flex-col gap-3.5">
 				<div>
@@ -262,6 +287,7 @@ function PickSlot({
  * / `onPin` nothing can change. Last week's results are a tab of their own.
  */
 export function PickedContracts({
+	actionOf,
 	busy = false,
 	members,
 	nowMs,
@@ -269,6 +295,8 @@ export function PickedContracts({
 	onPin,
 	week,
 }: {
+	/** What the viewer can do with a pick (the Guild tab: take, claim, drop). */
+	actionOf?: (contractId: string) => ReactNode;
 	busy?: boolean;
 	members: number;
 	nowMs: number;
@@ -308,6 +336,7 @@ export function PickedContracts({
 				<div className={cn("grid gap-4", COLUMNS[Math.min(cards, 3)])}>
 					{week.contracts.map((contract) => (
 						<PickedContractCard
+							action={actionOf?.(contract.contractId)}
 							busy={busy}
 							contract={contract}
 							key={contract.contractId}
