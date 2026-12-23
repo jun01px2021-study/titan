@@ -126,7 +126,9 @@ describe("the launcher's view of packages/site", () => {
 			"ICON_BOX",
 			"Mode",
 			"PageDot",
+			"RowCount",
 			"RowIcon",
+			"countWords",
 			"pageTone",
 			"rowClass",
 		]);

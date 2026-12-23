@@ -2,7 +2,10 @@
 // the e2e suite, like lib/mock.ts): a small feed held in memory, so the Feed
 // page can be used and screenshotted. `?mock=signed-in` signs the viewer in;
 // `?mock=feed-pictures` adds posts with pictures on other hosts;
-// `?mock=worn-look` gives players a hat and a play streak.
+// `?mock=worn-look` gives players a hat and a play streak;
+// `?mock=news` has something new on titan.tf for the sidebar's counters.
+import { NEWS_PATH, type News } from "@hype/contracts/whats-new";
+
 import type { SiteAnswer, SiteCall } from "./answer";
 
 const NOW = Date.parse("2026-12-16T12:00:00Z");
@@ -241,7 +244,20 @@ const WORN_LEVELS = {
 	"76561198000000001": { flair: { hat: "hat-halo" }, level: 17 },
 };
 
+const NEWS: News = {
+	off: [],
+	sections: [
+		{ at: ago(0), claim: false, count: 2, id: "offers", ids: [] },
+		{ at: ago(0), claim: false, count: 1, id: "outpost", ids: [] },
+		{ at: ago(0), claim: false, count: 120, id: "supply", ids: [] },
+		{ at: ago(0), claim: true, count: 1, id: "events", ids: [] },
+	],
+};
+
 function read(route: string, query: URLSearchParams): SiteAnswer | null {
+	if (route === NEWS_PATH && mocked("news")) {
+		return json(200, NEWS);
+	}
 	if (route === "/api/social/streaks") {
 		return json(200, { streaks: mocked("worn-look") ? WORN_STREAKS : {} });
 	}
