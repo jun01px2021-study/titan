@@ -3,45 +3,14 @@
 import { describe, expect, test } from "bun:test";
 
 import { BackendError } from "../src/backend";
-import type { PaidOrder } from "../src/order-offer-backend";
-import { OrderOfferSender } from "../src/order-offers";
 import {
 	NotSentError,
 	PrivateBackpackError,
 	type SentOrderOffer,
 } from "../src/steam-order-offers";
 import { OfferState } from "../src/validator";
-import { FakeOrderBackend, FakeOrderSteam } from "./fake-order-offers";
-import { captureLogger, key, keys, metals, OTHER, PARTNER } from "./fixtures";
-
-const MINUTE = 60_000;
-
-function setup() {
-	const backend = new FakeOrderBackend();
-	const steam = new FakeOrderSteam();
-	const { logger } = captureLogger();
-	const alerts: string[] = [];
-	const paid: PaidOrder[] = [];
-	const clock = { now: Date.now(), paused: false };
-	backend.now = () => clock.now;
-	/** A new sender knows nothing of the last one: the bot after a restart. */
-	const start = (enabled = true) =>
-		new OrderOfferSender({
-			alert: (event) => alerts.push(event),
-			backend,
-			enabled,
-			logger,
-			now: () => clock.now,
-			onAccepted: (order) => paid.push(order),
-			paused: () => clock.paused,
-			retryBaseMs: 1,
-			sleep: () => Promise.resolve(),
-			steam,
-		});
-	const open = () =>
-		[...steam.offers.values()].filter((o) => o.state === OfferState.Active);
-	return { alerts, backend, clock, open, paid, sender: start(), start, steam };
-}
+import { MINUTE, setup } from "./fake-order-offers";
+import { key, keys, metals, OTHER, PARTNER } from "./fixtures";
 
 describe("the switch", () => {
 	test("off: nothing is claimed and nothing is sent", async () => {

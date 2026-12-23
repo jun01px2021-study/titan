@@ -50,8 +50,9 @@ export class OrderOfferClient implements OrderOfferBackend {
 
 	async orderOfferReady(orderId: string): Promise<boolean> {
 		const res = await this.request<{ ready: boolean }>(
-			"GET",
-			at(orderId, "ready")
+			"POST",
+			at(orderId, "ready"),
+			{}
 		);
 		return res.ready;
 	}

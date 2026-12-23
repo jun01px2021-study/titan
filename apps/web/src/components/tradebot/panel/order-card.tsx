@@ -326,8 +326,8 @@ export function OrderCard({
 				{extra ? (
 					<Alert role="alert" variant="destructive">
 						<TriangleAlertIcon />
-						<AlertTitle>You paid twice</AlertTitle>
-						<AlertDescription>{extra}</AlertDescription>
+						<AlertTitle>{extra.title}</AlertTitle>
+						<AlertDescription>{extra.message}</AlertDescription>
 					</Alert>
 				) : null}
 				{finished && !order.refundedAt ? <Receipt order={order} /> : null}

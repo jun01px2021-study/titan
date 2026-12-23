@@ -61,12 +61,16 @@ stays open.
   anything else or wants a confirmation is cancelled and staff are told.
 - **One offer per order.** The backend hands an order out once. Before a send the
   bot looks on Steam for an offer with the order's text; a send that Steam did
-  not answer is looked up for 10 minutes and never repeated blindly.
+  not answer is looked up for 10 minutes and never repeated blindly. If Steam
+  shows two for one order, one counts and the other is taken back.
 - **Accepted** = the order is claimed with that offer and paid when the trade is
   Complete, like any other. A player who also sent the code way pays once; items
   that pay nothing are a staff case (`order_offer.extra_payment`).
 - **Cancelled, expired or paid the other way**: the bot takes its offer back. An
-  offer accepted in that moment still pays the order.
+  offer accepted in that moment still pays the order, up to a day after the
+  order ran out. Later it is a staff case (`PAID_LATE`).
+- Every 10 minutes the bot looks for accepted offers that no order knows and
+  tells staff (`order_offer.unknown_accepted`): items came in and pay nothing.
 - An offer sent from the account that gives nothing **and** belongs to an order
   is ours. Any other one is still a compromise signal (see the runbook).
 
@@ -390,7 +394,8 @@ instead of flapping.
   in the Steam app), `payout.send_unclear`, `payout.offer_mismatch`,
   `payout.refused`, `payout.released`; with offers for orders on
   `order_offer.mismatch`, `order_offer.needs_confirmation`,
-  `order_offer.extra_payment`, `order_offer.refused`. Page on all of them.
+  `order_offer.extra_payment`, `order_offer.unknown_accepted`,
+  `order_offer.refused`. Page on all of them.
 - **Logs**: `event` field on audit lines (`audit: true`): `offer.claimed`,
   `offer.accept_sent`, `offer.fulfilled`, `offer.declined` (with `reason`),
   `offer.held`, `offer.released`, `offer.in_escrow`, `offer.trade_failed`,

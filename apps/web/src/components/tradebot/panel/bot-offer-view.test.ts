@@ -123,8 +123,13 @@ describe("the bot's offer in the order window", () => {
 
 	test("paid twice is said also when the order is done", () => {
 		const twice = { message: "Came twice.", state: "extra" } as const;
-		expect(extraNotice(order(twice, { status: "fulfilled" }))).toBe(
-			"Came twice."
+		expect(extraNotice(order(twice, { status: "fulfilled" }))).toEqual({
+			message: "Came twice.",
+			title: "You paid twice",
+		});
+		const late = { ...twice, reason: "PAID_LATE" };
+		expect(extraNotice(order(late))?.title).toBe(
+			"Staff will check your payment"
 		);
 		expect(extraNotice(order({ message: "Why.", state: "closed" }))).toBeNull();
 	});

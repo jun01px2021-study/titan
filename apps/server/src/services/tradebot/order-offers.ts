@@ -6,9 +6,10 @@
 //     → claimSentOffer: the order is "accepted" with this offer, and from there
 //       the same way as a code offer: bot-orders.ts, fulfil.ts
 //
-// An offer that was accepted always counts, also when the order was cancelled
-// or ran out in the same second. One offer pays an order: if a code offer paid
-// it as well, ours becomes "extra" and staff give the items back.
+// An accepted offer also counts when the order was cancelled or ran out in the
+// same second, up to a day after the order's end. One offer pays an order: if a
+// code offer paid it as well, or it came later than that, ours becomes "extra"
+// and staff look at it.
 import type {
 	BotOrderOfferJob,
 	BotOrderOfferOpen,
@@ -46,6 +47,13 @@ const MAX_CLAIM_STEPS = 20;
 const LIST_LIMIT = 200;
 /** An accepted offer still pays an order in one of these. */
 const PAYABLE: KeyPaymentOrderStatus[] = ["pending", "cancelled", "expired"];
+/** After the order ran out; later its price is too old to pay by itself. */
+const LATE_PAYMENT_MS = 24 * 3_600_000;
+/** Accepted, but it pays nothing: what the player is told. */
+const EXTRA_TITLES = {
+	EXTRA_PAYMENT: "You paid twice",
+	PAID_LATE: "Staff will check your payment",
+};
 
 /** Text of the Steam offer. Holds the order code, so it is unique per order. */
 export const orderOfferMessage = (code: string): string =>
@@ -121,7 +129,11 @@ export async function claimOrderOffer(
 	return null;
 }
 
-/** Asked right before the offer leaves: the player may have cancelled in the meantime. */
+/**
+ * Asked right before the offer leaves: the player may have cancelled in the
+ * meantime. Yes starts the bot's wait for an unanswered send from now on, so a
+ * slow start does not shorten it.
+ */
 export async function orderOfferReady(
 	orderId: string,
 	config: TradebotConfig,
@@ -130,13 +142,16 @@ export async function orderOfferReady(
 	if (!orderOffersOpen(config)) {
 		return { ready: false };
 	}
-	const order = await KeyPaymentOrderModel.exists({
-		_id: orderId,
-		"botOffer.state": "sending",
-		expiresAt: { $gt: now },
-		status: "pending",
-	});
-	return { ready: Boolean(order) };
+	const order = await KeyPaymentOrderModel.updateOne(
+		{
+			_id: orderId,
+			"botOffer.state": "sending",
+			expiresAt: { $gt: now },
+			status: "pending",
+		},
+		{ $set: { "botOffer.claimedAt": now } }
+	);
+	return { ready: order.matchedCount === 1 };
 }
 
 /**
@@ -244,7 +259,7 @@ export async function releaseOrderOffer(input: {
 /**
  *   claimed   the order is paid with this offer (also when asked again)
  *   wait      another offer holds the order: ask again when that one is settled
- *   extra     the order was paid another way: staff give the items back
+ *   extra     the order was paid another way, or ran out long ago: for staff
  *   released  Steam already undid this trade
  */
 export type SentOfferClaim = "claimed" | "wait" | "extra" | "released";
@@ -281,7 +296,11 @@ export function claimSentOffer(
 			return { result: "wait" };
 		}
 		if (!PAYABLE.includes(order.status)) {
-			await markExtra(order, tradeOfferId, session);
+			await markExtra(order, tradeOfferId, "EXTRA_PAYMENT", session);
+			return { result: "extra" };
+		}
+		if (now.getTime() > order.expiresAt.getTime() + LATE_PAYMENT_MS) {
+			await markExtra(order, tradeOfferId, "PAID_LATE", session);
 			return { result: "extra" };
 		}
 		// `open` stays as it is: a player may have another open order by now.
@@ -318,17 +337,17 @@ export function claimSentOffer(
 	});
 }
 
-/** Accepted, but the order needs no payment: kept for staff, told to the player once. */
+/** Accepted, but it does not pay the order: kept for staff, told to the player once. */
 async function markExtra(
 	order: OrderLean,
 	tradeOfferId: string,
+	reason: keyof typeof EXTRA_TITLES,
 	session: ClientSession
 ): Promise<void> {
 	const { botOffer } = order;
 	if (botOffer?.state === "extra" && botOffer.tradeOfferId === tradeOfferId) {
 		return;
 	}
-	const reason = "EXTRA_PAYMENT";
 	await KeyPaymentOrderModel.updateOne(
 		{ _id: order._id },
 		{
@@ -358,7 +377,7 @@ async function markExtra(
 			message: declineMessage(reason),
 			payload: { href: "/bank", orderId: String(order._id), reason },
 			recipientId: order.userId,
-			title: "You paid twice",
+			title: EXTRA_TITLES[reason],
 			type: "tradebot.offer",
 		},
 		session

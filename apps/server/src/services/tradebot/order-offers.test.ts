@@ -68,6 +68,7 @@ const config: TradebotConfig = { ...off, orderOffers: { enabled: true } };
 const FIRST_STEAM_ID = 76_561_197_960_265_728n;
 const TOKEN = "abcdEFGH";
 const LATER_MS = 6 * 3_600_000;
+const DAY_MS = 24 * 3_600_000;
 const PAYS = 76_050; // two keys at the prices below
 
 let seq = 0;
@@ -216,6 +217,12 @@ describe("handing an order to the bot", () => {
 		expect((await offerOf(user.userId))?.state).toBe("sending");
 		expect(await orderOfferReady(orderId, config)).toEqual({ ready: true });
 		expect(await orderOfferReady(orderId, off)).toEqual({ ready: false });
+		// The bot's wait for an unanswered send starts here, not at the claim.
+		const later = new Date(Date.now() + 60_000);
+		await orderOfferReady(orderId, config, later);
+		expect(await listOrderOffers(config)).toMatchObject([
+			{ claimedAt: later.toISOString() },
+		]);
 	});
 
 	test("not without the player's own trade link: they can save it and ask", async () => {
@@ -389,6 +396,18 @@ describe("how it ends", () => {
 			expect(await gemsOf(user.userId)).toBe(PAYS);
 		}
 	);
+
+	test("accepted more than a day after the order ran out: staff decide", async () => {
+		const { order, orderId, tradeOfferId, user } = await sent();
+		const ref = { orderId, tradeOfferId };
+		const late = new Date(Date.parse(order.expiresAt) + DAY_MS + 1000);
+		await expireStaleOrders(late);
+		expect(await claimSentOffer(ref, late)).toEqual({ result: "extra" });
+		expect(await gemsOf(user.userId)).toBe(0);
+		expect((await listTradeCases("held")).cases).toMatchObject([
+			{ orderId, reason: "PAID_LATE", status: "expired", tradeOfferId },
+		]);
+	});
 
 	test("paid with the code and with the bot's offer: one pays, staff see the other", async () => {
 		const { orderId, tradeOfferId, user } = await sent();

@@ -18,6 +18,7 @@ import type {
 	OrderOfferBackend,
 	OrderOfferJob,
 	OrderOfferOrder,
+	SentOfferClaim,
 } from "./order-offer-backend";
 import {
 	OrderOfferLedger,
@@ -31,6 +32,7 @@ import {
 	judge,
 	prepareOffer,
 } from "./order-offer-rules";
+import { UnknownPayments } from "./order-offer-unknown";
 import {
 	NotSentError,
 	type OrderOfferSteam,
@@ -38,9 +40,11 @@ import {
 } from "./steam-order-offers";
 import { LIVE_SENT_STATES } from "./steam-payouts";
 import { FAILED_STATES } from "./trade-wait";
-import { OfferState } from "./validator";
 
-/** A send without an answer that Steam does not show after this long did not happen. */
+/**
+ * A send without an answer that Steam does not show after this long did not
+ * happen. Counted from the server's "ready", the last step before the send.
+ */
 const UNCLEAR_AFTER_MS = 10 * 60_000;
 /** Steam's clock and ours may differ by this much when looking for an offer. */
 const CLOCK_SLACK_MS = 10 * 60_000;
@@ -56,6 +60,7 @@ export class OrderOfferSender {
 	private readonly steam: OrderOfferSteam;
 	private readonly backend: OrderOfferBackend;
 	private readonly ledger: OrderOfferLedger;
+	private readonly unknown: UnknownPayments;
 	private running: Promise<void> | null = null;
 	private stopped = false;
 
@@ -66,6 +71,12 @@ export class OrderOfferSender {
 		this.steam = options.steam;
 		this.backend = options.backend;
 		this.ledger = new OrderOfferLedger(options);
+		this.unknown = new UnknownPayments(options, this.ledger);
+	}
+
+	/** Before the bot is on Steam: which offers are ours. Never throws. */
+	load(): Promise<void> {
+		return this.ledger.load();
 	}
 
 	private isStopped(): boolean {
@@ -107,10 +118,11 @@ export class OrderOfferSender {
 
 	private async run(): Promise<void> {
 		await this.recordWaiting();
-		const open = await this.backend.openOrderOffers();
+		const open = await this.ledger.refresh();
 		if (open.length > 0) {
 			await this.finishOpen(open);
 		}
+		await this.unknown.look(this.now());
 		for (let sent = 0; sent < MAX_NEW_PER_TICK; sent += 1) {
 			if (
 				!this.options.enabled ||
@@ -164,51 +176,126 @@ export class OrderOfferSender {
 		tradeOfferId: string,
 		mine: SentOrderOffer[]
 	): Promise<void> {
-		const offer =
+		const current =
 			mine.find((o) => o.id === tradeOfferId) ??
 			(await this.steam.sentOffer(tradeOfferId));
-		for (const other of mine) {
-			if (other.id === tradeOfferId) {
-				continue;
-			}
-			if (other.state === OfferState.Active) {
-				// biome-ignore lint/performance/noAwaitInLoops: one offer per order is enough
-				await this.steam.cancelSentOffer(other.id);
-			} else if (
-				isAccepted(other.state) &&
-				(await this.ledger.accepted(order, other)) !== "released"
-			) {
-				await this.dropCurrent(order, offer);
-				return;
-			}
-		}
-		await this.follow(order, offer, order.cancel);
-	}
-
-	/** An earlier offer paid the order: the current one must not be accepted as well. */
-	private async dropCurrent(
-		order: OpenOrderOffer,
-		offer: SentOrderOffer
-	): Promise<void> {
-		if (FAILED_STATES.has(offer.state)) {
+		const others = mine.filter((o) => o.id !== tradeOfferId);
+		this.warnOfForeign(order, others);
+		if (await this.payWithOne(order, [current, ...others], tradeOfferId)) {
 			return;
 		}
-		try {
-			await this.ledger.withRetry(
-				() => this.steam.cancelSentOffer(offer.id),
-				() => true
-			);
-		} catch (error) {
-			// Accepted in the same moment, or still open: staff look at it on Steam.
-			this.log.error(
-				{ err: error, tradeOfferId: offer.id },
-				"offer still open"
-			);
+		await this.cancelAll(others);
+		await this.follow(order, current, order.cancel);
+	}
+
+	/** Offers with the text of this order that are not for it: staff look at them. */
+	private warnOfForeign(
+		order: OrderOfferOrder,
+		offers: SentOrderOffer[]
+	): void {
+		for (const offer of offers) {
+			if (!(FAILED_STATES.has(offer.state) || isOurs(offer, order))) {
+				this.ledger.alarm("order_offer.mismatch", {
+					orderId: order.orderId,
+					tradeOfferId: offer.id,
+				});
+			}
+		}
+	}
+
+	/** One offer per order is enough. */
+	private async cancelAll(offers: SentOrderOffer[]): Promise<void> {
+		for (const offer of offers) {
+			if (!(FAILED_STATES.has(offer.state) || isAccepted(offer.state))) {
+				// biome-ignore lint/performance/noAwaitInLoops: one offer at a time (Steam rate limits)
+				await this.steam.cancelSentOffer(offer.id);
+			}
+		}
+	}
+
+	/**
+	 * The first accepted offer that counts pays the order; the others must not
+	 * be accepted as well. false = none of them was accepted.
+	 */
+	private async payWithOne(
+		order: OrderOfferOrder,
+		offers: SentOrderOffer[],
+		recorded: string | null
+	): Promise<boolean> {
+		for (const offer of offers) {
+			if (!(isAccepted(offer.state) && isOurs(offer, order))) {
+				continue;
+			}
+			// biome-ignore lint/performance/noAwaitInLoops: the first one that counts is enough
+			const result = await this.pay(order, offer, recorded);
+			if (result !== "released") {
+				const others = offers.filter((o) => o.id !== offer.id);
+				await this.dropOthers(order, others, result);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** The backend only takes a payment with a number it knows. */
+	private async pay(
+		order: OrderOfferOrder,
+		offer: SentOrderOffer,
+		recorded: string | null
+	): Promise<SentOfferClaim> {
+		if (offer.id !== recorded) {
+			await this.ledger.record(order, offer.id);
+		}
+		return this.ledger.accepted(order, offer);
+	}
+
+	/** Never throws: the order is settled, what is left over is for staff. */
+	private async dropOthers(
+		order: OrderOfferOrder,
+		others: SentOrderOffer[],
+		result: SentOfferClaim
+	): Promise<void> {
+		for (const other of others) {
+			try {
+				// biome-ignore lint/performance/noAwaitInLoops: one offer at a time (Steam rate limits)
+				if (await this.isSettled(order, other, result)) {
+					continue;
+				}
+			} catch (error) {
+				// Accepted in the same moment, or still open.
+				this.log.error(
+					{ err: error, tradeOfferId: other.id },
+					"second offer not settled"
+				);
+			}
 			this.ledger.alarm("order_offer.extra_payment", {
 				orderId: order.orderId,
-				tradeOfferId: offer.id,
+				tradeOfferId: other.id,
 			});
 		}
+	}
+
+	/** false = the player accepted this one too, and it pays nothing. */
+	private async isSettled(
+		order: OrderOfferOrder,
+		other: SentOrderOffer,
+		result: SentOfferClaim
+	): Promise<boolean> {
+		if (FAILED_STATES.has(other.state)) {
+			return true;
+		}
+		if (!isAccepted(other.state)) {
+			await this.ledger.withRetry(
+				() => this.steam.cancelSentOffer(other.id),
+				() => true
+			);
+			return true;
+		}
+		// On "wait" the order stays open and the next look asks again.
+		if (result === "wait" || !isOurs(other, order)) {
+			return true;
+		}
+		return (await this.pay(order, other, null)) !== "wait";
 	}
 
 	/** Claimed, but no number was recorded (a crash, or Steam did not answer): is it there? */
@@ -236,29 +323,24 @@ export class OrderOfferSender {
 		order: OrderOfferOrder,
 		found: SentOrderOffer[]
 	): Promise<boolean> {
-		for (const offer of found) {
-			if (!(LIVE_SENT_STATES.has(offer.state) || isAccepted(offer.state))) {
-				continue;
-			}
-			if (!isOurs(offer, order)) {
-				this.ledger.alarm("order_offer.mismatch", {
-					orderId: order.orderId,
-					tradeOfferId: offer.id,
-				});
-				continue;
-			}
+		this.warnOfForeign(order, found);
+		if (await this.payWithOne(order, found, null)) {
+			return true;
+		}
+		const live = found.filter(
+			(o) =>
+				LIVE_SENT_STATES.has(o.state) &&
+				!isAccepted(o.state) &&
+				isOurs(o, order)
+		);
+		for (const offer of live) {
 			// biome-ignore lint/performance/noAwaitInLoops: the first one that counts is enough
-			const keep = await this.ledger.record(order, offer.id);
-			if (isAccepted(offer.state)) {
-				if ((await this.ledger.accepted(order, offer)) !== "released") {
-					return true;
-				}
-			} else if (keep) {
+			if (await this.ledger.record(order, offer.id)) {
 				await this.follow(order, offer, false);
+				await this.cancelAll(live.filter((o) => o.id !== offer.id));
 				return true;
-			} else {
-				await this.steam.cancelSentOffer(offer.id);
 			}
+			await this.steam.cancelSentOffer(offer.id);
 		}
 		return false;
 	}

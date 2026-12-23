@@ -127,7 +127,7 @@ export function botOrderOfferRoutes(config: TradebotConfig) {
 		}
 	);
 
-	routes.get(
+	routes.post(
 		"/:id/ready",
 		describe({
 			response: z.object({ ready: z.boolean() }),

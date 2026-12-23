@@ -203,7 +203,7 @@ describe("/api/tradebot/bot/order-offers (switched off)", () => {
 		expect(await open.json()).toEqual({ offers: [] });
 		const known = await signed("GET", `${base}/known/123`);
 		expect(await known.json()).toEqual({ orderId: null });
-		const ready = await signed("GET", `${order}/ready`);
+		const ready = await signed("POST", `${order}/ready`, {});
 		expect(await ready.json()).toEqual({ ready: false });
 	});
 

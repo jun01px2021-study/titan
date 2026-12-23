@@ -5,14 +5,19 @@ import type {
 	OpenOrderOffer,
 	OrderOfferBackend,
 	OrderOfferJob,
+	PaidOrder,
 	SentOfferClaim,
 } from "../src/order-offer-backend";
+import { OrderOfferSender } from "../src/order-offers";
 import type {
 	OrderOfferSteam,
 	SentOrderOffer,
 } from "../src/steam-order-offers";
 import { type OfferItem, OfferState } from "../src/validator";
-import { CODE, keys, PARTNER } from "./fixtures";
+import { CODE, captureLogger, keys, PARTNER } from "./fixtures";
+
+/** A send without an answer is given up after ten of these. */
+export const MINUTE = 60_000;
 
 type State = "wanted" | "sending" | "sent" | "closed" | "failed" | "extra";
 
@@ -104,7 +109,11 @@ export class FakeOrderBackend implements OrderOfferBackend {
 		await this.call("ready");
 		this.onReady?.();
 		const row = this.find(orderId);
-		return row.state === "sending" && !row.cancel;
+		if (row.state !== "sending" || row.cancel) {
+			return false;
+		}
+		row.claimedAt = new Date(this.now()).toISOString();
+		return true;
 	}
 
 	async orderOfferKnown(tradeOfferId: string): Promise<string | null> {
@@ -262,4 +271,32 @@ export class FakeOrderSteam implements OrderOfferSteam {
 		}
 		this.offers.set(offer.id, { ...offer, state });
 	}
+}
+
+/** A bot with these fakes. */
+export function setup() {
+	const backend = new FakeOrderBackend();
+	const steam = new FakeOrderSteam();
+	const { logger } = captureLogger();
+	const alerts: string[] = [];
+	const paid: PaidOrder[] = [];
+	const clock = { now: Date.now(), paused: false };
+	backend.now = () => clock.now;
+	/** A new sender knows nothing of the last one: the bot after a restart. */
+	const start = (enabled = true) =>
+		new OrderOfferSender({
+			alert: (event) => alerts.push(event),
+			backend,
+			enabled,
+			logger,
+			now: () => clock.now,
+			onAccepted: (order) => paid.push(order),
+			paused: () => clock.paused,
+			retryBaseMs: 1,
+			sleep: () => Promise.resolve(),
+			steam,
+		});
+	const open = () =>
+		[...steam.offers.values()].filter((o) => o.state === OfferState.Active);
+	return { alerts, backend, clock, open, paid, sender: start(), start, steam };
 }

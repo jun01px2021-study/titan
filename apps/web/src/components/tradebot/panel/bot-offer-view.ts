@@ -105,9 +105,22 @@ export const linkInDoubt = (order: KeyOrder): boolean =>
 export const orderSteps = (order: KeyOrder): readonly string[] =>
 	order.botOffer ? ["Waiting for you", ...ORDER_STEPS.slice(1)] : ORDER_STEPS;
 
-/** Items that came although the order was already paid. */
-export const extraNotice = (order: KeyOrder): string | null =>
-	order.botOffer?.state === "extra" ? order.botOffer.message : null;
+/** Items that came and pay nothing: the order was already paid, or long over. */
+export function extraNotice(
+	order: KeyOrder
+): { message: string; title: string } | null {
+	const offer = order.botOffer;
+	if (offer?.state !== "extra" || !offer.message) {
+		return null;
+	}
+	return {
+		message: offer.message,
+		title:
+			offer.reason === "PAID_LATE"
+				? "Staff will check your payment"
+				: "You paid twice",
+	};
+}
 
 /** Said before an order: the bot could not ask for these items. null = all fine. */
 export function backpackNotice(

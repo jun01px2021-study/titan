@@ -96137,8 +96137,8 @@
 			}
 		},
 		"/api/tradebot/bot/order-offers/{id}/ready": {
-			"get": {
-				"operationId": "get_api_tradebot_bot_order_offers_id_ready",
+			"post": {
+				"operationId": "post_api_tradebot_bot_order_offers_id_ready",
 				"responses": {
 					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ready":{"type":"boolean"}},"required":["ready"],"additionalProperties":false}}},"description":"Success"},
 					"default": {

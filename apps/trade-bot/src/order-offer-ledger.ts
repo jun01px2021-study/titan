@@ -7,6 +7,7 @@ import { BackendError, isRetryable } from "./backend";
 import { retry } from "./backoff";
 import { audit } from "./logger";
 import type {
+	OpenOrderOffer,
 	OrderOfferBackend,
 	OrderOfferOrder,
 	PaidOrder,
@@ -42,6 +43,10 @@ export class OrderOfferLedger {
 	readonly known = new Set<string>();
 	/** Offer id → order, while the backend has not answered for it. */
 	readonly unrecorded = new Map<string, OrderOfferOrder>();
+	/** The open orders the backend named last: it may be away when one is needed. */
+	private opened: OpenOrderOffer[] = [];
+	/** There was an open offer since the start, also one from before a switch-off. */
+	used = false;
 
 	constructor(options: OrderOfferSenderOptions) {
 		this.options = options;
@@ -68,6 +73,35 @@ export class OrderOfferLedger {
 		});
 	}
 
+	/** The open orders now, kept for owns(). */
+	async refresh(): Promise<OpenOrderOffer[]> {
+		this.opened = await this.backend.openOrderOffers();
+		this.used ||= this.opened.length > 0;
+		return this.opened;
+	}
+
+	/**
+	 * Asked before the bot is on Steam. Steam names our open offers right after
+	 * the start; without this one of ours would look like an intruder's when the
+	 * backend is away in that moment.
+	 */
+	async load(): Promise<void> {
+		try {
+			await this.withRetry(() => this.refresh());
+		} catch (error) {
+			this.log.warn({ err: error }, "open offers for orders not loaded");
+		}
+	}
+
+	/** The number of an open order, or the text of one that is being sent. */
+	private isOpen(offer: SentOrderOffer): boolean {
+		return this.opened.some(
+			(o) =>
+				o.tradeOfferId === offer.id ||
+				(o.state === "sending" && asksForOrder(offer, o))
+		);
+	}
+
 	/**
 	 * Whether an offer sent from the bot's account is one of ours for an order.
 	 * It must give nothing AND belong to an order; anything else, also "could not
@@ -88,6 +122,10 @@ export class OrderOfferLedger {
 			if (offer.itemsToGive.length > 0) {
 				return false;
 			}
+			if (this.isOpen(offer)) {
+				this.known.add(offerId);
+				return true;
+			}
 			await running(); // it may be the offer that is being sent right now
 			if (this.known.has(offerId)) {
 				return true;
@@ -96,11 +134,10 @@ export class OrderOfferLedger {
 				this.backend.orderOfferKnown(offerId)
 			);
 			// Sent right before a crash, so never recorded: the text says which order.
-			const ours =
-				orderId !== null ||
-				(await this.withRetry(() => this.backend.openOrderOffers())).some(
-					(o) => o.state === "sending" && asksForOrder(offer, o)
-				);
+			if (orderId === null) {
+				await this.withRetry(() => this.refresh());
+			}
+			const ours = orderId !== null || this.isOpen(offer);
 			if (ours) {
 				this.known.add(offerId);
 			}

@@ -32,6 +32,8 @@ const PAYOUT_INTERVAL_MS = 60_000;
 const ORDER_OFFER_INTERVAL_MS = 20_000;
 /** A crashed predecessor's lease expires after LEASE_TTL (90 s): wait that long before giving up. */
 const LEASE_WAIT_MS = 2 * 60_000;
+/** Well below LEASE_TTL: the lease is renewed only after the start. */
+const OFFERS_WAIT_MS = 20_000;
 
 /** #1332: idle on the HK x1000 server between jobs (IDLE_SERVER, set on the host only). */
 function idleSeat(
@@ -286,6 +288,11 @@ async function main() {
 		}
 	}
 
+	// Which sent offers are ours; the start does not wait for it for long.
+	await Promise.race([asker.load(), sleep(OFFERS_WAIT_MS)]);
+	if (life.stopping) {
+		return;
+	}
 	steam.start();
 	seat?.start();
 	timers.push(

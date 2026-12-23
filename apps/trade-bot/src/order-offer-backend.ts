@@ -29,6 +29,7 @@ export interface OrderOfferJob extends OrderOfferOrder {
 export interface OpenOrderOffer extends OrderOfferOrder {
 	/** The order needs it no more: take it back. */
 	cancel: boolean;
+	/** When the bot took it, or asked "ready" right before the send. */
 	claimedAt: string;
 	state: "sending" | "sent";
 	tradeOfferId: string | null;
@@ -61,6 +62,7 @@ export interface OrderOfferBackend {
 	orderOfferAccepted: (input: OfferRef) => Promise<SentOfferClaim>;
 	/** The order this offer was sent for, or null. */
 	orderOfferKnown: (tradeOfferId: string) => Promise<string | null>;
+	/** Still wanted? Asked right before the send; `claimedAt` starts again here. */
 	orderOfferReady: (orderId: string) => Promise<boolean>;
 	/** The offer is on Steam. false = the order has another one: take it back. */
 	orderOfferSent: (input: OfferRef) => Promise<boolean>;
