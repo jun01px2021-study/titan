@@ -125,12 +125,15 @@ function PickerTile<T extends PickerItem>({
  * end of the grid scrolls near, so thousands of items stay fast.
  */
 export function PickerGrid<T extends PickerItem>({
+	blockedAction,
 	items,
 	picked,
 	onToggle,
 	meta,
 	className,
 }: {
+	/** Under a blocked tile, which takes no tap itself. */
+	blockedAction?: (item: T) => ReactNode;
 	items: readonly T[];
 	picked: ReadonlySet<string>;
 	onToggle: (item: T) => void;
@@ -178,6 +181,9 @@ export function PickerGrid<T extends PickerItem>({
 						onToggle={() => onToggle(item)}
 						picked={picked.has(item.id)}
 					/>
+					{item.blocked && blockedAction ? (
+						<div className="px-1 pb-1 sm:px-1.5">{blockedAction(item)}</div>
+					) : null}
 				</li>
 			))}
 			{more ? (

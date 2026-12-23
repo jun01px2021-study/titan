@@ -1,10 +1,13 @@
 "use client";
 
 import { CHEMISTRY_SET_TYPE } from "@hype/contracts/chemistry-rules";
-import { Button, buttonVariants } from "@hype/ui/components/button";
+import { Button } from "@hype/ui/components/button";
 import { FlaskConicalIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useState } from "react";
 
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import type { InventoryRow } from "@/components/inventory/types";
 import { toast } from "@/lib/toast";
 
@@ -13,9 +16,17 @@ import { setNote } from "./set-note";
 
 type Item = Pick<InventoryRow, "id" | "itemId" | "type" | "wrap">;
 
-/** An unopened set starts right here; its bench is on the Chemistry page. */
+/* The bench is a chunk of its own, loaded on first open. */
+const BenchDialog = dynamic(
+	() => import("./bench-dialog").then((m) => m.BenchDialog),
+	{ ssr: false }
+);
+
+/** An unopened set starts right here; when it can't yet, the bench opens. */
 function StartSet({ item, onDone }: { item: Item; onDone: () => void }) {
 	const { data } = useChemistry();
+	const [benchOpen, setBenchOpen] = useState(false);
+	const benchMounted = useOpenedOnce(benchOpen);
 	const start = useStartSet(() => {
 		toast.success("Set started", {
 			description: "It is on your bench on the Chemistry page.",
@@ -35,12 +46,9 @@ function StartSet({ item, onDone }: { item: Item; onDone: () => void }) {
 			<FlaskConicalIcon className="size-4 shrink-0" />
 			<p className="min-w-0 flex-1 basis-48">{setNote(set)}</p>
 			{set.blocked ? (
-				<Link
-					className={buttonVariants({ size: "sm", variant: "outline" })}
-					href="/chemistry"
-				>
-					See your bench
-				</Link>
+				<Button onClick={() => setBenchOpen(true)} size="sm" variant="outline">
+					Open your bench
+				</Button>
 			) : (
 				<Button
 					disabled={start.isPending}
@@ -50,6 +58,16 @@ function StartSet({ item, onDone }: { item: Item; onDone: () => void }) {
 					Start this set
 				</Button>
 			)}
+			{benchMounted ? (
+				<BenchDialog
+					blocked={set.blocked}
+					onOpenChange={setBenchOpen}
+					onStart={() => start.mutate(item.id)}
+					open={benchOpen}
+					runs={data?.active ?? []}
+					starting={start.isPending}
+				/>
+			) : null}
 		</div>
 	);
 }

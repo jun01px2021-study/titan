@@ -31,6 +31,8 @@ export type { PickerItem, PickerSort } from "./model";
 export type { ItemPickerOptions } from "./use-item-picker";
 
 export interface ItemPickerProps<T extends PickerItem> {
+	/** Under an item that is blocked: the button that frees it. */
+	blockedAction?: (item: T) => ReactNode;
 	defaultSort?: PickerSort;
 	/** Shown instead when there is nothing at all to pick. */
 	empty?: ReactNode;
@@ -150,6 +152,7 @@ function Results<T extends PickerItem>({
 				<NoMatch onReset={picker.reset} />
 			) : (
 				<PickerGrid
+					blockedAction={props.blockedAction}
 					items={picker.results}
 					meta={props.meta}
 					onToggle={props.onToggle}
