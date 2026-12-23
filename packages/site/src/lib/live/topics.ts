@@ -108,7 +108,12 @@ export const LIVE_TOPIC_KEYS: Readonly<
 		{ key: COINFLIP_LOBBY_KEY },
 		{ byId: coinflipById, key: COINFLIP_DETAIL_KEY },
 	],
-	contracts: [{ key: MY_CONTRACTS_KEY }, { key: CONTRACTS_HUB_KEY }],
+	// A finished contract also puts a "!" on the sidebar.
+	contracts: [
+		{ key: MY_CONTRACTS_KEY },
+		{ key: CONTRACTS_HUB_KEY },
+		{ key: NEWS_KEY },
+	],
 	events: [
 		{ key: EVENTS_LIVE_KEY },
 		{ key: EVENTS_RANGE_KEY },
@@ -136,7 +141,7 @@ export const LIVE_TOPIC_KEYS: Readonly<
 		{ byId: serverDetailKey, key: SERVER_DETAIL_KEY },
 	],
 	social: [{ key: SOCIAL_FRESH_KEY }],
-	trades: [{ key: TRADE_COUNTS_KEY }, { key: TRADES_KEY }],
+	trades: [{ key: TRADE_COUNTS_KEY }, { key: TRADES_KEY }, { key: NEWS_KEY }],
 };
 
 /** The query keys (prefixes) one hint refreshes. */
