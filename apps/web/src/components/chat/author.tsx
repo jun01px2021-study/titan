@@ -1,4 +1,5 @@
 import type { ChatAuthor, ChatBadge } from "@hype/contracts/chat";
+import { isDiscordAuthor } from "@hype/contracts/chat-discord";
 import { roleMarkOf } from "@hype/contracts/role-marks";
 import { cn } from "@hype/ui/lib/utils";
 import { PlayerName } from "@/components/flair/player-name";
@@ -20,7 +21,11 @@ export function AuthorAvatar({
 	size?: "default" | "sm" | "lg";
 	className?: string;
 }) {
-	return <PlayerPicture className={className} player={author} size={size} />;
+	// Someone writing from Discord is no player: nothing to look up for them.
+	const player = isDiscordAuthor(author.steamId ?? "")
+		? { ...author, flair: null, steamId: null }
+		: author;
+	return <PlayerPicture className={className} player={player} size={size} />;
 }
 
 /** Staff / Titan+ mark (#767): the role's symbol, its name in the tooltip. */
@@ -33,7 +38,7 @@ export function LevelPill({ author }: { author: ChatAuthor }) {
 	return <CareerLevelChip level={author.level} rebirths={author.rebirths} />;
 }
 
-/** Linked player name in their site name colour. */
+/** Linked player name in their site name colour; a plain name from Discord. */
 export function AuthorName({
 	author,
 	className,
@@ -41,6 +46,9 @@ export function AuthorName({
 	author: ChatAuthor;
 	className?: string;
 }) {
+	if (isDiscordAuthor(author.steamId)) {
+		return <span className={cn("font-medium", className)}>{author.name}</span>;
+	}
 	return (
 		<PlayerLink
 			className={cn("font-medium hover:underline", className)}

@@ -27,6 +27,8 @@
 //   DISCORD_SERVER_BOARD_CHANNEL
 //                           optional, off: the live server list in that
 //                           channel, kept in one message (server-board.ts)
+//   DISCORD_CHAT_CHANNEL    optional, off: global chat to and from that
+//                           channel (chat-bridge.ts)
 //   DISCORD_LOG_MEMBERS_CHANNEL, DISCORD_LOG_MESSAGES_CHANNEL,
 //   DISCORD_LOG_MODERATION_CHANNEL, DISCORD_STARBOARD_CHANNEL,
 //   DISCORD_STARBOARD_MIN, DISCORD_HONEYPOT_CHANNEL
@@ -46,6 +48,7 @@ import { readFileSync, statSync } from "node:fs";
 
 import { serve } from "bun";
 
+import { type ChatBridge, chatConfig, createChatBridge } from "./chat-bridge";
 import { type Community, communityConfig, createCommunity } from "./community";
 import {
 	createDmRelay,
@@ -295,6 +298,32 @@ function readBoard(
 	});
 }
 
+/** Global chat to and from a channel, when its channel is set. */
+function readChat(
+	backend: RelayConfig | null,
+	botToken: string
+): ChatBridge | null {
+	const chat = chatConfig(process.env);
+	if ("problem" in chat) {
+		log(`presence: warning: global chat is off: ${chat.problem}`);
+		return null;
+	}
+	if (!chat.channelId) {
+		return null;
+	}
+	if (!backend) {
+		log("presence: warning: global chat is off: no backend is set");
+		return null;
+	}
+	log("presence: global chat on");
+	return createChatBridge({
+		backend,
+		botToken,
+		channelId: chat.channelId,
+		log,
+	});
+}
+
 /** The community server's logs, starboard and honeypot, when a channel is set. */
 function readGuildFeatures(botToken: string): GuildFeatures | null {
 	const { config, problems } = guildFeaturesConfig(process.env);
@@ -338,6 +367,7 @@ function main(): void {
 	const backend = readBackend();
 	const community = readCommunity(backend, config.token);
 	const board = readBoard(backend, config.token);
+	const chat = readChat(backend, config.token);
 	const features = readGuildFeatures(config.token);
 	const client = new GatewayClient(
 		{
@@ -345,14 +375,19 @@ function main(): void {
 			intents: sumIntents([
 				dmHelp ? Intent.DirectMessages : 0,
 				community?.onEvent ? Intent.GuildMessages : 0,
+				...(chat?.intents ?? []),
 				...(features?.intents ?? []),
 			]),
 			onEvent: (type, data) => {
 				dmHelp?.onEvent(type, data);
 				community?.onEvent?.(type, data);
+				chat?.onEvent(type, data);
 				features?.onEvent(type, data);
 			},
-			onIntentsRefused: (dropped) => features?.onIntentsRefused(dropped),
+			onIntentsRefused: (dropped) => {
+				chat?.onIntentsRefused(dropped);
+				features?.onIntentsRefused(dropped);
+			},
 			token: config.token,
 		},
 		deps
@@ -374,12 +409,14 @@ function main(): void {
 	const relay = backend ? startRelay(backend, config.token) : null;
 	community?.start();
 	board?.start();
+	chat?.start();
 
 	const shutdown = (signal: string) => {
 		log(`presence: ${signal}, going offline`);
 		relay?.stop();
 		community?.stop();
 		board?.stop();
+		chat?.stop();
 		client.stop();
 		server.stop(true);
 		// A moment for the close frame to leave, so Discord shows the bot

@@ -1,4 +1,5 @@
 import type { ChatAuthor, ChatBadge } from "@hype/contracts/chat";
+import { isDiscordAuthor } from "@hype/contracts/chat-discord";
 import { roleMarkOf } from "@hype/contracts/role-marks";
 import { PlayerPicture } from "@hype/site/components/player/player-picture";
 import { RoleMark } from "@hype/site/components/social/role-mark";
@@ -38,6 +39,8 @@ export function AuthorAvatar({
 	className?: string;
 }) {
 	const look = classLook(author.name);
+	// Someone writing from Discord is no player: nothing to look up for them.
+	const player = !isDiscordAuthor(author.steamId ?? "");
 	return (
 		<PlayerPicture
 			className={className}
@@ -57,9 +60,9 @@ export function AuthorAvatar({
 			}
 			player={{
 				avatar: shownImage(author.avatar),
-				flair: author.flair,
+				flair: player ? author.flair : null,
 				name: author.name,
-				steamId: author.steamId,
+				steamId: player ? author.steamId : null,
 			}}
 		/>
 	);
@@ -78,7 +81,10 @@ export function openProfile(steamId: string) {
 	openSitePage(`/u/${steamId}`);
 }
 
-/** The player's name in their site colour; opens their profile. */
+/**
+ * The player's name in their site colour; opens their profile. A plain name
+ * for someone writing from Discord.
+ */
 export function AuthorName({
 	author,
 	className,
@@ -86,6 +92,9 @@ export function AuthorName({
 	author: ChatAuthor;
 	className?: string;
 }) {
+	if (isDiscordAuthor(author.steamId)) {
+		return <span className={cn("font-medium", className)}>{author.name}</span>;
+	}
 	return (
 		<button
 			className={cn(

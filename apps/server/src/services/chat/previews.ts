@@ -6,19 +6,26 @@ import { CHAT_PREVIEW_MAX } from "@hype/contracts/chat-limits";
 import { splitMentions } from "@hype/contracts/chat-mentions";
 import { ChatMessageModel, GLOBAL_CHAT_CHANNEL } from "@hype/db";
 
-import { loadAuthors } from "./authors";
+import { authorOfRow, loadAuthors } from "./authors";
 import { resolveEmotes } from "./emotes";
 import type { ChatLiveRow } from "./live/hub";
 import { shownMentions } from "./mention-people";
 
 type LastRow = Pick<
 	ChatLiveRow,
-	"_id" | "channel" | "createdAt" | "mentions" | "message" | "steamId"
+	| "_id"
+	| "channel"
+	| "createdAt"
+	| "discordName"
+	| "mentions"
+	| "message"
+	| "steamId"
 >;
 
 const LAST_FIELDS = {
 	channel: 1,
 	createdAt: 1,
+	discordName: 1,
 	mentions: 1,
 	message: 1,
 	steamId: 1,
@@ -90,7 +97,7 @@ export async function lastMessages(
 	rows.forEach(([channel, row], i) => {
 		last.set(channel, {
 			at: row.createdAt,
-			author: authors.get(row.steamId)?.name ?? "Unknown",
+			author: authorOfRow(authors, row).name,
 			message: texts[i] ?? "",
 			mine: viewerSteamId !== null && viewerSteamId === row.steamId,
 		});

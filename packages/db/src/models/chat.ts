@@ -44,6 +44,12 @@ const chatMessageSchema = new Schema(
 		/** Server "ip:port" the message belongs to, or "global" (legacy `ip`). */
 		channel: { required: true, trim: true, type: String },
 		createdAt: { default: Date.now, required: true, type: Date }, // date
+		/**
+		 * Lines from the Discord chat channel only (new; titantf/titan#194): the
+		 * writer's name there. Its presence marks the line as one from Discord,
+		 * so it is never sent back.
+		 */
+		discordName: { type: String },
 		/** Sent to the global channel (legacy `global`). */
 		global: { default: false, type: Boolean },
 		map: { default: "", type: String }, // map
@@ -54,8 +60,9 @@ const chatMessageSchema = new Schema(
 		mentions: { default: undefined, type: [chatMentionSchema] },
 		/** Plain text; never HTML. `:emote:` tokens are resolved at render time. */
 		message: { default: "", type: String }, // message
-		/** Display name of the server at send time, "Global" or "Unknown" (legacy `server`). */
+		/** Display name of the server at send time, "Global", "Discord" or "Unknown" (legacy `server`). */
 		serverName: { default: "", type: String }, // server
+		/** Or "discord:<hash>" for a Discord member who is not shown as a player. */
 		steamId: { required: true, type: String }, // steamid (Steam3 → SteamID64)
 		/**
 		 * Global game lines only: the line as the sending server's chat drew it

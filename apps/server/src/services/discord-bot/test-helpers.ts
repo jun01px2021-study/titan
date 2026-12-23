@@ -49,10 +49,13 @@ export interface CallOptions {
 /** JSON body of any bot API answer; a test asserts the fields it expects. */
 export interface BotApiBody {
 	board?: string;
+	cursor?: string;
 	error?: { code?: string };
+	lines?: { id: string; line: string }[];
 	linked?: boolean;
 	player?: PlayerCard | null;
-	removed?: boolean;
+	removed?: boolean | number;
+	result?: string;
 	rows?: LeaderboardRow[];
 	shared?: boolean;
 	status?: string;

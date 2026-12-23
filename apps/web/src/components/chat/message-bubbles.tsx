@@ -5,9 +5,11 @@ import type {
 	ChatMessage,
 	ChatPresence,
 } from "@hype/contracts/chat";
+import { isDiscordAuthor } from "@hype/contracts/chat-discord";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { Trash2Icon } from "lucide-react";
+import type { ComponentProps } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerMarks } from "@/components/social/player-marks";
@@ -74,7 +76,7 @@ function NameRow({
 	return (
 		<div className="mb-0.5 flex flex-wrap items-center gap-1.5 px-1 text-xs">
 			<AuthorName author={author} className="font-semibold" />
-			<LevelPill author={author} />
+			{isDiscordAuthor(author.steamId) ? null : <LevelPill author={author} />}
 			<RoleBadge badge={author.badge} />
 			<PlayerMarks player={author} />
 			{origin ? (
@@ -83,6 +85,35 @@ function NameRow({
 				</span>
 			) : null}
 		</div>
+	);
+}
+
+/**
+ * The picture beside the last bubble. Decorative (the name links to the
+ * profile): kept out of the log's spoken text (initials) and the Tab order,
+ * but a pointer or long press still opens the profile card.
+ */
+function GroupPicture({
+	author,
+	size,
+}: {
+	author: ChatAuthor;
+	size: ComponentProps<typeof AuthorAvatar>["size"];
+}) {
+	const picture = <AuthorAvatar author={author} size={size} />;
+	return isDiscordAuthor(author.steamId) ? (
+		<span aria-hidden="true" className="shrink-0">
+			{picture}
+		</span>
+	) : (
+		<PlayerLink
+			aria-hidden="true"
+			className="shrink-0"
+			steamId={author.steamId}
+			tabIndex={-1}
+		>
+			{picture}
+		</PlayerLink>
 	);
 }
 
@@ -121,19 +152,7 @@ export function MessageGroup({
 	return (
 		<div className={cn("flex flex-col", own ? "items-end" : "items-start")}>
 			<div className="flex w-full items-end gap-2">
-				{own ? null : (
-					// Decorative (the name links to the profile): kept out of the
-					// log's spoken text (initials) and the Tab order, but a pointer
-					// or long press still opens the profile card.
-					<PlayerLink
-						aria-hidden="true"
-						className="shrink-0"
-						steamId={author.steamId}
-						tabIndex={-1}
-					>
-						<AuthorAvatar author={author} size={s.avatar} />
-					</PlayerLink>
-				)}
+				{own ? null : <GroupPicture author={author} size={s.avatar} />}
 				<div
 					className={cn(
 						"flex min-w-0 flex-col gap-0.5",

@@ -17,6 +17,8 @@
 //                                     (./discord-tickets.ts)
 //   POST   /bot/roles/*, /bot/activity  roles and activity credits in the community
 //                                     server, both off by default (./discord-community.ts)
+//   POST   /bot/chat/*                global chat to and from the Discord channel
+//                                     (./discord-chat.ts)
 //
 // The link routes take the Discord id in the X-Discord-User-Id header, never
 // in the path: the request log records every path, and it must not name who
@@ -53,6 +55,7 @@ import {
 	parseBotTokenHashes,
 } from "../services/discord-bot/token";
 import { tokenMatches } from "../services/tradebot/signing";
+import { discordChatRoutes } from "./discord-chat";
 import {
 	discordCommunityRoutes,
 	reportDiscordCommunityConfig,
@@ -217,5 +220,6 @@ bot.route("/", discordTicketRoutes(AUTH_NOTE, ID_NOTE));
 bot.route("/", discordGameRoutes(AUTH_NOTE, ID_NOTE));
 bot.route("/", discordWorldRoutes(AUTH_NOTE, ID_NOTE));
 bot.route("/", discordCommunityRoutes(AUTH_NOTE));
+bot.route("/", discordChatRoutes(AUTH_NOTE));
 
 export const discordRoutes = new Hono<AppEnv>().route("/bot", bot);

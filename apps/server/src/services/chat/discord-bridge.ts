@@ -1,0 +1,318 @@
+// Global chat to and from the Discord chat channel (titantf/titan#194). The
+// Discord bot has no database: it asks here for the lines to post there
+// (routes/discord-chat.ts), and hands in what members write in the channel.
+//
+// - Out: every line that goes to all servers, from the game and the website.
+//   A line that came from Discord never goes back.
+// - In: one stored line per Discord message, in Global. The game servers and
+//   the website read it like any other line, marked "Discord". It names nobody
+//   (no mentions). Its id is made from the Discord message id, so a message
+//   handed in twice is one line, and a deleted message finds its line.
+// - A member's titan name shows only when they share their linked account and
+//   the profile is not private. A ban, gag or mute of the linked player holds
+//   for everyone.
+import { createHash } from "node:crypto";
+import { DISCORD_AUTHOR_PREFIX } from "@hype/contracts/chat-discord";
+import {
+	ChatMessageModel,
+	GLOBAL_CHAT_CHANNEL,
+	mongoose,
+	ProfileModel,
+} from "@hype/db";
+import { isDuplicateKeyError } from "@hype/db/lib/errors";
+import { CHAT_RELAY_CURSOR_RE } from "@hype/game-contract";
+
+import { isDraining } from "../../lib/drain";
+import { hitMongo } from "../../lib/rate-limit";
+import { getActiveBan } from "../core/bans";
+import { findLink } from "../discord-bot/data";
+import { discordText } from "../discord-feeds/text";
+import { stripGameMarkup } from "../game/players-chat/util";
+import { authorOfRow, loadAuthors } from "./authors";
+import { CHAT_MESSAGE_MAX } from "./format";
+import { ensureChatFeed } from "./live/feed";
+import { type ChatLiveEntry, type ChatLiveRow, chatHub } from "./live/hub";
+import { chatName } from "./mention-look";
+import { isNetworkGagged } from "./network-gags";
+import {
+	chatServerNames,
+	DISCORD_SERVER,
+	globalLineServer,
+} from "./server-names";
+
+/** An open listen call answers after this long at the latest (the bot waits 10 s). */
+const LISTEN_MS = 8000;
+/** Lines one listen call returns. */
+const LISTEN_LIMIT = 30;
+/** After a break, lines older than this are not posted to Discord any more. */
+const CATCH_UP_MS = 2 * 60_000;
+/** A Discord message handed in later than this is dropped. */
+const LATE_MS = 60_000;
+/** Lines one member may send, and all members together, per window. */
+const WINDOW_MS = 10_000;
+const MEMBER_MAX = 5;
+const CHANNEL_MAX = 20;
+const NAME_MAX = 32;
+
+/** SayText2 colours with their hex digits, which would stay behind as text. */
+const COLOR_CODE_RE =
+	// biome-ignore lint/suspicious/noControlCharactersInRegex: the colour bytes themselves
+	/\u0008[0-9a-f]{8}|\u0007[0-9a-f]{6}/gi;
+/** A command for the game's plugins or another bot, not chat. */
+const COMMAND_RE = /^[!/]/;
+const SPACES_RE = /\s+/g;
+
+/** One line of plain text: no colour codes, colour tags or control bytes. */
+export const plainLine = (text: string, max: number): string =>
+	stripGameMarkup(
+		text.replace(COLOR_CODE_RE, "").replace(SPACES_RE, " "),
+		max
+	).trim();
+
+const sha256 = (value: string) =>
+	createHash("sha256").update(value).digest("hex");
+
+/* ------------------------------- to Discord ------------------------------- */
+
+export interface DiscordChatLines {
+	/** Send it with the next call. */
+	cursor: string;
+	/** `line` is Markdown-safe text. */
+	lines: { id: string; line: string }[];
+}
+
+/** Whether a stored line goes to Discord. */
+const leaves = (row: ChatLiveRow): boolean =>
+	row.global === true && !row.discordName;
+
+const wanted = ({ event }: ChatLiveEntry): boolean =>
+	event.kind === "message" && leaves(event.row);
+
+const rowsOf = (entries: readonly ChatLiveEntry[]): ChatLiveRow[] =>
+	entries.flatMap(({ event }) => (event.kind === "message" ? [event.row] : []));
+
+/** Website lines of a player who is gagged or muted in game stay out. */
+async function withoutGagged(rows: ChatLiveRow[]): Promise<ChatLiveRow[]> {
+	const gagged = await Promise.all(
+		rows.map((row) => row.web === true && isNetworkGagged(row.steamId))
+	);
+	return rows.filter((_, i) => !gagged[i]);
+}
+
+/** "**[HK] x1000** Kiwi: hello" for each line. */
+async function toDiscord(
+	stored: ChatLiveRow[]
+): Promise<DiscordChatLines["lines"]> {
+	const rows = await withoutGagged(stored);
+	const [authors, names] = await Promise.all([
+		loadAuthors(rows.map((row) => row.steamId)),
+		chatServerNames(),
+	]);
+	return rows.flatMap((row) => {
+		const text = discordText(plainLine(row.message ?? "", 500), 1000);
+		if (!text) {
+			return [];
+		}
+		const server = row.web ? "Web" : globalLineServer(names, row);
+		const name = chatName(authorOfRow(authors, row).name) || "Unknown";
+		return [
+			{
+				id: String(row._id),
+				line: `**${discordText(server, 100)}** ${discordText(name, 100)}: ${text}`,
+			},
+		];
+	});
+}
+
+const newestId = (rows: readonly ChatLiveRow[], id: string): string =>
+	rows.reduce((max, row) => {
+		const own = String(row._id);
+		return own > max ? own : max;
+	}, id);
+
+/** The lines after `lastId` that are still worth posting (after a break). */
+const missedRows = (lastId: string): Promise<ChatLiveRow[]> =>
+	ChatMessageModel.find({
+		_id: { $gt: new mongoose.Types.ObjectId(lastId) },
+		createdAt: { $gt: new Date(Date.now() - CATCH_UP_MS) },
+		discordName: { $exists: false },
+		global: true,
+	})
+		.sort({ _id: 1 })
+		.limit(LISTEN_LIMIT)
+		.lean<ChatLiveRow[]>()
+		.exec();
+
+/**
+ * Lines for the Discord channel after `cursor`; without one, no lines and the
+ * cursor of now. With nothing to say the call stays open for a while. The
+ * cursor works as for the game servers (services/game/players-chat/chat.ts):
+ * after an API restart a line can come twice, so the bot drops known ids.
+ */
+export async function listenForDiscord(input: {
+	cursor?: string;
+	signal?: AbortSignal;
+	wait?: number;
+}): Promise<DiscordChatLines> {
+	await ensureChatFeed();
+	const hub = chatHub();
+	const from = CHAT_RELAY_CURSOR_RE.exec(input.cursor ?? "");
+	if (!from) {
+		const now = mongoose.Types.ObjectId.createFromTime(
+			Math.floor(Date.now() / 1000)
+		);
+		return { cursor: `${String(now)}.${hub.cursor()}`, lines: [] };
+	}
+	let lastId = from[1] as string;
+	let seq = hub.parse(from[2]);
+	const deadline = Date.now() + (input.wait ?? LISTEN_MS);
+	for (;;) {
+		const got = seq === null ? null : hub.collect(seq, wanted, LISTEN_LIMIT);
+		let rows: ChatLiveRow[];
+		if (got === null || got.gap) {
+			// Taken before the read: what commits during it is replayed next.
+			seq = got?.seq ?? hub.head();
+			// biome-ignore lint/performance/noAwaitInLoops: one catch-up read per gap
+			rows = await missedRows(lastId);
+		} else {
+			({ seq } = got);
+			rows = rowsOf(got.entries);
+		}
+		lastId = newestId(rows, lastId);
+		const lines = rows.length > 0 ? await toDiscord(rows) : [];
+		const left = deadline - Date.now();
+		if (
+			lines.length > 0 ||
+			left <= 0 ||
+			input.signal?.aborted ||
+			isDraining()
+		) {
+			return { cursor: `${lastId}.${hub.cursor(seq)}`, lines };
+		}
+		await hub.changed(left, input.signal);
+	}
+}
+
+/* ------------------------------ from Discord ------------------------------ */
+
+export const DISCORD_LINE_RESULTS = [
+	"posted",
+	"duplicate",
+	"empty",
+	"late",
+	"limited",
+	"refused",
+] as const;
+export type DiscordLineResult = (typeof DISCORD_LINE_RESULTS)[number];
+
+/** Milliseconds since Discord's epoch are above bit 22 of an id. */
+const DISCORD_EPOCH_MS = 1_420_070_400_000;
+const sentAt = (messageId: string): number =>
+	Number(BigInt(messageId) / 4_194_304n) + DISCORD_EPOCH_MS;
+
+/** The stored line's id: the message's time and a hash of its id. */
+export const discordLineId = (messageId: string): mongoose.Types.ObjectId => {
+	const seconds = Math.floor(sentAt(messageId) / 1000);
+	return new mongoose.Types.ObjectId(
+		seconds.toString(16).padStart(8, "0").slice(-8) +
+			sha256(messageId).slice(0, 16)
+	);
+};
+
+/** Who a Discord member is in chat; `player` is set only when they share it. */
+async function memberOf(discordId: string): Promise<{
+	/** The linked player, shown or not: bans and gags are theirs. */
+	linked: string | null;
+	player: { steamId: string; userId: mongoose.Types.ObjectId } | null;
+}> {
+	const link = await findLink(discordId);
+	const profile = link
+		? await ProfileModel.findOne({ userId: link.userId })
+				.select({ "settings.privateProfile": 1, steamId: 1 })
+				.lean<{
+					settings?: { privateProfile?: boolean };
+					steamId?: string;
+				} | null>()
+		: null;
+	if (!(link && profile?.steamId)) {
+		return { linked: null, player: null };
+	}
+	const shown = link.shareRank === true && !profile.settings?.privateProfile;
+	return {
+		linked: profile.steamId,
+		player: shown ? { steamId: profile.steamId, userId: link.userId } : null,
+	};
+}
+
+async function silenced(steamId: string): Promise<boolean> {
+	const [ban, gagged] = await Promise.all([
+		getActiveBan(steamId),
+		isNetworkGagged(steamId),
+	]);
+	return ban !== null || gagged;
+}
+
+/** Counts the line; true when the member or the whole channel sent too many. */
+async function tooMany(member: string): Promise<boolean> {
+	const own = await hitMongo(`chat.discord.${member}`, WINDOW_MS);
+	if (own.count > MEMBER_MAX) {
+		return true;
+	}
+	const all = await hitMongo("chat.discord", WINDOW_MS);
+	return all.count > CHANNEL_MAX;
+}
+
+/** A message of the Discord channel into Global. Never says who was refused. */
+export async function postDiscordLine(input: {
+	discordId: string;
+	messageId: string;
+	name: string;
+	text: string;
+}): Promise<DiscordLineResult> {
+	const message = plainLine(input.text, CHAT_MESSAGE_MAX);
+	if (!message || COMMAND_RE.test(message)) {
+		return "empty";
+	}
+	if (Date.now() - sentAt(input.messageId) > LATE_MS) {
+		return "late";
+	}
+	const hash = sha256(input.discordId).slice(0, 16);
+	if (await tooMany(hash)) {
+		return "limited";
+	}
+	const { linked, player } = await memberOf(input.discordId);
+	if (linked && (await silenced(linked))) {
+		return "refused";
+	}
+	try {
+		await ChatMessageModel.create({
+			_id: discordLineId(input.messageId),
+			channel: GLOBAL_CHAT_CHANNEL,
+			discordName: plainLine(input.name, NAME_MAX) || "Discord member",
+			global: true,
+			mentions: [],
+			message,
+			serverName: DISCORD_SERVER,
+			steamId: player?.steamId ?? `${DISCORD_AUTHOR_PREFIX}${hash}`,
+			...(player ? { userId: player.userId } : {}),
+			web: false,
+		});
+		return "posted";
+	} catch (error) {
+		if (isDuplicateKeyError(error)) {
+			return "duplicate";
+		}
+		throw error;
+	}
+}
+
+/** Messages deleted in Discord leave Global too; how many lines went. */
+export async function deleteDiscordLines(
+	messageIds: readonly string[]
+): Promise<number> {
+	const { deletedCount } = await ChatMessageModel.deleteMany({
+		_id: { $in: messageIds.map(discordLineId) },
+		discordName: { $exists: true },
+	});
+	return deletedCount;
+}

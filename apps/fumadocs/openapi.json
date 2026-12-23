@@ -24244,6 +24244,86 @@
 				"x-required-role": "discord-bot"
 			}
 		},
+		"/api/discord/bot/chat/delete": {
+			"post": {
+				"operationId": "post_api_discord_bot_chat_delete",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"removed":{"type":"number"}},"required":["removed"],"additionalProperties":false}}},"description":"Success"},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["discord"],
+				"summary": "Remove deleted Discord messages from global chat",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. Removes the global chat lines of messages that were deleted in Discord. removed is how many there were.",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"messageIds":{"minItems":1,"maxItems":100,"type":"array","items":{"type":"string","pattern":"^\\d{15,22}$"}}},"required":["messageIds"]}}},"required":true},
+				"security": [{"bearer":[]}],
+				"x-required-role": "discord-bot"
+			}
+		},
+		"/api/discord/bot/chat/listen": {
+			"post": {
+				"operationId": "post_api_discord_bot_chat_listen",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"cursor":{"type":"string"},"lines":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"line":{"type":"string"}},"required":["id","line"],"additionalProperties":false}}},
+									"required": ["cursor","lines"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["discord"],
+				"summary": "Global chat lines for Discord",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. Lines of global chat for the Discord channel after cursor, as Markdown-safe text. Without a cursor it answers with no lines and the cursor of now. With nothing to say the call stays open for up to 8 seconds. Lines that came from Discord are left out. A line can come twice after a restart: drop known ids.",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"cursor":{"type":"string","maxLength":100}}}}},"required":true},
+				"security": [{"bearer":[]}],
+				"x-required-role": "discord-bot"
+			}
+		},
+		"/api/discord/bot/chat/post": {
+			"post": {
+				"operationId": "post_api_discord_bot_chat_post",
+				"responses": {
+					"200": {
+						"content": {"application/json":{"schema":{"type":"object","properties":{"result":{"type":"string","enum":["posted","duplicate","empty","late","limited","refused"]}},"required":["result"],"additionalProperties":false}}},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["discord"],
+				"summary": "Post a Discord message to global chat",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. One message of the Discord channel into global chat. The same message twice is one line. result tells what happened: posted, duplicate, empty (nothing to show, or a command), late (over a minute old), limited (too many lines) or refused (the linked player is banned, gagged or muted).",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"discordId":{"type":"string","pattern":"^\\d{15,22}$"},"messageId":{"type":"string","pattern":"^\\d{15,22}$"},"name":{"type":"string","maxLength":100},"text":{"type":"string","maxLength":4000}},
+								"required": ["discordId","messageId","name","text"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"bearer":[]}],
+				"x-required-role": "discord-bot"
+			}
+		},
 		"/api/discord/bot/contracts": {
 			"get": {
 				"operationId": "get_api_discord_bot_contracts",

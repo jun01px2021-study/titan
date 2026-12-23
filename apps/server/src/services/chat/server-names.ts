@@ -77,14 +77,22 @@ export function serverLabel(
 	return place ? `[${place}] ${name}` : name;
 }
 
-/** The server label of a stored line in Global (website lines say "Global"). */
+/** What a line from the Discord chat channel stores and shows as its server (#194). */
+export const DISCORD_SERVER = "Discord";
+
+/**
+ * The server label of a stored line in Global: website lines say "Global",
+ * lines from Discord say so.
+ */
 export const globalLineServer = (
 	names: ChatServerNames,
 	row: { channel: string; serverName?: string | null }
-): string =>
-	row.channel === GLOBAL_CHAT_CHANNEL
-		? "Global"
-		: serverLabel(names.get(row.channel), row.serverName);
+): string => {
+	if (row.channel !== GLOBAL_CHAT_CHANNEL) {
+		return serverLabel(names.get(row.channel), row.serverName);
+	}
+	return row.serverName === DISCORD_SERVER ? DISCORD_SERVER : "Global";
+};
 
 /**
  * The same label as the game servers print it before a relayed line:

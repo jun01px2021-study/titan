@@ -116,6 +116,7 @@ bot --verify Ed25519 signature--> /api/discord/bot/* (Bearer token) --> hype API
 |---|---|
 | Bot | Nothing on disk. In memory: leaderboard rows and drawn cards for 60 s, Steam avatars for 10 minutes, and the ids of answered interactions for about 10 minutes (an interaction id names no user) |
 | Presence service | In memory: the ids of users who got the DM help card in the last 10 minutes (cooldown). With staff answers on, the few it is sending right now |
+| API database, `chat_messages` | A message written in the global chat channel: its text, the name used in Discord, and a hash instead of the Discord id (the SteamID when the member shares a linked account). Kept and deleted like every other chat line |
 | API database, support tickets | A ticket from `/bug` or `/ticket`: what the member wrote, the files, and that it came from Discord. Kept and deleted like every other ticket |
 | API database, `account` row of the link (written by the website's Discord sign-in) | The Discord id, the website user it belongs to, the Discord OAuth tokens and scope, creation and update time |
 | Same row, written by `/sharing` | `shareRank`, true or false. Absent means off |
@@ -206,12 +207,24 @@ connection and does nothing else. It is the same client as Renown's presence ser
 | `DISCORD_COMMUNITY_GUILD_ID` | no | The community server's id, needed by the next two |
 | `DISCORD_ROLE_SYNC` | no | `off` (default) or `on`: keep the roles of linked players |
 | `DISCORD_ACTIVITY` | no | `off` (default) or `on`: count who is active, for credits |
+| `DISCORD_CHAT_CHANNEL` | no | The id of the channel that carries global chat. Off when unset |
 | `HOST`, `PORT` | no | Health server, default `127.0.0.1:3020` |
 
 **Staff answers as DMs** (`src/dm-relay.ts`): every 15 s the service asks the API for staff
 replies and closes on tickets that came from Discord, sends each as a DM and reports whether
 it arrived. Off when neither setting is there. A wrong setting turns only this part off and
 logs a warning; the bot stays online.
+
+**Global chat** (`src/chat-bridge.ts`, off until `DISCORD_CHAT_CHANNEL` is set; needs the
+backend settings, `GUILD_MESSAGES` and the privileged `MESSAGE_CONTENT` intent, View Channel
+and Send Messages): every line of global chat, from the game servers and the website, is
+posted in that channel, and what people write there shows in game and on the website, marked
+"Discord". Posts ping nobody and show no link previews. A member appears under their titan.tf
+name only when they linked it, ran `/sharing state:On` and the profile is not private;
+everyone else under their Discord name, without a profile. A ban, gag or mute of the linked
+player holds in both directions, also when the link is not shared. The bot's own messages,
+other bots and webhooks are never read back. Deleting a message in Discord takes it out of
+global chat. Commands (`!` or `/` first) are not sent.
 
 **Community server** (`src/community.ts`), both parts off by default. Each needs its switch
 above, the backend settings, and its own setting in the API:
@@ -239,7 +252,8 @@ Run it locally with `bun run presence` (token in the environment, never in a fil
 repository). Image: `docker build -f apps/discord-bot/Dockerfile.presence -t
 hype-discord-presence .` from the repository root (one bundled script on the Bun base,
 nothing installed). Tests: `test/presence.test.ts`, `test/presence-gateway.test.ts`
-(fake socket and fake clock), `test/dm-relay.test.ts` and `test/community.test.ts`.
+(fake socket and fake clock), `test/dm-relay.test.ts`,
+`test/community.test.ts` and `test/chat-bridge.test.ts`.
 
 ## Setup with Discord (once)
 

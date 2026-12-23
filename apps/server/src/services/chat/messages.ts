@@ -11,7 +11,7 @@ import type {
 } from "@hype/contracts/chat";
 import { ChatMessageModel, GLOBAL_CHAT_CHANNEL } from "@hype/db";
 
-import { type ChatAuthor, loadAuthors } from "./authors";
+import { authorOfRow, loadAuthors } from "./authors";
 import { idOf, shownTo } from "./blocked";
 import { ObjectId } from "./db";
 import type { ChatActor } from "./emotes";
@@ -216,7 +216,7 @@ export async function toDtos(
 		shownMentions(rows),
 	]);
 	const items = rows.map((r) => ({
-		author: authors.get(r.steamId) as ChatAuthor,
+		author: authorOfRow(authors, r),
 		channel: r.channel,
 		createdAt: r.createdAt,
 		id: String(r._id),

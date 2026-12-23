@@ -4,6 +4,7 @@ import type {
 	ChatMessage,
 	ChatPresence,
 } from "@hype/contracts/chat";
+import { isDiscordAuthor } from "@hype/contracts/chat-discord";
 import { NameTagText } from "@hype/site/components/name-tags/tagged-name";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "cn";
@@ -175,7 +176,9 @@ function NameRow({
 	return (
 		<div className="mb-0.5 flex flex-wrap items-center gap-1.5 px-1 text-xs">
 			<AuthorName author={author} className="font-semibold" />
-			<LevelChip level={author.level} />
+			{isDiscordAuthor(author.steamId) ? null : (
+				<LevelChip level={author.level} />
+			)}
 			<RoleBadge badge={author.badge} />
 			{origin ? (
 				<span className="rounded-full bg-tint px-2 py-0.5 text-muted-foreground">
@@ -183,6 +186,30 @@ function NameRow({
 				</span>
 			) : null}
 		</div>
+	);
+}
+
+/**
+ * The picture beside the last bubble. Decorative (the name opens the profile
+ * too): out of the Tab order and the log's spoken text, a click still opens
+ * it. Someone writing from Discord has no profile.
+ */
+function GroupPicture({ author }: { author: ChatAuthor }) {
+	const picture = <AuthorAvatar author={author} />;
+	return isDiscordAuthor(author.steamId) ? (
+		<span aria-hidden="true" className="shrink-0">
+			{picture}
+		</span>
+	) : (
+		<button
+			aria-hidden="true"
+			className="shrink-0 rounded-full"
+			onClick={() => openProfile(author.steamId)}
+			tabIndex={-1}
+			type="button"
+		>
+			{picture}
+		</button>
 	);
 }
 
@@ -218,19 +245,7 @@ export function MessageBubbles({
 	return (
 		<li className={cn("flex flex-col", own ? "items-end" : "items-start")}>
 			<div className="flex w-full items-end gap-2">
-				{own ? null : (
-					// Decorative (the name opens the profile too): out of the Tab
-					// order and the log's spoken text, a click still opens it.
-					<button
-						aria-hidden="true"
-						className="shrink-0 rounded-full"
-						onClick={() => openProfile(author.steamId)}
-						tabIndex={-1}
-						type="button"
-					>
-						<AuthorAvatar author={author} />
-					</button>
-				)}
+				{own ? null : <GroupPicture author={author} />}
 				<div
 					className={cn(
 						"flex min-w-0 max-w-[75%] flex-col gap-0.5",
@@ -262,9 +277,10 @@ export function MessageBubbles({
 										chatMenuItems({
 											copyText: () => copyText(item.message, "Message copied"),
 											delete: canModerate ? () => onDelete(item.id) : undefined,
-											viewProfile: own
-												? undefined
-												: () => openProfile(author.steamId),
+											viewProfile:
+												own || isDiscordAuthor(author.steamId)
+													? undefined
+													: () => openProfile(author.steamId),
 										}),
 									own ? "Your message" : author.name
 								)}

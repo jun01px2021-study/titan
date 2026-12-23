@@ -228,7 +228,8 @@ async function toLines(rows: Row[]): Promise<GameChatLine[]> {
 	return await Promise.all(
 		rows.map(async (r) => {
 			const message = stripGameMarkup(r.message ?? "");
-			const name = chatName(cards.get(r.steamId)?.name) || "Unknown";
+			const name =
+				chatName(cards.get(r.steamId)?.name || r.discordName) || "Unknown";
 			const serverName = stripGameMarkup(
 				r.web && !r.global ? "Web" : gameServerTag(globalLineServer(names, r)),
 				64

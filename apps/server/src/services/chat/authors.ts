@@ -18,6 +18,20 @@ const unknownAuthor = (steamId: string): ChatAuthor => ({
 	userId: null,
 });
 
+/**
+ * The author of a stored line. Someone writing from Discord who is not shown
+ * as a player (titantf/titan#194) goes by their name there.
+ */
+export function authorOfRow(
+	authors: ReadonlyMap<string, ChatAuthor>,
+	row: { discordName?: string | null; steamId: string }
+): ChatAuthor {
+	const author = authors.get(row.steamId) ?? unknownAuthor(row.steamId);
+	return row.discordName && author.userId === null
+		? { ...author, name: row.discordName }
+		: author;
+}
+
 /** steamId → author, for every id given (unknown players get a placeholder). */
 export async function loadAuthors(
 	steamIds: Iterable<string>
