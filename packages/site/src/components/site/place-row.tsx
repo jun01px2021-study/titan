@@ -276,7 +276,7 @@ export function PlaceRow({
 				<span
 					className={cn(
 						"min-w-0 flex-1 truncate pl-1",
-						hidden && "text-muted-foreground/70"
+						hidden && "text-muted-foreground"
 					)}
 				>
 					{title}
