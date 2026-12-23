@@ -156,7 +156,7 @@ Its interface is `scripting/include/titan/api.inc`.
 ### 4.1 Local SQLite (`data/sqlite/titan_local.sq3`)
 
 SourceMod runs **every** threaded SQL query of **every** plugin on one DB worker thread. The
-third-party plugins that stay (SBPP during transition, weddings, calladmin) do remote MySQL on
+third-party plugins that stay (SBPP during transition, calladmin) do remote MySQL on
 that thread, and a slow or hung MySQL connect would stall threaded SQLite work behind it.
 Threaded callbacks also arrive on game frames, which stop while the server hibernates.
 
@@ -2366,7 +2366,7 @@ Generated from the inventory (`group-0..7.json`). The numbers follow inventory o
 | `serverlogs` | `ServerLog` (admin) | `admin.log` |
 | `startup_order` | `StartupOrder` (support) | bootstrap `sponsor` |
 | `post` (weddings) | `Activity` (core) | `social.wedding` |
-| `weddings_marriages` (third-party plugin, retired) | `Marriage` (chat) | `social.propose` / `social.accept` / `social.divorce`, `couple:*` counters (#764; old rows: `import-weddings`) |
+| `weddings_marriages` (third-party plugin, retired) | `Marriage` (chat) | `social.propose` / `social.accept` / `social.divorce`, `couple:*` counters (#764; old rows imported) |
 | `welcome`, `file` | new `GameWelcome`, `GameContentFile` (game-server-admin.ts) | `/server/welcome`, `/server/content` |
 | `cheatcode` (never used by the legacy game) | new `CheatCode` (game-store.ts) | `store.use` kind `cheatCode`, sections `cheats` |
 
