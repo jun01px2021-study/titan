@@ -52,7 +52,11 @@ const OTHER_CODE = [
 	"../../packages/site/src",
 ];
 /** Changed with the sidebar (#1635): the counters look entries up by address. */
-const WAITING = ["config/market-pages.ts", "src/whats-new.ts"];
+const WAITING = [
+	"config/market-pages.ts",
+	"config/nav-groups.ts",
+	"src/whats-new.ts",
+];
 const QUERY = /\?[^#]*/;
 const DYNAMIC_ROUTE = /\[\^\/\]\+|\.\*|\.\+/;
 /** Served by the API rewrite or from storage, not by a page. */

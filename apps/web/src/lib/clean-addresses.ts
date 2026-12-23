@@ -10,15 +10,12 @@ import {
 	type OutpostShow,
 	outpostTradeHref,
 } from "@/config/outpost-pages";
-
-interface AddressRule {
-	/** The old path. */
-	from: string;
-	/** The query keys that chose the page: they leave the address. */
-	keys: readonly string[];
-	/** The page's own address; null when this query chose none. */
-	to: (query: URLSearchParams) => string | null;
-}
+import { ACCOUNT_ADDRESSES } from "./addresses/account";
+import { COMMUNITY_ADDRESSES } from "./addresses/community";
+import { LOADOUT_ADDRESSES } from "./addresses/loadout";
+import { MARKET_ADDRESSES } from "./addresses/market";
+import { PROFILE_ADDRESSES } from "./addresses/profile";
+import type { AddressRule } from "./addresses/rule";
 
 const TRADE_ID = /^[a-f\d]{24}$/i;
 
@@ -39,8 +36,16 @@ function outpostOf(query: URLSearchParams): string | null {
 		: OUTPOST_HREF;
 }
 
+const matches = (from: string | RegExp, pathname: string) =>
+	typeof from === "string" ? from === pathname : from.test(pathname);
+
 const RULES: readonly AddressRule[] = [
 	{ from: "/market", keys: ["tab", "show", "trade"], to: outpostOf },
+	...MARKET_ADDRESSES,
+	...LOADOUT_ADDRESSES,
+	...PROFILE_ADDRESSES,
+	...COMMUNITY_ADDRESSES,
+	...ACCOUNT_ADDRESSES,
 ];
 
 /**
@@ -50,7 +55,7 @@ const RULES: readonly AddressRule[] = [
 export function cleanAddress(pathname: string, search: string): string | null {
 	const query = new URLSearchParams(search);
 	for (const rule of RULES) {
-		const path = rule.from === pathname ? rule.to(query) : null;
+		const path = matches(rule.from, pathname) ? rule.to(query, pathname) : null;
 		if (path) {
 			for (const key of rule.keys) {
 				query.delete(key);
