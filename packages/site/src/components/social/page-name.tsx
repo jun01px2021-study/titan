@@ -9,11 +9,24 @@ import {
 } from "@hype/contracts/page-mentions";
 import { useQuery } from "@tanstack/react-query";
 import {
+	ArrowLeftRightIcon,
+	CalendarIcon,
+	CoinsIcon,
 	GiftIcon,
+	HammerIcon,
+	HandshakeIcon,
 	type LucideIcon,
+	MapIcon,
+	MessageSquareIcon,
+	MessagesSquareIcon,
 	ScrollTextIcon,
+	ServerIcon,
+	ShieldIcon,
+	ShirtIcon,
 	ShoppingBagIcon,
 	StoreIcon,
+	SwordsIcon,
+	TrophyIcon,
 } from "lucide-react";
 
 import { useIsSample } from "@/components/site/skullet";
@@ -22,10 +35,23 @@ import { cardBatcher } from "@/lib/card-batcher";
 
 /** The icon of each kind of page, in pills, cards and pickers (#1757). */
 export const PAGE_ICONS: Readonly<Record<PageKind, LucideIcon>> = {
+	coinflip: CoinsIcon,
 	contract: ScrollTextIcon,
+	event: CalendarIcon,
 	giveaway: GiftIcon,
+	guild: ShieldIcon,
+	jackpot: TrophyIcon,
+	legends: SwordsIcon,
 	listing: StoreIcon,
+	loadout: ShirtIcon,
+	map: MapIcon,
+	outpost: HandshakeIcon,
+	post: MessageSquareIcon,
+	server: ServerIcon,
 	shop: ShoppingBagIcon,
+	thread: MessagesSquareIcon,
+	trade: ArrowLeftRightIcon,
+	workshop: HammerIcon,
 };
 
 const readCard = cardBatcher(

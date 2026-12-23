@@ -6,6 +6,7 @@ import { readPageKeys } from "./page-mention-schemas";
 import {
 	mapPageMentions,
 	PAGE_CARDS_MAX,
+	PAGE_KIND_LIST,
 	PAGE_KINDS,
 	type PageTarget,
 	pageKey,
@@ -23,6 +24,19 @@ const TARGETS: PageTarget[] = [
 	{ kind: "contract", ref: ID },
 	{ kind: "shop", ref: ID },
 	{ kind: "listing", ref: "3201" },
+	{ kind: "event", ref: ID },
+	{ kind: "server", ref: ID },
+	{ kind: "map", ref: "koth_harvest_final" },
+	{ kind: "trade", ref: "bcd2345" },
+	{ kind: "outpost", ref: ID },
+	{ kind: "loadout", ref: "AbCdEfGh12" },
+	{ kind: "coinflip", ref: "42" },
+	{ kind: "jackpot", ref: "now" },
+	{ kind: "legends", ref: "now" },
+	{ kind: "guild", ref: "fix" },
+	{ kind: "workshop", ref: ID },
+	{ kind: "thread", ref: "1200" },
+	{ kind: "post", ref: ID },
 ];
 
 const found = (text: string) => {
@@ -36,6 +50,9 @@ const found = (text: string) => {
 
 describe("page addresses", () => {
 	test("every kind reads back from its address, key and token", () => {
+		expect(new Set(TARGETS.map(({ kind }) => kind))).toEqual(
+			new Set(PAGE_KIND_LIST)
+		);
 		for (const target of TARGETS) {
 			expect(pageTargetOf(pageTargetHref(target))).toEqual(target);
 			expect(pageOfKey(pageKey(target))).toEqual(target);
@@ -62,6 +79,18 @@ describe("page addresses", () => {
 			"/arcade/giveaways/new",
 			"/contracts/campaign",
 			"/shop",
+			"/activity",
+			`/activity/reply/${ID}`,
+			"/arcade/coinflips/history",
+			"/arcade/jackpot/history",
+			"/events/new",
+			"/guilds/discover",
+			"/loadout/tf2",
+			"/maps",
+			"/market/posts/new",
+			"/outpost/mine",
+			"/servers/parties",
+			`/workshop/collections/${ID}`,
 			`/shop/${ID}`,
 			`//evil.example/market/${ID}`,
 		]) {
@@ -120,6 +149,10 @@ describe("page keys of a request", () => {
 	});
 
 	test("games of chance are 18+", () => {
-		expect(PAGE_KINDS.giveaway.adult).toBe(true);
+		expect(PAGE_KIND_LIST.filter((kind) => PAGE_KINDS[kind].adult)).toEqual([
+			"giveaway",
+			"coinflip",
+			"jackpot",
+		]);
 	});
 });

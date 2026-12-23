@@ -32,7 +32,7 @@ export const pageMentionRoutes = new Hono<AppEnv>()
 		"/page-cards",
 		describe({
 			description:
-				"The giveaways, contracts, shop items and market pages the texts on screen mention, each as this reader may see it. `closed`: 18+ and the reader has not confirmed it; `gone`: deleted, private or never there.",
+				"The pages of the site the texts on screen mention (a giveaway, a guild, a server), each as this reader may see it. `closed`: 18+ and the reader has not confirmed it; `gone`: deleted, private or never there.",
 			response: pageCardsResponseSchema,
 			summary: "Cards of the pages posts mention",
 			tags: ["social"],

@@ -34,6 +34,30 @@ export const MAP_MODES = [
 ] as const;
 export type MapMode = (typeof MAP_MODES)[number];
 
+/** What each mode is called. */
+export const MAP_MODE_LABEL: Readonly<Record<MapMode, string>> = {
+	arena: "Arena",
+	boss: "Boss",
+	chill: "Chill",
+	cp: "Control Points",
+	ctf: "Capture the Flag",
+	dodgeball: "Dodgeball",
+	jump: "Jump",
+	koth: "King of the Hill",
+	mvm: "Mann vs. Machine",
+	other: "Other",
+	pass: "PASS Time",
+	pd: "Player Destruction",
+	pl: "Payload",
+	plr: "Payload Race",
+	sd: "Special Delivery",
+	surf: "Surf",
+	tc: "Territorial Control",
+	trade: "Trade",
+	vsh: "Versus Saxton Hale",
+	zi: "Zombie Infection",
+};
+
 /** True for a known mode (a URL value or a staff override). */
 export const isMapMode = (value: string): value is MapMode =>
 	(MAP_MODES as readonly string[]).includes(value);

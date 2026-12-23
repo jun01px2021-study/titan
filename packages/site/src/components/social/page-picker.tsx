@@ -1,7 +1,6 @@
 "use client";
 
 import {
-	isPageKind,
 	PAGE_KIND_LIST,
 	PAGE_KINDS,
 	PAGE_QUERY_MAX,
@@ -15,7 +14,10 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { Input } from "@hype/ui/components/input";
-import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
+import {
+	OptionSelect,
+	type PickOption,
+} from "@hype/ui/components/option-select";
 import { useState } from "react";
 
 import { PageButtons } from "@/components/core/mention-picker/page-row";
@@ -28,8 +30,8 @@ const NOTES = {
 	searching: "Searching…",
 };
 
-const KINDS = [
-	{ label: "All", value: "all" },
+const KINDS: PickOption<PageKind | "all">[] = [
+	{ label: "All pages", value: "all" },
 	...PAGE_KIND_LIST.map((kind) => ({
 		label: PAGE_KINDS[kind].many,
 		value: kind,
@@ -61,30 +63,25 @@ export function PagePicker({
 				<DialogHeader>
 					<DialogTitle>Add a page</DialogTitle>
 				</DialogHeader>
-				<Input
-					aria-label="Search pages"
-					maxLength={PAGE_QUERY_MAX}
-					onChange={(event) => setQuery(event.target.value)}
-					placeholder="Search"
-					type="search"
-					value={query}
-				/>
-				<ToggleGroup
-					aria-label="Kind"
-					className="w-full flex-wrap"
-					onValueChange={([next = "all"]) =>
-						setKind(isPageKind(next) ? next : "all")
-					}
-					size="sm"
-					value={[kind]}
-					variant="outline"
-				>
-					{KINDS.map(({ label, value }) => (
-						<ToggleGroupItem key={value} value={value}>
-							{label}
-						</ToggleGroupItem>
-					))}
-				</ToggleGroup>
+				<div className="flex gap-2">
+					<Input
+						aria-label="Search pages"
+						className="min-w-0 flex-1"
+						maxLength={PAGE_QUERY_MAX}
+						onChange={(event) => setQuery(event.target.value)}
+						placeholder="Search"
+						type="search"
+						value={query}
+					/>
+					<div className="w-40 shrink-0">
+						<OptionSelect
+							aria-label="Kind"
+							onValueChange={setKind}
+							options={KINDS}
+							value={kind}
+						/>
+					</div>
+				</div>
 				<div className="-mx-2 min-h-56 md:h-80 md:overflow-y-auto">
 					{state === "found" ? (
 						<PageButtons groups={groups} onPick={onPick} />

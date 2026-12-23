@@ -1,6 +1,6 @@
 /**
- * Pages in a text (#1757): how a mentioned giveaway, contract, shop item or
- * market listing is written and read, shared by the server (which draws the
+ * Pages in a text (#1757): how a mentioned page of the site (a giveaway, a
+ * guild, a server) is written and read, shared by the server (which draws the
  * link and answers its card) and every text box on the site.
  *
  * A picked page is stored as `#[Giveaway](/arcade/giveaways/12)`: like a
@@ -22,12 +22,29 @@ export const PAGE_CARDS_MAX = 60;
 /** Longest search for a page. */
 export const PAGE_QUERY_MAX = 64;
 
-export type PageKind = "contract" | "giveaway" | "listing" | "shop";
+export type PageKind =
+	| "coinflip"
+	| "contract"
+	| "event"
+	| "giveaway"
+	| "guild"
+	| "jackpot"
+	| "legends"
+	| "listing"
+	| "loadout"
+	| "map"
+	| "outpost"
+	| "post"
+	| "server"
+	| "shop"
+	| "thread"
+	| "trade"
+	| "workshop";
 
 /** A page a text names. */
 export interface PageTarget {
 	kind: PageKind;
-	/** What its address says it is: an id or a number, lower case. */
+	/** What its address says it is: an id, a number or a name, lower case. */
 	ref: string;
 }
 
@@ -37,6 +54,8 @@ interface PageKindRule {
 	href: (ref: string) => string;
 	/** An item card (#1429) has the same address: only the label differs. */
 	itemPage?: true;
+	/** Its ref has capitals that count. */
+	keepCase?: true;
 	/** One of them, and what the stored link says. */
 	label: string;
 	/** All of them, over a group of search results. */
@@ -46,11 +65,22 @@ interface PageKindRule {
 	/** The page's path, up to the name in it. */
 	path: string;
 	ref: RegExp;
+	/** One page without a name of its own (the jackpot): its ref is `now`. */
+	whole?: true;
 }
 
 /** A definition or document id, or a number of the old site. */
 const ID_OR_NUMBER_RE = /^(?:[a-f0-9]{24}|\d{1,9})$/u;
 const ID_RE = /^[a-f0-9]{24}$/u;
+const NUMBER_RE = /^\d{1,9}$/u;
+/** The ref of a page there is one of. */
+const NOW = "now";
+const NOW_RE = /^now$/u;
+/** A guild's tag, a map's file name and the code of a trade post or loadout. */
+const TAG_RE = /^[a-z0-9]{2,5}$/u;
+const MAP_RE = /^\w[\w.-]{0,127}$/u;
+const TRADE_RE = /^(?:[a-f0-9]{24}|[bcdfghjkmnpqrstvwxz2-9]{7})$/u;
+const LOADOUT_RE = /^[0-9A-Za-z]{10}$/u;
 
 /** Every kind, in the order the pickers show them. */
 export const PAGE_KINDS: Readonly<Record<PageKind, PageKindRule>> = {
@@ -86,6 +116,103 @@ export const PAGE_KINDS: Readonly<Record<PageKind, PageKindRule>> = {
 		many: "Market",
 		path: "/market/",
 		ref: ID_OR_NUMBER_RE,
+	},
+	event: {
+		href: (ref) => `/events/${ref}`,
+		label: "Event",
+		many: "Events",
+		path: "/events/",
+		ref: ID_RE,
+	},
+	server: {
+		href: (ref) => `/servers/${ref}`,
+		label: "Server",
+		many: "Servers",
+		path: "/servers/",
+		ref: ID_RE,
+	},
+	map: {
+		href: (ref) => `/maps/${ref}`,
+		label: "Map",
+		many: "Maps",
+		path: "/maps/",
+		ref: MAP_RE,
+	},
+	trade: {
+		href: (ref) => `/market/posts/${ref}`,
+		label: "Trade post",
+		many: "Trade posts",
+		path: "/market/posts/",
+		ref: TRADE_RE,
+	},
+	outpost: {
+		href: (ref) => `/outpost/${ref}`,
+		label: "Outpost listing",
+		many: "Outpost",
+		path: "/outpost/",
+		ref: ID_RE,
+	},
+	loadout: {
+		href: (ref) => `/loadout/tf2?l=${ref}`,
+		keepCase: true,
+		label: "Loadout",
+		many: "Loadouts",
+		param: "l",
+		path: "/loadout/tf2",
+		ref: LOADOUT_RE,
+	},
+	coinflip: {
+		adult: true,
+		href: (ref) => `/arcade/coinflips/${ref}`,
+		label: "Coinflip",
+		many: "Coinflips",
+		path: "/arcade/coinflips/",
+		ref: NUMBER_RE,
+	},
+	jackpot: {
+		adult: true,
+		href: () => "/arcade/jackpot",
+		label: "Jackpot",
+		many: "Jackpot",
+		path: "/arcade/jackpot",
+		ref: NOW_RE,
+		whole: true,
+	},
+	legends: {
+		href: () => "/return-of-the-legends",
+		label: "Boss hunt",
+		many: "Boss hunt",
+		path: "/return-of-the-legends",
+		ref: NOW_RE,
+		whole: true,
+	},
+	guild: {
+		href: (ref) => `/guilds/${ref.toUpperCase()}`,
+		label: "Guild",
+		many: "Guilds",
+		path: "/guilds/",
+		ref: TAG_RE,
+	},
+	workshop: {
+		href: (ref) => `/workshop/${ref}`,
+		label: "Workshop submission",
+		many: "Workshop",
+		path: "/workshop/",
+		ref: ID_RE,
+	},
+	thread: {
+		href: (ref) => `/forum/thread/${ref}`,
+		label: "Forum thread",
+		many: "Forum",
+		path: "/forum/thread/",
+		ref: ID_OR_NUMBER_RE,
+	},
+	post: {
+		href: (ref) => `/activity/${ref}`,
+		label: "Post",
+		many: "Posts",
+		path: "/activity/",
+		ref: ID_RE,
 	},
 };
 
@@ -125,7 +252,7 @@ export interface ShownPage extends PageTarget {
 	progress: { done: number; goal: number } | null;
 	state: "shown";
 	/** The moment the card counts down to. */
-	time: { at: string; label: "Ends" | "Opens" } | null;
+	time: { at: string; label: "Ends" | "Opens" | "Starts" } | null;
 	title: string;
 }
 
@@ -164,22 +291,27 @@ export function pageOfKey(key: string): PageTarget | null {
 const HASH_RE = /#.*$/u;
 const END_SLASH_RE = /\/$/u;
 
+/** What an own-site path has where this kind keeps its ref ("" for nothing). */
+function refIn(rule: PageKindRule, page: string, query: string): string {
+	if (rule.whole) {
+		return page === rule.path ? NOW : "";
+	}
+	if (rule.param) {
+		return page === rule.path
+			? (new URLSearchParams(query).get(rule.param) ?? "")
+			: "";
+	}
+	return page.startsWith(rule.path) ? page.slice(rule.path.length) : "";
+}
+
 /** The page an own-site path names, or null when it names none. */
 export function pageTargetOf(href: string): PageTarget | null {
 	const [path = "", query = ""] = href.replace(HASH_RE, "").split("?", 2);
 	const page = path.replace(END_SLASH_RE, "");
 	for (const kind of PAGE_KIND_LIST) {
 		const rule = PAGE_KINDS[kind];
-		let ref = "";
-		if (rule.param) {
-			ref =
-				page === rule.path
-					? (new URLSearchParams(query).get(rule.param) ?? "")
-					: "";
-		} else if (page.startsWith(rule.path)) {
-			ref = page.slice(rule.path.length);
-		}
-		ref = ref.toLowerCase();
+		const found = refIn(rule, page, query);
+		const ref = rule.keepCase ? found : found.toLowerCase();
 		if (rule.ref.test(ref)) {
 			return { kind, ref };
 		}

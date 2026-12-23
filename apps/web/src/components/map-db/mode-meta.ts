@@ -1,31 +1,11 @@
 import type { MapMode } from "@hype/contracts/maps";
+import { MAP_MODE_LABEL } from "@hype/contracts/maps-limits";
 
 /**
  * Display names of the map modes. Chips use one quiet fill for every mode:
  * the colour on a map card comes from its own picture, never a colour per mode.
  */
-export const MODE_LABEL: Record<MapMode, string> = {
-	arena: "Arena",
-	boss: "Boss",
-	chill: "Chill",
-	cp: "Control Points",
-	ctf: "Capture the Flag",
-	dodgeball: "Dodgeball",
-	jump: "Jump",
-	koth: "King of the Hill",
-	mvm: "Mann vs. Machine",
-	other: "Other",
-	pass: "PASS Time",
-	pd: "Player Destruction",
-	pl: "Payload",
-	plr: "Payload Race",
-	sd: "Special Delivery",
-	surf: "Surf",
-	tc: "Territorial Control",
-	trade: "Trade",
-	vsh: "Versus Saxton Hale",
-	zi: "Zombie Infection",
-};
+export const MODE_LABEL = MAP_MODE_LABEL;
 
 /** Short chip text, e.g. "KOTH". */
 export function modeChip(mode: MapMode): string {

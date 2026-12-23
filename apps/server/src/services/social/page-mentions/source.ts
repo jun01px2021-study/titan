@@ -1,14 +1,16 @@
 // What one kind of page brings to the registry of page mentions (./index.ts):
 // its cards for a reader, and its search. 18+ kinds are closed to who has not
 // said they are an adult before a source is asked at all.
-import type {
-	PageHit,
-	PageItem,
-	ShownPage,
+import {
+	type PageHit,
+	type PageItem,
+	type PageKind,
+	pageTargetOf,
+	type ShownPage,
 } from "@hype/contracts/page-mentions";
 
 import type { LinkedItem } from "../../core/item-links";
-import type { SearchResult } from "../../core/search";
+import { type SearchResult, searchSection } from "../../core/search";
 
 /** Who reads the cards or searches. */
 export interface PageViewer {
@@ -20,8 +22,8 @@ export interface PageViewer {
 /** A card without what its address already says. */
 export type PageBody = Omit<ShownPage, "href" | "kind" | "ref" | "state">;
 
-/** A search result without its kind. */
-export type PageFind = Omit<PageHit, "kind">;
+/** A search result without its kind; `score` puts the kinds in order. */
+export type PageFind = Omit<PageHit, "kind"> & { score?: number | undefined };
 
 export interface PageSource {
 	/**
@@ -35,6 +37,19 @@ export interface PageSource {
 	/** Pages by name; nothing typed gives the first ones. */
 	search: (q: string, viewer: PageViewer, limit: number) => Promise<PageFind[]>;
 }
+
+/** A card with only what its page has. */
+export const cardOf = (
+	body: Partial<PageBody> & Pick<PageBody, "title">
+): PageBody => ({
+	action: "View",
+	facts: [],
+	image: null,
+	item: null,
+	progress: null,
+	time: null,
+	...body,
+});
 
 const NUMBER_RE = /^\d{1,9}$/u;
 
@@ -63,7 +78,24 @@ export const toFind = (row: SearchResult): PageFind => ({
 	image: row.image ?? null,
 	item: row.item ?? null,
 	ref: row.id,
+	score: row.score,
 	title: row.title,
 });
+
+/**
+ * Finds a kind in a section of the site search. A section can hold other
+ * pages too (the Workshop has collections): the address says which is which.
+ */
+export const searchIn =
+	(kind: PageKind, section: string): PageSource["search"] =>
+	async (q, viewer, limit) => {
+		const rows = await searchSection(section, q, limit * 2, viewer.userId);
+		return rows
+			.flatMap((row): PageFind[] => {
+				const page = pageTargetOf(row.href);
+				return page?.kind === kind ? [{ ...toFind(row), ref: page.ref }] : [];
+			})
+			.slice(0, limit);
+	};
 
 export const count = (n: number): string => n.toLocaleString("en-US");

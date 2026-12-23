@@ -33,7 +33,7 @@ export function readPageKeys(keys: string): PageTarget[] {
 export const pageCardsQuerySchema = z.object({
 	pages: z
 		.string()
-		.max(PAGE_CARDS_MAX * 40)
+		.max(PAGE_CARDS_MAX * 64)
 		.describe("The pages as `kind:ref`, comma-separated: `giveaway:12`."),
 });
 
@@ -64,7 +64,7 @@ const shownPageSchema = z.object({
 		.nullable(),
 	state: z.literal("shown"),
 	time: z
-		.object({ at: z.string(), label: z.enum(["Ends", "Opens"]) })
+		.object({ at: z.string(), label: z.enum(["Ends", "Opens", "Starts"]) })
 		.nullable(),
 	title: z.string(),
 });

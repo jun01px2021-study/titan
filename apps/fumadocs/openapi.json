@@ -83241,7 +83241,7 @@
 														"items": {
 															"type": "object",
 															"properties": {
-																"kind": {"type":"string","enum":["giveaway","contract","shop","listing"]},
+																"kind": {"type":"string","enum":["giveaway","contract","shop","listing","event","server","map","trade","outpost","loadout","coinflip","jackpot","legends","guild","workshop","thread","post"]},
 																"ref": {"type":"string"},
 																"description": {"type":"string"},
 																"image": {"type":["string","null"]},
@@ -83252,7 +83252,7 @@
 															"additionalProperties": false
 														}
 													},
-													"kind": {"type":"string","enum":["giveaway","contract","shop","listing"]},
+													"kind": {"type":"string","enum":["giveaway","contract","shop","listing","event","server","map","trade","outpost","loadout","coinflip","jackpot","legends","guild","workshop","thread","post"]},
 													"title": {"type":"string"}
 												},
 												"required": ["items","kind","title"],
@@ -83276,7 +83276,16 @@
 				"summary": "Find a page to mention",
 				"description": "Pages to mention by name, grouped by kind. 18+ kinds are left out for a reader who has not confirmed it.",
 				"parameters": [
-					{"in":"query","name":"kind","required":false,"schema":{"description":"Only this kind; an empty `q` then lists the first ones.","type":"string","enum":["giveaway","contract","shop","listing"]}},
+					{
+						"in": "query",
+						"name": "kind",
+						"required": false,
+						"schema": {
+							"description": "Only this kind; an empty `q` then lists the first ones.",
+							"type": "string",
+							"enum": ["giveaway","contract","shop","listing","event","server","map","trade","outpost","loadout","coinflip","jackpot","legends","guild","workshop","thread","post"]
+						}
+					},
 					{"in":"query","name":"q","required":false,"schema":{"default":"","type":"string","maxLength":64}}
 				]
 			}
@@ -83382,7 +83391,7 @@
 													{
 														"type": "object",
 														"properties": {
-															"kind": {"type":"string","enum":["giveaway","contract","shop","listing"]},
+															"kind": {"type":"string","enum":["giveaway","contract","shop","listing","event","server","map","trade","outpost","loadout","coinflip","jackpot","legends","guild","workshop","thread","post"]},
 															"ref": {"type":"string"},
 															"action": {"type":"string"},
 															"facts": {
@@ -83414,7 +83423,7 @@
 																]
 															},
 															"state": {"type":"string","const":"shown"},
-															"time": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"label":{"type":"string","enum":["Ends","Opens"]}},"required":["at","label"],"additionalProperties":false},{"type":"null"}]},
+															"time": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"label":{"type":"string","enum":["Ends","Opens","Starts"]}},"required":["at","label"],"additionalProperties":false},{"type":"null"}]},
 															"title": {"type":"string"}
 														},
 														"required": ["kind","ref","action","facts","href","image","item","progress","state","time","title"],
@@ -83422,7 +83431,11 @@
 													},
 													{
 														"type": "object",
-														"properties": {"kind":{"type":"string","enum":["giveaway","contract","shop","listing"]},"ref":{"type":"string"},"state":{"type":"string","enum":["closed","gone"]}},
+														"properties": {
+															"kind": {"type":"string","enum":["giveaway","contract","shop","listing","event","server","map","trade","outpost","loadout","coinflip","jackpot","legends","guild","workshop","thread","post"]},
+															"ref": {"type":"string"},
+															"state": {"type":"string","enum":["closed","gone"]}
+														},
 														"required": ["kind","ref","state"],
 														"additionalProperties": false
 													}
@@ -83444,8 +83457,8 @@
 				},
 				"tags": ["social"],
 				"summary": "Cards of the pages posts mention",
-				"description": "The giveaways, contracts, shop items and market pages the texts on screen mention, each as this reader may see it. `closed`: 18+ and the reader has not confirmed it; `gone`: deleted, private or never there.",
-				"parameters": [{"in":"query","name":"pages","required":true,"schema":{"type":"string","maxLength":2400,"description":"The pages as `kind:ref`, comma-separated: `giveaway:12`."}}]
+				"description": "The pages of the site the texts on screen mention (a giveaway, a guild, a server), each as this reader may see it. `closed`: 18+ and the reader has not confirmed it; `gone`: deleted, private or never there.",
+				"parameters": [{"in":"query","name":"pages","required":true,"schema":{"type":"string","maxLength":3840,"description":"The pages as `kind:ref`, comma-separated: `giveaway:12`."}}]
 			}
 		},
 		"/api/social/pages/{type}/{id}/comments": {

@@ -13,28 +13,49 @@ import {
 	type PageTarget,
 	pageTargetHref,
 } from "@hype/contracts/page-mentions";
+import { bestGroupsFirst } from "@hype/contracts/search-rank";
 
 import { GLOBAL_SEARCH_MIN } from "../../core/search";
 // Registers the sections some kinds search in.
 import "../../core/search-providers";
+import { coinflipPages, jackpotPages, legendsPages } from "./arcade";
+import { eventPages, guildPages, workshopPages } from "./community";
 import { contractPages } from "./contracts";
 import { giveawayPages } from "./giveaways";
 import { marketPages } from "./market";
+import { mapPages, serverPages } from "./play";
 import { shopPages } from "./shop";
-import type { PageBody, PageSource, PageViewer } from "./source";
+import type { PageBody, PageFind, PageSource, PageViewer } from "./source";
+import { postPages, threadPages } from "./talk";
+import { loadoutPages, outpostPages, tradePages } from "./trades";
 
 export type { PageViewer } from "./source";
 
 const SOURCES: Readonly<Record<PageKind, PageSource>> = {
+	coinflip: coinflipPages,
 	contract: contractPages,
+	event: eventPages,
 	giveaway: giveawayPages,
+	guild: guildPages,
+	jackpot: jackpotPages,
+	legends: legendsPages,
 	listing: marketPages,
+	loadout: loadoutPages,
+	map: mapPages,
+	outpost: outpostPages,
+	post: postPages,
+	server: serverPages,
 	shop: shopPages,
+	thread: threadPages,
+	trade: tradePages,
+	workshop: workshopPages,
 };
 
 /** Results per kind while every kind is searched, and in a list of one kind. */
 const FEW = 3;
 const MANY = 12;
+/** Kinds in a list of every kind, the best match first. */
+const GROUPS_MAX = 6;
 
 const isClosed = (kind: PageKind, viewer: PageViewer): boolean =>
 	Boolean(PAGE_KINDS[kind].adult) && !viewer.adult;
@@ -70,6 +91,40 @@ export async function pageCards(
 	});
 }
 
+interface Found {
+	items: PageFind[];
+	kind: PageKind;
+}
+
+/** The few best of every kind. A kind that fails or is slow is left out. */
+async function searchAll(q: string, viewer: PageViewer): Promise<Found[]> {
+	const kinds = PAGE_KIND_LIST.filter((kind) => !isClosed(kind, viewer));
+	const settled = await Promise.allSettled(
+		kinds.map(async (kind) => ({
+			items: await SOURCES[kind].search(q, viewer, FEW),
+			kind,
+		}))
+	);
+	const found = settled.flatMap((result) =>
+		result.status === "fulfilled" && result.value.items.length > 0
+			? [result.value]
+			: []
+	);
+	return bestGroupsFirst(found).slice(0, GROUPS_MAX);
+}
+
+async function searchOne(
+	kind: PageKind,
+	q: string,
+	viewer: PageViewer
+): Promise<Found[]> {
+	if (isClosed(kind, viewer)) {
+		return [];
+	}
+	const items = await SOURCES[kind].search(q, viewer, MANY);
+	return items.length > 0 ? [{ items, kind }] : [];
+}
+
 /**
  * Pages by name, grouped by kind. With one kind and nothing typed: its first
  * ones, for a picker somebody just opened.
@@ -83,17 +138,19 @@ export async function searchPages(
 	if (typed.length < GLOBAL_SEARCH_MIN && !(only && typed === "")) {
 		return [];
 	}
-	const kinds = (only ? [only] : PAGE_KIND_LIST).filter(
-		(kind) => !isClosed(kind, viewer)
-	);
-	const groups = await Promise.all(
-		kinds.map(async (kind) => ({
-			items: (await SOURCES[kind].search(typed, viewer, only ? MANY : FEW)).map(
-				(page) => ({ ...page, kind })
-			),
+	const groups = only
+		? await searchOne(only, typed, viewer)
+		: await searchAll(typed, viewer);
+	return groups.map(({ items, kind }) => ({
+		items: items.map(({ description, image, item, ref, title }) => ({
+			description,
+			image,
+			item,
 			kind,
-			title: PAGE_KINDS[kind].many,
-		}))
-	);
-	return groups.filter((group) => group.items.length > 0);
+			ref,
+			title,
+		})),
+		kind,
+		title: PAGE_KINDS[kind].many,
+	}));
 }

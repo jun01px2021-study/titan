@@ -47,6 +47,11 @@ const SAMPLE: ShownPage = {
 	title: "The name of the page",
 };
 
+/** What each moment reads once it has passed. */
+const PASSED: Readonly<
+	Record<NonNullable<ShownPage["time"]>["label"], string>
+> = { Ends: "Ended", Opens: "Open now", Starts: "On now" };
+
 /** "Ends in 3 h 5 min", kept up to date while it is on screen. */
 function TimeLeft({ at, label }: NonNullable<ShownPage["time"]>) {
 	const [now, setNow] = useState(() => Date.now());
@@ -56,7 +61,7 @@ function TimeLeft({ at, label }: NonNullable<ShownPage["time"]>) {
 	}, []);
 	const left = Date.parse(at) - now;
 	if (left <= 0) {
-		return label === "Ends" ? "Ended" : "Open now";
+		return PASSED[label];
 	}
 	return `${label} in ${formatLeft(Math.max(left, MINUTE_MS))}`;
 }
