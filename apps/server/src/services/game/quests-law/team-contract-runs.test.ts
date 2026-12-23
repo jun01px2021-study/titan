@@ -159,7 +159,7 @@ describe("team contracts, one system (#1251)", () => {
 		const { rewards, runId } = paidOf(res);
 		expect(rewards.map((r) => r.steamId)).toEqual([A, B]);
 		expect(runId).toBe(
-			(started?.result as { runId: string } | undefined)?.runId ?? ""
+			(started?.result as { runId: string } | undefined)?.runId
 		);
 		expect(rewards[0]?.xp).toBeGreaterThanOrEqual(
 			TEAM_CONTRACT_REWARDS.normalXp
