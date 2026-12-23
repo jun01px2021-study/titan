@@ -86,3 +86,14 @@ export async function me(api: Api): Promise<Me> {
 
 /** Unique suffix so flows can be re-run against the same database. */
 export const runId = () => Date.now().toString(36);
+
+/** Marks every reward seen: else "You earned a reward!" covers the page. */
+export async function clearRewards(api: Api): Promise<void> {
+	const found = await api.get<{ items: { id: string }[] }>(
+		"/api/inventory/found"
+	);
+	const ids = found.body.items.map(({ id }) => id);
+	if (ids.length > 0) {
+		await api.send("POST", "/api/inventory/found/seen", { ids });
+	}
+}

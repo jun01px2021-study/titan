@@ -9,7 +9,7 @@ import { expect, type Page, type TestInfo, test } from "@playwright/test";
 
 import { ROLE_USERS, WEB_DIR } from "../env";
 import { forceTheme } from "../fixtures";
-import { openSession } from "./helpers";
+import { clearRewards, openSession } from "./helpers";
 
 const SHOTS =
 	process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ||
@@ -64,6 +64,7 @@ test("a kept weapon shows its wear and goes in a class slot (#1349, #1599)", asy
 		const { api, context, page } = await openSession(browser, "user");
 		await page.setViewportSize(size);
 		await forceTheme(page, theme);
+		await clearRewards(api);
 
 		// The inventory: a bar on the tile, the words in the inspect window.
 		await page.goto("/inventory/me?search=Giant+Heavy");

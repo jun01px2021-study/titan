@@ -5,7 +5,8 @@
 import { expect, test } from "@playwright/test";
 
 import { forceTheme } from "../fixtures";
-import { type Api, openSession, runId } from "./helpers";
+import { type Api, clearRewards, openSession, runId } from "./helpers";
+import { expectQuiet, watchRedraws } from "./redraws";
 
 const SHOTS =
 	process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ||
@@ -46,7 +47,10 @@ for (const size of SIZES) {
 
 		await page.setViewportSize(size);
 		await forceTheme(page, "dark");
+		await clearRewards(reader.api);
+		await watchRedraws(page);
 		await page.goto("/activity");
+		await expectQuiet(page);
 		await page.getByRole("tab", { name: "Recent" }).click();
 		const card = page.locator(`main #post-${id}`);
 		const likes = card.locator("[data-like-count]");
