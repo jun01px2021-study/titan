@@ -49,7 +49,13 @@ export function usePageCard(page: PageTarget) {
 	});
 }
 
-/** The words of a pill: the page's name, or its kind until that is known. */
+/** A longer first word may break, so its icon does not hold it on one line. */
+const WORD_BESIDE_ICON = 20;
+
+/**
+ * The words of a pill: the page's name, or its kind until that is known. The
+ * icon stays with the first word when the name goes on to a second line.
+ */
 export function PageName({ page }: { page: PageTarget }) {
 	const { data } = usePageCard(page);
 	const Icon = PAGE_ICONS[page.kind];
@@ -59,10 +65,23 @@ export function PageName({ page }: { page: PageTarget }) {
 	} else if (data?.state === "gone") {
 		name = "Not available";
 	}
+	const icon = <Icon aria-hidden="true" className="page-icon" />;
+	const [first = ""] = name.split(" ");
+	if (first.length > WORD_BESIDE_ICON) {
+		return (
+			<>
+				{icon}
+				{name}
+			</>
+		);
+	}
 	return (
 		<>
-			<Icon aria-hidden="true" className="page-icon" />
-			{name}
+			<span className="whitespace-nowrap">
+				{icon}
+				{first}
+			</span>
+			{name.slice(first.length)}
 		</>
 	);
 }

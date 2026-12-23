@@ -179,7 +179,7 @@ export function GuildComposer({
 					minimal
 					onChange={setContent}
 					pictures={linkCard.preview}
-					placeholder="Write to your guild. Type @ to mention a player"
+					placeholder="Write to your guild. Type @ to mention a player or a page"
 					rows={1}
 					value={content}
 				/>

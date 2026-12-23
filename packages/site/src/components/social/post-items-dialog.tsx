@@ -31,10 +31,10 @@ function Row({ item }: { item: ItemCardProps }) {
 				>
 					{itemLabel(item)}
 				</Link>
-				<p className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground text-sm">
+				<p className="text-muted-foreground text-sm">
 					<span
 						aria-hidden="true"
-						className="size-2 rounded-full"
+						className="mr-1.5 inline-block size-2 rounded-full"
 						style={{ backgroundColor: qualityColor(item.quality) }}
 					/>
 					{itemFacts(item)}

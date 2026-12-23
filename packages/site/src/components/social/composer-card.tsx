@@ -96,7 +96,7 @@ export function ComposerCard({
 	id,
 	keepOpen,
 	locked,
-	placeholder = "What's happening? Type @ to mention a player",
+	placeholder = "What's happening? Type @ to mention a player or a page",
 	stage,
 }: {
 	actions: ReactNode;

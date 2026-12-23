@@ -150,7 +150,7 @@ function TileMarks({
 			</PopIcon>
 			{item.gift ? <GiftBadge gift={item.gift} /> : null}
 			{copy.wrap?.self ? (
-				<span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 rounded bg-background/90 px-1 font-mono text-[9px] uppercase">
+				<span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 rounded bg-background/90 px-1 font-mono text-[9px] text-foreground uppercase">
 					Wrapped
 				</span>
 			) : null}
@@ -161,7 +161,7 @@ function TileMarks({
 				</span>
 			) : null}
 			{many ? (
-				<span className="absolute right-0.5 bottom-0.5 rounded bg-background/90 px-1 font-semibold text-[11px] tabular-nums leading-4">
+				<span className="absolute right-0.5 bottom-0.5 rounded bg-background/90 px-1 font-semibold text-[11px] text-foreground tabular-nums leading-4">
 					x{formatNumber(many)}
 				</span>
 			) : null}
