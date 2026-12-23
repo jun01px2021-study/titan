@@ -33,6 +33,23 @@ const hidePlayersNow = async (page) => {
 	});
 };
 
+/** /inventory asks to sign in: the items of the Leaderboards' first player. */
+const openTopInventory = async (page) => {
+	const profile = await page
+		.locator('main .podium a[href^="/u/"]')
+		.first()
+		.getAttribute("href");
+	const player = profile.replace("/u/", "");
+	await page.goto(`${SITE}/inventory/${player}`, {
+		timeout: 60_000,
+		waitUntil: "domcontentloaded",
+	});
+	await page.waitForTimeout(SETTLE_MS);
+	// One tile per item, not a row of the same one.
+	await page.getByRole("switch", { name: "Group same items" }).click();
+	await pause(page);
+};
+
 /**
  * Per picture: the page, what to do before the shot (`steps`, with the page),
  * the part of the page to show (`from`, else all of `main`: its top left corner is
@@ -40,22 +57,31 @@ const hidePlayersNow = async (page) => {
  * edge is taken instead), and where the window stands (`place`).
  */
 const SECTIONS = {
-	activity: { path: "/activity", top: 'main section[aria-label="Posts"]' },
+	activity: {
+		pad: 8,
+		path: "/activity",
+		top: 'main section[aria-label="Posts"]',
+	},
 	arcade: { path: "/arcade", top: "main .tf-teaser" },
-	battlepass: { path: "/battlepass", place: { width: 860 } },
+	battlepass: { path: "/battlepass", place: { width: 800 } },
 	calendar: { path: "/events/seasonal", top: "main h1" },
 	contracts: { path: "/contracts", top: 'main ul[aria-label="Contracts"]' },
 	downloads: { path: "/downloads", place: { width: 900 } },
-	forum: { path: "/forum" },
+	forum: { path: "/forum/archive" },
 	giveaways: { path: "/arcade/giveaways" },
 	guilds: { path: "/guilds", top: '[aria-labelledby="guild-board"]' },
-	inventory: { path: "/inventory/cards" },
+	inventory: {
+		path: "/leaderboards",
+		steps: openTopInventory,
+		top: 'main [data-long-list="tiles"]',
+	},
 	items: { path: "/items", top: '[aria-labelledby="catalog-results-title"]' },
-	leaderboards: { path: "/leaderboards", top: "main .podium" },
+	leaderboards: { pad: 8, path: "/leaderboards", top: "main .podium" },
 	loadout: { path: "/loadout/tf2" },
 	maps: { path: "/maps", top: '[aria-labelledby="new-maps-title"]' },
 	market: { path: "/market", top: '[aria-labelledby="limited-offers-title"]' },
 	outpost: {
+		pad: 4,
 		path: "/outpost",
 		top: 'section[aria-label="The Outpost"] .space-y-4',
 	},
