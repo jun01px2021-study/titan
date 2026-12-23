@@ -8,6 +8,7 @@
 // turns a post into a display headline.
 import { type mongoose, type PostKind, PostModel } from "@hype/db";
 
+import { queueGlobalLine } from "./global-lines";
 import type { PostItemsPayload } from "./post-items";
 
 export { parseLegacyPostPayload } from "@hype/db/lib/legacy-post";
@@ -123,7 +124,14 @@ export interface SystemPayloads {
 		total: number;
 	};
 	/** From rebirth `from` to `to`, now with this career XP boost. */
-	rebirth: { boost: number; chests: number; from: number; to: number };
+	rebirth: {
+		boost: number;
+		chests: number;
+		/** Times the credits too, once a rebirth gives that. */
+		credits?: number;
+		from: number;
+		to: number;
+	};
 	safe_exploded: { safeNumber: number };
 	safe_new: { safeNumber?: number };
 	safe_status: { attempts: number; potCents: number; safeNumber: number };
@@ -146,23 +154,39 @@ export interface SystemPayloads {
 	user: Record<string, never>;
 }
 
+interface PostOptions {
+	actorId?: string | mongoose.Types.ObjectId;
+	actorSteamId?: string;
+	refId?: string;
+	refType?: string;
+	session?: mongoose.ClientSession | null;
+}
+
+type SystemKind = Exclude<PostKind, "user" | "news">;
+
 /**
- * Publish a system post to the activity feed. `actorId` is the user the event
+ * Publish a system post to the activity feed, and on the waiting list of the
+ * all-server chat line when its kind goes there (./global-lines.ts). `actorId` is the user the event
  * is about (shown as the card's author for lfg / plus_donation /
  * lottery_contribution), omitted for pure system events.
  */
-export async function publishSystemPost<
-	K extends Exclude<PostKind, "user" | "news">,
->(
+export async function publishSystemPost<K extends SystemKind>(
 	kind: K,
 	payload: SystemPayloads[K],
-	opts: {
-		actorId?: string | mongoose.Types.ObjectId;
-		actorSteamId?: string;
-		refId?: string;
-		refType?: string;
-		session?: mongoose.ClientSession | null;
-	} = {}
+	opts: PostOptions = {}
+) {
+	await queueGlobalLine(kind, payload, {
+		session: opts.session,
+		steamId: opts.actorSteamId,
+	});
+	return await createSystemPost(kind, payload, opts);
+}
+
+/** The post alone, for a caller that queued its chat line itself. */
+export async function createSystemPost<K extends SystemKind>(
+	kind: K,
+	payload: SystemPayloads[K],
+	opts: PostOptions = {}
 ) {
 	const [post] = await PostModel.create(
 		[

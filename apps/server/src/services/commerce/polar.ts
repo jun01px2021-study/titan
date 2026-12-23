@@ -35,12 +35,7 @@ import { CommerceError } from "./errors";
 import { alertPaidTf2Order, markTf2OrderPaid } from "./exchange-tf2";
 import { getStoreItem } from "./items";
 import { grantPaid } from "./paid-items";
-import {
-	broadcastPlusContribution,
-	extendPlus,
-	hasHadPlus,
-	notifyPlusRenewed,
-} from "./plus";
+import { extendPlus, hasHadPlus, notifyPlusRenewed } from "./plus";
 import { emailOrderReceipt } from "./polar-receipt";
 import { handleOrderRefunded } from "./polar-refund";
 import { applySubscriptionEvent } from "./polar-subscription";
@@ -225,15 +220,6 @@ export async function grantPlusPurchase(
 		{ session }
 	);
 	await notifyPlusRenewed(profile.userId, until, session);
-	await broadcastPlusContribution(
-		{
-			amountCents: grant.amountCents,
-			currency: grant.currency,
-			months: Math.round(grantedMs / PLUS_MONTH_MS),
-			name: profile.name ?? "",
-		},
-		session
-	);
 	await ActivityModel.create(
 		[
 			{

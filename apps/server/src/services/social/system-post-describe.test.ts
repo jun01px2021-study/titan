@@ -219,6 +219,9 @@ describe("describeSystemPost on legacy posts", () => {
 		expect(card("plus_donation", "3.27,1", {}, "Ann").subtitle).toBe(
 			"for 1 month of Titan+!"
 		);
+		const unsaid = card("plus_donation", "", { months: 3 }, "Ann");
+		expect(unsaid.title).toBe("Ann is supporting Titan");
+		expect(unsaid.subtitle).toBe("with 3 months of Titan+!");
 	});
 
 	test("type 15 lottery_contribution", () => {

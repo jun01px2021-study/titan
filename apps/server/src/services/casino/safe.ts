@@ -20,8 +20,6 @@ import {
 	nextRoundNumber,
 	nextSequence,
 	ordinal,
-	queueInGameBroadcast,
-	rconSafe,
 	recordActivity,
 	siteUrl,
 } from "./common";
@@ -254,15 +252,6 @@ export async function unlockSafe(user: Actor, safe: SafeDoc, session: Session) {
 		{ session }
 	).lean();
 	const name = profile?.name ?? "Someone";
-	const gameName = rconSafe(name) || "Someone";
-	const pot = dollars(won.pot);
-	await queueInGameBroadcast(
-		{
-			center: `${gameName} has unlocked the ${ordinal(won.number)} safe containing $${pot}!`,
-			chat: `{titangreen}${gameName} {titanwhite}has unlocked the ${ordinal(won.number)} safe containing {titangreen2}$${pot}{titanwhite}!`,
-		},
-		session
-	);
 	return {
 		announce: () =>
 			announce({

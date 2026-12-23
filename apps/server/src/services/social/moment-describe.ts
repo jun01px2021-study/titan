@@ -30,7 +30,9 @@ function someOf(names: readonly string[], total = names.length): string {
 
 function rebirth({ n }: Reader, ctx: DescribeContext): SystemDescription {
 	const times = n("to") - n("from");
-	const boost = n("boost") > 1 ? `, earning ${n("boost")}x career XP` : "";
+	const credits = n("credits") > 1 ? ` and ${n("credits")}x credits` : "";
+	const boost =
+		n("boost") > 1 ? `, earning ${n("boost")}x career XP${credits}` : "";
 	return {
 		href: "/rebirth",
 		icon: "trophy",

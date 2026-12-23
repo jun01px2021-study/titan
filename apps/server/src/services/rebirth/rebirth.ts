@@ -18,7 +18,6 @@ import {
 	type RebirthResult,
 	type RebirthStatus,
 	rebirthBoost,
-	rebirthMark,
 } from "@hype/contracts/rebirth";
 import { rebirthPerks } from "@hype/contracts/rebirth-perks";
 import {
@@ -33,7 +32,6 @@ import {
 	type RebirthNotice,
 } from "@hype/game-contract";
 
-import { queueInGameBroadcast, rconSafe } from "../casino/common";
 import { calculateLevel } from "../core/level";
 import {
 	SHOWN_LEVEL_FIELDS,
@@ -85,22 +83,11 @@ export async function rebirthStatus(userId: string): Promise<RebirthStatus> {
 	};
 }
 
-/** The credit bonus in the chat line, from R5 (#756): "1.2x" for +20%. */
-const creditsText = (count: number): string => {
+/** The credit bonus from R5 (#756), as a multiple: 1.2 for +20%. */
+const creditBoost = (count: number): { credits?: number } => {
 	const pct = rebirthPerks(count).creditPct;
-	return pct > 0
-		? ` and {titanblue}${(100 + pct) / 100}x{titanwhite} credits`
-		: "";
+	return pct > 0 ? { credits: (100 + pct) / 100 } : {};
 };
-
-/** One chat line on every game server, queued in the confirm's transaction. */
-const announce = (ctx: EventCtx, record: RebirthRecord) =>
-	queueInGameBroadcast(
-		{
-			chat: `{titanpink}${rconSafe(ctx.profile?.name ?? "").slice(0, 64) || "Someone"} {titanwhite}has just been reborn as {titangreen2}${rebirthMark(record.to)}{titanwhite} and now earns {titanblue}${record.boost}x{titanwhite} career XP${creditsText(record.to)}!`,
-		},
-		ctx.session
-	);
 
 /** What the game shows of a confirm (`economy.rebirth` notice). */
 const rebirthNotice = (record: RebirthRecord): RebirthNotice => ({
@@ -207,7 +194,6 @@ async function applyRebirth(
 		{ reason: "rebirth" }
 	);
 	const record = toRecord(row);
-	await announce(ctx, record);
 	await shareRebirth(
 		userId,
 		{
@@ -215,6 +201,7 @@ async function applyRebirth(
 			chests: record.chests,
 			from: record.from,
 			to: record.to,
+			...creditBoost(record.to),
 		},
 		{
 			now: ctx.occurredAt,

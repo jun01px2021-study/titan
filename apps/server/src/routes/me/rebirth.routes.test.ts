@@ -21,12 +21,12 @@ process.env.JOBS_ENABLED = "false";
 
 const {
 	GameServerModel,
+	GlobalLineModel,
 	InventoryItemModel,
 	LedgerEntryModel,
 	mongoose,
 	ProfileModel,
 	RateLimitModel,
-	RconCommandModel,
 	RebirthModel,
 	SeasonBadgeModel,
 	SessionModel,
@@ -127,7 +127,7 @@ const chestsOf = async (as: TestUser) => {
 	}).lean<{ quantity?: number }[]>();
 	return rows.reduce((sum, r) => sum + (r.quantity ?? 1), 0);
 };
-const chatLines = () => RconCommandModel.find().lean<{ command: string }[]>();
+const chatLines = () => GlobalLineModel.find().lean();
 
 beforeAll(async () => {
 	await resetTestDatabase();
@@ -135,7 +135,7 @@ beforeAll(async () => {
 		UserModel.init(),
 		ProfileModel.init(),
 		SessionModel.init(),
-		RconCommandModel.init(),
+		GlobalLineModel.init(),
 		RebirthModel.init(),
 		SeasonBadgeModel.init(),
 		XpEntryModel.init(),
@@ -196,7 +196,7 @@ describe("who can rebirth", () => {
 
 describe("a confirm", () => {
 	test("level 150: level 1, R1, 1.5x, one chest, one chat line, a history row", async () => {
-		await RconCommandModel.deleteMany({});
+		await GlobalLineModel.deleteMany({});
 		const player = await makePlayer(xpForLevel(150) + 700);
 		const before = await profileOf(player);
 		const { rebirth, status: after } = await confirm(player, 0);
@@ -237,9 +237,8 @@ describe("a confirm", () => {
 		expect(rest).toEqual(was);
 		expect(stored).toMatchObject({ count: 1, spentXp: 2_525_000 });
 
-		const lines = await chatLines();
-		expect(lines.map((l) => l.command)).toEqual([
-			`sm_ga_chat {titanpink}rebirth-${seq} {titanwhite}has just been reborn as {titangreen2}R1{titanwhite} and now earns {titanblue}1.5x{titanwhite} career XP!`,
+		expect(await chatLines()).toMatchObject([
+			{ kind: "rebirth", payload: { boost: 1.5, from: 0, to: 1 } },
 		]);
 	});
 
@@ -298,7 +297,7 @@ describe("a confirm", () => {
 describe("a repeated confirm", () => {
 	test("ten clicks at once rebirth once", async () => {
 		await RateLimitModel.deleteMany({});
-		await RconCommandModel.deleteMany({});
+		await GlobalLineModel.deleteMany({});
 		const player = await makePlayer(xpForLevel(150) * 3);
 		const answers = await Promise.all(
 			Array.from({ length: 10 }, () => call("POST", player, { from: 0 }))
@@ -331,7 +330,7 @@ describe("a repeated confirm", () => {
 	});
 
 	test("two at the same moment, with keys of their own, rebirth once", async () => {
-		await RconCommandModel.deleteMany({});
+		await GlobalLineModel.deleteMany({});
 		const players = await Promise.all(
 			Array.from({ length: 6 }, () => makePlayer(xpForLevel(1200)))
 		);
@@ -473,10 +472,10 @@ describe("player progress", () => {
 	test.each([
 		["the history row", "rebirths"],
 		["the chest", "store_inventory"],
-		["the chat line, the last write", "rcon_commands"],
+		["the chat line", "global_lines"],
 	])("a failure at %s undoes all of it, and a retry works", async (_, coll) => {
 		const player = await richPlayer();
-		await RconCommandModel.deleteMany({});
+		await GlobalLineModel.deleteMany({});
 		const key = { "idempotency-key": randomUUID() };
 		const before = await everythingOf(player);
 		await refuseWrites(coll, true);

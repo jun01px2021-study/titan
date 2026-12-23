@@ -18,7 +18,8 @@ import {
 } from "@hype/contracts/feed-settings";
 import { DELETED, type mongoose, PostModel, ProfileModel } from "@hype/db";
 
-import { publishSystemPost, type SystemPayloads } from "./system-posts";
+import { queueGlobalLine } from "./global-lines";
+import { createSystemPost, type SystemPayloads } from "./system-posts";
 
 const HOUR_MS = 3_600_000;
 
@@ -86,6 +87,7 @@ export interface MomentOptions {
 /**
  * Post a moment of `userId`, or fold it into their post of the same kind from
  * the last MERGE_MS. `merge` builds the payload from the post's current one.
+ * The same event is the all-server chat line, for the kinds that have one.
  */
 export async function shareMoment<K extends MomentKind>(
 	kind: K,
@@ -98,6 +100,12 @@ export async function shareMoment<K extends MomentKind>(
 	if (!(player && sharesMoment(player, kind))) {
 		return;
 	}
+	await queueGlobalLine(kind, payload, {
+		at: now,
+		merge,
+		session,
+		steamId: player.steamId,
+	});
 	const recent = await PostModel.findOne({
 		authorId: userId,
 		createdAt: { $gte: new Date(now.getTime() - MERGE_MS[kind]) },
@@ -122,7 +130,7 @@ export async function shareMoment<K extends MomentKind>(
 		);
 		return;
 	}
-	await publishSystemPost(kind, payload, {
+	await createSystemPost(kind, payload, {
 		actorId: userId,
 		actorSteamId: player.steamId,
 		refId,

@@ -48,6 +48,8 @@ export * from "./game-server-admin";
 export * from "./game-store";
 // Contributor sync: cached GitHub API answers.
 export * from "./github";
+// The all-server chat lines that wait to be sent (#163).
+export * from "./global-lines";
 export * from "./guilds";
 // The contracts hub filters a player last used (/api/progression/hub/view).
 export * from "./hub-view";

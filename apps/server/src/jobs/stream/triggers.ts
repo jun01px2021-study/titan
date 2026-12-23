@@ -12,6 +12,7 @@ import {
 	CalendarPostModel,
 	EventModel,
 	GameServerModel,
+	GlobalLineModel,
 	HeartbeatPingModel,
 	HeartbeatSeedModel,
 	type mongoose,
@@ -26,7 +27,7 @@ import { isSeedingAlertState } from "../../services/push/alerts";
 import { BRIDGED_ACTIVITY_TYPES } from "../../services/social/activity-bridge";
 import { pushDispatch, pushSeedingAlerts } from "../pkg-push";
 import { sendSeeds } from "../pkg-servers";
-import { activityBridgeJob } from "../pkg-social";
+import { activityBridgeJob, globalChatLinesJob } from "../pkg-social";
 import { updatesHypeSyncJob } from "../pkg-updates";
 import { workshopPublish } from "../pkg-workshop";
 import { triggerJobs } from "../queue/store";
@@ -78,6 +79,14 @@ const activities: TriggerRule = {
 	matches: (change) =>
 		change.fullDocument?.visibility === "public" &&
 		bridged.has(String(change.fullDocument?.type)),
+	operations: ["insert"],
+};
+
+/** All-server chat lines: one was put on the waiting list. */
+const globalLines: TriggerRule = {
+	collection: collectionOf(GlobalLineModel),
+	delayMs: 1000,
+	job: globalChatLinesJob,
 	operations: ["insert"],
 };
 
@@ -169,6 +178,7 @@ const workshopPublishes: TriggerRule = {
 export const triggerRules: readonly TriggerRule[] = [
 	notifications,
 	activities,
+	globalLines,
 	seeds,
 	seedingAlerts,
 	...updatesSources,

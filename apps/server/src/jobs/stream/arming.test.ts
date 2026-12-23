@@ -267,6 +267,7 @@ describe("coverage", () => {
 	const triggered = [
 		"push-dispatch",
 		"social-activity-bridge",
+		"global-chat-lines",
 		"send-seeds",
 		"push-seeding-alerts",
 		"updates-hype-sync",

@@ -192,11 +192,11 @@ function plusDonation({ n, p, s }: Reader, ctx: DescribeContext) {
 		icon: "plus" as const,
 		subtitle:
 			n("months") > 0
-				? `for ${count(n("months"), "month")} of Titan+!`
-				: "for Titan+!",
+				? `${amount ? "for" : "with"} ${count(n("months"), "month")} of Titan+!`
+				: `${amount ? "for" : "with"} Titan+!`,
 		title: amount
 			? `${actor} has donated ${amount}`
-			: `${actor} has donated to Titan+`,
+			: `${actor} is supporting Titan`,
 	};
 }
 
