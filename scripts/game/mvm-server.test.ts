@@ -240,6 +240,7 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 			"sm plugins load disabled/Amplifier",
 			"sm plugins unload disabled/ma-weapon-bans",
 			"sig_perf_sendprop_optimize 0",
+			"sig_mvm_upgrade_allow_explode_on_ignite 1",
 			"tf_spells_enabled 0",
 			"tf_grapplinghook_enable 1",
 		]);
