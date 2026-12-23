@@ -1,6 +1,6 @@
 // A Gift Wrap present (#1351) in the inventory list and the inspect view: a
-// player who did not wrap it gets the present, and the item inside does not
-// leave the server. Trades do the same (services/market/present-items.ts).
+// player other than the one who wrapped it and still has it gets the present,
+// and the item inside does not leave the server.
 import {
 	type ItemWrapView,
 	PRESENT_IMAGE,
@@ -8,7 +8,7 @@ import {
 	presentFrom,
 } from "@hype/contracts/gift-wrap";
 
-import { InventoryItemModel, mongoose } from "@hype/db";
+import { InventoryItemModel, type mongoose } from "@hype/db";
 
 import type { ItemDefView } from "./catalog";
 import type { HistoryViewer } from "./history-players";
@@ -55,13 +55,17 @@ const isNarrowed = (input: PageFilters): boolean =>
 			(input.category && input.category !== "Any")
 	);
 
-/** The presents in this backpack that `viewer` did not wrap; all without one. */
+/**
+ * The presents in this backpack that `viewer` may not look into: all but the
+ * ones they wrapped, in their own backpack.
+ */
 async function presentsOf(
 	userId: mongoose.Types.ObjectId,
 	viewer: HistoryViewer | null,
 	only: { unseen?: true } = {}
 ): Promise<mongoose.Types.ObjectId[]> {
-	const own = viewer ? { $ne: new mongoose.Types.ObjectId(viewer.id) } : {};
+	const own =
+		viewer && String(viewer.id) === String(userId) ? { $ne: userId } : {};
 	const rows = await InventoryItemModel.find(
 		{ ...only, userId, "wrap.by": { $type: "objectId" as const, ...own } },
 		{ _id: 1 }
@@ -72,7 +76,7 @@ async function presentsOf(
 /**
  * Presents (#1351) to leave out of a list. The shop takes none. A search, a
  * filter or a grouped row would tell what is inside, so there only the
- * presents the viewer wrapped are listed, as the item they hold.
+ * presents the viewer wrapped and still has are listed, as the item they hold.
  *
  * They are looked up first, in a small index of presents, and left out by
  * `_id`: the list's own indexes hold `_id` and not `wrap`, so a filter on

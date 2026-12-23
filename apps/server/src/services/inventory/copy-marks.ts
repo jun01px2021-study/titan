@@ -70,6 +70,8 @@ export interface MarkRead {
 	titleSize?: TitleSizeRead | null;
 	/** Unusual effect id (#1449). */
 	unusual?: number | null;
+	/** Who has the copy now: without it a present hides what is inside. */
+	userId?: Id;
 	/** A kept MvM weapon (#1348). */
 	weapon?: WeaponRead | null;
 	wrap?: WrapRead | null;
@@ -85,6 +87,7 @@ export const MARK_FIELDS = {
 	styles: 1,
 	titleSize: 1,
 	unusual: 1,
+	userId: 1,
 	"weapon.durability": 1,
 	"weapon.maxDurability": 1,
 	"weapon.source": 1,
@@ -98,10 +101,11 @@ export type CopyMarks = ItemCopyView;
  * The API view of each copy's wrap, in order (null where it is no present).
  * The wrapper is named like a gift giver (./item-gifts.ts): hidden when their
  * profile or inventory is private. `self` is true only for the player who
- * wrapped it: everyone else, the owner's visitors too, sees the present.
+ * wrapped it and still has it: everyone else, the owner's visitors and the
+ * wrapper once it is sent (#1778) too, sees the present.
  */
 export async function wrapViews(
-	rows: readonly Pick<MarkRead, "wrap">[],
+	rows: readonly Pick<MarkRead, "userId" | "wrap">[],
 	viewer: HistoryViewer | null
 ): Promise<(ItemWrapView | null)[]> {
 	if (!rows.some((r) => r.wrap)) {
@@ -120,7 +124,10 @@ export async function wrapViews(
 			? {
 					at: new Date(r.wrap.at).toISOString(),
 					by: givers[i]?.giver ?? null,
-					self: viewer !== null && String(r.wrap.by) === String(viewer.id),
+					self:
+						viewer !== null &&
+						String(r.wrap.by) === String(viewer.id) &&
+						String(r.userId) === String(viewer.id),
 				}
 			: null
 	);

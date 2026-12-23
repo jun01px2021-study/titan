@@ -1,5 +1,5 @@
 // Gift Wrap (#1351), like TF2's. The owner spends one Gift Wrap to make a
-// tradable copy a present; the present is sent or traded like any copy (the
+// tradable copy a present; the present is sent (./gift-send.ts) or traded (the
 // wrap travels with it, ITEM_COPY_FIELDS); its new owner unwraps it and the
 // copy carries the wrapper's gift origin ("Gifted by <wrapper> · <date>",
 // via `gift_wrap`). The wrapper may also open their own present again (the
@@ -10,7 +10,12 @@
 // never leaves its row, so nothing is duplicated or lost.
 import { plainText } from "@hype/contracts/colour-codes";
 import type { GiftWrapResult, GiftWrapState } from "@hype/contracts/gift-wrap";
-import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
+import {
+	InventoryItemModel,
+	LoadoutSlotModel,
+	mongoose,
+	StoreItemModel,
+} from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import {
@@ -27,6 +32,7 @@ import type { HistoryViewer } from "./history-players";
 import { type StoredItemWrap, unwrapCopy, wrapCopy } from "./item-gateway-wrap";
 import { consume, type Id, loadOwned, type Owner } from "./items";
 import { pruneLoadout } from "./loadout";
+import { NOT_WRAPPED } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -142,7 +148,7 @@ export async function wrapItem(
 		await pruneLoadout(owner.userId, { itemIds: [item._id], session });
 		return {
 			itemId: String(row._id),
-			message: `${nameOf(item)} is now a present. Send or trade it to someone; they unwrap it.`,
+			message: `${nameOf(item)} is now a present. Send it to someone; they unwrap it.`,
 		};
 	});
 }
@@ -189,6 +195,23 @@ export function unwrapItem(
 	});
 }
 
+/** Wrapping this copy takes the item off: it is worn, and this is the last. */
+async function takesOff(
+	userId: Id,
+	row: { _id: ObjectId; itemId: Id }
+): Promise<boolean> {
+	const copy = { itemId: row.itemId, userId: oid(userId) };
+	if (!(await LoadoutSlotModel.exists(copy))) {
+		return false;
+	}
+	const another = await InventoryItemModel.exists({
+		...copy,
+		_id: { $ne: row._id },
+		...NOT_WRAPPED,
+	});
+	return another === null;
+}
+
 /** What the owner may do with Gift Wrap on one of their copies. */
 export async function giftWrapState(
 	owner: Owner,
@@ -200,8 +223,10 @@ export async function giftWrapState(
 		giftWrapItemId(),
 	]);
 	const [wrap] = await wrapViews([row], viewer);
+	const blocked = wrap ? null : wrapBlockReason(item, row, giftWrapId);
 	return {
-		blocked: wrap ? null : wrapBlockReason(item, row, giftWrapId),
+		blocked,
+		takesOff: !(wrap || blocked) && (await takesOff(owner.userId, row)),
 		wrap: wrap ?? null,
 		wraps: giftWrapId ? await countWraps(owner.userId, giftWrapId) : 0,
 	};

@@ -237,6 +237,13 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 		text: (e) => say("Traded from ", who(e.from), " to ", who(e.to)),
 		tone: "trade",
 	},
+	// #1778: a wrapped present sent as a gift.
+	"traded:giftwrap": {
+		icon: GiftIcon,
+		label: "Gifted",
+		text: (e) => say("Gifted by ", who(e.from), " to ", who(e.to), ", wrapped"),
+		tone: "trade",
+	},
 	// #1351: a trade offer sent as a gift.
 	"traded:trade-gift": {
 		icon: GiftIcon,

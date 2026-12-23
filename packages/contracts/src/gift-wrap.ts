@@ -1,5 +1,5 @@
 // Gift Wrap (#1351), like TF2's: a shop tool that turns a tradable item you
-// own into a present. The present is sent or traded like any item; its new
+// own into a present. The present is sent as a gift or traded; its new
 // owner unwraps it and the item carries "Gifted by <wrapper>" (the gift
 // origin, via `gift_wrap`). The server decides everything
 // (apps/server/src/services/inventory/gift-wrap.ts); these are the shapes
@@ -27,16 +27,24 @@ export interface ItemWrapView {
 export interface GiftWrapState {
 	/** Why this copy cannot be wrapped (null when it can, or when it is a present). */
 	blocked: string | null;
+	/** Wrapping it takes it off: it is worn and there is no other copy. */
+	takesOff: boolean;
 	/** Set when the copy is a present. */
 	wrap: ItemWrapView | null;
 	/** Gift Wraps the owner has. */
 	wraps: number;
 }
 
-/** `POST /api/inventory/items/:id/wrap` and `/unwrap` answer. */
+/** `POST /api/inventory/items/:id/wrap`, `/unwrap` and `/send-gift` answer. */
 export interface GiftWrapResult {
 	itemId: string;
 	message: string;
+}
+
+/** `GET /api/inventory/items/:id/send-gift?to=`: whether that player can get it. */
+export interface GiftSendCheck {
+	/** Why the present cannot be sent to them, or null. */
+	blocked: string | null;
 }
 
 /** The name a present shows instead of the item inside: TF2's own. */

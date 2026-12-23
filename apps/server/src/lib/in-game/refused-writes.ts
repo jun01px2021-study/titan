@@ -41,6 +41,7 @@ export const WRITES_NEED_STEAM: readonly string[] = [
 	"POST /api/core/web-push/remove",
 	"POST /api/factions/:tag/transfer",
 	"POST /api/guilds/:tag/transfer",
+	"POST /api/inventory/items/:id/send-gift",
 	"POST /api/market/listings",
 	"DELETE /api/market/listings/:id",
 	"POST /api/market/listings/:id/buy",

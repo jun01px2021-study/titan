@@ -67,6 +67,7 @@ function WrapAction({ id, present }: { id: string; present: PresentControls }) {
 			<span className="text-muted-foreground text-xs">
 				Uses 1 of your {data.wraps} Gift Wrap{data.wraps === 1 ? "" : "s"}. It
 				stays in your inventory as a present until you send it.
+				{data.takesOff ? " You are wearing it, so it is taken off." : null}
 			</span>
 		</div>
 	);

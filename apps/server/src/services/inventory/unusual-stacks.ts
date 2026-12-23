@@ -11,8 +11,6 @@ import type { UnusualCopies } from "@hype/contracts/item-places";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
 import { InventoryItemModel, type mongoose } from "@hype/db";
 
-import { oid } from "./owned-counts";
-
 type ObjectId = mongoose.Types.ObjectId;
 
 /** `$group` part next to the item: the copy's effect, null for a plain one. */
@@ -45,18 +43,19 @@ export interface UnusualStack {
 }
 
 /**
- * The Unusual copies `match` finds, one stack per item and effect. A present
- * someone other than `viewerId` wrapped (#1351) is in none of them: its effect
- * would tell what is inside.
+ * The Unusual copies of `match.userId` that `match` finds, one stack per item
+ * and effect. A present (#1351) is in none of them, its effect would tell what
+ * is inside, except the owner's own: `viewerId` is the owner and wrapped it.
  */
 export async function unusualStacks(
-	match: Record<string, unknown>,
+	match: Record<string, unknown> & { userId: ObjectId },
 	viewerId: ObjectId | string | null
 ): Promise<UnusualStack[]> {
+	const owns = viewerId !== null && String(viewerId) === String(match.userId);
 	const filter: Record<string, unknown> = {
 		...match,
 		unusual: { $gt: 0 },
-		"wrap.by": { $in: viewerId ? [null, oid(viewerId)] : [null] },
+		"wrap.by": { $in: owns ? [null, match.userId] : [null] },
 	};
 	const copies = await InventoryItemModel.find(filter, {
 		favourite: 1,

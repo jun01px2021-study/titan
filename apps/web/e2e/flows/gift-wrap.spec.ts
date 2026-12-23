@@ -1,6 +1,7 @@
 // Gift Wrap (#1351, #1778), at desktop 1440 and phone 390: one player wraps an
-// item, the window stays open on the present, and sends it in a trade, the other accepts it, sees a present and
-// not what is inside, unwraps it, and the item says who gave it. On a
+// item, the window stays open on the present, and sends it as a gift; the other
+// has it at once, sees a present and not what is inside, unwraps it, and the
+// item says who gave it. On a
 // hand-started (workflow_dispatch) run it also attaches shots, as close proof.
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
@@ -113,41 +114,38 @@ for (const { size, theme } of VIEWS) {
 		await expect(title).toBeVisible();
 		await expect(inspect.getByText("You wrapped this.")).toBeVisible();
 		await look(page, info, `2-reloaded-${at}`);
-		await press(inspect.getByRole("button", { name: "Send in a trade" }));
-		const { body: to } = await friend.api.get<{
-			partner: string;
-			secret: string;
-		}>("/api/market/trades/url");
-		await page
-			.getByLabel("Their trade URL")
-			.fill(
-				`https://titan.tf/trading/new?partner=${to.partner}&secret=${to.secret}`
-			);
-		await press(page.getByRole("button", { name: "Continue" }));
-		const offered = answerOf(page, "/api/market/trades");
-		await press(page.getByRole("button", { name: "Send trade offer" }));
-		const offer = await offered;
-		expect(offer.status()).toBe(201);
-		const { id } = (await offer.json()) as { id: string };
 
-		// The offer and the inventory show a present, not the item.
-		const other = friend.page;
-		await other.goto("/trading");
-		const card = other.locator(`#trade-${id}`);
-		await card.scrollIntoViewIfNeeded();
-		await expect(card).not.toContainText(name);
-		await look(other, info, `3-offer-${at}`);
-		await press(card.getByRole("button", { exact: true, name: "Accept" }));
-		const accepted = answerOf(other, `/api/market/trades/${id}/accept`);
-		await press(
-			other
-				.getByRole("alertdialog")
-				.getByRole("button", { name: "Accept trade" })
-		);
-		expect((await accepted).status()).toBe(200);
-		await clearRewards(friend.api);
-
+		// Sent as a gift: a player picked, and it is theirs. No trade.
 		const { user } = await me(giver.api);
+		const { user: receiver } = await me(friend.api);
+		const setting = await friend.api.send("PUT", "/api/commerce/gift-setting", {
+			openGifts: true,
+		});
+		expect(setting.status).toBe(200);
+		await press(inspect.getByRole("button", { name: "Send gift" }));
+		const send = page
+			.getByRole("dialog")
+			.filter({ hasText: "Send gift" })
+			.last();
+		await send.getByRole("textbox").fill(receiver.name);
+		await press(send.getByRole("button", { name: receiver.name }).first());
+		const confirm = send.getByRole("button", {
+			name: `Send gift to ${receiver.name}`,
+		});
+		await expect(confirm).toBeEnabled();
+		await look(page, info, `3-send-${at}`);
+		const sent = answerOf(page, `/items/${inventoryId}/send-gift`);
+		await press(confirm);
+		expect((await sent).status()).toBe(200);
+		await expect(inspect).toBeHidden();
+
+		// The notification opens the present itself.
+		const other = friend.page;
+		await other.goto(`/inventory/me?inspect=${inventoryId}`);
+		const asked = other.getByRole("dialog").filter({ hasText: PRESENT });
+		await expect(asked).toBeVisible();
+		await expect(other).not.toHaveURL(/inspect=/);
+
 		await other.goto(NEWEST);
 		await press(tileOf(other, PRESENT));
 		const present = other.getByRole("dialog").filter({ hasText: PRESENT });

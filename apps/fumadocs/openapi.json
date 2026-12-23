@@ -46018,6 +46018,68 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/inventory/items/{id}/send-gift": {
+			"get": {
+				"operationId": "get_api_inventory_items_id_send_gift",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"blocked":{"type":["string","null"]}},"required":["blocked"],"additionalProperties":false}}},"description":"Success"},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`ITEM_NOT_FOUND`",
+						"x-error-codes": ["ITEM_NOT_FOUND"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["inventory"],
+				"summary": "Whether a present you hold can be sent to a player",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"query","name":"to","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_inventory_items_id_send_gift",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"type":"string"},"message":{"type":"string"}},"required":["itemId","message"],"additionalProperties":false}}},"description":"Success"},
+					"400": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`SELF`",
+						"x-error-codes": ["SELF"]
+					},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`BLOCKED`; `GIFTS_CLOSED`",
+						"x-error-codes": ["BLOCKED","GIFTS_CLOSED"]
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`ITEM_NOT_FOUND`; `RECEIVER_NOT_FOUND`",
+						"x-error-codes": ["ITEM_NOT_FOUND","RECEIVER_NOT_FOUND"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`NOT_WRAPPED`; `NOT_GIVABLE`; `PARTNER_BANNED`; `ITEM_GONE`",
+						"x-error-codes": ["NOT_WRAPPED","NOT_GIVABLE","PARTNER_BANNED","ITEM_GONE"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["inventory"],
+				"summary": "Send a present to a player as a gift",
+				"description": "Gives a present you hold to another player at once: they accept nothing and nothing is asked in return. Refused when either of you blocked the other, when an account is banned from trading, and when they only take gifts from friends.",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"recipientId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["recipientId"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/inventory/items/{id}/slot": {
 			"post": {
 				"operationId": "post_api_inventory_items_id_slot",
@@ -46440,6 +46502,7 @@
 									"type": "object",
 									"properties": {
 										"blocked": {"type":["string","null"]},
+										"takesOff": {"type":"boolean"},
 										"wrap": {
 											"anyOf": [
 												{
@@ -46467,7 +46530,7 @@
 										},
 										"wraps": {"type":"number"}
 									},
-									"required": ["blocked","wrap","wraps"],
+									"required": ["blocked","takesOff","wrap","wraps"],
 									"additionalProperties": false
 								}
 							}
@@ -46511,7 +46574,7 @@
 				},
 				"tags": ["inventory"],
 				"summary": "Wrap an item with a Gift Wrap",
-				"description": "Spends one of your Gift Wraps to turn this item into a present that you can send or trade. Equipped, favourited, untradable and already wrapped items are refused.",
+				"description": "Spends one of your Gift Wraps to turn this item into a present that you can send or trade. Favourited, untradable and already wrapped items are refused; an equipped item is taken off.",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}

@@ -1,7 +1,8 @@
 // Gift Wrap (#1351): one Gift Wrap turns a tradable copy into a present, the
 // present changes hands in a trade, and its new owner unwraps it to an item
-// that says who gave it. Until then only the wrapper sees what is inside, on
-// the site and in the game's backpack, and the present can only be traded.
+// that says who gave it. Until then only the wrapper sees what is inside, while
+// they have it, on the site and in the game's backpack, and the present can
+// only be sent (./gift-send.test.ts) or traded.
 import { describe, expect, test } from "bun:test";
 import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
@@ -106,7 +107,8 @@ describe("a present from one player to another", () => {
 		expect(await listed(kim, kim, { search: "party" })).toEqual([]);
 		expect(await listed(kim, kim, { mode: "group" })).toEqual([]);
 		expect(await listed(kim, kim, { mode: "sell" })).toEqual([]);
-		expect(await listed(kim, dana, { search: "party" })).toEqual(["Party Hat"]);
+		// Sent, it is no longer Dana's to look into (#1778).
+		expect(await listed(kim, dana, { search: "party" })).toEqual([]);
 
 		await unwrapItem(kim, got);
 		const opened = await seen(got, kim);

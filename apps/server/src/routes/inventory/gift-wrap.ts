@@ -1,12 +1,13 @@
 // Gift Wrap (#1351): wrap one of your items into a present with a Gift Wrap
-// from the shop, and unwrap a present you hold. Presents are sent and traded
-// through the usual trade offers; the service decides everything.
+// from the shop, unwrap a present you hold, or send it to a player as a gift
+// (#1778). Presents also go in trade offers; the services decide everything.
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { type AppEnv, requireUser, validate } from "../../lib/http";
+import { type AppEnv, objectId, requireUser, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { sendCheck, sendPresent } from "../../services/inventory/gift-send";
 import {
 	giftWrapState,
 	unwrapItem,
@@ -31,11 +32,14 @@ const wrapView = z.object({
 
 const stateView = z.object({
 	blocked: z.string().nullable(),
+	takesOff: z.boolean(),
 	wrap: wrapView.nullable(),
 	wraps: z.number(),
 });
 
 const resultView = z.object({ itemId: z.string(), message: z.string() });
+
+const sendView = z.object({ blocked: z.string().nullable() });
 
 const ERRORS = [{ code: "ITEM_NOT_FOUND", status: 404 }];
 
@@ -65,7 +69,7 @@ export const giftWrapRoutes = new Hono<AppEnv>()
 		"/items/:id/wrap",
 		describe({
 			description:
-				"Spends one of your Gift Wraps to turn this item into a present that you can send or trade. Equipped, favourited, untradable and already wrapped items are refused.",
+				"Spends one of your Gift Wraps to turn this item into a present that you can send or trade. Favourited, untradable and already wrapped items are refused; an equipped item is taken off.",
 			errors: [
 				...ERRORS,
 				{ code: "NOT_WRAPPABLE", status: 409 },
@@ -97,4 +101,54 @@ export const giftWrapRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("param", idParam),
 		async (c) => c.json(await unwrapItem(me(c), c.req.valid("param").id))
+	)
+	.get(
+		"/items/:id/send-gift",
+		describe({
+			errors: ERRORS,
+			response: sendView,
+			summary: "Whether a present you hold can be sent to a player",
+			tags: ["inventory"],
+		}),
+		requireUser,
+		validate("param", idParam),
+		validate("query", z.object({ to: objectId })),
+		async (c) =>
+			c.json(
+				await sendCheck(me(c), c.req.valid("param").id, c.req.valid("query").to)
+			)
+	)
+	.post(
+		"/items/:id/send-gift",
+		describe({
+			description:
+				"Gives a present you hold to another player at once: they accept nothing and nothing is asked in return. Refused when either of you blocked the other, when an account is banned from trading, and when they only take gifts from friends.",
+			errors: [
+				...ERRORS,
+				{ code: "SELF", status: 400 },
+				{ code: "BLOCKED", status: 403 },
+				{ code: "GIFTS_CLOSED", status: 403 },
+				{ code: "RECEIVER_NOT_FOUND", status: 404 },
+				{ code: "NOT_WRAPPED", status: 409 },
+				{ code: "NOT_GIVABLE", status: 409 },
+				{ code: "PARTNER_BANNED", status: 409 },
+				{ code: "ITEM_GONE", status: 409 },
+			],
+			response: resultView,
+			summary: "Send a present to a player as a gift",
+			tags: ["inventory"],
+		}),
+		requireUser,
+		itemActionLimit,
+		idempotent(),
+		validate("param", idParam),
+		validate("json", z.object({ recipientId: objectId })),
+		async (c) =>
+			c.json(
+				await sendPresent(
+					me(c),
+					c.req.valid("param").id,
+					c.req.valid("json").recipientId
+				)
+			)
 	);

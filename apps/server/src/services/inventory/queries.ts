@@ -344,7 +344,7 @@ export async function listInventory(
 	// The book is the owner's own: nobody else filters by it or sees a mark.
 	const ownBook = isOwn(owner, viewer) ? await ownBookOf(owner) : null;
 	const input = { ...asked, book: ownBook ? asked.book : undefined, ownBook };
-	const match: Record<string, unknown> = {
+	const match: Record<string, unknown> & { userId: ReturnType<typeof oid> } = {
 		...(await presentFilter(owner, input, viewer)),
 		...(input.tradable ? await withoutBroken(owner) : {}),
 		userId: owner,

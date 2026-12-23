@@ -1,0 +1,202 @@
+// "Send gift" on a present (#1778): the owner picks a player and the present
+// is in that player's inventory. Nothing to accept and nothing asked in return.
+// Who may receive it follows the other gifts: no ban or block between the two,
+// and the receiver's own gift and offer settings (../market/gift-partner.ts).
+//
+// One transaction: the row changes its owner (with one history entry that
+// names both players) and the receiver gets a notification, or neither. The
+// guarded move finds the present once, so a second try sends nothing.
+import { BLOCKED_TEXT } from "@hype/contracts/blocks";
+import { isDomainError } from "@hype/contracts/errors";
+import type { GiftSendCheck, GiftWrapResult } from "@hype/contracts/gift-wrap";
+import { mongoose, NotificationModel, ProfileModel } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
+
+import { isOfferedTo, offerChoice } from "../market/offer-rules";
+import {
+	copyBlockReason,
+	giftBlockReason,
+	PLAIN_COPY_FILTER,
+} from "../market/tradable";
+import { assertTransferAllowed } from "../market/transfer-guard";
+import { eitherBlocked } from "../social/block-checks";
+import { friendsSince } from "../social/follows";
+import { InventoryError } from "./errors";
+import { handOver } from "./item-gateway";
+import { originOfParcel } from "./item-origin";
+import { type ClientSession, type Id, loadOwned, type Owner } from "./items";
+import { isWrapped } from "./wrapped";
+
+type ObjectId = mongoose.Types.ObjectId;
+
+/** The history reference and `via` of a present that was sent. */
+const SENT_REF = "GiftWrap";
+const SENT_VIA = "giftwrap";
+
+const oid = (id: Id): ObjectId => new mongoose.Types.ObjectId(String(id));
+
+interface Receiver {
+	name: string;
+	settings?: { openGifts?: boolean; tradeOffersTitan?: unknown };
+	steamId: string;
+	userId: ObjectId;
+}
+
+/** The receiver, when they take gifts from this player. */
+async function receiverFor(
+	owner: Owner,
+	recipientId: Id,
+	session: ClientSession
+): Promise<Receiver> {
+	const to = await ProfileModel.findOne(
+		{ userId: oid(recipientId) },
+		{
+			name: 1,
+			"settings.openGifts": 1,
+			"settings.tradeOffersTitan": 1,
+			steamId: 1,
+			userId: 1,
+		},
+		{ session }
+	).lean<Receiver>();
+	if (!to) {
+		throw new InventoryError(
+			404,
+			"RECEIVER_NOT_FOUND",
+			"This player does not exist."
+		);
+	}
+	if (String(to.userId) === String(owner.userId)) {
+		throw new InventoryError(
+			400,
+			"SELF",
+			"You cannot send a gift to yourself."
+		);
+	}
+	if (await eitherBlocked(owner.userId, to.userId)) {
+		throw new InventoryError(403, "BLOCKED", BLOCKED_TEXT);
+	}
+	await assertTransferAllowed({
+		actor: { steamId: owner.steamId, userId: owner.userId },
+		kind: "gift",
+		receivers: [{ steamId: to.steamId, userId: to.userId }],
+		session,
+	});
+	const friends = await friendsSince(oid(owner.userId), to.userId, session);
+	const open =
+		friends !== null ||
+		to.settings?.openGifts === true ||
+		isOfferedTo(offerChoice(to.settings?.tradeOffersTitan), "stranger");
+	if (!open) {
+		throw new InventoryError(
+			403,
+			"GIFTS_CLOSED",
+			`${to.name} only takes gifts from friends.`
+		);
+	}
+	return to;
+}
+
+/** The receiver of this present, or the reason it cannot be sent. */
+async function checkSend(
+	owner: Owner,
+	inventoryId: Id,
+	recipientId: Id,
+	session: ClientSession
+): Promise<Receiver> {
+	const { item, row } = await loadOwned(owner, inventoryId, session);
+	if (!isWrapped(row)) {
+		throw new InventoryError(
+			409,
+			"NOT_WRAPPED",
+			"This item is not a present (any more)."
+		);
+	}
+	const blocked = giftBlockReason(item) ?? copyBlockReason(row);
+	if (blocked) {
+		// The reason tells what kind of item it is: only its wrapper knows that.
+		const own = String(row.wrap?.by) === String(owner.userId);
+		throw new InventoryError(
+			409,
+			"NOT_GIVABLE",
+			own ? blocked : "This present cannot be given to another player."
+		);
+	}
+	return receiverFor(owner, recipientId, session);
+}
+
+/**
+ * Whether the owner can send this present to that player, asked before they
+ * confirm: the reason in plain words, or null.
+ */
+export async function sendCheck(
+	owner: Owner,
+	inventoryId: Id,
+	recipientId: Id
+): Promise<GiftSendCheck> {
+	try {
+		await withTransaction((session) =>
+			checkSend(owner, inventoryId, recipientId, session)
+		);
+		return { blocked: null };
+	} catch (error) {
+		if (isDomainError(error) && error.code !== "ITEM_NOT_FOUND") {
+			return { blocked: error.message };
+		}
+		throw error;
+	}
+}
+
+/** Give the present to another player, who unwraps it when they like. */
+export function sendPresent(
+	owner: Owner,
+	inventoryId: Id,
+	recipientId: Id
+): Promise<GiftWrapResult> {
+	return withTransaction(async (session) => {
+		const to = await checkSend(owner, inventoryId, recipientId, session);
+		const sender = await ProfileModel.findOne(
+			{ userId: oid(owner.userId) },
+			{ name: 1 },
+			{ session }
+		).lean<{ name: string }>();
+		const moved = await handOver(
+			inventoryId,
+			owner.userId,
+			{ steamId: to.steamId, userId: to.userId },
+			{
+				event: "traded",
+				origin: originOfParcel(SENT_REF, owner.userId, new Date()) ?? undefined,
+				ref: { id: oid(inventoryId), type: SENT_REF },
+				via: SENT_VIA,
+			},
+			session,
+			{ ...PLAIN_COPY_FILTER, wrap: { $ne: null } }
+		);
+		if (moved === null) {
+			throw new InventoryError(
+				409,
+				"ITEM_GONE",
+				"This present changed while you sent it. Nothing was sent; try again."
+			);
+		}
+		await NotificationModel.insertMany(
+			[
+				{
+					category: "items" as const,
+					message: "It is in your inventory. Unwrap it whenever you like.",
+					payload: { href: `/inventory/me?inspect=${String(inventoryId)}` },
+					recipientId: to.userId,
+					senderId: oid(owner.userId),
+					title: `You have a present from ${sender?.name ?? "a player"}`,
+					type: "gift.received",
+				},
+			],
+			{ session }
+		);
+		return {
+			itemId: String(inventoryId),
+			message: `Sent. ${to.name} has your present in their inventory now.`,
+		};
+	});
+}

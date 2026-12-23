@@ -53,6 +53,7 @@ const NOTIFICATION_KINDS: Record<string, { reason: string; weight: number }> = {
 	"forum.comment.like": { reason: "Liked your reply", weight: 4 },
 	"forum.mention": { reason: "Mentioned you", weight: 10 },
 	"forum.reply": { reason: "Replied to you", weight: 10 },
+	"gift.received": { reason: "Sent you a gift", weight: 15 },
 	"guild.invite": { reason: "Invited you to a guild", weight: 6 },
 	"guild.request": { reason: "Asked to join your guild", weight: 6 },
 	"lfg.invite": { reason: "Invited you to a party", weight: 6 },

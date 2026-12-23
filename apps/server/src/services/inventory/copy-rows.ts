@@ -78,6 +78,7 @@ export function copyRows(
 				titleSize: copy.titleSize ?? null,
 				unseen: copy.unseen === true,
 				unusual: copy.unusual ?? null,
+				userId: copy.userId,
 				weapon: copy.weapon ?? null,
 				wrap: copy.wrap ?? null,
 			});

@@ -17,7 +17,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowLeftRightIcon, PackageOpenIcon } from "lucide-react";
+import { GiftIcon, PackageOpenIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
@@ -38,12 +38,9 @@ import {
 
 import "./present-body.css";
 
-/* The offer builder is a chunk of its own, loaded on first open. */
-const SendItemDialog = dynamic(
-	() =>
-		import("@/components/market/offer-builder/send-item-dialog").then(
-			(m) => m.SendItemDialog
-		),
+/* The player picker is a chunk of its own, loaded on first open. */
+const GiftSendDialog = dynamic(
+	() => import("./gift-send-dialog").then((m) => m.GiftSendDialog),
 	{ ssr: false }
 );
 
@@ -119,19 +116,32 @@ function Inside({ item }: { item: InventoryRow }) {
 	);
 }
 
-/** "Send in a trade": the offer opens here with the present on your side. */
-function SendPresent({ id, onDone }: { id: string; onDone: () => void }) {
+/** "Send gift": pick a player and it is theirs. */
+function SendPresent({
+	id,
+	onDone,
+	second,
+}: {
+	id: string;
+	onDone: () => void;
+	/** Next to a button that matters more. */
+	second?: boolean;
+}) {
 	const [open, setOpen] = useState(false);
 	const mounted = useOpenedOnce(open);
 	return (
 		<>
-			<Button onClick={() => setOpen(true)} size="sm">
-				<ArrowLeftRightIcon />
-				Send in a trade
+			<Button
+				onClick={() => setOpen(true)}
+				size="sm"
+				variant={second ? "outline" : undefined}
+			>
+				<GiftIcon />
+				Send gift
 			</Button>
 			{mounted ? (
-				<SendItemDialog
-					inventoryItemId={id}
+				<GiftSendDialog
+					id={id}
 					onOpenChange={setOpen}
 					onSent={() => {
 						setOpen(false);
@@ -172,10 +182,13 @@ function PresentActions({
 					</HoldButton>
 				</>
 			) : (
-				<Button busy={opening} onClick={present.unwrap} size="sm">
-					<PackageOpenIcon />
-					Unwrap
-				</Button>
+				<>
+					<Button busy={opening} onClick={present.unwrap} size="sm">
+						<PackageOpenIcon />
+						Unwrap
+					</Button>
+					<SendPresent id={id} onDone={onDone} second />
+				</>
 			)}
 		</div>
 	);

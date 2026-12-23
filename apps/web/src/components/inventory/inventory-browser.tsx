@@ -48,6 +48,7 @@ import { ItemWindows, openItem, useCopiesWindow } from "./item-windows";
 import { LoadMoreItems } from "./load-more-items";
 import { NewItemsBar, useNewItems } from "./new-items";
 import type { InventoryMode, InventoryPage, InventoryRow } from "./types";
+import { useAskedItem } from "./use-asked-item";
 import { useItemPages } from "./use-item-pages";
 
 /* Opening chests loads when it is needed: only the Chests view of your own backpack. */
@@ -156,6 +157,7 @@ export function InventoryBrowser({
 		setInspecting,
 		asked.fresh
 	);
+	useAskedItem((id) => fresh.inspect(id, true));
 	const listMode = useListMode(mode, filters.item);
 	const grouped = listMode === "group";
 	const view: GridView = {
