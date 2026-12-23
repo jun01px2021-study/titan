@@ -55,6 +55,8 @@
 #include "titan-players/motd.sp"
 #include "titan-players/playtime.sp"
 #include "titan-players/name_pure.sp"
+#include "titan-players/idle_pure.sp"
+#include "titan-players/spawn_protect.sp"
 #include "titan-players/idle.sp"
 #include "titan-players/arena_afk.sp"
 #include "titan-players/name.sp"
@@ -185,6 +187,7 @@ public void OnMapStart()
 {
 	PrecacheSound("ui/quest_alert.wav");
 	Playtime_OnMapStart();
+	SpawnProtect_OnMapStart();
 	ArenaAfk_OnMapStart();
 	Notifications_OnMapStart();
 	Plus_OnMapStart();
