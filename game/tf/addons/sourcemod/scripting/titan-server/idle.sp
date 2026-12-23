@@ -2,7 +2,8 @@
 // `titan_idle 1` makes this an idle server, a quiet map to leave the game open on:
 //   - players fight as on any server, and a dead one is back at once (Event_IdleDeath)
 //   - an AFK player is not protected in the spawn room (titan-players/idle.sp)
-//   - no time limit, no bots, no team limit, no all talk
+//   - the match is filled to 8 with bots, and one leaves for each player who joins (idle-bots.sp)
+//   - no time limit, no team limit, no all talk
 //   - the name says "titan.tf <region> | Idle" and the gamemode is "Idle"
 // Kicking for being AFK is off on every server already (cvars.sp); being AFK follows the same rules
 // here as anywhere. Set by setup.sh (TITAN_IDLE=1, game/server/IDLE-SERVER.md) or by a server template
@@ -24,7 +25,9 @@ static const char g_sIdleSettings[][2][32] =
 	{ "mp_teams_unbalance_limit", "0" },
 	{ "mp_autoteambalance", "0" },
 	{ "mp_scrambleteams_auto", "0" },
-	{ "tf_bot_quota", "0" },
+	{ "tf_bot_quota", "8" },
+	{ "tf_bot_quota_mode", "fill" },
+	{ "tf_bot_join_after_player", "1" },
 	{ "sv_alltalk", "0" },
 	{ "sm_servertype", "Idle" }
 };
@@ -33,9 +36,10 @@ void Idle_Init()
 {
 	s_IdleOld = new StringMap();
 	// Not in cfg/sourcemod/titan-server.cfg: that runs after server.cfg and would put 0 back.
-	g_cvIdle = CreateConVar("titan_idle", "0", "1 = idle server: no time limit, instant respawn, no bots, no AFK spawn protection, named Idle (the name goes back at the next map change).", FCVAR_DONTRECORD, true, 0.0, true, 1.0);
+	g_cvIdle = CreateConVar("titan_idle", "0", "1 = idle server: no time limit, instant respawn, up to 8 bots that leave AFK players alone, no AFK spawn protection, named Idle (the name goes back at the next map change).", FCVAR_DONTRECORD, true, 0.0, true, 1.0);
 	g_cvIdle.AddChangeHook(Idle_OnChanged);
 	HookEvent("player_death", Event_IdleDeath);
+	IdleBots_Init();
 }
 
 public void Idle_OnChanged(ConVar convar, const char[] oldValue, const char[] newValue)
@@ -61,6 +65,8 @@ void Idle_OnConfigsExecuted()
 
 static void Idle_Apply()
 {
+	bool mesh = IdleBots_HasMesh();
+	IdleBots_Set(mesh);
 	char old[64];
 	for (int i = 0; i < sizeof(g_sIdleSettings); i++)
 	{
@@ -76,6 +82,10 @@ static void Idle_Apply()
 			s_IdleOld.SetString(g_sIdleSettings[i][0], old);
 		}
 		cvar.SetString(g_sIdleSettings[i][1], true);
+		if (!mesh && StrEqual(g_sIdleSettings[i][0], "tf_bot_quota"))
+		{
+			cvar.SetString("0", true);
+		}
 	}
 	s_bIdleOn = true;
 
@@ -84,7 +94,15 @@ static void Idle_Apply()
 	Names_Format("titan.tf | Idle", region, g_sOriginalHostname, sizeof(g_sOriginalHostname));
 	strcopy(g_sHostnameNoRegion, sizeof(g_sHostnameNoRegion), "Idle");
 	FindConVar("hostname").SetString(g_sOriginalHostname, true, true);
-	LogMessage("Idle server on: players can fight, instant respawn, no AFK spawn protection, no time limit, no bots (%s)", g_sOriginalHostname);
+	LogMessage("Idle server on: players can fight, instant respawn, no AFK spawn protection, no time limit (%s)", g_sOriginalHostname);
+	if (mesh)
+	{
+		LogMessage("Idle server: up to 8 bots, one leaves for each player who joins");
+	}
+	else
+	{
+		LogMessage("Idle server: no bots, this map has no navigation mesh (maps/<map>.nav)");
+	}
 }
 
 static void Idle_Undo()
@@ -94,6 +112,7 @@ static void Idle_Undo()
 		return;
 	}
 	s_bIdleOn = false;
+	IdleBots_Set(false);
 	char old[64];
 	for (int i = 0; i < sizeof(g_sIdleSettings); i++)
 	{

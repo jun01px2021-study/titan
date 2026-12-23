@@ -23,7 +23,7 @@
 // whether a joining player has the Titan launcher (#45), and packwarn.sp tells
 // one with outdated content packs how to update them (#1442). joinhelp.sp tells a
 // player whose game has no copy of the map what to do (#1584). idle.sp makes this
-// an idle server (#1530). dropwatch.sp
+// an idle server (#1530) and idle-bots.sp keeps its bots off AFK players. dropwatch.sp
 // logs the moment a player's game goes silent before a "timed out" (#1453).
 // reserved.sp keeps the last free slots for Titan+ members and staff (#1479).
 // netlimits.sp keeps values in the range TF2 can send, so the console stays readable (#1580).
@@ -66,6 +66,7 @@
 #include "titan-server/util.sp"
 #include "titan-server/cvars.sp"
 #include "titan-server/idle.sp"
+#include "titan-server/idle-bots.sp"
 #include "titan-server/status.sp"
 #include "titan-server/heartbeat.sp"
 #include "titan-server/rcon.sp"
@@ -277,6 +278,7 @@ public void OnClientPutInServer(int client)
 	DropWatch_OnClientPutInServer(client);
 	PackWarn_OnClientPutInServer(client);
 	NetLimits_OnClientPutInServer(client);
+	IdleBots_OnClientPutInServer(client);
 }
 
 public void OnClientPostAdminCheck(int client)

@@ -36,6 +36,46 @@
 				}
 			}
 
+			// titan-server (#1530): the bots of the idle server do not see AFK players as enemies.
+			"CTFBotVision::IsIgnored"
+			{
+				"signature"	"CTFBotVision::IsIgnored"
+				"callconv"	"thiscall"
+				"return"	"bool"
+				"this"		"address"
+				"arguments"
+				{
+					"pSubject"
+					{
+						"type"	"cbaseentity"
+					}
+				}
+			}
+
+			// titan-server (#1530): a bot's sentry does not aim at an AFK player.
+			"CObjectSentrygun::ValidTargetPlayer"
+			{
+				"signature"	"CObjectSentrygun::ValidTargetPlayer"
+				"callconv"	"thiscall"
+				"return"	"bool"
+				"this"		"entity"
+				"arguments"
+				{
+					"pPlayer"
+					{
+						"type"	"cbaseentity"
+					}
+					"vecStart"
+					{
+						"type"	"int"
+					}
+					"vecEnd"
+					{
+						"type"	"int"
+					}
+				}
+			}
+
 			// titan-legends (#1208): no player heals a legend (Medic, dispenser, health pack...).
 			"CTFPlayer::TakeHealth"
 			{
@@ -155,6 +195,20 @@
 				"library"	"server"
 				"linux"		"@_ZN9CTFPlayer11AddCurrencyEi"
 				"linux64"	"@_ZN9CTFPlayer11AddCurrencyEi"
+			}
+
+			"CTFBotVision::IsIgnored"
+			{
+				"library"	"server"
+				"linux"		"@_ZNK12CTFBotVision9IsIgnoredEP11CBaseEntity"
+				"linux64"	"@_ZNK12CTFBotVision9IsIgnoredEP11CBaseEntity"
+			}
+
+			"CObjectSentrygun::ValidTargetPlayer"
+			{
+				"library"	"server"
+				"linux"		"@_ZN16CObjectSentrygun17ValidTargetPlayerEP9CTFPlayerRK6VectorS4_"
+				"linux64"	"@_ZN16CObjectSentrygun17ValidTargetPlayerEP9CTFPlayerRK6VectorS4_"
 			}
 
 			"CMannVsMachineStats::NotifyPlayerActiveUpgradeCosts"

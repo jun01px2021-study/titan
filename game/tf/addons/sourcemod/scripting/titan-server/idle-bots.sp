@@ -1,0 +1,261 @@
+// titan-server: the bots of the idle server (titantf/titan#1530).
+// idle.sp fills the match to 8 with TF2's own bots; one leaves for each player who joins a team, and an
+// empty server has none. While `titan_idle` is 1 this file adds what those bots need:
+//   - they leave AFK players alone: a bot does not see one as an enemy (a detour on CTFBotVision::IsIgnored),
+//     a bot's sentry does not aim at one (CObjectSentrygun::ValidTargetPlayer), and a stray hit does nothing.
+//     Players can still fight AFK players. A player who comes back is an enemy again at once.
+//   - they get out of a closed spawn room: on achievement_engineer the only way out is a teleport at the
+//     spawn point, which a navigation mesh cannot show, so a new bot goes through it by itself.
+// The log says how many players and bots there are each time that changes.
+// Bots need maps/<map>.nav, and a map without it gets no bots: .github/workflows/nav-mesh.yml makes one and tries these rules on it.
+
+#include <dhooks>
+
+/** A spawn room's teleport is at most this far from the spawn point (77 units on achievement_engineer). */
+#define IDLE_BOTS_EXIT 128.0
+
+/** Seconds between two looks at the number of players and bots. */
+#define IDLE_BOTS_COUNT_EVERY 5.0
+
+static DynamicDetour s_hBotIgnores;
+static DynamicDetour s_hSentryTarget;
+static Handle s_hBotsCount;
+static bool s_bIdleBotsOn;
+static int s_IdleBotsSeen;   // the last count in the log, packed
+
+void IdleBots_Init()
+{
+	HookEvent("player_spawn", Event_IdleBotSpawn);
+}
+
+/** Without a mesh bots stand still in their spawn room, so idle.sp asks for none. */
+bool IdleBots_HasMesh()
+{
+	char map[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	Format(map, sizeof(map), "maps/%s.nav", map);
+	return FileExists(map, true);
+}
+
+/** Called by idle.sp when the idle settings go on (on every map with a mesh) and off. */
+void IdleBots_Set(bool on)
+{
+	if (on == s_bIdleBotsOn)
+	{
+		return;
+	}
+	s_bIdleBotsOn = on;
+	s_IdleBotsSeen = 0;
+	if (on)
+	{
+		IdleBots_LoadDetours();
+		s_hBotsCount = CreateTimer(IDLE_BOTS_COUNT_EVERY, Timer_IdleBotsCount, _, TIMER_REPEAT);
+	}
+	else
+	{
+		delete s_hBotsCount;
+	}
+	// Only on an idle server: other servers ask both questions thousands of times a second.
+	bool done = IdleBots_Detour(s_hBotIgnores, IdleBots_IsIgnored, on);
+	done = IdleBots_Detour(s_hSentryTarget, IdleBots_ValidTargetPlayer, on) && done;
+	if (!done)
+	{
+		LogError("Idle bots: a detour is missing (gamedata tf2.titan.txt): bots still cannot hurt AFK players, but they aim at them (#1530)");
+	}
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!IsClientInGame(client))
+		{
+			continue;
+		}
+		if (on)
+		{
+			IdleBots_OnClientPutInServer(client);
+		}
+		else
+		{
+			SDKUnhook(client, SDKHook_OnTakeDamage, IdleBots_OnTakeDamage);
+		}
+	}
+}
+
+void IdleBots_OnClientPutInServer(int client)
+{
+	if (s_bIdleBotsOn)
+	{
+		SDKUnhook(client, SDKHook_OnTakeDamage, IdleBots_OnTakeDamage);
+		SDKHook(client, SDKHook_OnTakeDamage, IdleBots_OnTakeDamage);
+	}
+}
+
+static void IdleBots_LoadDetours()
+{
+	if (s_hBotIgnores != null && s_hSentryTarget != null)
+	{
+		return;
+	}
+	GameData conf = new GameData("tf2.titan");
+	if (conf == null)
+	{
+		return;
+	}
+	if (s_hBotIgnores == null)
+	{
+		s_hBotIgnores = DynamicDetour.FromConf(conf, "CTFBotVision::IsIgnored");
+	}
+	if (s_hSentryTarget == null)
+	{
+		s_hSentryTarget = DynamicDetour.FromConf(conf, "CObjectSentrygun::ValidTargetPlayer");
+	}
+	delete conf;
+}
+
+static bool IdleBots_Detour(DynamicDetour detour, DHookCallback callback, bool on)
+{
+	if (detour == null)
+	{
+		return !on;
+	}
+	return on ? detour.Enable(Hook_Pre, callback) : detour.Disable(Hook_Pre, callback);
+}
+
+/** An AFK player, whom the bots leave alone. */
+static bool IdleBots_Spares(int client)
+{
+#if defined TITAN_LIVETEST
+	// The workflow has no players: this bot stands in for one who is AFK.
+	char name[MAX_NAME_LENGTH];
+	if (client > 0 && client <= MaxClients && IsClientInGame(client) && GetClientName(client, name, sizeof(name))
+		&& StrContains(name, "AFK dummy") != -1)
+	{
+		return true;
+	}
+#endif
+	return TitanAfk_Is(client);
+}
+
+/** Bots ask this about everyone they see and about the enemy they are fighting. */
+public MRESReturn IdleBots_IsIgnored(Address vision, DHookReturn ret, DHookParam params)
+{
+	if (params.IsNull(1) || !IdleBots_Spares(params.Get(1)))
+	{
+		return MRES_Ignored;
+	}
+	ret.Value = true;
+	return MRES_Supercede;
+}
+
+/** Sentries ask this about every player in range, on each look for a target. A player's own sentry shoots anyone. */
+public MRESReturn IdleBots_ValidTargetPlayer(int sentry, DHookReturn ret, DHookParam params)
+{
+	if (params.IsNull(1) || !IdleBots_Spares(params.Get(1)))
+	{
+		return MRES_Ignored;
+	}
+	int builder = GetEntPropEnt(sentry, Prop_Send, "m_hBuilder");
+	if (builder < 1 || builder > MaxClients || !IsFakeClient(builder))
+	{
+		return MRES_Ignored;
+	}
+	ret.Value = false;
+	return MRES_Supercede;
+}
+
+/** A rocket for somebody else can still hit an AFK player. */
+public Action IdleBots_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
+{
+	if (attacker < 1 || attacker > MaxClients || attacker == victim || !IsClientInGame(attacker)
+		|| !IsFakeClient(attacker) || !IdleBots_Spares(victim))
+	{
+		return Plugin_Continue;
+	}
+	return Plugin_Handled;
+}
+
+public void Event_IdleBotSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	if (s_bIdleBotsOn)
+	{
+		RequestFrame(IdleBots_LeaveSpawn, event.GetInt("userid"));
+	}
+}
+
+/** Through the teleport next to the spawn point, if the map has one there. */
+public void IdleBots_LeaveSpawn(any userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client < 1 || !IsClientInGame(client) || !IsFakeClient(client) || !IsPlayerAlive(client))
+	{
+		return;
+	}
+	float pos[3], origin[3], best = IDLE_BOTS_EXIT;
+	GetClientAbsOrigin(client, pos);
+	int door = -1, entity = -1;
+	while ((entity = FindEntityByClassname(entity, "trigger_teleport")) != -1)
+	{
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", origin);
+		float distance = GetVectorDistance(pos, origin);
+		if (distance < best && !GetEntProp(entity, Prop_Data, "m_bDisabled"))
+		{
+			best = distance;
+			door = entity;
+		}
+	}
+	if (door == -1)
+	{
+		return;
+	}
+	char target[64], targetname[64];
+	GetEntPropString(door, Prop_Data, "m_target", target, sizeof(target));
+	if (target[0] == '\0')
+	{
+		return;
+	}
+	entity = -1;
+	while ((entity = FindEntityByClassname(entity, "info_*")) != -1)
+	{
+		GetEntPropString(entity, Prop_Data, "m_iName", targetname, sizeof(targetname));
+		if (StrEqual(target, targetname, false))
+		{
+			float angles[3];
+			GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", origin);
+			GetEntPropVector(entity, Prop_Data, "m_angAbsRotation", angles);
+			TeleportEntity(client, origin, angles, NULL_VECTOR);
+			return;
+		}
+	}
+}
+
+public Action Timer_IdleBotsCount(Handle timer)
+{
+	int players, bots, red, blue;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!IsClientInGame(client) || IsClientSourceTV(client) || IsClientReplay(client))
+		{
+			continue;
+		}
+		TFTeam team = TF2_GetClientTeam(client);
+		if (!IsFakeClient(client))
+		{
+			players++;
+		}
+		else if (team == TFTeam_Red)
+		{
+			bots++;
+			red++;
+		}
+		else if (team == TFTeam_Blue)
+		{
+			bots++;
+			blue++;
+		}
+	}
+	int seen = players << 16 | red << 8 | blue;
+	if (seen != s_IdleBotsSeen)
+	{
+		s_IdleBotsSeen = seen;
+		LogMessage("Idle bots: %d players, %d bots (%d RED, %d BLU)", players, bots, red, blue);
+	}
+	return Plugin_Continue;
+}

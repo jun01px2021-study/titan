@@ -7,13 +7,27 @@ on the 32-bit `srcds_run` like every other server (the 64-bit one crashed it and
 `TITAN_IDLE=1` writes `titan_idle 1` to `server.cfg`. titan-server (`titan-server/idle.sp`) then:
 
 - respawns a dead player at once (0.1 seconds, no death animation or freeze cam);
-- takes away the time limit, bots and the team limit, and keeps all talk off;
+- fills the match to 8 with bots, split over both teams (see Bots below);
+- takes away the time limit and the team limit, and keeps all talk off;
 - names the server `titan.tf <place> | Idle` and its gamemode `Idle`.
 
 Players damage each other as on any server. An AFK player gets no protection in the spawn room, on an idle
 server and on every `achievement_*` map (`titan-players/idle.sp`); normal maps keep it.
 
 Nobody is kicked for being AFK, as on every Titan server, and the other AFK rules are the same as elsewhere.
+
+## Bots
+
+One bot leaves for each player who joins a team, so there is always a free slot, and an empty server has no bots.
+Bots leave AFK players alone: they do not aim at them, and a stray hit does nothing. Players can still attack AFK
+players (`titan-server/idle-bots.sp`). The log line `Idle bots: ...` counts players and bots when that changes.
+
+Bots need a navigation mesh, `maps/<map>.nav`; without one the map has no bots, and the log says so. Before a map joins the idle rotation, make sure it has one:
+
+1. Run the workflow "Navigation mesh" (`.github/workflows/nav-mesh.yml`) with the map's name. It makes the mesh on a
+   throwaway TF2 server, never on a live one, plays on it with bots, and keeps it as the artifact `nav-<map>`.
+2. Put `maps/<map>.nav` on FastDL with a content release (`.github/workflows/fastdl-content.yml`).
+3. A server fetches it when it next asks for the map (`game/server/mapfetch.py`), and uses it from the next map start.
 
 ## Turn a server into an idle server
 
