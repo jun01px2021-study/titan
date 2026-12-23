@@ -99,6 +99,9 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/loadouts", "/loadout"],
 	// The Gems exchange is the Bank (#1335, 22 Dec 2026). The game's menus and
 	// old notifications still open /gems; Next keeps the query string.
+	// EXP packs are sold in the Supply Store only (#1734).
+	["/gems/exp-packs", "/supply/stock"],
+	["/bank/exp-packs", "/supply/stock"],
 	["/gems/:path*", "/bank/:path*"],
 	["/gift", "/gifts"],
 	["/donate", "/plus"],

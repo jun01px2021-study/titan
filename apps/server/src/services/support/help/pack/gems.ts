@@ -143,7 +143,7 @@ Related: [Order marked as delivered but no items](/help/article/10), [Gems docs]
 	},
 	{
 		category: "gems",
-		content: `EXP packs are items you buy with gems that give you XP when you use them. Buy them on the **EXP packs** tab of [Bank](/bank), or in [Gifts](/gifts) to send one to a friend.
+		content: `EXP packs are items you buy with gems that give you XP when you use them. Buy them in the [Supply Store](/supply/stock), or in [Gifts](/gifts) to send one to a friend.
 
 ## Packs and prices
 
@@ -173,7 +173,7 @@ Related: [What are gems?](/help/article/7), [Gems docs](https://titan.tf/docs/ec
 		featured: false,
 		legacy: false,
 		number: 133,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T16:30:00.000Z",
 		slug: "gems-exp-packs",
 		title: "What are EXP packs and how do I use them?",
 	},
@@ -260,7 +260,7 @@ Related: [Orders](/orders), [Gems docs](https://titan.tf/docs/economy/gems).
 	},
 	{
 		category: "gems",
-		content: `Gems are the currency you earn by playing on Titan servers. You can turn them into credits or EXP packs on the [Bank](/bank) page.
+		content: `Gems are the currency you earn by playing on Titan servers. You can turn them into credits at the [Bank](/bank), or buy EXP packs with them in the [Supply Store](/supply/stock).
 
 ## How you earn gems
 
@@ -285,7 +285,7 @@ You can also get gems from [referrals](/referrals), [promo codes](/promotions) a
 | --- | --- |
 | **Convert gems** to credits | 1 gem = $0.30 credits, no fee |
 | [Pay by trade](/bank/trade) with Refined Metal | 1 Refined Metal = 900 gems |
-| **EXP packs** | From 7,500 gems |
+| **EXP packs** in the [Supply Store](/supply/stock) | From 7,500 gems |
 
 You can also send gems to another player with **Send** on the **Overview** tab, or buy a Titan+ gift pass in the [Gifts](/gifts) shop.
 
@@ -296,7 +296,7 @@ Related: [Gems docs](https://titan.tf/docs/economy/gems), [Ledger](/bank/history
 		featured: true,
 		legacy: true,
 		number: 7,
-		revised: "2026-12-22T03:51:00.000Z",
+		revised: "2026-12-23T16:30:00.000Z",
 		slug: "gems-what-are-gems",
 		title: "What are gems?",
 	},

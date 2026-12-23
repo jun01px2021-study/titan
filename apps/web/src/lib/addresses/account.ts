@@ -11,6 +11,7 @@ import { BANK_PAGES } from "@/config/bank-pages";
 import { LEDGER_PAGES } from "@/config/ledger-pages";
 import { PLUS_PAGES } from "@/config/plus-pages";
 import { REPORT_PAGES } from "@/config/report-pages";
+import { SUPPLY_PAGES } from "@/config/supply-pages";
 import { CONTRACTS_TAB_PATHS } from "@/lib/legacy-redirects-contracts";
 
 import { type AddressRule, pageByKey } from "./rule";
@@ -47,9 +48,10 @@ export const ACCOUNT_ADDRESSES: readonly AddressRule[] = [
 		perks: PLUS_PAGES.perks.path,
 		plan: PLUS_PAGES.plan.path,
 	}),
-	// `want=plus` (what the trade starts on) stays.
+	// `want=plus` (what the trade starts on) stays. EXP packs are sold in the
+	// Supply Store only (#1734).
 	pageByKey("/bank", "tab", {
-		exppacks: BANK_PAGES.expPacks.path,
+		exppacks: SUPPLY_PAGES.stock.path,
 		sell: BANK_PAGES.convert.path,
 		tf2: BANK_PAGES.keys.path,
 		trade: BANK_PAGES.trade.path,

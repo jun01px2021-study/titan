@@ -9,11 +9,6 @@ export const BANK_PAGES = {
 		path: "/bank/convert",
 		title: "Convert gems",
 	},
-	expPacks: {
-		description: "Buy EXP packs with gems.",
-		path: "/bank/exp-packs",
-		title: "EXP packs",
-	},
 	keys: {
 		description:
 			"Buy TF2 keys and Refined Metal by card, delivered in a Steam trade.",

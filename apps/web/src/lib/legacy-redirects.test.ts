@@ -167,6 +167,19 @@ describe("legacy redirects", () => {
 		}
 	});
 
+	test("the Bank's EXP packs page leads to the Supply Store's stock", () => {
+		// #1734: first match wins, so the old /gems address is one hop too.
+		const sources = LEGACY_REDIRECTS.map(([source]) => source);
+		const map = new Map(LEGACY_REDIRECTS);
+		for (const old of ["/bank/exp-packs", "/gems/exp-packs"]) {
+			expect(map.get(old), old).toBe("/supply/stock");
+			expect(served(old), old).toBe(false);
+			expect(sources.indexOf(old)).toBeLessThan(
+				sources.indexOf("/gems/:path*")
+			);
+		}
+	});
+
 	test("the chests pages lead to the inventory's Chests view", () => {
 		// #1335: chests open in the inventory, there is no Arcade page.
 		const map = new Map(LEGACY_REDIRECTS);

@@ -25,7 +25,6 @@ import { api } from "@/lib/api-client";
 
 import { SellCard, Tf2Card } from "./exchange/convert-cards";
 import { ExchangeDashboard } from "./exchange/dashboard";
-import { ExpPackGrid } from "./exp-pack-grid";
 import { useCommerceMeta } from "./hooks";
 import type { ExchangeOverview } from "./types";
 import { WithdrawTabLazy } from "./withdraw/withdraw-tab-lazy";
@@ -109,7 +108,6 @@ export function ExchangeView() {
 					{minor ? null : (
 						<TabsTrigger value="keys">Buy keys &amp; refined</TabsTrigger>
 					)}
-					<TabsTrigger value="expPacks">EXP packs</TabsTrigger>
 				</TabsList>
 				<TabsContent className="pt-4" value="overview">
 					<ExchangeDashboard />
@@ -130,9 +128,6 @@ export function ExchangeView() {
 						<Tf2Card data={data} enabled={meta.checkout.exchange} />
 					</TabsContent>
 				)}
-				<TabsContent className="pt-4" value="expPacks">
-					<ExpPackGrid />
-				</TabsContent>
 			</Tabs>
 		</PageContainer>
 	);

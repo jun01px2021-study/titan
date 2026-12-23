@@ -33,7 +33,7 @@ describe("old account addresses (#1637)", () => {
 		["/bank?tab=sell", "/bank/convert"],
 		["/bank?tab=withdraw", "/bank/withdraw"],
 		["/bank?tab=tf2", "/bank/keys"],
-		["/bank?tab=exppacks", "/bank/exp-packs"],
+		["/bank?tab=exppacks", "/supply/stock"],
 		["/bank?tab=overview", "/bank"],
 		["/bank?tab=toString", "/bank"],
 		[
