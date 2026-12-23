@@ -41,13 +41,29 @@ const OWNER: NonNullable<InspectResult["actions"]> = {
 	sellPrice: 60,
 };
 
-const render = (actions: InspectResult["actions"]) =>
+const HOLDER: InspectResult["owner"] = {
+	avatar: "",
+	isOwner: true,
+	maxSlots: 0,
+	name: "Scout",
+	privateInventory: false,
+	steamId: "76561190000000000",
+};
+const MEDAL: InventoryRow = {
+	...ITEM,
+	function: "medal:career-0-1",
+	name: "Civilian I",
+	type: "Medal",
+};
+
+const render = (actions: InspectResult["actions"], item = ITEM) =>
 	renderWithSwitches(
 		<Dialog open>
 			<InspectBody
 				actions={actions}
-				item={asPresent(ITEM)}
+				item={asPresent(item)}
 				onDone={() => undefined}
+				owner={HOLDER}
 			/>
 		</Dialog>,
 		allSwitches(true)
@@ -58,6 +74,13 @@ describe("the inspect window's buttons", () => {
 		expect(render({ ...OWNER, marketLocked: true })).not.toContain(
 			"List on Market"
 		);
+	});
+
+	test("a medal has Inspect, in your own and in another inventory", () => {
+		for (const actions of [{ ...OWNER, marketLocked: true }, null]) {
+			expect(render(actions, MEDAL)).toContain("Inspect</button>");
+			expect(render(actions)).not.toContain("Inspect</button>");
+		}
 	});
 
 	test("the market form opens here, not on the Market page", () => {

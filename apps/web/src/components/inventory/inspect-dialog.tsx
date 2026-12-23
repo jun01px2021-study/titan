@@ -2,6 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
+import { medalIdOfFunction } from "@hype/contracts/medal-items";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import {
 	AlertDialog,
@@ -32,6 +33,7 @@ import {
 	Trash2Icon,
 	WandIcon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 import { ChemistryInventoryLink } from "@/components/chemistry/inventory-link";
 import { creditsToastIcon } from "@/components/core/credits-toast";
@@ -75,6 +77,19 @@ import { redeemReveal } from "./redeem-reveal";
 import { SiteLookButton } from "./site-look-link";
 import type { FragmentOpenResult, InspectResult, InventoryRow } from "./types";
 import { useKindOpening } from "./use-kind-opening";
+
+/** Medals only (#1546): the medals and their art load with it. */
+const MedalInspectButton = dynamic(
+	() => import("./medal-inspect-button").then((m) => m.MedalInspectButton),
+	{
+		loading: () => (
+			<Button disabled size="sm">
+				Inspect
+			</Button>
+		),
+		ssr: false,
+	}
+);
 
 /**
  * The buttons sit side by side and wrap, on phones too: one below the other
@@ -160,6 +175,7 @@ export function InspectDialog({
 							item={asPresent(data.item)}
 							onDone={close}
 							onRedeemed={brandReveal.reveal}
+							owner={data.owner}
 						/>
 					) : (
 						<div className="space-y-3">
@@ -182,6 +198,7 @@ export function InspectBody({
 	chests,
 	onDone,
 	onRedeemed,
+	owner,
 }: {
 	item: InventoryRow;
 	actions: InspectResult["actions"];
@@ -189,6 +206,8 @@ export function InspectBody({
 	chests?: ChestActions;
 	onDone: () => void;
 	onRedeemed?: (reveal: RevealOptions) => void;
+	/** Whose item it is: a medal opens with their levels. */
+	owner?: InspectResult["owner"];
 }) {
 	const [equipping, setEquipping] = useState(false);
 	// No opening for a player under 18.
@@ -206,6 +225,11 @@ export function InspectBody({
 		preview.kind === "none" ? null : (
 			<PreviewToggle onToggle={() => setPreviewing((on) => !on)} open={shown} />
 		);
+	const medalId = medalIdOfFunction(item.function);
+	const medalButton =
+		medalId && owner ? (
+			<MedalInspectButton id={medalId} onOpen={onDone} owner={owner} />
+		) : null;
 	return (
 		<>
 			<DialogHeader>
@@ -270,14 +294,18 @@ export function InspectBody({
 					chests={openable}
 					equipping={equipping}
 					item={item}
+					medalButton={medalButton}
 					onDone={onDone}
 					onRedeemed={onRedeemed}
 					onToggleEquip={() => setEquipping((v) => !v)}
 					previewToggle={previewToggle}
 				/>
 			) : null}
-			{!actions && previewToggle ? (
-				<DialogFooter className={ACTION_ROWS}>{previewToggle}</DialogFooter>
+			{!actions && (medalButton || previewToggle) ? (
+				<DialogFooter className={ACTION_ROWS}>
+					{medalButton}
+					{previewToggle}
+				</DialogFooter>
 			) : null}
 		</>
 	);
@@ -334,6 +362,7 @@ function ActionBar({
 	actions,
 	chests,
 	equipping,
+	medalButton,
 	onToggleEquip,
 	onDone,
 	onRedeemed,
@@ -343,6 +372,8 @@ function ActionBar({
 	actions: Actions;
 	chests?: ChestActions;
 	equipping: boolean;
+	/** Inspect, on a medal. */
+	medalButton: ReactNode;
 	onToggleEquip: () => void;
 	onDone: () => void;
 	onRedeemed?: (reveal: RevealOptions) => void;
@@ -372,6 +403,7 @@ function ActionBar({
 
 	return (
 		<DialogFooter className={ACTION_ROWS}>
+			{medalButton}
 			{protectedItem ? null : (
 				<>
 					{/* Selling to the shop is instant and final: hold to confirm. */}
