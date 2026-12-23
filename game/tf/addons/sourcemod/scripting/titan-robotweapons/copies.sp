@@ -41,8 +41,14 @@ int Copies_Open(int account, const char[] id, int left, int max)
 		s_hCopies.GetArray(i, copy, sizeof(copy));
 		if (StrEqual(copy.id, id))
 		{
-			copy.account = account; // it may have been traded meanwhile
-			RobotCopy_Merge(copy, left);
+			if (copy.account != account)
+			{
+				RobotCopy_Trade(copy, account, left);
+			}
+			else
+			{
+				RobotCopy_Merge(copy, left);
+			}
 			s_hCopies.SetArray(i, copy, sizeof(copy));
 			return copy.serial;
 		}

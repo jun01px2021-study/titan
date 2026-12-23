@@ -71,6 +71,19 @@ void RobotCopy_Merge(RobotWeaponCopy copy, int left)
 	}
 }
 
+/**
+ * `account` owns it now, with `left` in the inventory. What the one before did
+ * with it after the trade is theirs alone: it never wears or breaks the new
+ * owner's copy.
+ */
+void RobotCopy_Trade(RobotWeaponCopy copy, int account, int left)
+{
+	copy.lent = RobotCopy_Left(copy, copy.account);
+	copy.account = account;
+	copy.left = copy.max > 0 ? RobotCopy_Clamp(left, 1, copy.max) : 0;
+	copy.saved = copy.left;
+}
+
 /** The inventory has to hear about its wear: it has an id and wore since the last time. */
 bool RobotCopy_IsDue(const RobotWeaponCopy copy)
 {

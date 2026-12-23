@@ -41,6 +41,7 @@ public void OnPluginStart()
 	Tests_Run("RobotCopy_Wear", Test_CopyWear);
 	Tests_Run("a borrowed copy", Test_CopyLent);
 	Tests_Run("RobotCopy_Merge", Test_CopyMerge);
+	Tests_Run("RobotCopy_Trade", Test_CopyTrade);
 	Tests_Run("a Legend's copy never wears", Test_CopyLegend);
 	Tests_Run("TitanFound_Score", Test_Score);
 	Tests_Run("TitanFound_WornSlot", Test_WornSlot);
@@ -243,6 +244,10 @@ void Test_IsX1000()
 	AssertTrue("x1000 damage", Test_X1000Of(RobotWeaponSource_Giant, 2, 20.0));
 	AssertFalse("a Legend's own damage", Test_X1000Of(RobotWeaponSource_None, 2, 2.5));
 	AssertTrue("a Legend's x1000 clip", Test_X1000Of(RobotWeaponSource_None, 4, 10.0));
+	AssertFalse("a Legend's own firing speed", Test_X1000Of(RobotWeaponSource_None, 6, 0.4));
+	AssertTrue("a Legend's x1000 wrench", Test_X1000Of(RobotWeaponSource_None, 6, 0.125));
+	AssertTrue("a Legend's x1000 airblast", Test_X1000Of(RobotWeaponSource_None, 256, 0.1));
+	AssertTrue("an x1000 Escape Plan", Test_X1000Of(RobotWeaponSource_None, 107, 11.0));
 	AssertTrue("a Legend's x1000 health", Test_X1000Of(RobotWeaponSource_None, 26, 5000.0));
 }
 
@@ -295,6 +300,20 @@ void Test_CopyMerge()
 	RobotCopy_Merge(copy, 120);
 	AssertEq("worn on another server", copy.left, 120);
 	AssertFalse("known already", RobotCopy_IsDue(copy));
+}
+
+void Test_CopyTrade()
+{
+	RobotWeaponCopy copy;
+	RobotCopy_Open(copy, 1, 42, "id", 300, 900);
+	RobotCopy_Wear(copy, 42, 300); // traded on the site, but still in the old owner's hands
+	RobotCopy_Trade(copy, 7, 300);
+	AssertFalse("the old owner's break is not the new owner's", RobotCopy_IsBroken(copy));
+	AssertFalse("nothing to save", RobotCopy_IsDue(copy));
+	AssertEq("the new owner has what the inventory says", RobotCopy_Left(copy, 7), 300);
+	AssertEq("the old owner's stays broken", RobotCopy_Left(copy, 42), 0);
+	AssertEq("the new owner wears it", RobotCopy_Wear(copy, 7, 1), 299);
+	AssertTrue("and that is saved", RobotCopy_IsDue(copy));
 }
 
 void Test_CopyLegend()

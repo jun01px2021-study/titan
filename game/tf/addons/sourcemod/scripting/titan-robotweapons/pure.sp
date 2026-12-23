@@ -238,6 +238,20 @@ bool RobotWeapon_IsX1000(const RobotWeaponItem item)
 					return true;
 				}
 			}
+			case 107: // move speed (the Escape Plan has nothing else)
+			{
+				if (value >= 5.0)
+				{
+					return true;
+				}
+			}
+			case 6, 256: // time between shots, airblasts (a wrench, a flamethrower); a Legend's own is 0.4
+			{
+				if (item.source == RobotWeaponSource_None && value > 0.0 && value < 0.2)
+				{
+					return true;
+				}
+			}
 		}
 		if (item.source == RobotWeaponSource_None && (value < 0.0 || value >= 50.0))
 		{
