@@ -355,8 +355,9 @@ describe("right before the offer", () => {
 		test(`${name}: not ready, and the answer changes nothing`, async () => {
 			const o = await approved();
 			await claimPayout(config, NOW);
-			const before = await orderOf(o.id);
 			await change(o);
+			// Read after the change: two of them edit the order itself.
+			const before = await orderOf(o.id);
 			expect(await payoutReady(o.id, config, NOW)).toEqual({ ready: false });
 			expect(await orderOf(o.id)).toEqual(before);
 			// The bot gives it back; staff decide.
