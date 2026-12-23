@@ -1,10 +1,5 @@
 // The home feed's tabs (#507): what each one reads, which ones a viewer gets
 // and how the address names them. The server reads this too (timeline.tsx).
-import {
-	type FeedChoice,
-	feedChoiceKey,
-	parseFeedChoice,
-} from "@hype/contracts/feed-kinds";
 import type { FeedScope } from "./news/types";
 
 export type FeedTab =
@@ -67,28 +62,6 @@ export const filtersFor = (signedIn: boolean): FeedTab[] => [
 	"players",
 	"news",
 ];
-
-/** What the pages that show a part of Recent filter by; null on every tab. */
-const NARROWED: Partial<Record<FeedTab, FeedChoice>> = {
-	following: parseFeedChoice({ from: "following" }),
-	news: parseFeedChoice({ show: "news" }),
-	players: parseFeedChoice({ show: "user" }),
-};
-export const narrowedChoice = (tab: FeedTab): FeedChoice | null =>
-	NARROWED[tab] ?? null;
-
-/** The filter an address carries; null when it carries none. */
-export function linkedChoice(params: {
-	get: (name: string) => string | null;
-}): FeedChoice | null {
-	const choice = parseFeedChoice({
-		from: params.get("from"),
-		hide: params.get("hide"),
-		rarity: params.get("rarity"),
-		show: params.get("show"),
-	});
-	return feedChoiceKey(choice) ? choice : null;
-}
 
 /**
  * The tab the address asks for, or the first one when this viewer does not

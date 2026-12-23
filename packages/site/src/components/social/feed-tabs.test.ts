@@ -2,12 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { feedChoiceKey } from "@hype/contracts/feed-kinds";
 import { FEED_SCOPES } from "@hype/contracts/news";
 
+import { linkedChoice, narrowedChoice } from "./feed-choice";
 import {
 	feedTab,
 	filtersFor,
 	isFeedTab,
-	linkedChoice,
-	narrowedChoice,
 	TAB_SCOPE,
 	tabAt,
 	tabHref,

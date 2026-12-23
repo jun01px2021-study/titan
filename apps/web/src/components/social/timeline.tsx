@@ -20,12 +20,8 @@ import { SeasonalSeparator } from "@/components/seasonal/seasonal-separator";
 import type { BrowserResponse } from "@/components/servers/types";
 import { PageHeader } from "@/components/site/page-header";
 import type { ActivityFeed } from "@/components/social/feed";
-import {
-	type FeedTab,
-	linkedChoice,
-	narrowedChoice,
-	TAB_SCOPE,
-} from "@/components/social/feed-tabs";
+import { linkedChoice, narrowedChoice } from "@/components/social/feed-choice";
+import { type FeedTab, TAB_SCOPE } from "@/components/social/feed-tabs";
 import type { FeedPage, HomePanel } from "@/components/social/types";
 import { apiGet, apiGetOrNull } from "@/lib/api";
 import { type PageQuery, queryParams } from "@/lib/feed-query";

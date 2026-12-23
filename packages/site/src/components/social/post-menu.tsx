@@ -1,6 +1,5 @@
 "use client";
 
-import { isFilterKind } from "@hype/contracts/feed-kinds";
 import { useMutation } from "@tanstack/react-query";
 import {
 	BellIcon,
@@ -25,8 +24,8 @@ import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { platform } from "@/lib/platform";
 import { toast } from "@/lib/toast";
-import { useHideKind } from "./feed-hide";
 import { errorToast } from "./feedback";
+import { useHideKind } from "./hide-kind";
 import { canPinToHome, useHomePin } from "./home-pin";
 import { useNewsMenuActions } from "./news/news-menu-items";
 import { NewsSettingsDialog } from "./news/news-settings-dialog";
@@ -243,10 +242,7 @@ export function PostMenu({
 		copyLink,
 		onDelete: () => setConfirm(true),
 		onEdit: () => setEditing(true),
-		onFewer:
-			hideKind && isFilterKind(post.kind)
-				? () => hideKind(post.kind)
-				: undefined,
+		onFewer: hideKind?.(post.kind),
 		onOptions: () => setOptions(true),
 		onPin: () => pin.mutate(!post.homePinned),
 		onReport: () => setReporting(true),

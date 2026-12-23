@@ -17,7 +17,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useStoredValue } from "@/hooks/use-stored-value";
 import { api } from "@/lib/api-client";
 import { platform } from "@/lib/platform";
-import { linkedChoice, narrowedChoice, tabHref } from "./feed-tabs";
+import { linkedChoice, narrowedChoice } from "./feed-choice";
+import { tabHref } from "./feed-tabs";
 import { errorToast } from "./feedback";
 import type { useFeedTab } from "./use-feed-tab";
 

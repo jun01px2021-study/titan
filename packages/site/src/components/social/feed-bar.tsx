@@ -17,7 +17,8 @@ import { lazy, type ReactNode } from "react";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import { SpinSettle } from "@/components/core/micro/spin-settle";
-import { type FeedTab, narrowedChoice, TAB_LABEL } from "./feed-tabs";
+import { narrowedChoice } from "./feed-choice";
+import { type FeedTab, TAB_LABEL } from "./feed-tabs";
 import type { FeedFilterState } from "./use-feed-filter";
 import type { useFeedTab } from "./use-feed-tab";
 

@@ -20,11 +20,13 @@ import { socialFreshKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
 import { HomeFeedBar, RefreshButton } from "./feed-bar";
+import { narrowedChoice } from "./feed-choice";
 import { FeedEnd } from "./feed-end";
-import { HideKindProvider, useHideInFeed } from "./feed-hide";
+import { useHideInFeed } from "./feed-hide";
 import { FeedSkeleton } from "./feed-skeleton";
-import { feedKey, narrowedChoice, TAB_SCOPE } from "./feed-tabs";
+import { feedKey, TAB_SCOPE } from "./feed-tabs";
 import { guildOf } from "./guild-feed";
+import { HideKindProvider } from "./hide-kind";
 import { NewsGroup } from "./news/news-group";
 import { groupNewsRuns } from "./news/news-logic";
 import type { FeedScope, NewsPost } from "./news/types";

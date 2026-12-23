@@ -6,22 +6,15 @@
 import {
 	feedChoiceKey,
 	feedKindLabel,
+	isFilterKind,
 	switchKinds,
 } from "@hype/contracts/feed-kinds";
 import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext } from "react";
 import { toast } from "@/lib/toast";
 import { feedKey } from "./feed-tabs";
+import type { HideKind } from "./hide-kind";
 import type { FeedPage, FeedPost } from "./types";
 import type { FeedFilterState } from "./use-feed-filter";
-
-export type HideKind = (kind: string) => void;
-
-const HideKindContext = createContext<HideKind | null>(null);
-export const HideKindProvider = HideKindContext.Provider;
-
-/** Hides a kind of post here; null in a feed without a filter. */
-export const useHideKind = () => useContext(HideKindContext);
 
 /** The pages without the posts of one kind. */
 export function withoutKind(
@@ -39,9 +32,12 @@ export function withoutKind(
 	};
 }
 
-export function useHideInFeed(scope: string, filter: FeedFilterState) {
+export function useHideInFeed(
+	scope: string,
+	filter: FeedFilterState
+): HideKind {
 	const queryClient = useQueryClient();
-	return (kind: string) => {
+	const hide = (kind: string) => {
 		const next = switchKinds(filter.choice, [kind], false);
 		const shown = queryClient.getQueryData<InfiniteData<FeedPage>>(
 			feedKey("all", scope, filter.queryKey)
@@ -57,4 +53,5 @@ export function useHideInFeed(scope: string, filter: FeedFilterState) {
 			action: { label: "Undo", onClick: undo },
 		});
 	};
+	return (kind) => (isFilterKind(kind) ? () => hide(kind) : undefined);
 }
