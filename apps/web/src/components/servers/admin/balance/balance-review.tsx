@@ -1,0 +1,111 @@
+"use client";
+
+import { baseWeapon } from "@hype/contracts/balance/base";
+import { attributesOf } from "@hype/contracts/balance/changes";
+import {
+	BALANCE_NOTE_MAX,
+	type BalanceChange,
+	type BalanceListDetail,
+	type BalanceListId,
+} from "@hype/contracts/balance/lists";
+import { Button } from "@hype/ui/components/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@hype/ui/components/dialog";
+import { Input } from "@hype/ui/components/input";
+import { useId, useState } from "react";
+
+import { AttributeChanges } from "@/components/balance/attribute-changes";
+import { countLabel } from "@/lib/format";
+
+import { useSaveBalance } from "./balance-queries";
+
+/** Old and new of every weapon in the draft, then the save. */
+export function BalanceReview({
+	data,
+	edits,
+	isBehind,
+	list,
+	onOpenChange,
+	onSaved,
+	open,
+}: {
+	data: BalanceListDetail;
+	edits: readonly BalanceChange[];
+	/** Somebody saved a version after this draft was begun. */
+	isBehind: boolean;
+	list: BalanceListId;
+	onOpenChange: (open: boolean) => void;
+	onSaved: () => void;
+	open: boolean;
+}) {
+	const id = useId();
+	const [note, setNote] = useState("");
+	const save = useSaveBalance(list);
+	return (
+		<Dialog onOpenChange={onOpenChange} open={open}>
+			<DialogContent className="sm:max-w-xl">
+				<DialogHeader>
+					<DialogTitle>Save version {data.version + 1}</DialogTitle>
+					<DialogDescription>
+						{countLabel(edits.length, "weapon")} for every server on this list,
+						from its next map change on. Players see it in the news.
+					</DialogDescription>
+				</DialogHeader>
+				{isBehind ? (
+					<p className="rounded-lg bg-warning/15 px-3 py-2 text-sm">
+						Somebody saved version {data.version} after you began. Old values
+						below are from that version.
+					</p>
+				) : null}
+				<ul className="grid gap-3">
+					{edits.map((edit) => (
+						<li className="rounded-lg bg-tint p-3" key={edit.id}>
+							<h3 className="font-medium text-sm">
+								{baseWeapon(list, edit.id)?.name ?? edit.id}
+							</h3>
+							<AttributeChanges
+								after={edit.attributes}
+								before={attributesOf(list, data.changes, edit.id) ?? []}
+							/>
+						</li>
+					))}
+				</ul>
+				<div className="grid gap-1.5">
+					<label className="text-sm" htmlFor={id}>
+						Why, for the version list (optional)
+					</label>
+					<Input
+						id={id}
+						maxLength={BALANCE_NOTE_MAX}
+						onChange={(event) => setNote(event.target.value)}
+						value={note}
+					/>
+				</div>
+				<DialogFooter>
+					<Button
+						busy={save.isPending}
+						onClick={() =>
+							save.mutate(
+								{ base: data.version, changes: edits, note: note.trim() },
+								{
+									onSuccess: () => {
+										onSaved();
+										onOpenChange(false);
+									},
+								}
+							)
+						}
+					>
+						Save version
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}

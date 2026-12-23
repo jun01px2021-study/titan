@@ -29,6 +29,7 @@
   },
   "scripts": {
     "audit:deps": "bun scripts/supply/audit-gate.ts",
+    "balance:base": "bun scripts/game/balance-base.ts",
     "build": "turbo run build",
     "check": "ultracite check",
     "check:bundle": "bun scripts/webperf/bundle-budget.ts",

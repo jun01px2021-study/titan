@@ -1,0 +1,264 @@
+"use client";
+
+// The weapons of a balance list (#1706): find one, change its attributes, and
+// save every change of the draft as one version.
+import { baseWeapon } from "@hype/contracts/balance/base";
+import { attributesOf, balanceWeapons } from "@hype/contracts/balance/changes";
+import type {
+	BalanceAttribute,
+	BalanceListDetail,
+	BalanceListId,
+	BalanceWeapon,
+} from "@hype/contracts/balance/lists";
+import { Button } from "@hype/ui/components/button";
+import { useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
+import { useMemo, useState } from "react";
+
+import {
+	ListTools,
+	NoListMatch,
+	useListTools,
+} from "@/components/admin/kit/list-tools";
+import type {
+	ListFilter,
+	ListSort,
+} from "@/components/admin/kit/list-tools-rows";
+import { StatusPill } from "@/components/admin/kit/status-pill";
+import { Panel } from "@/components/admin/kit/surface";
+import { AttributeChanges } from "@/components/balance/attribute-changes";
+import { ConfirmButton } from "@/components/core/confirm-button";
+import { countLabel } from "@/lib/format";
+
+import { LoadError, SkeletonRows, useDialogTarget } from "../staff-list-parts";
+import { NO_DRAFT, openEdits, withEdit } from "./balance-draft";
+import { balanceListQuery } from "./balance-queries";
+import { BalanceReview } from "./balance-review";
+import { BalanceServers } from "./balance-servers";
+import { useBalanceDraft } from "./use-balance-draft";
+
+const WeaponEditor = dynamic(
+	() =>
+		import("@/components/balance/weapon-editor").then((m) => m.WeaponEditor),
+	{ ssr: false }
+);
+
+const PAGE = 40;
+
+interface WeaponRow extends BalanceWeapon {
+	/** Differs from the config file. */
+	changed: boolean;
+	/** Its attributes in the draft; null: not in it. */
+	draft: BalanceAttribute[] | null;
+}
+
+const SORTS: readonly ListSort<WeaponRow>[] = [
+	{
+		compare: (a, b) => a.name.localeCompare(b.name, "en"),
+		label: "Name",
+		value: "name",
+	},
+	{ label: "Order of the file", value: "file" },
+];
+const FILTERS: readonly ListFilter<WeaponRow>[] = [
+	{ label: "Changed", match: (row) => row.changed, value: "changed" },
+	{
+		label: "In your draft",
+		match: (row) => row.draft !== null,
+		value: "draft",
+	},
+];
+
+const rowText = ({ attributes, keys, name }: WeaponRow) =>
+	[name, ...keys, ...attributes.map((row) => row.name)].join(" ");
+
+function Weapon({
+	canEdit,
+	onEdit,
+	row,
+}: {
+	canEdit: boolean;
+	onEdit: () => void;
+	row: WeaponRow;
+}) {
+	return (
+		<li className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-4">
+			<div className="flex items-start justify-between gap-3">
+				<div className="flex min-w-0 flex-wrap items-center gap-2">
+					<h3 className="min-w-0 break-words font-medium">{row.name}</h3>
+					{row.changed ? <StatusPill tone="accent">Changed</StatusPill> : null}
+					{row.draft ? <StatusPill tone="wait">Not saved</StatusPill> : null}
+				</div>
+				{canEdit ? (
+					<Button
+						aria-label={`Change ${row.name}`}
+						className="max-sm:h-11"
+						onClick={onEdit}
+						size="sm"
+						variant="outline"
+					>
+						Change
+					</Button>
+				) : null}
+			</div>
+			{row.draft ? (
+				<AttributeChanges after={row.draft} before={row.attributes} />
+			) : (
+				<dl className="grid gap-y-1 text-sm">
+					{row.attributes.map(({ name, value }) => (
+						<div className="flex justify-between gap-3" key={name}>
+							<dt className="min-w-0 break-words text-muted-foreground">
+								{name}
+							</dt>
+							<dd className="tabular-nums">{value}</dd>
+						</div>
+					))}
+				</dl>
+			)}
+		</li>
+	);
+}
+
+function BalanceWeapons({
+	canEdit,
+	data,
+	list,
+}: {
+	canEdit: boolean;
+	data: BalanceListDetail;
+	list: BalanceListId;
+}) {
+	const [draft, setDraft] = useBalanceDraft(list);
+	const [limit, setLimit] = useState(PAGE);
+	const editor = useDialogTarget<WeaponRow>();
+	const review = useDialogTarget<true>();
+	const edits = useMemo(
+		() => openEdits(list, data.changes, draft),
+		[data.changes, draft, list]
+	);
+	const rows = useMemo<WeaponRow[]>(() => {
+		const changed = new Set(data.changes.map(({ id }) => id));
+		const drafts = new Map(edits.map((edit) => [edit.id, edit.attributes]));
+		return balanceWeapons(list, data.changes).map((weapon) => ({
+			...weapon,
+			changed: changed.has(weapon.id),
+			draft: drafts.get(weapon.id) ?? null,
+		}));
+	}, [data.changes, edits, list]);
+	const { shown, tools } = useListTools({
+		filters: FILTERS,
+		rows,
+		sorts: SORTS,
+		textOf: rowText,
+	});
+	const { target } = editor;
+	return (
+		<>
+			{edits.length > 0 ? (
+				<Panel
+					aria-label="Your draft"
+					className="flex flex-wrap items-center justify-between gap-3"
+				>
+					<p className="text-sm">
+						{countLabel(edits.length, "weapon")} changed in this browser. No
+						server has it yet.
+					</p>
+					<div className="flex flex-wrap gap-2">
+						<ConfirmButton
+							confirmLabel="Drop changes"
+							description="The weapons go back to what is live."
+							destructive
+							onConfirm={() => setDraft(NO_DRAFT)}
+							size="default"
+							title={`Drop the changes to ${countLabel(edits.length, "weapon")}?`}
+						>
+							Drop
+						</ConfirmButton>
+						<Button onClick={() => review.show(true)}>Review and save</Button>
+					</div>
+				</Panel>
+			) : null}
+			<ListTools
+				label="Search weapons"
+				placeholder="Weapon, attribute or item number"
+				tools={tools}
+			/>
+			{shown.length === 0 ? <NoListMatch noun="weapons" tools={tools} /> : null}
+			<ul className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+				{shown.slice(0, limit).map((row) => (
+					<Weapon
+						canEdit={canEdit}
+						key={row.id}
+						onEdit={() => editor.show(row)}
+						row={row}
+					/>
+				))}
+			</ul>
+			{shown.length > limit ? (
+				<Button onClick={() => setLimit(limit + PAGE)} variant="outline">
+					Show more ({shown.length - limit} left)
+				</Button>
+			) : null}
+			{target ? (
+				<WeaponEditor
+					key={`edit-${editor.id}`}
+					list={list}
+					live={
+						attributesOf(list, data.changes, target.id) ?? target.attributes
+					}
+					onOpenChange={editor.setOpen}
+					onSave={(attributes) =>
+						setDraft(withEdit(list, data, draft, { attributes, id: target.id }))
+					}
+					open={editor.open}
+					saveLabel="Put in draft"
+					weapon={{
+						attributes: target.draft ?? target.attributes,
+						id: target.id,
+						keys: target.keys,
+						name: baseWeapon(list, target.id)?.name ?? target.name,
+					}}
+				/>
+			) : null}
+			{review.target ? (
+				<BalanceReview
+					data={data}
+					edits={edits}
+					isBehind={draft.base !== data.version}
+					key={`review-${review.id}`}
+					list={list}
+					onOpenChange={review.setOpen}
+					onSaved={() => setDraft(NO_DRAFT)}
+					open={review.open}
+				/>
+			) : null}
+		</>
+	);
+}
+
+export function BalanceView({
+	canEdit,
+	list,
+}: {
+	canEdit: boolean;
+	list: BalanceListId;
+}) {
+	const { data, error, refetch } = useQuery(balanceListQuery(list));
+	if (!data) {
+		return error ? (
+			<LoadError
+				error={error}
+				onRetry={() => refetch()}
+				title="Could not load the weapons"
+			/>
+		) : (
+			<SkeletonRows className="h-28 rounded-xl" count={6} />
+		);
+	}
+	return (
+		<>
+			<BalanceServers servers={data.servers} version={data.version} />
+			<BalanceWeapons canEdit={canEdit} data={data} list={list} />
+		</>
+	);
+}

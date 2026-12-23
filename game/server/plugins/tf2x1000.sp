@@ -16,6 +16,7 @@
 	servers). Empty, as in every other mode: the default only.
 	TitanX1000_BoostWeapon (include/titan/x1000.inc, titantf/titan#1601) gives the stats to one weapon that a player got
 	after that event: one picked up from a robot, a giant or a Legend. Its maths are tf2x1000/boost-pure.sp.
+	Changes accepted on titan.tf (Balance Workshop, titantf/titan#1706) go over the default list: tf2x1000/balance.sp.
 */
 
 #pragma semicolon 1
@@ -27,7 +28,11 @@
 #include <tf2_stocks>
 #include <tf2attributes>
 #include <titan/skin-copy>
+#include <titan/common/tag>
 #undef REQUIRE_PLUGIN
+#undef REQUIRE_EXTENSIONS
+#include <titan/api> // optional: the weapon list of titan.tf (#1706)
+#define REQUIRE_EXTENSIONS
 #tryinclude <freak_fortress_2>
 #tryinclude <saxtonhale>
 #define REQUIRE_PLUGIN
@@ -112,6 +117,8 @@ ConVar cvarCritsManmelter;
 ConVar cvarZatoichiSheathThreshold;
 ConVar cvarFeignDeathDuration;
 
+#include "tf2x1000/balance.sp"
+
 public Plugin myinfo =
 {
 	name = PLUGIN_NAME,
@@ -146,6 +153,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 	MarkNativeAsOptional("FF2_GetBossIndex");
 	MarkNativeAsOptional("FF2_GetBossTeam");
 	MarkNativeAsOptional("FF2_SetBossCharge");
+	Balance_MarkOptional();
 
 	CreateNative("TitanX1000_BoostWeapon", Native_BoostWeapon);
 	RegPluginLibrary("tf2x1000");
@@ -489,6 +497,10 @@ int LoadFileIntoTrie(const char[] rawname, const char[] basename = "")
 	}
 	kv.Close();
 	weaponsLoaded = weapons;
+	if(StrEqual(rawname, "default"))
+	{
+		Balance_FileRead();
+	}
 	return 1;
 }
 
@@ -749,6 +761,7 @@ public void OnMapStart()
 
 public void OnMapEnd()
 {
+	Balance_MapEnd();
 	char description[16];
 	GetGameDescription(description, sizeof(description));
 

@@ -1,0 +1,123 @@
+// The weapon lists that players and staff change on the website (#1706), taken
+// out of the config files the game reads: skins and Botkillers that share their
+// stats are one weapon. The website, the vote and the version history all show
+// this list; a version (`balance_versions`) holds only what differs from it.
+//
+// `bun run balance:base` writes packages/contracts/src/balance/base/*.json;
+// ./balance-base.test.ts fails when a config changed and the files did not.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const ROOT = join(import.meta.dir, "..", "..");
+const CONFIGS = join(ROOT, "game", "tf", "addons", "sourcemod", "configs");
+const OUT = join(ROOT, "packages", "contracts", "src", "balance", "base");
+
+/** The website's list and the config file it starts from. */
+export const BASES = { x1000: "x1000.default.txt" } as const;
+type BaseId = keyof typeof BASES;
+
+const TOKEN = /"([^"]*)"|([{}])/gu;
+const COMMENT = /\/\/(.*)$/u;
+const SPACES = /\s+/gu;
+
+interface Weapon {
+	attributes: [string, string][];
+	/** Item id or weapon class, as the game looks it up. */
+	key: string;
+	name: string;
+}
+
+/** "" is 0 and ".2" is 0.2 to the game's StringToFloat; written out here. */
+export const plainNumber = (value: string): string =>
+	value.trim() === "" ? "0" : String(Number(value));
+
+/** Every weapon of a list in file order, its name from the comment beside it. */
+export function readWeapons(text: string): Weapon[] {
+	const weapons: Weapon[] = [];
+	let depth = 0;
+	let key: string | null = null;
+	let name = "";
+	for (const line of text.replaceAll("\r\n", "\n").split("\n")) {
+		const comment = COMMENT.exec(line)?.[1]?.trim() ?? "";
+		for (const [, word, brace] of line.replace(COMMENT, "").matchAll(TOKEN)) {
+			if (brace) {
+				depth += brace === "{" ? 1 : -1;
+				if (brace === "{" && depth === 2 && key !== null) {
+					weapons.push({ attributes: [], key, name: name || key });
+				}
+				key = null;
+			} else if (depth === 2 && key !== null) {
+				weapons.at(-1)?.attributes.push([key, plainNumber(word ?? "")]);
+				key = null;
+			} else {
+				key = word ?? "";
+				name = comment;
+			}
+		}
+	}
+	return weapons;
+}
+
+const RESKIN = /^(.*?) Reskin, ?(.*)$/u;
+const CLASS = /^\((\w+)\) (.*)$/u;
+const NICKNAME = / (?:FaN|GRU|KGB)$/u;
+const COPY = /^(?:Strange|Festive) |^\w+ Botkiller | Mk\.? ?I+$/gu;
+const THE = /^The /u;
+
+/** The weapon a skin, Strange or Botkiller is a copy of: "Bat". */
+export function plainName(name: string): string {
+	const clean = name.replace(SPACES, " ").trim();
+	const [, of, own] = RESKIN.exec(clean) ?? [];
+	const reskin = of === "Stock Melee" ? own : of;
+	const weapon = of === undefined ? clean : reskin;
+	return (weapon ?? clean)
+		.replaceAll(COPY, "")
+		.replace(CLASS, "$2 ($1)")
+		.replace(THE, "")
+		.replace(NICKNAME, "")
+		.trim();
+}
+
+/** Its own name, for a copy whose stats differ: "Festive Wrangler". */
+const ownName = (name: string): string =>
+	name
+		.replace(SPACES, " ")
+		.replace(RESKIN, "$1 (skins)")
+		.replace(NICKNAME, "")
+		.trim();
+
+/** The list as lines, one a weapon: `name | keys | attribute=value | …`. */
+export function baseLines(text: string): string[] {
+	const groups = new Map<string, Weapon[]>();
+	for (const weapon of readWeapons(text)) {
+		const stats = weapon.attributes.map((row) => row.join("=")).sort();
+		const same = [plainName(weapon.name), ...stats].join("|");
+		groups.set(same, [...(groups.get(same) ?? []), weapon]);
+	}
+	const taken = new Set<string>();
+	return [...groups.values()].map((weapons) => {
+		const [first] = weapons as [Weapon];
+		const plain = plainName(first.name);
+		const name =
+			[plain, ownName(first.name)].find((option) => !taken.has(option)) ??
+			`${plain} (${first.key})`;
+		taken.add(name);
+		return [
+			name,
+			weapons.map(({ key }) => key).join(","),
+			...first.attributes.map((row) => row.join("=")),
+		].join(" | ");
+	});
+}
+
+/** What the JSON file of a list must hold. */
+export const baseFile = (id: BaseId): string =>
+	`${JSON.stringify(baseLines(readFileSync(join(CONFIGS, BASES[id]), "utf8")), null, 2)}\n`;
+
+export const basePath = (id: BaseId): string => join(OUT, `${id}.json`);
+
+if (import.meta.main) {
+	for (const id of Object.keys(BASES) as BaseId[]) {
+		writeFileSync(basePath(id), baseFile(id));
+	}
+}

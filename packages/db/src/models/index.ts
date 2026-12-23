@@ -9,6 +9,8 @@ export * from "./advent";
 export * from "./auth.model";
 // Auto seed (#1691).
 export * from "./auto-seed";
+// The weapon lists staff change on the site, version by version (#1706).
+export * from "./balance";
 export * from "./ban-appeals";
 export * from "./ban-reviews";
 export * from "./birthday-gifts";

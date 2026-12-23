@@ -20,6 +20,7 @@ import {
 	requireHttps,
 } from "./auth";
 import { bootstrapRoutes } from "./bootstrap";
+import { balanceGameRoutes } from "./domains/balance";
 import { casinoGameRoutes } from "./domains/casino";
 import { challengesContractsGameRoutes } from "./domains/challenges-contracts";
 import { economyGameRoutes } from "./domains/economy";
@@ -86,7 +87,8 @@ const serverRoutes = new Hono<GameEnv>()
 	.route("/", mvmMissionsGameRoutes)
 	.route("/", outpostGameRoutes)
 	.route("/", serverPluginsGameRoutes)
-	.route("/", serverTemplatesGameRoutes);
+	.route("/", serverTemplatesGameRoutes)
+	.route("/", balanceGameRoutes);
 
 export const gameV1Routes = new Hono<AppEnv>()
 	.use(requireHttps)
