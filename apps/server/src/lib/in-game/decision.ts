@@ -7,7 +7,7 @@
 // router writes it ("GET /api/guilds/:tag"). ./decision.test.ts walks the whole
 // app and fails for a player route without an entry, so a new route has to
 // choose. Until it does, a route is refused in game: no entry means no.
-import { READS_ALLOWED, READS_NEED_STEAM } from "./reads";
+import { READS_ALLOWED, READS_NEED_STEAM, STAFF_READS } from "./reads";
 import { WRITES_NEED_STEAM, WRITES_UNDECIDED } from "./refused-writes";
 import { WRITES_ALLOWED } from "./writes";
 
@@ -42,7 +42,10 @@ const segmentsOf = (path: string): string[] => path.split("/").slice(1);
 
 /** Rules by method and number of segments, so a request compares with few. */
 const RULES = new Map<string, Rule[]>();
-for (const [entry, decision] of IN_GAME_DECISIONS) {
+for (const [entry, decision] of [
+	...IN_GAME_DECISIONS,
+	...STAFF_READS.map((staff) => [staff, "steam"] as const),
+]) {
 	const [method = "", path = ""] = entry.split(" ");
 	const segments = segmentsOf(path).map((s) => (s.startsWith(":") ? null : s));
 	const key = `${method} ${segments.length}`;

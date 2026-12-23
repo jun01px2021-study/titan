@@ -422,3 +422,12 @@ export const READS_NEED_STEAM: readonly string[] = [
 	"GET /api/support/startups/servers",
 	"GET /api/support/startups/servers/:number",
 ];
+
+/**
+ * Staff pages whose path also fits an entry above ("/events/:id"). They are no
+ * player routes, so they are in no list; naming them here keeps them refused.
+ */
+export const STAFF_READS: readonly string[] = [
+	"GET /api/events/admin",
+	"GET /api/events/challenge-sets",
+];

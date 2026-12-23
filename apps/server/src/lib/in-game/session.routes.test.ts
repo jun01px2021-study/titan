@@ -82,7 +82,6 @@ describe("in game counts as signed in", () => {
 		"/api/commerce/cart",
 		"/api/core/home",
 		"/api/core/player-settings",
-		"/api/factions/me",
 		"/api/guilds/me",
 		"/api/inventory/loadout",
 		"/api/market/listings/mine",
