@@ -64,6 +64,7 @@ void Hold_Precache()
 	PrecacheSound(ROBOTHOLD_SOUND_TAKE);
 	PrecacheSound(ROBOTHOLD_SOUND_BREAK);
 	TitanGiantSounds_Precache();
+	TitanBody_Precache();
 }
 
 /** Map end: robot weapons last one map. */
@@ -208,6 +209,7 @@ void Hold_Restore(int client, int weapon, bool refill)
 	if (IsClientInGame(client) && IsPlayerAlive(client) && weapon != INVALID_ENT_REFERENCE
 		&& GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity") == client)
 	{
+		Carry_Forget(client); // a loadout weapon in the hands gives a robot's health: the player's own is kept, not that
 		Regive_SetNoRefill(client, !refill);
 		TitanLetGo_Restore(client, weapon, refill);
 		Regive_SetNoRefill(client, false);

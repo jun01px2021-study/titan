@@ -13,7 +13,8 @@
 // While it is out it has the size it had on the legend: the hands grow with it
 // and go back to the player's own size after (titan/giant-hands, #1422). It
 // keeps its giant sounds too, if TF2 has any (titan/giant-sounds, #1520). A Mythic
-// or Exotic one gives the Legend's powers meanwhile (titan/weapon-powers, #1657).
+// or Exotic one gives the Legend's powers meanwhile (titan/weapon-powers, #1657),
+// an Exotic one its health, size and look too (titan/weapon-body).
 
 #include <titan/giant-hands>
 #include <titan/giant-sounds>
@@ -46,6 +47,7 @@ void WeaponHold_Precache()
 {
 	PrecacheSound(WEAPONHOLD_SOUND);
 	TitanGiantSounds_Precache();
+	TitanBody_Precache();
 }
 
 /** Map end: the map change frees the weapons and timers. */

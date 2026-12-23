@@ -223,7 +223,9 @@ stock void TitanLetGo_Restore(int client, int weapon, bool refill)
 		TF2_RemoveWeaponSlot(client, slot);
 	}
 	TF2_RegeneratePlayer(client);
-	SetEntityHealth(client, health);
+	// Far above their own full health: a robot's body (titan/weapon-body) ended just now, and its health goes with it.
+	int full = GetClientHealth(client);
+	SetEntityHealth(client, health > full * 2 ? full : health);
 	if (!refill)
 	{
 		TitanAmmo_Limit(client, ammo);

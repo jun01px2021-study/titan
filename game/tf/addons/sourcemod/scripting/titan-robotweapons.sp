@@ -30,7 +30,7 @@
 //
 // A weapon is Base, Mythic or Exotic, rolled once when it drops (#1656). A Mythic
 // or Exotic one gives its holder the robot's own attributes too, within limits,
-// while it is in the hands (titan/weapon-powers, #1657).
+// while it is in the hands (titan/weapon-powers, #1657), an Exotic one its health, size and look too.
 //
 // Server side only: a stock weapon entity with item attributes
 // (tf2attributes, tf_econ_data), a prop with the stock model, a tf_glow and an annotation.

@@ -9,6 +9,7 @@
 // (The weapon's own passive stats, such as more health on the back, then count in
 // the hands only too.) They go on before the x1000 stats (titan/x1000) and
 // the MvM upgrades (titan/mvm-upgrades), which build on what the weapon has.
+// An Exotic one gives the robot's body as well: titan/weapon-body.
 #if defined _titan_weapon_powers_included
  #endinput
 #endif
@@ -18,6 +19,7 @@
 #include <tf2>
 #include <tf2_stocks>
 #include <titan/weapon-powers-rules>
+#include <titan/weapon-body>
 #include <tf2attributes>
 
 /** The weapon with powers in each player's hands (reference). */
@@ -122,6 +124,10 @@ stock void TitanPowers_Carry(int client, int weapon, TitanWeaponTier tier, const
 	}
 	s_iPowersOn[client] = ref;
 	TitanPowers_Refresh(client);
+	if (tier == TitanWeaponTier_Exotic)
+	{
+		TitanBody_Carry(client, weapon, robot, title, picked);
+	}
 	if (!picked)
 	{
 		return;
@@ -153,6 +159,7 @@ stock void TitanPowers_Forget(int client)
 		return;
 	}
 	s_iPowersOn[client] = INVALID_ENT_REFERENCE;
+	TitanBody_Forget(client);
 	if (IsClientInGame(client))
 	{
 		TitanPowers_Refresh(client);
