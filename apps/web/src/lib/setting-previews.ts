@@ -217,6 +217,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	// General
 	"About what": MESSAGES,
 	Address: ACCOUNT,
+	age: ACCOUNT,
 	bio: TYPED,
 	birthday: "A date; the row under it shows the badge.",
 	"Email by notification type": MESSAGES,
