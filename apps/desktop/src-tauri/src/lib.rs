@@ -49,6 +49,7 @@ pub mod fsutil;
 pub mod game_settings;
 pub mod idle;
 pub mod join;
+pub mod key_price;
 pub mod launcher;
 pub mod live;
 pub mod live_events;
@@ -276,6 +277,7 @@ pub fn run() {
             offline::connection_status,
             launcher::list_servers,
             live_events::live_events,
+            key_price::key_price,
             live::live_stream,
             live::live_close,
             launcher::connect_server,

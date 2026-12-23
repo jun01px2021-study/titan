@@ -51,6 +51,7 @@ const COMMANDS: &[&str] = &[
     "connection_status",
     "list_servers",
     "live_events",
+    "key_price",
     "live_stream",
     "live_close",
     "connect_server",

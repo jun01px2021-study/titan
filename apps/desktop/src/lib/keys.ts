@@ -18,6 +18,7 @@ export const keys = {
 	/** Refreshed with the custom folder. */
 	huds: ["custom", "huds"],
 	info: ["info"],
+	keyPrice: ["key-price"],
 	legacy: ["legacy"],
 	liveEvents: ["live-events"],
 	/** Refreshed with the custom folder. */

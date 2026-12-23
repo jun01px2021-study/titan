@@ -73,6 +73,7 @@
     "allow-connection-status",
     "allow-list-servers",
     "allow-live-events",
+    "allow-key-price",
     "allow-live-stream",
     "allow-live-close",
     "allow-connect-server",

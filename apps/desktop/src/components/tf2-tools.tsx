@@ -2,10 +2,16 @@
 // next to the packs and mods it installs.
 import { ArrowRightIcon, SlidersHorizontalIcon } from "lucide-react";
 
-import { GAME_SETTINGS, GAME_SETTINGS_ITEM } from "../lib/game-settings";
+import {
+	GAME_SETTINGS,
+	GAME_SETTINGS_ITEM,
+	matchesGameSettings,
+} from "../lib/game-settings";
+import { matchesKeyPrice } from "../lib/key-price";
 import type { ViewMode } from "../lib/view-mode";
 import { DlButton, DownloadItem } from "./download-item";
 import { DownloadsSection } from "./downloads-head";
+import { KeyPriceCard } from "./key-price-card";
 
 function GameSettingsItem({
 	onOpen,
@@ -40,18 +46,26 @@ function GameSettingsItem({
 
 export function Tf2Tools({
 	onOpen,
+	search,
 	view,
 }: {
 	onOpen: (item: string) => void;
+	search: string;
 	view: ViewMode;
 }) {
 	return (
 		<DownloadsSection
-			blurb="Set up the game itself"
+			blurb="Game settings and trading prices"
 			title="TF2 tools"
 			view={view}
 		>
-			<GameSettingsItem onOpen={() => onOpen(GAME_SETTINGS_ITEM)} view={view} />
+			{matchesGameSettings(search) ? (
+				<GameSettingsItem
+					onOpen={() => onOpen(GAME_SETTINGS_ITEM)}
+					view={view}
+				/>
+			) : null}
+			{matchesKeyPrice(search) ? <KeyPriceCard /> : null}
 		</DownloadsSection>
 	);
 }

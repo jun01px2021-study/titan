@@ -48,6 +48,7 @@ import { BRAND_KIT } from "../lib/extras";
 import { formatNumber } from "../lib/format";
 import { GAME_SETTINGS_ITEM, matchesGameSettings } from "../lib/game-settings";
 import { isModsItem, modIdOf } from "../lib/gamebanana";
+import { matchesKeyPrice } from "../lib/key-price";
 import { setModsView } from "../lib/mods-view";
 import { goBack } from "../lib/nav-history";
 import { packSize, sizeText } from "../lib/pack-look";
@@ -349,7 +350,7 @@ export function ContentPage({
 	const sections = groupPacks(found, sectionWith(collections));
 	const picturePacks = sections.some((s) => s.id === "pictures");
 	const brandKit = matchesSearch(BRAND_KIT, search);
-	const tools = matchesGameSettings(search);
+	const tools = matchesGameSettings(search) || matchesKeyPrice(search);
 	const nothing = search.trim() && found.length === 0 && !(brandKit || tools);
 
 	const packSections = (pictureOnes: boolean) =>
@@ -458,7 +459,7 @@ export function ContentPage({
 					<p className="dl-empty mb-10">{NO_PACKS}</p>
 				) : null}
 				{tools && !content.isPending ? (
-					<Tf2Tools onOpen={open} view={view} />
+					<Tf2Tools onOpen={open} search={search} view={view} />
 				) : null}
 				{packSections(true)}
 				{picturePacks || !brandKit ? null : (

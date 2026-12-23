@@ -11,6 +11,7 @@ import { createCustomMock, seedCustomEntries } from "./mock-custom";
 import { createFavoritesMock } from "./mock-favorites";
 import { createGameMock, hasTf2, mockGame } from "./mock-game";
 import { createGamebananaMock } from "./mock-gamebanana";
+import { mockKeyPrice } from "./mock-key-price";
 import { createLegacyMock } from "./mock-legacy";
 import { mockLive } from "./mock-live";
 import { createMockMe } from "./mock-me";
@@ -377,6 +378,7 @@ const impl: Impl = {
 		});
 	},
 	...createGameMock(scenarios, settings),
+	key_price: () => mockKeyPrice(scenarios),
 	live_events: () => mockLive(scenarios),
 	list_content_packs: () => ({
 		collections: mockCollections(scenarios),
