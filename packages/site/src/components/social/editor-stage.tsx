@@ -49,9 +49,11 @@ export function EditorStage({
 }) {
 	return (
 		<div className={cn("flex flex-col sm:min-h-0", className)}>
-			<div className="flex gap-3 px-4 pt-2 sm:min-h-0 sm:overflow-y-auto">
+			{/* The picture stays outside the part that scrolls, which would cut
+			    off a hat or frame that stands out above it. */}
+			<div className="flex gap-3 px-4 pt-2 sm:min-h-0">
 				{stage.lead}
-				<div className="min-w-0 flex-1">
+				<div className="-mr-4 -ml-1 min-w-0 flex-1 pr-4 pl-1 sm:overflow-y-auto">
 					{stage.above}
 					{children}
 				</div>
