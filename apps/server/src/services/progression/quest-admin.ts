@@ -113,7 +113,11 @@ export async function previewDailyContract(
 }
 
 /** `retired` only ever goes away here: a contract that is on can drop. */
-const saveDef = (questId: unknown, built: BuiltQuest, session: Session) =>
+const saveDef = (
+	questId: StoredQuest["_id"],
+	built: BuiltQuest,
+	session: Session
+) =>
 	GameQuestDefModel.updateOne(
 		{ questId },
 		{ $set: { ...built.def, ...(built.quest.enabled && { retired: false }) } },

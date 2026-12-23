@@ -286,8 +286,9 @@ export function withdrawGems(
 			const steamBans = await readSteamBans(userId);
 			const placed = await withTransaction(async (session) => {
 				const profile = await getProfileByUserId(userId, session);
-				assertTradeUrl(profile);
+				// First: without a Steam account no trade URL could be right.
 				await assertMayWithdraw({ refined, userId }, steamBans, session);
+				assertTradeUrl(profile);
 				const stock = await StockModel.findOneAndUpdate(
 					{ quantity: { $gte: refined }, type: "refined" },
 					{ $inc: { quantity: -refined } },

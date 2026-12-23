@@ -411,7 +411,7 @@ test("Titan+ keys: create a key payment order and cancel it", async ({
 	}
 	// Orders paid by Steam trade need the player's own trade URL (#1738).
 	const { steamId } = (await me(api)).profile;
-	const partner = BigInt(steamId) - 76_561_197_960_265_728n;
+	const partner = BigInt(steamId) - BigInt("76561197960265728");
 	const saved = await api.send("PATCH", "/api/core/settings/privacy", {
 		tradeUrl: `https://steamcommunity.com/tradeoffer/new/?partner=${partner}&token=e2eDemo1`,
 	});
