@@ -135,22 +135,22 @@ function RecipientRow({
 			type="button"
 		>
 			<PlayerPicture className="size-6" player={r} />
-			{/* Zero base width: a long name truncates instead of widening the dialog. */}
-			<span className="flex w-0 min-w-0 flex-1 items-center gap-2">
-				<span className="truncate">{r.name}</span>
-				<PlayerLevel steamId={r.steamId} />
-				{r.online ? <OnlineDot away={r.away} /> : null}
+			{/*
+			 * Zero base width: a long name truncates instead of widening the dialog.
+			 * The note has its own line, as in the guild invite: beside the badges it
+			 * squeezed the name away and ran over them (#1056).
+			 */}
+			<span className="flex w-0 min-w-0 flex-1 flex-col">
+				<span className="flex min-w-0 items-center gap-2">
+					<span className="truncate">{r.name}</span>
+					<PlayerLevel steamId={r.steamId} />
+					{r.online ? <OnlineDot away={r.away} /> : null}
+				</span>
+				{/* Why they are suggested ("Traded with you", #1056), else their SteamID. */}
+				<span className="truncate text-muted-foreground text-xs tabular-nums">
+					{r.reason || r.steamId}
+				</span>
 			</span>
-			{/* Why they are suggested ("Traded with you", #1056), else their SteamID. */}
-			{r.reason ? (
-				<span className="max-w-[45%] shrink-0 truncate text-muted-foreground text-xs">
-					{r.reason}
-				</span>
-			) : (
-				<span className="shrink-0 font-mono text-muted-foreground text-xs">
-					{r.steamId}
-				</span>
-			)}
 		</button>
 	);
 }
