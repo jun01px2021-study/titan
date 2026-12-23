@@ -48,16 +48,6 @@ void Legends_ModeDifficulty(int mode, char[] out, int maxlen)
 }
 
 /**
- * The MvM difficulty (LegendMode_Normal … LegendMode_666) of a mission
- * (popfile name without path or extension) on `map`: the shared reading of
- * mission names (<titan/difficulty>), a mission that names none is Normal.
- */
-int Legends_MissionTier(const char[] mission, const char[] map)
-{
-	return Titan_MissionTier(mission, map);
-}
-
-/**
  * Seconds between legends (#910's one-wave interval, a normal server's
  * cadence) for the humans in the fight (#1052): `base` / (1 + perHuman x the
  * humans past the first), never under `minimum` (unless `base` is) and never

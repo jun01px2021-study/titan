@@ -235,9 +235,7 @@ describe("robots, tanks and Legends with TF2x1000 (#1464, #1466)", () => {
 				"int Catalog_TierOf(const char[] word)"
 			)
 		).toContain("Titan_TierOfWord(word, 0)");
-		expect(
-			body(read("titan-legends/pure-scale.sp"), "int Legends_MissionTier(")
-		).toContain("Titan_MissionTier(mission, map)");
+		expect(read("titan-legends/scale.sp")).toContain("Titan_CurrentTier()");
 		expect(body(scale, "void Scale_Update()")).toContain("Titan_CurrentTier()");
 	});
 

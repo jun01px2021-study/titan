@@ -42,7 +42,7 @@ public void OnPluginStart()
 	Tests_Run("Legends_PoolPoints and Legends_PoolHit (#1464)", Test_PoolHit);
 	Tests_Run("Legends_ScaledInterval", Test_ScaledInterval);
 	Tests_Run("Legends_RescaleHealth", Test_RescaleHealth);
-	Tests_Run("Legends_MissionTier", Test_MissionTier);
+	Tests_Run("Titan_MissionTier", Test_MissionTier);
 	Tests_Run("Legends_ModeKind and Legends_ModeDifficulty", Test_ModeNames);
 	Tests_Run("Legends_RobotSide and Legends_OtherTeam", Test_RobotSide);
 	Tests_Run("Legends_NeutralBlocks", Test_NeutralBlocks);
@@ -318,15 +318,15 @@ void Test_RescaleHealth()
 
 void Test_MissionTier()
 {
-	AssertEq("advanced", Legends_MissionTier("mvm_coaltown_advanced", "mvm_coaltown"), LegendMode_Advanced);
-	AssertEq("advanced1", Legends_MissionTier("mvm_bigrock_advanced1", "mvm_bigrock"), LegendMode_Advanced);
-	AssertEq("intermediate", Legends_MissionTier("mvm_decoy_intermediate", "mvm_decoy"), LegendMode_Intermediate);
-	AssertEq("expert", Legends_MissionTier("mvm_mannworks_expert1", "mvm_mannworks"), LegendMode_Expert);
-	AssertEq("a community title", Legends_MissionTier("Int Anomalous Materials", "mvm_anomalous"), LegendMode_Intermediate);
-	AssertEq("no difficulty: normal", Legends_MissionTier("mvm_mannhattan", "mvm_mannhattan"), LegendMode_Normal);
-	AssertEq("wave 666", Legends_MissionTier("mvm_ghost_town_666", "mvm_ghost_town"), LegendMode_666);
-	AssertEq("another map's mission", Legends_MissionTier("mvm_rottenburg_adv_tank", "mvm_bigrock"), LegendMode_Advanced);
-	AssertEq("empty: normal", Legends_MissionTier("", "mvm_decoy"), LegendMode_Normal);
+	AssertEq("advanced", Titan_MissionTier("mvm_coaltown_advanced", "mvm_coaltown"), LegendMode_Advanced);
+	AssertEq("advanced1", Titan_MissionTier("mvm_bigrock_advanced1", "mvm_bigrock"), LegendMode_Advanced);
+	AssertEq("intermediate", Titan_MissionTier("mvm_decoy_intermediate", "mvm_decoy"), LegendMode_Intermediate);
+	AssertEq("expert", Titan_MissionTier("mvm_mannworks_expert1", "mvm_mannworks"), LegendMode_Expert);
+	AssertEq("a community title", Titan_MissionTier("Int Anomalous Materials", "mvm_anomalous"), LegendMode_Intermediate);
+	AssertEq("no difficulty: normal", Titan_MissionTier("mvm_mannhattan", "mvm_mannhattan"), LegendMode_Normal);
+	AssertEq("wave 666", Titan_MissionTier("mvm_ghost_town_666", "mvm_ghost_town"), LegendMode_666);
+	AssertEq("another map's mission", Titan_MissionTier("mvm_rottenburg_adv_tank", "mvm_bigrock"), LegendMode_Advanced);
+	AssertEq("empty: normal", Titan_MissionTier("", "mvm_decoy"), LegendMode_Normal);
 }
 
 void Test_ModeNames()
