@@ -1,4 +1,4 @@
-// titan-consumables: the MvM Cash Packs (titantf/titan#1074, #1437). MvM credits
+// titan-consumables: the MvM Cash Packs (titantf/titan#1074, #1437, #1625). MvM credits
 // at once, a share of the wave's cash or the minimum of the pack's size,
 // whichever is higher: titan_cashpack_<size>_share of the credits the previous
 // wave dropped (tf_mann_vs_machine_stats m_previousWaveStats, the game's own
@@ -30,8 +30,8 @@ static const char s_Functions[CASHPACK_SIZES][] = {
 };
 /** With the article, for the call-out; the name in color. */
 static const char s_Names[CASHPACK_SIZES][] = {
-	"an \x0700B140MvM Cash Pack", "a \x0700B140Large MvM Cash Pack",
-	"a \x0700B140Huge MvM Cash Pack", "a \x0700B140Jackpot MvM Cash Pack"
+	"an \x0700B140MvM Cash Pack", "an \x0700B140MvM Cash Crate",
+	"an \x0700B140MvM Cash Cart", "an \x0700B140MvM Cash Trolley"
 };
 
 static StringMap s_UsedWave; // SteamID64 → the wave of the player's last Cash Pack
@@ -51,7 +51,7 @@ void CashPack_Precache()
 	PrecacheScriptSound(CASHPACK_SOUND);
 }
 
-/** The size (0 = standard, 3 = jackpot) of a Cash Pack function, -1 for any other item. */
+/** The size (0 = standard, 1 = Crate, 2 = Cart, 3 = Trolley) of a Cash Pack function, -1 for any other item. */
 int CashPack_Size(const char[] fn)
 {
 	for (int i = 0; i < CASHPACK_SIZES; i++)

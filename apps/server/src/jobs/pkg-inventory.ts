@@ -6,11 +6,15 @@ import { returnBankedItems } from "../services/inventory";
 import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill";
 import { ensureBuildingTitleItems } from "../services/inventory/building-title-items";
 import { ensureCardSeries } from "../services/inventory/card-series";
-import { fixCashPackText } from "../services/inventory/cash-packs";
+import {
+	fixCashPackPictures,
+	fixCashPackText,
+} from "../services/inventory/cash-packs";
 import { fixAreaConsumableDurations } from "../services/inventory/consumable-durations";
 import { backfillGiftDrops } from "../services/inventory/gift-drops-backfill";
 import { ensureGravestoneItems } from "../services/inventory/gravestone-items";
 import {
+	renameCashPacks,
 	renameOldTypePrefixes,
 	renameTitanChristmasItems,
 } from "../services/inventory/item-name-prefixes";
@@ -126,7 +130,24 @@ export const ensureReleasedItemsJob = defineJob({
 		if (dated > 0) {
 			ctx.log("added the year to the Titan Christmas items", { dated });
 		}
-		return { added, cashPacks, dated, durations, renamed, spectatorTags };
+		const cashNames = await renameCashPacks();
+		const cashPictures = await fixCashPackPictures();
+		if (cashNames + cashPictures > 0) {
+			ctx.log("gave the bigger MvM Cash Packs their new names and pictures", {
+				cashNames,
+				cashPictures,
+			});
+		}
+		return {
+			added,
+			cashNames,
+			cashPacks,
+			cashPictures,
+			dated,
+			durations,
+			renamed,
+			spectatorTags,
+		};
 	},
 	schedule: "*/10 * * * *",
 });

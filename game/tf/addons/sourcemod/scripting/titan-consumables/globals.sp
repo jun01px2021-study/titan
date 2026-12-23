@@ -78,17 +78,17 @@ void Globals_Init()
 	g_cvCashPackMin[0] = CreateConVar("titan_cashpack_standard_min", "500",
 		"Fewest credits an MvM Cash Pack gives; also the amount in wave 1, before any wave has dropped cash.", _, true, 0.0);
 	g_cvCashPackShare[1] = CreateConVar("titan_cashpack_large_share", "0.5",
-		"Share of the previous wave's cash a Large MvM Cash Pack gives.", _, true, 0.0, true, 10.0);
+		"Share of the previous wave's cash an MvM Cash Crate gives.", _, true, 0.0, true, 10.0);
 	g_cvCashPackMin[1] = CreateConVar("titan_cashpack_large_min", "3000",
-		"Fewest credits a Large MvM Cash Pack gives.", _, true, 0.0);
+		"Fewest credits an MvM Cash Crate gives.", _, true, 0.0);
 	g_cvCashPackShare[2] = CreateConVar("titan_cashpack_huge_share", "1.0",
-		"Share of the previous wave's cash a Huge MvM Cash Pack gives.", _, true, 0.0, true, 10.0);
+		"Share of the previous wave's cash an MvM Cash Cart gives.", _, true, 0.0, true, 10.0);
 	g_cvCashPackMin[2] = CreateConVar("titan_cashpack_huge_min", "10000",
-		"Fewest credits a Huge MvM Cash Pack gives.", _, true, 0.0);
+		"Fewest credits an MvM Cash Cart gives.", _, true, 0.0);
 	g_cvCashPackShare[3] = CreateConVar("titan_cashpack_jackpot_share", "2.0",
-		"Share of the previous wave's cash a Jackpot MvM Cash Pack gives.", _, true, 0.0, true, 10.0);
+		"Share of the previous wave's cash an MvM Cash Trolley gives.", _, true, 0.0, true, 10.0);
 	g_cvCashPackMin[3] = CreateConVar("titan_cashpack_jackpot_min", "30000",
-		"Fewest credits a Jackpot MvM Cash Pack gives.", _, true, 0.0);
+		"Fewest credits an MvM Cash Trolley gives.", _, true, 0.0);
 	g_cvCashPackMax = CreateConVar("titan_cashpack_max", "0",
 		"Most credits the wave share of an MvM Cash Pack can give, any size (0 = no upper limit, so x10 and x1000 missions get their full share). The minimum of a size is always given.", _, true, 0.0);
 	g_cvRtdAllCooldown = CreateConVar("titan_consumables_rtdall_cooldown", "1800",

@@ -8,10 +8,12 @@ import { StoreItemModel } from "@hype/db";
 import { SERVER_SIDE_CONSUMABLES } from "@hype/game-contract";
 import {
 	BIG_CASH_PACKS,
+	fixCashPackPictures,
 	fixCashPackText,
 	OLD_CASH_PACK_TEXT,
 } from "./cash-packs";
 import { makeItem, setupInventoryDatabase } from "./inventory.fixtures";
+import { renameCashPacks } from "./item-name-prefixes";
 import { MVM_CASH_PACK, RELEASED_ITEMS } from "./released-items";
 
 setupInventoryDatabase();
@@ -25,9 +27,9 @@ describe("MvM Cash Packs (#1437)", () => {
 		const packs = [MVM_CASH_PACK, ...BIG_CASH_PACKS];
 		expect(packs.map((i) => [i.name, i.quality, i.price])).toEqual([
 			["MvM Cash Pack", "Uncommon", 2999],
-			["Large MvM Cash Pack", "Rare", 6999],
-			["Huge MvM Cash Pack", "Epic", 14_999],
-			["Jackpot MvM Cash Pack", "Legendary", 34_999],
+			["MvM Cash Crate", "Rare", 6999],
+			["MvM Cash Cart", "Epic", 14_999],
+			["MvM Cash Trolley", "Legendary", 34_999],
 		]);
 		const texts = [
 			"a quarter of the cash the previous wave dropped, at least 500 credits",
@@ -61,5 +63,46 @@ describe("MvM Cash Packs (#1437)", () => {
 		expect(await description(old._id)).toBe(MVM_CASH_PACK.description);
 		expect(await description(edited._id)).toBe("Staff text.");
 		expect(await fixCashPackText()).toBe(0);
+	});
+
+	test("listed packs get their new name and picture once; staff edits stay (#1625)", async () => {
+		const olds = [
+			["Item_MvMCashPackLarge", "Large MvM Cash Pack", "large"],
+			["Item_MvMCashPackHuge", "Huge MvM Cash Pack", "huge"],
+			["Item_MvMCashPackJackpot", "Jackpot MvM Cash Pack", "jackpot"],
+		] as const;
+		const rows = await Promise.all(
+			olds.map(([fn, name, size]) =>
+				makeItem({
+					description: "Staff text.",
+					function: fn,
+					image: `art/items/mvm-cash-pack-${size}.webp`,
+					name,
+					price: 1,
+					type: "Consumable",
+				})
+			)
+		);
+		const edited = await makeItem({
+			function: "Item_MvMCashPackHuge",
+			image: "images/items/staff.png",
+			name: "Wagon of Cash",
+			type: "Consumable",
+		});
+		expect(await renameCashPacks()).toBe(3);
+		expect(await fixCashPackPictures()).toBe(3);
+		for (const [i, row] of rows.entries()) {
+			// biome-ignore lint/performance/noAwaitInLoops: three rows
+			const now = await StoreItemModel.findById(row._id).lean();
+			expect(now?.name).toBe(BIG_CASH_PACKS[i]?.name ?? "missing");
+			expect(now?.image).toBe(BIG_CASH_PACKS[i]?.image ?? "missing");
+			expect(now?.price).toBe(1);
+			expect(now?.description).toBe("Staff text.");
+		}
+		const kept = await StoreItemModel.findById(edited._id).lean();
+		expect(kept?.name).toBe("Wagon of Cash");
+		expect(kept?.image).toBe("images/items/staff.png");
+		expect(await renameCashPacks()).toBe(0);
+		expect(await fixCashPackPictures()).toBe(0);
 	});
 });

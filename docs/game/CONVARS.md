@@ -106,12 +106,12 @@ Config file: `cfg/sourcemod/titan-consumables.cfg`.
 | `titan_consumables_hotpotato_cooldown` | `300` | 0 … ∞ | Seconds after a Hot Potato is tossed before anyone on this server can toss another (0 = no cooldown). |
 | `titan_cashpack_standard_share` | `0.25` | 0 … 10 | Share of the wave's cash an MvM Cash Pack gives: the credits the previous wave dropped (tf_mann_vs_machine_stats m_previousWaveStats), so it follows any money scaling. |
 | `titan_cashpack_standard_min` | `500` | 0 … ∞ | Fewest credits an MvM Cash Pack gives; also the amount in wave 1, before any wave has dropped cash. |
-| `titan_cashpack_large_share` | `0.5` | 0 … 10 | Share of the previous wave's cash a Large MvM Cash Pack gives. |
-| `titan_cashpack_large_min` | `3000` | 0 … ∞ | Fewest credits a Large MvM Cash Pack gives. |
-| `titan_cashpack_huge_share` | `1.0` | 0 … 10 | Share of the previous wave's cash a Huge MvM Cash Pack gives. |
-| `titan_cashpack_huge_min` | `10000` | 0 … ∞ | Fewest credits a Huge MvM Cash Pack gives. |
-| `titan_cashpack_jackpot_share` | `2.0` | 0 … 10 | Share of the previous wave's cash a Jackpot MvM Cash Pack gives. |
-| `titan_cashpack_jackpot_min` | `30000` | 0 … ∞ | Fewest credits a Jackpot MvM Cash Pack gives. |
+| `titan_cashpack_large_share` | `0.5` | 0 … 10 | Share of the previous wave's cash an MvM Cash Crate gives. |
+| `titan_cashpack_large_min` | `3000` | 0 … ∞ | Fewest credits an MvM Cash Crate gives. |
+| `titan_cashpack_huge_share` | `1.0` | 0 … 10 | Share of the previous wave's cash an MvM Cash Cart gives. |
+| `titan_cashpack_huge_min` | `10000` | 0 … ∞ | Fewest credits an MvM Cash Cart gives. |
+| `titan_cashpack_jackpot_share` | `2.0` | 0 … 10 | Share of the previous wave's cash an MvM Cash Trolley gives. |
+| `titan_cashpack_jackpot_min` | `30000` | 0 … ∞ | Fewest credits an MvM Cash Trolley gives. |
 | `titan_cashpack_max` | `0` | 0 … ∞ | Most credits the wave share of an MvM Cash Pack can give, any size (0 = no upper limit, so x10 and x1000 missions get their full share). The minimum of a size is always given. |
 | `titan_consumables_rtdall_cooldown` | `1800` | 0 … ∞ | Seconds after a Chaos RTD, Same RTD, Necro Smash Everyone or Grand Finale before anyone on this server can use one of them again (0 = no cooldown). |
 

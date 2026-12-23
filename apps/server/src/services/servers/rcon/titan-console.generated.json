@@ -710,7 +710,7 @@
 		},
 		{
 			"default": "0.5",
-			"description": "Share of the previous wave's cash a Large MvM Cash Pack gives.",
+			"description": "Share of the previous wave's cash an MvM Cash Crate gives.",
 			"max": "10",
 			"min": "0",
 			"name": "titan_cashpack_large_share",
@@ -718,7 +718,7 @@
 		},
 		{
 			"default": "3000",
-			"description": "Fewest credits a Large MvM Cash Pack gives.",
+			"description": "Fewest credits an MvM Cash Crate gives.",
 			"max": null,
 			"min": "0",
 			"name": "titan_cashpack_large_min",
@@ -726,7 +726,7 @@
 		},
 		{
 			"default": "1.0",
-			"description": "Share of the previous wave's cash a Huge MvM Cash Pack gives.",
+			"description": "Share of the previous wave's cash an MvM Cash Cart gives.",
 			"max": "10",
 			"min": "0",
 			"name": "titan_cashpack_huge_share",
@@ -734,7 +734,7 @@
 		},
 		{
 			"default": "10000",
-			"description": "Fewest credits a Huge MvM Cash Pack gives.",
+			"description": "Fewest credits an MvM Cash Cart gives.",
 			"max": null,
 			"min": "0",
 			"name": "titan_cashpack_huge_min",
@@ -742,7 +742,7 @@
 		},
 		{
 			"default": "2.0",
-			"description": "Share of the previous wave's cash a Jackpot MvM Cash Pack gives.",
+			"description": "Share of the previous wave's cash an MvM Cash Trolley gives.",
 			"max": "10",
 			"min": "0",
 			"name": "titan_cashpack_jackpot_share",
@@ -750,7 +750,7 @@
 		},
 		{
 			"default": "30000",
-			"description": "Fewest credits a Jackpot MvM Cash Pack gives.",
+			"description": "Fewest credits an MvM Cash Trolley gives.",
 			"max": null,
 			"min": "0",
 			"name": "titan_cashpack_jackpot_min",

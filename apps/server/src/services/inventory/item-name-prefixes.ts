@@ -11,7 +11,8 @@
 // name starts with an old type name, a run is a single read that finds
 // nothing.
 //
-// The Titan Christmas items (#305) get their year in their name the same way.
+// The Titan Christmas items (#305) get their year in their name the same way,
+// and the bigger MvM Cash Packs their new names (#1625).
 import { itemSearchName, mongoose, StoreItemModel } from "@hype/db";
 
 import { invalidateItemCaches } from "./staff-items/audit";
@@ -127,3 +128,20 @@ export const renameOldTypePrefixes = (): Promise<number> =>
 /** Adds the year to the Titan Christmas items. Returns how many changed. */
 export const renameTitanChristmasItems = (): Promise<number> =>
 	renameItems(TITAN_CHRISTMAS, withChristmasYear, TITAN_CHRISTMAS_MIGRATION);
+
+export const CASH_PACK_MIGRATION = "cash-pack-names-1625";
+
+/** The names the bigger MvM Cash Packs were first sold under -> the new ones. */
+const CASH_PACK_NAMES: ReadonlyMap<string, string> = new Map([
+	["Huge MvM Cash Pack", "MvM Cash Cart"],
+	["Jackpot MvM Cash Pack", "MvM Cash Trolley"],
+	["Large MvM Cash Pack", "MvM Cash Crate"],
+]);
+
+/** Gives the bigger MvM Cash Packs their new names (#1625). Returns how many changed. */
+export const renameCashPacks = (): Promise<number> =>
+	renameItems(
+		new RegExp(`^(${[...CASH_PACK_NAMES.keys()].join("|")})$`, "u"),
+		(name) => CASH_PACK_NAMES.get(name) ?? name,
+		CASH_PACK_MIGRATION
+	);
