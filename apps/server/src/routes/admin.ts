@@ -19,6 +19,7 @@
 //   POST   /users/:id/ban|unban          mod     bans (Better Auth admin plugin); long bans and
 //                                                 unbans of others' bans go to a staff vote
 //   /ban-reviews/*                        mod     staff votes on bans, see ./admin/ban-reviews.ts
+//   /users/:id/strikes, /strikes/*        mod     strikes for players and staff (#221), see ./admin/strikes.ts
 //   /ip-bans/*                            mod     IP bans on the game servers, see ./admin/ip-bans.ts
 //   GET    /admin-xp, /admin-xp/:userId  mod     staff admin XP and levels (#1164), see ./admin/admin-xp.ts
 //   /sponsorships/*                       mod     creator sponsorships (#1363), see ./admin/sponsorships.ts
@@ -74,6 +75,7 @@ import { isRoot } from "./admin/shared";
 import { sponsorshipAdminRoutes } from "./admin/sponsorships";
 import { staffRoutes } from "./admin/staff";
 import { staffProfileRoutes } from "./admin/staff-profile";
+import { strikeRoutes } from "./admin/strikes";
 import { ticketAdminRoutes } from "./admin/tickets";
 import { tradeClosesAdminRoutes } from "./admin/trade-closes";
 import { usersRoutes } from "./admin/users";
@@ -123,6 +125,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", activityRoutes)
 	.route("/", usersRoutes)
 	.route("/", banReviewRoutes)
+	.route("/", strikeRoutes)
 	.route("/", adminXpRoutes)
 	.route("/", partnerServersAdminRoutes)
 	.route("/", ipBanRoutes)

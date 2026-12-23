@@ -132,6 +132,8 @@ export * from "./stats/statistics-snapshot";
 export * from "./stats/summer-challenge";
 // Regional leaderboards: indexes on Profile (core.ts is at its line budget).
 export * from "./stats-boards";
+// Strikes on players and staff (#221).
+export * from "./strikes";
 export * from "./supply";
 // Supply Store daily rotation: settings, drop pool, plans, day records.
 export * from "./supply-drop";

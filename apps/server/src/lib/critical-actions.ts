@@ -38,9 +38,12 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	// One player at a time.
 	"DELETE /api/admin/users/:id/creator/:platform",
 	"PATCH /api/admin/users/:id/creator",
+	"POST /api/admin/strikes/:id/confirm",
+	"POST /api/admin/strikes/:id/remove",
 	"POST /api/admin/users/:id/ban",
 	"POST /api/admin/users/:id/revoke-sessions",
 	"POST /api/admin/users/:id/season-excluded",
+	"POST /api/admin/users/:id/strikes",
 	"POST /api/admin/users/:id/unban",
 	"POST /api/birthday-gifts/admin/gifts/:id/return",
 	// Recounting and checking: changes no balance.
@@ -138,6 +141,7 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"POST /api/admin/ip-bans",
 		"POST /api/admin/ip-bans/*",
 		"PUT /api/admin/ban-reviews/settings",
+		"PUT /api/admin/strikes/settings",
 	],
 	"deleting content": [
 		"DELETE /api/admin/applications/:id",
