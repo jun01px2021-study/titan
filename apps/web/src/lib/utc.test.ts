@@ -4,6 +4,7 @@ import {
 	formatUtcDate,
 	formatUtcDateTime,
 	formatUtcLong,
+	formatWithUtc,
 	fromUtcInputValue,
 	fromViewerInput,
 	startOfUtcDay,
@@ -37,6 +38,37 @@ describe("UTC formatting", () => {
 			expect(formatUtcDateTime(value)).toBe("");
 			expect(formatUtcDate(value)).toBe("");
 		}
+	});
+});
+
+describe("local time with UTC beside it", () => {
+	const built = "2026-12-23T13:30:00Z";
+
+	test("prints the zone's time first, UTC in brackets", () => {
+		expect(formatWithUtc(built, "Asia/Singapore")).toBe(
+			"23 Dec 2026, 21:30 (13:30 UTC)"
+		);
+		expect(formatWithUtc(built, "America/New_York")).toBe(
+			"23 Dec 2026, 08:30 (13:30 UTC)"
+		);
+	});
+
+	test("names both days when they differ", () => {
+		expect(formatWithUtc("2026-12-23T18:30:00Z", "Asia/Singapore")).toBe(
+			"24 Dec 2026, 02:30 (23 Dec 2026, 18:30 UTC)"
+		);
+	});
+
+	test("a viewer on the UTC clock sees the time once", () => {
+		expect(formatWithUtc(built, "UTC")).toBe("23 Dec 2026, 13:30 UTC");
+		expect(formatWithUtc(built, "Europe/London")).toBe(
+			"23 Dec 2026, 13:30 UTC"
+		);
+	});
+
+	test("empty and invalid values print nothing", () => {
+		expect(formatWithUtc("", "Asia/Singapore")).toBe("");
+		expect(formatWithUtc("not a date", "Asia/Singapore")).toBe("");
 	});
 });
 

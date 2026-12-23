@@ -123,6 +123,33 @@ export function formatViewerLong(value: DateInput): string {
 		: "";
 }
 
+/**
+ * "23 Dec 2026, 21:30 (13:30 UTC)": the time in `zone` with UTC beside it, for
+ * facts people compare across zones. UTC names its day too when that is another
+ * day, and a zone on the UTC clock shows the time once. Empty or invalid → "".
+ */
+export function formatWithUtc(
+	value: DateInput,
+	zone: string = viewerZone()
+): string {
+	const date = validDate(value);
+	if (!date) {
+		return "";
+	}
+	const offset = zoneOffset(date.getTime(), zone);
+	if (offset === 0) {
+		return formatUtcDateTime(date);
+	}
+	// The wall time of the zone, written as UTC.
+	const wall = new Date(date.getTime() + offset * MINUTE);
+	const day = UTC_DATE.format(wall);
+	const utc =
+		day === UTC_DATE.format(date)
+			? `${UTC_TIME.format(date)} UTC`
+			: formatUtcDateTime(date);
+	return `${day}, ${UTC_TIME.format(wall)} (${utc})`;
+}
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Value for `<input type="datetime-local">` showing the instant in UTC: "2026-12-01T03:41". */

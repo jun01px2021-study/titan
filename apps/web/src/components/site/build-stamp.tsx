@@ -2,7 +2,9 @@ import { RELEASES_URL } from "@hype/contracts/release-notes";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 
+import { useShownZone } from "@/hooks/use-viewer-zone";
 import { api } from "@/lib/api-client";
+import { formatWithUtc } from "@/lib/utc";
 
 const SHA_RE = /^[0-9a-f]{40}$/;
 const SOURCE_RE = /^[\w.-]+\/[\w.-]+$/;
@@ -20,19 +22,6 @@ const BUILD = {
 	source: process.env.NEXT_PUBLIC_BUILD_SOURCE ?? "",
 	time: process.env.NEXT_PUBLIC_BUILD_TIME ?? "",
 };
-
-/**
- * "2026-12-13 01:40 UTC": the same text on the server and in every browser
- * (no time zone or locale), so the line never differs after hydration.
- */
-function buildTime(iso: string): string | null {
-	const time = Date.parse(iso);
-	if (Number.isNaN(time)) {
-		return null;
-	}
-	const text = new Date(time).toISOString();
-	return `${text.slice(0, 10)} ${text.slice(11, 16)} UTC`;
-}
 
 /**
  * The latest titan release on GitHub, linked to its page: the build the game
@@ -65,17 +54,20 @@ function ReleaseVersion() {
 }
 
 /**
- * "Version 3.2.0.410 · Build 357e37d · Built 2026-12-13 01:40 UTC": the short
- * commit (as GET /api/version and /version.json give it) links to the commit
- * on GitHub. Shown at the foot of the account menu (menu-fine-print.tsx).
+ * "Version 3.2.0.410 · Build 357e37d · Built 13 Dec 2026, 09:40 (01:40 UTC)":
+ * the short commit (as GET /api/version and /version.json give it) links to the
+ * commit on GitHub, the time is the viewer's with UTC beside it (#1713; UTC alone
+ * on the server and while hydrating). Shown at the foot of the account menu
+ * (menu-fine-print.tsx).
  */
 export function BuildStamp({ className }: { className?: string }) {
+	const zone = useShownZone();
 	if (!SHA_RE.test(BUILD.commit)) {
 		return null;
 	}
 	const short = BUILD.commit.slice(0, 7);
 	const count = BUILD.number ? ` (build ${BUILD.number})` : "";
-	const built = buildTime(BUILD.time);
+	const built = formatWithUtc(BUILD.time, zone);
 	const commit = SOURCE_RE.test(BUILD.source) ? (
 		<a
 			className={LINK}
