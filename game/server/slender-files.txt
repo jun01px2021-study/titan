@@ -221,6 +221,8 @@ b174977bf36f30b930704b72c5f1196fa02cc3f9	239112	models/predatorcz/amnesia/justin
 f8b38c191eae3644bf2081930bda32d608fbcd33	4908	models/scp-087-b/smile.phy
 90438daf8f3d4bd48f3c55ddc7b5117b3ce1fd02	475508	models/sin/quadralex.mdl
 bedb6ce9ab1df881659ad3445904fd2ba191290b	30544	models/sin/quadralex.phy
+474cb29ee5519acab16257308626a44993538562	26352	models/slender/bunnyman/t_bunnyc.mdl
+5b095b516b7c77e8787821d00c6275a6df8443bc	18392	models/slender/bunnyman/t_bunnyc.phy
 5ea75a8c16b6f2e94a62303b83cca66af2712239	2336	models/slender/pickups/sheet.mdl
 ed70f39be44f5431e61f2fe89d8dbbb44ed2acc7	693	models/slender/pickups/sheet.phy
 bacea6042af168d2406d75418cdba3e78e05857e	144724	models/slender/sco/mistakemod/crimson_mutant.mdl

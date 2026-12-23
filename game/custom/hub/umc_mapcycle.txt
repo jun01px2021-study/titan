@@ -1278,40 +1278,64 @@
     {
         "maps_invote"   "1"
 
+        "slender_abandoned_b3a" {}
+        "slender_alpha_complex_b1b" {}
         "slender_aquatica_classic3" {}
         "slender_arizona_b1" {}
         "slender_assault_final" {}
+        "slender_atomics_b5" {}
         "slender_badlands_survive_v3" {}
         "slender_badwater_basin_wip" {}
         "slender_bloodwood_r2" {}
         "slender_boxing_ring_v3a" {}
         "slender_broken_v2" {}
+        "slender_cellars_b4c" {}
+        "slender_claustrophobia_b2" {}
+        "slender_containmentbreach_v2a" {}
         "slender_de_dust2_a1_fix1" {}
         "slender_decay_b5c" {}
         "slender_desecration_b2a" {}
         "slender_dustbowl_b2a" {}
         "slender_egyptmansion_a3" {}
+        "slender_elementary_b2d" {}
         "slender_expeditions_curse_b2" {}
+        "slender_fiveroundsatfreddys_b5" {}
+        "slender_forgotten_tomb_b2c" {}
+        "slender_frost_run_b4d" {}
         "slender_frost_run_classic3" {}
+        "slender_gutters_b2c" {}
+        "slender_hellfire_b1c" {}
         "slender_his_world_a3" {}
+        "slender_hospice_b6a" {}
         "slender_hydro_b3" {}
         "slender_krusty_krab_b1" {}
+        "slender_lobbys_b2" {}
         "slender_lockers_b7a" {}
+        "slender_manor_final1" {}
         "slender_mansion_b3b" {}
         "slender_midas_v5" {}
+        "slender_monophobia_reborn_b1b" {}
         "slender_mountaincomplex_v2b" {}
         "slender_newfnaf3_b2_demonhamster" {}
+        "slender_noexit_b2c" {}
         "slender_offices_r2" {}
         "slender_parish_b2b" {}
         "slender_penitentiary_b1" {}
         "slender_phoenix_v2" {}
+        "slender_return_to_freddys_b3" {}
+        "slender_scp_087_b_v3b" {}
         "slender_sector_six_b2c" {}
         "slender_skyhigh_vshfit_a1" {}
+        "slender_storage_zero_b2" {}
+        "slender_swamp_v4" {}
         "slender_swarm_v2a" {}
+        "slender_the_abyss_r1e" {}
         "slender_the_asylum_b1c" {}
         "slender_toy_fort_b3_fix1" {}
         "slender_trenches_a4_navfix" {}
         "slender_turbine_lz_b6b_fix1" {}
+        "slender_underground_r1a" {}
+        "slender_weepers_b3b" {}
         "slender_well_a6" {}
         "slender_zombie_mall_a2_demonhamster" {}
     }

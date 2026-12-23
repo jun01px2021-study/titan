@@ -8,16 +8,16 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
   (source, versions and what it needs: `game/server/plugins/slender/README.md`).
 - Vote: the `Slender Fortress` group of `game/custom/hub/umc_mapcycle.txt` puts one `slender_` map in
   every end-of-map vote (`maps_invote`; where a map pool runs, the options come from
-  `umc_mapcycle.txt.own` on the server), and `!nominate` lists them all. The group holds the newest version of each
-  `slender_` map on FastDL that has a nav file there (the bosses walk on it); `mapfetch.py` downloads the
+  `umc_mapcycle.txt.own` on the server), and `!nominate` lists them all. The group holds 60 maps: the newest version of each
+  `slender_` map on FastDL whose nav file covers the map (the bosses walk on it); `mapfetch.py` downloads the
   map and its nav when the vote picks it.
 - Mode config: `game/custom/hub/map-cfg/slender/slender_.cfg` loads `disabled/slender/sf2` (and the
   archive's `sf2bots` and `sf-botslay`) on `slender_` maps; `unload_gamemodes.cfg` unloads them on every
   other map. The other files in that folder pick a map's boss pack (`sf2_boss_profile_pack`).
-- Bosses: `game/tf/addons/sourcemod/configs/sf2` (242 bosses in 44 packs from Titan's old Slender
-  Fortress server). A boss pack vote runs at the end of each `slender_` map.
+- Bosses: `game/tf/addons/sourcemod/configs/sf2` (243 bosses in 44 packs: Titan's old Slender
+  Fortress server, and the Easter Bunny of the older wiki, `bunny` in `pack4`). A boss pack vote runs at the end of each `slender_` map.
 - The server's own disk: `setup-slender.sh` puts the boss models and the mode's own overlays and sounds of
-  `game/server/slender-files.txt` (305 files, 54 MB) in `tf/`. A boss without its model on the server does not walk
+  `game/server/slender-files.txt` (307 files, 54 MB) in `tf/`. A boss without its model on the server does not walk
   or attack (#1289); its materials and sounds stay on FastDL only.
 - Extension: CBaseNPC 1.15.4.129 from titantf/CBaseNPC, on where `/etc/titan/server.env` has `TITAN_CBASENPC=1`.
 - Downloads: maps, navs and boss files are on FastDL (the release `content-20261221-sf2` added the ones
@@ -53,6 +53,18 @@ Jason278. CBaseNPC by TF2-DMB, CollisionHook by voided, More Colors by Dr. McKay
 | `slender_his_world_a3` | Doomblade3890 |
 | `slender_newfnaf3_b2_demonhamster`, `slender_zombie_mall_a2_demonhamster` | Demon Hamster Eating my Wafflez (edits) |
 | `slender_turbine_lz_b6b_fix1` | Flobster, LZ; fixes by Demon Hamster Eating my Wafflez |
+| `slender_atomics_b5`, `slender_cellars_b4c`, `slender_forgotten_tomb_b2c`, `slender_frost_run_b4d`, `slender_gutters_b2c`, `slender_lobbys_b2`, `slender_storage_zero_b2`, `slender_weepers_b3b` | Glubbable (named in the maps) |
+| `slender_alpha_complex_b1b`, `slender_claustrophobia_b2` | Glubbable |
+| `slender_noexit_b2c` | Glubbable (remake); the original by Narry Gewman |
+| `slender_monophobia_reborn_b1b` | Alphonse, Glubbable |
+| `slender_abandoned_b3a`, `slender_elementary_b2d`, `slender_scp_087_b_v3b` | Glubbable, Simply Delicious |
+| `slender_hellfire_b1c`, `slender_the_abyss_r1e` | Simply Delicious (named in the maps); Hellfire with Glubbable |
+| `slender_containmentbreach_v2a`, `slender_underground_r1a` | Simply Delicious (playing area, named in the maps) |
+| `slender_manor_final1` | burnout6010 |
+| `slender_fiveroundsatfreddys_b5`, `slender_return_to_freddys_b3`, `slender_hospice_b6a`, `slender_swamp_v4` | The author is not named |
+
+The names of the last 24 maps come from the older wiki (github.com/Kenzzer/Slender-Fortress-New-Versions/wiki, titantf/titan#1730)
+and from the maps themselves.
 
 The other maps of the group come from Titan's old map library; their authors are named in the maps
 themselves and on the map pages of titan.tf where known.
@@ -70,6 +82,7 @@ gamebanana.com/mods/610584, which says the same. The servers still send these fo
 |---|---|
 | Grunt, Suitor (`amnesia`, `pack4`), Simon (`cof`, `pack4`), Hell Knight (`doom`, `hellfire`), Slendyclaus, Trypophobia | Glubbable |
 | Villar (`hitnrun`, `fame`) | Glubbable, Alphonse |
+| Easter Bunny (`pack4`) | Glubbable; model rerigged by Alphonse |
 | Villager (`pack5`) | Lunar Republic Gaming |
 | Killing Floor 2 bosses (`killingfloor`, `pack1`, `pack10`), the boxing bosses (`boxingring`), Jaraxxus, The Insanity, Snatcher, Queen Vanessa, Chris Walker, Dr. Trager, The Rake, The Neighbor, Blood Golem | Mentrillum |
 | Hans Volter (Killing Floor 2) | Mentrillum, The Gaben |
