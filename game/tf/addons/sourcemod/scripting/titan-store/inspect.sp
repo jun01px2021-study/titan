@@ -1,11 +1,21 @@
 // titan-store: item panel (legacy titan/item/shop/inspect.sp): description,
 // cost of 1x / 5x (−5 %) / 10x (−15 %) at the sale price, purchase buttons
 // enabled when the wallet covers them, "Add to Cart", back to the list.
+// The name and text are wrapped (titan/common/wrap, #1104); a text longer than
+// the panel has room for is shown in pages, key 7 turns them.
 
 #define INSPECT_CACHE_SECONDS 3600
 /** Served locally while this young (titan-api freshSeconds): no round trip. */
 #define INSPECT_FRESH_SECONDS 300
 #define INSPECT_TEXT_LEN 1024
+#define INSPECT_COST_LEN 96
+/** Bytes SourceMod adds to a key's label: "->N. label\n". */
+#define INSPECT_KEY_BYTES 6
+/**
+ * Panel bytes of the keys below the three costs: "Add to Cart",
+ * "[More text n/n]", "[< Back]", "[>]" and "[X]".
+ */
+#define INSPECT_KEYS_BYTES 90
 
 // Descriptions read before (item id → text, id → GetEngineTime of the read):
 // the panel is drawn at once from the catalog and this text (#41); an
@@ -14,6 +24,8 @@ static StringMap s_Texts;
 static StringMap s_TextAt;
 // Our panel is still on the player's screen (a redraw must not pop it back up).
 static bool s_bPanelOpen[MAXPLAYERS + 1];
+// Page of the text on that panel, from 0.
+static int s_iTextPage[MAXPLAYERS + 1];
 
 /** The description kept for `id`; `stale` when older than INSPECT_FRESH_SECONDS. */
 static bool Inspect_GetText(const char[] id, char[] text, int maxlen, bool &stale)
@@ -99,6 +111,7 @@ static void Inspect_SanitizeLines(char[] text, int maxlen)
 void Inspect_ResetClient(int client)
 {
 	s_bPanelOpen[client] = false;
+	s_iTextPage[client] = 0;
 }
 
 void Inspect_Show(int client, const char[] id)
@@ -121,6 +134,7 @@ void Inspect_Show(int client, const char[] id)
 	bool stale;
 	bool known = Inspect_GetText(id, description, sizeof(description), stale);
 	int serial = ++g_iInspectSerial[client];
+	s_iTextPage[client] = 0;
 	// Opens without a request: a cancelled wait before must not block it.
 	Titan_ResetLoading(client);
 	Inspect_Panel(client, id, description);
@@ -186,30 +200,31 @@ public void Inspect_OnDetail(int httpStatus, JSON body, const char[] error, any 
 	Inspect_Panel(client, id, description);
 }
 
-static void Inspect_CostLine(Panel panel, const CatalogItem item, int quantity, int credits)
+/** "Buy 5x for $n (bulk -5%)" into `line`; returns the total in cents. */
+static int Inspect_CostLine(const CatalogItem item, int quantity, char[] line, int maxlen)
 {
 	int unit = Store_UnitPrice(item);
 	int total = Store_BulkTotal(unit, quantity);
-	char cost[24], line[96];
+	char cost[24];
 	Titan_FormatCredits(total, cost, sizeof(cost));
 	int bulk = quantity == 10 ? STORE_BULK_10 : (quantity == 5 ? STORE_BULK_5 : 0);
 	if (item.sale > 0.0 && bulk > 0)
 	{
-		Format(line, sizeof(line), "Buy %dx for %s (-%.0f%%, bulk -%d%%)", quantity, cost, item.sale * 100.0, bulk);
+		Format(line, maxlen, "Buy %dx for %s (-%.0f%%, bulk -%d%%)", quantity, cost, item.sale * 100.0, bulk);
 	}
 	else if (item.sale > 0.0)
 	{
-		Format(line, sizeof(line), "Buy %dx for %s (-%.0f%%)", quantity, cost, item.sale * 100.0);
+		Format(line, maxlen, "Buy %dx for %s (-%.0f%%)", quantity, cost, item.sale * 100.0);
 	}
 	else if (bulk > 0)
 	{
-		Format(line, sizeof(line), "Buy %dx for %s (bulk -%d%%)", quantity, cost, bulk);
+		Format(line, maxlen, "Buy %dx for %s (bulk -%d%%)", quantity, cost, bulk);
 	}
 	else
 	{
-		Format(line, sizeof(line), "Buy %dx for %s", quantity, cost);
+		Format(line, maxlen, "Buy %dx for %s", quantity, cost);
 	}
-	panel.DrawItem(line, credits >= total ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	return total;
 }
 
 void Inspect_Panel(int client, const char[] id, const char[] description)
@@ -220,7 +235,7 @@ void Inspect_Panel(int client, const char[] id, const char[] description)
 		Titan_PrintToChat(client, "This item is no longer sold in the shop.");
 		return;
 	}
-	char display[160], kind[96], title[1400], typeName[64];
+	char display[160], kind[96], title[TITAN_PANEL_BYTES + 1], typeName[64];
 	Store_DisplayName(item.quality, item.name, display, sizeof(display));
 	TitanItems_TypeName(item.type, typeName, sizeof(typeName));
 	// TF2 style "Level 1-100 Trail": a bought copy rolls its level on the server.
@@ -236,25 +251,75 @@ void Inspect_Panel(int client, const char[] id, const char[] description)
 	{
 		strcopy(kind, sizeof(kind), typeName);
 	}
-	Format(title, sizeof(title), "%s\n%s\n%s", display, kind, description);
+	Format(title, sizeof(title), "%s\n%s", display, kind);
 	Titan_RemoveHexColors(title, sizeof(title));
+	Titan_WrapText(title, title, sizeof(title));
+
+	static const int quantities[] = { 1, 5, 10 };
+	char costs[sizeof(quantities)][INSPECT_COST_LEN];
+	int totals[sizeof(quantities)];
+	int room = TITAN_PANEL_BYTES - (strlen(title) + 1) - INSPECT_KEYS_BYTES;
+	for (int i = 0; i < sizeof(quantities); i++)
+	{
+		totals[i] = Inspect_CostLine(item, quantities[i], costs[i], sizeof(costs[]));
+		room -= strlen(costs[i]) + INSPECT_KEY_BYTES;
+	}
+
+	// Wrapped at the panel width and its own line breaks, then the page that fits.
+	static char text[INSPECT_TEXT_LEN + 576]; // static: off the plugin's small stack
+	strcopy(text, sizeof(text), description);
+	Titan_RemoveHexColors(text, sizeof(text));
+	Titan_WrapText(text, text, sizeof(text));
+	char page[TITAN_PANEL_BYTES + 1];
+	int shown = s_iTextPage[client];
+	int pages = Titan_TextPage(text, room, shown, page, sizeof(page));
+	s_iTextPage[client] = shown;
+	if (page[0] != '\0')
+	{
+		StrCat(title, sizeof(title), "\n");
+		StrCat(title, sizeof(title), page);
+	}
 
 	int credits = Store_GetCredits(client);
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, title);
-	Inspect_CostLine(panel, item, 1, credits);
-	Inspect_CostLine(panel, item, 5, credits);
-	Inspect_CostLine(panel, item, 10, credits);
+	for (int i = 0; i < sizeof(quantities); i++)
+	{
+		panel.DrawItem(costs[i], credits >= totals[i] ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	}
 	panel.DrawItem("Add to Cart");
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
-	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
+	if (pages > 1)
+	{
+		char more[32];
+		Format(more, sizeof(more), "[More text %d/%d]", shown + 1, pages);
+		panel.DrawItem(more, ITEMDRAW_CONTROL);
+	}
+	else
+	{
+		panel.DrawItem(" ", ITEMDRAW_NOTEXT);
+	}
 	panel.DrawItem("[< Back]", ITEMDRAW_CONTROL);
 	panel.DrawItem("[>]", ITEMDRAW_DISABLED);
 	panel.DrawItem("[X]", ITEMDRAW_CONTROL);
 	// Send cancels the panel on screen first (its handler clears the flag), then opens this one.
 	s_bPanelOpen[client] = panel.Send(client, Inspect_PanelHandler, MENU_TIME_FOREVER);
 	delete panel;
+}
+
+/** Key 7: the next page of the text; past the last page, the first again. */
+static void Inspect_NextPage(int client)
+{
+	char description[INSPECT_TEXT_LEN];
+	bool stale;
+	if (!Inspect_GetText(g_sSelected[client], description, sizeof(description), stale))
+	{
+		Inspect_Show(client, g_sSelected[client]); // the shop was synced since: read it again
+		return;
+	}
+	s_iTextPage[client]++;
+	Inspect_Panel(client, g_sSelected[client], description);
 }
 
 public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int param)
@@ -284,6 +349,10 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int pa
 		case 4:
 		{
 			Purchase_AddToCart(client, g_sSelected[client]);
+		}
+		case 7:
+		{
+			Inspect_NextPage(client);
 		}
 		case 8:
 		{
