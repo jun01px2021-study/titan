@@ -160,7 +160,7 @@ describe("staff", () => {
 			PaymentOrderModel.deleteMany({}),
 		]);
 		const { bodies, deps } = discord();
-		const row = (polarOrderId: string, status: string) => ({
+		const row = (polarOrderId: string, status: "failed" | "fulfilled") => ({
 			...payment,
 			polarOrderId,
 			polarProductId: "prod_gc",
