@@ -94,7 +94,10 @@ export function formatEventRange(e: {
 		return `${formatDate(start)} · ${formatTime(start)} → ${formatTime(end)}`;
 	}
 	if (isMidnight(start) && isMidnight(end)) {
-		return `${formatDate(start)} → ${formatDate(end)}`;
+		const lastDay = new Date(end.getTime() - 1);
+		return sameDay(start, lastDay)
+			? formatDate(start)
+			: `${formatDate(start)} → ${formatDate(lastDay)}`;
 	}
 	return `${formatDateTime(start)} → ${formatDateTime(end)}`;
 }
@@ -130,7 +133,9 @@ export function whenLines(e: {
 	if (isMidnight(start) && isMidnight(end)) {
 		const lastDay = new Date(end.getTime() - 1);
 		return {
-			day: `${formatShortDay(start)} to ${formatShortDay(lastDay)}`,
+			day: sameDay(start, lastDay)
+				? formatLongDay(start)
+				: `${formatShortDay(start)} to ${formatShortDay(lastDay)}`,
 			hours: "All day",
 		};
 	}
@@ -202,7 +207,10 @@ export const startOfDay = (d: Date) =>
 export const addDays = (d: Date, n: number) =>
 	new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
-/** Event overlaps the local day [day, day+1). All-day events cover their day. */
+/**
+ * Event overlaps the local day [day, day+1). All-day events cover their day.
+ * An event that ends at midnight is not on the day that starts then.
+ */
 export function onDay(e: EventItem, day: Date): boolean {
 	const from = day.getTime();
 	const to = addDays(day, 1).getTime();
@@ -211,7 +219,7 @@ export function onDay(e: EventItem, day: Date): boolean {
 	if (e.allDay) {
 		end = start + DAY_MS - 1;
 	}
-	return start < to && end >= from;
+	return start < to && (end > from || start >= from);
 }
 
 export const QUARTERS = [
