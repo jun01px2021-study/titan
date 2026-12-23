@@ -13,6 +13,7 @@ import { ProfileModel } from "@hype/db";
 import {
 	AutoSeedAskBody,
 	AutoSeedAskResponse,
+	AutoSeedStopBody,
 	AutoSeedStopResponse,
 	FavoriteServersResponse,
 	ServerHopResponse,
@@ -166,6 +167,7 @@ export const serverHopGameRoutes = new Hono<GameEnv>()
 		}),
 		perServerLimit("game.server.autoSeed", 240),
 		validate("param", steamIdParam),
+		validate("json", AutoSeedStopBody),
 		async (c) => {
 			const { steamId64 } = c.req.valid("param");
 			const server = gameServer(c);

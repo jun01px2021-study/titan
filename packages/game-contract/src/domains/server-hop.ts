@@ -177,6 +177,10 @@ export const AutoSeedAskResponse = z
 	.strict();
 export type AutoSeedAskResponse = z.infer<typeof AutoSeedAskResponse>;
 
+/** Body of `POST /players/:steamId64/auto-seed/stop`: an empty object. */
+export const AutoSeedStopBody = z.object({}).strict();
+export type AutoSeedStopBody = z.infer<typeof AutoSeedStopBody>;
+
 /** Answer of `POST /players/:steamId64/auto-seed/stop`. */
 export const AutoSeedStopResponse = z.object({ ok: z.literal(true) }).strict();
 export type AutoSeedStopResponse = z.infer<typeof AutoSeedStopResponse>;

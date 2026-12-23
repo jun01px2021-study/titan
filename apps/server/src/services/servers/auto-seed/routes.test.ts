@@ -151,7 +151,7 @@ describe("POST /players/:steamId64/auto-seed", () => {
 		await live(here, 14, [A]);
 		await live(quiet, 1);
 		expect((await ask(here, A)).action).toBe("move");
-		const stop = await here.request("POST", `/players/${A}/auto-seed/stop`);
+		const stop = await here.request("POST", `/players/${A}/auto-seed/stop`, {});
 		expect(stop.status).toBe(200);
 		expect(await AutoSeedModel.findOne({ userId }).lean()).toMatchObject({
 			askedAt: null,
