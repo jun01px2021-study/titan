@@ -88,7 +88,7 @@ export function RateTradeDialog({
 						>
 							{TRADE_RATING_VALUES.map((option) => (
 								<Label
-									className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-2 text-sm has-data-checked:border-primary has-data-checked:bg-tint"
+									className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-tint px-2 text-sm has-data-checked:bg-tint-strong"
 									key={option}
 								>
 									<RadioGroupItem value={option} />

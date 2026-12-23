@@ -431,24 +431,20 @@ describe("one squad", () => {
 	});
 
 	test("becomes the one kind that is asked for, and others follow its name", () => {
-		const old = {
-			...newMission(),
-			waves: [
-				waveOf(
-					send(
-						plain("Scout"),
-						{ alive: 4, credits: 100, every: 5, together: 2, total: 12 },
-						{ name: "Scouts" }
-					),
-					send(
-						plain("Pyro"),
-						{ alive: 4, credits: 100, every: 5, together: 2, total: 12 },
-						{ name: "Pyros", waitForAllSpawned: "Scouts" }
-					)
-				),
-			],
-		};
-		const spawnId = old.waves[0]?.spawns[0]?.id ?? "";
+		const wave = waveOf(
+			send(
+				plain("Scout"),
+				{ alive: 4, credits: 100, every: 5, together: 2, total: 12 },
+				{ name: "Scouts" }
+			),
+			send(
+				plain("Pyro"),
+				{ alive: 4, credits: 100, every: 5, together: 2, total: 12 },
+				{ name: "Pyros", waitForAllSpawned: "Scouts" }
+			)
+		);
+		const old = { ...newMission(), waves: [wave] };
+		const spawnId = wave.spawns[0]?.id ?? "";
 		const at = { spawnId, waveId: "wave" };
 		const roll = (part: PartId) =>
 			rollSquad(makeDice(2), old, at, only(part), optionsFor(1))?.waves[0]
