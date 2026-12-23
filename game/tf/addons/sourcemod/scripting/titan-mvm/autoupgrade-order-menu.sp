@@ -144,7 +144,7 @@ static void AutoOrder_ShowGroup(int client, int first)
 		int pick = AutoOrder_PickAt(order, id);
 		AutoName_Of(step.attr, name, sizeof(name));
 		name[0] = CharToUpper(name[0]);
-		strcopy(text, sizeof(text), name);
+		FormatEx(text, sizeof(text), FIT_NAME, name);
 		if (group == AUTO_GROUP_ITEM)
 		{
 			char slot[12];
@@ -153,7 +153,7 @@ static void AutoOrder_ShowGroup(int client, int first)
 			{
 				strcopy(slot, sizeof(slot), "buildings");
 			}
-			FormatEx(text, sizeof(text), "%s (%s)", name, slot);
+			FormatEx(text, sizeof(text), FIT_NAME ... " (%s)", name, slot);
 		}
 		if (pick != -1)
 		{
@@ -163,6 +163,7 @@ static void AutoOrder_ShowGroup(int client, int first)
 		menu.AddItem(info, text);
 	}
 	delete steps;
+	Titan_FitMenu(menu, "upgrade order menu");
 	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
 }
 

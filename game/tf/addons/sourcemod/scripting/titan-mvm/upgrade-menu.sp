@@ -318,13 +318,10 @@ static void UpgradeMenu_ShowUpgrades(int client, int first)
 		FormatEx(info, sizeof(info), "%d:%d:%s", s_iUpgradesGen, i, entry.attr);
 		UpgradeMenu_FormatStep(entry.increment, step, sizeof(step));
 		AutoName_Of(entry.attr, name, sizeof(name));
-		FormatEx(text, sizeof(text), "%s %s ($%d)", name, step, entry.cost);
-		text[0] = CharToUpper(text[0]);
+		name[0] = CharToUpper(name[0]);
 		bool refused = UpgradeMenu_IsRefused(client, slot, i);
-		if (refused)
-		{
-			StrCat(text, sizeof(text), " - not for this item or maxed");
-		}
+		// Seven refused upgrades are longer than one menu page: the names get shorter, the step and the price stay (#1679).
+		FormatEx(text, sizeof(text), FIT_NAME ... " %s ($%d)" ... FIT_FILLER, name, step, entry.cost, refused ? " - not for this item or maxed" : "");
 		menu.AddItem(info, text, refused ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
 	if (menu.ItemCount == 0)
@@ -334,6 +331,7 @@ static void UpgradeMenu_ShowUpgrades(int client, int first)
 		UpgradeMenu_ShowSlots(client);
 		return;
 	}
+	Titan_FitMenu(menu, "upgrades menu");
 	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
 }
 

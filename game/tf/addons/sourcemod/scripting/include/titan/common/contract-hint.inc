@@ -2,40 +2,32 @@
 // the kind of contract first, so a player with several knows which one moved.
 //   Daily Contract: Get 10 kills +1 [3/10]
 //   Campaign Contract: Boss Hunter from Machine Attacks campaign +1 [3/10]
-// The game cuts a hint at about 253 bytes. The numbers are the point of the
-// line, so a long name is shortened first, then the campaign, and a hint of
-// several contracts only takes whole lines. Needs <titan/common/utf8>.
+// The game cuts a hint at 253 bytes. The numbers are the point of the line, so
+// the lines carry the marks of titan/common/fit (#1679): Titan_HintAdd collects
+// the lines of all contracts, and Titan_HintShow shortens the long names first,
+// then the campaigns, so each contract keeps its numbers.
 #if defined _titan_common_contract_hint_included
  #endinput
 #endif
 #define _titan_common_contract_hint_included
 
-/** Bytes of one line: two of them and the line break fit in one hint. */
+#include <titan/common/fit>
+
+/** Bytes one line shows at most, so it is not wider than the screen. */
 #define TITAN_HINT_LINE 125
-/** Bytes of text the game shows in one hint. */
-#define TITAN_HINT_BYTES 252
+/** Room for the lines of one hint before they are shortened, with their marks. */
+#define TITAN_HINT_ROOM 768
 
 /** `text` cut in place to at most `bytes` bytes: whole characters, "..." at the end when it was longer. */
 stock void Titan_HintCut(char[] text, int bytes)
 {
-	if (strlen(text) <= bytes)
+	int len = strlen(text);
+	if (len <= bytes)
 	{
 		return;
 	}
-	if (bytes < 4)
-	{
-		text[0] = '\0';
-		return;
-	}
-	int end = Titan_Utf8Back(text, 0, bytes - 3);
-	while (end > 0 && text[end - 1] == ' ')
-	{
-		end--;
-	}
-	text[end++] = '.';
-	text[end++] = '.';
-	text[end++] = '.';
-	text[end] = '\0';
+	int kept = Titan_FitKept(text, 0, len, bytes);
+	strcopy(text[kept], 4, kept > 0 ? "..." : "");
 }
 
 /** True when `text` ends in the word "campaign", so the hint does not say it twice. */
@@ -46,8 +38,9 @@ stock bool Titan_HintIsCampaign(const char[] text)
 }
 
 /**
- * "<label>: <name> from <campaign> campaign<tail>" in at most TITAN_HINT_LINE
- * bytes. `campaign` may be empty. The label and the tail are never cut.
+ * "<label>: <name> from <campaign> campaign<tail>", at most TITAN_HINT_LINE
+ * bytes on screen. `campaign` may be empty. The label and the tail are never
+ * cut. The line has marks: show it with Titan_HintShow.
  */
 stock void Titan_ContractText(char[] out, int maxlen, const char[] label, const char[] name, const char[] campaign, const char[] tail)
 {
@@ -76,11 +69,13 @@ stock void Titan_ContractText(char[] out, int maxlen, const char[] label, const 
 	}
 	if (from[0] != '\0')
 	{
-		FormatEx(out, maxlen, "%s: %s from %s%s%s", label, title, from, last, tail);
+		char origin[160];
+		FormatEx(origin, sizeof(origin), " from %s%s", from, last);
+		FormatEx(out, maxlen, "%s: " ... FIT_NAME ... FIT_DETAIL ... "%s", label, title, origin, tail);
 	}
 	else
 	{
-		FormatEx(out, maxlen, "%s: %s%s", label, title, tail);
+		FormatEx(out, maxlen, "%s: " ... FIT_NAME ... "%s", label, title, tail);
 	}
 }
 
@@ -93,11 +88,11 @@ stock void Titan_ContractLine(char[] out, int maxlen, const char[] label, const 
 	Titan_ContractText(out, maxlen, label, name, campaign, tail);
 }
 
-/** Adds one whole line to a hint. False, and nothing added, when it does not fit any more. */
+/** Adds one whole line to a hint of TITAN_HINT_ROOM. False, and nothing added, when there is no room. */
 stock bool Titan_HintAdd(char[] hint, int maxlen, const char[] line)
 {
 	int size = strlen(hint) + strlen(line) + (hint[0] != '\0' ? 1 : 0);
-	if (line[0] == '\0' || size > TITAN_HINT_BYTES || size >= maxlen)
+	if (line[0] == '\0' || size >= maxlen)
 	{
 		return false;
 	}
@@ -107,6 +102,27 @@ stock bool Titan_HintAdd(char[] hint, int maxlen, const char[] line)
 	}
 	StrCat(hint, maxlen, line);
 	return true;
+}
+
+/** Shortens the lines of a hint until all of them fit; with too many contracts the last whole lines go. */
+stock void Titan_HintFit(char[] hint, int maxlen)
+{
+	if (!Titan_FitText(hint, maxlen, TITAN_LIMIT_HINT, "contract hint"))
+	{
+		int end = FindCharInString(hint, '\n', true);
+		if (end > 0)
+		{
+			hint[end] = '\0';
+		}
+	}
+}
+
+/** Shows the collected lines to a player. The first hint of each `label` goes to the server log. */
+stock void Titan_HintShow(int client, char[] hint, int maxlen, const char[] label)
+{
+	Titan_HintFit(hint, maxlen);
+	PrintHintText(client, "%s", hint);
+	Titan_HintProof(label, hint);
 }
 
 /** The first hint of each kind since the plugin loaded goes to the server log, so a release can be checked. */

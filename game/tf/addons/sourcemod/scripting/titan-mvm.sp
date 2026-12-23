@@ -85,6 +85,7 @@
 #include <titan/version>
 #include <titan/common/number>
 #include <titan/common/chat>
+#include <titan/common/fit>
 #include <titan/common/hudplace>
 #include <titan/common/particle>
 #include <titan/common/worldtext>

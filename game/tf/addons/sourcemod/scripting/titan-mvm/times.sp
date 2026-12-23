@@ -396,7 +396,7 @@ static void Times_Menu(int client)
 	Menu menu = new Menu(Times_OnMenu);
 	if (!s_bTimesRun && !s_bTimesDone)
 	{
-		Titan_MenuTitle(menu, "Run times\nThe won waves of a run count.%s", stars);
+		Titan_MenuTitle(menu, "Run times\nThe won waves of a run count." ... FIT_FILLER, stars);
 	}
 	else
 	{
@@ -404,7 +404,7 @@ static void Times_Menu(int client)
 		{
 			FormatEx(lost, sizeof(lost), ", lost tries: %d", s_iTimesLost);
 		}
-		Titan_MenuTitle(menu, "%s %s%s\n%s%s", s_bTimesDone ? "Last run" : "This run", run, lost, rank, stars);
+		Titan_MenuTitle(menu, "%s %s%s\n%s" ... FIT_FILLER, s_bTimesDone ? "Last run" : "This run", run, lost, rank, stars);
 	}
 	int waves = Mvm_TotalWaves();
 	for (int wave = 1; wave <= TIMES_WAVES; wave++)
@@ -418,6 +418,7 @@ static void Times_Menu(int client)
 	{
 		menu.AddItem("", "No wave won yet", ITEMDRAW_DISABLED); // a menu without items is not shown
 	}
+	Titan_FitMenu(menu, "run times menu");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 

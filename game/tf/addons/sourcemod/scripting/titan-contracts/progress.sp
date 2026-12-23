@@ -120,7 +120,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 	{
 		return;
 	}
-	char hint[256], line[256], label[32];
+	char hint[TITAN_HINT_ROOM], line[256], label[32];
 	hint[0] = '\0';
 	Progress_Label(client, label, sizeof(label));
 	for (int i = 0; i < g_Contract[client].taskCount; i++)
@@ -175,8 +175,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 	}
 	if (Contracts_Setting(client, "jobProgress"))
 	{
-		PrintHintText(client, "%s", hint);
-		Titan_HintProof(label, hint);
+		Titan_HintShow(client, hint, sizeof(hint), label);
 		if (!reached)
 		{
 			EmitSoundToClient(client, SND_TICK);

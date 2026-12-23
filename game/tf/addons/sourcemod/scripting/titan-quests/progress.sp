@@ -18,7 +18,7 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 		return;
 	}
 
-	char hint[512];
+	char hint[TITAN_HINT_ROOM];
 	char line[256];
 	char added[16];
 	char have[16];
@@ -63,7 +63,6 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 			QL_Number(g_Quest[index].goal, goal, sizeof(goal));
 			Titan_ContractLine(line, sizeof(line), "Daily Contract", g_Quest[index].description, "", added, have, goal);
 			Titan_HintAdd(hint, sizeof(hint), line);
-			Titan_HintProof("Daily Contract", line);
 		}
 		if (g_Quest[index].progress >= g_Quest[index].goal)
 		{
@@ -75,7 +74,7 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 	}
 	if (hint[0] != '\0')
 	{
-		PrintHintText(client, "%s", hint);
+		Titan_HintShow(client, hint, sizeof(hint), "Daily Contract");
 		EmitSoundToClient(client, QUEST_SOUND_TICK);
 	}
 	if (completed)

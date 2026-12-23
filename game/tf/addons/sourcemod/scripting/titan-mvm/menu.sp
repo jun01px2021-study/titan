@@ -110,7 +110,7 @@ void Menu_ShowTiers(int client)
 	Catalog_Label(popfile, running, sizeof(running));
 
 	Menu menu = new Menu(Menu_OnTier);
-	Titan_MenuTitle(menu, "Missions on %s\nRunning: %s", map, running);
+	Titan_MenuTitle(menu, "Missions on " ... FIT_NAME ... "\nRunning: " ... FIT_NAME, map, running);
 	char info[8], tier[16], text[64];
 	for (int i = 0; i < TIER_COUNT; i++)
 	{
@@ -172,10 +172,10 @@ static void Menu_ShowMissions(int client, int tier)
 	Catalog_TierName(tier, name, sizeof(name));
 
 	Menu menu = new Menu(Menu_OnMissionPick);
-	Titan_MenuTitle(menu, "%s missions on %s", name, map);
+	Titan_MenuTitle(menu, "%s missions on " ... FIT_NAME, name, map);
 	menu.ExitBackButton = true;
 	MissionEntry entry;
-	char title[MISSION_LABEL_LEN], text[MISSION_LABEL_LEN + 32];
+	char title[MISSION_LABEL_LEN], text[MISSION_LABEL_LEN + 48];
 	for (int i = 0; i < list.Length; i++)
 	{
 		list.GetArray(i, entry);
@@ -185,12 +185,12 @@ static void Menu_ShowMissions(int client, int tier)
 		}
 		bool current = StrEqual(entry.name, running, false);
 		Catalog_Title(entry, title, sizeof(title));
-		strcopy(text, sizeof(text), title);
+		FormatEx(text, sizeof(text), FIT_NAME, title);
 		char length[32];
 		Catalog_Length(entry, length, sizeof(length));
 		if (length[0] != '\0')
 		{
-			FormatEx(text, sizeof(text), "%s (%s)", title, length);
+			FormatEx(text, sizeof(text), FIT_NAME ... " (%s)", title, length);
 		}
 		if (current)
 		{
@@ -258,6 +258,7 @@ public int Menu_OnMap(Menu menu, MenuAction action, int client, int item)
 
 static void Menu_Send(Menu menu, int client, MenuHandler handler)
 {
+	Titan_FitMenu(menu, "missions menu");
 #if defined TITAN_LIVETEST
 	// Bots cannot see menus: the test reads and answers them instead.
 	if (IsFakeClient(client))
