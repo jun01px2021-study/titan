@@ -29,6 +29,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
+import { FULL_SIGN_IN_LINE, needsFullSignIn } from "@/lib/full-sign-in";
 import { toast } from "@/lib/toast";
 
 import { SAMPLE_BILLING } from "./commerce-sample";
@@ -67,7 +68,9 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 								const portal = await authClient.customer.portal();
 								if (portal.error) {
 									toast.error(
-										"Couldn't open the payment page. Please try again."
+										needsFullSignIn(portal.error)
+											? FULL_SIGN_IN_LINE
+											: "Couldn't open the payment page. Please try again."
 									);
 								}
 							}}

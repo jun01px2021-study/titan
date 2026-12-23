@@ -12,8 +12,10 @@ import {
 import { Skeleton } from "@hype/ui/components/skeleton";
 import type { ReactNode } from "react";
 
+import { FullSignIn } from "@/components/site/full-sign-in";
 import { SkeletonOf } from "@/components/site/skullet";
 import { ApiError } from "@/lib/api-client";
+import { needsFullSignIn } from "@/lib/full-sign-in";
 import { isTwoStepRefusal, openTwoStep } from "@/lib/two-step-confirm";
 
 /** What two-step sign-in (#484) closed: the way to open it, then load again. */
@@ -41,7 +43,9 @@ function TwoStepButton({
 /**
  * "Couldn't load …" state with a Retry button (`refetch` of the query).
  * What two-step sign-in closed for a staff member also gets the button that
- * opens it. `className` replaces the dashed frame (a filled panel: `bg-tint`).
+ * opens it. What the in-game sign-in may not load is no failure: it offers
+ * "Continue with Steam" (#1561). `className` replaces the dashed frame (a
+ * filled panel: `bg-tint`).
  */
 export function QueryError({
 	className = "border border-dashed",
@@ -54,6 +58,9 @@ export function QueryError({
 	onRetry?: () => void;
 	title?: string;
 }) {
+	if (needsFullSignIn(error)) {
+		return <FullSignIn className={className} />;
+	}
 	const message =
 		error instanceof ApiError || error instanceof Error
 			? error.message
