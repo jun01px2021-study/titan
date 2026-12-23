@@ -117,7 +117,7 @@ describe("giving a trade ban", () => {
 			recipientId: player.id,
 			type: "trade-ban.given",
 		}).lean();
-		expect(note?.href).toBe("/trade-ban");
+		expect(note?.payload).toMatchObject({ href: "/trade-ban" });
 	});
 });
 
@@ -132,9 +132,7 @@ describe("lifting and appeals", () => {
 		expect(await own(player)).toEqual({ ban: null, canAppeal: false });
 		expect(await listIds("ended")).toContain(id);
 		const logs = await ServerLogModel.find({ message: LIFTED }).lean();
-		expect(logs.some((l) => l.message.includes(player.steamId ?? "?"))).toBe(
-			true
-		);
+		expect(logs.some((l) => l.message.includes(player.steamId))).toBe(true);
 	});
 
 	test("one appeal per ban: it waits for staff, and a decline keeps the ban", async () => {

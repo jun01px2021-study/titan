@@ -11,6 +11,7 @@ import {
 	NotificationModel,
 	TradeBanModel,
 	TradeOfferModel,
+	UserModel,
 } from "@hype/db";
 
 import { giveTradeBan, liftTradeBan } from "../admin/trade-bans";
@@ -126,8 +127,14 @@ describe("what the player has open", () => {
 		const listing = await createListing(alice, hat._id, 900);
 		await tradeBan(alice, null);
 		await removeListing(alice, listing.id);
-		expect(await ownerOf(hat._id)).toBe(String(alice.userId));
-		await expect(createListing(alice, hat._id, 900)).rejects.toMatchObject(OWN);
+		// An unlisted copy comes back as a new row.
+		const [back, ...more] = await InventoryItemModel.find({
+			itemId: item._id,
+			userId: alice.userId,
+		}).lean();
+		expect(more).toHaveLength(0);
+		const copy = String(back?._id);
+		await expect(createListing(alice, copy, 900)).rejects.toMatchObject(OWN);
 		await expect(
 			placeBuyOrder(alice, { itemId: item._id, priceCents: 500, quantity: 1 })
 		).rejects.toMatchObject(OWN);
@@ -136,7 +143,7 @@ describe("what the player has open", () => {
 				allowOffers: true,
 				hasCredits: 0,
 				hasGems: 0,
-				hasItems: [String(hat._id)],
+				hasItems: [copy],
 				notes: "",
 				wants: [{ kind: "offers" }],
 			})
@@ -146,6 +153,13 @@ describe("what the player has open", () => {
 
 test("one trade ban at a time; a new one after the first has ended", async () => {
 	const alice = await makeTrader("alice");
+	// The row that two staff members at the same moment both lock.
+	await UserModel.create({
+		_id: alice.userId,
+		email: `${alice.steamId}@test.invalid`,
+		name: alice.name,
+		steamId: alice.steamId,
+	});
 	await tradeBan(alice, 1, new Date(Date.now() - 2 * DAY));
 	const both = await Promise.allSettled([tradeBan(alice), tradeBan(alice)]);
 	expect(both.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
