@@ -111,8 +111,8 @@ static void Panel_Is(const char[] label, int show, int best, int record, int sec
 void Test_Panel()
 {
 	Panel_Is("5 stars", SHOW_ALL, 151, 125, 65, true, true, true, "Wave 5  ★★★★★ 1:10\nPR  2:31 (-1:26)\nWR  2:05 (-1:00)  Medic\n");
-	Panel_Is("the next limit", SHOW_ALL, 151, 125, 71, true, true, true, "Wave 5  ★★★★☆ 1:30\nPR  2:31 (-1:20)\nWR  2:05 (-0:54)  Medic\n");
-	Panel_Is("one star has no time", SHOW_ALL, 151, 125, 141, true, true, true, "Wave 5  ★☆☆☆☆\nPR  2:31 (-0:10)\nWR  2:05 (+0:16)  Medic\n");
+	Panel_Is("the next limit", SHOW_ALL, 151, 125, 71, true, true, true, "Wave 5  ★★★★ 1:30\nPR  2:31 (-1:20)\nWR  2:05 (-0:54)  Medic\n");
+	Panel_Is("one star has no time", SHOW_ALL, 151, 125, 141, true, true, true, "Wave 5  ★\nPR  2:31 (-0:10)\nWR  2:05 (+0:16)  Medic\n");
 	Panel_Is("a break counts nothing down", SHOW_ALL, 151, 125, 0, false, true, true, "Wave 5  ★★★★★ 1:10\nPR  2:31\nWR  2:05  Medic\n");
 	Panel_Is("not ranked", SHOW_ALL, 151, 125, 65, true, true, false,
 		"Wave 5 (unranked)  ★★★★★ 1:10\nPR  2:31 (-1:26)\nWR  2:05 (-1:00)  Medic\n");

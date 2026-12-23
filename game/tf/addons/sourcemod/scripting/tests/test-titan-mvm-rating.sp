@@ -88,18 +88,18 @@ void Test_NextText()
 	Rating_NextText(0, s_iTimes, out, sizeof(out));
 	AssertStrEq("start", out, "★★★★★ 36:00");
 	Rating_NextText(2161, s_iTimes, out, sizeof(out));
-	AssertStrEq("after the first", out, "★★★★☆ 45:00");
+	AssertStrEq("after the first", out, "★★★★ 45:00");
 	Rating_NextText(4000, s_iTimes, out, sizeof(out));
-	AssertStrEq("the last", out, "★★☆☆☆ 1:12:00");
+	AssertStrEq("the last", out, "★★ 1:12:00");
 	Rating_NextText(5000, s_iTimes, out, sizeof(out));
-	AssertStrEq("all over", out, "★☆☆☆☆");
+	AssertStrEq("all over", out, "★");
 }
 
 void Test_TimesText()
 {
 	char out[128];
 	Rating_TimesText(s_iTimes, out, sizeof(out));
-	AssertStrEq("all four", out, "★★★★★ 36:00, ★★★★☆ 45:00, ★★★☆☆ 54:00, ★★☆☆☆ 1:12:00");
+	AssertStrEq("all four", out, "★★★★★ 36:00, ★★★★ 45:00, ★★★ 54:00, ★★ 1:12:00");
 }
 
 void Test_WaveText()
@@ -119,9 +119,9 @@ void Test_StarText()
 {
 	char out[RATING_STARS_LEN];
 	Rating_StarText(1, out, sizeof(out));
-	AssertStrEq("one", out, "★☆☆☆☆");
+	AssertStrEq("one", out, "★");
 	Rating_StarText(4, out, sizeof(out));
-	AssertStrEq("more", out, "★★★★☆");
+	AssertStrEq("more", out, "★★★★");
 	Rating_StarText(5, out, sizeof(out));
 	AssertStrEq("all", out, "★★★★★");
 }

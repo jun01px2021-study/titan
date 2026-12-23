@@ -70,13 +70,16 @@ int Rating_Stars(int seconds, const int times[RATING_TIMES])
 	return 1;
 }
 
-/** "★★★★☆" for 4 stars (#1764). `out` holds RATING_STARS_LEN bytes. */
+/**
+ * "★★★★" for 4 stars (#1764). No ☆ for the lost ones: the panel's font (Verdana) has no such letter, so
+ * what a player sees would depend on their PC. `out` holds RATING_STARS_LEN bytes.
+ */
 void Rating_StarText(int stars, char[] out, int maxlen)
 {
 	out[0] = '\0';
-	for (int i = 0; i < 5; i++)
+	for (int i = 0; i < stars && i < 5; i++)
 	{
-		StrCat(out, maxlen, i < stars ? "★" : "☆");
+		StrCat(out, maxlen, "★");
 	}
 }
 
@@ -93,7 +96,7 @@ void Rating_NextText(int seconds, const int times[RATING_TIMES], char[] out, int
 	}
 }
 
-/** "★★★★★ 36:00, ★★★★☆ 45:00, ★★★☆☆ 54:00, ★★☆☆☆ 1:12:00". */
+/** "★★★★★ 36:00, ★★★★ 45:00, ★★★ 54:00, ★★ 1:12:00". */
 void Rating_TimesText(const int times[RATING_TIMES], char[] out, int maxlen)
 {
 	out[0] = '\0';
