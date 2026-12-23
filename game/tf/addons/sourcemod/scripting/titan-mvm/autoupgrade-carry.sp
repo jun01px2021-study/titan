@@ -10,8 +10,8 @@
 //
 // TF2's own list of bought upgrades is the only record. TF2 sets an upgrade again on the item number it was
 // bought for, so the entries of the slot get the number of the new weapon, and TF2's own code puts each on it,
-// on top of the weapon's own stats and with TF2's own limits. What does not fit or is over the limit leaves the
-// list and its price is cash. After a lost wave TF2 puts the list and the spending back together, and the next
+// on top of the weapon's own stats and with TF2's own limits. What came from another weapon and does not fit, or
+// is over the limit, leaves the list and its price is cash. After a lost wave TF2 puts the list and the spending back together, and the next
 // weapon change does the same again, so no money is lost or paid twice. AUTOCARRY_SETTLE seconds after a player got
 // their weapons, the upgrades of a custom weapon they do not have any more go back to their own.
 //
@@ -283,6 +283,7 @@ static bool AutoCarry_Put(int client, int weapon, int slot, int item, ArrayList 
 	ArrayList which = new ArrayList();
 	CarrySum sum;
 	AutoCarry_Retag(bought, class, from, item, which, sum);
+	ArrayList came = which.Clone();
 	if (all)
 	{
 		AutoCarry_On(bought, class, item, which);
@@ -291,7 +292,7 @@ static bool AutoCarry_Put(int client, int weapon, int slot, int item, ArrayList 
 	if (any)
 	{
 		AutoLost_Write(list, bought); // TF2 adds up what was spent from it while it sets them
-		ArrayList refused = AutoCarry_Apply(client, weapon, slot, bought, which);
+		ArrayList refused = AutoCarry_Apply(client, weapon, slot, bought, which, came);
 		AutoCarry_PayBack(bought, which, refused, sum);
 		delete refused;
 		int before = AutoUpgrade_Cash(client);
@@ -311,6 +312,7 @@ static bool AutoCarry_Put(int client, int weapon, int slot, int item, ArrayList 
 		LogMessage("autoupgrade: %s %s has item %d in slot %d with %d upgrades worth %d, %d moved from item %d, %d did not fit and gave %d back, cash=%d after=%d",
 			steamid, g_AutoClassNames[class], item, slot, sum.kept, sum.worth, sum.moved, sum.from, sum.refused, sum.cash, before, AutoUpgrade_Cash(client));
 	}
+	delete came;
 	delete which;
 	delete bought;
 	return any;
@@ -337,8 +339,8 @@ static void AutoCarry_Say(int client, CarrySum sum)
 	}
 }
 
-/** TF2 puts each upgrade in `which` on the weapon. Returns those it turned down. */
-static ArrayList AutoCarry_Apply(int client, int weapon, int slot, ArrayList bought, ArrayList which)
+/** TF2 puts each upgrade in `which` on the weapon; `came` are the ones from another. Returns those it turned down. */
+static ArrayList AutoCarry_Apply(int client, int weapon, int slot, ArrayList bought, ArrayList which, ArrayList came)
 {
 	ArrayList refused = new ArrayList();
 	char netClass[64];
@@ -370,7 +372,7 @@ static ArrayList AutoCarry_Apply(int client, int weapon, int slot, ArrayList bou
 			CarryDefs_Read(0, now);
 			CarryDefs_Write(0, def.data);
 		}
-		if (!AutoCarry_Fits(client, slot, index)
+		if ((AutoCarry_Asks(came, which.Get(i)) && !AutoCarry_Fits(client, slot, index))
 			|| (SDKCall(s_hCarryApply, client, client, view, index, entry.cost, 0, 0) & 0xFFFF) == CARRY_REFUSED)
 		{
 			refused.Push(which.Get(i));

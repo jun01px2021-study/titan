@@ -35,6 +35,7 @@ public void OnPluginStart()
 	Tests_Run("from a robot weapon to a Legend's", Test_CustomToCustom);
 	Tests_Run("again after a death or resupply", Test_Again);
 	Tests_Run("what does not fit is paid back once", Test_Refused);
+	Tests_Run("what was bought for the weapon itself stays", Test_BoughtOnIt);
 	Tests_Run("a lost wave", Test_LostWave);
 	Tests_Run("other slots, classes and players", Test_Others);
 	Tests_Run("the swap refund leaves carried upgrades alone", Test_SwapRefund);
@@ -83,6 +84,29 @@ static int CountOn(ArrayList bought, int class, int item)
 	int count = which.Length;
 	delete which;
 	return count;
+}
+
+/** Auto-upgrade buys one for the robot weapon that the station does not list for it: a resupply keeps it. */
+void Test_BoughtOnIt()
+{
+	ArrayList bought = Soldier();
+	Buy(bought, 3, ROBOT, 9, 550);
+	ArrayList from = new ArrayList();
+	from.Push(OWN);
+	ArrayList which = new ArrayList();
+	CarrySum sum;
+	AutoCarry_Retag(bought, 3, from, ROBOT, which, sum);
+	AssertEq("came from the launcher", sum.moved, 2);
+	AssertTrue("asks about the first", AutoCarry_Asks(which, 0));
+	AssertTrue("asks about the second", AutoCarry_Asks(which, 2));
+	AssertFalse("not about the one bought for it", AutoCarry_Asks(which, 5));
+
+	which.Clear();
+	AutoCarry_Retag(bought, 3, from, ROBOT, which, sum);
+	AssertEq("a resupply asks about none", which.Length, 0);
+	delete which;
+	delete from;
+	delete bought;
 }
 
 /**

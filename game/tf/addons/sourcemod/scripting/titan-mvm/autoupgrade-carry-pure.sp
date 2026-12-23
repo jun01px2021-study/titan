@@ -5,7 +5,8 @@
 // TF2's list of bought upgrades names the item each one is on. When a robot weapon, a giant's, a Legend's or
 // one from the Titan loadout takes a slot, the entries of the player's own item there get its number, and so
 // do those of a custom weapon that was in the slot before. When the own item is back they get its number
-// again. What the new item cannot take leaves the list, and its price is cash once.
+// again. What the new item cannot take leaves the list, and its price is cash once. An upgrade that TF2 sold
+// for the item itself stays: the station's own list is only asked about the ones that come from another item.
 
 /** Marks the two unused bytes of an entry in TF2's list, with the number of the upgrade's definition. */
 #define CARRY_MARK 0xA000
@@ -100,6 +101,15 @@ void AutoCarry_Retag(ArrayList bought, int class, ArrayList from, int to, ArrayL
 		bought.Set(i, to, LostEntry::item);
 		which.Push(i);
 	}
+}
+
+/**
+ * Whether the station's list is asked about this place: only when it came from another item. TF2 sells an
+ * upgrade without asking it, so one bought for this item (by auto-upgrade) would go again at every resupply.
+ */
+bool AutoCarry_Asks(ArrayList came, int place)
+{
+	return came.FindValue(place) != -1;
 }
 
 /** The places in the list of everything the class has on this item. */
