@@ -4,7 +4,6 @@ import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ComposerRoot } from "@/components/composer/composer-root";
 import { Comments } from "@/components/social/comments";
@@ -86,9 +85,11 @@ export function PostDetail({
 	data: PostDetailResponse;
 	mode: "view" | "edit" | "source";
 }) {
-	const router = useRouter();
 	const { onEdited, post } = useShownEdit(data.post);
-	// An edit is a dialog over the post (#1574).
+	// An edit is a dialog over the post (#1574). It closes here and only the
+	// address changes: a navigation to the post would open it again, in a window
+	// over its own page, with the edit still open under it.
+	const [editClosed, setEditClosed] = useState(false);
 	const source = mode === "source";
 	const [commentCount, setCommentCount] = useState(post.commentCount);
 	const [activityOpen, setActivityOpen] = useState(false);
@@ -183,10 +184,13 @@ export function PostDetail({
 			{mode === "edit" ? (
 				<EditPostDialog
 					onEdited={onEdited}
-					onOpenChange={() =>
-						router.replace(postHref(post.id), { scroll: false })
-					}
-					open
+					onOpenChange={(open) => {
+						if (!open) {
+							setEditClosed(true);
+							window.history.replaceState(null, "", postHref(post.id));
+						}
+					}}
+					open={!editClosed}
 					post={post}
 				/>
 			) : null}

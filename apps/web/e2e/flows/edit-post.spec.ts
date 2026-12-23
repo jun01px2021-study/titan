@@ -42,6 +42,8 @@ test("saved without a change, a post stays exactly as it was", async ({
 	await dialog.getByRole("button", { exact: true, name: "Save" }).click();
 	await expect(dialog).toBeHidden();
 	await expect(page).toHaveURL(new RegExp(`/activity/${id}$`, "u"));
+	// The post is not opened again in a window over its own page.
+	await expect(page.getByRole("dialog")).toHaveCount(0);
 	const after = await read(api, id);
 	expect(after.message).toBe(before.message);
 	expect(after.editedAt).toBe(before.editedAt);
@@ -307,6 +309,8 @@ for (const size of SIZES) {
 
 		await dialog.getByRole("button", { exact: true, name: "Save" }).click();
 		await expect(dialog).toBeHidden();
+		await expect(page).toHaveURL(new RegExp(`/activity/${id}$`, "u"));
+		await expect(page.getByRole("dialog")).toHaveCount(0);
 		expect(await picturesIn(api, id)).toEqual([SECOND, FIRST, ADDED]);
 
 		// A reload shows the same, on the post and in its edit window.
