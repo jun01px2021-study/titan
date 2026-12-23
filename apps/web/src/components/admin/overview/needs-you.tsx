@@ -106,7 +106,7 @@ export function NeedsYou({
 			>
 				Needs you
 			</h2>
-			<ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+			<ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
 				{ordered.map((tile) =>
 					tile.n === null ? null : (
 						<li

@@ -76,6 +76,12 @@ describe("contracts tabs", () => {
 		expect(scopeView(claimed, "daily").status).toEqual(["claimed"]);
 	});
 
+	test("the Campaign filter stays on the Market", () => {
+		const campaign = viewOf({ from: ["campaign"] });
+		expect(scopeView(campaign, "market").from).toEqual(["campaign"]);
+		expect(scopeView(campaign, "daily")).toEqual(viewOf({}));
+	});
+
 	test("a tab's hub holds only its contracts", () => {
 		const hub = sampleHub(Date.UTC(2026, 0, 1, 12), "busy");
 		const daily = scopeHub(hub, "daily");

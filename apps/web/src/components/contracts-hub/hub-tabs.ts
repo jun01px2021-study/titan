@@ -123,11 +123,14 @@ export function tabOfView(
  * The view as the tab shows it: kinds of other tabs drop out, and every kind
  * of the tab picked reads as none picked (the shortest URL). The board's tabs
  * show every state in a section of its own, so they have no status filter.
+ * Only the Market holds a campaign's contracts, so a saved "Campaign" filter
+ * stays there: on Daily it would hide every contract.
  */
 export function scopeView(view: HubView, tab: ContractsTab): HubView {
 	const kind = view.kind.filter((k) => inTab(tab, k));
 	return {
 		...view,
+		from: tab === "market" ? view.from : [],
 		kind: kind.length === TAB_KINDS[tab].length ? [] : kind,
 		status: isBoardTab(tab) ? [...DEFAULT_STATUS] : view.status,
 	};
