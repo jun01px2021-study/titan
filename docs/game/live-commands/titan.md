@@ -266,9 +266,3 @@ The `sm_` commands of the titan plugins in the live server's `sm plugins list`, 
 | Command | Aliases | Type | Flag | Description |
 | --- | --- | --- | --- | --- |
 | `sm_smug` |  | player |  | Does the Smug Dance. |
-
-## [TF2] Special Ragdolls
-
-| Command | Aliases | Type | Flag | Description |
-| --- | --- | --- | --- | --- |
-| `sm_ragdoll` |  | admin | `t` | Pick how the players you kill fall |
