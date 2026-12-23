@@ -61,7 +61,11 @@ function toDraft(row: DraftRow, owners: Owners): PostDraft {
 }
 
 async function listed(
-	where: { box?: object; kind?: object | string; userId: ObjectId },
+	where: {
+		box?: { $ne: null };
+		kind?: DraftKind | { $nin: DraftKind[] };
+		userId: ObjectId;
+	},
 	limit: number
 ): Promise<{ items: PostDraft[] }> {
 	const rows = await PostDraftModel.find(where)
