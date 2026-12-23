@@ -27,10 +27,13 @@ import { MissionSceneProvider, useSceneOf } from "./mission-scene";
 import { PieceToolsProvider, usePressedPiece, useReveal } from "./piece";
 import { PresetTargetProvider } from "./preset-source";
 import { SettingsCard } from "./settings-card";
+import { SelectBar, SquadSelectionProvider } from "./squad-select";
 import { SupportCard } from "./support-card";
 import { useEditKeys } from "./use-edit-keys";
+import { useGroupActions } from "./use-group-actions";
 import { useMissionClipboard } from "./use-mission-clipboard";
 import { useMissionHistory } from "./use-mission-history";
+import { useSquadSelection } from "./use-squad-selection";
 import { WavePanel } from "./wave-panel";
 import { WaveStrip } from "./wave-strip";
 
@@ -74,6 +77,7 @@ export function MissionEditor({
 	const redo = () => show(history.redo(), "Redone.");
 	const reveal = useReveal();
 	const pressed = usePressedPiece();
+	const selection = useSquadSelection(wave);
 	const clipboard = useMissionClipboard({
 		change,
 		mission,
@@ -81,21 +85,40 @@ export function MissionEditor({
 			setPicked(waveId ?? null);
 			reveal(piece);
 		},
-		place: pressed.get,
+		place: () => {
+			const last = selection.ids.at(-1);
+			return last ? { id: last, kind: "spawn" } : pressed.get();
+		},
 		waveId: wave?.id,
 	});
-	/** On the pressed piece; false leaves the key for marked text. */
-	const onPressed = (act: (pieces: readonly PieceRef[]) => void) => {
+	const group = useGroupActions({
+		change,
+		clipboard,
+		mission,
+		onOpenWave: setPicked,
+		onSay: setSaid,
+		selection,
+	});
+	/**
+	 * On the selected squads, else the pressed piece; false leaves the key for
+	 * marked text.
+	 */
+	const onPicked = (
+		all: () => void,
+		act: (pieces: readonly PieceRef[]) => void
+	): unknown => {
 		const piece = pressed.get();
-		if (!piece || window.getSelection()?.isCollapsed === false) {
+		if (window.getSelection()?.isCollapsed === false) {
 			return false;
 		}
-		act([piece]);
-		return true;
+		if (selection.ids.length > 0) {
+			return all();
+		}
+		return piece ? act([piece]) : false;
 	};
 	useEditKeys({
-		copy: () => onPressed(clipboard.copy),
-		cut: () => onPressed(clipboard.cut),
+		copy: () => onPicked(group.copy, clipboard.copy),
+		cut: () => onPicked(group.cut, clipboard.cut),
 		redo,
 		undo,
 	});
@@ -104,76 +127,88 @@ export function MissionEditor({
 			<CheckFixProvider value={fix}>
 				<PresetTargetProvider mission={mission} onChange={change}>
 					<PieceToolsProvider value={clipboard}>
-						<div
-							className="flex min-w-0 flex-col gap-4"
-							{...history.typing}
-							{...pressed.on}
-						>
-							<p className="sr-only" role="status">
-								{said}
-							</p>
-							<EditBar
-								canRedo={history.canRedo}
-								canUndo={history.canUndo}
-								onPaste={clipboard.paste}
-								onRedo={redo}
-								onUndo={undo}
-							/>
-							<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-								<div className="grid min-w-0 grid-cols-1 gap-6">
-									<section
-										aria-label="Waves"
-										className="grid min-w-0 grid-cols-1 gap-4"
-									>
-										<CheckedField field="waves">
-											<WaveStrip
-												onAdd={() => add(newWave(), waves.length - 1)}
-												onOrder={setWaves}
-												onSelect={setPicked}
-												selected={wave?.id}
-												waves={waves}
-											/>
-										</CheckedField>
-										{wave ? (
-											<WavePanel
-												count={waves.length}
-												index={at}
-												key={wave.id}
-												onChange={(next) =>
-													setWaves(
-														waves.map((other) =>
-															other.id === wave.id ? next : other
-														)
-													)
-												}
-												onDuplicate={() => add(withNewIds(wave), at)}
-												onMove={(to) => {
-													setPicked(wave.id);
-													setWaves(moveItem(waves, at, to));
-												}}
-												onRemove={() => {
-													setPicked(
-														(waves[at + 1] ?? waves[at - 1])?.id ?? null
-													);
-													setWaves(
-														waves.filter((other) => other.id !== wave.id)
-													);
-												}}
-												wave={wave}
-											/>
-										) : null}
-									</section>
-									<SettingsCard mission={mission} onChange={change} />
-									<SupportCard
-										entries={mission.missions}
-										onChange={(missions) => change({ ...mission, missions })}
+						<SquadSelectionProvider value={selection}>
+							<div
+								className="flex min-w-0 flex-col gap-4"
+								{...history.typing}
+								{...pressed.on}
+							>
+								<p className="sr-only" role="status">
+									{said}
+								</p>
+								<EditBar
+									canRedo={history.canRedo}
+									canSelect={(wave?.spawns.length ?? 0) > 0}
+									canUndo={history.canUndo}
+									onPaste={clipboard.paste}
+									onRedo={redo}
+									onSelect={selection.active ? selection.end : selection.start}
+									onUndo={undo}
+									selecting={selection.active}
+								>
+									<SelectBar
+										actions={group}
+										selection={selection}
+										waveId={wave?.id}
+										waves={waves}
 									/>
+								</EditBar>
+								<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+									<div className="grid min-w-0 grid-cols-1 gap-6">
+										<section
+											aria-label="Waves"
+											className="grid min-w-0 grid-cols-1 gap-4"
+										>
+											<CheckedField field="waves">
+												<WaveStrip
+													onAdd={() => add(newWave(), waves.length - 1)}
+													onOrder={setWaves}
+													onSelect={setPicked}
+													selected={wave?.id}
+													waves={waves}
+												/>
+											</CheckedField>
+											{wave ? (
+												<WavePanel
+													count={waves.length}
+													index={at}
+													key={wave.id}
+													onChange={(next) =>
+														setWaves(
+															waves.map((other) =>
+																other.id === wave.id ? next : other
+															)
+														)
+													}
+													onDuplicate={() => add(withNewIds(wave), at)}
+													onMove={(to) => {
+														setPicked(wave.id);
+														setWaves(moveItem(waves, at, to));
+													}}
+													onRemove={() => {
+														setPicked(
+															(waves[at + 1] ?? waves[at - 1])?.id ?? null
+														);
+														setWaves(
+															waves.filter((other) => other.id !== wave.id)
+														);
+													}}
+													wave={wave}
+												/>
+											) : null}
+										</section>
+										<SettingsCard mission={mission} onChange={change} />
+										<SupportCard
+											entries={mission.missions}
+											onChange={(missions) => change({ ...mission, missions })}
+										/>
+									</div>
+									<aside className="min-w-0 lg:sticky lg:top-20">
+										<ChecksPanel mission={mission} />
+									</aside>
 								</div>
-								<aside className="min-w-0 lg:sticky lg:top-20">
-									<ChecksPanel mission={mission} />
-								</aside>
 							</div>
-						</div>
+						</SquadSelectionProvider>
 					</PieceToolsProvider>
 				</PresetTargetProvider>
 			</CheckFixProvider>

@@ -31,6 +31,7 @@ import { WaveRafmodMark } from "./rafmod-status";
 import { RobotGridDialog } from "./robot-grid";
 import { SortList } from "./sort-list";
 import { SquadCard } from "./squad-card";
+import { PickFrame } from "./squad-select";
 import { TOUCH_ROW } from "./touch";
 import { WaveTimeline } from "./wave-timeline";
 
@@ -104,31 +105,35 @@ export function WavePanel({
 				<WaveTimeline onOpen={setOpenId} openId={openId} wave={wave} />
 				<SortList
 					card={(spawn, { index: at, onGrab, onMove: moveSpawn }) => (
-						<SquadCard
-							count={wave.spawns.length}
-							index={at}
-							onChange={(next) =>
-								setSpawns(
-									wave.spawns.map((other) =>
-										other.id === spawn.id ? next : other
+						<PickFrame id={spawn.id} label={`squad ${at + 1}`}>
+							<SquadCard
+								count={wave.spawns.length}
+								index={at}
+								onChange={(next) =>
+									setSpawns(
+										wave.spawns.map((other) =>
+											other.id === spawn.id ? next : other
+										)
 									)
-								)
-							}
-							onDuplicate={() => {
-								const copy = withNewIds(spawn);
-								setSpawns(insertAfter(wave.spawns, at, copy));
-								setOpenId(copy.id);
-							}}
-							onGrab={onGrab}
-							onMove={moveSpawn}
-							onOpenChange={(open) => setOpenId(open ? spawn.id : null)}
-							onRemove={() =>
-								setSpawns(wave.spawns.filter((other) => other.id !== spawn.id))
-							}
-							open={openId === spawn.id}
-							spawn={spawn}
-							wave={wave}
-						/>
+								}
+								onDuplicate={() => {
+									const copy = withNewIds(spawn);
+									setSpawns(insertAfter(wave.spawns, at, copy));
+									setOpenId(copy.id);
+								}}
+								onGrab={onGrab}
+								onMove={moveSpawn}
+								onOpenChange={(open) => setOpenId(open ? spawn.id : null)}
+								onRemove={() =>
+									setSpawns(
+										wave.spawns.filter((other) => other.id !== spawn.id)
+									)
+								}
+								open={openId === spawn.id}
+								spawn={spawn}
+								wave={wave}
+							/>
+						</PickFrame>
 					)}
 					items={wave.spawns}
 					kind="spawn"

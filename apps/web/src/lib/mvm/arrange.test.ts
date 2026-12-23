@@ -1,0 +1,80 @@
+import { describe, expect, test } from "bun:test";
+
+import { duplicateSpawns, moveSpawns, moveToNewWave } from "./arrange";
+import {
+	type Mission,
+	newMission,
+	newWave,
+	newWaveSpawn,
+	type WaveSpawn,
+} from "./mission";
+
+const squad = (name: string, waitForAllDead = ""): WaveSpawn => ({
+	...newWaveSpawn(),
+	id: name,
+	name,
+	waitForAllDead,
+});
+const MISSION: Mission = {
+	...newMission(),
+	waves: [
+		{
+			...newWave(),
+			id: "one",
+			spawns: [squad("a"), squad("b", "a"), squad("c", "b"), squad("d", "x")],
+		},
+		{ ...newWave(), id: "two", spawns: [squad("e"), squad("f")] },
+	],
+};
+const names = ({ waves }: Mission) =>
+	waves.map(({ spawns }) => spawns.map(({ name }) => name).join(""));
+const waits = ({ waves }: Mission, at: number) =>
+	waves[at]?.spawns.map(({ waitForAllDead }) => waitForAllDead);
+
+describe("moving squads together", () => {
+	test("to another wave: at its end, or at a place", () => {
+		const both = new Set(["b", "c"]);
+		expect(names(moveSpawns(MISSION, both, { waveId: "two" }))).toEqual([
+			"ad",
+			"efbc",
+		]);
+		expect(names(moveSpawns(MISSION, both, { at: 1, waveId: "two" }))).toEqual([
+			"ad",
+			"ebcf",
+		]);
+	});
+
+	test("a wait stays only when the squad it is for comes along", () => {
+		const moved = moveSpawns(MISSION, new Set(["b", "c"]), { waveId: "two" });
+		expect(waits(moved, 1)).toEqual(["", "", "", "b"]);
+	});
+
+	test("inside the wave the waits stay as they are", () => {
+		const moved = moveSpawns(MISSION, new Set(["a", "d"]), {
+			at: 1,
+			waveId: "one",
+		});
+		expect(names(moved)).toEqual(["badc", "ef"]);
+		expect(waits(moved, 0)).toEqual(["a", "", "x", "b"]);
+		expect(moved.waves[1]).toEqual(MISSION.waves[1]);
+	});
+
+	test("to a wave that is not there: nothing happens", () => {
+		expect(moveSpawns(MISSION, new Set(["a"]), { waveId: "no" })).toBe(MISSION);
+	});
+
+	test("to a new wave, which has only them", () => {
+		const { mission, waveId } = moveToNewWave(MISSION, new Set(["a", "e"]));
+		expect(names(mission)).toEqual(["bcd", "f", "ae"]);
+		expect(mission.waves[2]?.id).toBe(waveId);
+	});
+});
+
+test("copies come after the last of them, with ids of their own", () => {
+	const { copies, mission } = duplicateSpawns(MISSION, new Set(["a", "c"]));
+	expect(names(mission)).toEqual(["abcacd", "ef"]);
+	expect(mission.waves[0]?.spawns.slice(3, 5).map(({ id }) => id)).toEqual(
+		copies
+	);
+	expect(new Set([...copies, "a", "c"]).size).toBe(4);
+});
