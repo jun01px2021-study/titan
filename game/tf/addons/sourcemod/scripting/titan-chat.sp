@@ -200,6 +200,7 @@ public void OnClientDisconnect(int client)
 {
 	Capture_OnDisconnect(client);
 	Say_OnDisconnect(client);
+	Mentions_OnDisconnect(client);
 	Report_OnDisconnect(client);
 	Sponsor_OnDisconnect(client);
 	Bubbles_OnDisconnect(client);
