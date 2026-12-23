@@ -98,17 +98,22 @@ describe("the Weapons part", () => {
 		expect(render(data, 1)).not.toContain("Robot Scattergun");
 	});
 
-	test("a slot with nothing to pick is not a button", () => {
+	test("the slot in the player's hands is marked", () => {
 		const html = render(KEPT);
-		expect(html).toContain("No kept weapons");
-		expect(html).not.toContain('aria-label="Melee');
+		expect(html).toContain(
+			'aria-label="Primary: Your TF2 weapon, 1 kept weapon" aria-pressed="true"'
+		);
+		expect(html).toContain(
+			'aria-label="Melee: Your TF2 weapon, No kept weapons" aria-pressed="false"'
+		);
 	});
 
-	test("a player with no kept weapons reads how to get one", () => {
+	test("a player with no kept weapons still sees their class and slots", () => {
 		const html = render({ copies: [], presets: [] });
 		expect(html).toContain("You have no kept weapons yet.");
 		expect(html).toContain("press your pickup key");
-		expect(html).not.toContain("<button");
+		expect(html).toContain("/art/classes/scout-red.webp");
+		expect(html).toContain('aria-label="Primary: Your TF2 weapon');
 	});
 });
 

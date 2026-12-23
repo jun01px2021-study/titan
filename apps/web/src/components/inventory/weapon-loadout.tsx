@@ -3,7 +3,8 @@
 // The weapons of a loadout preset (#1349): per class, the primary, secondary
 // and melee are the player's own TF2 weapons, unless they pick a weapon they
 // kept in MvM there. The game server gives the picked ones on spawn and at a
-// resupply locker.
+// resupply locker. The player stands next to the slots in 3D and holds the
+// weapon of the chosen one (#1642).
 
 import {
 	LOADOUT_WEAPON_SLOTS,
@@ -14,9 +15,8 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { SwordsIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { WeaponWearLine, wearText } from "@/components/items/weapon-wear";
 import { QueryError } from "@/components/site/query-state";
@@ -31,12 +31,21 @@ import {
 	useWeaponLoadout,
 	weaponImage,
 } from "./use-weapon-loadout";
+import { WeaponMerc } from "./weapon-merc";
 
-/* The weapon picker is a dialog: a chunk of its own, loaded on first open. */
-const WeaponPicker = dynamic(
-	() => import("./weapon-picker").then((m) => m.WeaponPicker),
-	{ ssr: false }
+/* The kept weapons bring the item picker: a chunk of its own, loaded for a
+ * slot that has some. */
+const WeaponShelf = dynamic(
+	() => import("./weapon-picker").then((m) => m.WeaponShelf),
+	{
+		loading: () => <div className="h-40 rounded-lg" {...SKULLET_BLOCK} />,
+		ssr: false,
+	}
 );
+
+/** How long (ms) the mouse rests on a weapon before the player takes it, so
+ * that crossing the list does not load every weapon in it. */
+const PEEK_MS = 120;
 
 const keptWords = (count: number): string => {
 	if (count === 0) {
@@ -87,11 +96,12 @@ function WeaponPicture({
 const TILE =
 	"flex min-w-0 flex-col items-center gap-1 rounded-lg p-1.5 text-center";
 
-/** One weapon slot. A button only when there is a kept weapon to pick. */
+/** One weapon slot; the chosen one is in the player's hands. */
 function WeaponTile({
 	copy,
 	kept,
 	label,
+	on,
 	onPick,
 	own,
 }: {
@@ -100,6 +110,7 @@ function WeaponTile({
 	/** How many kept weapons fit this slot. */
 	kept: number;
 	label: string;
+	on: boolean;
 	onPick: () => void;
 	own: ReturnType<typeof ownWeaponOf>;
 }) {
@@ -127,9 +138,6 @@ function WeaponTile({
 			</span>
 		</>
 	);
-	if (kept === 0) {
-		return <div className={TILE}>{body}</div>;
-	}
 	const says = [
 		`${label}: ${copy ? `${copy.quality} ${name}` : name}`,
 		copy?.wear ? wearText(copy.wear) : null,
@@ -138,9 +146,11 @@ function WeaponTile({
 	return (
 		<button
 			aria-label={says.filter(Boolean).join(", ")}
+			aria-pressed={on}
 			className={cn(
 				TILE,
-				"outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+				"outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring",
+				on ? "bg-brand/20 ring-2 ring-primary" : "hover:bg-muted"
 			)}
 			onClick={onPick}
 			type="button"
@@ -150,7 +160,26 @@ function WeaponTile({
 	);
 }
 
-/** A class, then its three weapon slots, for a player with kept weapons. */
+/** The weapon the mouse or the keyboard rests on, a moment later. */
+function usePeek() {
+	const [peek, setPeek] = useState<WeaponCopy | null>(null);
+	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+	useEffect(() => () => clearTimeout(timer.current), []);
+	return {
+		look: (copy: WeaponCopy | null) => {
+			clearTimeout(timer.current);
+			timer.current = setTimeout(() => setPeek(copy), PEEK_MS);
+		},
+		peek,
+		stop: () => {
+			clearTimeout(timer.current);
+			setPeek(null);
+		},
+	};
+}
+
+/** The player in 3D, and next to them their class, its three weapon slots
+ * and the kept weapons of the chosen slot. */
 function ClassWeapons({
 	copies,
 	pickedId,
@@ -162,8 +191,8 @@ function ClassWeapons({
 	preset: number;
 }) {
 	const [chosen, setChosen] = useState<WeaponClass | null>(null);
-	const [picking, setPicking] = useState<number | null>(null);
-	const pickerMounted = useOpenedOnce(picking !== null);
+	const [slot, setSlot] = useState(0);
+	const { look, peek, stop } = usePeek();
 	const own = useOwnTf2Weapons();
 	const save = useSetWeapon();
 
@@ -174,55 +203,88 @@ function ClassWeapons({
 			copies.some((copy) => copy.classType === c.classType)
 		) ??
 		WEAPON_CLASSES[0];
-	const fitting = (slot: number) =>
-		copies.filter((c) => c.classType === cls.classType && c.slot === slot);
-	const pickedCopy = (slot: number) => {
-		const id = pickedId(cls.classType, slot);
-		return fitting(slot).find((c) => c.inventoryId === id) ?? null;
+	const fitting = (of: number) =>
+		copies.filter((c) => c.classType === cls.classType && c.slot === of);
+	const pickedCopy = (of: number) => {
+		const id = pickedId(cls.classType, of);
+		return fitting(of).find((c) => c.inventoryId === id) ?? null;
 	};
+	const shelf = fitting(slot);
+	const current = pickedCopy(slot);
+	// A peek counts only for the class and slot it was made in.
+	const inHands = shelf.find((c) => c === peek) ?? current;
+	const kept = Object.fromEntries(
+		LOADOUT_WEAPON_SLOTS.flatMap(({ slot: of }) => {
+			const copy = of === slot ? inHands : pickedCopy(of);
+			return copy ? [[of, copy.defindex]] : [];
+		})
+	);
 
 	return (
-		<>
-			<ClassPicker
-				at={cls.id}
-				onPick={(id) =>
-					setChosen(WEAPON_CLASSES.find((c) => c.id === id) ?? null)
+		<div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+			<WeaponMerc
+				className="h-64 md:sticky md:top-20 md:h-[28rem] md:self-start"
+				cls={cls}
+				holding={
+					inHands?.name ??
+					ownWeaponOf(own.data, cls.id, slot)?.name ??
+					"the stock weapon"
 				}
+				items={own.isPending ? undefined : (own.data?.[cls.id] ?? [])}
+				kept={kept}
+				slot={slot}
 			/>
-			<div className="grid grid-cols-3 gap-2">
-				{LOADOUT_WEAPON_SLOTS.map(({ label, slot }) => (
-					<WeaponTile
-						copy={pickedCopy(slot)}
-						kept={fitting(slot).length}
-						key={slot}
-						label={label}
-						onPick={() => setPicking(slot)}
-						own={ownWeaponOf(own.data, cls.id, slot)}
-					/>
-				))}
-			</div>
-			{pickerMounted ? (
-				<WeaponPicker
-					cls={cls}
-					copies={picking === null ? [] : fitting(picking)}
-					current={picking === null ? null : pickedCopy(picking)}
-					onClose={() => setPicking(null)}
-					onPick={(inventoryId) => {
-						if (picking !== null) {
+			<div className="min-w-0 space-y-3">
+				<ClassPicker
+					at={cls.id}
+					className="sm:grid-cols-3"
+					onPick={(id) =>
+						setChosen(WEAPON_CLASSES.find((c) => c.id === id) ?? null)
+					}
+				/>
+				<div className="grid grid-cols-3 gap-2">
+					{LOADOUT_WEAPON_SLOTS.map(({ label, slot: of }) => (
+						<WeaponTile
+							copy={pickedCopy(of)}
+							kept={fitting(of).length}
+							key={of}
+							label={label}
+							on={of === slot}
+							onPick={() => setSlot(of)}
+							own={ownWeaponOf(own.data, cls.id, of)}
+						/>
+					))}
+				</div>
+				{shelf.length > 0 ? (
+					<WeaponShelf
+						copies={shelf}
+						current={current}
+						key={`${cls.id}-${slot}`}
+						onLook={look}
+						onPick={(inventoryId) => {
+							stop();
 							save.mutate({
 								classType: cls.classType,
 								inventoryId,
 								preset,
-								slot: picking,
+								slot,
 							});
-						}
-						setPicking(null);
-					}}
-					preset={preset}
-					slot={picking}
-				/>
-			) : null}
-		</>
+						}}
+						slot={slot}
+					/>
+				) : null}
+				{copies.length === 0 ? (
+					<div className="space-y-1 text-sm">
+						<p className="font-medium">You have no kept weapons yet.</p>
+						<p className="text-muted-foreground">
+							In MvM, a robot sometimes drops its weapon. Play the same class
+							and press your pickup key (H by default) at the weapon to keep it.
+							Then pick it here. Until then you use your own TF2 weapons.
+						</p>
+					</div>
+				) : null}
+			</div>
+		</div>
 	);
 }
 
@@ -247,7 +309,10 @@ export function WeaponLoadout({ preset }: { preset: number }) {
 			</div>
 			{isPending ? (
 				<LoadingPart label="Loading weapons" loading>
-					<div className="h-36 rounded-lg" {...SKULLET_BLOCK} />
+					<div
+						className="h-[32rem] rounded-lg md:h-[28rem]"
+						{...SKULLET_BLOCK}
+					/>
 				</LoadingPart>
 			) : null}
 			{error && !data ? (
@@ -257,7 +322,7 @@ export function WeaponLoadout({ preset }: { preset: number }) {
 					title="Couldn't load your weapons"
 				/>
 			) : null}
-			{data && data.copies.length > 0 ? (
+			{data ? (
 				<ClassWeapons
 					copies={data.copies}
 					pickedId={(classType, slot) =>
@@ -265,16 +330,6 @@ export function WeaponLoadout({ preset }: { preset: number }) {
 					}
 					preset={preset}
 				/>
-			) : null}
-			{data && data.copies.length === 0 ? (
-				<div className="space-y-1 text-sm">
-					<p className="font-medium">You have no kept weapons yet.</p>
-					<p className="text-muted-foreground">
-						In MvM, a robot sometimes drops its weapon. Play the same class and
-						press your pickup key (H by default) at the weapon to keep it. Then
-						pick it here. Until then you use your own TF2 weapons.
-					</p>
-				</div>
 			) : null}
 		</section>
 	);

@@ -30,11 +30,13 @@ function PickerTile<T extends PickerItem>({
 	item,
 	picked,
 	meta,
+	onLook,
 	onToggle,
 }: {
 	item: T;
 	picked: boolean;
 	meta?: ReactNode;
+	onLook?: (on: boolean) => void;
 	onToggle: () => void;
 }) {
 	const reasonId = useId();
@@ -49,7 +51,13 @@ function PickerTile<T extends PickerItem>({
 				blocked && "cursor-not-allowed",
 				!blocked && (picked ? "bg-brand/20" : "hover:bg-tint")
 			)}
+			onBlur={() => onLook?.(false)}
 			onClick={blocked ? undefined : onToggle}
+			onFocus={() => onLook?.(true)}
+			onPointerEnter={(event) =>
+				event.pointerType === "touch" ? undefined : onLook?.(true)
+			}
+			onPointerLeave={() => onLook?.(false)}
 			type="button"
 		>
 			<span
@@ -130,6 +138,7 @@ export function PickerGrid<T extends PickerItem>({
 	blockedAction,
 	items,
 	picked,
+	onLook,
 	onToggle,
 	meta,
 	className,
@@ -138,6 +147,8 @@ export function PickerGrid<T extends PickerItem>({
 	blockedAction?: (item: T) => ReactNode;
 	items: readonly T[];
 	picked: ReadonlySet<string>;
+	/** The mouse or the keyboard is on an item, or left it (null). */
+	onLook?: (item: T | null) => void;
 	onToggle: (item: T) => void;
 	/** A line under the name (the value, a count). */
 	meta?: (item: T) => ReactNode;
@@ -180,6 +191,7 @@ export function PickerGrid<T extends PickerItem>({
 					<PickerTile
 						item={item}
 						meta={meta?.(item)}
+						onLook={(on) => onLook?.(on ? item : null)}
 						onToggle={() => onToggle(item)}
 						picked={picked.has(item.id)}
 					/>

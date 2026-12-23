@@ -12,11 +12,11 @@ import {
 } from "@hype/contracts/tf2-steam";
 import { type OwnOutfit, ownOutfitOf } from "@hype/tf-stage";
 
+import { loadoutOf } from "@/components/tf2/equipped-loadout";
 import { api } from "@/lib/api-client";
 
 import type { Look } from "./climber";
 
-type Loadout = NonNullable<Parameters<typeof ownOutfitOf>[0]>;
 type Classes = Record<Look["cls"], EquippedItem[]>;
 
 let answer: Promise<Classes | null> | null = null;
@@ -32,23 +32,6 @@ function ownClasses(): Promise<Classes | null> {
 		})
 		.catch(() => null);
 	return answer;
-}
-
-/** One class's equipped items by loadout position, paint per team. */
-function loadoutOf(items: readonly EquippedItem[]): Loadout {
-	const loadout: Loadout = {};
-	for (const item of items) {
-		loadout[item.position] = {
-			defindex: item.defindex,
-			quality: item.quality,
-			...(item.paint === undefined
-				? {}
-				: { paint: { blu: item.paintBlu ?? item.paint, red: item.paint } }),
-			...(item.style === undefined ? {} : { style: item.style }),
-			...(item.unusual === undefined ? {} : { effect: item.unusual }),
-		};
-	}
-	return loadout;
 }
 
 /** The player's own look for a class on a team, or null for the stock one. */

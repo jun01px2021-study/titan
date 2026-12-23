@@ -28,7 +28,9 @@ const SlotPicker = dynamic(
 const WeaponLoadout = dynamic(
 	() => import("./weapon-loadout").then((m) => m.WeaponLoadout),
 	{
-		loading: () => <div className="h-64 rounded-lg" {...SKULLET_BLOCK} />,
+		loading: () => (
+			<div className="h-[36rem] rounded-lg md:h-[32rem]" {...SKULLET_BLOCK} />
+		),
 		ssr: false,
 	}
 );

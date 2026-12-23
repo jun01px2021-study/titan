@@ -1,7 +1,6 @@
 "use client";
 
 import {
-	type WeaponClass,
 	type WeaponCopy,
 	weaponSlotLabel,
 } from "@hype/contracts/weapon-loadout";
@@ -10,12 +9,12 @@ import { SwordsIcon } from "lucide-react";
 
 import { STAT_TONES, WEAPON_SOURCES } from "@/components/items/item-details";
 import {
-	ItemPickerDialog,
+	ItemPicker,
 	type PickerItem,
 } from "@/components/items/picker/item-picker";
+import { PickerGrid } from "@/components/items/picker/picker-grid";
 import { WeaponWearLine } from "@/components/items/weapon-wear";
 
-import { PRESETS } from "./constants";
 import { weaponImage } from "./use-weapon-loadout";
 
 interface WeaponItem extends PickerItem {
@@ -48,67 +47,76 @@ export function WeaponFacts({ copy }: { copy: WeaponCopy }) {
 	);
 }
 
+/** More kept weapons than this come with the search and the filters. */
+const FEW = 12;
+
 /**
- * Picks the weapon of one class slot: a tap uses it at once. On a phone the
- * dialog is a bottom drawer of half the screen (@hype/ui Dialog).
+ * The kept weapons of one class slot, under the slots and next to the player
+ * in 3D: the mouse on one puts it in their hands, a tap uses it at once, and
+ * a tap on the one in use gives the slot back to the player's TF2 weapon.
  */
-export function WeaponPicker({
-	cls,
+export function WeaponShelf({
 	copies,
 	current,
-	onClose,
+	onLook,
 	onPick,
-	preset,
 	slot,
 }: {
-	cls: WeaponClass;
 	/** The kept weapons that fit the slot. */
 	copies: readonly WeaponCopy[];
 	current: WeaponCopy | null;
-	onClose: () => void;
+	/** The weapon under the mouse or the keyboard, or null. */
+	onLook: (copy: WeaponCopy | null) => void;
 	/** A copy, or null for the player's own TF2 weapon. */
 	onPick: (inventoryId: string | null) => void;
-	preset: number;
-	/** The weapon slot being picked for; null while closed. */
-	slot: number | null;
+	slot: number;
 }) {
-	const items: WeaponItem[] = copies.map((copy) => ({
-		copy,
-		id: copy.inventoryId,
-		image: weaponImage(copy),
-		itemId: copy.itemId,
-		name: copy.name,
-		quality: copy.quality,
-		serial: copy.serial,
-		type: "Custom Weapon",
-		wear: copy.wear,
-	}));
+	const title = `Kept ${weaponSlotLabel(slot).toLowerCase()} weapons`;
+	const picked = current ? [current.inventoryId] : [];
+	const shared = {
+		items: copies.map(
+			(copy): WeaponItem => ({
+				copy,
+				id: copy.inventoryId,
+				image: weaponImage(copy),
+				itemId: copy.itemId,
+				name: copy.name,
+				quality: copy.quality,
+				serial: copy.serial,
+				type: "Custom Weapon",
+				wear: copy.wear,
+			})
+		),
+		meta: (item: WeaponItem) => <WeaponFacts copy={item.copy} />,
+		onLook: (item: WeaponItem | null) => onLook(item?.copy ?? null),
+		onToggle: ({ id }: WeaponItem) =>
+			onPick(id === current?.inventoryId ? null : id),
+	};
 	return (
-		<ItemPickerDialog<WeaponItem>
-			defaultSort="rarity"
-			description={`For preset ${PRESETS[preset]}. It takes the place of your TF2 weapon on Titan MvM servers.`}
-			doneLabel="Close"
-			items={items}
-			meta={(item) => <WeaponFacts copy={item.copy} />}
-			onOpenChange={(open) => (open ? undefined : onClose())}
-			onToggle={({ id }) =>
-				id === current?.inventoryId ? onClose() : onPick(id)
-			}
-			open={slot !== null}
-			picked={current ? [current.inventoryId] : []}
-			title={
-				slot === null
-					? cls.name
-					: `${cls.name}: ${weaponSlotLabel(slot).toLowerCase()} weapon`
-			}
-			toolbar={
-				current ? (
+		<fieldset aria-label={title} className="min-w-0 space-y-2">
+			<div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+				<h4 className="font-medium text-sm">{title}</h4>
+				{current ? (
 					<Button onClick={() => onPick(null)} size="sm" variant="outline">
 						<SwordsIcon aria-hidden="true" />
 						Use my TF2 weapon
 					</Button>
-				) : undefined
-			}
-		/>
+				) : null}
+			</div>
+			{copies.length > FEW ? (
+				<ItemPicker<WeaponItem>
+					{...shared}
+					className="h-96"
+					defaultSort="rarity"
+					picked={picked}
+				/>
+			) : (
+				<PickerGrid<WeaponItem>
+					{...shared}
+					className="max-h-80 overflow-y-auto p-0.5"
+					picked={new Set(picked)}
+				/>
+			)}
+		</fieldset>
 	);
 }

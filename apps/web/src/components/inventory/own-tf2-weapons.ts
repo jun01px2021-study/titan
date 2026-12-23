@@ -1,6 +1,7 @@
 "use client";
 
 import {
+	type EquippedPosition,
 	type PlayerEquipped,
 	playerEquippedSchema,
 	TF2_STEAM_API_PATH,
@@ -32,8 +33,23 @@ export const useOwnTf2Weapons = () =>
  * Steam's name for each weapon slot: the Spy's revolver is a "secondary"
  * there and his sapper a "building".
  */
-const POSITIONS = ["primary", "secondary", "melee"] as const;
-const SPY_POSITIONS = ["secondary", "building", "melee"] as const;
+const POSITIONS: readonly EquippedPosition[] = [
+	"primary",
+	"secondary",
+	"melee",
+];
+const SPY_POSITIONS: readonly EquippedPosition[] = [
+	"secondary",
+	"building",
+	"melee",
+];
+
+/** Steam's loadout position of a class's weapon slot (0 to 2). */
+export const positionOf = (
+	cls: WeaponClass["id"],
+	slot: number
+): EquippedPosition =>
+	(cls === "spy" ? SPY_POSITIONS : POSITIONS)[slot] ?? "melee";
 
 /** The player's own weapon in a slot, or null when it is not known. */
 export function ownWeaponOf(
@@ -41,6 +57,6 @@ export function ownWeaponOf(
 	cls: WeaponClass["id"],
 	slot: number
 ): { icon?: string; name: string } | null {
-	const position = (cls === "spy" ? SPY_POSITIONS : POSITIONS)[slot];
+	const position = positionOf(cls, slot);
 	return classes?.[cls].find((item) => item.position === position) ?? null;
 }

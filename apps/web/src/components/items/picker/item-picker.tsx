@@ -44,6 +44,8 @@ export interface ItemPickerProps<T extends PickerItem> {
 	loading?: boolean;
 	/** A line under each name (the value, a price). */
 	meta?: (item: T) => ReactNode;
+	/** The mouse or the keyboard is on an item, or left it (null). */
+	onLook?: (item: T | null) => void;
 	onRetry?: () => void;
 	/** Server search for a whole catalogue (see `ItemPickerOptions`). */
 	onSearch?: (search: string) => void;
@@ -155,6 +157,7 @@ function Results<T extends PickerItem>({
 					blockedAction={props.blockedAction}
 					items={picker.results}
 					meta={props.meta}
+					onLook={props.onLook}
 					onToggle={props.onToggle}
 					picked={picker.pickedSet}
 				/>

@@ -1,7 +1,8 @@
 // Weapons kept from MvM on the site, at desktop 1440 and phone 390: the
 // inventory shows how worn one is (#1599), and the loadout gives one to a
 // class slot, with the same wear, still there after a reload (#1349). On a
-// hand-started (workflow_dispatch) run it also attaches shots, as close proof.
+// hand-started (workflow_dispatch) run it also attaches shots, as close proof,
+// with those of the player in 3D next to the slots (#1642).
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
@@ -33,17 +34,13 @@ const WEAR = "Well-Worn, 318 of 900";
 /** Heavy (6), primary (0), preset A. */
 const HEAVY_PRIMARY = "/api/inventory/loadout/0/weapons/6/0";
 
-/** Gives the demo user two worn weapons (src/scripts/test-weapon.ts). */
-function giveWeapons(): void {
-	execFileSync(
-		"bun",
-		["src/scripts/test-weapon.ts", "--user", ROLE_USERS.user],
-		{
-			cwd: join(WEB_DIR, "..", "server"),
-			encoding: "utf8",
-			env: { ...process.env, HYPE_TEST_SESSIONS: "true" },
-		}
-	);
+/** Gives a demo user two worn weapons (src/scripts/test-weapon.ts). */
+function giveWeapons(user: string): void {
+	execFileSync("bun", ["src/scripts/test-weapon.ts", "--user", user], {
+		cwd: join(WEB_DIR, "..", "server"),
+		encoding: "utf8",
+		env: { ...process.env, HYPE_TEST_SESSIONS: "true" },
+	});
 }
 
 async function look(page: Page, info: TestInfo, what: string) {
@@ -63,11 +60,10 @@ test("a kept weapon shows its wear and goes in a class slot (#1349, #1599)", asy
 	browser,
 }, info) => {
 	test.setTimeout(240_000);
-	giveWeapons();
+	giveWeapons(ROLE_USERS.user);
 	for (const { size, theme } of VIEWS) {
 		const at = `${size.width}-${theme}`;
 		const touch = size.width < 768;
-		// biome-ignore lint/performance/noAwaitInLoops: one screen after the other
 		const { api, context, page } = await openSession(browser, "user", {
 			touch,
 		});
@@ -90,12 +86,16 @@ test("a kept weapon shows its wear and goes in a class slot (#1349, #1599)", asy
 
 		// The loadout: the slot takes the weapon at once and keeps it.
 		await page.goto("/loadout");
-		const weapons = page.getByRole("region", { name: "Weapons" });
+		const weapons = page.getByRole("region", {
+			exact: true,
+			name: "Weapons",
+		});
 		const slot = weapons.getByRole("button", { name: /^Primary: / });
 		await slot.scrollIntoViewIfNeeded();
 		await expect(slot).toHaveAccessibleName(/1 kept weapon$/);
 		await press(slot);
-		const picker = page.getByRole("dialog", { name: "Heavy: primary weapon" });
+		await expect(slot).toHaveAttribute("aria-pressed", "true");
+		const picker = weapons.getByRole("group", { name: "Kept primary weapons" });
 		await expect(picker.getByText(WEAR)).toBeVisible();
 		await look(page, info, `1349-picker-${at}`);
 		const saved = page.waitForResponse(
@@ -115,3 +115,153 @@ test("a kept weapon shows its wear and goes in a class slot (#1349, #1599)", asy
 		await context.close();
 	}
 });
+
+// The player in 3D (#1642). The test site has neither TF2's models nor a Steam
+// backpack: the models come from the live site, what the player has equipped
+// in TF2 from here.
+const LIVE = "https://titan.tf";
+const MODELS = /\/(?:assets\/tf|api\/tf2-data\/files)\//u;
+const item = (
+	defindex: number,
+	name: string,
+	position: string,
+	icon: string
+) => ({
+	defindex,
+	icon: `backpack/${icon}`,
+	name,
+	position,
+	quality: 6,
+	slot: position === "head" ? "cosmetic" : position,
+});
+const C_MODELS = "workshop/weapons/c_models";
+const EQUIPPED = {
+	classes: {
+		demoman: [],
+		engineer: [
+			item(
+				155,
+				"The Southern Hospitality",
+				"melee",
+				`${C_MODELS}/c_spikewrench/c_spikewrench`
+			),
+		],
+		heavy: [
+			item(
+				41,
+				"Natascha",
+				"primary",
+				"weapons/c_models/c_w_ludmila/c_w_ludmila"
+			),
+			item(
+				378,
+				"The Team Captain",
+				"head",
+				"player/items/soldier/soldier_officer"
+			),
+		],
+		medic: [],
+		pyro: [],
+		scout: [
+			item(
+				449,
+				"The Winger",
+				"secondary",
+				`${C_MODELS}/c_winger_pistol/c_winger_pistol`
+			),
+			item(106, "Bonk Helm", "head", "player/items/scout/bonk_helmet"),
+		],
+		sniper: [],
+		soldier: [],
+		spy: [],
+	},
+	fetchedAt: "2026-12-23T00:00:00.000Z",
+	private: false,
+	stale: false,
+	steamId: "76561198000000006",
+};
+const VIEWS_3D = [
+	{ height: 900, width: 1440 },
+	{ height: 1180, width: 820 },
+	{ height: 844, width: 390 },
+].flatMap((size) =>
+	(["light", "dark"] as const).map((theme) => ({ size, theme }))
+);
+/** A class, the slot in its hands, and what the canvas says it holds. */
+const HANDS = [
+	["Heavy", "Primary", MINIGUN],
+	["Scout", "Secondary", "The Winger"],
+	["Engineer", "Melee", "The Southern Hospitality"],
+] as const;
+
+async function routeModels(page: Page) {
+	await page.route(MODELS, async (route) => {
+		const { pathname, search } = new URL(route.request().url());
+		const live = await fetch(`${LIVE}${pathname}${search}`);
+		await route.fulfill({
+			body: Buffer.from(await live.arrayBuffer()),
+			contentType: live.headers.get("content-type") ?? undefined,
+			status: live.status,
+		});
+	});
+	await page.route("**/api/tf2/steam/me/equipped", (route) =>
+		route.fulfill({ json: EQUIPPED })
+	);
+}
+
+if (SHOTS) {
+	test("the player holds the weapon of the chosen slot in 3D (#1642)", async ({
+		browser,
+	}, info) => {
+		test.setTimeout(900_000);
+		giveWeapons(ROLE_USERS.user2);
+		for (const { size, theme } of VIEWS_3D) {
+			const touch = size.width < 1024;
+			const { api, context, page } = await openSession(browser, "user2", {
+				touch,
+			});
+			const press = (target: Locator) =>
+				touch ? target.tap() : target.click();
+			await page.setViewportSize(size);
+			await forceTheme(page, theme);
+			await routeModels(page);
+			await clearRewards(api);
+			await page.goto("/loadout");
+			const weapons = page.getByRole("region", {
+				exact: true,
+				name: "Weapons",
+			});
+			for (const [cls, slot, weapon] of HANDS) {
+				await press(weapons.getByRole("button", { exact: true, name: cls }));
+				const tile = weapons.getByRole("button", {
+					name: new RegExp(`^${slot}: `),
+				});
+				await press(tile);
+				if (weapon === MINIGUN) {
+					await press(
+						weapons
+							.getByRole("group", { name: "Kept primary weapons" })
+							.getByText(MINIGUN)
+							.first()
+					);
+				}
+				await expect(tile).toHaveAccessibleName(new RegExp(weapon));
+				await expect(weapons.locator('[data-merc="ready"]')).toBeVisible({
+					timeout: 60_000,
+				});
+				await weapons.evaluate((card) => card.scrollIntoView());
+				await page.evaluate(() => window.scrollBy(0, -80));
+				await look(
+					page,
+					info,
+					`1642-${cls}-${slot}-${size.width}-${theme}`.toLowerCase()
+				);
+			}
+			const cleared = await api.send("PUT", HEAVY_PRIMARY, {
+				inventoryId: null,
+			});
+			expect(cleared.status).toBe(200);
+			await context.close();
+		}
+	});
+}
