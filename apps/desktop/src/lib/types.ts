@@ -25,10 +25,12 @@ import type { LiveCommands } from "./live-events";
 import type { NoticeCommands, NoticeEvents } from "./notice-settings";
 import type { ServerPing } from "./pings";
 import type { LegacyCleanup, LegacyScan } from "./types-legacy";
+import type { SiteEvents, SiteViewCommands } from "./types-site";
 
 export type { ContentType, CustomEntry, CustomOverview } from "./installs";
 export type { NotificationItem } from "./notice-settings";
 export type { LegacyCleanup, LegacyEntry, LegacyScan } from "./types-legacy";
+export type { SiteArea } from "./types-site";
 
 export interface AppError {
 	code: string;
@@ -330,7 +332,8 @@ export interface Commands
 		InstallCommands,
 		LiveCommands,
 		NoticeCommands,
-		QueueCommands {
+		QueueCommands,
+		SiteViewCommands {
 	/** `signedOut`: the answer was "under 16". */
 	answer_age: { args: { sixteen: boolean }; result: { signedOut: boolean } };
 	app_info: { args: undefined; result: AppInfo };
@@ -435,22 +438,6 @@ export interface Commands
 	/** The settings once the account was asked (offline: the copy here). */
 	settings_ready: { args: undefined; result: Settings };
 	sign_out: { args: undefined; result: null };
-	/** Whether titan.tf answers at all. */
-	site_reachable: { args: undefined; result: boolean };
-	/** One page back inside the titan.tf page; false at its first page. */
-	site_view_back: { args: undefined; result: boolean };
-	/** The titan.tf page on screen, in the system browser. */
-	site_view_browser: { args: undefined; result: null };
-	site_view_close: { args: undefined; result: null };
-	/** A titan.tf page inside the window, hidden until it is placed. */
-	site_view_open: {
-		args: { area: SiteArea; background: string; dark: boolean; path: string };
-		result: null;
-	};
-	/** Moves and shows the page; null hides it. */
-	site_view_place: { args: { area: SiteArea | null }; result: null };
-	site_view_reload: { args: undefined; result: null };
-	site_view_theme: { args: { dark: boolean }; result: null };
 	snap_layouts: { args: undefined; result: boolean };
 	start_sign_in: { args: undefined; result: null };
 	toggle_favorite: {
@@ -467,16 +454,12 @@ export interface Commands
 
 export type CommandName = keyof Commands;
 
-/** Where a titan.tf page sits in the window, in CSS pixels. */
-export interface SiteArea {
-	height: number;
-	width: number;
-	x: number;
-	y: number;
-}
-
 /** Events emitted from Rust. */
-export interface Events extends ConnectionEvents, NoticeEvents, QueueEvents {
+export interface Events
+	extends ConnectionEvents,
+		NoticeEvents,
+		QueueEvents,
+		SiteEvents {
 	"auth://changed": boolean;
 	"auth://error": string;
 	"content://progress": ProgressEvent;
@@ -487,13 +470,5 @@ export interface Events extends ConnectionEvents, NoticeEvents, QueueEvents {
 	"launcher://problem": string;
 	/** Settings changed on the titan.tf account. */
 	"settings://changed": Settings;
-	/** A page inside the launcher wants to join this server. */
-	"site://connect": string;
-	/** The page went to this other host before it showed (a redirect). */
-	"site://failed": string;
-	"site://loading": boolean;
-	/** The page inside the launcher asked to sign in. */
-	"site://sign-in": null;
-	"site://title": string;
 	"updater://status": UpdateStatus;
 }

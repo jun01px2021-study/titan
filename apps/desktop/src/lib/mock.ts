@@ -3,6 +3,7 @@
 // exercised and screenshotted with `vite dev`.
 
 import { createAccountMock } from "./mock-account";
+import { createBackupsMock } from "./mock-backups";
 import { createBanMock } from "./mock-ban";
 import { mockCollections } from "./mock-collections";
 import { createConnectionMock } from "./mock-connection";
@@ -306,6 +307,7 @@ const impl: Impl = {
 	...servers.commands,
 	...createSettingsMock(scenarios, mockError, settings, emit).commands,
 	...updater.commands,
+	...createBackupsMock(emit),
 	...installs,
 	...legacy.commands,
 	...mods.commands,
@@ -342,25 +344,6 @@ const impl: Impl = {
 		updaterConfigured: updater.status().configured,
 		version: updater.status().currentVersion,
 	}),
-	backup_custom_folder: async (args) => {
-		for (let i = 0; i <= 10; i += 1) {
-			emit("custom://backup", {
-				filesDone: i * 50,
-				filesTotal: 500,
-				restoring: false,
-			});
-			// biome-ignore lint/performance/noAwaitInLoops: sequential by design
-			await sleep(80);
-		}
-		return {
-			created: Math.floor(Date.now() / 1000),
-			name: "custom-backup.zip",
-			path:
-				args.dest ??
-				"~/.local/share/tf.titan.desktop/backups/custom-backup.zip",
-			size: 61 * MB,
-		};
-	},
 	cancel_all_content_operations: () => {
 		for (const key of running) {
 			cancelled.add(key);
@@ -394,14 +377,6 @@ const impl: Impl = {
 		});
 	},
 	...createGameMock(scenarios, settings),
-	list_backups: () => [
-		{
-			created: NOW - 86_400 * 3,
-			name: "custom-1729000000.zip",
-			path: "~/backups/custom-1729000000.zip",
-			size: 58 * MB,
-		},
-	],
 	live_events: () => mockLive(scenarios),
 	list_content_packs: () => ({
 		collections: mockCollections(scenarios),
@@ -409,10 +384,6 @@ const impl: Impl = {
 		offlineReason: connection.reason(),
 		packs: scenarios.has("no-packs") ? [] : packs,
 		tf2Found: hasTf2(scenarios),
-	}),
-	restore_custom_backup: () => ({
-		files: 500,
-		previous: "tf/titan_staging/pre-restore/1729000000",
 	}),
 	uninstall_content_pack: ({ key }) => {
 		const pack = packs.find((p) => p.key === key);
