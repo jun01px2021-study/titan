@@ -17,6 +17,7 @@ import {
 	GameContractRewardModel,
 	NotificationModel,
 	ProfileModel,
+	UserChallengeModel,
 } from "@hype/db";
 import {
 	ContractOfferDetailSchema,
@@ -26,6 +27,10 @@ import {
 	contractOverdueFeeCents,
 } from "@hype/game-contract";
 
+import { ensureModeModules } from "../../challenges/mode-modules";
+import { SANTA_HAT_PACK } from "../../challenges/santa-hat-pack";
+import { ensureSeasonPack } from "../../challenges/season-pack";
+import { ensureSiteItems } from "../../inventory/site-items";
 import { takeContract } from "../../progression/hub/hub-actions";
 import { createSimServer } from "../testing/sim";
 import {
@@ -274,20 +279,19 @@ describe("contracts", () => {
 		expect(after?.tasks.map((t) => t.progress)).toEqual([300, 2]);
 	});
 
-	test("turning in season contracts gives the season Flair item at the goal, through the game event", async () => {
+	test("turning in contracts gives the season Flair item at the campaign's goal, through the game event", async () => {
 		// The middle of the season, with a sim server started at that time.
 		setSystemTime(new Date((CHRISTMAS_2026.from + CHRISTMAS_2026.until) / 2));
 		try {
 			suite.sim = await createSimServer(suite.app);
 			const userId = await join(A);
 			const { contractId, offerIds } = await seedContract({ scoreGoal: 20 });
-			await ContractModel.updateOne(
-				{ _id: contractId },
-				{ $set: { season: CHRISTMAS_2026.id } }
-			);
+			await ensureSiteItems();
+			await ensureModeModules();
+			expect((await ensureSeasonPack(SANTA_HAT_PACK)).created).toBe(true);
 			// Two short of the goal before the two turn-ins below.
 			await ContractRunModel.insertMany(
-				Array.from({ length: CHRISTMAS_2026.contracts - 2 }, () => ({
+				Array.from({ length: 3 }, () => ({
 					contractId,
 					rewardedAt: new Date(),
 					status: "rewarded",
@@ -296,6 +300,7 @@ describe("contracts", () => {
 				}))
 			);
 			const owned = () => FlairUnlockModel.find({ steamId: A }).lean();
+			const goal = () => UserChallengeModel.findOne({ userId }).lean();
 			const finishAndTurnIn = async (offerId: string) => {
 				await accept(A, offerId);
 				const active = await activeSection(A);
@@ -317,12 +322,17 @@ describe("contracts", () => {
 			};
 			expect(await finishAndTurnIn(offerIds[0] as string)).toBe(0);
 			expect(await owned()).toHaveLength(0);
+			expect(await goal()).toMatchObject({ progress: 4, status: "active" });
 			expect(await finishAndTurnIn(offerIds[1] as string)).toBe(0);
 			const rows = await owned();
 			expect(rows).toHaveLength(1);
 			expect(rows[0]).toMatchObject({
 				itemId: "hat-santa-2026",
 				source: "contract",
+			});
+			expect(await goal()).toMatchObject({
+				progress: 5,
+				status: "completed",
 			});
 		} finally {
 			setSystemTime();

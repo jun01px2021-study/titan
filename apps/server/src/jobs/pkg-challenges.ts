@@ -11,11 +11,13 @@ import { ensureCommunityPool } from "../services/challenges/community-pool";
 import { ensureModeModules } from "../services/challenges/mode-modules";
 import { carryOverMvmChallenges } from "../services/challenges/mvm-carry-over";
 import { ensureMvmPacks } from "../services/challenges/mvm-packs";
+import { SANTA_HAT_PACK } from "../services/challenges/santa-hat-pack";
 import { ensureSeasonContracts } from "../services/challenges/season-contracts";
 import {
 	ensureSeasonPack,
 	SEASON_PACKS,
 } from "../services/challenges/season-pack";
+import { syncTurnInGoals } from "../services/challenges/turn-in-goals";
 import { unlockPastPacksOnce } from "../services/challenges/unlock-past";
 import { resetSidePanelsOnce } from "../services/game/challenges-contracts/side-panel-backfill";
 import { defineJob, type Job } from "./types";
@@ -90,14 +92,14 @@ const communityChallengePool = defineJob({
 
 /**
  * Puts the code-defined challenge packs in place (Smissmas: all five pay a
- * year of Titan Plus; Slender Fortress, #361; the Arcade Campaign, #989) once
- * each one is on. A no-op for a pack that exists.
+ * year of Titan Plus; Slender Fortress, #361; the Arcade Campaign, #989;
+ * Santa Hat 2026, #1628) once each one is on. A no-op for a pack that exists.
  */
 const ensureSeasonPackJob = defineJob({
 	name: "challenges-ensure-season-pack",
 	async run(ctx) {
 		const results: Awaited<ReturnType<typeof ensureSeasonPack>>[] = [];
-		for (const pack of [...SEASON_PACKS, ARCADE_PACK]) {
+		for (const pack of [...SEASON_PACKS, ARCADE_PACK, SANTA_HAT_PACK]) {
 			// biome-ignore lint/performance/noAwaitInLoops: packs are put in place one at a time
 			const result = await ensureSeasonPack(pack);
 			if (
@@ -168,6 +170,25 @@ const ensureSeasonContractsJob = defineJob({
 	},
 	runOnStart: true,
 	schedule: "*/10 * * * *",
+});
+
+/**
+ * Campaign goals that count contracts turned in (#1628): players whose
+ * turn-ins are not on their goal yet, like the ones from before the campaign
+ * was made. Every turn-in counts at once by itself. A no-op when all are up
+ * to date.
+ */
+const syncTurnInGoalsJob = defineJob({
+	name: "challenges-sync-turn-in-goals",
+	async run(ctx) {
+		const result = await syncTurnInGoals(new Date(), ctx.signal);
+		if (result.players + result.failed > 0) {
+			ctx.log("turn-in goals", { ...result });
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: "3-59/10 * * * *",
 });
 
 /** Rows in law_modules for the objectives of one game mode. A no-op once they exist. */
@@ -247,6 +268,7 @@ export const challengesJobs: Job[] = [
 	ensureMvmPacksJob,
 	ensureSeasonContractsJob,
 	ensureModeModulesJob,
+	syncTurnInGoalsJob,
 	unlockPastPacksJob,
 	autoSidePanelsJob,
 	autoStartJob,

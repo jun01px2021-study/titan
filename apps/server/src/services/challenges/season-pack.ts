@@ -59,6 +59,11 @@ export interface SeasonPack {
 	enabled?: boolean;
 	/** null: never ends. */
 	expiresAt: Date | null;
+	/**
+	 * Keeps `unlockAt` when it is past, for a goal that counts from the
+	 * season's first day. Default: the pack starts when it is made.
+	 */
+	keepUnlockAt?: boolean;
 	key: string;
 	name: string;
 	plusMonths: number;
@@ -409,7 +414,9 @@ export async function ensureSeasonPack(
 	}
 	const category = await categoryId(pack.category, await bannerOf(pack));
 	const unlockAt =
-		pack.unlockAt.getTime() > now.getTime() ? pack.unlockAt : now;
+		pack.keepUnlockAt || pack.unlockAt.getTime() > now.getTime()
+			? pack.unlockAt
+			: now;
 	try {
 		const setId = await withTransaction(async (session) => {
 			const [set] = await ChallengeSetModel.create(

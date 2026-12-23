@@ -5,8 +5,9 @@
 // from how many places this runs. Rows whose store item is not in the
 // catalogue yet wait, and still count as owned meanwhile.
 //
-// A season item (#1506) goes the same way: ../flair/season.ts writes the row
-// when the player earns it, and the copy comes with a notification.
+// A season item (#1506) goes the same way: the season's campaign writes the
+// row when it pays the item (../game/challenges-contracts/payout.ts), and the
+// copy comes with a notification.
 import { plainText } from "@hype/contracts/colour-codes";
 import { type FlairItem, findFlairItem } from "@hype/contracts/flair-catalog";
 import {
@@ -61,7 +62,7 @@ async function giveSeasonItem(
 		{
 			category: "activity",
 			href: "/loadout?tab=site#look",
-			message: `You turned in ${season?.contracts} ${season?.contractsName} and earned ${title}. It is in your inventory: put it on in your Loadout.`,
+			message: `You earned ${title} in the ${season?.label} season. It is in your inventory: put it on in your Loadout.`,
 			recipientId: owner.userId,
 			title: `${title} is yours`,
 			type: "flair.season-reward",

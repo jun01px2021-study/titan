@@ -1,6 +1,8 @@
 // Reward items for the Challenge Factory: the legacy picker's item types,
 // minus Titanium quality, crafted variants and Chemistry Sets
 // (`isNeverDropped`), enforced server-side (legacy accepted any item id).
+import { SEASON_FLAIR } from "@hype/contracts/flair-catalog";
+import { SITE_ITEM_TYPE, siteItemFunction } from "@hype/contracts/site-items";
 import { StoreItemModel } from "@hype/db";
 
 import { droppableFilter } from "../inventory/variants";
@@ -40,16 +42,44 @@ export const NON_ROOT_MAX_REWARD_QUANTITY = 5;
 /** Non-root staff: packs need a finite number of uses (1..this). */
 export const NON_ROOT_MAX_USES = 1000;
 
-export const rewardItemFilter = {
-	$or: [{ type: { $in: [...REWARD_ITEM_TYPES] } }, { type: NAME_TAG }],
-	...droppableFilter(),
+const PICKABLE = [
+	{ type: { $in: [...REWARD_ITEM_TYPES] } },
+	{ type: NAME_TAG },
+];
+
+/** The looks of a season (Santa Hat 2026, #1628), which are only earned. */
+const SEASON_LOOKS = {
+	function: {
+		$in: SEASON_FLAIR.map(({ id }) =>
+			siteItemFunction({ id, source: "flair" })
+		),
+	},
+	type: SITE_ITEM_TYPE,
 };
 
+/** Who picks the rewards, and for what. */
+export interface RewardPicker {
+	isRoot?: boolean;
+	/** Season looks too: for campaigns, which give a player each look once. */
+	seasonLooks?: boolean;
+}
+
+const rewardItemFilter = (seasonLooks: boolean) => ({
+	$or: seasonLooks ? [...PICKABLE, SEASON_LOOKS] : PICKABLE,
+	...droppableFilter(),
+});
+
 /** Reward filter for a staff member (non-root: no value items). */
-export const rewardItemFilterFor = (isRoot: boolean) =>
+const rewardItemFilterFor = ({
+	isRoot = false,
+	seasonLooks = false,
+}: RewardPicker) =>
 	isRoot
-		? rewardItemFilter
-		: { ...rewardItemFilter, function: { $not: VALUE_ITEM_FUNCTION_RE } };
+		? rewardItemFilter(seasonLooks)
+		: {
+				...rewardItemFilter(seasonLooks),
+				function: { $not: VALUE_ITEM_FUNCTION_RE },
+			};
 
 /** Most of one reward item this staff member may attach. */
 export const maxRewardQuantity = (isRoot: boolean) =>
@@ -65,7 +95,7 @@ const ESCAPE_REGEX = /[.*+?^${}()|[\]\\]/g;
 /** Reward item search for the picker (legacy select2, min 3 characters). */
 export async function searchRewardItems(
 	query: string,
-	{ isRoot = false, limit = 50 }: { isRoot?: boolean; limit?: number } = {}
+	{ limit = 50, ...picker }: RewardPicker & { limit?: number } = {}
 ) {
 	const q = query.trim();
 	if (q.length < 3) {
@@ -73,7 +103,7 @@ export async function searchRewardItems(
 	}
 	const items = await StoreItemModel.find(
 		{
-			...rewardItemFilterFor(isRoot),
+			...rewardItemFilterFor(picker),
 			name: { $options: "i", $regex: q.replace(ESCAPE_REGEX, "\\$&") },
 		},
 		{ image: 1, legacyId: 1, name: 1, quality: 1, type: 1 }
@@ -104,14 +134,14 @@ export interface RewardLine {
  */
 export async function assertRewardItems(
 	rewards: RewardInput[],
-	{ isRoot = false }: { isRoot?: boolean } = {}
+	{ isRoot = false, seasonLooks = false }: RewardPicker = {}
 ): Promise<RewardLine[]> {
 	if (rewards.length === 0) {
 		return [];
 	}
 	const ids = [...new Set(rewards.map((r) => r.itemId))];
 	const items = await StoreItemModel.find(
-		{ ...rewardItemFilter, _id: { $in: ids } },
+		{ ...rewardItemFilter(seasonLooks), _id: { $in: ids } },
 		{ function: 1, name: 1 }
 	).lean();
 	if (items.length !== ids.length) {

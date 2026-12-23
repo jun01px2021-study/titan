@@ -94,7 +94,10 @@ export const factoryRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { q } = c.req.valid("query");
 			return c.json({
-				items: await searchRewardItems(q, { isRoot: staffOf(c).isRoot }),
+				items: await searchRewardItems(q, {
+					isRoot: staffOf(c).isRoot,
+					seasonLooks: true,
+				}),
 			});
 		}
 	)

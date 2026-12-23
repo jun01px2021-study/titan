@@ -221,6 +221,8 @@ contractRunSchema.index({ userId: 1, status: 1 });
 contractRunSchema.index({ userId: 1, category: 1, acceptedAt: -1 });
 contractRunSchema.index({ status: 1, acceptedAt: 1, _id: 1 });
 contractRunSchema.index({ category: 1, status: 1, acceptedAt: 1, _id: 1 });
+// Contracts turned in during a campaign (#1628).
+contractRunSchema.index({ status: 1, rewardedAt: 1 });
 
 export const ContractRunModel = defineModel("ContractRun", contractRunSchema);
 export type ContractRun = InferSchemaType<typeof contractRunSchema>;

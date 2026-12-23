@@ -26,7 +26,7 @@ import {
 } from "@hype/game-contract";
 import type { z } from "zod";
 
-import { grantSeasonContractRewards } from "../../flair/season";
+import { countTurnIn } from "../../challenges/turn-in-goals";
 import { guildPicksOf } from "../../guilds/guild-picks";
 import { releasePlayerSlots } from "../../player-contracts/slots";
 import { taskCountsOn } from "../../player-contracts/targets";
@@ -315,15 +315,8 @@ export async function applyTurnIn(
 		reason: "contracts.turnIn",
 		xpReason: XP_REASON,
 	});
-	// A season contract counts toward its season's Flair reward; the unlock is
-	// written here, in this transaction, and nowhere else.
-	await grantSeasonContractRewards({
-		at: ctx.occurredAt,
-		contractId: run.contractId,
-		session: ctx.session,
-		steamId: ctx.steamId as string,
-		userId,
-	});
+	// Campaigns that count contracts turned in, like the Santa Hat's (#1628).
+	await countTurnIn(ctx, userId);
 	return { name: info?.name ?? "", rewards: granted, skipped };
 }
 
