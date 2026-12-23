@@ -64,6 +64,9 @@ export const WRITES_NEED_STEAM: readonly string[] = [
 	"POST /api/player-contracts/:id/cancel",
 	"DELETE /api/secret-santa/gift",
 	"PUT /api/secret-santa/gift",
+	// The launcher asks these; in game the server does it with its own routes (#1691).
+	"POST /api/servers/auto-seed/next",
+	"POST /api/servers/auto-seed/stop",
 	"POST /api/support/sponsorships/youtube",
 	"POST /api/support/startups/orders",
 	"POST /api/support/startups/servers/:number/cancel",

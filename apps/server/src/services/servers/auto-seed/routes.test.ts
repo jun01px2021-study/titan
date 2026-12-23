@@ -98,7 +98,8 @@ describe("POST /players/:steamId64/auto-seed", () => {
 
 	test("moves from a busy server after the round and keeps one place", async () => {
 		const here = await createSimServer(app);
-		const quiet = await createSimServer(app, { name: "Quiet" });
+		// Two words: a one-word name is a host name, and players get that as the address.
+		const quiet = await createSimServer(app, { name: "Quiet Server" });
 		const userId = await join(here, A);
 		await live(here, 14, [A]);
 		await live(quiet, 1);

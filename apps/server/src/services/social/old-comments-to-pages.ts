@@ -126,7 +126,7 @@ const newRows = () => mongoose.connection.collection<OldRow>("social_posts");
 
 /** The comment an old row becomes; what it does not have is left out. */
 export function commentOf(type: MovedType, row: OldRow): Fields {
-	const fields = SOURCES[type].fields(row);
+	const fields: Fields = SOURCES[type].fields(row);
 	return Object.fromEntries(
 		Object.entries({
 			...fields,

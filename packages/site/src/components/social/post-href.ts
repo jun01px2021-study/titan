@@ -6,7 +6,7 @@ export const postHref = (id: string) => `/activity/${id}` as Route;
 
 /** Where the comments of `post` are: its page, or the one it stands for. */
 export const threadHref = ({ id, page }: Pick<FeedPost, "id" | "page">) =>
-	page ? (page.href as Route) : postHref(id);
+	(page ? page.href : `/activity/${id}`) as Route;
 
 /**
  * The page of one comment or reply (#1416): it is the main post there. The

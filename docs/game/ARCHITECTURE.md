@@ -1806,8 +1806,8 @@ is in brackets where it is not obvious.
   - server hop (`titan-hop`): `GET /servers/hop` (every enabled server from the live server
     views with a per-request "you are here" flag, regions and modes online and the advert
     pick, ETag/304) and `GET /players/:steamId64/favorite-servers` (website favourites of a
-    present player, private read), `POST /players/:steamId64/auto-seed` and `/auto-seed/stop` (#1691,
-    `services/servers/auto-seed`). The hop list also carries `partners` (`server-admin/hop-partners.ts`;
+    present player, private read), `POST /players/:steamId64/auto-seed` and
+    `POST /players/:steamId64/auto-seed/stop` (#1691, `services/servers/auto-seed`). The hop list also carries `partners` (`server-admin/hop-partners.ts`;
     today Renown for MvM, its open server read from Renown's public activity feed, 2 s timeout, cached
     30 s), shown at the bottom of the menu and under By mode > Mann vs. Machine
   - **Bans:** the website `Ban` (core) is authoritative and enforced in game from the `bans`

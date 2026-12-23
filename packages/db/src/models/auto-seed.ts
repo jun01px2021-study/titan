@@ -16,7 +16,8 @@ const autoSeedSchema = new Schema(
 		/** Last question of the launcher; the game leaves the account alone for 10 minutes after it. */
 		launcherAt: { default: null, type: Date },
 		/** Moves of the last hour, oldest first (the last one is always kept). */
-		moves: { default: [], type: [Date] },
+		// `[Date]` would be typed as subdocuments, `[{ type: Date }]` as Date[].
+		moves: { default: [], type: [{ type: Date }] },
 		reservedAt: { default: null, type: Date },
 		/** A place on `targetServerId` is kept until then; null once they arrived. */
 		reservedUntil: { default: null, type: Date },
