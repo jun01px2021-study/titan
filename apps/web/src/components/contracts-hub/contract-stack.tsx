@@ -49,7 +49,9 @@ export interface StackCard {
 /**
  * Contracts as a stack (#990): one card in front, the next ones behind it to
  * both sides. Swipe, drag, the arrow keys, the two buttons or a tap on a card
- * behind turn it. Only the card in front can be used.
+ * behind turn it. Only the card in front can be used. It sets the height, and
+ * the cards behind it take that height, so a short contract has no gap below.
+ * The buttons are above the stack: they stay in place when the height changes.
  */
 export function ContractStack({
 	cards,
@@ -65,44 +67,6 @@ export function ContractStack({
 	const name = cards[front]?.name ?? "";
 	return (
 		<div className="space-y-3">
-			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: the arrow keys and a drag turn the stack; the two buttons do the same */}
-			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is a form's; this is a carousel */}
-			<div
-				aria-label={label}
-				aria-roledescription="carousel"
-				className={cn(
-					"grid touch-pan-y justify-items-center overflow-x-clip rounded-2xl py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
-					count > 1 && (held ? "cursor-grabbing select-none" : "cursor-grab")
-				)}
-				onKeyDown={(event) => {
-					// The keys of a control inside a card stay the control's.
-					if (event.target === event.currentTarget) {
-						turnByKey(event);
-					}
-				}}
-				ref={root}
-				role="group"
-				// biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys turn the stack
-				tabIndex={0}
-				{...pointer}
-			>
-				{cards.map(({ card, id }, index) => (
-					<div
-						className="flex w-[min(21rem,82%)] rounded-2xl bg-background [grid-area:1/1]"
-						data-photo-index={index}
-						key={id}
-						ref={slotRef(index)}
-						style={slotStyle(index, 0, count)}
-					>
-						<div
-							className="flex w-full [&>article]:w-full"
-							inert={index !== front}
-						>
-							{card}
-						</div>
-					</div>
-				))}
-			</div>
 			{count > 1 ? (
 				<div className="flex items-center justify-center gap-3">
 					<Button
@@ -130,6 +94,49 @@ export function ContractStack({
 					</Button>
 				</div>
 			) : null}
+			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: the arrow keys and a drag turn the stack; the two buttons do the same */}
+			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is a form's; this is a carousel */}
+			<div
+				aria-label={label}
+				aria-roledescription="carousel"
+				className={cn(
+					"relative touch-pan-y overflow-x-clip rounded-2xl py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
+					count > 1 && (held ? "cursor-grabbing select-none" : "cursor-grab")
+				)}
+				onKeyDown={(event) => {
+					// The keys of a control inside a card stay the control's.
+					if (event.target === event.currentTarget) {
+						turnByKey(event);
+					}
+				}}
+				ref={root}
+				role="group"
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys turn the stack
+				tabIndex={0}
+				{...pointer}
+			>
+				{cards.map(({ card, id }, index) => (
+					<div
+						className={cn(
+							"mx-auto flex w-[min(21rem,82%)] rounded-2xl bg-background",
+							index === front
+								? "relative"
+								: "absolute inset-x-0 inset-y-2 overflow-hidden"
+						)}
+						data-photo-index={index}
+						key={id}
+						ref={slotRef(index)}
+						style={slotStyle(index, 0, count)}
+					>
+						<div
+							className="flex w-full [&>article]:w-full"
+							inert={index !== front}
+						>
+							{card}
+						</div>
+					</div>
+				))}
+			</div>
 		</div>
 	);
 }
