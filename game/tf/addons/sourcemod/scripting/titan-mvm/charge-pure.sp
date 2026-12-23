@@ -420,3 +420,30 @@ stock int Charge_CapXp(int want, int paid, int cap)
 	}
 	return want < left ? want : left;
 }
+
+// ---- special robots on normal servers (charge-guest.sp, #1589) ----
+
+/** The tier for a roll of 1 to 100: `cursed` percent Cursed, `australium` percent Australium, the rest Overclocked. */
+stock int Charge_GuestTier(int roll, int australium, int cursed, bool chaos)
+{
+	int purple = chaos ? cursed : 0; // Cursed robots are off: theirs are Overclocked too
+	if (roll <= purple)
+	{
+		return CHARGE_CHAOS;
+	}
+	return roll <= purple + australium ? CHARGE_MEGA : CHARGE_OVER;
+}
+
+/** Health before the tier's factor: `base`, `perHuman` for each player in a team, times the server's `factor`. */
+stock int Charge_GuestHealth(int humans, int base, int perHuman, float factor)
+{
+	int players = humans < 0 ? 0 : humans;
+	float health = float(base + perHuman * players) * (factor < 1.0 ? 1.0 : factor);
+	return health < 1.0 ? 1 : RoundToNearest(health);
+}
+
+/** The next special robot is due: `since` seconds without one, enough humans; interval 0 is never. */
+stock bool Charge_GuestDue(float since, float interval, int humans, int minHumans)
+{
+	return interval > 0.0 && since >= interval && humans >= minHumans;
+}

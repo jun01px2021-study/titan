@@ -320,6 +320,15 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   round end, the map change and plugin unload; its bot is kicked and the bot quota and
   friendly fire go back as they were. Side effect while it is out: projectiles of one team
   collide with teammates (they deal no damage).
+- Guest robots (#1589, `titan-legends/guest.sp`): titan-mvm asks for a plain robot on a normal server with
+  `TitanLegends_AddGuest(class, tag, reason)`, `TitanLegends_OnGuestSpawned` says when it stands there, and
+  titan-mvm makes it an Overclocked, Australium or Cursed robot (`titan-mvm/charge-guest.sp`, cvars
+  `titan_mvm_guest*`, staff command `sm_specialrobot`). A guest is neutral like a neutral legend (same side
+  changes, friendly fire rules, objectives and bot quota) but is no legend: no pool, loot, HUD or poll. All
+  guests out share one side and never hurt each other. None comes while a legend is out or coming, and the
+  guests leave when a legend is coming, at the round end and at the map change. The server log has one
+  `Special robot:` line for each robot that joins, is destroyed (with its XP) or leaves, and one for each new
+  reason why none came.
 - Admin commands (#898, `titan-legends/admin.sp`, root only, in the admin log):
   `sm_spawnlegend [legend id, numeral or name] [health] [size] [test]` spawns the awake legend (or the one
   named) where the admin aims: on a robot server the nearest robot of the robots' side becomes

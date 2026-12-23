@@ -3,6 +3,8 @@
 // its head on the ground: 6% of robots, 40% of giants, a quarter of the Sentry Busters and every
 // robot with a boss health bar; Overclocked, Australium and Cursed robots more often. The first
 // defender to walk over it gets it as an item in their Titan inventory (`items.head.keep`, #863).
+// The special robots of normal servers (charge-guest.sp, #1589) leave theirs the same way, for a
+// player of either team.
 //
 // A head lies there for titan_mvm_heads_seconds. At most titan_mvm_heads_live are on the ground,
 // a new one takes the place of the oldest, and one player keeps at most titan_mvm_heads_player
@@ -56,7 +58,7 @@ void Heads_OnMapStart()
 {
 	Heads_Clear();
 	Heads_ForgetKept();
-	if (!Mvm_MapContains("mvm_"))
+	if (!Mvm_MapContains("mvm_") && !Visitor_MapMayHave())
 	{
 		return;
 	}
@@ -93,16 +95,24 @@ void Heads_OnDisconnect(int client)
 	}
 }
 
-/** Heads drop now: the switch, a normal mvm_ map in a wave, and titan-api to save them. */
-static bool Heads_Active()
+/** Heads drop now: the switch, titan-api to save them, and a normal mvm_ map in a wave or a `guest` robot. */
+static bool Heads_Active(bool guest)
 {
-	return g_cvHeads.BoolValue && g_bApi && Extras_MapOk() && Extras_WaveRunning();
+	return g_cvHeads.BoolValue && g_bApi && (guest || (Extras_MapOk() && Extras_WaveRunning()));
+}
+
+/** A living defender, or on a normal server a living player of either team. */
+static bool Heads_MayTake(int client)
+{
+	return Mvm_Playing() ? Extras_IsLiveDefender(client) : Visitor_IsPlayer(client) && IsPlayerAlive(client);
 }
 
 public Action Event_HeadsDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int robot = GetClientOfUserId(event.GetInt("userid"));
-	if (!Mods_IsRobot(robot) || !Mods_IsDefender(GetClientOfUserId(event.GetInt("attacker")))
+	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	bool guest = g_bChargeGuest[robot];
+	if (!(guest ? Visitor_IsPlayer(attacker) : Mods_IsRobot(robot) && Mods_IsDefender(attacker))
 		|| (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER) != 0)
 	{
 		return Plugin_Continue;
@@ -128,7 +138,7 @@ public void Event_HeadsBuster(Event event, const char[] name, bool dontBroadcast
 static void Heads_Roll(int robot, int size)
 {
 	// The roll first: it is the cheap part.
-	if (GetRandomInt(0, 999) >= Heads_Chance(size, g_iChargeTier[robot], g_cvHeadsChance.IntValue) || !Heads_Active())
+	if (GetRandomInt(0, 999) >= Heads_Chance(size, g_iChargeTier[robot], g_cvHeadsChance.IntValue) || !Heads_Active(g_bChargeGuest[robot]))
 	{
 		return;
 	}
@@ -296,7 +306,7 @@ static int Heads_Taker(int head, float now)
 	GetEntPropVector(head, Prop_Data, "m_vecAbsOrigin", at);
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (now < g_fHeadsNext[client] || !Extras_IsLiveDefender(client))
+		if (now < g_fHeadsNext[client] || !Heads_MayTake(client))
 		{
 			continue;
 		}
@@ -312,7 +322,7 @@ static int Heads_Taker(int head, float now)
 		if (!g_bHeadsFullTold[client])
 		{
 			g_bHeadsFullTold[client] = true;
-			Titan_PrintToChat(client, "You kept %d robot heads this mission. That is all you can carry, the rest is for the others.", g_cvHeadsPlayer.IntValue);
+			Titan_PrintToChat(client, "You kept %d robot heads already. That is all you can carry, the rest is for the others.", g_cvHeadsPlayer.IntValue);
 		}
 	}
 	return 0;

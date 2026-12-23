@@ -83,6 +83,7 @@ public Action Neutral_OnBlockedTouch(int entity, int other)
  * Friendly fire is on only for the legends: a hit between two players or
  * buildings of one team that does not involve a legend is blocked; between
  * two legends of one side too (#1080: legends on different sides may fight).
+ * The guest robots (guest.sp, #1589) count like legends, and never hurt each other.
  */
 public Action Neutral_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
 {
@@ -102,14 +103,21 @@ public Action Neutral_OnTakeDamage(int victim, int &attacker, int &inflictor, fl
 	{
 		return Plugin_Continue;
 	}
-	bool legend = Legends_IsLegend(by) != Legends_IsLegend(victim);
+	bool legend = Neutral_IsSpecial(by) != Neutral_IsSpecial(victim);
 	int victimTeam = GetEntProp(victim, Prop_Send, "m_iTeamNum");
-	if (Legends_NeutralBlocks(GetClientTeam(by), victimTeam, legend, by == victim))
+	if ((by != victim && Guest_IsOut(by) && Guest_IsOut(victim))
+		|| Legends_NeutralBlocks(GetClientTeam(by), victimTeam, legend, by == victim))
 	{
 		damage = 0.0;
 		return Plugin_Handled;
 	}
 	return Plugin_Continue;
+}
+
+/** A legend or a guest robot: both teams may hurt it and it hurts both. */
+static bool Neutral_IsSpecial(int entity)
+{
+	return Legends_IsLegend(entity) || Guest_IsOut(entity);
 }
 
 /** Friendly fire on, without the chat notice, unless it already was. */
@@ -148,8 +156,20 @@ static void Neutral_SetQuietly(ConVar cv, bool value)
 
 /* ------------------------- its side and its moves ------------------------- */
 
+/** The legend's side, and its sentries with it. */
+static void Neutral_SetSide(int client, int slot, int team)
+{
+	if (team < 2 || GetClientTeam(client) == team || !IsPlayerAlive(client))
+	{
+		return;
+	}
+	Neutral_SwitchTeam(client, team);
+	Powers_SetSentryTeam(slot, team);
+	s_fNeutralSideAt[slot] = GetEngineTime();
+}
+
 /**
- * The legend's side, and its sentries with it: a real team change (#1079).
+ * Moves a living neutral bot to the other side: a real team change (#1079).
  * Writing m_iTeamNum alone left the bot in its old team's player list; when it
  * left the server the engine removed it from the other team, so the old team
  * kept a dead entry until the map changed and every game client on that team
@@ -157,27 +177,22 @@ static void Neutral_SetQuietly(ConVar cv, bool value)
  * is "dead" for that moment only, so TF2 does not kill it for switching (the
  * same way boss-mode plugins move a live boss), and the switch is silent.
  */
-static void Neutral_SetSide(int client, int slot, int team)
+void Neutral_SwitchTeam(int client, int team)
 {
-	if (team < 2 || GetClientTeam(client) == team || !IsPlayerAlive(client))
-	{
-		return;
-	}
 	s_bNeutralSwitching = true;
 	int life = GetEntProp(client, Prop_Send, "m_lifeState");
 	SetEntProp(client, Prop_Send, "m_lifeState", 2);
 	ChangeClientTeam(client, team);
 	SetEntProp(client, Prop_Send, "m_lifeState", life);
 	s_bNeutralSwitching = false;
-	Powers_SetSentryTeam(slot, team);
-	s_fNeutralSideAt[slot] = GetEngineTime();
 }
 
 /** The side switches of every neutral legend out stay out of chat and the kill feed. */
 public Action Neutral_OnPlayerTeamPre(Event event, const char[] name, bool dontBroadcast)
 {
-	int slot = Legends_SlotOfUserId(event.GetInt("userid"));
-	if (s_bNeutralSwitching || (slot != -1 && g_bBossNeutral[slot]))
+	int userid = event.GetInt("userid");
+	int slot = Legends_SlotOfUserId(userid);
+	if (s_bNeutralSwitching || (slot != -1 && g_bBossNeutral[slot]) || Guest_IsBot(GetClientOfUserId(userid)))
 	{
 		event.BroadcastDisabled = true;
 		event.SetBool("silent", true);
@@ -236,8 +251,8 @@ public bool Neutral_TraceNotSelf(int entity, int contentsMask, any data)
 	return entity != data;
 }
 
-/** Team of the nearest living player in a team the legend can see (not another legend), 0 when none. */
-static int Neutral_NearestTeamSeen(int client)
+/** Team of the nearest living player in a team the bot can see (not a legend or a guest robot), 0 when none. */
+int Neutral_NearestTeamSeen(int client)
 {
 	float eyes[3], target[3];
 	GetClientEyePosition(client, eyes);
@@ -245,7 +260,7 @@ static int Neutral_NearestTeamSeen(int client)
 	float best = NEUTRAL_SIGHT_RANGE;
 	for (int other = 1; other <= MaxClients; other++)
 	{
-		if (other == client || !IsClientInGame(other) || !IsPlayerAlive(other) || Legends_IsLegend(other))
+		if (other == client || !IsClientInGame(other) || !IsPlayerAlive(other) || Neutral_IsSpecial(other))
 		{
 			continue;
 		}
@@ -271,7 +286,7 @@ static int Neutral_NearestTeamSeen(int client)
 	return bestTeam;
 }
 
-static bool Neutral_NearSpawn(const float pos[3])
+bool Neutral_NearSpawn(const float pos[3])
 {
 	float spawn[3];
 	int entity = -1;

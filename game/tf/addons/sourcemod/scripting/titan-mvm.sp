@@ -45,7 +45,8 @@
 // inspect-cash: the real cash of the player you inspect, in chat (#1327).
 // Renown's robot features (#883), each with its own titan_mvm_* switch: charge,
 // charge-pure, charge-look, charge-name, charge-boost, charge-chaos and charge-storm (Overclocked, gold
-// Australium and purple Cursed robots, the Overcharge Storm), boss, boss-pure and boss-spawn (Halloween
+// Australium and purple Cursed robots, the Overcharge Storm; charge-guest: such a robot joins a normal
+// server now and then, #1589), boss, boss-pure and boss-spawn (Halloween
 // bosses join a wave), last and last-pure (outlines on the last robots, !spot), walls
 // (robots stuck in a wall), stuck and stuck-pure (robots that get nowhere, #1543), navfix (spots
 // of a map robots get stuck in, #1543), mods, mods-pure, mods-respawn and mods-menu (run modifiers,
@@ -66,6 +67,7 @@
 #include <titan/economy>
 #define TITAN_AFK_WATCH
 #include <titan/afk>
+#include <titan/legends>
 #define REQUIRE_PLUGIN
 #include <sdktools>
 #include <sdkhooks>
@@ -129,6 +131,7 @@
 #include "titan-mvm/charge-boost.sp"
 #include "titan-mvm/charge-chaos.sp"
 #include "titan-mvm/charge-storm.sp"
+#include "titan-mvm/charge-guest.sp"
 #include "titan-mvm/boss-pure.sp"
 #include "titan-mvm/boss.sp"
 #include "titan-mvm/boss-spawn.sp"

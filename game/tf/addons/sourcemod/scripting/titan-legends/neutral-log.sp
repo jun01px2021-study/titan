@@ -20,14 +20,14 @@ void NeutralLog_RegisterNatives()
 	CreateNative("TitanLegends_IsNeutral", Native_IsNeutral);
 }
 
-/** `client` is the bot of a neutral legend: out, coming, or just killed (its bot stays a second). */
+/** `client` is the bot of a neutral legend or a guest robot: out, coming, or just killed (its bot stays a second). */
 bool NeutralLog_IsLegendBot(int client)
 {
 	if (client < 1 || client > MaxClients || !IsClientInGame(client) || !IsFakeClient(client))
 	{
 		return false;
 	}
-	return Neutral_IsNeutral(client) || Neutral_IsLegendBot(GetClientUserId(client));
+	return Neutral_IsNeutral(client) || Guest_IsBot(client) || Neutral_IsLegendBot(GetClientUserId(client));
 }
 
 public any Native_IsNeutral(Handle plugin, int numParams)

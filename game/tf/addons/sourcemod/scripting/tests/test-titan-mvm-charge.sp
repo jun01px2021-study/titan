@@ -41,6 +41,7 @@ public void OnPluginStart()
 	Tests_Run("Charge_PickEffects", Test_PickEffects);
 	Tests_Run("Charge fires", Test_Fires);
 	Tests_Run("Charge_CapXp", Test_CapXp);
+	Tests_Run("Charge guests", Test_Guest);
 	Tests_End();
 }
 
@@ -206,6 +207,23 @@ void Test_CapXp()
 	AssertEq("at the cap", Charge_CapXp(150, 1000, 1000), 0);
 	AssertEq("no cap", Charge_CapXp(500, 5000, 0), 500);
 	AssertEq("nothing to pay", Charge_CapXp(0, 0, 1000), 0);
+}
+
+void Test_Guest()
+{
+	AssertEq("Cursed first", Charge_GuestTier(10, 25, 10, true), CHARGE_CHAOS);
+	AssertEq("then Australium", Charge_GuestTier(11, 25, 10, true), CHARGE_MEGA);
+	AssertEq("up to both shares", Charge_GuestTier(35, 25, 10, true), CHARGE_MEGA);
+	AssertEq("the rest Overclocked", Charge_GuestTier(36, 25, 10, true), CHARGE_OVER);
+	AssertEq("no Cursed when they are off", Charge_GuestTier(1, 25, 10, false), CHARGE_MEGA);
+	AssertEq("8 players", Charge_GuestHealth(8, 300, 60, 1.0), 780);
+	AssertEq("x1000", Charge_GuestHealth(8, 300, 60, 20.0), 15600);
+	AssertEq("nobody", Charge_GuestHealth(0, 300, 60, 1.0), 300);
+	AssertEq("no factor under 1", Charge_GuestHealth(0, 300, 60, 0.0), 300);
+	AssertTrue("due", Charge_GuestDue(360.0, 360.0, 4, 4));
+	AssertFalse("too soon", Charge_GuestDue(359.0, 360.0, 12, 4));
+	AssertFalse("too few players", Charge_GuestDue(900.0, 360.0, 3, 4));
+	AssertFalse("interval 0 is off", Charge_GuestDue(9000.0, 0.0, 12, 4));
 }
 
 void Test_PickEffects()

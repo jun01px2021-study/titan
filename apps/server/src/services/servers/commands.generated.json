@@ -1298,6 +1298,12 @@
 	{
 		"alias": "",
 		"category": "Staff",
+		"command": "sm_specialrobot [overclocked, australium, cursed, storm or off] [class]",
+		"description": "sm_specialrobot [overclocked, australium, cursed, storm or off] [class]: bring a special robot to this normal server now, several with storm; off sends them away. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
 		"command": "sm_mvmboss [monoculus/merasmus/skeleton]",
 		"description": "Bring a Halloween boss into the running wave now: [monoculus/merasmus/skeleton]. Staff only (admin flag z)."
 	},
