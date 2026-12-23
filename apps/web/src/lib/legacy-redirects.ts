@@ -54,7 +54,7 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/factions", "/guilds"],
 	["/docs/community/factions", "/docs/community/guilds"],
 	["/votes/my", "/votes?scope=mine"],
-	["/market/posts/mine", "/market?tab=tf2&kind=titan&show=mine"],
+	["/market/posts/mine", "/outpost/mine?kind=titan"],
 	// The HUD builder is a tab of Studio (18 Dec 2026, #742). Only the page
 	// itself: /hud/tf2/* are the builder's pictures (public/hud). Next keeps
 	// the query string.

@@ -54,7 +54,7 @@ export const tf2Head = (listing: Listing) => ({
 	bumpedAt: seconds(listing.bumpedAt),
 	id: listing.id,
 	kind: "tf2" as const,
-	link: `/market?tab=tf2&trade=${listing.id}`,
+	link: `/outpost/${listing.id}`,
 	steamOfferUrl: listing.tradeOfferUrl,
 	trader: { name: oneLine(listing.owner.name), steamId: listing.owner.steamId },
 });

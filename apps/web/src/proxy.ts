@@ -22,6 +22,7 @@ import {
 	upcomingTime,
 } from "@/lib/api-down-copy";
 import { API_WATCH_PROBE_TIMEOUT_MS, createApiWatch } from "@/lib/api-watch";
+import { cleanAddress } from "@/lib/clean-addresses";
 import { CRAWL_RETRY_SECONDS, createCrawlLimit } from "@/lib/crawl-limit";
 import { buildCsp } from "@/lib/csp";
 import { checkApiReady } from "@/lib/health";
@@ -59,6 +60,23 @@ function apiRequest(request: NextRequest, requestId: string) {
 	const response = NextResponse.next({ request: { headers } });
 	response.headers.set(REQUEST_ID_HEADER, requestId);
 	return response;
+}
+
+/**
+ * An old address that chose its page in the query, sent on for good (#1637).
+ * Not while the site is closed: the closed page answers at every address.
+ */
+function movedPage(
+	{ method, nextUrl, url }: NextRequest,
+	maintenance: string,
+	apiDown: boolean
+) {
+	const read =
+		maintenance === "pass" &&
+		!apiDown &&
+		(method === "GET" || method === "HEAD");
+	const to = read ? cleanAddress(nextUrl.pathname, nextUrl.search) : null;
+	return to ? NextResponse.redirect(new URL(to, url), 308) : null;
 }
 
 const PREFETCH_HEADER = "next-router-prefetch";
@@ -217,6 +235,10 @@ export async function proxy(request: NextRequest) {
 			headers: apiDownHeaders(requestId, maintenanceStatus().until),
 			status: 503,
 		});
+	}
+	const moved = movedPage(request, maintenance, apiDown);
+	if (moved) {
+		return moved;
 	}
 	if (isRouterPrefetch(request)) {
 		// Next's RSC prefetches carry no HTML, so no nonce/CSP (a nonce would

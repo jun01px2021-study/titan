@@ -1,6 +1,5 @@
 import type { BrowsePage, MarketPulse } from "@hype/contracts/market-browse";
 import type { SupplyPage } from "@hype/contracts/supply";
-import type { Metadata } from "next";
 
 import {
 	browseApiQuery,
@@ -12,34 +11,15 @@ import { MarketBrowser } from "@/components/market/market-browser";
 import type { CursorPage, Mysterybox } from "@/components/market/types";
 import { MarketMerchant } from "@/components/merchants/merchants";
 import { apiGet, apiGetOrNull, apiGetPublic } from "@/lib/api";
-import { sectionImage } from "@/lib/og/sections";
 import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-const MARKET_METADATA = pageMetadata({
+export const metadata = pageMetadata({
 	description:
 		"Buy from other players, sell what you do not use, or trade item for item.",
 	path: "/market",
 	title: "Market",
 });
-
-/** `?tab=tf2`, the Outpost: TF2's own items, with a share card of its own. */
-const OUTPOST_METADATA = pageMetadata({
-	description:
-		"The Outpost on the Titan market: list, search and trade Team Fortress 2's own items with other players.",
-	image: sectionImage("market/outpost"),
-	path: "/market?tab=tf2",
-	title: "The Outpost",
-});
-
-export async function generateMetadata({
-	searchParams,
-}: {
-	searchParams: Promise<Record<string, string | string[] | undefined>>;
-}): Promise<Metadata> {
-	const { tab } = parseMarketView(await searchParams);
-	return tab === "tf2" ? OUTPOST_METADATA : MARKET_METADATA;
-}
 
 /** Seconds Next may reuse the viewer-independent reads (the API caches them 15 s). */
 const REVALIDATE = 15;

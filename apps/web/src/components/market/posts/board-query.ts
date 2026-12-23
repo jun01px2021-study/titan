@@ -1,6 +1,8 @@
 // The board's filters as data: shared by the server page (address → filters →
 // first page) and the client board (filters → API query → address). Plain
 // module: no "use client", so the page can call these functions.
+import { OUTPOST_HREF, OUTPOST_PAGES } from "@/config/outpost-pages";
+
 import type { TradePostSort } from "./types";
 
 /** A filter value with the text its chip shows (an item, or a poster). */
@@ -72,9 +74,9 @@ export function boardParams(f: BoardFilters): Record<string, string> {
  * Where the board is: trade posts moved into the Outpost, the one trading
  * page (#1356), shown here with titan items only. /market/posts redirects.
  */
-export const BOARD_HREF = "/market?tab=tf2&kind=titan";
+export const BOARD_HREF = `${OUTPOST_HREF}?kind=titan`;
 /** The signed-in player's own trade posts, in the Outpost. */
-export const MY_POSTS_HREF = "/market?tab=tf2&kind=titan&show=mine";
+export const MY_POSTS_HREF = `${OUTPOST_PAGES.mine.path}?kind=titan`;
 
 /** The filters as a page address, with the names the chips show. */
 export function boardUrl(f: BoardFilters): string {

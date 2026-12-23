@@ -25,6 +25,7 @@ import { QueryError } from "@/components/site/query-state";
 import { SkeletonOf, useIsSample } from "@/components/site/skullet";
 import { CommentComposer } from "@/components/social/comment-composer";
 import { ReplyRow } from "@/components/social/reply-row";
+import { outpostTradeHref } from "@/config/outpost-pages";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import {
 	addTradeComment,
@@ -32,8 +33,6 @@ import {
 	listTradeComments,
 } from "@/lib/tf2/trading";
 import { toast } from "@/lib/toast";
-
-import { tradeHref } from "./outpost-address";
 import { SAMPLE_COMMENTS } from "./outpost-sample";
 import { ReportDialog } from "./report-dialog";
 import { tradeError } from "./trade-errors";
@@ -225,7 +224,7 @@ export function TradeThread({
 			{open && meId === null ? (
 				<a
 					className={buttonVariants({ size: "sm" })}
-					href={steamSignInUrl(tradeHref(listing.id))}
+					href={steamSignInUrl(outpostTradeHref(listing.id))}
 				>
 					Sign in to comment
 				</a>

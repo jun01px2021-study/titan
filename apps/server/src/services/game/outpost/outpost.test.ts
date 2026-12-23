@@ -182,7 +182,7 @@ describe("GET /outpost", () => {
 		expect(items[1]).toMatchObject({
 			id: tf2,
 			kind: "tf2",
-			link: `/market?tab=tf2&trade=${tf2}`,
+			link: `/outpost/${tf2}`,
 			steamOfferUrl: offerLink(BUYER),
 			trader: { steamId: BUYER },
 		});

@@ -1,6 +1,6 @@
 "use client";
 
-// The Outpost: the Marketplace's one trading page (#1356). TF2 items for TF2
+// The Outpost (/outpost): the site's one trading page (#1356). TF2 items for TF2
 // items, keys and metal, and the titan trade posts that had a board of their
 // own: both kinds in one list (or one kind, picked above the list), each
 // listing badged with its kind. Open trades in one list the way TF2 Outpost
@@ -18,7 +18,9 @@ import { MyPosts } from "@/components/market/posts/my-posts";
 import { PageHeader } from "@/components/site/page-header";
 import { SectionCount } from "@/components/site/section-count";
 import { SectionVisit } from "@/components/site/section-visit";
+import { OUTPOST_PAGES, type OutpostShow } from "@/config/outpost-pages";
 import { useMe } from "@/hooks/use-me";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import { Choice } from "../choice";
@@ -32,7 +34,6 @@ import {
 	MAX_ITEM_SEARCH,
 	type OutpostAddress,
 	type OutpostKind,
-	type OutpostShow,
 	useOutpostAddress,
 } from "./outpost-address";
 import { KindChoice, PICK, SideChoice } from "./outpost-choices";
@@ -48,7 +49,6 @@ import { TradeList } from "./trade-list";
 import { type Bookmarks, useBookmarks } from "./use-bookmarks";
 import { useMyTrades, useOpenTrades } from "./use-trades";
 
-const POST_HREF = "/market?tab=tf2&show=post";
 const TYPING_PAUSE_MS = 300;
 
 function Nothing({
@@ -278,6 +278,9 @@ export function Outpost() {
 	const signedOut =
 		meId === null && (address.show === "post" || address.show === "mine");
 	const show: OutpostShow = signedOut ? "open" : address.show;
+	usePageTitle(
+		address.trade ? "A trade on the Outpost" : OUTPOST_PAGES[show].title
+	);
 	// The board's `item` filter and the search share a key: a kind change
 	// to or from titan items starts the search over.
 	const onKind = (next: OutpostKind) =>
@@ -357,7 +360,7 @@ function PostButton({
 		return (
 			<Button
 				nativeButton={false}
-				render={<a href={steamSignInUrl(POST_HREF)} />}
+				render={<a href={steamSignInUrl(OUTPOST_PAGES.post.path)} />}
 			>
 				Sign in to post a trade
 			</Button>

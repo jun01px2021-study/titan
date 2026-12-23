@@ -15,6 +15,7 @@ import { internalItems, isNavVisible, navGroups } from "@/config/nav";
 import { accountMenus, siteFooterColumns } from "@/config/site-links";
 import { sitemapPaths } from "@/config/sitemap-paths";
 
+import { cleanAddress } from "./clean-addresses";
 import { EXTERNAL_REDIRECTS, LEGACY_REDIRECTS } from "./legacy-redirects";
 import {
 	APP,
@@ -37,6 +38,21 @@ const DOCS_LINK =
 	/(?:docsUrl\(\s*|\bdocPath=|\w*DOCS_PATH\s*=\s*)["']([^"'$]+)["']/g;
 /** [text](/x) and href="/x" in MDX. */
 const MDX_LINK = /(?:\]\(|\bhref=")(\/(?!\/)[^)"\s]*)/g;
+/** Any address of ours with a query, a full one (https://titan.tf/x?y) too. */
+const QUERY_LINK =
+	/["'`(](?:https:\/\/titan\.tf)?(\/[a-z](?:[\w/-]|\$\{[^}]*\})*)(\?[^"'`\s)]*)/gi;
+const FILLED_IN = /\$\{[^}]*\}/g;
+const COMMENT_LINE = /^\s*(?:\/\/|\/?\*).*$/gm;
+/** Where links to our pages are written, besides the web app. */
+const OTHER_CODE = [
+	"../server/src",
+	"../desktop/src",
+	"../fumadocs/content/docs",
+	"../../packages/contracts/src",
+	"../../packages/site/src",
+];
+/** Changed with the sidebar (#1635): the counters look entries up by address. */
+const WAITING = ["config/market-pages.ts", "src/whats-new.ts"];
 const QUERY = /\?[^#]*/;
 const DYNAMIC_ROUTE = /\[\^\/\]\+|\.\*|\.\+/;
 /** Served by the API rewrite or from storage, not by a page. */
@@ -140,6 +156,32 @@ describe("internal links", () => {
 
 	test("every address written out in the web app's code", () => {
 		expect(deadIn(code, CODE_LINK)).toEqual([]);
+	});
+
+	test("no address chooses its page or tab in the query (#1637)", () => {
+		const files = [
+			...code,
+			...OTHER_CODE.flatMap((dir) => sourceFiles(join(WEB, dir))),
+		].filter((file) => !TEST_FILE.test(file));
+		const old: string[] = [];
+		for (const file of files) {
+			const name = relative(WEB, file).replaceAll("\\", "/");
+			if (WAITING.some((waiting) => name.endsWith(waiting))) {
+				continue;
+			}
+			const source = readFileSync(file, "utf8").replace(COMMENT_LINE, "");
+			for (const [, path = "", query = ""] of source.matchAll(QUERY_LINK)) {
+				const to = cleanAddress(
+					path.replace(FILLED_IN, "x"),
+					query.replace(FILLED_IN, "x")
+				);
+				if (to) {
+					old.push(`${name}: ${path}${query} is ${to} now`);
+				}
+			}
+		}
+		expect(files.length).toBeGreaterThan(1000);
+		expect(old).toEqual([]);
 	});
 
 	test("every docs page the web app links to, with its anchor", () => {

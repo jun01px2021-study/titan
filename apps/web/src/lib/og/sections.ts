@@ -23,7 +23,7 @@ export interface SectionCard {
 
 const SCENES = "/landing/scenes";
 
-/** Keys are paths without the leading slash; "/market?tab=tf2" has its own key. */
+/** Keys are paths without the leading slash. */
 export const SECTION_CARDS = {
 	about: {
 		alt: "About Titan: TF2 community servers since 2015",
@@ -207,19 +207,19 @@ export const SECTION_CARDS = {
 		picture: `${SCENES}/bleachers.webp`,
 		title: "Market",
 	},
-	"market/outpost": {
-		alt: "The Outpost: TF2's own items on the Titan market",
-		kind: "Outpost",
-		line: "The board for TF2's own items: list, search and trade them with other players.",
-		picture: `${SCENES}/ammo-crate.webp`,
-		title: "The Outpost",
-	},
 	"market/posts": {
 		alt: "Trade posts on the Titan market",
 		kind: "Market",
 		line: "Players say which items they have and what they want for them.",
 		picture: `${SCENES}/bleachers.webp`,
 		title: "Trade posts",
+	},
+	outpost: {
+		alt: "The Outpost: trade Titan and TF2 items with other players",
+		kind: "Outpost",
+		line: "The trading board: list, search and swap Titan and TF2 items with other players.",
+		picture: `${SCENES}/ammo-crate.webp`,
+		title: "The Outpost",
 	},
 	privacy: {
 		alt: "The Titan privacy policy",
