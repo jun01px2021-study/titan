@@ -55,3 +55,22 @@ describe("X-Hype-Client header", () => {
 		expect(res.status).toBe(200);
 	});
 });
+
+describe("Live feed CORS headers", () => {
+	test("allows Cache-Control and Last-Event-ID for trusted origins", async () => {
+		const res = await app.request("/api/live", {
+			headers: {
+				"access-control-request-headers": "cache-control, last-event-id",
+				"access-control-request-method": "GET",
+				origin: ORIGIN,
+			},
+			method: "OPTIONS",
+		});
+		expect(res.status).toBeLessThan(300);
+		const allowed = (
+			res.headers.get("access-control-allow-headers") ?? ""
+		).toLowerCase();
+		expect(allowed).toContain("cache-control");
+		expect(allowed).toContain("last-event-id");
+	});
+});

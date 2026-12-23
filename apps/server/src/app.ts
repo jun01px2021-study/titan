@@ -282,6 +282,8 @@ export function createApp() {
 			allowHeaders: [
 				"Content-Type",
 				"Authorization",
+				"Cache-Control",
+				"Last-Event-ID",
 				IDEMPOTENCY_HEADER,
 				CLIENT_HEADER,
 				REQUEST_ID_HEADER,
