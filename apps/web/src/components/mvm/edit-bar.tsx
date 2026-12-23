@@ -31,6 +31,7 @@ export function EditBar({
 	onRedo,
 	onSelect,
 	onUndo,
+	randomize,
 	selecting,
 }: {
 	canRedo: boolean;
@@ -47,6 +48,8 @@ export function EditBar({
 	/** Starts selecting squads, or ends it. */
 	onSelect: () => void;
 	onUndo: () => void;
+	/** The dice (#1660). */
+	randomize: ReactNode;
 	selecting: boolean;
 }) {
 	return (
@@ -78,6 +81,7 @@ export function EditBar({
 					tip="Paste waves, squads or support missions (Ctrl+V). Blocks from a .pop file work too."
 				/>
 			</div>
+			<div className={cn(selecting && "max-sm:hidden")}>{randomize}</div>
 			<Tip text="Select squads to move, copy or delete them together. Ctrl+click and Shift+click a squad work too.">
 				<Button
 					className={TOUCH_ROW}
@@ -97,12 +101,15 @@ export function EditBar({
 			{selecting ? (
 				children
 			) : (
-				<Tool
-					icon={KeyboardIcon}
-					label="Keyboard shortcuts"
-					onClick={onHelp}
-					tip="Keyboard shortcuts (?)"
-				/>
+				// A phone has the room for one row, and no keyboard.
+				<div className="max-sm:hidden">
+					<Tool
+						icon={KeyboardIcon}
+						label="Keyboard shortcuts"
+						onClick={onHelp}
+						tip="Keyboard shortcuts (?)"
+					/>
+				</div>
 			)}
 			{drops}
 		</div>

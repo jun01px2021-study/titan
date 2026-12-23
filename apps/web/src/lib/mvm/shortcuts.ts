@@ -113,6 +113,7 @@ export const SHORTCUT_GROUPS: readonly Group[] = [
 			},
 			{ action: "addWave", does: "New wave", keys: [{ key: "w" }] },
 			{ action: "addRobots", does: "Add robots", keys: [{ key: "r" }] },
+			{ does: "Randomize", keys: [{ key: "d" }] },
 		],
 		title: "Waves",
 	},

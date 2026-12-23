@@ -23,6 +23,7 @@ import { withStockBases } from "@/lib/mvm/robot-picks";
 
 import { CheckedField, CheckFixProvider } from "./check-notes";
 import { EditBar } from "./edit-bar";
+import { MissionRandomize } from "./mission-randomize";
 import { MissionSceneProvider, useSceneOf } from "./mission-scene";
 import { MissionDrawer, MissionSide, useBeside } from "./mission-side";
 import { PieceToolsProvider, usePressedPiece, useReveal } from "./piece";
@@ -55,8 +56,11 @@ export function MissionEditor({
 	const history = useMissionHistory(mission, onChange);
 	const beside = useBeside();
 	const { waves } = mission;
-	const change = (next: Mission) =>
-		history.change(withRafmodNeed(mission, withStockBases(mission, next)));
+	const change = (next: Mission) => {
+		const after = withRafmodNeed(mission, withStockBases(mission, next));
+		history.change(after);
+		return after;
+	};
 	const fix = (check: Check) => {
 		if (check.fix) {
 			change(withFix(mission, check, check.fix));
@@ -181,6 +185,17 @@ export function MissionEditor({
 											selection.active ? selection.end : selection.start
 										}
 										onUndo={undo}
+										randomize={
+											<MissionRandomize
+												at={at}
+												canUndo={history.canUndo}
+												change={change}
+												mission={mission}
+												onUndo={undo}
+												pressed={pressed.get}
+												wave={wave}
+											/>
+										}
 										selecting={selection.active}
 									>
 										<SelectBar
