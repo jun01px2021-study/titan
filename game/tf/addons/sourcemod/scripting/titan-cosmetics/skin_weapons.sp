@@ -3,20 +3,24 @@
 //
 // Golden: every weapon gets the gold tint, and the one in the hands is drawn in
 // real gold: a copy (skin_copy.sp) over it that others see, and one on the
-// player's hands in first person. The most used weapons have a gold model of
-// our own (skin_cast.sp), a hair larger, so nothing of the weapon shows through;
-// the rest get the Golden Wrench's metal. A copy cannot turn from one into the
-// other, so there is one of each once both are needed. The weapon itself is
-// never hidden: it draws the muzzle flash, the beam and the whole first person
-// view. A weapon switch points the same copies at the next weapon, so a player
-// costs 4 entities at most, a bot 2. The copies are not drawn while there is
-// nothing to cover: a weapon that cannot be covered cleanly (SkinWeapons_Fits),
-// a weapon the game hides (a stun), an item taunt. Those keep the tint alone, so
-// two shapes never show at once.
+// player's hands in first person. The best gold there is of it (SkinWeapons_Look):
+// TF2's own Australium look where the model has one (skin_stock.sp), else a gold
+// model of our own (skin_cast.sp), else the Golden Wrench's metal. That one is
+// rough, and rough gold is better than a plain weapon (#1549), so no weapon goes
+// without. On a barrel or drum that turns the copy stands still.
+// A copy cannot turn from one gold into another, so there is one of each once
+// both are needed. The weapon itself is never hidden: it draws the muzzle flash,
+// the beam and the whole first person view. A weapon switch points the same
+// copies at the next weapon: at most three looks in third and first person, so 6
+// entities for a player, 3 for a bot, and none while the server is near its
+// limit (Titan_CanSpawnEntity). The copies are not drawn while there is nothing
+// to cover: a weapon the game hides (a stun), an item taunt.
 // A look a few times a second keeps up with a bottle that breaks, a bitten
-// sandvich and a stun; no event tells of those.
-// With `titan_gold_stock` on (skin_stock.sp) the copy is TF2's own Australium
-// gold where the model has one, and the tint alone elsewhere: no wrench metal.
+// sandvich, a Caber that blew up and a stun; no event tells of those.
+//
+// Weapons that are worn (boots, shields) are in skin_worn.sp.
+//
+// An Australium robot's weapon is made gold here as well (skin_robot.sp).
 //
 // Ice: no stock item carries the ice material, so weapons get the tint of the
 // hats and no entity. The game does not tint the first person view: it stays.
@@ -33,8 +37,8 @@
 #define SKIN_WEAPON_STOCK_8 2
 #define SKIN_WEAPON_STOCK_2 3
 #define SKIN_WEAPON_COPIES 4
-/** Loch-n-Load: the one grenade launcher without a drum that turns. */
-#define SKIN_ITEM_LOCH_N_LOAD 308
+/** What the player's own game shows of a Caber that blew up. TF2 has it ready for every Caber. */
+#define SKIN_CABER_EXPLODED "models/workshop/weapons/c_models/c_caber/c_caber_exploded.mdl"
 
 static const int s_iLookFlags[SKIN_WEAPON_COPIES] = { 0, SKIN_COPY_CAST, SKIN_COPY_STOCK, SKIN_COPY_STOCK };
 static const int s_iLookItem[SKIN_WEAPON_COPIES] = { 0, 0, SKIN_STOCK_ITEM_8, SKIN_STOCK_ITEM_2 };
@@ -44,7 +48,6 @@ static bool s_bOff[MAXPLAYERS + 1];
 /** The copies others see, and the ones the player sees in first person: 0 is world, which no copy is. */
 static int s_iWorld[MAXPLAYERS + 1][SKIN_WEAPON_COPIES];
 static int s_iView[MAXPLAYERS + 1][SKIN_WEAPON_COPIES];
-
 void SkinWeapons_Init()
 {
 	for (int client = 1; client <= MaxClients; client++)
@@ -64,6 +67,11 @@ public Action Timer_SkinWeaponsLook(Handle timer)
 		if (g_eSkinMode[client] == SkinMode_Golden && !s_bOff[client] && SkinWeapons_Dressed(client))
 		{
 			SkinWeapons_Cover(client);
+			SkinWorn_Cover(client);
+		}
+		else if (SkinRobot_On(client))
+		{
+			SkinRobot_Look(client);
 		}
 	}
 	return Plugin_Continue;
@@ -164,6 +172,7 @@ void SkinWeapons_Put(int client, int kind)
 			}
 		}
 		SkinWeapons_Cover(client);
+		SkinWorn_Cover(client);
 	}
 }
 
@@ -190,34 +199,23 @@ static void SkinWeapons_Color(int client, int r, int g, int b)
 			SetEntityRenderColor(weapon, r, g, b, 255);
 		}
 	}
-	// Weapons that are worn, and what hangs on a weapon (a Botkiller's head, festive lights).
-	static const char worn[][] = { "tf_wearable", "tf_wearable_vm", "tf_wearable_demoshield", "tf_wearable_razorback" };
-	for (int i = 0; i < sizeof(worn); i++)
-	{
-		int entity = -1;
-		while ((entity = FindEntityByClassname(entity, worn[i])) != -1)
-		{
-			if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client && !SkinCopy_Owns(client, entity)
-				&& (i >= 2 || SkinCovers_IsWeapon(GetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex"))
-					|| GetEntPropEnt(entity, Prop_Send, "m_hWeaponAssociatedWith") != -1))
-			{
-				SetEntityRenderMode(entity, RENDER_NORMAL);
-				SetEntityRenderColor(entity, r, g, b, 255);
-			}
-		}
-	}
+	SkinWorn_Color(client, r, g, b);
 }
 
 /** The weapon in the hands, or -1. */
-static int SkinWeapons_Active(int client)
+int SkinWeapons_Active(int client)
 {
 	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
 	return Titan_IsValidEnt(weapon) && HasEntProp(weapon, Prop_Send, "m_iWorldModelIndex") ? weapon : -1;
 }
 
 /** The model others see of `weapon`: another plugin's, else its own. Below 1: none that can be named here. */
-static int SkinWeapons_Model(int weapon)
+int SkinWeapons_Model(int weapon)
 {
+	if (HasEntProp(weapon, Prop_Send, "m_iDetonated") && GetEntProp(weapon, Prop_Send, "m_iDetonated") != 0)
+	{
+		return PrecacheModel(SKIN_CABER_EXPLODED);
+	}
 	int own = GetEntProp(weapon, Prop_Send, "m_nModelIndexOverrides", _, 0);
 	return own != 0 ? own : GetEntProp(weapon, Prop_Send, "m_iWorldModelIndex");
 }
@@ -233,31 +231,6 @@ static bool SkinWeapons_Stowed(int client)
 	return item != 0 && item != 0xFFFF;
 }
 
-/**
- * A copy lies exactly over `weapon`. Not on a weapon whose parts the player's own game moves: the copy
- * stands still, so both shapes would show. That is a barrel or drum that turns (miniguns, grenade
- * launchers), the Dragon's Fury's slide, the charge in an Ubersaw or Vita-Saw and a Caber that blew up.
- */
-static bool SkinWeapons_Fits(int weapon)
-{
-	char name[64];
-	GetEntityClassname(weapon, name, sizeof(name));
-	int item = GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
-	if (StrEqual(name, "tf_weapon_minigun") || StrEqual(name, "tf_weapon_rocketlauncher_fireball"))
-	{
-		return false;
-	}
-	if (StrEqual(name, "tf_weapon_grenadelauncher"))
-	{
-		return item == SKIN_ITEM_LOCH_N_LOAD;
-	}
-	if (StrEqual(name, "tf_weapon_bonesaw"))
-	{
-		return item != 37 && item != 173 && item != 1003;
-	}
-	return !StrEqual(name, "tf_weapon_stickbomb") || GetEntProp(weapon, Prop_Send, "m_iDetonated") == 0;
-}
-
 /** Hands that hold the weapon's own model in first person: not the old view models with the weapon built in (PDAs, sapper, watch). */
 static bool SkinWeapons_HasHands(int client)
 {
@@ -271,18 +244,21 @@ static bool SkinWeapons_HasHands(int client)
 	return StrContains(model, "_arms", false) != -1 || StrContains(model, "c_engineer_gunslinger", false) != -1;
 }
 
-/** Which copy (SKIN_WEAPON_*) shows `weapon` in gold, and the model it shows; -1 when the tint must do. */
+/**
+ * Which copy (SKIN_WEAPON_*) shows `weapon` in gold, and the model it shows: TF2's own gold, else a gold model
+ * of our own, else the metal (no TF2 gold of it, or no tf2attributes here: HK Idle). -1 only for one that is gold by itself.
+ */
 static int SkinWeapons_Look(int weapon, int model, int &shown)
 {
 	shown = model;
-	if (!SkinWeapons_Fits(weapon) || SkinWeapons_IsOwnGold(weapon))
+	if (SkinWeapons_IsOwnGold(weapon))
 	{
 		return -1;
 	}
-	if (SkinStock_On())
+	int item = SkinStock_On() ? SkinStock_Item(weapon, model) : 0;
+	if (item != 0)
 	{
-		int item = SkinStock_Item(weapon, model);
-		return item == 0 ? -1 : item == SKIN_STOCK_ITEM_8 ? SKIN_WEAPON_STOCK_8 : SKIN_WEAPON_STOCK_2;
+		return item == SKIN_STOCK_ITEM_8 ? SKIN_WEAPON_STOCK_8 : SKIN_WEAPON_STOCK_2;
 	}
 	int cast = SkinCast_Of(weapon, model);
 	shown = cast != 0 ? cast : model;
@@ -307,8 +283,8 @@ static void SkinWeapons_Bare(int client, int weapon, int model, char[] why, int 
 	}
 }
 
-/** The weapon in the hands in gold, for others and in first person; no copy shows when it cannot be covered now. */
-static void SkinWeapons_Cover(int client)
+/** The weapon in the hands in gold, for others and in first person; no copy shows when it cannot be covered now, or is gold itself. */
+void SkinWeapons_Cover(int client)
 {
 	int weapon = SkinWeapons_Active(client);
 	int model = weapon == -1 ? 0 : SkinWeapons_Model(weapon);
@@ -318,7 +294,7 @@ static void SkinWeapons_Cover(int client)
 		SkinWeapons_Bare(client, weapon, model, why, sizeof(why));
 	}
 	int shown = 0;
-	int look = why[0] == '\0' ? SkinWeapons_Look(weapon, model, shown) : -1;
+	int look = why[0] == '\0' && !SkinRobot_IsReal(client, weapon) ? SkinWeapons_Look(weapon, model, shown) : -1;
 	SkinWeapons_AimAll(client, s_iWorld[client], weapon, shown, look, SKIN_COPY_OVER);
 	if (!IsFakeClient(client))
 	{
@@ -373,6 +349,11 @@ static int SkinWeapons_Aim(int client, int ref, int weapon, int model, int flags
 /** Another weapon in the hands, one just picked up from the ground too. */
 public void SkinWeapons_OnSwitch(int client, int weapon)
 {
+	if (SkinRobot_On(client))
+	{
+		SkinRobot_Look(client);
+		return;
+	}
 	if (s_bOff[client] || !SkinWeapons_Dressed(client))
 	{
 		return;
@@ -427,6 +408,22 @@ static bool SkinWeapons_IsCovered(int client, const int refs[SKIN_WEAPON_COPIES]
 	return shown == 1 && right == 1;
 }
 
+/** A robot's weapon is gold with a copy, or by itself. `how` says which way, or why it is not. */
+bool SkinWeapons_HasGold(int client, int weapon, char[] how, int size)
+{
+	int copied, model = SkinWeapons_Model(weapon);
+	SkinWeapons_Bare(client, weapon, model, how, size);
+	if (how[0] != '\0')
+	{
+		return false;
+	}
+	int look = SkinWeapons_Look(weapon, model, copied);
+	bool gold = look == -1 || SkinWeapons_IsCovered(client, s_iWorld[client], weapon);
+	strcopy(how, size, !gold ? "no copy (entity limit, or no TF2Items)" : look == -1 ? "gold of its own"
+		: look == SKIN_WEAPON_METAL ? "gold metal copy" : look == SKIN_WEAPON_CAST ? "copy with our gold model" : "copy in TF2's own gold");
+	return gold;
+}
+
 /** The weapon in the hands looks like the statue `kind`, as the switch asks. `text` says how, for the log. */
 bool SkinWeapons_Shows(int client, int kind, char[] text, int size)
 {
@@ -466,13 +463,9 @@ bool SkinWeapons_Shows(int client, int kind, char[] text, int size)
 		FormatEx(over, sizeof(over), ", %s as item %d style 1 on %s", gold ? "TF2's own gold over it" : "WITHOUT its gold", s_iLookItem[look],
 			path[FindCharInString(path, '/', true) + 1]);
 	}
-	else if (gold)
+	else if (kind == STATUE_GOLD)
 	{
-		strcopy(over, sizeof(over), look == SKIN_WEAPON_CAST ? ", our gold model over it" : ", in gold metal");
-	}
-	else if (kind == STATUE_GOLD && look == -1)
-	{
-		strcopy(over, sizeof(over), own ? ", gold of its own" : SkinWeapons_Fits(weapon) ? (g_bAttrib ? ", TF2 has no gold of it" : ", no TF2 gold without tf2attributes") : ", no metal on moving parts");
+		strcopy(over, sizeof(over), own ? ", gold of its own" : !gold ? ", WITHOUT its gold" : look == SKIN_WEAPON_CAST ? ", our gold model over it" : ", in gold metal");
 	}
 	FormatEx(text, size, "%s %s%s%s", name, tinted ? (own ? "untinted" : "tinted") : "NOT tinted", over, first ? ", in first person too" : "");
 	return tinted && color[3] == 255 && gold == (look != -1);

@@ -33,9 +33,16 @@ const MENU = read("titan-cosmetics", "skin_menu.sp");
 const SKIN = read("titan-cosmetics", "skin.sp");
 const STATUE = read("titan-cosmetics", "skin_statue.sp");
 const WEAPONS = read("titan-cosmetics", "skin_weapons.sp");
+const WORN = read("titan-cosmetics", "skin_worn.sp");
 const STOCK = read("titan-cosmetics", "skin_stock.sp");
 const COPY = read("titan-cosmetics", "skin_copy.sp");
 const COVERS = read("titan-cosmetics", "skin_covers.sp");
+const ROBOT = read("titan-cosmetics", "skin_robot.sp");
+const MVM_LOOK = read("titan-mvm", "charge-look.sp");
+const numbers = (name: string): string[] =>
+	(new RegExp(`${name}\\[\\] = \\{([^}]*)\\}`, "u").exec(ROBOT)?.[1] ?? "")
+		.split(",")
+		.map((item) => item.trim());
 
 /** The text of a function, up to the brace that closes it at column 0. */
 function body(source: string, signature: string): string {
@@ -88,23 +95,35 @@ describe("skin covers weapons (#1549)", () => {
 		expect(aim).toContain('"m_hWeaponAssociatedWith", weapon');
 	});
 
-	test("a weapon whose parts move keeps the tint: no second shape shows", () => {
-		const fits = body(WEAPONS, "static bool SkinWeapons_Fits(");
-		for (const name of [
-			"tf_weapon_minigun",
-			"tf_weapon_rocketlauncher_fireball",
-			"tf_weapon_grenadelauncher",
-			"tf_weapon_bonesaw",
-			"tf_weapon_stickbomb",
-		]) {
-			expect(fits).toContain(`"${name}"`);
-		}
-		const cover = body(WEAPONS, "static void SkinWeapons_Cover(");
+	test("no weapon stays plain: TF2's gold, else our own model, else the metal", () => {
+		const look = body(WEAPONS, "int SkinWeapons_Look(");
+		const stock = look.indexOf("SkinStock_Item(weapon, model)");
+		const cast = look.indexOf("SkinCast_Of(weapon, model)");
+		expect(stock).toBeGreaterThan(0);
+		expect(cast).toBeGreaterThan(stock);
+		expect(look).toContain(
+			"return cast != 0 ? SKIN_WEAPON_CAST : SKIN_WEAPON_METAL;"
+		);
+		// Only a weapon that is gold by itself has no copy.
+		expect(look.match(/return -1;/gu)).toHaveLength(1);
+		expect(look).toContain("if (SkinWeapons_IsOwnGold(weapon))");
+		expect(WEAPONS).not.toContain("SkinWeapons_Fits");
+	});
+
+	test("boots, shields and backpacks get a copy too, within the entity limit", () => {
+		const worn = body(WORN, "void SkinWorn_Cover(");
+		expect(worn).toContain("SKIN_WORN_MAX");
+		expect(worn).toContain("SkinCopy_Of(client, entity)");
+		expect(worn).toContain("SkinCopy_Make(");
+		expect(body(APPLY, "int SkinApply_GiveItem(")).toContain(
+			"!Titan_CanSpawnEntity()"
+		);
+	});
+
+	test("a copy is not drawn while the game hides the weapon", () => {
+		const cover = body(WEAPONS, "void SkinWeapons_Cover(");
 		expect(cover).toContain("SkinWeapons_Bare(client, weapon, model");
 		expect(cover).toContain("SkinWeapons_Look(weapon, model, shown)");
-		expect(body(WEAPONS, "static int SkinWeapons_Look(")).toContain(
-			"!SkinWeapons_Fits(weapon)"
-		);
 		const bare = body(WEAPONS, "static void SkinWeapons_Bare(");
 		expect(bare).toContain("SkinWeapons_Stowed(client)");
 		expect(bare).toContain("SKIN_EF_NODRAW) != 0");
@@ -155,11 +174,11 @@ describe("TF2's own gold on weapons (#1659)", () => {
 			"SkinStock_Init();"
 		);
 		expect(body(WEAPONS, "static int SkinWeapons_Look(")).toContain(
-			"if (SkinStock_On())"
+			"SkinStock_On() ? SkinStock_Item(weapon, model)"
 		);
 	});
 
-	test("a server without tf2attributes shows the tint, not the wrench metal", () => {
+	test("a server without tf2attributes shows the wrench metal: TF2's own gold needs a style", () => {
 		expect(body(STOCK, "bool SkinStock_On(")).not.toContain("g_bAttrib");
 		expect(body(STOCK, "int SkinStock_Item(")).toContain("if (!g_bAttrib ||");
 	});
@@ -196,6 +215,50 @@ describe("TF2's own gold on weapons (#1659)", () => {
 	test("sm_golden_check logs the item, the style and the model", () => {
 		expect(body(WEAPONS, "bool SkinWeapons_Shows(")).toContain(
 			"as item %d style 1 on %s"
+		);
+	});
+});
+
+describe("an Australium robot's weapon (#1763)", () => {
+	test("titan-mvm turns it on with the look and off with it", () => {
+		expect(body(MVM_LOOK, "void Look_Refresh(")).toContain(
+			"Titan_GoldRobotWeapon(client, true)"
+		);
+		expect(body(MVM_LOOK, "void Look_Clear(")).toContain(
+			"Titan_GoldRobotWeapon(client, false)"
+		);
+		expect(MAIN).toContain(
+			'CreateNative("TitanSkin_GoldRobot", Native_GoldRobot)'
+		);
+	});
+
+	test("every plain weapon has a twin, and that twin has a gold style", () => {
+		const twins = numbers("s_iTwin");
+		expect(twins).toHaveLength(numbers("s_iPlain").length);
+		const styled = new Set(numbers("s_iStyled"));
+		expect(twins.filter((item) => !styled.has(item))).toEqual([]);
+	});
+
+	test("the weapon is itself again before the robot drops it, and the style is no stat", () => {
+		expect(body(ROBOT, "public Action SkinRobot_OnHurt(")).toContain(
+			"SkinRobot_Restore(victim)"
+		);
+		const restore = body(ROBOT, "static void SkinRobot_Restore(");
+		expect(restore).toContain('"m_iItemDefinitionIndex", s_iRealItem[client]');
+		expect(restore).toContain(
+			"TF2Attrib_RemoveByDefIndex(weapon, SKIN_ATTRIB_STYLE)"
+		);
+		expect(
+			body(
+				read("include", "titan", "found-weapon-rules.inc"),
+				"stock bool TitanFound_IsLook("
+			)
+		).toContain("attr == 542");
+	});
+
+	test("the log names every such robot's weapon and whether it is gold", () => {
+		expect(body(ROBOT, "static void SkinRobot_Log(")).toContain(
+			"holds %s (item %d), gold %s%s%s"
 		);
 	});
 });

@@ -15,10 +15,9 @@
 // The copy must not be linked to the weapon (m_hWeaponAssociatedWith): with a link
 // the game asks the weapon's item for the skin.
 //
-// With the switch on, everything without such a gold keeps the gold tint alone:
-// other weapons, hats and backpacks, and weapons whose parts move
-// (SkinWeapons_Fits: miniguns, grenade launchers). The game does not tint
-// the first person view, so those look normal to the player who holds them.
+// A weapon without such a gold gets our own gold model or the wrench's metal
+// (SkinWeapons_Look, #1549). Hats and backpacks keep the gold tint while the
+// switch is on.
 // Weapons that are gold by themselves (Golden Wrench, Saxxy, Golden Frying Pan)
 // stay as they are.
 
@@ -29,11 +28,12 @@
 #define SKIN_STOCK_ITEM_8 205
 #define SKIN_STOCK_ITEM_2 228
 
-/** Every weapon model of TF2 that has gold skins of its own and stands still: gold in skin 8 and 9. */
+/** Every weapon model of TF2 that has gold skins of its own: gold in skin 8 and 9. */
 static const char s_sGold8[][] = {
 	"models/weapons/c_models/c_flamethrower/c_flamethrower.mdl",
 	"models/weapons/c_models/c_knife/c_knife.mdl",
 	"models/weapons/c_models/c_medigun/c_medigun.mdl",
+	"models/weapons/c_models/c_minigun/c_minigun.mdl",
 	"models/weapons/c_models/c_rocketlauncher/c_rocketlauncher.mdl",
 	"models/weapons/c_models/c_scattergun.mdl",
 	"models/weapons/c_models/c_sniperrifle/c_sniperrifle.mdl",
@@ -50,8 +50,11 @@ static const char s_sGold2[][] = {
 	"models/weapons/c_models/c_double_barrel.mdl",
 	"models/weapons/c_models/c_frontierjustice/c_frontierjustice.mdl",
 	"models/weapons/c_models/c_frying_pan/c_frying_pan.mdl",
+	"models/weapons/c_models/c_grenadelauncher/c_grenadelauncher.mdl",
 	"models/weapons/c_models/c_leechgun/c_leechgun.mdl",
 	"models/weapons/c_models/c_smg/c_smg.mdl",
+	"models/weapons/c_models/c_tomislav/c_tomislav.mdl",
+	"models/workshop/weapons/c_models/c_tomislav/c_tomislav.mdl",
 };
 
 static ConVar s_cvStock;
@@ -59,11 +62,11 @@ static ConVar s_cvStock;
 void SkinStock_Init()
 {
 	s_cvStock = CreateConVar("titan_gold_stock", "1",
-		"Golden skin: weapons in TF2's own Australium gold, everything else in the gold tint, no wrench metal (#1659)", _, true, 0.0, true, 1.0);
+		"Golden skin: weapons in TF2's own Australium gold, the others in our gold or the wrench's metal, hats in the gold tint (#1659)", _, true, 0.0, true, 1.0);
 	s_cvStock.AddChangeHook(SkinStock_OnChange);
 }
 
-/** No wrench metal: TF2's own gold where there is one, the tint elsewhere. */
+/** TF2's own gold comes first on weapons, and hats keep the tint. */
 bool SkinStock_On()
 {
 	return s_cvStock.BoolValue;
@@ -80,7 +83,7 @@ public void SkinStock_OnChange(ConVar convar, const char[] before, const char[] 
 
 /**
  * The item a copy of `entity`, which shows the model of index `model`, is made as to be gold; 0 when TF2 has no gold of it.
- * The style is an attribute, so 0 without tf2attributes too: a 64-bit server (HK Idle) has none and shows the tint alone.
+ * The style is an attribute, so 0 without tf2attributes too: a 64-bit server (HK Idle) has none and shows the wrench's metal.
  */
 int SkinStock_Item(int entity, int model)
 {

@@ -142,10 +142,10 @@ stock bool TitanFound_IsStat(int attr, const char[] type, bool integer, float va
 		&& value >= -TITAN_FOUND_VALUE_MAX && value <= TITAN_FOUND_VALUE_MAX;
 }
 
-/** The killstreak sheen and tier: the look a found weapon gets of its own (TitanFound_AddLook). */
+/** Looks, no stats: the killstreak sheen and tier, which a found weapon gets of its own (TitanFound_AddLook), and the item style (542) of an Australium robot's gold weapon (#1763). */
 stock bool TitanFound_IsLook(int attr)
 {
-	return attr == 2014 || attr == 2025;
+	return attr == 542 || attr == 2014 || attr == 2025;
 }
 
 /** The tier of a `roll` (0 to 1): each share is its part of the three together. All 0 is base. */

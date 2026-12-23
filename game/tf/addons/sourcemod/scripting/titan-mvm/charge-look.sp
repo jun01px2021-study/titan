@@ -1,6 +1,7 @@
 // titan-mvm: what a charged robot looks like (#883, #1461). charge.sp says which robot is
 // charged, this file dresses it in its tier's colour (its name: charge-name.sp):
 // - a tint, or a real gold body for an Australium robot that has one (charge-gold.sp, #1711);
+// - on an Australium robot also a gold weapon, for every class (titan/gold-weapon, #1763);
 // - an outline (stock tf_glow in its "only when visible" mode, so it never shows through a wall);
 // - fire over its whole body: the stock particle systems of g_sChargeFires (charge-pure.sp). Only
 //   titan_mvm_charge_particles robots burn at once, the strongest tiers first, so a full wave
@@ -127,6 +128,10 @@ void Look_Clear(int client, int tier)
 	Look_Kill(g_iLookGlow[client]);
 	Look_Douse(client);
 	Name_Remove(client);
+	if (tier == CHARGE_MEGA && IsClientInGame(client))
+	{
+		Titan_GoldRobotWeapon(client, false);
+	}
 	if (tier != CHARGE_NONE && IsClientInGame(client))
 	{
 		Look_Untint(client, tier);
@@ -161,6 +166,10 @@ void Look_Refresh(int client)
 		Look_CreateGlow(client, tier);
 	}
 	Name_Refresh(client, tier);
+	if (tier == CHARGE_MEGA)
+	{
+		Titan_GoldRobotWeapon(client, true);
+	}
 }
 
 /** Hands the few fires to the strongest robots that show themselves; the others lose theirs. */

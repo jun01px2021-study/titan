@@ -68,7 +68,7 @@ describe("our own gold and ice models (#1487, #1549)", () => {
 		const weapons = read("skin_weapons.sp");
 		const look = body(weapons, "static int SkinWeapons_Look(");
 		expect(look).toContain("SkinCast_Of(weapon, model)");
-		const cover = body(weapons, "static void SkinWeapons_Cover(");
+		const cover = body(weapons, "void SkinWeapons_Cover(");
 		expect(cover).toContain("SkinWeapons_Look(weapon, model, shown)");
 		expect(cover).toContain("s_iWorld[client]");
 		expect(cover).toContain("s_iView[client]");

@@ -102,6 +102,7 @@
 #include <entitylump>
 #include <titan/giant>
 #include <titan/gold-robot>
+#include <titan/gold-weapon>
 #include <titan/readyvote>
 
 #include "titan-mvm/globals.sp"

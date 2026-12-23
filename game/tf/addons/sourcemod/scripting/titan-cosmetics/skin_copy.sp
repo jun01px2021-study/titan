@@ -26,8 +26,8 @@
 
 /** Golden Wrench: its item definition carries the gold metal and hides no body part. */
 #define SKIN_COPY_GOLD_ITEM TITAN_SKIN_COPY_ITEM
-/** Copies of one player: 8 hats, the held weapon in third and first person, each in metal and in our own model. */
-#define SKIN_COPIES_MAX 12
+/** Copies of one player: 8 hats (none in TF2's own gold), the held weapon in third and first person in up to three looks, 2 worn weapons. */
+#define SKIN_COPIES_MAX 16
 
 /** EF_NODRAW: the entity is not drawn. */
 #define SKIN_EF_NODRAW 0x20

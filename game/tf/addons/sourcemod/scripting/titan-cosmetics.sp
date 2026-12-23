@@ -14,7 +14,7 @@
 // are `Profile.gameSettings` keys written with TitanAPI_SetSetting.
 //
 // Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_menu, skin_apply, skin_statue, skin_cast_data,
-// skin_cast, skin_stock, skin_copy, skin_covers, skin_weapons, ragdolls, body, respawn_data, respawn, thirdperson, taunt_data,
+// skin_cast, skin_stock, skin_copy, skin_covers, skin_weapons, skin_worn, skin_robot, ragdolls, body, respawn_data, respawn, thirdperson, taunt_data,
 // taunt, taunt_loadout, custom_taunts_rows, custom_taunts_owned, custom_taunts_dance, custom_taunts, pose, zombie,
 // speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets.
 //
@@ -77,6 +77,8 @@
 #include "titan-cosmetics/skin_copy.sp"
 #include "titan-cosmetics/skin_covers.sp"
 #include "titan-cosmetics/skin_weapons.sp"
+#include "titan-cosmetics/skin_worn.sp"
+#include "titan-cosmetics/skin_robot.sp"
 #include "titan-cosmetics/ragdolls.sp"
 #include "titan-cosmetics/bodies_off.sp"
 #include "titan-cosmetics/body.sp"
@@ -118,6 +120,7 @@ public Plugin myinfo =
 
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
+	CreateNative("TitanSkin_GoldRobot", Native_GoldRobot);
 	// tf2items.inc has no __ext_tf2items_SetNTVOptional: mark what we call.
 	MarkNativeAsOptional("TF2Items_CreateItem");
 	MarkNativeAsOptional("TF2Items_SetClassname");
@@ -179,6 +182,7 @@ public void OnPluginStart()
 public void OnPluginEnd()
 {
 	CustomTaunts_StopAll();
+	SkinRobot_OnPluginEnd();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -218,6 +222,7 @@ public void OnMapStart()
 
 public void OnMapEnd()
 {
+	SkinRobot_OnMapEnd();
 	SkinCopy_OnMapEnd();
 	Taunt_OnMapEnd();
 	Radio_OnMapEnd();
@@ -242,6 +247,7 @@ public void OnClientPutInServer(int client)
 
 public void OnClientDisconnect(int client)
 {
+	SkinRobot_Reset(client);
 	Ragdolls_Reset(client);
 	CustomTaunts_OnDisconnect(client);
 	TauntLoadout_Remove(client);
@@ -354,6 +360,10 @@ public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast
 	}
 	// 32: TF_DEATHFLAG_DEADRINGER, a Dead Ringer's fake death.
 	bool feign = (event.GetInt("death_flags") & 32) != 0;
+	if (!feign)
+	{
+		SkinRobot_OnDeath(client);
+	}
 	// First: the body must look like the player, not like the taunt's model.
 	TauntDance_Stop(client, false);
 	TauntLoadout_Remove(client);
