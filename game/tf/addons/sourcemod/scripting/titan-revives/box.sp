@@ -130,7 +130,7 @@ static void Box_Finish(int client)
 	strcopy(name, sizeof(name), "your teammate");
 	if (owner > 0 && IsClientInGame(owner))
 	{
-		GetClientName(owner, name, sizeof(name));
+		Titan_CleanClientName(owner, name, sizeof(name));
 		revived = IsPlayerAlive(owner);
 	}
 	Box_EndText(name, revived, text, sizeof(text));

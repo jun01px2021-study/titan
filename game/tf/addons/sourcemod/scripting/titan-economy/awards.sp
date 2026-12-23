@@ -92,7 +92,9 @@ void Awards_ShowHint(int client, int client2, int baseMilli, int bonus, int rebi
 	Display_Xp(baseMilli, amount, sizeof(amount));
 	if (Economy_IsHuman(client2))
 	{
-		Format(text, sizeof(text), "(%N) %s +%s\n", client2, label, amount);
+		char player[MAX_NAME_LENGTH];
+		Titan_CleanClientName(client2, player, sizeof(player));
+		Format(text, sizeof(text), "(%s) %s +%s\n", player, label, amount);
 	}
 	else
 	{

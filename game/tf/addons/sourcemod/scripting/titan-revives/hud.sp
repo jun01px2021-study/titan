@@ -91,7 +91,7 @@ void Hud_Show(int owner, int marker, const int[] helpers, int helperCount, int h
 	}
 	char name[MAX_NAME_LENGTH];
 	char line[REVIVE_BOX_LEN];
-	GetClientName(owner, name, sizeof(name));
+	Titan_CleanClientName(owner, name, sizeof(name));
 	int others = helperCount - 1;
 	Box_Text(name, others, health, maxHealth, line, sizeof(line));
 	for (int index = 0; index < helperCount; index++)
@@ -99,7 +99,7 @@ void Hud_Show(int owner, int marker, const int[] helpers, int helperCount, int h
 		Box_Stage(helpers[index], owner, marker, line);
 	}
 	int percent = Hud_Percent(health, maxHealth);
-	GetClientName(helpers[0], name, sizeof(name));
+	Titan_CleanClientName(helpers[0], name, sizeof(name));
 	if (others > 0)
 	{
 		FormatEx(line, sizeof(line), "%s and %d more are reviving you  %d%%", name, others, percent);

@@ -45,7 +45,7 @@ static void SideQuestWanted_Set(int client, bool moved)
 {
 	s_iSqWantedUserId = GetClientUserId(client);
 	s_iSqWantedTeam = GetClientTeam(client);
-	GetClientName(client, s_sSqWantedName, sizeof(s_sSqWantedName));
+	Titan_CleanClientName(client, s_sSqWantedName, sizeof(s_sSqWantedName));
 	SideQuestKills_Glow(client, true);
 	char label[8];
 	char enemy[8];

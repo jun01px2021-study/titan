@@ -132,13 +132,15 @@ static void SideQuestLastStand_Mark(int client)
 {
 	s_iSqStandUser = GetClientUserId(client);
 	SideQuestLastStand_Glow(client, true);
+	char player[MAX_NAME_LENGTH];
+	Titan_CleanClientName(client, player, sizeof(player));
 	if (QL_IsMvM())
 	{
-		FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Keep %N alive through the wave", client);
+		FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Keep %s alive through the wave", player);
 	}
 	else
 	{
-		FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Keep %N alive until the clock runs out", client);
+		FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Keep %s alive until the clock runs out", player);
 	}
 	PrintCenterText(client, "LAST STAND: every enemy sees you. Stay alive!");
 }
@@ -209,7 +211,9 @@ int SideQuestLastStand_Tick(bool timeUp, char[] status, int maxlen, char[] why, 
 			}
 		}
 	}
-	FormatEx(status, maxlen, "%N %d HP, %d teammate%s near", client, GetClientHealth(client), near, near == 1 ? "" : "s");
+	char player[MAX_NAME_LENGTH];
+	Titan_CleanClientName(client, player, sizeof(player));
+	FormatEx(status, maxlen, "%s %d HP, %d teammate%s near", player, GetClientHealth(client), near, near == 1 ? "" : "s");
 	if (result > 0)
 	{
 		g_bSqContributor[client] = true;

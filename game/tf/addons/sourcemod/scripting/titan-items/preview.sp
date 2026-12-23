@@ -235,7 +235,7 @@ static void Preview_ChatColors(char[] text, int maxlen)
 static void Preview_NameTag(int client, const char[] tagName, const char[] tagColor)
 {
 	char player[MAX_NAME_LENGTH];
-	GetClientName(client, player, sizeof(player));
+	Titan_CleanClientName(client, player, sizeof(player));
 	char tag[ITEM_NAME_LEN];
 	strcopy(tag, sizeof(tag), tagName);
 	ReplaceString(tag, sizeof(tag), "Limited Name Tag: ", "");
@@ -291,7 +291,7 @@ static bool Preview_StateTag(int client, bool dead, const char[] itemFn)
 static void Preview_TaggedName(int client, const char[] nameColor, const char[] chat, char[] out, int maxlen)
 {
 	char player[MAX_NAME_LENGTH];
-	GetClientName(client, player, sizeof(player));
+	Titan_CleanClientName(client, player, sizeof(player));
 	char front[ITEM_NAME_LEN];
 	char frontColor[16];
 	char back[ITEM_NAME_LEN];
