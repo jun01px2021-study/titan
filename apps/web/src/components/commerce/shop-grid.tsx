@@ -10,7 +10,6 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { ShoppingCartIcon } from "lucide-react";
 import Link from "next/link";
-
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import {
@@ -21,12 +20,12 @@ import {
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
-
 import { SAMPLE_SHOP_ITEMS } from "./commerce-sample";
 import { toEquipItem } from "./equip-item";
 import { FavouriteButton } from "./favourites";
 import { useAddToCart, useCart } from "./hooks";
 import { ItemCard } from "./item-card";
+import { ITEM_TILES } from "./item-tiles";
 import type { ShopItem } from "./types";
 
 /**
@@ -59,7 +58,7 @@ export function TileFooter({
 	if (!me) {
 		return (
 			<Button
-				className="w-full"
+				className="w-full px-1"
 				nativeButton={false}
 				render={<a href={steamSignInUrl("/shop")} />}
 				size="sm"
@@ -141,12 +140,7 @@ export function ShopGrid({
 			sample={SAMPLE_SHOP_ITEMS}
 		>
 			{(shown) => (
-				<div
-					className={cn(
-						"grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6",
-						faded && "opacity-60"
-					)}
-				>
+				<div className={cn(ITEM_TILES, faded && "opacity-60")}>
 					{equipDialog.layer}
 					{shown.map((item, index) => (
 						<ItemCard

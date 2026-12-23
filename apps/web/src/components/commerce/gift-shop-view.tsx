@@ -52,6 +52,7 @@ import {
 	useInvalidateCommerce,
 } from "./hooks";
 import { ItemCard } from "./item-card";
+import { ITEM_TILES } from "./item-tiles";
 import { ItemImage, QualityTag } from "./item-visuals";
 import { startCheckout } from "./polar-checkout";
 import { RecipientPicker } from "./recipient-picker";
@@ -200,7 +201,7 @@ function Section({
 					</EmptyHeader>
 				</Empty>
 			) : (
-				<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+				<div className={ITEM_TILES}>
 					{items.map((item) => (
 						<ItemCard
 							footer={
