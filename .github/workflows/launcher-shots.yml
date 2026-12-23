@@ -11,6 +11,8 @@
 # part and then the rest, with pictures (scripts/ci/launcher-collections.mjs).
 # `player` adds the account button, its menu, the account page and the chat of a
 # made-up signed-in player (scripts/ci/launcher-player.mjs).
+# `customise` arranges the sidebar with a real mouse: drag, Move menu, Hide,
+# Done and Reset (scripts/ci/launcher-customise.mjs).
 # `offline` shoots the same pages again after Windows' firewall has cut the
 # launcher off, and home once more when it is back.
 # `cut` with `from` breaks off the update's download on purpose, takes the
@@ -46,6 +48,10 @@ on:
         description: "Also a made-up signed-in player: account button, menu, page and chat"
         type: boolean
         default: false
+      customise:
+        description: "Also arrange the sidebar with the mouse, with a picture of every step"
+        type: boolean
+        default: false
       offline:
         description: "Also every page again without internet, and home once it is back"
         type: boolean
@@ -69,6 +75,7 @@ jobs:
           sparse-checkout: |
             scripts/ci/launcher-shots.mjs
             scripts/ci/launcher-player.mjs
+            scripts/ci/launcher-customise.mjs
             scripts/ci/launcher-cut-proxy.mjs
             scripts/ci/launcher-collections.mjs
             scripts/ci/launcher-desktop-shots.ps1
@@ -108,6 +115,7 @@ jobs:
           UPDATE_FROM: ${{ inputs.from }}
           CUT: ${{ inputs.cut }}
           PLAYER: ${{ inputs.player }}
+          CUSTOMISE: ${{ inputs.customise }}
           OFFLINE: ${{ inputs.offline }}
         run: |
           if ($env:CUT -eq 'true' -and -not $env:UPDATE_TO) { throw 'cut needs from' }
@@ -147,6 +155,10 @@ jobs:
           $code = $LASTEXITCODE
           if ($code -eq 0 -and $env:PLAYER -eq 'true') {
             node launcher-shots.mjs player
+            $code = $LASTEXITCODE
+          }
+          if ($code -eq 0 -and $env:CUSTOMISE -eq 'true') {
+            node launcher-shots.mjs customise
             $code = $LASTEXITCODE
           }
           if ($code -eq 0 -and $env:OFFLINE -eq 'true') {

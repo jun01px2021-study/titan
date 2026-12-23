@@ -12,12 +12,14 @@
 // `launcher-shots.mjs cut` waits until that download has failed and shoots what
 // the player reads. `launcher-shots.mjs player` shoots a made-up signed-in
 // player (launcher-player.mjs) wearing a hat, and with a class portrait.
+// `customise` arranges the sidebar with the mouse (launcher-customise.mjs).
 // `offline` shoots every page while the firewall cuts the launcher off, and
 // `online` waits until it has found titan.tf again by itself.
 import { writeFile } from "node:fs/promises";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script; the repo never does
 import { chromium } from "playwright-core";
 
+import { customise } from "./launcher-customise.mjs";
 import { answerInWindow, answersOf, LOOK_NAMES } from "./launcher-player.mjs";
 
 const OUT = process.env.SHOT_OUT ?? "shots";
@@ -308,6 +310,23 @@ if (mode === "player") {
 		for (const theme of ["dark", "light"]) {
 			await player(look, theme);
 		}
+	}
+	await browser.close();
+	process.exit(0);
+}
+if (mode === "customise") {
+	for (const theme of ["dark", "light"]) {
+		await show(theme, "settings");
+		// The window's own size: a drag goes on while its picture is taken.
+		const size = await main.evaluate(() => ({
+			height: innerHeight,
+			width: innerWidth,
+		}));
+		await customise(main, {
+			again: () => show(theme, "settings"),
+			take: (step) => shoot(main, `customise-${theme}-${step}`, size),
+			until,
+		});
 	}
 	await browser.close();
 	process.exit(0);
