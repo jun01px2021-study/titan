@@ -232,6 +232,8 @@ bool Npc_Swap(int client, int old, int type, bool walk)
 	g_State[client] = STATE_NONE;
 	g_NextSwap[client] = GetGameTime() + NPC_SWAP_COOLDOWN;
 	PetLook(client, type, pet);
+	if (!walk)
+		Move_Start(client, pet);
 	return true;
 }
 
