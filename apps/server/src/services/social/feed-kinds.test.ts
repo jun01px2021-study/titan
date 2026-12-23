@@ -33,7 +33,7 @@ const kindsOf = (id: string) =>
 describe("the groups", () => {
 	test("every kind of post is in exactly one: add a new kind to FEED_GROUPS", () => {
 		const known = POST_KINDS.filter((kind) => !NO_SWITCH.includes(kind));
-		expect([...FILTER_KINDS].sort()).toEqual([...known].sort());
+		expect<string[]>([...FILTER_KINDS].sort()).toEqual([...known].sort());
 		expect(new Set(FILTER_KINDS).size).toBe(FILTER_KINDS.length);
 	});
 
