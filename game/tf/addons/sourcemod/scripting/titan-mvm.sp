@@ -41,6 +41,7 @@
 // cash: MvM cash past TF2's 30,000 cap (CTFPlayer::AddCurrency detour, #1381). cash-keep: cash given
 // by Set Cash or a Cash Pack stays after a lost wave (TitanMvm_GiveCash, #1327). cash-carry and
 // cash-carry-pure: a Cash Pack used in setup carries over when the mission changes first (#1539).
+// upgrade-net: a big upgrade buy no longer overflows the player's connection (#900).
 // inspect-cash: the real cash of the player you inspect, in chat (#1327).
 // Renown's robot features (#883), each with its own titan_mvm_* switch: charge,
 // charge-pure, charge-look, charge-name, charge-boost, charge-chaos and charge-storm (Overclocked, gold
@@ -116,6 +117,7 @@
 #include "titan-mvm/cash-keep.sp"
 #include "titan-mvm/cash-carry-pure.sp"
 #include "titan-mvm/cash-carry.sp"
+#include "titan-mvm/upgrade-net.sp"
 #include "titan-mvm/inspect-cash.sp"
 #include "titan-mvm/charge-pure.sp"
 #include "titan-mvm/charge.sp"
@@ -189,6 +191,7 @@ public void OnPluginStart()
 	Cash_Init();
 	CashKeep_Init();
 	CashCarry_Init();
+	UpgradeNet_Init();
 	Charge_Init();
 	Boss_Init();
 	Last_Init();
@@ -251,6 +254,7 @@ public void OnMapStart()
 	Mods_OnMapStart();
 	CashKeep_OnMapStart();
 	CashCarry_OnMapStart();
+	UpgradeNet_OnMapStart();
 	Times_OnMapStart();
 	Rating_OnMapStart();
 	Guide_OnMapStart();
@@ -314,6 +318,7 @@ public void OnClientDisconnect(int client)
 	Stuck_OnDisconnect(client);
 	Mods_OnDisconnect(client);
 	InspectCash_OnDisconnect(client);
+	UpgradeNet_OnDisconnect(client);
 	Times_OnDisconnect(client);
 	Guide_OnDisconnect(client);
 	Mvm_ResetClient(client);

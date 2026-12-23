@@ -71,6 +71,41 @@
 					}
 				}
 			}
+
+			// titan-mvm (#900): one spending notice and one upgrade list per player and frame.
+			"CMannVsMachineStats::NotifyPlayerActiveUpgradeCosts"
+			{
+				"signature"	"CMannVsMachineStats::NotifyPlayerActiveUpgradeCosts"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"entity"
+				"arguments"
+				{
+					"pTFPlayer"
+					{
+						"type"	"cbaseentity"
+					}
+					"nSpending"
+					{
+						"type"	"int"
+					}
+				}
+			}
+
+			"CPopulationManager::SendUpgradesToPlayer"
+			{
+				"signature"	"CPopulationManager::SendUpgradesToPlayer"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"entity"
+				"arguments"
+				{
+					"pTFPlayer"
+					{
+						"type"	"cbaseentity"
+					}
+				}
+			}
 		}
 		
 		"Offsets"
@@ -120,6 +155,20 @@
 				"library"	"server"
 				"linux"		"@_ZN9CTFPlayer11AddCurrencyEi"
 				"linux64"	"@_ZN9CTFPlayer11AddCurrencyEi"
+			}
+
+			"CMannVsMachineStats::NotifyPlayerActiveUpgradeCosts"
+			{
+				"library"	"server"
+				"linux"		"@_ZN19CMannVsMachineStats30NotifyPlayerActiveUpgradeCostsEP9CTFPlayeri"
+				"linux64"	"@_ZN19CMannVsMachineStats30NotifyPlayerActiveUpgradeCostsEP9CTFPlayeri"
+			}
+
+			"CPopulationManager::SendUpgradesToPlayer"
+			{
+				"library"	"server"
+				"linux"		"@_ZN18CPopulationManager20SendUpgradesToPlayerEP9CTFPlayer"
+				"linux64"	"@_ZN18CPopulationManager20SendUpgradesToPlayerEP9CTFPlayer"
 			}
 			
 			"CPopulationManager::UpdateObjectiveResource"
