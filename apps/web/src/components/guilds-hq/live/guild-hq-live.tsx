@@ -6,17 +6,28 @@ import type { GuildActivity } from "@hype/contracts/guild-social";
 import type { GuildDetail } from "@hype/contracts/guilds";
 import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo } from "react";
-import { GuildActions } from "@/components/guilds/guild-actions";
 
 import type { GuildLinks } from "../guilds-nav";
 import { HqView } from "../hq/hq-view";
 import { activityFrom } from "./activity-from";
-import { GuildContractsLive } from "./guild-contracts-live";
 import { GuildPosts, type GuildPostsPage } from "./guild-posts";
 import { hqFromDetail } from "./hq-from-detail";
 import { hqRivalParts } from "./rival-trophies";
+
+/*
+ * A viewer gets one or the other: the week's contracts as a member, join and
+ * sign-in as anyone else. Each is a chunk of its own and still renders on the
+ * server.
+ */
+const GuildActions = dynamic(() =>
+	import("@/components/guilds/guild-actions").then((m) => m.GuildActions)
+);
+const GuildContractsLive = dynamic(() =>
+	import("./guild-contracts-live").then((m) => m.GuildContractsLive)
+);
 
 const guildHref = (tag: string) => `/guilds/${encodeURIComponent(tag)}`;
 

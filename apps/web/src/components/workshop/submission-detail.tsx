@@ -22,10 +22,7 @@ import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
 import { CommentsSection, errorMessage, ReasonDialog } from "./client";
 import { DefaultThumbnail } from "./default-thumbnail";
-import { SubmissionDesign } from "./designer/submission-design";
-import { PlacementPanel } from "./destination-picker";
 import { SubmittedItemCard } from "./item-preview";
-import { PublishPanel } from "./publish-panel";
 import { ReviewActions } from "./review-actions";
 import { ReviewResultAlert } from "./review-result-alert";
 import { AuthorChip, TagList } from "./shared";
@@ -33,6 +30,21 @@ import { SubmissionImages } from "./submission-images";
 import { SubmissionSocialPanel } from "./submission-social";
 import type { WorkshopDetail } from "./types";
 import { useWorkshopDetail } from "./use-workshop-detail";
+
+/*
+ * Parts of only some submissions, each a chunk of its own (they still render
+ * on the server): a designed item, where an item goes, and its way to players
+ * for moderators.
+ */
+const SubmissionDesign = dynamic(() =>
+	import("./designer/submission-design").then((m) => m.SubmissionDesign)
+);
+const PlacementPanel = dynamic(() =>
+	import("./destination-picker").then((m) => m.PlacementPanel)
+);
+const PublishPanel = dynamic(() =>
+	import("./publish-panel").then((m) => m.PublishPanel)
+);
 
 /* Only a mission page loads what it says about waves and servers (#1531). */
 const MissionSections = dynamic(() =>
@@ -226,7 +238,9 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 					</section>
 					{detail.mission ? <MissionSections mission={detail.mission} /> : null}
 					{/* The designed item: chat preview or the sound's player (Item Designer). */}
-					<SubmissionDesign detail={detail} onChanged={refresh} />
+					{detail.design ? (
+						<SubmissionDesign detail={detail} onChanged={refresh} />
+					) : null}
 					{/* Where it goes when accepted, and its price there (#1352). */}
 					{s.type === "Item" ? (
 						<PlacementPanel result={s.result} submissionId={id} />
