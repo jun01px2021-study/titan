@@ -26,6 +26,7 @@ import { useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { NewHere, useNewIds } from "@/components/site/section-visit";
+import { CommentCount } from "@/components/social/comment-count";
 import { useMe } from "@/hooks/use-me";
 import { newFirst } from "@/hooks/use-news";
 import { api } from "@/lib/api-client";
@@ -85,10 +86,15 @@ function GiveawayTable({
 						<TableCell className="pl-6">
 							<UserChip user={g.host} />
 						</TableCell>
-						<TableCell className="max-w-64 truncate">
-							<span className="text-muted-foreground">#{g.number}</span>{" "}
-							{g.title}
-							<NewHere className="ml-1.5" id={g.id} />
+						<TableCell className="max-w-64">
+							<div className="flex items-center gap-2">
+								<span className="truncate">
+									<span className="text-muted-foreground">#{g.number}</span>{" "}
+									{g.title}
+									<NewHere className="ml-1.5" id={g.id} />
+								</span>
+								<CommentCount value={g.commentCount} />
+							</div>
 						</TableCell>
 						<TableCell>
 							<ItemStrip items={g.items} max={6} />

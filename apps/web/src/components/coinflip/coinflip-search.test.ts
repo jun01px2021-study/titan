@@ -20,6 +20,7 @@ const flip = (
 	items: string[],
 	participant: PlayerCard | null = null
 ): CoinflipSummary => ({
+	commentCount: 0,
 	createdAt: "2026-01-01T00:00:00.000Z",
 	ended: false,
 	endedAt: null,

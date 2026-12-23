@@ -28,6 +28,7 @@ import { Credits } from "@/components/core/num";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { QueryError } from "@/components/site/query-state";
+import { CommentCount } from "@/components/social/comment-count";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { COINFLIP_LOBBY_KEY } from "@/lib/live/query-keys";
@@ -77,7 +78,8 @@ function CoinflipRow({
 					<Credits cents={cf.joinRange.max} />
 				</p>
 			</div>
-			<div className="flex items-center justify-end gap-2 sm:w-32">
+			<div className="flex items-center justify-end gap-2 sm:w-40">
+				<CommentCount value={cf.commentCount} />
 				{cf.ended ? (
 					<Badge variant="secondary">Closed</Badge>
 				) : (

@@ -19,6 +19,7 @@ import {
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
+import { pageCommentCounts } from "../social/page-counts";
 import { joinRange, SIDE_NAMES } from "./coinflips";
 import { coinflipHash } from "./fair";
 import { sharedRead } from "./read-cache";
@@ -77,17 +78,22 @@ async function summarize(
 	if (rows.length === 0) {
 		return [];
 	}
-	const items = await CoinflipItemModel.find({
-		coinflipId: { $in: rows.map((r) => r._id) },
-	})
-		.sort({ price: -1 })
-		.lean<ItemRow[]>();
-	const cards = await playerCards(
-		rows.flatMap((r) => [r.hostId, r.participantId, r.winnerId])
-	);
+	const [items, cards, comments] = await Promise.all([
+		CoinflipItemModel.find({
+			coinflipId: { $in: rows.map((r) => r._id) },
+		})
+			.sort({ price: -1 })
+			.lean<ItemRow[]>(),
+		playerCards(rows.flatMap((r) => [r.hostId, r.participantId, r.winnerId])),
+		pageCommentCounts(
+			"coinflip",
+			rows.map((r) => String(r.number))
+		),
+	]);
 	return rows.map((r) => {
 		const mine = items.filter((i) => i.coinflipId.equals(r._id));
 		return {
+			commentCount: comments.get(String(r.number)) ?? 0,
 			createdAt: createdIsoOf(r),
 			ended: r.ended,
 			endedAt: r.endedAt ? r.endedAt.toISOString() : null,

@@ -61,3 +61,39 @@ export function giveawayPostId(
 		findPostId(id, startedAt)
 	);
 }
+
+/** Comments by giveaway id, for the lists; one without any is not in the map. */
+export async function giveawayCommentCounts(
+	giveaways: readonly { id: string; startedAt: Date }[]
+): Promise<ReadonlyMap<string, number>> {
+	if (giveaways.length === 0) {
+		return new Map();
+	}
+	const started = giveaways.map((g) => g.startedAt.getTime());
+	const activities = await ActivityModel.find({
+		createdAt: {
+			$gte: new Date(Math.min(...started) - AROUND_MS),
+			$lte: new Date(Math.max(...started) + AROUND_MS),
+		},
+		refId: { $in: giveaways.map((g) => g.id) },
+		type: ACTIVITY_TYPES.giveawayCreated,
+		visibility: "public",
+	})
+		.select("refId")
+		.lean<{ _id: unknown; refId: string }[]>();
+	if (activities.length === 0) {
+		return new Map();
+	}
+	const giveawayOf = new Map(activities.map((a) => [String(a._id), a.refId]));
+	const posts = await PostModel.find({
+		commentCount: { $gt: 0 },
+		deleted: DELETED.visible,
+		refId: { $in: [...giveawayOf.keys()] },
+		refType: ACTIVITY_REF_TYPE,
+	})
+		.select("commentCount refId")
+		.lean<{ commentCount: number; refId: string }[]>();
+	return new Map(
+		posts.map((post) => [giveawayOf.get(post.refId) ?? "", post.commentCount])
+	);
+}

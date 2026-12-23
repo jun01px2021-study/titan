@@ -13,6 +13,7 @@ import {
 	LotteryItemModel,
 	LotteryModel,
 	NotificationModel,
+	PostModel,
 } from "@hype/db";
 
 import { ensureOpenLottery } from "../casino/lottery";
@@ -366,6 +367,25 @@ describe("cancel + expiry", () => {
 		).toBe(1);
 		expect(await inventoryOf(host)).toHaveLength(1);
 	});
+});
+
+test("the lobby says how many comments a flip's page has", async () => {
+	const host = await makeUser({}, "Host");
+	const talked = await createCoinflip(host, 1, [await item(host, 1000)]);
+	await PostModel.create({
+		authorId: host.userId,
+		commentCount: 3,
+		kind: "page",
+		pageId: String(talked.number),
+		pageType: "coinflip",
+	});
+	const quiet = await createCoinflip(host, 2, [await item(host, 2000)]);
+	expect(
+		(await getLobby()).open.map((f) => [f.number, f.commentCount])
+	).toEqual([
+		[quiet.number, 0],
+		[talked.number, 3],
+	]);
 });
 
 describe("lobby micro-cache", () => {

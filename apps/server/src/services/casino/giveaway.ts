@@ -35,7 +35,7 @@ import {
 	userSummaries,
 } from "./common";
 import { CasinoError } from "./errors";
-import { giveawayPostId } from "./giveaway-post";
+import { giveawayCommentCounts, giveawayPostId } from "./giveaway-post";
 import { awardRoundItems, holdItems, releaseGiveawayWin } from "./round-holds";
 import type { ObjectId, Session } from "./types";
 
@@ -312,11 +312,18 @@ async function itemsFor(ids: ObjectId[]) {
 const isoDate = (d: Date | string) => new Date(d).toISOString();
 
 async function toRows(docs: GiveawayDoc[]): Promise<GiveawayRow[]> {
-	const [users, items] = await Promise.all([
+	const [users, items, comments] = await Promise.all([
 		userSummaries(docs.flatMap((d) => [d.hostId, d.winnerId])),
 		itemsFor(docs.map((d) => d._id)),
+		giveawayCommentCounts(
+			docs.map((d) => ({
+				id: String(d._id),
+				startedAt: new Date(d.startedAt ?? d.endsAt),
+			}))
+		),
 	]);
 	return docs.map((d) => ({
+		commentCount: comments.get(String(d._id)) ?? 0,
 		endedAt: d.endedAt ? isoDate(d.endedAt) : null,
 		endsAt: isoDate(d.endsAt),
 		entryCount: d.entryCount,

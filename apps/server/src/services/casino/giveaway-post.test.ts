@@ -18,7 +18,7 @@ import { listComments } from "../social/comment-list";
 import { addComment } from "../social/comments";
 import { clearCache } from "../stats/cache";
 import { ACTIVITY_TYPES, recordActivity } from "./common";
-import { giveawayPostId } from "./giveaway-post";
+import { giveawayCommentCounts, giveawayPostId } from "./giveaway-post";
 
 setupTestDb("giveaway-post");
 beforeEach(async () => {
@@ -79,6 +79,28 @@ describe("giveaway comments", () => {
 		}).lean();
 		expect(notes).toHaveLength(1);
 		expect(notes[0]?.payload).toMatchObject({ postId });
+	});
+
+	test("the lists count the comments of each giveaway", async () => {
+		const host = await viewer("gl-host");
+		const talked = await openGiveaway(host);
+		const quiet = await openGiveaway(host);
+		const postId = await postOf(talked);
+		await postOf(quiet);
+		await addComment(host, postId, "Good luck");
+		await addComment(host, postId, "Two days left");
+		const startedAt = new Date();
+		const counts = () =>
+			giveawayCommentCounts([
+				{ id: talked, startedAt },
+				{ id: quiet, startedAt },
+			]);
+		expect(await counts()).toEqual(new Map([[talked, 2]]));
+		await PostModel.updateOne(
+			{ _id: postId },
+			{ $set: { deleted: DELETED.admin } }
+		);
+		expect(await counts()).toEqual(new Map());
 	});
 
 	test("none for a private or missing activity, or a removed post", async () => {

@@ -65,6 +65,8 @@ export const itemViewSchema = z.object({
 export type ItemView = z.infer<typeof itemViewSchema>;
 
 export interface CoinflipSummary {
+	/** Comments on its page (#1636). */
+	commentCount: number;
 	createdAt: string;
 	ended: boolean;
 	endedAt: string | null;

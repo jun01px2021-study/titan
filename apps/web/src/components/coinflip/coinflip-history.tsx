@@ -8,6 +8,7 @@ import { CursorList, useCursorList } from "@/components/casino/cursor-list";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
+import { CommentCount } from "@/components/social/comment-count";
 
 import { Mono, PlayerChip, SideDot } from "./bits";
 import type { CoinflipSummary, CursorPage } from "./types";
@@ -40,6 +41,7 @@ export function CoinflipHistory({
 							<div className="flex items-center gap-2 sm:w-48">
 								<CheckIcon className="size-4 text-success" />
 								<span className="font-medium">Coinflip #{cf.number}</span>
+								<CommentCount value={cf.commentCount} />
 							</div>
 							<span className="inline-flex items-center gap-1 font-mono tabular-nums sm:w-28">
 								<CreditsIcon className="size-4" />

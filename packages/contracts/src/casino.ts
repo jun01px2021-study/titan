@@ -255,6 +255,8 @@ export interface LotteryVerify {
 }
 
 export interface GiveawayRow {
+	/** Comments on its page (#1636). */
+	commentCount: number;
 	endedAt: string | null;
 	endsAt: string;
 	entryCount: number;
