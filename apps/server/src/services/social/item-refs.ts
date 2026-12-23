@@ -11,6 +11,8 @@ export const POST_ITEMS_KEPT = 12;
 export interface PostItemRef {
 	/** How many of it, when several: these have no serial. */
 	count?: number;
+	/** The name of the copy's Unusual effect (#1621). */
+	effect?: string;
 	/** Left out for a present: the post must not say what is in it. */
 	itemId?: string;
 	serial?: number;
@@ -47,16 +49,25 @@ function tally<T extends PostItemRef>(
 
 /**
  * Copies of one item as one ref with a count. A present has no item to
- * compare, and the items in `apart` differ from copy to copy.
+ * compare, and Unusual copies and the items in `apart` differ from copy to
+ * copy.
  */
 export const groupRefs = (
 	refs: readonly PostItemRef[],
 	apart: ReadonlySet<string>
 ): PostItemRef[] =>
-	tally(refs, ({ itemId, serial }) =>
-		itemId && !(serial && apart.has(itemId)) ? itemId : `serial ${serial}`
+	tally(refs, ({ effect, itemId, serial }) =>
+		itemId && !(serial && (effect || apart.has(itemId)))
+			? `${itemId} ${effect ?? ""}`
+			: `serial ${serial}`
 	).map(({ count, first }) =>
-		count > 1 && first.itemId ? { count, itemId: first.itemId } : first
+		count > 1 && first.itemId
+			? {
+					count,
+					...(first.effect && { effect: first.effect }),
+					itemId: first.itemId,
+				}
+			: first
 	);
 
 /** Finds of one item as one find with a count, the best quality first. */

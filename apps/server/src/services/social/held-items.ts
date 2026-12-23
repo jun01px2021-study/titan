@@ -1,6 +1,7 @@
 // The copies a casino round held, as a feed post stores them (#840). A held
 // row (BankItem) keeps the item and serial after the copy moved on.
 import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
+import { unusualView } from "@hype/contracts/unusual-effect-list";
 import { BankItemModel, type mongoose, StoreItemModel } from "@hype/db";
 
 import {
@@ -26,6 +27,7 @@ export interface HeldRow {
 interface HeldCopy {
 	itemId: unknown;
 	serial?: number | null;
+	unusual?: number | null;
 	wrap?: unknown;
 }
 
@@ -35,7 +37,11 @@ interface HeldCopy {
  */
 export function itemRefOf(held: HeldCopy): PostItemRef | null {
 	const serial = held.serial ? { serial: held.serial } : null;
-	return held.wrap ? serial : { itemId: String(held.itemId), ...serial };
+	if (held.wrap) {
+		return serial;
+	}
+	const effect = unusualView(held.unusual)?.name;
+	return { ...(effect && { effect }), itemId: String(held.itemId), ...serial };
 }
 
 /** The items among `itemIds` whose copies each look different: heads (#52). */
@@ -66,7 +72,7 @@ export async function heldRefs(
 	const held = await BankItemModel.find({
 		_id: { $in: rows.map((row) => row.bankItemId) },
 	})
-		.select("itemId serial wrap")
+		.select("itemId serial unusual wrap")
 		.session(session ?? null)
 		.lean();
 	const heads = await headItems(

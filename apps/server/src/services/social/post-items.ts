@@ -32,8 +32,6 @@ import { countOf, POST_ITEMS_KEPT, type PostItemRef } from "./item-refs";
 
 /** A ref as read from a payload; an older find or trade has only its name. */
 export interface StoredRef extends PostItemRef {
-	/** The name of the Unusual effect it was found with. */
-	effect?: string;
 	name?: string;
 	quality?: string;
 }
