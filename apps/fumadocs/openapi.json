@@ -117874,6 +117874,8 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"approveReplies": {"type":"boolean"},
+													"audience": {"type":"string","enum":["public","guild","guild-public"]},
 													"cardOff": {"type":["string","null"]},
 													"guestbook": {
 														"anyOf": [
@@ -117888,10 +117890,21 @@
 													},
 													"id": {"type":"string"},
 													"pictures": {"type":"array","items":{"type":"string"}},
+													"replyAudience": {"type":"string","enum":["anyone","followers","following","mentioned"]},
 													"text": {"type":"string"},
 													"updatedAt": {"type":"string"}
 												},
-												"required": ["cardOff","guestbook","id","pictures","text","updatedAt"],
+												"required": [
+													"approveReplies",
+													"audience",
+													"cardOff",
+													"guestbook",
+													"id",
+													"pictures",
+													"replyAudience",
+													"text",
+													"updatedAt"
+												],
 												"additionalProperties": false
 											}
 										}
@@ -117991,6 +118004,8 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"approveReplies": {"type":"boolean"},
+										"audience": {"type":"string","enum":["public","guild","guild-public"]},
 										"cardOff": {"type":["string","null"]},
 										"guestbook": {
 											"anyOf": [
@@ -118005,10 +118020,21 @@
 										},
 										"id": {"type":"string"},
 										"pictures": {"type":"array","items":{"type":"string"}},
+										"replyAudience": {"type":"string","enum":["anyone","followers","following","mentioned"]},
 										"text": {"type":"string"},
 										"updatedAt": {"type":"string"}
 									},
-									"required": ["cardOff","guestbook","id","pictures","text","updatedAt"],
+									"required": [
+										"approveReplies",
+										"audience",
+										"cardOff",
+										"guestbook",
+										"id",
+										"pictures",
+										"replyAudience",
+										"text",
+										"updatedAt"
+									],
 									"additionalProperties": false
 								}
 							}
@@ -118092,9 +118118,12 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"approveReplies": {"default":false,"type":"boolean"},
+									"audience": {"default":"public","type":"string","enum":["public","guild","guild-public"]},
 									"cardOff": {"anyOf":[{"type":"string","maxLength":2048},{"type":"null"}]},
 									"guestbookSteamId": {"anyOf":[{"type":"string","pattern":"^\\d{17}$"},{"type":"null"}]},
 									"pictures": {"maxItems":10,"type":"array","items":{"type":"string","maxLength":2048,"format":"uri"}},
+									"replyAudience": {"default":"anyone","type":"string","enum":["anyone","followers","following","mentioned"]},
 									"text": {"type":"string","maxLength":5000}
 								},
 								"required": ["cardOff","guestbookSteamId","pictures","text"]

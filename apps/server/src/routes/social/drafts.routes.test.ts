@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 
 import type { MediaUpload } from "@hype/contracts/media-uploads";
 import {
-	type PostDraftBody,
+	type PostDraftInput,
 	postDraftListSchema,
 	postDraftRemovedSchema,
 	postDraftSchema,
@@ -60,7 +60,7 @@ const send = async (
 		method,
 	});
 
-const draftOf = (over: Partial<PostDraftBody> = {}): PostDraftBody => ({
+const draftOf = (over: Partial<PostDraftInput> = {}): PostDraftInput => ({
 	cardOff: null,
 	guestbookSteamId: null,
 	pictures: [],
@@ -71,13 +71,13 @@ const draftOf = (over: Partial<PostDraftBody> = {}): PostDraftBody => ({
 const save = (
 	user: SessionUser | null,
 	id: string,
-	over: Partial<PostDraftBody> = {}
+	over: Partial<PostDraftInput> = {}
 ) => send("PUT", `/${id}`, user, draftOf(over));
 
 async function saved(
 	user: SessionUser,
 	id: string,
-	over: Partial<PostDraftBody> = {}
+	over: Partial<PostDraftInput> = {}
 ) {
 	const res = await save(user, id, over);
 	expect(res.status).toBe(200);
@@ -148,6 +148,30 @@ describe("saving", () => {
 		);
 	});
 
+	test("a draft keeps who may read and answer the post", async () => {
+		const user = await makeUser();
+		const id = randomUUID();
+		const options = {
+			approveReplies: true,
+			audience: "guild",
+			replyAudience: "followers",
+		} as const;
+		expect(await saved(user, id, options)).toMatchObject(options);
+		expect((await listed(user))[0]).toMatchObject(options);
+		// Left out, or a row from before the options: the defaults.
+		const open = {
+			approveReplies: false,
+			audience: "public",
+			replyAudience: "anyone",
+		};
+		expect(await saved(user, id)).toMatchObject(open);
+		await db.PostDraftModel.collection.updateOne(
+			{ userId: oid(user.id) },
+			{ $unset: { approveReplies: 1, audience: 1, replyAudience: 1 } }
+		);
+		expect((await listed(user))[0]).toMatchObject(open);
+	});
+
 	test("what is refused: nothing in it, too much, a bad id or address", async () => {
 		const user = await makeUser();
 		const id = randomUUID();
@@ -212,6 +236,39 @@ describe("only the writer", () => {
 			})
 		);
 		expect((await listed(user)).map((d) => d.text)).toEqual(["mine"]);
+	});
+});
+
+describe("a save that takes a picture out", () => {
+	test("removes the upload, unless something else uses it", async () => {
+		const user = await makeUser();
+		const [stays, goes, shared] = [
+			await uploaded(user, png(24, 24)),
+			await uploaded(user, png(25, 25)),
+			await uploaded(user, png(26, 26)),
+		];
+		await saved(user, randomUUID(), { pictures: [shared.url] });
+		const id = randomUUID();
+		await saved(user, id, { pictures: [stays.url, goes.url, shared.url] });
+		const made = await saved(user, id, { pictures: [stays.url] });
+		expect(made.pictures).toEqual([stays.url]);
+		expect([stays, goes, shared].map(stored)).toEqual([true, false, true]);
+	});
+
+	test("a refused save removes nothing", async () => {
+		const user = await makeUser();
+		const other = await makeUser();
+		const picture = await uploaded(user, png(24, 24));
+		const id = randomUUID();
+		await saved(user, id, { pictures: [picture.url] });
+		const refused = await Promise.all([
+			save(user, id, { text: "" }),
+			save(user, id, { guestbookSteamId: "76561190000000001" }),
+			save(other, id),
+		]);
+		expect(refused.map((res) => res.status)).toEqual([400, 404, 404]);
+		expect(stored(picture)).toBe(true);
+		expect((await listed(user))[0]?.pictures).toEqual([picture.url]);
 	});
 });
 

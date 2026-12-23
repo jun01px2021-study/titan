@@ -13,6 +13,13 @@ export const POST_COUNTS_MAX = 50;
 /** The most SteamID64s one `GET /api/social/players` takes. */
 export const PLAYER_CARDS_MAX = 100;
 
+/**
+ * Who a post is for, as the post window asks it: everyone, only the members
+ * of the writer's guild, or everyone but shown on the guild page as well.
+ */
+export const POST_AUDIENCES = ["public", "guild", "guild-public"] as const;
+export type PostAudience = (typeof POST_AUDIENCES)[number];
+
 /** The writer's own drafts of posts (#240; shapes in ./post-drafts). */
 export const POST_DRAFTS_PATH = "/api/social/drafts";
 
