@@ -20,6 +20,7 @@ import type {
 	WaveSpawn,
 } from "./mission";
 import { numberOf } from "./numbers";
+import { blockOf } from "./other-spawns";
 import { readSpawner } from "./pop-import";
 import { FLAG_GROUPS } from "./robot-flags";
 import { faceOf } from "./robots";
@@ -254,14 +255,6 @@ export function rafmodSettings(
 	});
 }
 
-/** The key list of each group and gun, by the block's name in lower case. */
-const GROUP_BLOCKS: Readonly<Record<string, string>> = {
-	mob: "mob",
-	randomchoice: "randomChoice",
-	sentrygun: "sentryGun",
-	squad: "squad",
-};
-
 /** Every trait once. One that only some of the robots have says so. */
 function together(sums: readonly TraitSum[]): RobotTrait[] {
 	const first = new Map<string, { count: number; trait: RobotTrait }>();
@@ -282,10 +275,9 @@ function groupTraits(raw: RawSpawner, templates: readonly KvNode[]): TraitSum {
 		const inner = readSpawner(node);
 		return inner ? [traitsOf(inner, templates)] : [];
 	});
-	const block = GROUP_BLOCKS[raw.node.key.toLowerCase()] ?? "";
 	return {
 		rafmod: [
-			...rafmodSettings(block, nodes),
+			...rafmodSettings(blockOf(raw), nodes),
 			...sums.flatMap(({ rafmod }) => rafmod),
 		],
 		traits: together(sums),

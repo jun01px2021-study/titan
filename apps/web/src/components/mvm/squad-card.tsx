@@ -19,6 +19,7 @@ import type { ComponentProps } from "react";
 
 import type { Wave, WaveSpawn } from "@/lib/mvm/mission";
 import { spawnLabel } from "@/lib/mvm/mission-checks";
+import { isOtherSpawn, otherInfo } from "@/lib/mvm/other-spawns";
 import { squadTraits } from "@/lib/mvm/robot-traits";
 import { CLASS_IDS, classOf } from "@/lib/mvm/robots";
 import { facesOf, groupLabel } from "@/lib/mvm/squad";
@@ -27,6 +28,7 @@ import { CheckNotes, looseChecks } from "./check-notes";
 import { ItemPicture } from "./item-picture";
 import { Grip, ListActions } from "./list-actions";
 import { useMissionScene } from "./mission-scene";
+import { OtherIcon } from "./other-icon";
 import { RobotIcon } from "./robot-face";
 import { SquadFields } from "./squad-fields";
 import { TraitIcons } from "./trait-icons";
@@ -41,6 +43,7 @@ function SquadIcons({ spawn }: { spawn: WaveSpawn }) {
 		face,
 		key: `${place}:${face.look}`,
 	}));
+	const others = spawn.extra.filter(isOtherSpawn);
 	const more = faces.length - MAX_ICONS;
 	return (
 		<span className="flex shrink-0 flex-wrap gap-1">
@@ -54,6 +57,9 @@ function SquadIcons({ spawn }: { spawn: WaveSpawn }) {
 					+{more + 1}
 				</span>
 			) : null}
+			{[...new Set(others.map(({ key }) => key))].map((key) => (
+				<OtherIcon key={key} name={key} />
+			))}
 		</span>
 	);
 }
@@ -62,8 +68,13 @@ function SquadIcons({ spawn }: { spawn: WaveSpawn }) {
 export function useSquadTitle(wave: Wave, spawn: WaveSpawn): string {
 	const { templates } = useMissionScene();
 	const { spawner } = spawn;
-	if (spawn.name.trim() || !spawner) {
+	if (spawn.name.trim()) {
 		return spawnLabel(wave, spawn);
+	}
+	if (!spawner) {
+		const other = spawn.extra.find(isOtherSpawn);
+		const info = other && otherInfo("waveSpawn", other);
+		return info?.label ?? spawnLabel(wave, spawn);
 	}
 	if (spawner.kind === "raw") {
 		return groupLabel(spawner);

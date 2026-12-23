@@ -5,6 +5,11 @@
 // it waits for and every other squad setting is behind Advanced.
 
 import type { SupportMode, Wave, WaveSpawn } from "@/lib/mvm/mission";
+import {
+	OTHER_SPAWN_KEYS,
+	settingsOf,
+	withSettings,
+} from "@/lib/mvm/other-spawns";
 import { facesOf } from "@/lib/mvm/squad";
 
 import { Advanced } from "./advanced";
@@ -27,6 +32,7 @@ import { SpawnerFields } from "./spawner-fields";
 
 /** The squad settings that have a place above the search. */
 const OWN_KEYS: ReadonlySet<string> = new Set([
+	...OTHER_SPAWN_KEYS,
 	"maxactive",
 	"name",
 	"spawncount",
@@ -71,7 +77,7 @@ const advancedCount = (spawn: WaveSpawn): number =>
 		spawn.name.trim(),
 		spawn.waitForAllDead,
 		spawn.waitForAllSpawned,
-	].filter(Boolean).length + spawn.extra.length;
+	].filter(Boolean).length + settingsOf(spawn.extra).length;
 
 type SetSquad = (patch: Partial<WaveSpawn>) => void;
 
@@ -150,7 +156,9 @@ export function SquadFields({
 				<CheckedField field="spawner">
 					<SpawnerFields
 						allowTank
-						onChange={(spawner) => set({ spawner })}
+						block="waveSpawn"
+						extra={spawn.extra}
+						onChange={set}
 						spawner={spawn.spawner}
 					/>
 				</CheckedField>
@@ -259,8 +267,10 @@ export function SquadFields({
 						/>
 						<KeyFields
 							block="waveSpawn"
-							nodes={spawn.extra}
-							onChange={(extra) => set({ extra })}
+							nodes={settingsOf(spawn.extra)}
+							onChange={(settings) =>
+								set({ extra: withSettings(spawn.extra, settings) })
+							}
 							own={OWN_KEYS}
 						/>
 					</section>

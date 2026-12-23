@@ -23,6 +23,11 @@ import {
 	type Objective,
 	withNewIds,
 } from "@/lib/mvm/mission";
+import {
+	OTHER_SPAWN_KEYS,
+	settingsOf,
+	withSettings,
+} from "@/lib/mvm/other-spawns";
 import { insertAfter } from "@/lib/mvm/reorder";
 import { classBot, templateBot } from "@/lib/mvm/robot-picks";
 import type { RobotFace } from "@/lib/mvm/robots";
@@ -47,6 +52,7 @@ import { SpawnerFields } from "./spawner-fields";
 
 /** The support settings that have a place above the search. */
 const OWN_KEYS: ReadonlySet<string> = new Set([
+	...OTHER_SPAWN_KEYS,
 	"beginatwave",
 	"cooldowntime",
 	"desiredcount",
@@ -139,7 +145,9 @@ function EntryFields({
 			<CheckedField field="spawner">
 				<SpawnerFields
 					allowTank={false}
-					onChange={(spawner) => set({ spawner })}
+					block="mission"
+					extra={entry.extra}
+					onChange={set}
 					spawner={entry.spawner}
 				/>
 			</CheckedField>
@@ -190,8 +198,10 @@ function EntryFields({
 				<FieldLabel group="other" label="More settings" />
 				<KeyFields
 					block="mission"
-					nodes={entry.extra}
-					onChange={(extra) => set({ extra })}
+					nodes={settingsOf(entry.extra)}
+					onChange={(settings) =>
+						set({ extra: withSettings(entry.extra, settings) })
+					}
 					own={OWN_KEYS}
 				/>
 			</section>

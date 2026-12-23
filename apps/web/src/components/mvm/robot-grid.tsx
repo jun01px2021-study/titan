@@ -16,6 +16,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 
 import { BOT_CLASSES, type BotClass, newTank } from "@/lib/mvm/mission";
+import type { OtherPick } from "@/lib/mvm/other-spawns";
 import { classBot, templateBot } from "@/lib/mvm/robot-picks";
 import {
 	CLASS_IDS,
@@ -25,8 +26,12 @@ import {
 	type RobotFace,
 } from "@/lib/mvm/robots";
 import type { Single } from "@/lib/mvm/squad";
+
 import { useMissionScene } from "./mission-scene";
 import { OptionButton } from "./options/option-button";
+import { RAFMOD_TIP, RafmodMark } from "./options/rafmod-mark";
+import { Tip } from "./options/tip";
+import { OtherIcon } from "./other-icon";
 import { RobotIcon } from "./robot-face";
 import { TOUCH_ICON } from "./touch";
 
@@ -38,23 +43,30 @@ const BUSTER_FACE = { giant: false, look: "buster" } as const;
 function Tile({
 	children,
 	face,
+	icon = face ? <RobotIcon face={face} size="lg" /> : null,
 	onPick,
+	tip,
 }: {
 	children: ReactNode;
-	face: Pick<RobotFace, "giant" | "look">;
+	face?: Pick<RobotFace, "giant" | "look">;
+	/** A picture of its own, for what is no robot. */
+	icon?: ReactNode;
 	onPick: () => void;
+	tip?: string;
 }) {
 	return (
-		<button
-			className="flex min-w-0 flex-col items-center gap-2 rounded-xl bg-tint p-2.5 text-center text-xs transition-colors hover:bg-tint-strong focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
-			onClick={onPick}
-			type="button"
-		>
-			<RobotIcon face={face} size="lg" />
-			<span className="line-clamp-2 min-w-0 max-w-full break-words font-medium">
-				{children}
-			</span>
-		</button>
+		<Tip text={tip}>
+			<button
+				className="flex min-w-0 flex-col items-center gap-2 rounded-xl bg-tint p-2.5 text-center text-xs transition-colors hover:bg-tint-strong focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
+				onClick={onPick}
+				type="button"
+			>
+				{icon}
+				<span className="line-clamp-2 min-w-0 max-w-full break-words font-medium">
+					{children}
+				</span>
+			</button>
+		</Tip>
 	);
 }
 
@@ -65,6 +77,34 @@ function Section({ children, title }: { children: ReactNode; title: string }) {
 			<div className={TILES}>{children}</div>
 		</section>
 	);
+}
+
+/** What can be sent that is no robot, and what picking one does. */
+export interface OtherSends {
+	onPick: (pick: OtherPick) => void;
+	picks: readonly OtherPick[];
+}
+
+function OtherTiles({ onPick, picks }: OtherSends) {
+	return picks.length > 0 ? (
+		<Section title="Not a robot">
+			{picks.map((pick) => (
+				<Tile
+					icon={<OtherIcon name={pick.key} size="lg" />}
+					key={pick.key}
+					onPick={() => onPick(pick)}
+					tip={[pick.tip, pick.rafmod ? RAFMOD_TIP : ""]
+						.filter(Boolean)
+						.join(" ")}
+				>
+					{pick.label}
+					{pick.rafmod ? (
+						<RafmodMark className="ml-1 align-middle" tip="" />
+					) : null}
+				</Tile>
+			))}
+		</Section>
+	) : null;
 }
 
 /** Narrows the ready robots to one class, or none for all of them. */
@@ -112,12 +152,15 @@ export function RobotGridDialog({
 	onOpenChange,
 	onPick,
 	open,
+	others,
 	title,
 }: {
 	allowTank?: boolean;
 	onOpenChange: (open: boolean) => void;
 	onPick: (robot: Single) => void;
 	open: boolean;
+	/** What else can be picked here; nothing without it. */
+	others?: OtherSends;
 	title: string;
 }) {
 	const { templates } = useMissionScene();
@@ -179,6 +222,15 @@ export function RobotGridDialog({
 								</Tile>
 							))}
 						</Section>
+					) : null}
+					{others ? (
+						<OtherTiles
+							onPick={(other) => {
+								onOpenChange(false);
+								others.onPick(other);
+							}}
+							picks={others.picks}
+						/>
 					) : null}
 					<ClassFilter onChange={setOnly} value={only} />
 					{groups.map((group) =>
