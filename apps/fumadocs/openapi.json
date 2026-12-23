@@ -35315,6 +35315,28 @@
 											],
 											"description": "Set while a ban locks the account out (403 BANNED on every other route)"
 										},
+										"contributor": {
+											"description": "The Contributor mark beside the player's name; null without",
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"repos": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {"commits":{"type":"number"},"repo":{"type":"string"}},
+																"required": ["commits","repo"],
+																"additionalProperties": false
+															}
+														}
+													},
+													"required": ["repos"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
 										"newItems": {
@@ -40591,6 +40613,28 @@
 														{"type":"null"}
 													],
 													"description": "Set while a ban locks the account out (403 BANNED on every other route)"
+												},
+												"contributor": {
+													"description": "The Contributor mark beside the player's name; null without",
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"repos": {
+																	"type": "array",
+																	"items": {
+																		"type": "object",
+																		"properties": {"commits":{"type":"number"},"repo":{"type":"string"}},
+																		"required": ["commits","repo"],
+																		"additionalProperties": false
+																	}
+																}
+															},
+															"required": ["repos"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
 												},
 												"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
@@ -110652,6 +110696,49 @@
 					}
 				},
 				"tags": ["servers"]
+			}
+		},
+		"/api/servers/now": {
+			"get": {
+				"operationId": "get_api_servers_now",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"online": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"playing": {"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]}
+									},
+									"required": ["online","playing"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "How many people are online and in a game right now"
 			}
 		},
 		"/api/servers/playercount": {

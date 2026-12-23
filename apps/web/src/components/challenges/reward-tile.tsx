@@ -8,7 +8,7 @@ import { ItemImg } from "@/components/items/item-image";
 import { ItemThumb } from "@/components/items/item-thumb";
 import { ItemHover } from "@/components/items/preview/item-hover";
 
-import { rewardBadge } from "./reward-badge";
+import { isAmount, rewardBadge } from "./reward-badge";
 import type { RewardView } from "./types";
 
 export type RewardTileSize = 32 | 40 | 44 | 48 | 56;
@@ -17,20 +17,25 @@ export type RewardTileSize = 32 | 40 | 44 | 48 | 56;
  * A reward's tile; it opens the item preview card (with how many it gives).
  * `tint` draws the campaign tile: the item's quality colour at 15% behind
  * the picture, no frame rule (titan#1329). The x200 badge sits bottom right
- * (titan#1538); the exact number is in the tile's label.
+ * (titan#1538); the exact number is in the tile's label. XP, Gems and Credits
+ * show none, as the words beside the tile say the amount (titan#1553): set
+ * `amount` where no words stand beside it.
  */
 export function RewardTile({
+	amount = false,
 	reward,
 	size = 48,
 	tint = false,
 }: {
+	/** No words beside the tile: XP, Gems and Credits keep their number. */
+	amount?: boolean;
 	reward: RewardView;
 	size?: RewardTileSize;
 	tint?: boolean;
 }) {
-	const badge = rewardBadge(reward.quantity);
+	const badge = rewardBadge(reward, amount);
 	// "3 copies" in the card is for items; Gems, XP and Credits are amounts.
-	const copies = badge !== null && reward.type !== "Display";
+	const copies = badge !== null && !isAmount(reward);
 	const padding = Math.round(size * (size < 48 ? 0.08 : 0.1));
 	return (
 		<ItemHover
@@ -88,6 +93,7 @@ export function RewardTile({
 	);
 }
 
+/** Reward pictures without words, so each one carries its number. */
 export function RewardList({
 	rewards,
 	empty = "There are no rewards.",
@@ -106,6 +112,7 @@ export function RewardList({
 		<div className="flex flex-wrap gap-2.5">
 			{rewards.map((r) => (
 				<RewardTile
+					amount
 					key={`${r.itemId}:${r.quantity}`}
 					reward={r}
 					size={size}

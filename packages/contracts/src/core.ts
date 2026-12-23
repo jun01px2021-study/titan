@@ -5,6 +5,7 @@ import type { AgeStatus } from "./age";
 import type { FlairLoadout } from "./flair-catalog";
 import type { ContributorTitleMode } from "./linked-accounts";
 import type { NameTags } from "./name-tags";
+import type { ContributorMark } from "./player-marks";
 import type { HomeTitleHolder } from "./titles";
 import type { TitleRef } from "./titles-catalog";
 import type { MeTwoStep } from "./two-step";
@@ -98,6 +99,11 @@ export interface Me {
 	balances: Balances;
 	/** Set while the account is locked out by a ban (#835); staff never are. */
 	ban?: MeBan | null;
+	/**
+	 * The Contributor mark beside the player's own name (#766), null without
+	 * one. Absent from an older server.
+	 */
+	contributor?: ContributorMark | null;
 	level: number;
 	/** 0 to 1 inside the level. Absent from an older server. */
 	levelProgress?: number;

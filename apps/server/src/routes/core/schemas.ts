@@ -33,6 +33,13 @@ export const meResponse = z.object({
 		.describe(
 			"Set while a ban locks the account out (403 BANNED on every other route)"
 		),
+	contributor: z
+		.object({
+			repos: z.array(z.object({ commits: z.number(), repo: z.string() })),
+		})
+		.nullable()
+		.optional()
+		.describe("The Contributor mark beside the player's name; null without"),
 	level: z.number().int(),
 	levelProgress: z.number().describe("0 to 1 inside the level"),
 	newItems: z

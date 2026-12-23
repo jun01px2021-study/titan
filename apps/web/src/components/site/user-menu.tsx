@@ -1,7 +1,6 @@
 "use client";
 
-import { hasRole, highestRole } from "@hype/auth/role-rank";
-import { roleMarkFor } from "@hype/contracts/role-marks";
+import { hasRole } from "@hype/auth/role-rank";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -44,7 +43,7 @@ import { PlayerLevels } from "@/components/progression/player-levels";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { RAIL_MENU, useRailAnchor } from "@/components/site/nav-row";
 import { profileHref } from "@/components/site/user-chip";
-import { RoleMark } from "@/components/social/role-mark";
+import { consoleName } from "@/config/console-name";
 import { useLook } from "@/hooks/use-look";
 import { ACCENTS, parseAccent } from "@/lib/accent";
 import { toast } from "@/lib/toast";
@@ -60,6 +59,7 @@ import { BalanceTiles } from "./balances";
 import { DisplaySwitchItems, DisplaySwitchRows } from "./display-switches";
 import { useSetAccent } from "./look-sync";
 import { MenuFinePrint } from "./menu-fine-print";
+import { MyMarks, roleOf } from "./my-marks";
 import { StudioMenuItem, StudioSheetLink } from "./studio-row";
 import { ThemePill, ThemeSnowRow, ThemeSubmenu } from "./theme-options";
 
@@ -113,20 +113,13 @@ function Identity({ chevron, me }: { chevron: string; me: Me }) {
 			<span className="min-w-0 truncate font-bold text-base text-foreground leading-5">
 				{me.user.name}
 			</span>
-			<MyMark className="self-center" me={me} />
+			<MyMarks className="self-center" me={me} />
 			<span className="ml-auto flex shrink-0 items-center gap-0.5 self-center whitespace-nowrap pl-1 text-muted-foreground text-xs">
 				Profile
 				<ChevronRightIcon aria-hidden="true" className={chevron} />
 			</span>
 		</span>
 	);
-}
-
-/** Your role's symbol beside your name, its name in the tooltip (#1502). */
-function MyMark({ className, me }: { className?: string; me: Me }) {
-	const role = highestRole(me.twoStep?.role ?? me.user.role);
-	const kind = roleMarkFor(role, me.plus);
-	return kind ? <RoleMark className={className} kind={kind} /> : null;
 }
 
 /** Every level of the account (career, season, collectors), as chips. */
@@ -191,7 +184,7 @@ export function UserMenu({
 						<span className="min-w-0 truncate font-bold text-sm leading-5">
 							{me.user.name}
 						</span>
-						<MyMark me={me} />
+						<MyMarks me={me} />
 					</span>
 					<span className="block truncate font-normal text-muted-foreground text-xs">
 						<RebirthMark className="mr-1" count={me.rebirths} />
@@ -283,7 +276,7 @@ function AccountDropdown({
 						Insights
 					</DropdownMenuItem>
 					<AccountSubmenus only={["account"]} viewer={me.user} />
-					{hasRole(me.twoStep?.role ?? me.user.role, "mod") ? (
+					{hasRole(roleOf(me), "mod") ? (
 						<DropdownMenuItem
 							className={MENU_ROW}
 							onClick={() => router.push("/admin")}
@@ -291,7 +284,7 @@ function AccountDropdown({
 							<span className={MENU_TILE}>
 								<ShieldIcon />
 							</span>
-							Admin console
+							{consoleName(roleOf(me))}
 						</DropdownMenuItem>
 					) : null}
 				</DropdownMenuGroup>
@@ -422,12 +415,12 @@ function AccountSheet({ face, me, onAvatar, trigger }: MenuProps) {
 						onNavigate={close}
 						tileClassName={MENU_TILE}
 					/>
-					{hasRole(me.twoStep?.role ?? me.user.role, "mod") ? (
+					{hasRole(roleOf(me), "mod") ? (
 						<Link className={SHEET_ROW} href="/admin" onClick={close}>
 							<span className={MENU_TILE}>
 								<ShieldIcon />
 							</span>
-							Admin console
+							{consoleName(roleOf(me))}
 						</Link>
 					) : null}
 				</div>

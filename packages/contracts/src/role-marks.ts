@@ -85,6 +85,20 @@ export function roleMarkFor(
 	return plus ? "plus" : null;
 }
 
+/**
+ * Every role mark of an account, in the order the profile header has them:
+ * the staff star, then the Titan+ heart (the Contributor diamond follows, it
+ * needs the repositories). `plus` is Titan+ of its own: staff rights alone
+ * give no heart.
+ */
+export function roleMarksFor(
+	role: string | null | undefined,
+	plus: boolean
+): Exclude<RoleMarkKind, "contributor">[] {
+	const staff = roleMarkFor(role, false);
+	return [...(staff ? [staff] : []), ...(plus ? (["plus"] as const) : [])];
+}
+
 /** The player-facing name of a staff / Titan+ badge ("Admin" for the owner too). */
 export function staffBadgeLabel(badge: StaffBadge): string {
 	return ROLE_MARKS[roleMarkOf(badge)].label;

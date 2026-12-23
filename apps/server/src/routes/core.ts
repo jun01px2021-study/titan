@@ -14,6 +14,7 @@ import {
 } from "../lib/http";
 import { describe } from "../lib/route-meta";
 import { toMeProfileDto } from "../services/core/dto";
+import { contributorMarksByUserId } from "../services/core/player-marks";
 import { seenBadgesOf } from "../services/core/seen-badges";
 import { isPlus } from "../services/core/settings";
 import { rebirthsOf, shownLevel } from "../services/core/shown-level";
@@ -56,22 +57,30 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 	const profile = c.get("profile");
 	const gate = c.get("staffGate");
 	const { level, progress } = shownLevel(profile);
-	const [ban, newItems, unreadNotifications, unviewedNotifications] =
-		await Promise.all([
-			requestBanLockout(c),
-			// The count on the Inventory row (#226).
-			newCopyCount(user.id),
-			NotificationModel.countDocuments({ read: false, recipientId: user.id }),
-			NotificationModel.countDocuments({
-				recipientId: user.id,
-				viewed: false,
-			}),
-		]);
+	const [
+		ban,
+		contributors,
+		newItems,
+		unreadNotifications,
+		unviewedNotifications,
+	] = await Promise.all([
+		requestBanLockout(c),
+		contributorMarksByUserId([user.id]),
+		// The count on the Inventory row (#226).
+		newCopyCount(user.id),
+		NotificationModel.countDocuments({ read: false, recipientId: user.id }),
+		NotificationModel.countDocuments({
+			recipientId: user.id,
+			viewed: false,
+		}),
+	]);
 	return {
 		age: ageStatusOf(user),
 		balances: balancesOf(profile),
 		// The ban screen in place of every page (#835, lib/ban-gate.ts).
 		ban,
+		// The diamond beside the player's own name in the menus (#766).
+		contributor: contributors.get(user.id) ?? null,
 		level,
 		levelProgress: progress,
 		newItems,

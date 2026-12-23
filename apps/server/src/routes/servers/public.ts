@@ -5,7 +5,11 @@
 
 import { mapNameSchema } from "@hype/contracts/maps";
 import { serverRotationsSchema } from "@hype/contracts/server-rotation";
-import { serverCostsSchema, serverStatsSchema } from "@hype/contracts/servers";
+import {
+	serverCostsSchema,
+	serverStatsSchema,
+	serversNowSchema,
+} from "@hype/contracts/servers";
 import { steamId64Schema } from "@hype/contracts/tf2-shared/ids";
 import {
 	GameServerModel,
@@ -62,6 +66,7 @@ import {
 	getTopServers,
 	serverConnectUrl,
 } from "../../services/servers/live";
+import { SERVERS_NOW_TTL_MS, serversNow } from "../../services/servers/now";
 import { loadRotations } from "../../services/servers/rotations";
 import { getServerStats } from "../../services/servers/stats";
 import { isSiteName, steamLink } from "../../services/servers/steam-link";
@@ -135,6 +140,22 @@ export const publicRoutes = new Hono<AppEnv>()
 		cacheFor(c, 10, { staleWhileRevalidate: 20 });
 		return c.json(await getPlayerCount());
 	})
+	/** GET /api/servers/now: the counts on the site's Play button (#1560). */
+	.get(
+		"/now",
+		describe({
+			response: serversNowSchema,
+			summary: "How many people are online and in a game right now",
+		}),
+		async (c) => {
+			cacheFor(c, 10, { staleWhileRevalidate: 20 });
+			return c.json(
+				await cached("servers:now", SERVERS_NOW_TTL_MS, async () =>
+					serversNow(await serverList())
+				)
+			);
+		}
+	)
 	/** GET /api/servers/costs — supporter money this month vs the real server cost (#954). */
 	.get(
 		"/costs",

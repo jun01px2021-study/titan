@@ -6,6 +6,7 @@ import {
 	roleMarkChatColor,
 	roleMarkFor,
 	roleMarkOf,
+	roleMarksFor,
 	staffBadgeLabel,
 } from "./role-marks";
 
@@ -40,6 +41,13 @@ describe("role marks", () => {
 		expect(roleMarkFor("user", true)).toBe("plus");
 		expect(roleMarkFor("user", false)).toBeNull();
 		expect(roleMarkFor(null, false)).toBeNull();
+	});
+
+	test("an account's own menu shows every mark: the star, then the heart", () => {
+		expect(roleMarksFor("root", true)).toEqual(["admin", "plus"]);
+		expect(roleMarksFor("mod", false)).toEqual(["mod"]);
+		expect(roleMarksFor("user", true)).toEqual(["plus"]);
+		expect(roleMarksFor("user", false)).toEqual([]);
 	});
 
 	test("no mark is called Chief Admin", () => {
