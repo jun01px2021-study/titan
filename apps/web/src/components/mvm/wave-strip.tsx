@@ -18,6 +18,7 @@ import { CheckIcon, worstOf } from "./check-notes";
 import { Grip } from "./list-actions";
 import { useMissionScene } from "./mission-scene";
 import { AddPresetWave } from "./preset-waves";
+import { WaveRafmodMark } from "./rafmod-status";
 import { FaceTally } from "./robot-face";
 import { useStripDrag } from "./use-strip-drag";
 
@@ -32,6 +33,7 @@ function WaveCardBody({ index, wave }: { index: number; wave: Wave }) {
 			<span className="flex w-full items-center gap-1.5 pr-8 font-semibold">
 				Wave {index + 1}
 				{worst ? <CheckIcon level={worst} /> : null}
+				<WaveRafmodMark inButton waveId={wave.id} />
 			</span>
 			<span className="w-full flex-1">
 				{wave.spawns.length > 0 ? (

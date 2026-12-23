@@ -1,14 +1,16 @@
 "use client";
 
 // What every card of the Mission Maker reads about the mission as a whole
-// (#1303): its checks, the templates its robots can use and the spawn points
-// it names, so a card far down needs no long line of props.
+// (#1303): its checks, what in it needs Rafmod, the templates its robots can
+// use and the spawn points it names, so a card far down needs no long line of props.
 
+import type { RafmodUse } from "@hype/contracts/mvm/rafmod-use";
 import { createContext, useContext, useMemo } from "react";
 
 import type { KvNode } from "@/lib/mvm/keyvalues";
 import type { Mission } from "@/lib/mvm/mission";
 import { type Check, checkMission } from "@/lib/mvm/mission-checks";
+import { usesOf } from "@/lib/mvm/rafmod-need";
 
 /** The spawn points most maps have, by the name mappers give them. */
 const USUAL_POINTS = [
@@ -27,12 +29,15 @@ const USUAL_POINTS = [
 
 interface MissionScene {
 	checks: readonly Check[];
+	/** Every use of something only Rafmod reads, with its place. */
+	rafmod: readonly RafmodUse[];
 	spawnPoints: readonly string[];
 	templates: readonly KvNode[];
 }
 
 const Scene = createContext<MissionScene>({
 	checks: [],
+	rafmod: [],
 	spawnPoints: USUAL_POINTS,
 	templates: [],
 });
@@ -49,6 +54,7 @@ export function useSceneOf(mission: Mission): MissionScene {
 		].flatMap(({ where }) => where);
 		return {
 			checks: checkMission(mission),
+			rafmod: usesOf(mission),
 			spawnPoints: [...new Set([...USUAL_POINTS, ...named])],
 			templates: mission.templates,
 		};

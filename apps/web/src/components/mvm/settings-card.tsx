@@ -20,6 +20,7 @@ import { Fold, KvField, TextField, ToggleField } from "./fields";
 import { NumberField } from "./number-field";
 import { FieldLabel } from "./options/field-label";
 import { KeyFields } from "./options/key-fields";
+import { RafmodStatus } from "./rafmod-status";
 
 /** The mission settings that have a place above the search. */
 const OWN_KEYS: ReadonlySet<string> = new Set([
@@ -215,15 +216,11 @@ export function SettingsCard({
 						label="Halloween mission"
 						onChange={(eventHalloween) => set({ eventHalloween })}
 					/>
-					<ToggleField
-						checked={mission.needsRafmod}
-						group="upgrades"
-						hint="Uses keys only the sigsegv-mvm extension (20250703 or newer) reads. The .pop says so on its first line."
-						label="Needs rafmod"
-						onChange={(needsRafmod) => set({ needsRafmod })}
-						rafmod
-					/>
 				</div>
+				<RafmodStatus
+					needsRafmod={mission.needsRafmod}
+					onChange={(needsRafmod) => set({ needsRafmod })}
+				/>
 				<section className="grid gap-2">
 					<FieldLabel
 						group="other"

@@ -26,6 +26,7 @@ import { NumberField } from "./number-field";
 import { FieldLabel } from "./options/field-label";
 import { KeyFields } from "./options/key-fields";
 import { AddPresetSquad } from "./preset-squads";
+import { WaveRafmodMark } from "./rafmod-status";
 import { RobotGridDialog } from "./robot-grid";
 import { SortList } from "./sort-list";
 import { SquadCard } from "./squad-card";
@@ -65,7 +66,10 @@ export function WavePanel({
 		<Card data-wave-panel="">
 			<CardHeader className="flex flex-wrap items-center justify-between gap-2">
 				<div className="grid gap-0.5">
-					<CardTitle>{label}</CardTitle>
+					<CardTitle className="flex items-center gap-1.5">
+						{label}
+						<WaveRafmodMark waveId={wave.id} />
+					</CardTitle>
 					<p className="text-muted-foreground text-xs">
 						{plural(summary.robots, "robot")}
 						{summary.tanks > 0 ? `, ${plural(summary.tanks, "tank")}` : ""},{" "}

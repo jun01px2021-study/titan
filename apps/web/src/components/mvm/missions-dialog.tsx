@@ -35,6 +35,7 @@ import {
 	usePublicMissions,
 	useRefreshMissions,
 } from "./mission-account";
+import { RafmodMark } from "./options/rafmod-mark";
 import { PresetMissions, waveCount } from "./preset-missions";
 
 type Tab = "mine" | "public" | "valve";
@@ -71,13 +72,20 @@ function MissionRow({
 	const facts = [
 		mission.payload.map,
 		waveCount(mission.payload.waves),
-		mission.payload.needsRafmod ? "needs rafmod" : null,
 		mine ? VISIBILITY_NAMES[mission.visibility] : null,
 	].filter(Boolean);
 	return (
 		<li className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-tint p-3">
 			<div className="grid min-w-0 flex-1 gap-1">
-				<p className="truncate font-medium text-sm">{mission.name}</p>
+				<p className="flex min-w-0 items-center gap-1.5 font-medium text-sm">
+					<span className="truncate">{mission.name}</span>
+					{mission.payload.needsRafmod ? (
+						<RafmodMark
+							label="Needs Rafmod"
+							tip="Needs Rafmod: works on servers with that extension, as Titan's are."
+						/>
+					) : null}
+				</p>
 				<p className="text-muted-foreground text-xs">{facts.join(" · ")}</p>
 				{mine ? null : <OwnerChip owner={mission.owner} />}
 			</div>

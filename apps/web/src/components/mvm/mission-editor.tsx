@@ -4,7 +4,7 @@
 // it, the mission's settings and support, and its checks and file beside them.
 // Every change goes through one history, for undo and redo (#1618).
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { waveAfterStep } from "@/lib/mvm/history";
 import {
@@ -13,6 +13,7 @@ import {
 	type Wave,
 	withNewIds,
 } from "@/lib/mvm/mission";
+import { withNeededRafmod, withRafmodNeed } from "@/lib/mvm/rafmod-need";
 import { insertAfter, moveItem } from "@/lib/mvm/reorder";
 import { withStockBases } from "@/lib/mvm/robot-picks";
 
@@ -28,19 +29,20 @@ import { WavePanel } from "./wave-panel";
 import { WaveStrip } from "./wave-strip";
 
 export function MissionEditor({
-	mission,
+	mission: opened,
 	onChange,
 }: {
 	mission: Mission;
 	onChange: (next: Mission) => void;
 }) {
+	const mission = useMemo(() => withNeededRafmod(opened), [opened]);
 	const scene = useSceneOf(mission);
 	const [picked, setPicked] = useState<string | null>(null);
 	const [said, setSaid] = useState("");
 	const history = useMissionHistory(mission, onChange);
 	const { waves } = mission;
 	const change = (next: Mission) =>
-		history.change(withStockBases(mission, next));
+		history.change(withRafmodNeed(mission, withStockBases(mission, next)));
 	const setWaves = (next: Wave[]) => change({ ...mission, waves: next });
 	const at = Math.max(
 		0,

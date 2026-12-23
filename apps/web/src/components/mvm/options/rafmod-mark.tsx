@@ -13,9 +13,12 @@ export const RAFMOD_TIP =
 
 export function RafmodMark({
 	className,
+	label = "Rafmod only",
 	tip = RAFMOD_TIP,
 }: {
 	className?: string;
+	/** What a screen reader says for the icon. */
+	label?: string;
 	/** Another explanation; "" for a mark inside a button with its own tip. */
 	tip?: string;
 }) {
@@ -29,7 +32,7 @@ export function RafmodMark({
 				data-rafmod=""
 			>
 				<PuzzleIcon aria-hidden className="size-3" />
-				<span className="sr-only">Rafmod only</span>
+				<span className="sr-only">{label}</span>
 			</span>
 		</Tip>
 	);
