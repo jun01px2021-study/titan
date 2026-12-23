@@ -32,12 +32,19 @@ export const SECTION_CARDS = {
 		picture: `${SCENES}/veterans.webp`,
 		title: "About Titan",
 	},
+	activity: {
+		alt: "The Titan community feed",
+		kind: "Community",
+		line: "Posts, events and announcements from the community.",
+		picture: `${SCENES}/noticeboard.webp`,
+		title: "Community feed",
+	},
 	advent: {
-		alt: "Titan's advent calendar",
+		alt: "Titan's Advent Calendar",
 		kind: "Event",
 		line: "One door a day until Christmas: play 30 minutes on a Titan server to open it.",
 		picture: `${SCENES}/fireplace.webp`,
-		title: "Advent calendar",
+		title: "Advent Calendar",
 	},
 	arcade: {
 		alt: "Titan's arcade: lottery, coinflips, jackpot and more",
@@ -60,6 +67,13 @@ export const SECTION_CARDS = {
 		picture: `${SCENES}/halloween.webp`,
 		title: "Battle passes",
 	},
+	bots: {
+		alt: "News bots on Titan",
+		kind: "News",
+		line: "Bots that post game and community news to the Titan feed.",
+		picture: `${SCENES}/noticeboard.webp`,
+		title: "News bots",
+	},
 	brand: {
 		alt: "The Titan brand kit",
 		kind: "Brand",
@@ -73,20 +87,6 @@ export const SECTION_CARDS = {
 		line: "Townhall announcements and seasonal events, each with its banner and date.",
 		picture: `${SCENES}/winter-trio.webp`,
 		title: "Calendar",
-	},
-	"challenges/30-waves": {
-		alt: "30 Waves challenges on Titan's MvM servers",
-		kind: "MvM",
-		line: "Bonus goals for every 30 Waves mission, with XP for each and more for the win condition.",
-		picture: "/servers/covers/mvm.webp",
-		title: "30 Waves challenges",
-	},
-	"challenges/machine-attacks": {
-		alt: "Machine Attacks challenges on Titan's MvM servers",
-		kind: "Machine Attacks",
-		line: "Bonus goals for every Machine Attacks episode: bosses, puzzles, secrets and one win condition each.",
-		picture: "/servers/covers/machineattacks.webp",
-		title: "Machine Attacks challenges",
 	},
 	commands: {
 		alt: "Every command on Titan's TF2 servers",
@@ -136,6 +136,13 @@ export const SECTION_CARDS = {
 		line: "What is live right now, what starts next and every past event.",
 		picture: `${SCENES}/bleachers.webp`,
 		title: "Events",
+	},
+	formatting: {
+		alt: "Formatting help for posts on Titan",
+		kind: "Help",
+		line: "How to format posts, comments, forum threads, bios and articles.",
+		picture: `${SCENES}/noticeboard.webp`,
+		title: "Formatting help",
 	},
 	forum: {
 		alt: "The Titan forum",
@@ -214,6 +221,13 @@ export const SECTION_CARDS = {
 		picture: `${SCENES}/bleachers.webp`,
 		title: "Trade posts",
 	},
+	privacy: {
+		alt: "The Titan privacy policy",
+		kind: "Titan",
+		line: "What Titan stores about you, why, for how long, and what you can do about it.",
+		picture: `${SCENES}/veterans.webp`,
+		title: "Privacy policy",
+	},
 	profiles: {
 		alt: "Find any Titan player",
 		kind: "Players",
@@ -227,6 +241,13 @@ export const SECTION_CARDS = {
 		line: "One TF2 gamemode gets 2x gems and experience for the day.",
 		picture: "/servers/covers/mvm.webp",
 		title: "Daily Raid",
+	},
+	rebirth: {
+		alt: "Rebirth on Titan",
+		kind: "Progress",
+		line: "Start your level over for a permanent career XP boost, a badge and a mark on your level.",
+		picture: `${SCENES}/veterans.webp`,
+		title: "Rebirth",
 	},
 	"return-of-the-legends": {
 		alt: "Return of the Legends, the 2026 titan.tf update",
@@ -294,9 +315,16 @@ export const SECTION_CARDS = {
 	supply: {
 		alt: "The Titan Supply Store",
 		kind: "Supply",
-		line: "A daily drop of rare items, daily deals on shop items, and crates with a delivery time.",
+		line: "A daily drop of rare items the shop never sells, and crates with a delivery time.",
 		picture: "/art/banners/titan-hq.webp",
 		title: "Supply Store",
+	},
+	thanks: {
+		alt: "Thank you for 2026, from Titan",
+		kind: "Titan",
+		line: "Everyone who came to the 2026 Gathering, together in one 3D group photo.",
+		picture: `${SCENES}/winter-trio.webp`,
+		title: "Thank you for 2026",
 	},
 	titles: {
 		alt: "Titles on Titan",

@@ -44,7 +44,11 @@ const TEMPLATE_SORTS: readonly ListSort<ServerTemplateSummary>[] = [
 ];
 
 const SERVER_FILTERS: readonly ListFilter<TemplateServer>[] = [
-	{ label: "With a template", match: (s) => Boolean(s.templateId), value: "on" },
+	{
+		label: "With a template",
+		match: (s) => Boolean(s.templateId),
+		value: "on",
+	},
 	{ label: "No template", match: (s) => !s.templateId, value: "off" },
 ];
 

@@ -1,8 +1,9 @@
 // Staff console news manager: blog posts and patch notes as lists, and the
-// publish / pin switch. The switch goes through the same service functions as
-// the editors (`updateBlog` / `updatePatch`) with the stored text, so a first
-// publish sets the date, creates the feed post and announces exactly as a
-// full edit does. There is no delete: unpublishing takes a post down.
+// publish / pin switch of blog posts (patch notes are a read-only archive,
+// #1421). The switch goes through the same service function as the editor
+// (`updateBlog`) with the stored text, so a first publish sets the date,
+// creates the feed post and announces exactly as a full edit does. There is no
+// delete: unpublishing takes a post down.
 
 import type {
 	StaffPostCounts,
@@ -23,15 +24,12 @@ import { logStaffAction, type StaffActor } from "../admin/logs";
 import { updateBlog } from "./blog";
 import { validId } from "./content-common";
 import { socialNotFound } from "./errors";
-import { updatePatch } from "./patches";
 
 interface PostDoc {
 	_id: unknown;
 	announcedAt?: Date | null;
 	authorId?: unknown;
 	banner?: string | null;
-	/** Patch notes: the linked blog post. */
-	blogId?: unknown;
 	content?: string | null;
 	feedPostId?: unknown;
 	/** Patch notes only. */
@@ -109,8 +107,8 @@ interface Order {
 }
 
 /**
- * The orders; each has an index in packages/db/src/models/social.ts. Title
- * ignores case; version compares the numbers in "2.10" as numbers.
+ * The orders; each has an index in packages/db/src/models/social-news.ts.
+ * Title ignores case; version compares the numbers in "2.10" as numbers.
  */
 const ORDER: Record<StaffPostSort, Order> = {
 	newest: {
@@ -218,7 +216,6 @@ function describeChange(before: PostDoc, after: PostDoc): string {
 }
 
 async function finish(
-	kind: StaffPostKind,
 	actor: StaffActor,
 	what: string,
 	before: PostDoc,
@@ -231,7 +228,7 @@ async function finish(
 	);
 	return {
 		firstPublish,
-		item: toRow(kind, after, await authorNames([after])),
+		item: toRow("blog", after, await authorNames([after])),
 	};
 }
 
@@ -266,44 +263,8 @@ export async function setBlogState(
 		throw socialNotFound("Blog post not found");
 	}
 	return finish(
-		"blog",
 		actor,
 		`blog post "${after.title ?? ""}" (${id})`,
-		before,
-		after
-	);
-}
-
-/** PATCH /api/social/staff/patches/:number/state { visible?, pinned? } (admin). */
-export async function setPatchState(
-	actor: StaffActor,
-	number: string,
-	input: StaffPostStateInput
-): Promise<StaffPostStateResult> {
-	const before = await PatchModel.findOne({ number }).lean<PostDoc>();
-	if (!before) {
-		throw socialNotFound("Patch not found");
-	}
-	const blog = before.blogId
-		? await BlogPostModel.exists({ _id: before.blogId })
-		: null;
-	await updatePatch(number, {
-		banner: before.banner ?? "",
-		blogId: blog ? String(blog._id) : null,
-		content: before.content ?? "",
-		number,
-		pinned: input.pinned ?? Boolean(before.pinned),
-		title: before.title ?? "",
-		visible: input.visible ?? Boolean(before.visible),
-	});
-	const after = await PatchModel.findById(before._id).lean<PostDoc>();
-	if (!after) {
-		throw socialNotFound("Patch not found");
-	}
-	return finish(
-		"patches",
-		actor,
-		`patch note ${number} "${after.title ?? ""}" (${String(after._id)})`,
 		before,
 		after
 	);

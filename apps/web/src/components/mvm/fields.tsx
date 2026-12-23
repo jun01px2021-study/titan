@@ -1,8 +1,15 @@
 "use client";
 
-// The small fields the Mission Maker's cards are built from (#919).
+// The small fields the Mission Maker's cards are built from (#919, #1303):
+// text for names, switches for flags, tiles for a choice, and a fold with the
+// KeyValues of everything that has no control of its own.
 
 import { Button } from "@hype/ui/components/button";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@hype/ui/components/collapsible";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import {
@@ -11,86 +18,65 @@ import {
 } from "@hype/ui/components/option-select";
 import { Switch } from "@hype/ui/components/switch";
 import { Textarea } from "@hype/ui/components/textarea";
-import {
-	ArrowDownIcon,
-	ArrowUpIcon,
-	CopyIcon,
-	PlusIcon,
-	Trash2Icon,
-	XIcon,
-} from "lucide-react";
+import { cn } from "@hype/ui/lib/utils";
+import { ChevronDownIcon } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 
-import { ATTRIBUTE_NAMES } from "@/lib/mvm/attribute-names";
 import { type KvNode, parseKv, writeKv } from "@/lib/mvm/keyvalues";
-import { type AttributeRow, newId } from "@/lib/mvm/mission";
+
+/** Finger-sized controls on phones and tablets. */
+export const TOUCH_ICON = "max-sm:size-11 pointer-coarse:size-11";
+export const TOUCH_ROW = "max-sm:h-11 pointer-coarse:h-11";
+const TOUCH_PICK = "w-full max-sm:h-11! pointer-coarse:h-11!";
+
+/** The columns fields stand in. */
+export const FIELD_GRID = "grid gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-3";
+
+export function Hint({ children }: { children: ReactNode }) {
+	return <p className="text-muted-foreground text-xs">{children}</p>;
+}
 
 export function TextField({
 	hint,
 	label,
-	numeric,
 	onChange,
-	placeholder,
 	value,
 }: {
 	hint?: string;
 	label: string;
-	numeric?: boolean;
 	onChange: (value: string) => void;
-	placeholder?: string;
 	value: string;
 }) {
 	const id = useId();
+	// A squad's robots are read back from its KeyValues, which drops a space
+	// at the end: the box keeps what is typed until it loses focus.
+	const [typed, setTyped] = useState<string | null>(null);
 	return (
-		<div className="grid min-w-0 gap-1.5">
+		<div className="grid min-w-0 content-start gap-1.5">
 			<Label htmlFor={id}>{label}</Label>
 			<Input
+				className={TOUCH_ROW}
 				id={id}
-				inputMode={numeric ? "decimal" : undefined}
-				onChange={(event) => onChange(event.target.value)}
-				placeholder={placeholder}
-				value={value}
+				onBlur={() => setTyped(null)}
+				onChange={(event) => {
+					setTyped(event.target.value);
+					onChange(event.target.value);
+				}}
+				value={typed ?? value}
 			/>
-			{hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
+			{hint ? <Hint>{hint}</Hint> : null}
 		</div>
 	);
 }
 
-/** A list typed as words split by commas (spawn points, items). */
-export function ListField({
-	hint,
-	label,
-	onChange,
-	placeholder,
-	value,
-}: {
-	hint?: string;
-	label: string;
-	onChange: (value: string[]) => void;
-	placeholder?: string;
-	value: readonly string[];
-}) {
-	return (
-		<TextField
-			hint={hint}
-			label={label}
-			onChange={(text) =>
-				onChange(
-					text === "" ? [] : text.split(",").map((part) => part.trimStart())
-				)
-			}
-			placeholder={placeholder}
-			value={value.join(", ")}
-		/>
-	);
-}
-
 export function PickField<T extends string>({
+	hint,
 	label,
 	onChange,
 	options,
 	value,
 }: {
+	hint?: string;
 	label: string;
 	onChange: (value: T) => void;
 	options: PickOptions<T>;
@@ -98,15 +84,54 @@ export function PickField<T extends string>({
 }) {
 	const id = useId();
 	return (
-		<div className="grid min-w-0 gap-1.5">
+		<div className="grid min-w-0 content-start gap-1.5">
 			<Label htmlFor={id}>{label}</Label>
 			<OptionSelect
+				className={TOUCH_PICK}
 				id={id}
 				onValueChange={onChange}
 				options={options}
 				value={value}
 			/>
+			{hint ? <Hint>{hint}</Hint> : null}
 		</div>
+	);
+}
+
+/** A few choices side by side, one of them on. */
+export function ChoiceField<T extends string>({
+	hint,
+	label,
+	onChange,
+	options,
+	value,
+}: {
+	hint?: string;
+	label: string;
+	onChange: (value: T) => void;
+	options: readonly { label: string; value: T }[];
+	value: T;
+}) {
+	return (
+		<fieldset className="grid min-w-0 content-start gap-1.5">
+			<legend className="mb-1.5 font-medium text-sm leading-none">
+				{label}
+			</legend>
+			<div className="flex flex-wrap gap-1">
+				{options.map((option) => (
+					<Button
+						aria-pressed={option.value === value}
+						className={TOUCH_ROW}
+						key={option.value}
+						onClick={() => onChange(option.value)}
+						variant={option.value === value ? "default" : "outline"}
+					>
+						{option.label}
+					</Button>
+				))}
+			</div>
+			{hint ? <Hint>{hint}</Hint> : null}
+		</fieldset>
 	);
 }
 
@@ -123,24 +148,65 @@ export function ToggleField({
 }) {
 	const id = useId();
 	return (
-		<div className="flex items-start gap-3">
+		<div className="flex pointer-coarse:min-h-11 items-start gap-3 max-sm:min-h-11">
 			<Switch
 				checked={checked}
 				className="mt-0.5"
 				id={id}
 				onCheckedChange={(next) => onChange(next)}
 			/>
-			<div className="grid gap-0.5">
-				<Label htmlFor={id}>{label}</Label>
-				{hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
+			<div className="grid min-w-0 gap-0.5">
+				<Label className="leading-6" htmlFor={id}>
+					{label}
+				</Label>
+				{hint ? <Hint>{hint}</Hint> : null}
 			</div>
 		</div>
 	);
 }
 
+/** Things most missions leave alone, folded away. */
+export function Fold({
+	children,
+	count = 0,
+	title,
+}: {
+	children: ReactNode;
+	/** How many of the things inside are set. */
+	count?: number;
+	title: string;
+}) {
+	return (
+		<Collapsible className="grid min-w-0 gap-3">
+			<CollapsibleTrigger
+				render={
+					<Button
+						className={cn("group/fold justify-self-start", TOUCH_ROW)}
+						variant="ghost"
+					/>
+				}
+			>
+				<ChevronDownIcon
+					className="transition-transform group-data-panel-open/fold:rotate-180"
+					data-icon="inline-start"
+				/>
+				{title}
+				{count > 0 ? (
+					<span className="rounded-full bg-tint-strong px-1.5 text-xs tabular-nums">
+						{count}
+					</span>
+				) : null}
+			</CollapsibleTrigger>
+			<CollapsibleContent>
+				<div className="grid gap-5 rounded-lg bg-muted/50 p-3">{children}</div>
+			</CollapsibleContent>
+		</Collapsible>
+	);
+}
+
 /**
  * Keys as KeyValues text, read back when the field loses focus. This is
- * where rafmod's keys and any other key without a field of its own go.
+ * where rafmod's keys and any other key without a control of its own go.
  */
 export function KvField({
 	hint,
@@ -177,157 +243,16 @@ export function KvField({
 			<Label htmlFor={id}>{label}</Label>
 			<Textarea
 				aria-invalid={error ? true : undefined}
-				className="font-mono text-xs"
+				className="text-xs"
 				id={id}
 				onBlur={commit}
 				onChange={(event) => setDraft(event.target.value)}
-				placeholder={'Key "value"\nBlock\n{\n\tKey "value"\n}'}
 				rows={rows}
 				spellCheck={false}
 				value={draft ?? written}
 			/>
 			{error ? <p className="text-destructive text-xs">{error}</p> : null}
-			{!error && hint ? (
-				<p className="text-muted-foreground text-xs">{hint}</p>
-			) : null}
+			{!error && hint ? <Hint>{hint}</Hint> : null}
 		</div>
 	);
-}
-
-/**
- * Attribute name and value pairs, as in CharacterAttributes. The name field
- * suggests the attributes robots are often given, with what a value means.
- */
-export function AttributeRows({
-	label,
-	onChange,
-	rows,
-}: {
-	label: string;
-	onChange: (rows: AttributeRow[]) => void;
-	rows: readonly AttributeRow[];
-}) {
-	const names = useId();
-	const set = (id: string, patch: Partial<AttributeRow>) =>
-		onChange(rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
-	return (
-		<fieldset className="grid min-w-0 gap-2">
-			<legend className="mb-1.5 font-medium text-sm">{label}</legend>
-			<datalist id={names}>
-				{ATTRIBUTE_NAMES.map(([name, means]) => (
-					<option key={name} label={means} value={name} />
-				))}
-			</datalist>
-			{rows.map((row) => (
-				<div className="flex items-center gap-2" key={row.id}>
-					<Input
-						aria-label="Attribute name"
-						className="min-w-0 flex-[2]"
-						list={names}
-						onChange={(event) => set(row.id, { name: event.target.value })}
-						placeholder="move speed bonus"
-						spellCheck={false}
-						value={row.name}
-					/>
-					<Input
-						aria-label="Attribute value"
-						className="min-w-0 flex-1"
-						onChange={(event) => set(row.id, { value: event.target.value })}
-						placeholder="0.5"
-						value={row.value}
-					/>
-					<Button
-						aria-label="Remove attribute"
-						onClick={() => onChange(rows.filter((r) => r.id !== row.id))}
-						size="icon-sm"
-						variant="ghost"
-					>
-						<XIcon />
-					</Button>
-				</div>
-			))}
-			<Button
-				className="justify-self-start"
-				onClick={() =>
-					onChange([...rows, { id: newId(), name: "", value: "" }])
-				}
-				size="sm"
-				variant="outline"
-			>
-				<PlusIcon data-icon="inline-start" />
-				Add attribute
-			</Button>
-		</fieldset>
-	);
-}
-
-/** Move up, move down, duplicate and delete for one item of a list. */
-export function ListActions({
-	count,
-	index,
-	label,
-	onDuplicate,
-	onMove,
-	onRemove,
-}: {
-	count: number;
-	index: number;
-	label: string;
-	onDuplicate: () => void;
-	onMove: (to: number) => void;
-	onRemove: () => void;
-}) {
-	return (
-		<div className="flex shrink-0 items-center gap-0.5">
-			<Button
-				aria-label={`Move ${label} up`}
-				disabled={index === 0}
-				onClick={() => onMove(index - 1)}
-				size="icon-sm"
-				variant="ghost"
-			>
-				<ArrowUpIcon />
-			</Button>
-			<Button
-				aria-label={`Move ${label} down`}
-				disabled={index === count - 1}
-				onClick={() => onMove(index + 1)}
-				size="icon-sm"
-				variant="ghost"
-			>
-				<ArrowDownIcon />
-			</Button>
-			<Button
-				aria-label={`Duplicate ${label}`}
-				onClick={onDuplicate}
-				size="icon-sm"
-				variant="ghost"
-			>
-				<CopyIcon />
-			</Button>
-			<Button
-				aria-label={`Delete ${label}`}
-				onClick={onRemove}
-				size="icon-sm"
-				variant="ghost"
-			>
-				<Trash2Icon />
-			</Button>
-		</div>
-	);
-}
-
-/** A list with one item moved to `to`. */
-export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
-	const next = [...list];
-	const [item] = next.splice(from, 1);
-	if (item !== undefined) {
-		next.splice(to, 0, item);
-	}
-	return next;
-}
-
-/** A list with `item` put right after index `at`. */
-export function insertAfter<T>(list: readonly T[], at: number, item: T): T[] {
-	return [...list.slice(0, at + 1), item, ...list.slice(at + 1)];
 }

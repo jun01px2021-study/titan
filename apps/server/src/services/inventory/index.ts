@@ -2,14 +2,9 @@
 // grantItems for rewards/purchases, the holds games use, pruneLoadout
 // for any path that removes inventory rows, consumeAndRelease = remove one
 // owned row + pruneLoadout).
+export { listCardSeries } from "./card-list";
 export * from "./catalog";
-export {
-	ChatBubbleError,
-	claimStarterBubbles,
-	hasClaimedStarterBubbles,
-	STARTER_BUBBLES,
-	starterItemFields,
-} from "./chat-bubbles";
+export { STARTER_BUBBLES, starterItemFields } from "./chat-bubbles";
 export { listChests, nextChestIds } from "./chest-list";
 export {
 	CHEST_UPGRADE_CHANCE_PCT,
@@ -120,6 +115,7 @@ export {
 	NAME_TAG_PROFILE_FIELD,
 	type NameTagOwner,
 } from "./name-tags";
+export { markCopiesSeen, newCopyCount } from "./new-copies";
 export * from "./queries";
 export { type SortDir, sortSpec } from "./sort";
 export { STAKE_LIST_MAX, type StakeableRow, stakeableRows } from "./stakeable";

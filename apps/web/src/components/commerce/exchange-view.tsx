@@ -14,12 +14,12 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { useIsMinor } from "@/components/age/use-minor";
+import { SteamTradeUrlForm } from "@/components/core/steam-trade-url-form";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { TradeTab } from "@/components/tradebot/panel/trade-tab";
 import { useBotConfig } from "@/components/tradebot/panel/use-bot-config";
 import { wantOf } from "@/components/tradebot/panel/view";
-import { useFlags } from "@/hooks/use-flags";
 import { api } from "@/lib/api-client";
 
 import { SellCard, Tf2Card, WithdrawCard } from "./exchange/convert-cards";
@@ -52,9 +52,6 @@ export function ExchangeView() {
 	});
 	const metaQuery = useCommerceMeta();
 	const meta = metaQuery.data;
-	// Staff switch metal withdrawals off at /admin/flags: the tab goes away
-	// (the API refuses new ones too); placed orders stay in /orders.
-	const { exchangeWithdrawals } = useFlags();
 	// Card payments are 18+: hidden for a player who said they are under 18.
 	const minor = useIsMinor();
 
@@ -93,7 +90,7 @@ export function ExchangeView() {
 		sell: true,
 		tf2: !minor,
 		trade: trades,
-		withdraw: exchangeWithdrawals,
+		withdraw: true,
 	};
 	const asked = params.get("tab") ?? "";
 	const tab = Object.entries(tabs).some(([key, on]) => on && key === asked)
@@ -124,7 +121,7 @@ export function ExchangeView() {
 							render={<Link href="/bank/tickets" />}
 							variant="outline"
 						>
-							Tickets
+							Reward tickets
 						</Button>
 					</>
 				}
@@ -135,13 +132,10 @@ export function ExchangeView() {
 				<Alert className="mb-4">
 					<AlertTitle>Set your Steam trade offer URL</AlertTitle>
 					<AlertDescription>
-						You have not submitted your Steam trade offer URL, which is required
-						to receive items from the Bank.{" "}
-						<Link className="underline" href="/settings/privacy">
-							Update it in settings
-						</Link>
-						.
+						Save it here and you can withdraw at once. You can also change it in
+						your <Link href="/settings/privacy">privacy settings</Link>.
 					</AlertDescription>
+					<SteamTradeUrlForm saved="" />
 				</Alert>
 			)}
 			<Tabs onValueChange={(next) => showTab(String(next))} value={tab}>
@@ -151,9 +145,7 @@ export function ExchangeView() {
 						<TabsTrigger value="trade">Pay by trade</TabsTrigger>
 					) : null}
 					<TabsTrigger value="sell">Convert gems</TabsTrigger>
-					{exchangeWithdrawals ? (
-						<TabsTrigger value="withdraw">Withdraw metal</TabsTrigger>
-					) : null}
+					<TabsTrigger value="withdraw">Withdraw metal</TabsTrigger>
 					{minor ? null : (
 						<TabsTrigger value="tf2">Buy keys &amp; refined</TabsTrigger>
 					)}
@@ -170,11 +162,9 @@ export function ExchangeView() {
 				<TabsContent className="pt-4" value="sell">
 					<SellCard gems={gems} meta={meta} />
 				</TabsContent>
-				{exchangeWithdrawals ? (
-					<TabsContent className="pt-4" value="withdraw">
-						<WithdrawCard data={data} meta={meta} />
-					</TabsContent>
-				) : null}
+				<TabsContent className="pt-4" value="withdraw">
+					<WithdrawCard data={data} meta={meta} />
+				</TabsContent>
 				{minor ? null : (
 					<TabsContent className="pt-4" value="tf2">
 						<Tf2Card data={data} enabled={meta.checkout.exchange} />

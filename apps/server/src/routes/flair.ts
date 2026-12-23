@@ -27,6 +27,7 @@ import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { buyFlair } from "../services/flair/buy";
 import { equipFlair, getMyFlair } from "../services/flair/flair";
+import { itemiseFlairUnlocks } from "../services/inventory/site-unlocks";
 import { requestKey } from "./commerce/common";
 
 // Opening the Loadout reads a few indexed documents and can write earned
@@ -104,12 +105,12 @@ export const flairRoutes = new Hono<AppEnv>()
 		buyLimit,
 		idempotent(),
 		validate("param", z.object({ itemId: flairItemIdSchema })),
-		async (c) =>
-			c.json(
-				await buyFlair(
-					currentProfile(c).steamId,
-					c.req.valid("param").itemId,
-					requestKey(c)
-				)
-			)
+		async (c) => {
+			const { steamId } = currentProfile(c);
+			const { itemId } = c.req.valid("param");
+			const bought = await buyFlair(steamId, itemId, requestKey(c));
+			// Into the inventory at once; the itemise job retries a failure.
+			await itemiseFlairUnlocks(steamId).catch(() => 0);
+			return c.json(bought);
+		}
 	);

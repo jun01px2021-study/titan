@@ -6,6 +6,7 @@ import type { GiveawayDetail } from "@/components/casino/types";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
 const ID_RE = /^(?:[a-f0-9]{24}|\d{1,9})$/i;
 
@@ -15,7 +16,12 @@ export async function generateMetadata({
 	params: Promise<{ id: string }>;
 }): Promise<Metadata> {
 	const { id } = await params;
-	return { title: ID_RE.test(id) ? `Giveaway ${id}` : "Giveaway" };
+	return pageMetadata({
+		description:
+			"An item giveaway hosted by a Titan player: the prizes, the entries and the time left.",
+		path: ID_RE.test(id) ? `/arcade/giveaways/${id}` : "/arcade/giveaways",
+		title: ID_RE.test(id) ? `Giveaway ${id}` : "Giveaway",
+	});
 }
 
 export default async function GiveawayPage({

@@ -5,6 +5,7 @@ import { Button } from "@hype/ui/components/button";
 import { RotateCcwIcon, Trash2Icon } from "lucide-react";
 
 import { Num } from "@/components/core/num";
+import { EditHistoryButton } from "@/components/social/edit-history";
 
 import {
 	DetailSheet,
@@ -93,7 +94,12 @@ function Body({ row }: { row: StaffContentRow }) {
 					</Fact>
 				) : null}
 			</dl>
-			<SiteLink href={row.href} />
+			<div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+				<SiteLink href={row.href} />
+				{row.kind === "wall" ? null : (
+					<EditHistoryButton id={row.id} type={row.kind} />
+				)}
+			</div>
 		</>
 	);
 }

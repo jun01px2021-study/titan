@@ -22,7 +22,6 @@ const { clearGameDb, setupGameTests } = await import(
 	"../../services/game/testing/setup"
 );
 const { createSimServer } = await import("../../services/game/testing/sim");
-const { setMotdSignIn } = await import("../../services/game/core/motd-flag");
 
 const app = await setupGameTests();
 const { ENV } = await import("../../env.server");
@@ -289,7 +288,6 @@ describe("a foreign server's valid token", () => {
 	});
 
 	test("cannot read a player's private sections or mint their MOTD link", async () => {
-		await setMotdSignIn(true);
 		const own = await createSimServer(app, { trust: "official" });
 		const foreign = await createSimServer(app, { trust: "official" });
 		own.connect(PLAYER);

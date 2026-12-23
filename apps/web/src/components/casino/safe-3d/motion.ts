@@ -2,7 +2,8 @@
  * The safe's choreography, as numbers over time. Nothing here draws: the
  * stage reads `pose` each frame and moves the model to match.
  *
- * A try spins the dial like a real combination lock (right past a full turn
+ * While a code is being entered the dial turns to each new digit. A try then
+ * spins it like a real combination lock (right past a full turn
  * to the first digit, left to the second, right, left), then the handle
  * answers: a jerk and a rattle for a wrong code, a full turn, bolts back and
  * the door swinging open for the right one, a bang for an explosion.
@@ -106,6 +107,26 @@ export function turnTo(
 	return to + dir * turns * TAU;
 }
 
+/**
+ * One wheel of the code got a new digit: the dial turns to it. A digit next
+ * to the one under the marker is one notch away; any other is reached the way
+ * a real lock goes, right for the first wheel, left for the second, and so on.
+ */
+export function wheelClip(
+	digit: number,
+	wheel: number,
+	from: number,
+	at: number
+): Clip {
+	const way = wheel % 2 === 0 ? -1 : 1;
+	const notch = ([1, -1] as const).find(
+		(dir) => Math.abs(turnTo(from, digit, dir) - from) < STEP * 1.5
+	);
+	const to = turnTo(from, digit, notch ?? way);
+	const dur = Math.min(0.4, 0.14 + (Math.abs(to - from) / TAU) * 0.26);
+	return { at, dur, ease: ease.outCubic, key: "dial", to };
+}
+
 /** The dial spin for one try, starting at `at`. */
 export function spinClips(
 	code: number,
@@ -205,6 +226,11 @@ export class Timeline {
 			this.end = Math.max(this.end, next.at + next.dur);
 		}
 		this.clips.sort((a, b) => a.at - b.at);
+	}
+
+	/** Forgets what `key` was going to do; it stays where it is now. */
+	drop(key: PoseKey): void {
+		this.clips = this.clips.filter((clip) => clip.key !== key);
 	}
 
 	/** True while anything is still moving at `now`. */

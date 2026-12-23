@@ -42,14 +42,13 @@ export const STATUS_OPTIONS: {
 	{ label: "Rejected", value: "rejected" },
 ];
 
-export const DATE_OPTIONS: { label: string; value: ApplicationDateFilter }[] =
-	[
-		{ label: "Any time", value: "all" },
-		{ label: "7 days", value: "7d" },
-		{ label: "30 days", value: "30d" },
-		{ label: "90 days", value: "90d" },
-		{ label: "A year", value: "365d" },
-	];
+export const DATE_OPTIONS: { label: string; value: ApplicationDateFilter }[] = [
+	{ label: "Any time", value: "all" },
+	{ label: "7 days", value: "7d" },
+	{ label: "30 days", value: "30d" },
+	{ label: "90 days", value: "90d" },
+	{ label: "A year", value: "365d" },
+];
 
 export const ELIGIBILITY_OPTIONS: {
 	label: string;

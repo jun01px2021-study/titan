@@ -195,7 +195,7 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 
 	return (
 		<div className="space-y-4">
-			<div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
+			<div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
 				<Card>
 					<CardHeader>
 						<CardTitle>

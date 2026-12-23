@@ -1,7 +1,6 @@
 // Defeat the 7 Legends: the season event of Return of the Legends. Seven
 // legend bosses wake one by one through the season; each has one health pool
-// shared by every game server. Mounted at /api/legends (routes/legends.ts),
-// behind the `legendsHunt` flag (off by default).
+// shared by every game server. Mounted at /api/legends (routes/legends.ts).
 //
 // The roster (who the legends are) is data, never code: an admin loads it with
 // PUT /api/legends/admin/roster from a private file. Nothing names a player.
@@ -196,9 +195,9 @@ export const LEGEND_MAX_HIT = 150;
 export const LEGEND_TOP_COUNT = 10;
 /** The last legend wakes at least this many days before the season ends. */
 export const LEGEND_LAST_WAKE_DAYS_BEFORE_END = 5;
-/** Robot health bounds on one server (the local bar of one spawn). */
+/** Robot health bounds on one server (one spawn's bar); the most is LEGENDS_ROBOT_MAX of titan-legends (x1000, #1464). */
 export const LEGEND_ROBOT_HEALTH_MIN = 1000;
-export const LEGEND_ROBOT_HEALTH_MAX = 200_000;
+export const LEGEND_ROBOT_HEALTH_MAX = 10_000_000;
 /** Pool bounds (sized so an average legend falls in about 3 days). */
 export const LEGEND_POOL_MIN = 10_000;
 export const LEGEND_POOL_MAX = 2_000_000_000;
@@ -351,7 +350,10 @@ export const legendsHuntSchema = z.object({
 	/** End of the season (the hunt ends with it). */
 	endsAt: z.string(),
 	legends: z.array(legendSchema),
-	/** True: the hunt is on (the route 404s while the flag is off). */
+	/**
+	 * Always true: the hunt has no off switch since #1377. Kept for readers
+	 * of this shape.
+	 */
 	open: z.boolean(),
 	/**
 	 * The community fight's rotation now (#871): today's turns, the one
@@ -490,8 +492,6 @@ export const legendAdminSchema = legendSchema.extend({
 
 export const legendsAdminSchema = z.object({
 	endsAt: z.string().nullable(),
-	/** The `legendsHunt` flag (the public read 404s while it is off). */
-	flagOn: z.boolean(),
 	launchAt: z.string().nullable(),
 	legends: z.array(legendAdminSchema),
 	season: z.number().int().nullable(),

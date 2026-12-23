@@ -3,11 +3,6 @@
 // `feature_flags`. Reads go through an in-process cache (`FLAGS_CACHE_MS`),
 // cleared by `setFlag`; other instances catch up within the TTL.
 //
-// A flag marked `needsServer` in the registry also needs its setup on this
-// server (`SERVER_READY`): the public read and `requireFlag` answer false
-// until it is there, whatever the switch says. `isFlagSwitchedOn` reads the
-// switch alone, for routes that tell "switched off" from "not set up".
-//
 // This file holds no permission check: the admin routes that call `setFlag`
 // and `listFlags` own the role guard and the staff audit entry.
 import { DomainError } from "@hype/contracts/errors";
@@ -23,8 +18,6 @@ import {
 import { FeatureFlagModel, mongoose } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
 
-import { serverHudBase } from "../tf2/hud/base";
-
 /** Flags gate routes on every request: a short TTL keeps those reads cheap. */
 export const FLAGS_CACHE_MS = 5000;
 
@@ -35,49 +28,28 @@ interface FlagDoc {
 	updatedBy?: mongoose.Types.ObjectId | null;
 }
 
-/** The registry keys marked `needsServer`. */
-type ServerFlagKey = {
-	[K in FeatureFlagKey]: (typeof FEATURE_FLAGS)[K] extends { needsServer: true }
-		? K
-		: never;
-}[FeatureFlagKey];
+let flagsCache: { at: number; value: Promise<FeatureFlags> } | null = null;
 
-/** Whether this server has what each `needsServer` flag needs. */
-const SERVER_READY: Record<ServerFlagKey, () => boolean> = {
-	hudBuilder: () => serverHudBase.ready(),
-};
-
-interface FlagReads {
-	/** What clients and `requireFlag` see: the switch and the server's setup. */
-	flags: FeatureFlags;
-	/** The switches alone: stored overrides over the registry defaults. */
-	switches: FeatureFlags;
-}
-
-let flagsCache: { at: number; value: Promise<FlagReads> } | null = null;
-
-async function loadFlags(): Promise<FlagReads> {
+/** Stored overrides over the registry defaults, from the database. */
+async function loadFlags(): Promise<FeatureFlags> {
 	const docs = await FeatureFlagModel.find(
 		{ key: { $in: FEATURE_FLAG_KEYS } },
 		{ enabled: 1, key: 1 }
 	).lean<FlagDoc[]>();
-	const switches = defaultFeatureFlags();
+	const flags = defaultFeatureFlags();
 	for (const doc of docs) {
 		if (isFeatureFlagKey(doc.key)) {
-			switches[doc.key] = doc.enabled;
+			flags[doc.key] = doc.enabled;
 		}
 	}
-	const flags = { ...switches };
-	for (const [key, ready] of Object.entries(SERVER_READY) as [
-		ServerFlagKey,
-		() => boolean,
-	][]) {
-		flags[key] = switches[key] && ready();
-	}
-	return { flags, switches };
+	return flags;
 }
 
-function readFlags(now: number): Promise<FlagReads> {
+/**
+ * Every registered flag (`{ [key]: boolean }`), stored overrides over the
+ * registry defaults, cached for `FLAGS_CACHE_MS`.
+ */
+export function getFlags(now = Date.now()): Promise<FeatureFlags> {
 	if (flagsCache && now - flagsCache.at < FLAGS_CACHE_MS) {
 		return flagsCache.value;
 	}
@@ -87,34 +59,6 @@ function readFlags(now: number): Promise<FlagReads> {
 		flagsCache = null;
 	});
 	return value;
-}
-
-const flagsOf = new WeakMap<Promise<FlagReads>, Promise<FeatureFlags>>();
-
-/**
- * Every registered flag (`{ [key]: boolean }`), stored overrides over the
- * registry defaults and off while the server lacks what the flag needs,
- * cached for `FLAGS_CACHE_MS`.
- */
-export function getFlags(now = Date.now()): Promise<FeatureFlags> {
-	const reads = readFlags(now);
-	let flags = flagsOf.get(reads);
-	if (!flags) {
-		flags = reads.then((read) => read.flags);
-		flagsOf.set(reads, flags);
-	}
-	return flags;
-}
-
-/**
- * Whether an admin left one flag switched on, whether or not the server has
- * what the flag needs (cached read).
- */
-export async function isFlagSwitchedOn(
-	key: FeatureFlagKey,
-	now = Date.now()
-): Promise<boolean> {
-	return (await readFlags(now)).switches[key];
 }
 
 /** Whether one registered flag is on (cached read). */
@@ -127,29 +71,13 @@ export async function isFlagEnabled(
 
 /**
  * Whether one registered flag is on, read from the database past the cache:
- * for a value another process keeps (a game snapshot section refetched right
- * after a switch), where a 5 s old answer would stay until the next refetch.
+ * for a switch another process must see at once (the trade bot's payouts),
+ * where a 5 s old answer would still act after an admin switched it off.
  */
 export async function isFlagEnabledFresh(
 	key: FeatureFlagKey
 ): Promise<boolean> {
-	return (await loadFlags()).flags[key];
-}
-
-type FlagSwitchListener = (
-	key: FeatureFlagKey,
-	enabled: boolean
-) => Promise<void> | void;
-
-const switchListeners: FlagSwitchListener[] = [];
-
-/**
- * Run `listener` after every `setFlag` (the game API refetches what a flag
- * hides in game). A listener logs its own failures; one that throws never
- * fails the switch.
- */
-export function onFlagSwitch(listener: FlagSwitchListener): void {
-	switchListeners.push(listener);
+	return (await loadFlags())[key];
 }
 
 export function clearFlagsCache(): void {
@@ -209,8 +137,5 @@ export async function setFlag(
 		{ returnDocument: "after", upsert: true }
 	).lean<FlagDoc>();
 	clearFlagsCache();
-	await Promise.allSettled(
-		switchListeners.map(async (listener) => listener(key, enabled))
-	);
 	return toAdminFlag(key, doc);
 }

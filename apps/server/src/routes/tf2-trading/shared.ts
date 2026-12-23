@@ -101,13 +101,6 @@ export const TRADING_LIMITS = {
 		windowMs: MINUTE_MS,
 	},
 	report: { key: "tf2.trading.report", max: 10, windowMs: HOUR_MS },
-	/** Whether the board is switched on (answers while it is held off too). */
-	status: {
-		key: "tf2.trading.status",
-		max: 120,
-		store: "memory",
-		windowMs: MINUTE_MS,
-	},
 	/** Edits, bumps, closing and deleting one's own posts and comments. */
 	write: { key: "tf2.trading.write", max: 30, windowMs: MINUTE_MS },
 } as const satisfies Record<string, RateLimitOptions>;
@@ -123,5 +116,4 @@ export const listingCreateLimit = rateLimit(TRADING_LIMITS.listingCreate);
 export const moderationLimit = rateLimit(TRADING_LIMITS.moderation);
 export const readLimit = rateLimit(TRADING_LIMITS.read);
 export const reportLimit = rateLimit(TRADING_LIMITS.report);
-export const statusLimit = rateLimit(TRADING_LIMITS.status);
 export const writeLimit = rateLimit(TRADING_LIMITS.write);

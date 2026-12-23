@@ -1,4 +1,4 @@
-import { RANK_NAMES } from "@hype/contracts/contract-ranks";
+import { priorContract } from "@hype/contracts/contract-ranks";
 import type { MedalProgress } from "@hype/contracts/medal-progress";
 
 import {
@@ -62,14 +62,14 @@ function contributorGroup(p: MedalProgress | null): MedalGroup {
 	return group(
 		"contributor",
 		"Contributor",
-		"Commits to titan's public code on GitHub, from the GitHub account linked in Settings.",
+		"Commits to Titan's public code on GitHub, from the GitHub account linked in Settings.",
 		CONTRIBUTOR_COMMITS.map((need, i) =>
 			kit(
 				`contributor:${i + 1}`,
 				commits >= need,
 				need === 1
-					? "Get a commit into titan's public code on GitHub."
-					: `Get ${formatNumberFull(need)} commits into titan's public code on GitHub.`,
+					? "Get a commit into Titan's public code on GitHub."
+					: `Get ${formatNumberFull(need)} commits into Titan's public code on GitHub.`,
 				`${plural(commits, "commit", "commits")} so far`
 			)
 		)
@@ -116,9 +116,9 @@ function yearsGroup(years: number | null): MedalGroup {
 }
 
 const ADVENT_HOW: Record<number, string> = {
-	1: "Open a door of the Smissmas advent calendar.",
-	12: "Open 12 doors of the advent calendar in one Smissmas.",
-	25: "Open all 25 doors of the advent calendar in one Smissmas.",
+	1: "Open a door of the Smissmas Advent Calendar.",
+	12: "Open 12 doors of the Advent Calendar in one Smissmas.",
+	25: "Open all 25 doors of the Advent Calendar in one Smissmas.",
 };
 
 function smissmasGroup(p: MedalProgress | null): MedalGroup {
@@ -126,7 +126,7 @@ function smissmasGroup(p: MedalProgress | null): MedalGroup {
 	return group(
 		"smissmas",
 		"Smissmas",
-		"The advent calendar on the home page, every December: the year you first did it is struck on the medal.",
+		"The Advent Calendar on the home page, every December: the year you first did it is struck on the medal.",
 		ADVENT_STEPS.map((need) => {
 			const first = years.find((y) => y.doors >= need) ?? null;
 			return kit(
@@ -195,8 +195,8 @@ function contractsGroup(p: MedalProgress | null): MedalGroup {
 			kit(
 				`contracts:${rank}`,
 				cleared.has(rank),
-				`Finish a ${RANK_NAMES[rank].name} contract.`,
-				`${RANK_NAMES[rank].name} contract finished`
+				`Finish a ${priorContract(rank)}.`,
+				`${priorContract(rank)} finished`
 			)
 		)
 	);

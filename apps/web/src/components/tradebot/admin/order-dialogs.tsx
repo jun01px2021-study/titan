@@ -2,7 +2,8 @@
 
 import { Input } from "@hype/ui/components/input";
 
-import { orderGets, orderGives } from "../panel/view";
+import { ProductAmount } from "../panel/product-amount";
+import { orderGives } from "../panel/view";
 import { isOfferIdValid } from "./admin-rules";
 import { NoteDialog } from "./note-dialog";
 import type { useOrderActions } from "./use-admin-actions";
@@ -17,9 +18,16 @@ export function FulfilOrderDialog({ actions }: { actions: OrderActions }) {
 			confirmLabel="Fulfil and add"
 			description={
 				<>
-					Adds {fulfilFor ? orderGets(fulfilFor) : ""} to{" "}
-					{fulfilFor?.user.name || fulfilFor?.steamId}. Only do this after you
-					saw in the bot's Steam trade history that the trade of{" "}
+					Adds{" "}
+					{fulfilFor ? (
+						<ProductAmount
+							months={fulfilFor.months}
+							payout={fulfilFor.payout}
+							product={fulfilFor.product}
+						/>
+					) : null}{" "}
+					to {fulfilFor?.user.name || fulfilFor?.steamId}. Only do this after
+					you saw in the bot's Steam trade history that the trade of{" "}
 					{fulfilFor ? orderGives(fulfilFor) : ""} is complete (never during a
 					trade hold).
 				</>

@@ -1,6 +1,7 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
+
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -16,8 +17,22 @@ import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
+import { roleOf } from "@/lib/staff-role";
+import { toViewerInput } from "@/lib/utc";
+import { viewerZone, zonePlace } from "@/lib/zone";
 import { EventBoostsEditor } from "./event-boosts-editor";
+import {
+	campaignDraft,
+	campaignHours,
+	campaignInput,
+	campaignProblem,
+	hasContracts,
+} from "./event-campaign-draft";
+import { CAMPAIGN_FIELD_ID, EventCampaignField } from "./event-campaign-field";
 import { EventChallengeField } from "./event-challenge-field";
+import { EventCoHostsField } from "./event-co-hosts-field";
+import { EventContractsField, knownContracts } from "./event-contracts-field";
+import { EventDiscordField } from "./event-discord-field";
 import {
 	DateTimeField,
 	FieldBox,
@@ -29,23 +44,31 @@ import {
 	isAllDay,
 	newEventValues,
 	REPEAT_OPTIONS,
-	withAllDay,
+	withDiscordEvent,
 } from "./event-form-values";
 import { EventHostField, pickedFromProfile } from "./event-host-field";
 import { EventServerField } from "./event-server-field";
 import { EventTagsInput } from "./event-tags-input";
 import type { EventForEdit, EventFormValues, RepeatInterval } from "./types";
+import { useEventTimes } from "./use-event-times";
 import { useSaveEvent } from "./use-save-event";
-import { toLocalInput } from "./utils";
 
 /** The form fields that hold any string (not null, not a fixed set), so an <Input> can edit them. */
 type TextKey = {
-	[K in keyof EventFormValues]: EventFormValues[K] extends string
+	[K in keyof EventFormValues]-?: EventFormValues[K] extends string
 		? string extends EventFormValues[K]
 			? K
 			: never
 		: never;
 }[keyof EventFormValues];
+
+/** The most of one reward item this role can give: staff only, root the most. */
+function maxRewardOf(role: string | null | undefined): number {
+	if (hasRole(role, "root")) {
+		return 1_000_000;
+	}
+	return hasRole(role, "mod") ? 5 : 0;
+}
 
 /** Create / edit form (legacy 5-step event_new / event_edit). */
 export function EventForm({
@@ -57,24 +80,34 @@ export function EventForm({
 }) {
 	const router = useRouter();
 	const { data: me } = useMe();
-	const staff = hasRole(me?.user.role, "mod");
-	const admin = hasRole(me?.user.role, "admin");
-	// The times are read on this device's clock. The server renders the form
-	// in its own time zone, so the time inputs show only once hydrated; until
-	// then they are empty and locked, and the state (set up again in the
-	// browser) holds the saved times.
+	const staff = hasRole(roleOf(me), "mod");
+	const admin = hasRole(roleOf(me), "admin");
+	// The main host, or whoever creates the event: not one of its co-hosts.
+	const mainHost = !initial || (!!me && initial.hostId === me.user.id);
+	// The times are typed in the viewer's time zone, the same one for as long
+	// as the form is open. The server doesn't know it, so the time inputs show
+	// only once hydrated; until then they are empty and locked, and the state
+	// (set up again in the browser) holds the saved times.
 	const hydrated = useHydrated();
+	const [zone] = useState(viewerZone);
 	const [values, setValues] = useState<EventFormValues>(() =>
-		initial ? editEventValues(initial) : newEventValues()
+		initial ? editEventValues(initial, zone) : newEventValues(new Date(), zone)
 	);
 	const [hostPick, setHostPick] = useState<PickedPlayer | null>(() =>
 		pickedFromProfile(initial?.host)
 	);
+	// The Workshop contracts on the event that the editor may see, by id.
+	const [known] = useState(() => knownContracts(initial));
+	// The event's own campaign: as it was saved, and as it is being edited.
+	const [savedCampaign] = useState(() => campaignDraft(initial?.campaign));
+	const [campaign, setCampaign] = useState(savedCampaign);
+	const hours = campaignHours(values, zone);
 	const set = <K extends keyof EventFormValues>(
 		key: K,
 		value: EventFormValues[K]
 	) => setValues((v) => ({ ...v, [key]: value }));
 	const allDay = isAllDay(values);
+	const times = useEventTimes(values, setValues, zone);
 	// A scheduled raid on the event's server (#383): the `raid` tag.
 	const isRaidTag = (tag: string) => tag.toLowerCase() === "raid";
 	const raid = values.tags.some(isRaidTag);
@@ -85,7 +118,7 @@ export function EventForm({
 		);
 
 	const form = useFormErrors();
-	const save = useSaveEvent(eventId);
+	const save = useSaveEvent(eventId, zone, initial?.coHostIds);
 
 	/** A validated text input: edits `key`, clears its error, marks it invalid. */
 	const textInput = (key: TextKey, id: string = key) => ({
@@ -99,19 +132,36 @@ export function EventForm({
 	});
 
 	/** A time input: as `textInput`, but empty and locked until hydrated. */
-	const timeInput = (key: "endAt" | "startAt", id: string) =>
-		hydrated ? textInput(key, id) : { ...textInput(key, id), value: "" };
-	const timeZone = hydrated
-		? Intl.DateTimeFormat().resolvedOptions().timeZone
-		: null;
+	const timeInput = (key: "endAt" | "startAt", id: string) => {
+		const setTime = key === "startAt" ? times.setStart : times.setEnd;
+		return {
+			...textInput(key, id),
+			onChange: (e: ChangeEvent<HTMLInputElement>) => {
+				setTime(e.target.value);
+				form.clear(id);
+			},
+			onNow: () => setTime(toViewerInput(Date.now(), zone)),
+			value: hydrated ? values[key] : "",
+		};
+	};
 
 	return (
 		<form
 			className="space-y-4"
 			noValidate
 			onSubmit={form.onSubmit(
-				() => save.mutate(values),
-				() => ({ title: values.title.trim() ? null : "Enter a title." })
+				() =>
+					save.mutate({
+						...values,
+						campaign: campaignInput(campaign, savedCampaign, values.title),
+					}),
+				() => ({
+					[CAMPAIGN_FIELD_ID]: campaignProblem(campaign, {
+						hours,
+						serverIp: values.serverIp,
+					}),
+					title: values.title.trim() ? null : "Enter a title.",
+				})
 			)}
 		>
 			{staff ? null : (
@@ -125,6 +175,16 @@ export function EventForm({
 			)}
 
 			<Section step={1} title="Event details">
+				{eventId ? null : (
+					<EventDiscordField
+						onFill={(event) => {
+							times.replace(withDiscordEvent(values, event, zone));
+							for (const id of ["title", "banner", "link", "from", "to"]) {
+								form.clear(id);
+							}
+						}}
+					/>
+				)}
 				<FieldBox
 					error={form.error("title")}
 					htmlFor="title"
@@ -137,7 +197,7 @@ export function EventForm({
 					error={form.error("banner")}
 					htmlFor="banner"
 					label="Banner"
-					note="A wide picture. Leave empty for a default background."
+					note="A wide picture. Leave empty to show the map your event's Titan server is running, or a default background without one."
 					wide
 				>
 					<PictureField
@@ -176,7 +236,7 @@ export function EventForm({
 						value={values.serverIp}
 					/>
 				</FieldBox>
-				{staff ? (
+				{staff && !hasContracts(campaign) ? (
 					<FieldBox
 						htmlFor="challenge"
 						label="Campaign"
@@ -199,8 +259,16 @@ export function EventForm({
 					}}
 					onSystemChange={(v) => set("system", v)}
 					picked={hostPick}
-					staff={staff}
+					staff={staff && (admin || mainHost)}
 					system={values.system}
+				/>
+				<EventCoHostsField
+					canChange={staff || mainHost}
+					hostId={values.hostId ?? me?.user.id ?? null}
+					ids={values.coHostIds}
+					initial={initial}
+					meId={me?.user.id}
+					onChange={(ids) => set("coHostIds", ids)}
 				/>
 				<FieldBox
 					htmlFor="tags"
@@ -232,8 +300,32 @@ export function EventForm({
 				/>
 			</Section>
 
+			<Section hint="(optional)" step={3} title="Contracts">
+				<EventCampaignField
+					draft={campaign}
+					error={form.error(CAMPAIGN_FIELD_ID)}
+					hours={hours}
+					maxQuantity={maxRewardOf(roleOf(me))}
+					onChange={(next) => {
+						setCampaign(next);
+						form.clear(CAMPAIGN_FIELD_ID);
+					}}
+					title={values.title}
+				/>
+				<EventContractsField
+					ids={values.contractIds}
+					known={known}
+					onRemove={(id) =>
+						set(
+							"contractIds",
+							values.contractIds.filter((c) => c !== id)
+						)
+					}
+				/>
+			</Section>
+
 			{staff ? (
-				<Section hint="(optional)" step={3} title="Bonuses">
+				<Section hint="(optional)" step={4} title="Bonuses">
 					<EventBoostsEditor
 						onChange={(boosts) => set("boosts", boosts)}
 						value={values.boosts}
@@ -241,38 +333,36 @@ export function EventForm({
 				</Section>
 			) : null}
 
-			<Section step={staff ? 4 : 3} title="Event time">
+			<Section step={staff ? 5 : 4} title="Event time">
 				<DateTimeField
 					disabled={!hydrated}
 					error={form.error("from")}
 					label="From *"
 					note={
-						timeZone
-							? `In your time zone (${timeZone}). Everyone sees it in theirs.`
+						hydrated
+							? `In your time zone (${zonePlace(zone)}). Everyone sees it in theirs.`
 							: undefined
 					}
-					onNow={() => set("startAt", toLocalInput(new Date()))}
 					{...timeInput("startAt", "from")}
 				/>
 				<DateTimeField
 					disabled={allDay || !hydrated}
 					error={form.error("to")}
 					label="To *"
-					onNow={() => set("endAt", toLocalInput(new Date()))}
 					{...timeInput("endAt", "to")}
 				/>
 				<div className="flex items-center gap-3 md:col-span-2">
 					<Switch
 						checked={allDay}
 						id="allday"
-						onCheckedChange={(v) => setValues((s) => withAllDay(s, v))}
+						onCheckedChange={times.setAllDay}
 					/>
 					<Label htmlFor="allday">All-day event</Label>
 				</div>
 			</Section>
 
 			{admin ? (
-				<Section step={staff ? 5 : 4} title="Event repeat">
+				<Section step={6} title="Event repeat">
 					<FieldBox htmlFor="repeat" label="Repeat">
 						<OptionSelect
 							id="repeat"

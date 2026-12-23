@@ -169,6 +169,24 @@ const FORM_SETTINGS: AdminSetting[] = [
 		title: "Ban review: vote on bans from",
 	},
 	{
+		anchor: "strikes-limit",
+		icon: ScaleIcon,
+		keywords: "strike warning three limit permanent",
+		minRole: "root",
+		page: "/admin/ban-reviews",
+		sub: "Strike rules · how many strikes mean a permanent ban",
+		title: "Strikes: limit",
+	},
+	{
+		anchor: "strikes-autoBan",
+		icon: ScaleIcon,
+		keywords: "strike automatic permanent switch",
+		minRole: "root",
+		page: "/admin/ban-reviews",
+		sub: "Strike rules · ban by itself at the limit",
+		title: "Strikes: automatic ban",
+	},
+	{
 		anchor: "cfg-siteUrl",
 		icon: ServerCogIcon,
 		keywords: "links address domain",
@@ -216,10 +234,10 @@ const FORM_SETTINGS: AdminSetting[] = [
 	{
 		anchor: "cfg-patchWebhookUrl",
 		icon: ServerCogIcon,
-		keywords: "discord patch notes",
+		keywords: "discord server builds updates",
 		minRole: "root",
 		page: "/admin/servers/config",
-		sub: "Server config · Discord channel for patch notes",
+		sub: "Server config · Discord channel for new server builds",
 		title: "Patch announcement webhook",
 	},
 ];

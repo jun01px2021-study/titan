@@ -21,13 +21,13 @@ import { ShieldIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
-import { Num } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { avatarAt, smallAvatar } from "@/lib/avatar";
 import { ADMIN_ORDERS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
-import { formatUtcDate, formatUtcDateTime } from "@/lib/utc";
+import { formatViewerDate, formatViewerDateTime } from "@/lib/utc";
 import {
 	ActionButtons,
 	amountLabel,
@@ -92,7 +92,7 @@ export function AdminOrdersQueue() {
 							shown={rows.length}
 							total={queue.items.length}
 						/>
-						<div className="rounded-lg border">
+						<div className="rounded-lg bg-tint">
 							<Table>
 								<TableHeader>
 									<TableRow>
@@ -141,7 +141,7 @@ export function AdminOrdersQueue() {
 													</Button>
 												</div>
 											</TableCell>
-											<TableCell>{formatUtcDate(r.date)}</TableCell>
+											<TableCell>{formatViewerDate(r.date)}</TableCell>
 											<TableCell>
 												<a
 													className="flex items-center gap-2 hover:underline"
@@ -226,7 +226,7 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 				const rows = filterOrders(shown.orders, filter);
 				return (
 					<div className="space-y-4">
-						<div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+						<div className="flex flex-wrap items-center gap-3 rounded-lg bg-tint p-3">
 							<Avatar className="size-10">
 								<AvatarImage alt="" src={avatarAt(shown.user.avatar, 40)} />
 								<ClassAvatarFallback seed={shown.user.name} />
@@ -237,8 +237,8 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 									{shown.user.steamId}
 								</p>
 							</div>
-							<p className="font-mono text-sm">
-								<Num value={shown.user.gems} /> gems
+							<p className="text-sm">
+								<CurrencyAmount amount={shown.user.gems} currency="gems" />
 							</p>
 							{shown.user.tradeUrl ? (
 								<Button
@@ -266,7 +266,7 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 								total={shown.orders.length}
 							/>
 						) : null}
-						<div className="rounded-lg border">
+						<div className="rounded-lg bg-tint">
 							<Table>
 								<TableHeader>
 									<TableRow>
@@ -283,7 +283,7 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 									) : null}
 									{rows.map((o) => (
 										<TableRow key={o.id}>
-											<TableCell>{formatUtcDateTime(o.date)}</TableCell>
+											<TableCell>{formatViewerDateTime(o.date)}</TableCell>
 											<TableCell>{o.type}</TableCell>
 											<TableCell className="font-mono text-xs">
 												{amountLabel(o.type, o.amount)}

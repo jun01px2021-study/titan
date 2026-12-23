@@ -18,7 +18,7 @@
 //   (active personal codes) and the server section `cheats` (the server's
 //   shared code and its cooldown); titan-cheats applies every effect.
 //
-// All events are class `value` with the default 60 s deadline when immediate,
+// All events are class `value` with the default 20 s deadline when immediate,
 // except `store.consume` (24 h, #1403).
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
 import { z } from "zod";
@@ -323,6 +323,34 @@ export const CatalogItemDetail = z.object({
 	/** What every item of this type does (one shared text per type, "" when none). */
 	typeExplanation: z.string().optional(),
 });
+
+export const ChestContentsQuery = z.object({
+	limit: z.coerce.number().int().min(1).max(60).default(40),
+	page: z.coerce.number().int().min(0).max(10_000).default(0),
+});
+
+/** What a chest can give (`GET /catalog/chests/:itemRef/contents`, #125), in pages. */
+export const ChestContentsPage = z.object({
+	items: z.array(
+		z.object({
+			/** Chance of this item in one opening, ready to show ("0.32%"). */
+			c: z.string(),
+			/** Name (hex colour codes kept; the plugin strips them). */
+			n: z.string(),
+			/** Quality / rarity. */
+			q: z.string(),
+		})
+	),
+	/** Items on all pages together (a very large pool is listed in part). */
+	listed: z.number().int(),
+	page: z.number().int(),
+	pages: z.number().int(),
+	/** Items the chest can give. */
+	total: z.number().int(),
+	/** Chance of a title from it to come out Unusual (#1449), ready to show ("5%"); absent when it gives none. */
+	unusual: z.string().optional(),
+});
+export type ChestContentsPage = z.infer<typeof ChestContentsPage>;
 
 /** Server section `catalog`: the plugin refetches `GET /catalog?since=` when `rev` moves. */
 export const CatalogSectionSchema = z.object({

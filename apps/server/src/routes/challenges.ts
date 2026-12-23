@@ -10,7 +10,7 @@
 // GET    /leaderboards/challenge/:id        per-challenge progress of every player
 // GET    /leaderboards/set/:id              per-set progress of every player (load_challenge_leaderboards.php)
 // GET    /law-modules                       Titan LAW modules (law_modules.php)
-// GET    /community                         current week + recent weeks + your part
+// GET    /community                         current week + recent weeks + reward chests + your part
 // GET    /community/weeks/:week             one week (for feed posts)
 // /factory/**                              staff: Challenge Factory (./challenges/factory.ts)
 //
@@ -18,7 +18,6 @@
 import { LawModuleModel } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
-import { requireFlag } from "../lib/flags";
 import {
 	type AppContext,
 	type AppEnv,
@@ -42,8 +41,11 @@ import {
 	communityPartOf,
 	communityWeekByNumber,
 	currentCommunityWeek,
-	recentCommunityWeeks,
 } from "../services/challenges/community";
+import {
+	communityChests,
+	recentCommunityWeeks,
+} from "../services/challenges/community-history";
 import { buildHub } from "../services/challenges/hub";
 import {
 	challengeLeaderboard,
@@ -60,18 +62,10 @@ function actorOf(c: AppContext) {
 	return { steamId: profile.steamId, userId: profile.userId };
 }
 
-/**
- * The player routes answer 404 while the `challenges` flag is off. LAW
- * modules stay up (the contracts hub reads them) and so does the staff
- * Challenge Factory; stored sets and progress are untouched either way.
- */
-const gate = requireFlag("challenges");
-
 export const challengesRoutes = new Hono<AppEnv>()
 	.get(
 		"/hub",
-		describe({ summary: "Challenges hub", tags: TAGS }),
-		gate,
+		describe({ summary: "Campaign contracts hub", tags: TAGS }),
 		requireUser,
 		async (c) => {
 			const profile = currentProfile(c);
@@ -80,8 +74,10 @@ export const challengesRoutes = new Hono<AppEnv>()
 	)
 	.post(
 		"/sets/:id/accept",
-		describe({ summary: "Accept or re-enable a challenge set", tags: TAGS }),
-		gate,
+		describe({
+			summary: "Accept or re-enable a campaign contract",
+			tags: TAGS,
+		}),
 		requireUser,
 		rateLimit({ key: "challenges.toggle", max: 30, windowMs: 60_000 }),
 		idempotent(),
@@ -94,10 +90,9 @@ export const challengesRoutes = new Hono<AppEnv>()
 	.post(
 		"/sets/:id/disable",
 		describe({
-			summary: "Disable a challenge set (progress kept)",
+			summary: "Disable a campaign contract (progress kept)",
 			tags: TAGS,
 		}),
-		gate,
 		requireUser,
 		rateLimit({ key: "challenges.toggle", max: 30, windowMs: 60_000 }),
 		idempotent(),
@@ -110,7 +105,6 @@ export const challengesRoutes = new Hono<AppEnv>()
 	.post(
 		"/redeem",
 		describe({ summary: "Redeem an event code", tags: TAGS }),
-		gate,
 		requireUser,
 		rateLimit({ key: "challenges.redeem", max: 10, windowMs: 60_000 }),
 		idempotent(),
@@ -123,10 +117,9 @@ export const challengesRoutes = new Hono<AppEnv>()
 	.get(
 		"/leaderboards/challenge/:id",
 		describe({
-			summary: `Per-challenge progress of every player (top ${LEADERBOARD_MAX_ROWS})`,
+			summary: `Per-goal progress of every player (top ${LEADERBOARD_MAX_ROWS})`,
 			tags: TAGS,
 		}),
-		gate,
 		validate("param", idParam),
 		async (c) => {
 			const { id } = c.req.valid("param");
@@ -141,7 +134,6 @@ export const challengesRoutes = new Hono<AppEnv>()
 			summary: `Per-set progress of every player (top ${LEADERBOARD_MAX_ROWS})`,
 			tags: TAGS,
 		}),
-		gate,
 		validate("param", idParam),
 		async (c) => {
 			const { id } = c.req.valid("param");
@@ -163,8 +155,9 @@ export const challengesRoutes = new Hono<AppEnv>()
 			})),
 		});
 	})
-	.get("/community", gate, async (c) => {
-		const [current, recent] = await Promise.all([
+	.get("/community", async (c) => {
+		const [chests, current, recent] = await Promise.all([
+			communityChests(),
 			currentCommunityWeek(),
 			recentCommunityWeeks(),
 		]);
@@ -172,11 +165,10 @@ export const challengesRoutes = new Hono<AppEnv>()
 		const steamId = c.get("profile")?.steamId;
 		const you =
 			current && steamId ? await communityPartOf(current.id, steamId) : null;
-		return c.json({ current, recent, you });
+		return c.json({ chests, current, recent, you });
 	})
 	.get(
 		"/community/weeks/:week",
-		gate,
 		validate(
 			"param",
 			z.object({ week: z.coerce.number().int().min(0).max(100_000) })

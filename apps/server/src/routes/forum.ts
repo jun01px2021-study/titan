@@ -1,9 +1,7 @@
-// Work package: forum
 // Forum threads/comments/categories/tags/reactions and polls.
-// Mounted at /api/forum by ./index.ts (pre-wired). Business logic lives in
-// ../services/forum/*; this file only validates input (errors are
-// ForumError → global onError). Retry-sensitive mutations take an
-// `Idempotency-Key` (required where a daily reward is paid or a vote is cast).
+// Mounted at /api/forum by ./index.ts. Logic lives in ../services/forum/*; this
+// file only validates input (errors are ForumError → global onError).
+// `Idempotency-Key` is required where a daily reward is paid or a vote is cast.
 //
 // Legacy → API:
 //   load_threads.php            GET    /threads?feed=&category=&q=&cursor=&limit=  (search: + sort=&from=&to=)
@@ -19,7 +17,7 @@
 //   vote_poll.php               POST   /threads/:id/poll/vote
 //   thread_comment.php          POST   /threads/:id/comments
 //   like_forum_comment.php      POST   /comments/:id/like (toggle; PUT sets state)
-//   delete_forum_comment.php    DELETE /comments/:id
+//   delete_forum_comment.php    DELETE /comments/:id  (+ PATCH in ./forum/comment-edit)
 //   forum.php related feed      GET    /threads/:id/related
 //   forum.php categories        GET    /categories, GET /categories/:id (+ admin CRUD)
 //   load_markdown.php           GET    /emotes, GET /mentions?q=, POST /preview
@@ -76,7 +74,9 @@ import {
 	moderateThread,
 	toggleSubscription,
 } from "../services/forum/threads";
+import { forumAnswerRoutes } from "./forum/answer";
 import { forumCategoryRoutes } from "./forum/categories";
+import { forumCommentEditRoutes } from "./forum/comment-edit";
 import { commentsQuery } from "./forum/comments-query";
 import { categoryParam, feedQuerySchema } from "./forum/feed-query";
 import { forumInsightRoutes } from "./forum/insights";
@@ -159,6 +159,8 @@ export const forumRoutes = new Hono<AppEnv>()
 	.route("/staff", forumStaffRoutes)
 	/* ---- thread views + insights, author and staff only (./forum/insights) --- */
 	.route("/", forumInsightRoutes)
+	.route("/", forumCommentEditRoutes)
+	.route("/", forumAnswerRoutes)
 
 	/* -------------------------------- threads ------------------------------- */
 	.get(
@@ -184,10 +186,17 @@ export const forumRoutes = new Hono<AppEnv>()
 				feed: z.enum(["new", "recent"]).default("new"),
 			})
 		),
-		async (c) => c.json(await newThreadsAfter(c.req.valid("query")))
+		async (c) =>
+			c.json(
+				await newThreadsAfter({ ...c.req.valid("query"), viewer: viewerOf(c) })
+			)
 	)
-	.get("/threads/latest", async (c) => c.json({ id: await latestThreadId() }))
-	.get("/threads/pinned", async (c) => c.json({ items: await pinnedThreads() }))
+	.get("/threads/latest", async (c) =>
+		c.json({ id: await latestThreadId(viewerOf(c)) })
+	)
+	.get("/threads/pinned", async (c) =>
+		c.json({ items: await pinnedThreads(viewerOf(c)) })
+	)
 	.post(
 		"/threads",
 		describe({
@@ -352,7 +361,7 @@ export const forumRoutes = new Hono<AppEnv>()
 			)
 	)
 	.get("/threads/:id/related", validate("param", idParam), async (c) =>
-		c.json(await relatedThreads(c.req.valid("param").id))
+		c.json(await relatedThreads(c.req.valid("param").id, viewerOf(c)))
 	)
 
 	/* ------------------------------- comments ------------------------------- */
@@ -459,7 +468,8 @@ export const forumRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { content } = c.req.valid("json");
 			const ctx = await buildRenderContext([content]);
-			return c.json({ html: renderForumMarkdown(content, ctx) });
+			const authorId = viewerOf(c)?.id;
+			return c.json({ html: renderForumMarkdown(content, ctx, { authorId }) });
 		}
 	)
 

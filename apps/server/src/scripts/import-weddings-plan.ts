@@ -159,11 +159,11 @@ export function dedupeMarriages(
 		const source = legacySteamId64(row.source);
 		const target = legacySteamId64(row.target);
 		if (!(source && target)) {
-			skipped.invalidId++;
+			skipped.invalidId += 1;
 			continue;
 		}
 		if (source === target) {
-			skipped.self++;
+			skipped.self += 1;
 			continue;
 		}
 		const next: Candidate = {
@@ -178,7 +178,7 @@ export function dedupeMarriages(
 			pairs.set(key, next);
 			continue;
 		}
-		skipped.duplicatePairRows++;
+		skipped.duplicatePairRows += 1;
 		const lead = better(prev, next) <= 0 ? prev : next;
 		pairs.set(key, {
 			score: Math.max(prev.score, next.score),
@@ -194,7 +194,7 @@ export function dedupeMarriages(
 		const legacyId = legacyPairId(c.source, c.target);
 		const kept = taken.get(c.source) ?? taken.get(c.target);
 		if (kept) {
-			skipped.playerInBetterMarriage++;
+			skipped.playerInBetterMarriage += 1;
 			if (dropped.length < 50) {
 				dropped.push({ keptLegacyId: kept, legacyId });
 			}
@@ -260,6 +260,59 @@ export interface MarriagePlan<Id, U> {
 	unchanged: number;
 }
 
+/** The user refs a plan row carries: only the ones that are known. */
+function userRefs<U>(
+	userIds: ReadonlyMap<string, U>,
+	source: string,
+	target: string
+): { sourceUserId?: U; targetUserId?: U } {
+	const sourceUserId = userIds.get(source);
+	const targetUserId = userIds.get(target);
+	return {
+		...(sourceUserId ? { sourceUserId } : {}),
+		...(targetUserId ? { targetUserId } : {}),
+	};
+}
+
+/** The couple is in Mongo already: what to change on it, or null for nothing. */
+function mergeOf<Id, U>(
+	mongo: ExistingMarriage<Id, U>,
+	c: LegacyCouple,
+	userIds: ReadonlyMap<string, U>
+): MarriageMerge<Id, U> | null {
+	const before = mongo.score ?? 0;
+	const score = Math.max(before, c.score);
+	const since =
+		mongo.since.getTime() <= c.since.getTime() ? mongo.since : c.since;
+	const refs = userRefs(userIds, mongo.sourceSteamId, mongo.targetSteamId);
+	const set: MarriageMerge<Id, U>["set"] = {};
+	if (mongo.legacyId === undefined || mongo.legacyId === null) {
+		set.legacyId = c.legacyId;
+	}
+	if (!mongo.sourceUserId && refs.sourceUserId) {
+		set.sourceUserId = refs.sourceUserId;
+	}
+	if (!mongo.targetUserId && refs.targetUserId) {
+		set.targetUserId = refs.targetUserId;
+	}
+	const same =
+		score === before && since === mongo.since && !Object.keys(set).length;
+	return same ? null : { _id: mongo._id, score, set, since };
+}
+
+/** `player` is married to someone else in Mongo. */
+const conflictOf = <Id, U>(
+	other: ExistingMarriage<Id, U>,
+	player: string,
+	legacyId: string
+): MarriagePlan<Id, U>["conflicts"][number] => ({
+	legacyId,
+	mongoLegacyId: typeof other.legacyId === "string" ? other.legacyId : null,
+	mongoPartner:
+		other.sourceSteamId === player ? other.targetSteamId : other.sourceSteamId,
+	player,
+});
+
 /**
  * Deduped legacy couples against the Mongo marriages of their players. The
  * same pair already in Mongo gets score = max and since = min (seconds kept);
@@ -284,59 +337,30 @@ export function planMarriages<Id, U>(
 	for (const c of couples) {
 		const a = byPlayer.get(c.sourceSteamId);
 		const b = byPlayer.get(c.targetSteamId);
-		if (a && a === b) {
-			const score = Math.max(a.score ?? 0, c.score);
-			const since = a.since.getTime() <= c.since.getTime() ? a.since : c.since;
-			const set: MarriageMerge<Id, U>["set"] = {};
-			if (a.legacyId === undefined || a.legacyId === null) {
-				set.legacyId = c.legacyId;
-			}
-			const su = userIds.get(a.sourceSteamId);
-			if (!a.sourceUserId && su) {
-				set.sourceUserId = su;
-			}
-			const tu = userIds.get(a.targetSteamId);
-			if (!a.targetUserId && tu) {
-				set.targetUserId = tu;
-			}
-			if (
-				score === (a.score ?? 0) &&
-				since === a.since &&
-				!Object.keys(set).length
-			) {
-				plan.unchanged++;
-			} else {
-				plan.merges.push({ _id: a._id, score, set, since });
-			}
-			continue;
-		}
 		const other = a ?? b;
-		if (other) {
-			const player = a ? c.sourceSteamId : c.targetSteamId;
-			plan.conflicts.push({
+		if (!other) {
+			plan.inserts.push({
 				legacyId: c.legacyId,
-				mongoLegacyId:
-					typeof other.legacyId === "string" ? other.legacyId : null,
-				mongoPartner:
-					other.sourceSteamId === player
-						? other.targetSteamId
-						: other.sourceSteamId,
-				player,
+				score: c.score,
+				seconds: 0,
+				since: c.since,
+				sourceSteamId: c.sourceSteamId,
+				targetSteamId: c.targetSteamId,
+				...userRefs(userIds, c.sourceSteamId, c.targetSteamId),
 			});
 			continue;
 		}
-		const sourceUserId = userIds.get(c.sourceSteamId);
-		const targetUserId = userIds.get(c.targetSteamId);
-		plan.inserts.push({
-			legacyId: c.legacyId,
-			score: c.score,
-			seconds: 0,
-			since: c.since,
-			sourceSteamId: c.sourceSteamId,
-			targetSteamId: c.targetSteamId,
-			...(sourceUserId ? { sourceUserId } : {}),
-			...(targetUserId ? { targetUserId } : {}),
-		});
+		if (a !== b) {
+			const player = a ? c.sourceSteamId : c.targetSteamId;
+			plan.conflicts.push(conflictOf(other, player, c.legacyId));
+			continue;
+		}
+		const merge = mergeOf(other, c, userIds);
+		if (merge) {
+			plan.merges.push(merge);
+		} else {
+			plan.unchanged += 1;
+		}
 	}
 	return plan;
 }
@@ -367,6 +391,31 @@ export interface ProposalPlan<U> {
 	unchanged: number;
 }
 
+type ProposalOutcome = keyof ProposalPlan<unknown>["skipped"] | "unchanged";
+
+/** Why a proposal is not imported, or null when it is. */
+function proposalOutcome(
+	source: string,
+	target: string,
+	married: ReadonlySet<string>,
+	mongo: readonly string[],
+	mine: string | undefined
+): ProposalOutcome | null {
+	if (source === target) {
+		return "self";
+	}
+	if (married.has(source) || married.has(target)) {
+		return "married";
+	}
+	if (mongo.includes(target)) {
+		return "unchanged";
+	}
+	if (mine === target) {
+		return "duplicate";
+	}
+	return mongo.length > 0 || mine ? "sourceHasProposal" : null;
+}
+
 /**
  * Legacy proposals of unmarried players only. A player keeps one open
  * proposal (titan-chat `!marry`): the one in Mongo, else the first row read.
@@ -394,41 +443,29 @@ export function planProposals<U>(
 		const source = legacySteamId64(row.source);
 		const target = legacySteamId64(row.target);
 		if (!(source && target)) {
-			plan.skipped.invalidId++;
+			plan.skipped.invalidId += 1;
 			continue;
 		}
-		if (source === target) {
-			plan.skipped.self++;
-			continue;
+		const outcome = proposalOutcome(
+			source,
+			target,
+			married,
+			existingBySource.get(source) ?? [],
+			planned.get(source)
+		);
+		if (outcome === "unchanged") {
+			plan.unchanged += 1;
+		} else if (outcome) {
+			plan.skipped[outcome] += 1;
+		} else {
+			planned.set(source, target);
+			plan.inserts.push({
+				legacyId: legacyPairId(source, target),
+				sourceSteamId: source,
+				targetSteamId: target,
+				...userRefs(userIds, source, target),
+			});
 		}
-		if (married.has(source) || married.has(target)) {
-			plan.skipped.married++;
-			continue;
-		}
-		const mongo = existingBySource.get(source) ?? [];
-		if (mongo.includes(target)) {
-			plan.unchanged++;
-			continue;
-		}
-		const mine = planned.get(source);
-		if (mine === target) {
-			plan.skipped.duplicate++;
-			continue;
-		}
-		if (mongo.length > 0 || mine) {
-			plan.skipped.sourceHasProposal++;
-			continue;
-		}
-		planned.set(source, target);
-		const sourceUserId = userIds.get(source);
-		const targetUserId = userIds.get(target);
-		plan.inserts.push({
-			legacyId: legacyPairId(source, target),
-			sourceSteamId: source,
-			targetSteamId: target,
-			...(sourceUserId ? { sourceUserId } : {}),
-			...(targetUserId ? { targetUserId } : {}),
-		});
 	}
 	return plan;
 }

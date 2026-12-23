@@ -30,7 +30,6 @@ import {
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
 import { suspendServer } from "./budgets";
-import { clearMotdSignInCache, setMotdSignIn } from "./motd-flag";
 import { A } from "./protocol.fixtures";
 
 let app: App;
@@ -41,9 +40,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
 	await clearGameDb();
-	clearMotdSignInCache();
 	memoryRateLimits.clear();
-	await setMotdSignIn(true);
 	// As in production: game reads may answer from the 5 s token cache.
 	setGameTokenCache(true);
 });

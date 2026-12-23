@@ -2,17 +2,18 @@
 // author's approval, and the author changing both later.
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
-	CommentModel,
 	FollowModel,
 	mongoose,
 	PendingReplyModel,
 	PostModel,
+	ReplyModel,
 } from "@hype/db";
 
 import { clearTestDatabase } from "../../testing/db";
 import { setupTestDb } from "../commerce/test-helpers";
 import { player } from "../farm/test-helpers";
-import { addComment, listComments, listCommentsPage } from "./comments";
+import { listComments, listCommentsPage } from "./comment-list";
+import { addComment } from "./comments";
 import { approveReply, dropReply } from "./pending-replies";
 import { createPost, serializePosts, setPostOptions } from "./posts";
 
@@ -98,6 +99,31 @@ describe("who can reply and quote", () => {
 	});
 });
 
+describe("the patch notes archive (#1421)", () => {
+	test("nobody comments on a patch note; a blog post takes comments", async () => {
+		const reader = await viewer("archive-reader");
+		const [patch, blog] = await PostModel.create([
+			{ kind: "patch" },
+			{ kind: "blog" },
+		]);
+		const patchPost = String(patch?._id);
+		const blogPost = String(blog?._id);
+		await expect(addComment(reader, patchPost, "hi")).rejects.toMatchObject({
+			code: "PATCH_NOTES_ARCHIVED",
+			status: 403,
+		});
+		expect(await rulesFor(patchPost, reader)).toMatchObject({
+			canReply: false,
+			closed: true,
+		});
+		await addComment(reader, blogPost, "hi");
+		expect(await rulesFor(blogPost, reader)).toMatchObject({
+			canReply: true,
+			closed: false,
+		});
+	});
+});
+
 describe("review and approve replies", () => {
 	test("a held reply shows to its writer and the author only, then comes in on approval", async () => {
 		const author = await viewer("held-op");
@@ -109,7 +135,7 @@ describe("review and approve replies", () => {
 		const { comment, reward } = await addComment(writer, postId, "wait for me");
 		expect(comment.awaitingApproval).toBe(true);
 		expect(reward).toBeNull();
-		expect(await CommentModel.countDocuments({ postId })).toBe(0);
+		expect(await ReplyModel.countDocuments({ postId })).toBe(0);
 		expect((await PostModel.findById(postId).lean())?.commentCount).toBe(0);
 
 		const seenBy = async (who: { id: string } | null) =>
@@ -135,6 +161,22 @@ describe("review and approve replies", () => {
 		expect(await seenBy(other)).toEqual(["wait for me"]);
 		expect((await PostModel.findById(postId).lean())?.commentCount).toBe(1);
 		expect(await PendingReplyModel.countDocuments()).toBe(0);
+	});
+
+	test("an approved reply lands under the reply it answers, at its depth (#1416)", async () => {
+		const author = await viewer("deep-op");
+		const writer = await viewer("deep-writer");
+		const { postId } = await createPost(author, "reviewed", undefined, {
+			approveReplies: true,
+		});
+		const { comment: top } = await addComment(author, postId, "top");
+		const { comment: mid } = await addComment(author, postId, "mid", top.id);
+		const held = await addComment(writer, postId, "deep", mid.id);
+		expect(held.comment.inReplyTo).toBe(mid.id);
+		const approved = await approveReply(author, held.comment.id);
+		expect(approved.inReplyTo).toBe(mid.id);
+		expect(approved.replyTo).toBe(top.id);
+		expect((await ReplyModel.findById(mid.id).lean())?.commentCount).toBe(1);
 	});
 
 	test("the author's own replies skip the queue; declined and withdrawn ones are gone", async () => {

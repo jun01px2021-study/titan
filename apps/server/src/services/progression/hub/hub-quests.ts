@@ -11,10 +11,8 @@ import { mongoose, QuestReportModel } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 import { QUESTS, type QuestItem } from "@hype/game-contract";
 
-import {
-	loadQuestsSection,
-	type QuestOwner,
-} from "../../game/quests-law/quests";
+import type { QuestOwner } from "../../game/quests-law/quest-rows";
+import { loadQuestsSection } from "../../game/quests-law/quests";
 import { moduleDescriptions, ruleOf } from "./hub-parts";
 
 const fromUnix = (s: number | null) => (s === null ? null : new Date(s * 1000));

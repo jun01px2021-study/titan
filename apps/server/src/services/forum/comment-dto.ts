@@ -3,6 +3,7 @@
 // an Author badge, comments they liked an "author liked" mark).
 import type { ForumComment as CommentDto } from "@hype/contracts/forum";
 import { type ForumComment, ForumCommentLikeModel } from "@hype/db";
+import { asShown } from "../../lib/staff-buttons";
 import {
 	authorOf,
 	type ForumAuthor,
@@ -12,9 +13,32 @@ import {
 import { isLegacyComment, renderCommentHtml } from "./comment-html";
 import { buildRenderContext, type RenderContext } from "./format";
 import { type ObjectId, Types } from "./mongo";
-import { isMod, type Viewer } from "./shared";
+import { isAdmin, isMod, type ThreadDoc, type Viewer } from "./shared";
+
+/** What the thread of a comment says about it. */
+export type CommentThread = Pick<
+	ThreadDoc,
+	"archivedAt" | "authorId" | "locked"
+>;
 
 export type CommentDoc = ForumComment & { _id: ObjectId };
+
+/**
+ * The author and admins edit a comment (#908), as threads; not in an archived
+ * thread, and in a locked one only admins.
+ */
+export function mayEditComment(
+	c: Pick<CommentDoc, "authorId">,
+	thread: CommentThread,
+	viewer: Viewer | null
+): boolean {
+	if (!viewer || thread.archivedAt) {
+		return false;
+	}
+	return (
+		isAdmin(viewer) || (String(c.authorId) === viewer.id && !thread.locked)
+	);
+}
 
 /** Ids of the comments among `ids` that `userId` liked. */
 async function likedBy(
@@ -39,10 +63,12 @@ function toDto(
 	authors: Map<string, ForumAuthor>,
 	posts: Map<string, number>,
 	liked: Set<string>,
-	marks: { authorId: string; liked: Set<string> },
+	marks: { liked: Set<string>; thread: CommentThread },
 	viewer: Viewer | null
 ): CommentDto {
-	const byThreadAuthor = String(c.authorId) === marks.authorId;
+	const byThreadAuthor = String(c.authorId) === String(marks.thread.authorId);
+	const shown = asShown(viewer);
+	const canEdit = mayEditComment(c, marks.thread, shown);
 	return {
 		author: {
 			...authorOf(authors, c.authorId),
@@ -50,9 +76,11 @@ function toDto(
 		},
 		byThreadAuthor,
 		canDelete: Boolean(
-			viewer && (String(c.authorId) === viewer.id || isMod(viewer))
+			shown && (String(c.authorId) === shown.id || isMod(shown))
 		),
+		canEdit,
 		createdAt: new Date(c.createdAt).toISOString(),
+		editedAt: c.editedAt ? new Date(c.editedAt).toISOString() : null,
 		html: renderCommentHtml(c, ctx),
 		id: String(c._id),
 		inReplyTo:
@@ -63,16 +91,17 @@ function toDto(
 		liked: liked.has(String(c._id)),
 		likedByThreadAuthor: !byThreadAuthor && marks.liked.has(String(c._id)),
 		likes: c.likeCount ?? 0,
+		...(canEdit ? { message: c.message } : {}),
 		parentId: c.parentId ? String(c.parentId) : null,
 		replies: [],
 	};
 }
 
-/** `threadAuthorId`: the author of the thread these comments are on. */
+/** `thread`: the thread these comments are on. */
 export async function hydrate(
 	docs: CommentDoc[],
 	viewer: Viewer | null,
-	threadAuthorId: ObjectId
+	thread: CommentThread
 ): Promise<CommentDto[]> {
 	if (docs.length === 0) {
 		return [];
@@ -87,8 +116,8 @@ export async function hydrate(
 			docs.filter(isLegacyComment).map((d) => d.message)
 		),
 		likedBy(ids, viewer?.id ?? null),
-		likedBy(ids, threadAuthorId),
+		likedBy(ids, thread.authorId),
 	]);
-	const marks = { authorId: String(threadAuthorId), liked: authorLiked };
+	const marks = { liked: authorLiked, thread };
 	return docs.map((d) => toDto(d, ctx, authors, posts, liked, marks, viewer));
 }

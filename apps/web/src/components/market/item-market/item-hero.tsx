@@ -7,12 +7,14 @@ import type { Route } from "next";
 import Link from "next/link";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { ItemPreview } from "@/components/items/preview/item-preview";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
+import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { feeWords } from "@/components/market/sell/sell-now-offer";
 import type { Listing, MarketItem } from "@/components/market/types";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -89,14 +91,14 @@ export function ItemHero({
 							</p>
 						)}
 						<p className="mt-1.5 text-muted-foreground text-xs empty:hidden">
-							{[
-								count === null ? null : `${count} listed`,
-								item.price > 0
-									? `shop price ${formatCredits(item.price)}`
-									: null,
-							]
-								.filter(Boolean)
-								.join(", ")}
+							{count === null ? null : `${count} listed`}
+							{count !== null && item.price > 0 ? ", " : null}
+							{item.price > 0 ? (
+								<>
+									shop price{" "}
+									<CurrencyAmount amount={item.price} currency="credits" />
+								</>
+							) : null}
 						</p>
 					</div>
 					<div className="flex flex-wrap gap-2 lg:justify-end">
@@ -116,7 +118,15 @@ export function ItemHero({
 							<ConfirmButton
 								className="max-sm:flex-1"
 								confirmLabel="Sell now"
-								description={`A buyer is waiting at ${formatCredits(sellNow)}. Your ${name} leaves your inventory and ${formatCredits(sellNow, { unit: true })} is added to your balance right away. ${feeWords}.`}
+								description={
+									<>
+										A buyer is waiting at{" "}
+										<CurrencyAmount amount={sellNow} currency="credits" />. Your{" "}
+										{name} leaves your inventory and{" "}
+										<CurrencyAmount amount={sellNow} currency="credits" /> is
+										added to your balance right away. {feeWords}.
+									</>
+								}
 								disabled={pending}
 								onConfirm={onSellNow}
 								size="default"
@@ -148,6 +158,12 @@ export function ItemHero({
 								List yours
 							</Link>
 						) : null}
+						<ShareToFeedButton
+							name={item.name}
+							size="default"
+							target={{ place: "market", ref: item.id }}
+							variant="ghost"
+						/>
 					</div>
 				</div>
 			}
@@ -165,6 +181,7 @@ export function ItemHero({
 					<ItemImg
 						alt={plainText(item.name)}
 						className="p-1.5"
+						effect={{ fn: item.effect, type: item.type }}
 						image={item.image}
 						preview={false}
 						priority

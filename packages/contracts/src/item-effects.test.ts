@@ -9,12 +9,15 @@ import {
 } from "./item-effect-functions";
 import {
 	DIVIDER_SYMBOLS,
+	GRAVESTONE_SECONDS,
+	GRAVESTONE_SERVER_CAP,
 	ITEM_EFFECT_SLOTS,
 	ITEM_EFFECTS,
 	type ItemEffectSpec,
 	itemEffectByKey,
 	itemEffectBySlot,
 	itemEffectOf,
+	starTag,
 } from "./item-effects";
 import { ITEM_TYPE_EXPLANATIONS, itemTypeExplanation } from "./item-schema";
 import {
@@ -29,6 +32,16 @@ import {
 const KEY_RE = /^[a-z0-9]+$/;
 const LOWER_RE = /^[a-z]+$/;
 
+test("a drawn tag sits between one pair of stars", () => {
+	expect(starTag("GHOST", "*SPEC*")).toBe("*GHOST*");
+	expect(starTag("*GHOST*", "*SPEC*")).toBe("*GHOST*");
+	expect(starTag("**GHOST", "*SPEC*")).toBe("*GHOST*");
+	expect(starTag("A*B", "*DEAD*")).toBe("*A*B*");
+	expect(starTag("", "*SPEC*")).toBe("*SPEC*");
+	expect(starTag("***", "*DEAD*")).toBe("*DEAD*");
+	expect(starTag(null, "*DEAD*")).toBe("*DEAD*");
+});
+
 const spec = (type: string): ItemEffectSpec => {
 	const s = itemEffectOf(type);
 	if (!s) {
@@ -38,7 +51,7 @@ const spec = (type: string): ItemEffectSpec => {
 };
 
 describe("registry", () => {
-	test("the nine owner types, unique slots and keys after the name tag slot", () => {
+	test("the ten types, unique slots and keys after the name tag slot", () => {
 		expect(ITEM_EFFECTS.map((s) => s.type)).toEqual([
 			"Prefix Divider",
 			"Hud Title",
@@ -49,13 +62,15 @@ describe("registry", () => {
 			"Spectator Tag",
 			"Dead Tag",
 			"Chat Bubble",
+			"Gravestone Message",
 		]);
-		expect(ITEM_EFFECT_SLOTS).toHaveLength(16);
-		expect(new Set(ITEM_EFFECT_SLOTS.map((s) => s.slot)).size).toBe(16);
-		expect(new Set(ITEM_EFFECT_SLOTS.map((s) => s.key)).size).toBe(16);
-		expect(ITEM_EFFECT_SLOTS.map((s) => s.slot)).toEqual(
-			Array.from({ length: 16 }, (_, i) => 61 + i)
-		);
+		expect(ITEM_EFFECT_SLOTS).toHaveLength(17);
+		expect(new Set(ITEM_EFFECT_SLOTS.map((s) => s.slot)).size).toBe(17);
+		expect(new Set(ITEM_EFFECT_SLOTS.map((s) => s.key)).size).toBe(17);
+		expect(ITEM_EFFECT_SLOTS.map((s) => s.slot)).toEqual([
+			...Array.from({ length: 16 }, (_, i) => 61 + i),
+			80,
+		]);
 		for (const s of ITEM_EFFECT_SLOTS) {
 			expect(s.key).toMatch(KEY_RE);
 			expect(itemEffectBySlot(s.slot)).toBe(s.spec);
@@ -94,6 +109,18 @@ describe("registry", () => {
 		expect(spec("Spectator Tag").maxLength).toBe(10);
 		expect(spec("Dead Tag").maxLength).toBe(10);
 		expect(spec("Chat Bubble").maxLength).toBe(32);
+		expect(spec("Gravestone Message").maxLength).toBe(64);
+	});
+
+	test("only a Gravestone Message needs Titan+ to write its text", () => {
+		expect(ITEM_EFFECTS.filter((s) => s.plusText).map((s) => s.type)).toEqual([
+			"Gravestone Message",
+		]);
+	});
+
+	test("few gravestones, for a short time", () => {
+		expect(GRAVESTONE_SECONDS).toBeLessThanOrEqual(30);
+		expect(GRAVESTONE_SERVER_CAP).toBeLessThanOrEqual(16);
 	});
 });
 
@@ -136,6 +163,7 @@ describe("function strings", () => {
 			["Death Card", "#EF4293|Not like this."],
 			["Spectator Tag", "#C8CBC2|*WATCHING*"],
 			["Dead Tag", "#FF4040|*GHOST*"],
+			["Gravestone Message", "#FFFFFF|Told you so"],
 		];
 		for (const [type, fn] of ok) {
 			const parsed = parseEffectFunction(spec(type), fn);

@@ -1,5 +1,5 @@
 // Legend loot (#863): what the legends dropped. Mounted at /api/legends/loot
-// by ./legends.ts, behind the `legendsHunt` flag like the rest of the hunt.
+// by ./legends.ts.
 //
 //   GET /:slot              anyone  the boss page: the loot of the legend in `slot` (cached 30 s)
 //   GET /players/:steamId   anyone  a profile: the loot a player earned from legends (hidden when private)

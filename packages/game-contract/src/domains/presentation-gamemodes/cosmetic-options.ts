@@ -7,14 +7,16 @@
 export const COSMETIC_RANDOM = "Random";
 
 /**
- * Skin value of the Golden skin (Titan+, every class, #1346): not a model but
- * a gold tint on the live player and the Saxxy gold statue ragdoll on death
- * (titan-cosmetics skin_apply.sp).
+ * Skin values of the statue skins (Titan+, every class; #1346, #1487): not a
+ * model path but a gold or ice body and hats on the live player and that
+ * statue ragdoll on death (titan-cosmetics skin_statue.sp).
  */
 export const SKIN_GOLDEN = "Golden";
+export const SKIN_ICE = "Ice";
 
-// Same lists as titan-cosmetics/skin_data.sp. Yeti and Civilian are left out
-// until they animate: they have no animation library and T-pose (#834).
+// Same lists as titan-cosmetics/skin_data.sp. The Civilian's and the Yeti's
+// path stands for one fitted model per class (skin_fitted.sp, #1591): their own
+// model has no animations.
 
 /** Skin models anyone may pick (legacy titan/misc/skin.sp g_sSkinPaths). */
 export const SKIN_MODELS_FREE = [
@@ -42,6 +44,7 @@ export const SKIN_MODELS_FREE = [
 	"models/player/medic.mdl",
 	"models/player/sniper.mdl",
 	"models/player/spy.mdl",
+	"models/player/civilian/civilian.mdl",
 ] as const;
 
 /** Titan+ skin models (legacy g_sSkinPaths_Plus). */
@@ -50,4 +53,5 @@ export const SKIN_MODELS_PLUS = [
 	"models/bots/merasmus/merasmus.mdl",
 	"models/bots/skeleton_sniper/skeleton_sniper.mdl",
 	"models/bots/skeleton_sniper_boss/skeleton_sniper_boss.mdl",
+	"models/player/items/taunts/yeti/yeti.mdl",
 ] as const;

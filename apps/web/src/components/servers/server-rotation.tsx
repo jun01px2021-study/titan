@@ -4,6 +4,7 @@ import {
 	rotationMapCount,
 	type ServerRotation,
 	type ServerRotations,
+	sameMap,
 } from "@hype/contracts/server-rotation";
 import {
 	Dialog,
@@ -16,18 +17,18 @@ import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { RepeatIcon } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
-import { mapPicture } from "./map-pictures";
+import { mapCover, mapPicture } from "./map-pictures";
 import { MODES, modeCover, modeOf } from "./modes";
 import {
 	filterRotation,
 	groupHas,
+	mapHref,
 	mapTimeLabel,
 	prettyMap,
 } from "./rotation-model";
@@ -37,8 +38,6 @@ import { serverName } from "./utils";
 
 /** A search box once a rotation has more maps than this. */
 const SEARCH_FROM = 24;
-
-const mapHref = (map: string) => `/maps/${encodeURIComponent(map)}` as Route;
 
 /**
  * What every listed server plays (`GET /api/servers/rotations`), by server
@@ -115,7 +114,7 @@ function MapTile({
 				title={map}
 			>
 				<span className="relative block">
-					{/* biome-ignore lint/performance/noImgElement: staff thumbnails live on any https host staff choose */}
+					{/* biome-ignore lint/performance/noImgElement: map pictures live on media.titan.tf or a host staff choose */}
 					<img
 						alt=""
 						className="aspect-video w-full rounded-md bg-muted object-cover"
@@ -168,16 +167,16 @@ export function RotationGrid({
 		const lower = map.toLowerCase();
 		const mode = MODES.find((m) => m.prefixes.some((p) => lower.startsWith(p)));
 		return (
-			thumbnails.get(map) || mapPicture(map) || modeCover(mode?.key ?? fallback)
+			mapCover(thumbnails, map) ||
+			mapPicture(map) ||
+			modeCover(mode?.key ?? fallback)
 		);
 	};
 	const markOf = (map: string) => {
-		if (now && map.toLowerCase() === now.toLowerCase()) {
+		if (now && sameMap(map, now)) {
 			return "Now" as const;
 		}
-		return next && map.toLowerCase() === next.toLowerCase()
-			? ("Next" as const)
-			: null;
+		return next && sameMap(map, next) ? ("Next" as const) : null;
 	};
 	const titled = rotation.groups.length > 1 || rotation.groups[0]?.name;
 	return (

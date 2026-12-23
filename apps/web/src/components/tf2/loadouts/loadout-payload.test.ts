@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { ApiError } from "@/lib/api-client";
 
-import type { LoadoutLink } from "../loadout-link";
+import { type LoadoutLink, readLoadout } from "../loadout-link";
 import { loadoutErrorText } from "./loadout-errors";
 import {
 	loadoutPayload,
@@ -18,10 +18,10 @@ const NO_CATALOG = {} as Parameters<typeof loadoutPayload>[1];
 
 const SOLDIER: LoadoutLink = {
 	cls: "soldier",
-	effect: "burning-flames",
+	effect: "",
 	held: "melee",
 	kit: {
-		cosmetic1: { defindex: 30_743 },
+		cosmetic1: { defindex: 30_743, unusual: 13 },
 		cosmetic2: { defindex: 31_101, paint: 15_185_211 },
 		melee: { defindex: 128 },
 		primary: { defindex: 18 },
@@ -43,8 +43,11 @@ describe("loadout payload", () => {
 		]);
 	});
 
-	test("the unusual effect rides on the first cosmetic only", () => {
-		const { items } = loadoutPayload(SOLDIER, NO_CATALOG);
+	test("the one effect of an older link rides on the first cosmetic", () => {
+		const old = readLoadout(
+			"c=soldier&cosmetic1=30743&cosmetic2=31101&effect=burning-flames"
+		) as LoadoutLink;
+		const { items } = loadoutPayload(old, NO_CATALOG);
 		expect(items.filter((item) => item.unusual !== undefined)).toEqual([
 			{ defindex: 30_743, slot: "cosmetic", unusual: 13 },
 		]);
@@ -55,6 +58,44 @@ describe("loadout payload", () => {
 		const back = payloadLoadout(payload, "Pan man");
 		expect(back).toEqual(SOLDIER);
 		expect(samePayload(payload, loadoutPayload(back, NO_CATALOG))).toBe(true);
+	});
+
+	test("keeps skins, wears, sheens, every effect and the taunt", () => {
+		const loadout: LoadoutLink = {
+			...SOLDIER,
+			kit: {
+				cosmetic1: { defindex: 378, paint: 15_185_211, unusual: 13 },
+				cosmetic2: { defindex: 31_101, unusual: 3001 },
+				melee: { defindex: 128, killstreak: 1 },
+				primary: {
+					defindex: 205,
+					killstreak: 3,
+					sheen: 4,
+					skin: 0,
+					unusual: 701,
+					wear: 2,
+				},
+				taunt: { defindex: 1118, unusual: 3002 },
+			},
+		};
+		const payload = loadoutPayload(loadout, NO_CATALOG);
+		expect(payload.items).toEqual([
+			{
+				defindex: 205,
+				killstreak: 3,
+				sheen: 4,
+				skin: 0,
+				slot: "primary",
+				unusual: 701,
+				wear: 2,
+			},
+			{ defindex: 128, killstreak: 1, slot: "melee" },
+			{ defindex: 378, paint: 15_185_211, slot: "cosmetic", unusual: 13 },
+			{ defindex: 31_101, slot: "cosmetic", unusual: 3001 },
+			{ defindex: 1118, slot: "taunt", unusual: 3002 },
+		]);
+		expect(payloadProblem(payload)).toBeNull();
+		expect(payloadLoadout(payload, "Pan man")).toEqual(loadout);
 	});
 
 	test("a saved name longer than the builder takes is cut", () => {

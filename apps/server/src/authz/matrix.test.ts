@@ -16,6 +16,7 @@
 // Set AUTHZ_REPORT=/path/report.json to dump the full matrix.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
+import { PATCH_NOTES_ARCHIVED } from "@hype/contracts/release-notes";
 import { write } from "bun";
 import {
 	clearTestDatabase,
@@ -156,9 +157,13 @@ async function call(
  * secret is unset: nobody gets in); anything else got past the gate. A
  * feature held off by its env flag (404 FEATURE_OFF, lib/feature-gate.ts)
  * lets nobody in; it is checked at its default (off) and matches any cell.
+ * 403 PATCH_NOTES_ARCHIVED (#1421) comes from the handler, after the role
+ * check, so whoever gets it is past the gate.
  */
 const outcomeOf = (status: number, code = ""): Outcome =>
-	status === 401 || status === 403 || code === "BOT_API_DISABLED"
+	status === 401 ||
+	(status === 403 && code !== PATCH_NOTES_ARCHIVED) ||
+	code === "BOT_API_DISABLED"
 		? "deny"
 		: "allow";
 
@@ -438,7 +443,7 @@ function authEndpoints() {
 }
 
 describe("MOTD scope on Better Auth", () => {
-	test("a scoped session reaches only get-session and sign-out", async () => {
+	test("a scoped session reaches only get-session, sign-out and the Steam sign-in", async () => {
 		const leaks: string[] = [];
 		for (const ep of authEndpoints()) {
 			if (ep.path.endsWith("/sign-out")) {
@@ -475,13 +480,7 @@ describe("MOTD scope on Better Auth", () => {
 			user?: { role?: string };
 		};
 		expect(body.session?.scope).toBe("game-motd");
-		// The MOTD persona is an admin underneath. Known: authz-motd-get-session-role.
-		expect(body.user?.role).toBe(MOTD_GET_SESSION_ROLE);
+		// The MOTD persona is an admin underneath (#1507).
+		expect(body.user?.role).toBe("user");
 	});
 });
-
-/**
- * authz-motd-get-session-role: /api/auth/get-session returns the raw user row
- * (the staff role of the account) for a scoped session. "user" once fixed.
- */
-const MOTD_GET_SESSION_ROLE: string = "admin";

@@ -149,7 +149,7 @@ const playerRoutes = new Hono<AppEnv>()
 	.post(
 		"/",
 		describe({
-			description: `Multipart: "${FIELDS.file}" (JPG, PNG or still WebP, read by its bytes, at most ${LIMITS.uploadBytes / 1024 / 1024} MB, ${LIMITS.minWidth}×${LIMITS.minHeight} to ${LIMITS.maxEdge} pixels a side), "${FIELDS.caption}" and "${FIELDS.map}" (optional), "${FIELDS.own}"=true, "${FIELDS.showName}"=false to stay unnamed on the wall. Kept privately as WebP without metadata until staff decide. ${LIMITS.perDay} a day (UTC).`,
+			description: `Multipart: "${FIELDS.file}" (JPG, PNG or still WebP, read by its bytes, at most ${LIMITS.uploadBytes / 1024 / 1024} MB, ${LIMITS.minWidth}×${LIMITS.minHeight} to ${LIMITS.maxEdge} pixels a side), "${FIELDS.year}" (the one year it was taken, 2007 to now), "${FIELDS.caption}" and "${FIELDS.map}" (optional), "${FIELDS.own}"=true, "${FIELDS.showName}"=false to stay unnamed on the wall. Kept privately as WebP without metadata until staff decide. ${LIMITS.perDay} a day (UTC).`,
 			errors: [
 				{ code: "VALIDATION_ERROR", status: 400 },
 				{ code: CODES.banned, status: 403 },
@@ -171,6 +171,7 @@ const playerRoutes = new Hono<AppEnv>()
 				[FIELDS.map]: z.string().optional(),
 				[FIELDS.own]: z.literal("true"),
 				[FIELDS.showName]: z.enum(["true", "false"]).optional(),
+				[FIELDS.year]: z.string(),
 			}),
 			response: gallerySubmissionSchema,
 			status: 201,
@@ -194,6 +195,7 @@ const playerRoutes = new Hono<AppEnv>()
 					fileName: file.name,
 					map: form[FIELDS.map],
 					showName: form[FIELDS.showName],
+					year: form[FIELDS.year],
 				}
 			);
 			return c.json(submission, 201);
@@ -280,7 +282,7 @@ const staffRoutes = new Hono<AppEnv>()
 		"/:id/accept",
 		describe({
 			description:
-				"Writes the wall's widths and original to the public bucket and adds the picture to the weare wall. caption/map: null clears, absent keeps the player's.",
+				"Writes the wall's widths and original to the public bucket and adds the picture to the weare wall. caption/map: null clears, absent keeps the player's. year: absent keeps the player's.",
 			errors: [...decided, { code: CODES.fileGone, status: 410 }],
 			request: galleryAcceptBodySchema,
 			response: galleryDecisionSchema,

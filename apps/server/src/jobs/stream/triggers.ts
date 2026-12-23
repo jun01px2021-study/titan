@@ -18,6 +18,7 @@ import {
 	NotificationModel,
 	PatchModel,
 	SecretSantaEventModel,
+	WorkshopPublishModel,
 } from "@hype/db";
 
 import type { ChangeEvent } from "../../lib/change-stream";
@@ -27,6 +28,7 @@ import { pushDispatch, pushSeedingAlerts } from "../pkg-push";
 import { sendSeeds } from "../pkg-servers";
 import { activityBridgeJob } from "../pkg-social";
 import { updatesHypeSyncJob } from "../pkg-updates";
+import { workshopPublish } from "../pkg-workshop";
 import { triggerJobs } from "../queue/store";
 import type { Job } from "../types";
 import type { StreamOperation, StreamRoute } from "./watcher";
@@ -108,14 +110,13 @@ export function seedingTransitions() {
 			return false;
 		}
 		const pings = await HeartbeatPingModel.find({ _id: { $in: pingIds } })
-			.select({ bots: 1, locked: 1, map: 1, players: 1, serverId: 1, time: 1 })
+			.select({ locked: 1, map: 1, players: 1, serverId: 1, time: 1 })
 			.sort({ time: 1 })
 			.lean();
 		let fire = false;
 		for (const ping of pings) {
 			const server = String(ping.serverId);
 			const state = isSeedingAlertState({
-				bots: ping.bots ?? 0,
 				locked: ping.locked ?? false,
 				map: ping.map ?? "",
 				players: ping.players ?? 0,
@@ -156,12 +157,22 @@ const updatesSources: TriggerRule[] = [
 	operations: ["insert", "update", "replace", "delete"],
 }));
 
+/** Workshop publishing: an item was accepted, removed or retried. */
+const workshopPublishes: TriggerRule = {
+	collection: collectionOf(WorkshopPublishModel),
+	delayMs: 1000,
+	fields: ["requestedAt"],
+	job: workshopPublish,
+	operations: ["insert", "update"],
+};
+
 export const triggerRules: readonly TriggerRule[] = [
 	notifications,
 	activities,
 	seeds,
 	seedingAlerts,
 	...updatesSources,
+	workshopPublishes,
 ];
 
 /** Ask for a run of the rule's job (now + `delayMs` at the latest). */

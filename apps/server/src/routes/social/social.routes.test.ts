@@ -18,7 +18,7 @@ const { createApp } = await import("../../app");
 const { auth } = await import("../../services");
 const { ENV } = await import("../../env.server");
 
-const { mongoose, PostModel, ProfileCommentModel, ProfileModel, CommentModel } =
+const { mongoose, PostModel, ProfileCommentModel, ProfileModel, ReplyModel } =
 	db;
 const app = createApp();
 const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
@@ -187,7 +187,7 @@ describe("comments and wall comments", () => {
 		const replay = await call("POST", path, { body, key, user: bob });
 		expect(replay.status).toBe(201);
 		expect(replay.headers.get("idempotent-replayed")).toBe("true");
-		expect(await CommentModel.countDocuments({ postId: post?._id })).toBe(1);
+		expect(await ReplyModel.countDocuments({ postId: post?._id })).toBe(1);
 		expect((await PostModel.findById(post?._id).lean())?.commentCount).toBe(1);
 	});
 

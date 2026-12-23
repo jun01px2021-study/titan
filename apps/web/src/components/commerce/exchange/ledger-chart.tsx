@@ -11,7 +11,9 @@ import {
 	useState,
 } from "react";
 
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QueryView } from "@/components/site/query-state";
+import { useViewerZone } from "@/hooks/use-viewer-zone";
 import { api } from "@/lib/api-client";
 
 import { SAMPLE_LEDGER_CHART } from "./exchange-sample";
@@ -99,8 +101,7 @@ function Plot({
 			<p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm tabular-nums">
 				<span className="text-muted-foreground">{dayLabel(day.date)}</span>
 				<span className="font-semibold">
-					{formatAmount(currency, day.balance)}
-					{currency === "credits" ? null : ` ${label}`}
+					<CurrencyAmount amount={day.balance} currency={currency} />
 				</span>
 				<span className="text-success">
 					In {formatSigned(currency, day.in)}
@@ -284,7 +285,7 @@ function Plot({
 					<div className="scroll-fade-b mt-2 max-h-64 overflow-auto rounded-xl bg-muted">
 						<table className="w-full text-left tabular-nums">
 							<caption className="sr-only">
-								{label} balance, in and out per day (UTC)
+								{label} balance, in and out per day
 							</caption>
 							<thead className="sticky top-0 bg-muted">
 								<tr>
@@ -351,9 +352,19 @@ export function LedgerChartPanel({
 }) {
 	const headingId = useId();
 	const [active, setActive] = useState<number | null>(null);
+	const timezone = useViewerZone();
 	const { data, error, isPending, refetch } = useQuery({
-		queryFn: () => api.get<LedgerChart>(path, { currency, from, to }),
-		queryKey: ["commerce", "ledger", "chart", path, currency, from, to],
+		queryFn: () => api.get<LedgerChart>(path, { currency, from, timezone, to }),
+		queryKey: [
+			"commerce",
+			"ledger",
+			"chart",
+			path,
+			currency,
+			from,
+			to,
+			timezone,
+		],
 	});
 	return (
 		<section

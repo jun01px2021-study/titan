@@ -4,7 +4,10 @@ import { useMutation } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 
-import { isAdultGateClosed, withAdultCheck } from "@/components/age/adult-check";
+import {
+	isAdultGateClosed,
+	withAdultCheck,
+} from "@/components/age/adult-check";
 import { showPlayReward } from "@/components/arcade/play-reward";
 import { toast } from "@/lib/toast";
 import type { OpeningSession } from "./chest-reel/opening-dialog";

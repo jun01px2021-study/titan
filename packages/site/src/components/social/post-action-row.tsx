@@ -2,24 +2,23 @@
 
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { MessageCircleIcon, SendIcon } from "lucide-react";
+import { MessageCircleIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type ReactNode, type RefObject, useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { formatCompact, formatNumberFull } from "@/lib/format";
-import { platform } from "@/lib/platform";
-import { toast } from "@/lib/toast";
+import { ROW_BUTTON, ROW_ICON, ROW_TEXT } from "./action-row";
 import { LikeButton, type LikeControl } from "./like-button";
-import { postHref } from "./post-href";
 import type { FeedPost } from "./types";
 
 /*
- * The action row under every post (#800, #518): Like, Comment and Share as
- * Threads and Instagram draw them. 22px icons in round 36px buttons (44px to
- * a finger), counts at 15px in the text colour, the exact number in each
- * label. The like count is a button of its own that opens the Likes list.
- * The feed, the post page, profiles and the launcher all draw this one row.
- * The quiet look rewrites it as words through `data-post-actions`
+ * The action row under every post, comment and forum reply (#800, #518,
+ * #1416): Like and Reply as Threads and Instagram draw them (the link is in
+ * the menu, #1415). 22px icons in round 36px buttons (44px to a finger),
+ * counts at 15px in the text colour, the exact number in each label. A post's
+ * like count is a button of its own that opens the Likes list.
+ * The feed, the post page, profiles, the forum and the launcher all draw this
+ * one row. The quiet look rewrites it as words through `data-post-actions`
  * (site-looks.css).
  */
 
@@ -36,33 +35,85 @@ export const commentsLabel = (count: number) => {
 	return count === 1 ? "1 comment" : `${formatNumberFull(count)} comments`;
 };
 
-/** The phone's share sheet where there is one, else the link is copied. */
-async function sharePost(post: Pick<FeedPost, "id" | "author">) {
-	const url = `${platform().origin()}${postHref(post.id)}`;
-	if (typeof navigator.share === "function") {
-		try {
-			await navigator.share({
-				title: post.author ? `${post.author.name}'s post` : "Post",
-				url,
-			});
-			return;
-		} catch (error) {
-			// Closing the share sheet is not a failure.
-			if ((error as Error).name === "AbortError") {
-				return;
-			}
-		}
-	}
-	try {
-		await navigator.clipboard.writeText(url);
-		toast.success("Link copied");
-	} catch {
-		toast.error("Could not copy the link");
-	}
+/** Likes and replies in one row; what they do is up to the caller. */
+export function ActionRow({
+	children,
+	className,
+	commentButton,
+	count,
+	countLabel,
+	expanded,
+	label,
+	like,
+	onComment,
+	onCommentPointerDown,
+}: {
+	/** After the actions. */
+	children?: ReactNode;
+	className?: string;
+	commentButton?: RefObject<HTMLButtonElement | null>;
+	/** Replies. */
+	count: number;
+	/** The replies in words, on hover. */
+	countLabel?: string;
+	expanded?: boolean;
+	/** The reply button's name to a screen reader. */
+	label: string;
+	like: {
+		control?: RefObject<LikeControl | null>;
+		count: number;
+		disabled?: boolean;
+		endpoint: string;
+		liked: boolean;
+		onCountClick?: () => void;
+		onLikedChange?: (liked: boolean) => void;
+	};
+	/** Without it nobody can reply here: the button is left out. */
+	onComment?: () => void;
+	onCommentPointerDown?: () => void;
+}) {
+	return (
+		<div
+			className={cn("-ml-2 flex items-center gap-1 text-foreground", className)}
+			data-post-actions=""
+		>
+			<LikeButton
+				control={like.control}
+				disabled={like.disabled}
+				endpoint={like.endpoint}
+				initialCount={like.count}
+				initialLiked={like.liked}
+				onCountClick={like.onCountClick}
+				onLikedChange={like.onLikedChange}
+				size="row"
+			/>
+			{onComment ? (
+				<Button
+					aria-expanded={expanded}
+					aria-label={label}
+					className={cn(ROW_BUTTON, "gap-1.5 px-[7px]", count > 0 && "pr-2.5")}
+					data-tap=""
+					onClick={onComment}
+					onPointerDown={onCommentPointerDown}
+					ref={commentButton}
+					title={countLabel}
+					variant="ghost"
+				>
+					<MessageCircleIcon className={ROW_ICON} strokeWidth={2} />
+					<span data-quiet-word="">reply</span>
+					{count > 0 ? (
+						<span className={cn(ROW_TEXT, "tabular-nums")}>
+							{formatCompact(count)}
+						</span>
+					) : null}
+				</Button>
+			) : null}
+			{children}
+		</div>
+	);
 }
 
-const ROUND = "h-9 min-w-9 rounded-full hover:text-foreground";
-
+/** A post's own row: its likes open the list of who liked it. */
 export function PostActionRow({
 	post,
 	commentCount,
@@ -74,7 +125,7 @@ export function PostActionRow({
 	className,
 	children,
 }: {
-	post: Pick<FeedPost, "id" | "likeCount" | "liked" | "author">;
+	post: Pick<FeedPost, "id" | "likeCount" | "liked">;
 	commentCount: number;
 	/** Whether the comments are open (not set where the button jumps to them). */
 	commentsOpen?: boolean;
@@ -89,49 +140,23 @@ export function PostActionRow({
 	const [likesOpen, setLikesOpen] = useState(false);
 	const likesMounted = useOpenedOnce(likesOpen);
 	return (
-		<div
-			className={cn("-ml-2 flex items-center gap-1 text-foreground", className)}
-			data-post-actions=""
+		<ActionRow
+			className={className}
+			commentButton={commentButton}
+			count={commentCount}
+			countLabel={commentCount > 0 ? commentsLabel(commentCount) : undefined}
+			expanded={commentsOpen}
+			label={commentsLabel(commentCount)}
+			like={{
+				control: likeControl,
+				count: post.likeCount,
+				endpoint: `/api/social/posts/${post.id}/like`,
+				liked: post.liked,
+				onCountClick: () => setLikesOpen(true),
+			}}
+			onComment={onComment}
+			onCommentPointerDown={onCommentPointerDown}
 		>
-			<LikeButton
-				control={likeControl}
-				endpoint={`/api/social/posts/${post.id}/like`}
-				initialCount={post.likeCount}
-				initialLiked={post.liked}
-				onCountClick={() => setLikesOpen(true)}
-				size="row"
-			/>
-			<Button
-				aria-expanded={commentsOpen}
-				aria-label={commentsLabel(commentCount)}
-				className={cn(ROUND, "gap-1.5 px-[7px]", commentCount > 0 && "pr-2.5")}
-				data-tap=""
-				onClick={onComment}
-				onPointerDown={onCommentPointerDown}
-				ref={commentButton}
-				title={commentCount > 0 ? commentsLabel(commentCount) : undefined}
-				variant="ghost"
-			>
-				<MessageCircleIcon className="size-[22px]" strokeWidth={2} />
-				<span data-quiet-word="">reply</span>
-				{commentCount > 0 ? (
-					<span className="font-semibold text-[15px] tabular-nums">
-						{formatCompact(commentCount)}
-					</span>
-				) : null}
-			</Button>
-			<Button
-				aria-label="Share"
-				className={ROUND}
-				data-tap=""
-				onClick={() => sharePost(post)}
-				size="icon-lg"
-				title="Share"
-				variant="ghost"
-			>
-				<SendIcon className="size-[22px]" strokeWidth={2} />
-				<span data-quiet-word="">share</span>
-			</Button>
 			{children}
 			{likesMounted ? (
 				<PostLikesDialog
@@ -140,6 +165,6 @@ export function PostActionRow({
 					postId={post.id}
 				/>
 			) : null}
-		</div>
+		</ActionRow>
 	);
 }

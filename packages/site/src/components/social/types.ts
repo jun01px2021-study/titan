@@ -6,11 +6,12 @@ import type { GuildTagRef } from "@hype/contracts/guilds";
 import type { ContributorRepo } from "@hype/contracts/linked-accounts";
 import type { PlayerMarkFields } from "@hype/contracts/player-marks";
 import type { PlayerRegion } from "@hype/contracts/player-regions";
-import type { ReplyAudience } from "@hype/contracts/social";
+import type { ReplyAudience, ReplyRules } from "@hype/contracts/social";
 import type { CommentFold } from "@hype/contracts/support";
 import type { TitleRef } from "@hype/contracts/titles-catalog";
 import type { ProfileBirthday } from "@/components/birthday/birthday";
 import type { NameTags } from "@/components/name-tags/types";
+import type { ItemCardProps } from "@/lib/item-slots";
 
 import type { NewsItem } from "./news/types";
 
@@ -69,6 +70,8 @@ export interface SystemEvent {
 	banner?: string;
 	href: string;
 	icon: SystemIcon;
+	/** The items it is about, and how many more there are (#840). */
+	items?: { list: ItemCardProps[]; more: number };
 	subtitle: string;
 	title: string;
 }
@@ -143,12 +146,20 @@ export interface FeedComment {
 	/** Written by the author of the post it is under. */
 	byPostAuthor: boolean;
 	canDelete: boolean;
+	/** The viewer wrote it and may change its text (#908). */
+	canEdit?: boolean;
 	canReport: boolean;
+	/** Replies right under it (#1416). */
+	commentCount?: number;
 	createdAt: string;
+	/** When it was last edited; the label opens the history (#908). */
+	editedAt?: string | null;
 	/** Folded for this viewer after reports (#201); absent: it shows. */
 	fold?: CommentFold;
 	html: string;
 	id: string;
+	/** What it answers, at any depth; null: the post itself (#1416). */
+	inReplyTo?: string | null;
 	likeCount: number;
 	liked: boolean;
 	/** The post's author liked this comment (never set on their own comments). */
@@ -157,6 +168,18 @@ export interface FeedComment {
 	postId: string;
 	/** A reply: the top-level comment it sits under (unset: top level). */
 	replyTo?: string | null;
+}
+
+/** A comment on its own page (GET /api/social/comments/:id, #1416). */
+export interface ReplyThread {
+	/** What it answers, from the top-level comment down. No `comment`: removed. */
+	ancestors: { comment?: FeedComment; id: string }[];
+	comment: FeedComment;
+	following: string[];
+	post: FeedPost;
+	/** Everything below it, at any depth, oldest first; held ones last. */
+	replies: FeedComment[];
+	rules: ReplyRules;
 }
 
 export interface DailyReward {
@@ -203,6 +226,8 @@ export interface CasinoStats {
 }
 
 export interface PostDetailResponse {
+	/** As whom the viewer reads its Insights (#1528): staff is mods and up. */
+	insights: "author" | "staff" | null;
 	post: FeedPost;
 }
 
@@ -332,6 +357,8 @@ export interface ProfileView extends ProfileBirthday {
 	countryCode: string | null;
 	customUrl: string | null;
 	enlisted: { at: string | null; generation: 1 | 2 };
+	/** The header's badges the player picked, in order; empty: automatic. */
+	featuredBadges?: string[];
 	featuredItems: ItemCard[];
 	/** Guild tag chip; optional so older API answers still type-check. */
 	guild?: GuildTagRef | null;

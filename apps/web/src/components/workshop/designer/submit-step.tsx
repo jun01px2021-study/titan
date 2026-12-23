@@ -17,7 +17,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { GemIcon, TriangleAlertIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type RefObject, useId, useRef, useState } from "react";
-import { Num } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { PictureField } from "@/components/core/picture-field";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
@@ -25,7 +25,6 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
 import { moveFocus } from "@/lib/a11y";
 import { ApiError, api, parseApiResponse } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
 import { mediaUploadStatusQuery } from "@/lib/media-upload";
 import { toast } from "@/lib/toast";
 import { errorMessage, TagsInput } from "../client";
@@ -199,11 +198,13 @@ export function SubmitStep({
 				<GemIcon aria-hidden className="size-8 text-muted-foreground" />
 				<p className="font-medium">No Gems</p>
 				<p className="text-muted-foreground text-sm">
-					You need {GEMS_REQUIRED} gems to submit a workshop item.
+					You need <CurrencyAmount amount={GEMS_REQUIRED} currency="gems" /> to
+					submit a workshop item.
 				</p>
 				<p className="text-muted-foreground text-xs">
-					You have <Num value={gems} />. The gems are not spent: you only need
-					to hold them. You can still download what you made.
+					You have <CurrencyAmount amount={gems} currency="gems" />. The gems
+					are not spent: you only need to hold them. You can still download what
+					you made.
 				</p>
 			</div>
 		);
@@ -298,12 +299,18 @@ export function SubmitStep({
 					</p>
 				) : null}
 				<p className="text-muted-foreground text-xs" role="status">
-					{stage === "idle"
-						? `You need ${GEMS_REQUIRED} gems to submit. They are not spent.`
-						: `${STAGE_LABEL[stage]}…`}
+					{stage === "idle" ? (
+						<>
+							You need <CurrencyAmount amount={GEMS_REQUIRED} currency="gems" />{" "}
+							to submit. They are not spent.
+						</>
+					) : (
+						`${STAGE_LABEL[stage]}…`
+					)}
 				</p>
 				<Button disabled={pending} type="submit">
-					{`Submit (${formatNumber(GEMS_REQUIRED)} / ${formatNumber(gems)} gems)`}
+					Submit <CurrencyAmount amount={GEMS_REQUIRED} currency="gems" /> /{" "}
+					<CurrencyAmount amount={gems} currency="gems" />
 				</Button>
 			</div>
 		</form>

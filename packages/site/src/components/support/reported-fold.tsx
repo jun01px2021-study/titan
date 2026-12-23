@@ -5,6 +5,7 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { EyeOffIcon } from "lucide-react";
 import { useState } from "react";
+import { TAP_AREA } from "@/lib/tap-area";
 
 const FOLD_TEXT: Record<CommentFold, string> = {
 	reported: "You reported this comment.",
@@ -53,7 +54,7 @@ export function ReportedNotice({
 		>
 			<EyeOffIcon aria-hidden className="size-4 shrink-0" />
 			<span className="min-w-0 flex-1">{FOLD_TEXT[reason]}</span>
-			<Button onClick={onShow} size="xs" variant="ghost">
+			<Button className={TAP_AREA} onClick={onShow} size="xs" variant="ghost">
 				Show anyway
 			</Button>
 		</div>

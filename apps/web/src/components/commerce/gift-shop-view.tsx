@@ -29,36 +29,32 @@ import { CreditCardIcon, GiftIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useIsMinor } from "@/components/age/use-minor";
 import { BirthdayGiftNote } from "@/components/birthday/birthday-gift-note";
-import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
-import { Credits } from "@/components/core/num";
 import { BrandCard } from "@/components/items/brand-cards/brand-card";
 import { useBrandReveal } from "@/components/items/brand-cards/brand-card-reveal";
 import { brandCardOf, giftSpec } from "@/components/items/brand-cards/spec";
 import { OffFeedSwitch } from "@/components/items/off-feed-switch";
+import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
+import { giftOf } from "@/components/items/share/shared-item";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 import { SAMPLE_GIFT_SHOP } from "./commerce-sample";
-import {
-	boughtWords,
-	buyGift,
-	buyLabel,
-	type Kind,
-	priceLabel,
-} from "./gift-purchase";
+import { boughtWords, buyGift, currencyOf, type Kind } from "./gift-purchase";
 import {
 	useAttemptKeys,
 	useCommerceMeta,
 	useInvalidateCommerce,
 } from "./hooks";
 import { ItemCard } from "./item-card";
+import { ITEM_TILES } from "./item-tiles";
 import { ItemImage, QualityTag } from "./item-visuals";
+import { OwnedCount } from "./owned-count";
 import { startCheckout } from "./polar-checkout";
 import { RecipientPicker } from "./recipient-picker";
 import type { GiftShop, Recipient, ShopItem } from "./types";
@@ -81,10 +77,13 @@ function usePresetRecipient(steamId: string | undefined) {
 /** gifts.php: Titan+ gifts (gems), gift cards (credits), EXP packs (gems). */
 export function GiftShopView({
 	initial,
+	item = null,
 	to,
 	occasion,
 }: {
 	initial?: GiftShop;
+	/** The gift a shared link opens (`?item=`, #1429). */
+	item?: string | null;
 	/** SteamID64 from a "Send a gift" link: the recipient to start with. */
 	to?: string;
 	occasion?: "birthday";
@@ -101,7 +100,7 @@ export function GiftShopView({
 	const [selected, setSelected] = useState<{
 		item: ShopItem;
 		kind: Kind;
-	} | null>(null);
+	} | null>(() => giftOf(initial, item));
 
 	return (
 		<PageContainer className="max-w-7xl">
@@ -203,7 +202,7 @@ function Section({
 					</EmptyHeader>
 				</Empty>
 			) : (
-				<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+				<div className={ITEM_TILES}>
 					{items.map((item) => (
 						<ItemCard
 							footer={
@@ -214,17 +213,10 @@ function Section({
 									variant="secondary"
 								>
 									{kind === "exppack" ? null : <GiftIcon />}
-									{kind === "giftcard" ? (
-										<CreditsIcon className="size-3.5" />
-									) : (
-										<GemsIcon className="size-3.5" />
-									)}
-									{kind === "giftcard"
-										? priceLabel(kind, item.price)
-										: formatNumber(item.price)}
-									<span className="sr-only">
-										{kind === "giftcard" ? " credits" : " gems"}
-									</span>
+									<CurrencyAmount
+										amount={item.price}
+										currency={currencyOf(kind)}
+									/>
 								</Button>
 							}
 							item={item}
@@ -267,6 +259,37 @@ function GiftRecipient({
 				Send to myself
 			</button>
 		</div>
+	);
+}
+
+function GiftBuyButton({
+	affordable,
+	busy,
+	kind,
+	onBuy,
+	price,
+}: {
+	affordable: boolean;
+	/** Buying already, or no player picked yet. */
+	busy: boolean;
+	kind: Kind;
+	onBuy: (button: HTMLElement) => void;
+	price: number;
+}) {
+	return (
+		<Button
+			disabled={!affordable || busy}
+			onClick={(e) => onBuy(e.currentTarget)}
+		>
+			{affordable ? (
+				<>
+					{kind === "exppack" ? "Buy" : "Send"} for
+					<CurrencyAmount amount={price} currency={currencyOf(kind)} />
+				</>
+			) : (
+				`Not enough ${currencyOf(kind)}`
+			)}
+		</Button>
 	);
 }
 
@@ -375,8 +398,9 @@ function GiftDialog({
 						<DialogTitle>
 							<ColouredText text={item.name} />
 						</DialogTitle>
-						<DialogDescription render={<div />}>
+						<DialogDescription className="flex gap-3" render={<div />}>
 							<QualityTag quality={item.quality} />
+							<OwnedCount className="self-center text-xs" itemId={item.id} />
 						</DialogDescription>
 					</DialogHeader>
 					<div className="flex gap-3">
@@ -404,26 +428,23 @@ function GiftDialog({
 						<OffFeedSwitch checked={offFeed} onCheckedChange={setOffFeed} />
 					) : null}
 					<DialogFooter>
+						<ShareToFeedButton
+							name={item.name}
+							size="default"
+							target={{ place: "gifts", ref: item.id }}
+							variant="ghost"
+						/>
 						{me ? (
-							<Button
-								disabled={
-									!affordable || buy.isPending || (needsRecipient && !recipient)
-								}
-								onClick={(e) => {
-									buyButton.current = e.currentTarget;
+							<GiftBuyButton
+								affordable={affordable}
+								busy={buy.isPending || (needsRecipient && !recipient)}
+								kind={kind}
+								onBuy={(button) => {
+									buyButton.current = button;
 									buy.mutate();
 								}}
-							>
-								{kind === "giftcard" && affordable ? (
-									<>
-										Send for
-										<CreditsIcon className="size-4 scale-100" />
-										<Credits cents={item.price} />
-									</>
-								) : (
-									buyLabel(kind, item.price, affordable)
-								)}
-							</Button>
+								price={item.price}
+							/>
 						) : (
 							<Button
 								nativeButton={false}

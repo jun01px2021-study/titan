@@ -26,12 +26,12 @@ import { useNow } from "@/hooks/use-now";
 import { formatClock, formatDate } from "@/lib/format";
 
 import type { KeyOrder } from "../types";
+import { ProductAmount } from "./product-amount";
 import { TradeSides } from "./trade-sides";
 import {
 	declineTitle,
 	isSlow,
 	ORDER_STEPS,
-	orderGets,
 	orderGives,
 	orderText,
 	steamItemsLabel,
@@ -85,7 +85,7 @@ function SendSteps({ order, paused }: { order: KeyOrder; paused: boolean }) {
 		<>
 			<div>
 				<p className="mb-1 text-muted-foreground text-xs">Your order code</p>
-				<div className="flex items-center gap-2 rounded-lg border bg-tint px-3 py-2">
+				<div className="flex items-center gap-2 rounded-lg bg-tint px-3 py-2">
 					<span className="flex-1 font-mono font-semibold text-lg tracking-wider">
 						{order.code}
 					</span>
@@ -187,7 +187,13 @@ export function OrderCard({
 				<Steps order={order} />
 				<TradeSides
 					count={order.itemCount}
-					get={orderGets(order)}
+					get={
+						<ProductAmount
+							months={order.months}
+							payout={order.payout}
+							product={order.product}
+						/>
+					}
 					give={order.give}
 					giveText={orderGives(order)}
 					want={order.product}

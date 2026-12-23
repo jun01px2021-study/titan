@@ -7,7 +7,9 @@
 // restores) asks EmotePure_MayDraw first, and a sweep every second clears it
 // from anyone EmotePure_SweepClears picks out. A player who was seen doing
 // something (damage, build, disguise, taunt, chat) within the grace time is
-// not AFK, even if the idle detector missed that input.
+// not AFK, even if the idle detector missed that input. `!afk` is the player's own
+// word (#1418): actions seen around it (the chat line itself, a Sentry Gun's or
+// afterburn's damage) do not count; titan-players ends it when they move or shoot.
 
 /** Seconds after a seen action during which the AFK sprite is not drawn. */
 #define EMOTE_AFK_GRACE 30.0
@@ -28,6 +30,22 @@ stock bool EmotePure_MayDraw(bool afkSprite, bool idle, float sinceAction, float
 		return false;
 	}
 	return sinceAction < 0.0 || sinceAction >= grace;
+}
+
+/** The `sinceAction` of the rules: none seen (-1.0) while the player is AFK by `!afk`. */
+stock float EmotePure_SinceAction(bool manualAfk, float sinceAction)
+{
+	return manualAfk ? -1.0 : sinceAction;
+}
+
+/**
+ * Is the player AFK for the sprite? By `!afk`, or when the shared state and the
+ * idle detector (`detectorIdle`, true without one) agree: a player who is back
+ * for either of them has no sprite (#918).
+ */
+stock bool EmotePure_IsAfk(bool manualAfk, bool sharedAfk, bool detectorIdle)
+{
+	return manualAfk || (sharedAfk && detectorIdle);
 }
 
 /**

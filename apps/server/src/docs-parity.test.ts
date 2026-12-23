@@ -11,6 +11,11 @@ import { join } from "node:path";
 import { JACKPOT_MAX_DEPOSIT_ITEMS } from "@hype/contracts/coinflip";
 import { MAX_STORE_FAVOURITES } from "@hype/contracts/commerce";
 import {
+	COMMUNITY_REWARD_TIERS,
+	communityPlacesText,
+	communityRewardText,
+} from "@hype/contracts/community-rewards";
+import {
 	FLAIR,
 	FLAIR_KIND_LABEL,
 	FLAIR_SHOP_CENTS,
@@ -239,11 +244,20 @@ describe("economy docs quote the server's rules", () => {
 });
 
 describe("progression docs quote the server's limits", () => {
-	test("60 active challenges", () => {
+	test("60 active campaign goals", () => {
 		expect(MAX_ACTIVE_CHALLENGES).toBe(60);
 		expect(doc("progression/challenges.mdx")).toContain(
-			`at most **${MAX_ACTIVE_CHALLENGES} challenges**`
+			`at most **${MAX_ACTIVE_CHALLENGES} goals**`
 		);
+	});
+
+	test("community goal: the rewards by place are the ones the server pays", () => {
+		const page = doc("progression/challenges.mdx");
+		for (const t of COMMUNITY_REWARD_TIERS) {
+			expect(page).toContain(
+				`| ${communityPlacesText(t)} | ${communityRewardText(t)} |`
+			);
+		}
 	});
 
 	test("seasons: monthly, the level curve table, the freeze delay and the badges", () => {

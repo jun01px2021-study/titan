@@ -30,8 +30,8 @@ import {
 import { supportConflict, supportForbidden, supportNotFound } from "../errors";
 import { loadPeople, type PersonSummary, personOrUnknown } from "../people";
 import { type Actor, isStaffRole } from "../tickets";
+import { accountAgeDays } from "./eligibility";
 
-const DAY = 86_400_000;
 const BOARD_LIMIT = 100;
 const SUPPORTER_LIST_LIMIT = 100;
 
@@ -101,19 +101,19 @@ async function supportBlock(actor: Actor): Promise<string | null> {
 	if (isStaffRole(actor.role)) {
 		return "Staff review applications, so they don't add support.";
 	}
-	const [joined, hours] = await Promise.all([
-		ProfileModel.findOne({ userId: actor.userId }, { joinedAt: 1 }).lean(),
+	const [profile, hours] = await Promise.all([
+		ProfileModel.findOne(
+			{ userId: actor.userId },
+			{ joinedAt: 1, legacyId: 1 }
+		).lean<{ joinedAt?: Date | null; legacyId?: unknown }>(),
 		actor.steamId ? hoursBySteam([actor.steamId]) : new Map<string, number>(),
 	]);
-	const days = joined?.joinedAt
-		? (Date.now() - joined.joinedAt.getTime()) / DAY
-		: 0;
-	if (days < SUPPORT_RULES.minAccountDays) {
+	if (accountAgeDays(profile, Date.now()) < SUPPORT_RULES.minAccountDays) {
 		return `Your account needs to be ${SUPPORT_RULES.minAccountDays} days old to back a candidate.`;
 	}
 	const h = actor.steamId ? (hours.get(actor.steamId) ?? 0) : 0;
 	if (h < SUPPORT_RULES.minHours) {
-		return `Play ${SUPPORT_RULES.minHours} hours on titan servers to back a candidate (you have ${h}).`;
+		return `Play ${SUPPORT_RULES.minHours} hours on Titan servers to back a candidate (you have ${h}).`;
 	}
 	return null;
 }

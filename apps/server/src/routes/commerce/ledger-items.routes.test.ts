@@ -1,8 +1,7 @@
-// The item ledger routes (here with ITEMS_HISTORY_ENABLED on): the player's own
-// GET /api/commerce/ledger/items (signed in, own entries only, filters,
-// paging, private counterparts masked) and the staff view of any player at
-// GET /api/admin/ledger/:id/items (admin and up, names and reference ids).
-// With the flag unset the own route answers the same: ./ledger-items-open.routes.test.ts.
+// The item ledger routes: the player's own GET /api/commerce/ledger/items
+// (signed in, own entries only, filters, paging, private counterparts masked)
+// and the staff view of any player at GET /api/admin/ledger/:id/items (admin
+// and up, names and reference ids).
 import { describe, expect, test } from "bun:test";
 
 import type { ItemLedgerRow } from "@hype/contracts/item-ledger";
@@ -13,7 +12,6 @@ import { setupTestDb, testDbUrl } from "../../services/commerce/test-helpers";
 
 process.env.DATABASE_URL = testDbUrl("ledger-items");
 process.env.JOBS_ENABLED = "false";
-process.env.ITEMS_HISTORY_ENABLED = "true";
 const { call, errorCode, json } = await import("./hub-test-app");
 const { onError } = await import("../../lib/http");
 const { ledgerAdminRoutes } = await import("../admin/ledger");

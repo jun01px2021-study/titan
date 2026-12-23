@@ -15,18 +15,18 @@ import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useId, useState } from "react";
-
 import { useSearchText } from "@/components/admin/content/use-search-text";
 import { FilterChips, SearchField } from "@/components/admin/kit/controls";
 import { Person } from "@/components/admin/kit/person";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState } from "@/components/admin/kit/surface";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 
-import { amountText, periodText, STATUS_TONE } from "./sponsorship-text";
+import { periodText, STATUS_TONE } from "./sponsorship-text";
 import {
 	activeFilters,
 	type SponsorshipFilters,
@@ -170,7 +170,11 @@ function Row({ row }: { row: SponsorshipRow }) {
 							: "tabular-nums"
 					}
 				>
-					{amountText(row.rewardGems)}
+					{row.rewardGems === null ? (
+						"Not paid"
+					) : (
+						<CurrencyAmount amount={row.rewardGems} currency="gems" />
+					)}
 				</span>
 				<span className="text-muted-foreground">{periodText(row.period)}</span>
 				<span>

@@ -19,7 +19,7 @@ interface FestiveRow {
 }
 
 export const FESTIVE_NAV: Record<FestiveNavId, FestiveRow> = {
-	advent: { href: "/advent", title: "Advent calendar" },
+	advent: { href: "/advent", title: "Advent Calendar" },
 	"secret-santa": { href: "/secret-santa", title: "Secret Santa" },
 };
 

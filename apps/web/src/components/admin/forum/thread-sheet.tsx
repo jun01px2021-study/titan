@@ -11,6 +11,7 @@ import Link from "next/link";
 
 import { Num } from "@/components/core/num";
 import { SkeletonOf } from "@/components/site/skullet";
+import { EditHistoryButton } from "@/components/social/edit-history";
 import { api, errorMessage } from "@/lib/api-client";
 
 import {
@@ -220,7 +221,7 @@ export function ThreadSheet({
 						onRetry={() => query.refetch()}
 					/>
 					<Facts detail={query.data} row={shown} />
-					<div className="flex flex-wrap gap-x-5 gap-y-2">
+					<div className="flex flex-wrap items-center gap-x-5 gap-y-2">
 						<SiteLink href={shown.href} />
 						<Link
 							className="font-medium text-brand-text underline-offset-4 hover:underline"
@@ -230,6 +231,7 @@ export function ThreadSheet({
 						>
 							See its replies
 						</Link>
+						<EditHistoryButton id={shown.id} type="thread" />
 					</div>
 				</>
 			) : null}

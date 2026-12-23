@@ -23,7 +23,6 @@ import {
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 process.env.DISCORD_BOT_API_TOKEN_SHA256 = TOKEN_HASHES;
-process.env.GUILDS_API_ENABLED = "true";
 
 const { call, steamIds, userIds } = await bootBotApi();
 const {

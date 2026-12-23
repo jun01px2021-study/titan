@@ -28,11 +28,8 @@ import {
 } from "../../game/challenges-contracts/contracts";
 import { trackNewRun } from "../../game/challenges-contracts/player-tracking";
 import { runSiteAction, SiteActionError } from "../../game/core/site-ctx";
-import {
-	pinQuest,
-	QUEST_STATUS,
-	reportQuest,
-} from "../../game/quests-law/quests";
+import { QUEST_STATUS } from "../../game/quests-law/quest-rows";
+import { pinQuest, reportQuest } from "../../game/quests-law/quests";
 import { isGuildPick } from "../../guilds/guild-picks";
 import { hubRewardsOf, itemImages } from "./hub-parts";
 
@@ -231,7 +228,10 @@ export async function reportHubQuest(
 				{ projection: { questId: 1 }, session: ctx.session }
 			).lean<{ questId: mongoose.Types.ObjectId }>();
 			if (!held) {
-				return ctx.reject("NOT_FOUND", "Not one of your active quests.");
+				return ctx.reject(
+					"NOT_FOUND",
+					"Not one of your active daily contracts."
+				);
 			}
 			const already = await QuestReportModel.exists({
 				$or: [{ userId: owner.userId }, { steamId: owner.steamId }],
@@ -240,7 +240,7 @@ export async function reportHubQuest(
 			if (already) {
 				return ctx.reject(
 					"ALREADY_REPORTED",
-					"You have already reported this quest."
+					"You have already reported this daily contract."
 				);
 			}
 			return await reportQuest(ctx, {

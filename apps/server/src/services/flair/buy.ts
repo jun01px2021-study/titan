@@ -3,7 +3,9 @@
 // catalogue (code), never from the request. The debit and the unlock are one
 // transaction, so a player never pays without owning the item or owns it
 // without paying. The route sends an Idempotency-Key; a retry with the same
-// key answers the first purchase again instead of charging twice.
+// key answers the first purchase again instead of charging twice. The bought
+// look then becomes an inventory item (../inventory/site-unlocks.ts), so a
+// player who sold their copy may buy it here again.
 import type { FlairBuyResult } from "@hype/contracts/flair";
 import { findFlairItem, flairPriceCents } from "@hype/contracts/flair-catalog";
 import { FlairUnlockModel, mongoose, ProfileModel } from "@hype/db";
@@ -17,6 +19,7 @@ import {
 	flairNotForSale,
 	flairNotFound,
 } from "./errors";
+import { ownsFlair } from "./ownership";
 
 /** Ledger reason of a purchase: names the item (`flair.buy:hat-party`). */
 export const buyReason = (itemId: string) => `flair.buy:${itemId}`;
@@ -40,7 +43,7 @@ async function profileOf(
 	return { credits: p.credits ?? 0, userId: p.userId };
 }
 
-/** An existing unlock: a replay of this request, or 409 FLAIR_ALREADY_OWNED. */
+/** A replay of this request, 409 FLAIR_ALREADY_OWNED, or null: not owned. */
 async function settleExisting(
 	steamId: string,
 	itemId: string,
@@ -50,10 +53,7 @@ async function settleExisting(
 		itemId,
 		steamId,
 	}).lean<UnlockDoc>();
-	if (!existing) {
-		return null;
-	}
-	if (existing.requestId && existing.requestId === requestId) {
+	if (existing?.requestId && existing.requestId === requestId) {
 		return {
 			credits: (await profileOf(steamId)).credits,
 			itemId,
@@ -61,7 +61,10 @@ async function settleExisting(
 			replayed: true,
 		};
 	}
-	throw flairAlreadyOwned();
+	if (await ownsFlair(steamId, itemId)) {
+		throw flairAlreadyOwned();
+	}
+	return null;
 }
 
 /**
@@ -91,13 +94,14 @@ export async function buyFlair(
 	const { userId } = await profileOf(steamId);
 	try {
 		return await withTransaction(async (session) => {
-			const owned = await FlairUnlockModel.exists({
-				itemId: item.id,
-				steamId,
-			}).session(session);
-			if (owned) {
+			if (await ownsFlair(steamId, item.id, session)) {
 				throw flairAlreadyOwned();
 			}
+			// The unlock of a copy since sold or traded makes room for this one.
+			await FlairUnlockModel.deleteOne(
+				{ itemId: item.id, itemisedAt: { $ne: null }, steamId },
+				{ session }
+			);
 			const unlockId = new mongoose.Types.ObjectId();
 			const credits = await debit(userId, "credits", price, {
 				meta: { itemId: item.id, name: item.name, requestId },

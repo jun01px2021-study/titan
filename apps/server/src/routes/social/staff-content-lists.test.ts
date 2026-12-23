@@ -24,13 +24,8 @@ import {
 	tearDown,
 } from "../../testing/staff-content-harness";
 
-const {
-	CommentModel,
-	DELETED,
-	PostModel,
-	ProfileCommentModel,
-	ServerLogModel,
-} = db;
+const { ReplyModel, DELETED, PostModel, ProfileCommentModel, ServerLogModel } =
+	db;
 
 let alice: TestUser;
 let bob: TestUser;
@@ -267,7 +262,7 @@ describe("GET /content: filters, search and counts", () => {
 		expect(comments.page).toBe(1);
 	});
 
-	test("date range: From and To are UTC days, both included", async () => {
+	test("date range: From and To are days in the zone asked for, both included", async () => {
 		const hana = await makeUser();
 		const by = `author=${hana.id}&sort=oldest`;
 		const day = (iso: string, text: string) =>
@@ -296,6 +291,16 @@ describe("GET /content: filters, search and counts", () => {
 		expect(ids(await list(`${by}&to=2026-03-09`))).toEqual([before]);
 		expect(ids(await list(`${by}&from=&to=`))).toHaveLength(4);
 
+		// Mar 10 in Singapore runs from Mar 9, 16:00 to Mar 10, 16:00 UTC.
+		const day10 = `${by}&from=2026-03-10&to=2026-03-10`;
+		expect(ids(await list(day10))).toEqual([first]);
+		expect(ids(await list(`${day10}&timezone=Asia/Singapore`))).toEqual([
+			before,
+			first,
+		]);
+		// An unknown zone never fails the list: the days are UTC.
+		expect(ids(await list(`${day10}&timezone=Nowhere`))).toEqual([first]);
+
 		const backwards = await call(
 			"GET",
 			`${BASE}/content?from=2026-03-11&to=2026-03-10`,
@@ -313,7 +318,7 @@ describe("GET /content: filters, search and counts", () => {
 		const dave = await makeUser();
 		const recent = await makeComment(dave, alice, "is this a.b+c (really)?");
 		const old = await makeComment(dave, alice, "old a.b+c (really) comment");
-		await CommentModel.updateOne(
+		await ReplyModel.updateOne(
 			{ _id: old.id },
 			{ $set: { createdAt: new Date(Date.now() - 200 * 86_400_000) } }
 		);

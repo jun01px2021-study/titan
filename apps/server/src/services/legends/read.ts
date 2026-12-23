@@ -49,7 +49,6 @@ import {
 } from "@hype/db";
 import type { LegendsGameResponse } from "@hype/game-contract";
 
-import { isFlagEnabled } from "../core/flags";
 import { loadProfileCards } from "../core/user-cards";
 import { legendVoteCounts } from "./fight";
 import { pendingLegendDeltas } from "./fold";
@@ -398,15 +397,13 @@ export async function adminLegends(
 	now: Date = new Date()
 ): Promise<LegendsAdmin> {
 	const hunt: HuntDoc | null = await latestHunt();
-	const [flagOn, bosses, view] = await Promise.all([
-		isFlagEnabled("legendsHunt"),
+	const [bosses, view] = await Promise.all([
 		hunt ? bossesOf(hunt._id) : Promise.resolve([]),
 		publicHunt(now),
 	]);
 	const cards = new Map((view?.legends ?? []).map((l) => [l.slot, l]));
 	return {
 		endsAt: hunt?.endsAt.toISOString() ?? null,
-		flagOn,
 		launchAt: hunt?.launchAt.toISOString() ?? null,
 		legends: bosses.flatMap((boss) => {
 			const card = cards.get(boss.slot);
@@ -431,7 +428,7 @@ export async function adminLegends(
 const GAME_NEWS_MS = 30 * 60_000;
 const GAME_NEWS_MAX = 20;
 
-/** The legends awake now, for the game plugin (none while the flag is off). */
+/** The legends awake now, for the game plugin. */
 export async function gameLegends(
 	now: Date = new Date()
 ): Promise<LegendsGameResponse> {
@@ -440,9 +437,6 @@ export async function gameLegends(
 		news: [],
 		now: Math.floor(now.getTime() / 1000),
 	};
-	if (!(await isFlagEnabled("legendsHunt"))) {
-		return out;
-	}
 	const hunt = await latestHunt();
 	if (!hunt) {
 		return out;

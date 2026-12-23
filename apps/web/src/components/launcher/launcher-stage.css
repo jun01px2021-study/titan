@@ -1,0 +1,154 @@
+/*
+ * The Titan Launcher banners (#1433): the app's real window on a lit stage,
+ * leaning in from the right and cut off by the edge. One stage for every
+ * size: it follows its own width (a container), so the wide banner, the band
+ * on the Play page, a small card and the phone version are the same thing.
+ * Light mode is Titan blue in full light; dark mode is the same stage at
+ * night, lit from behind the window. Colours come from `--brand`, so the
+ * stage follows a picked accent.
+ */
+.launcher-stage {
+	--stage: var(--brand);
+	--ink: var(--brand-foreground);
+	--ray: color-mix(in oklab, white 26%, transparent);
+	--lamp: color-mix(in oklab, white 62%, transparent);
+	--button: var(--brand-foreground);
+	--button-ink: var(--brand);
+	--drop: color-mix(in oklab, var(--brand) 30%, oklch(0.2 0.05 245));
+	--tint: color-mix(in oklab, var(--ink) 11%, transparent);
+	--tint-strong: color-mix(in oklab, var(--ink) 20%, transparent);
+	position: relative;
+	container-type: inline-size;
+	overflow: hidden;
+	color: var(--ink);
+	background: var(--stage);
+	border-radius: 1.5rem;
+	isolation: isolate;
+}
+.dark .launcher-stage {
+	--stage: color-mix(in oklab, var(--brand) 17%, oklch(0.14 0.03 250));
+	--ink: oklch(0.98 0.005 245);
+	--ray: color-mix(in oklab, var(--brand) 17%, transparent);
+	--lamp: color-mix(in oklab, var(--brand) 72%, transparent);
+	--button: var(--brand);
+	--button-ink: var(--brand-foreground);
+	--drop: oklch(0.05 0.02 250);
+}
+
+/* The light: a lamp behind the window, its rays gone before they reach the words. */
+.launcher-stage-light,
+.launcher-stage-light::before {
+	position: absolute;
+	inset: 0;
+}
+.launcher-stage-light {
+	--lamp-x: 72%;
+	--lamp-y: 62%;
+	z-index: -1;
+	background: radial-gradient(
+		ellipse 46% 78% at var(--lamp-x) var(--lamp-y),
+		var(--lamp),
+		transparent 72%
+	);
+}
+.launcher-stage-light::before {
+	content: "";
+	background: repeating-conic-gradient(
+		from 4deg at var(--lamp-x) var(--lamp-y),
+		var(--ray) 0deg 6deg,
+		transparent 7deg 14deg,
+		var(--ray) 15deg
+	);
+	mask-image: radial-gradient(
+		ellipse 62% 110% at var(--lamp-x) var(--lamp-y),
+		black 25%,
+		transparent
+	);
+}
+
+.launcher-stage-body {
+	--window-room: 14.5rem;
+	display: grid;
+	grid-template-rows: auto var(--window-room);
+}
+.launcher-stage-words {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	padding: 1.5rem 1.5rem 0;
+}
+.launcher-stage-title {
+	margin-top: 0.75rem;
+	font-size: clamp(2.125rem, 10.5cqi, 3rem);
+	line-height: 0.92;
+	text-wrap: balance;
+}
+
+/* The window: a real capture, tilted into the light. */
+.launcher-stage-scene {
+	position: relative;
+	pointer-events: none;
+	perspective: 1500px;
+	perspective-origin: 30% 40%;
+}
+.launcher-stage-window {
+	--lean-x: 6deg;
+	--lean-y: -10deg;
+	--lean-z: 2deg;
+	position: absolute;
+	top: 1.75rem;
+	left: 1.5rem;
+	width: 38rem;
+	overflow: hidden;
+	background: #000;
+	border-radius: 0.75rem;
+	box-shadow:
+		0 1px 0 rgb(255 255 255 / 0.4) inset,
+		0 0.5rem 1rem color-mix(in oklab, var(--drop) 35%, transparent),
+		0 2.5rem 4.5rem color-mix(in oklab, var(--drop) 60%, transparent);
+	transform: rotateX(var(--lean-x)) rotateY(var(--lean-y))
+		rotateZ(var(--lean-z));
+	transform-origin: 0 0;
+	transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.launcher-stage-window img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+@container (min-width: 44rem) {
+	.launcher-stage-body {
+		grid-template-rows: none;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr);
+		min-height: var(--stage-height, 26.5rem);
+	}
+	.launcher-stage-words {
+		justify-content: center;
+		padding: 2.25rem 0 2.25rem 2.5rem;
+	}
+	.launcher-stage-title {
+		font-size: clamp(2.25rem, 5cqi, 3.75rem);
+	}
+	.launcher-stage-window {
+		--lean-x: 9deg;
+		--lean-y: -17deg;
+		--lean-z: 3deg;
+		top: 2.5rem;
+		left: 2.75rem;
+		width: 53rem;
+	}
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	.launcher-stage:hover .launcher-stage-window {
+		--lean-x: 5deg;
+		--lean-y: -9deg;
+		--lean-z: 1.5deg;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.launcher-stage-window {
+		transition: none;
+	}
+}

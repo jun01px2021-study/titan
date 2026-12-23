@@ -31,12 +31,8 @@ import { syncRoleGrant } from "../core/roles";
 import { makeUser, setupAdminDatabase } from "./admin.fixtures";
 import { buildEmbed } from "./discord";
 import { flagsForRole, removeStaff, upsertStaff } from "./staff";
-import {
-	canSeeSessionDetails,
-	getUserDetail,
-	listStaff,
-	searchUsers,
-} from "./users";
+import { listTeam } from "./team";
+import { canSeeSessionDetails, getUserDetail, searchUsers } from "./users";
 
 setupAdminDatabase();
 
@@ -89,7 +85,39 @@ describe("staff roles (RoleGrant is the only store)", () => {
 		expect((await UserModel.findById(u.id).lean())?.role).toBe("user");
 	});
 
-	test("listStaff and the detail page read the grant", async () => {
+	test("the start on the team is kept by an edit and reset by a break", async () => {
+		const u = await makeUser();
+		const save = (role: "admin" | "mod") =>
+			upsertStaff(u.id, u.steamId, {
+				expiresAt: null,
+				flags: "o",
+				nickname: "",
+				role,
+			});
+		const since = async () =>
+			(await RoleGrantModel.findOne({ steamId: u.steamId }).lean())?.staffSince;
+		const backdate = (set: object) =>
+			RoleGrantModel.updateOne({ steamId: u.steamId }, { $set: set });
+		// A Titan+ grant from before is the same row, not time on the team.
+		await RoleGrantModel.create({ flags: "r", steamId: u.steamId });
+		await save("mod");
+		expect(Date.now() - ((await since())?.getTime() ?? 0)).toBeLessThan(60_000);
+
+		const old = new Date("2026-01-05T00:00:00Z");
+		await backdate({ staffSince: old });
+		await save("admin");
+		expect(await since()).toEqual(old);
+
+		// The role ran out: a new one starts today.
+		await backdate({ expiresAt: new Date(Date.now() - 1000) });
+		await save("mod");
+		expect((await since())?.getTime()).toBeGreaterThan(old.getTime());
+
+		await removeStaff(u.id, u.steamId);
+		expect(await since()).toBeUndefined();
+	});
+
+	test("listTeam and the detail page read the grant", async () => {
 		const u = await makeUser();
 		await upsertStaff(u.id, u.steamId, {
 			expiresAt: null,
@@ -97,10 +125,11 @@ describe("staff roles (RoleGrant is the only store)", () => {
 			nickname: "Boss",
 			role: "admin",
 		});
-		const row = (await listStaff()).find((s) => s.id === String(u.id));
+		const row = (await listTeam({ manage: true })).find(
+			(s) => s.id === String(u.id)
+		);
 		expect(row).toMatchObject({
-			flags: "b:50",
-			nickname: "Boss",
+			grant: { flags: "b:50", nickname: "Boss" },
 			role: "admin",
 		});
 		const detail = await getUserDetail(u.id, { id: "x", role: "root" });

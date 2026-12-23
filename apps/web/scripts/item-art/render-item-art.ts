@@ -1,27 +1,20 @@
-// Renders the code-built shop item pictures (titan#1048 Map Ballot, #1049
-// Horsemann Egg, #1050 Golden Key, #1051 Party Popper, #1062 Deflator, #1063
-// Dud Nuke, #1064 Weather Machine, #1065 Party Pack, #1066 Contract Booster,
-// #935 Medal Shower, Pinata, Chat Megaphone, Hot Potato, #1074 MvM Cash
-// Pack and MvM Tour Ticket, #1075 Legend Eggs legend-egg-1 to 7, #1382 Grand
-// Finale and #891
-// Crumpkin Patch) into
-// public/art/items/<name>.webp, with a 256px copy for shop tiles in
-// public/art/items-256 (titan#475):
+// Renders the shop item pictures made for titan.tf (one entry per picture in
+// render-item-art-page.ts) into public/art/items/<name>.webp, with a 256px
+// copy for shop tiles in public/art/items-256 (titan#475):
 //
 //   bun apps/web/scripts/item-art/render-item-art.ts [--out dir] [name ...]
 //
-// With no names, all of them are drawn. Each item is a small scene file
-// (<name>-scene.js, e.g. map-ballot-scene.js, party-pack-scene.js) on the
-// shared stage in item-art-stage.js, which is lit and framed like the Encore
-// Ticket (render-encore-ticket.ts). Lettering
-// uses the site's display font (public/fonts/og/MonaSans-ExtraBold-Wide.ttf).
-// With --out, a PNG copy is written too, for review.
+// With no names, all of them are drawn. Each item is a small scene file on
+// the shared stage in item-art-stage.js, which gives them all the look of
+// TF2's backpack icons and the shop's older items (titan#1428): read its
+// header before adding one. Lettering uses the site's display font
+// (public/fonts/og/MonaSans-ExtraBold-Wide.ttf). With --out, a PNG copy is
+// written too, for review.
 //
-// Medal Shower, MvM Cash Pack and Crumpkin Patch are real game art
-// (titan#1130, #891): the cash pickup model titan.tf serves and TF2 Wiki
-// renders of the badge and crumpkin models. The page fetches them through
-// /remote/<host>/<path> here (only the hosts in REMOTE), so those need the
-// network. On GitHub Actions:
+// Several are real game art (titan#1130, #1428): models titan.tf serves, and
+// TF2 Wiki icons and renders, credited in public/art/tf2/CREDITS.md. The page
+// fetches them through /remote/<host>/<path> here (only the hosts in REMOTE),
+// so those need the network. On GitHub Actions:
 //   gh workflow run item-art.yml -f items="medal-shower mvm-cash-pack"
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

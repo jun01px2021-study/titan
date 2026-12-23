@@ -9,8 +9,7 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 
-import { CreditsIcon } from "@/components/core/currency-icon";
-import { Credits } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 
 import { progressOf } from "./state";
 
@@ -52,9 +51,8 @@ export function Price({
 					of play
 				</span>
 			</p>
-			<p className="mt-1 inline-flex items-center gap-1 text-muted-foreground text-xs tabular-nums">
-				<CreditsIcon aria-hidden="true" className="size-3.5" />
-				<Credits cents={item.priceCents} unit />
+			<p className="mt-1 text-muted-foreground text-xs">
+				<CurrencyAmount amount={item.priceCents} currency="credits" />
 			</p>
 		</div>
 	);

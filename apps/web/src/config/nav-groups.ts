@@ -1,17 +1,18 @@
+import { RELEASES_URL } from "@hype/contracts/release-notes";
 import {
 	BellIcon,
 	CalendarCheckIcon,
-	CalendarIcon,
 	CastleIcon,
 	CrownIcon,
 	FlameIcon,
 	Gamepad2Icon,
+	GavelIcon,
+	GiftIcon,
 	HammerIcon,
 	HouseIcon,
 	ImagesIcon,
 	InfoIcon,
 	LibraryBigIcon,
-	LibraryIcon,
 	MedalIcon,
 	MegaphoneIcon,
 	MessageCircleIcon,
@@ -23,13 +24,17 @@ import {
 	SearchIcon,
 	ShoppingBagIcon,
 	SmileIcon,
+	SparklesIcon,
 	StoreIcon,
 	TrophyIcon,
 	UsersIcon,
 } from "lucide-react";
 
-import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
+import { EXTERNAL_LINKS } from "@/lib/external-links";
 
+import { LEADERBOARD_CHILDREN } from "./leaderboard-pages";
+import { MARKET_CHILDREN } from "./market-pages";
+import { eventsNavItem } from "./nav-events";
 import { siteNavGroups } from "./nav-groups-site";
 import type { NavGroup } from "./nav-types";
 
@@ -83,8 +88,8 @@ export const navGroups: NavGroup[] = [
 					},
 					{
 						href: "/updates?type=patch",
-						keywords: ["patches", "changelog"],
-						title: "Patch notes",
+						keywords: ["patches", "old changelog"],
+						title: "Patch notes archive",
 					},
 					{
 						href: "/return-of-the-legends",
@@ -105,65 +110,26 @@ export const navGroups: NavGroup[] = [
 				title: "Profiles",
 			},
 			{
+				href: "/bans",
+				icon: GavelIcon,
+				keywords: ["banned", "sourcebans", "cheaters"],
+				title: "Ban Board",
+			},
+			{
 				children: [
-					{
-						href: "/leaderboards/seasons",
-						keywords: ["season", "season xp", "season level"],
-						title: "Seasons",
-					},
-					{ href: "/leaderboards/activity", title: "Activity" },
-					{ href: "/leaderboards/arcade", title: "Arcade" },
-					{ href: "/leaderboards/countries", title: "Countries" },
-					{ href: "/leaderboards/dodgeball", title: "Dodgeball" },
+					// The boards: the same list as the tabs on their pages (#1334).
+					...LEADERBOARD_CHILDREN,
 					{
 						href: "/titles",
 						keywords: ["title of the day", "region owners"],
 						title: "Titles",
-					},
-					{
-						href: "/leaderboards/titles",
-						keywords: ["titles leaderboard", "most titles"],
-						title: "Most titles",
-					},
-					// A tab of the Overall board (was the /couples page); the
-					// command palette lists it, the menus do not.
-					{
-						href: "/leaderboards?tab=couples",
-						keywords: ["couples", "weddings", "marriage"],
-						title: "Couples",
 					},
 				],
 				href: "/leaderboards",
 				icon: TrophyIcon,
 				title: "Leaderboards",
 			},
-			{
-				children: [
-					{ href: "/calendar", title: "Calendar" },
-					{ href: "/raids", title: "Raids" },
-					{
-						href: "/advent",
-						keywords: ["christmas", "december", "doors"],
-						title: "Advent calendar",
-					},
-					{
-						href: "/secret-santa",
-						keywords: ["christmas", "gift exchange"],
-						title: "Secret Santa",
-					},
-					{ href: "/thanks", keywords: ["thank you"], title: "2026 Gathering" },
-					{ auth: true, href: "/events/my", title: "My events" },
-					{
-						auth: true,
-						href: "/events/participated",
-						title: "Participated",
-					},
-					{ auth: true, href: "/events/new", title: "New event" },
-				],
-				href: "/events",
-				icon: CalendarIcon,
-				title: "Events",
-			},
+			eventsNavItem,
 			{
 				children: [
 					{
@@ -232,13 +198,13 @@ export const navGroups: NavGroup[] = [
 				title: "About Titan",
 			},
 			{
-				// The Titan Universe guide on universe.titan.tf (GitBook): a row
-				// of More from Titan in the account menu ("Explore" signed out).
+				// Titan 3's release notes (#1421): the site's own patch notes are
+				// an archive, under Updates.
 				external: true,
-				href: EXTERNAL_LINKS.universe,
-				icon: LibraryIcon,
-				keywords: ["wiki", "guide", "game modes", "gamemodes", "lore"],
-				title: "Universe",
+				href: RELEASES_URL,
+				icon: SparklesIcon,
+				keywords: ["patch notes", "changelog", "releases", "updates", "github"],
+				title: "What's new",
 			},
 			{
 				// The community Discord and the Steam group: rows of More from
@@ -299,19 +265,9 @@ export const navGroups: NavGroup[] = [
 			},
 			{
 				children: [
-					{
-						href: "/market?tab=tf2",
-						keywords: ["trade posts", "trading", "tf2 items", "wanted", "have"],
-						title: "The Outpost",
-					},
-					{
-						auth: true,
-						href: "/market/orders",
-						keywords: ["buy orders", "sales"],
-						title: "Your orders",
-					},
-					// Trades between players sit with the Market (#1335; until then a
-					// page of Inventory).
+					...MARKET_CHILDREN,
+					// Trades between players sit with the Market (#1335), but are not
+					// one of its tabs (#1334): Your orders links to them.
 					{
 						auth: true,
 						href: "/trading",
@@ -326,6 +282,7 @@ export const navGroups: NavGroup[] = [
 								title: "New trade",
 							},
 						],
+						paletteOnly: true,
 						title: "Trade",
 					},
 				],
@@ -390,6 +347,10 @@ export const navGroups: NavGroup[] = [
 				title: "Inventory",
 			},
 			{
+				// The casino, crates and arcade are 18+: hidden for under-18 players.
+				adultOnly: true,
+				// Giveaways is a row of its own, right under this one (#1523).
+				apart: ["/arcade/giveaways"],
 				children: [
 					{
 						href: "/arcade/farm",
@@ -401,24 +362,25 @@ export const navGroups: NavGroup[] = [
 						keywords: ["tower", "daily game"],
 						title: "The Climb",
 					},
-					{
-						flag: "fortune",
-						href: "/arcade/fortune",
-						title: "Fort Fortune",
-					},
+					{ href: "/arcade/fortune", title: "Fort Fortune" },
 					{ href: "/arcade/coinflips", title: "Coinflips" },
 					{ href: "/arcade/jackpot", title: "Jackpot" },
 					{ href: "/arcade/lottery", title: "Lottery" },
 					{ href: "/arcade/breakthesafe", title: "Break the Safe" },
-					{ href: "/arcade/giveaways", title: "Giveaways" },
 				],
-				// The casino, crates and arcade kill switch (off for under-18 players).
-				flag: "arcade",
 				href: "/arcade",
 				icon: Gamepad2Icon,
 				keywords: ["casino", "games", "minigame", "climb", "daily game"],
 				newBadge: "arcade",
 				title: "Arcade",
+			},
+			{
+				// Under /arcade, so it is 18+ like every page there.
+				adultOnly: true,
+				href: "/arcade/giveaways",
+				icon: GiftIcon,
+				keywords: ["giveaway", "free items", "raffle", "arcade"],
+				title: "Giveaways",
 			},
 			{
 				href: "/battlepass",
@@ -430,25 +392,39 @@ export const navGroups: NavGroup[] = [
 				children: [
 					{
 						href: "/contracts/daily",
-						keywords: ["quests", "dailies", "drops"],
-						title: "Daily contracts",
+						keywords: ["daily contracts", "quests", "dailies", "drops"],
+						title: "Daily",
 					},
 					{
 						href: "/contracts/campaign",
-						keywords: ["challenges", "campaigns", "community goal"],
-						title: "Campaign contracts",
+						keywords: ["campaign contracts", "challenges", "campaigns"],
+						title: "Campaign",
+					},
+					{
+						href: "/contracts/community",
+						keywords: [
+							"community contract",
+							"community goal",
+							"community challenge",
+							"weekly goal",
+						],
+						title: "Community",
+					},
+					{
+						href: "/contracts/team",
+						keywords: ["team contracts", "red vs blu", "running now"],
+						title: "Team",
 					},
 					{
 						href: "/contracts/bounties",
-						keywords: ["jobs", "job market", "bounties", "side contracts"],
-						title: "Contract market",
-					},
-					{
-						// Campaign contracts' header links it; out of the rail (#1334).
-						href: "/contracts/campaign/law-modules",
-						keywords: ["law"],
-						paletteOnly: true,
-						title: "LAW modules",
+						keywords: [
+							"contract market",
+							"jobs",
+							"job market",
+							"bounties",
+							"side contracts",
+						],
+						title: "Market",
 					},
 				],
 				href: "/contracts",

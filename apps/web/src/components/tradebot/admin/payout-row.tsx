@@ -6,10 +6,10 @@ import type {
 } from "@hype/contracts/bot-exchange";
 import { Badge } from "@hype/ui/components/badge";
 import { TableCell, TableRow } from "@hype/ui/components/table";
-
+import type { ReactNode } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatCredits, formatNumber } from "@/lib/format";
 
 import { itemsLabel } from "../panel/view";
 import { PlayerName } from "./admin-cells";
@@ -24,17 +24,24 @@ const STATE: Record<BotPayoutState, string> = {
 	sent: "offer sent",
 };
 
-/** What the player owes from payments that were taken back, or "". */
-const owedLabel = ({ credits, gems }: BotPayoutRow["owed"]): string =>
-	[
-		credits > 0 ? formatCredits(credits, { unit: true }) : "",
-		gems > 0 ? `${formatNumber(gems)} gems` : "",
-	]
-		.filter(Boolean)
-		.join(" and ");
+/** What the player owes from payments that were taken back, or null. */
+function owedAmounts({ credits, gems }: BotPayoutRow["owed"]): ReactNode {
+	if (credits <= 0 && gems <= 0) {
+		return null;
+	}
+	return (
+		<>
+			{credits > 0 ? (
+				<CurrencyAmount amount={credits} currency="credits" />
+			) : null}
+			{credits > 0 && gems > 0 ? " and " : null}
+			{gems > 0 ? <CurrencyAmount amount={gems} currency="gems" /> : null}
+		</>
+	);
+}
 
 function PlayerFlags({ row }: { row: BotPayoutRow }) {
-	const owed = owedLabel(row.owed);
+	const owed = owedAmounts(row.owed);
 	return (
 		<>
 			{row.banned ? <Badge variant="destructive">banned</Badge> : null}
@@ -69,15 +76,16 @@ function BotState({ row }: { row: BotPayoutRow }) {
 }
 
 /** What staff should know about the player before the bot sends the metal. */
-function approveText(row: BotPayoutRow): string {
-	const owed = owedLabel(row.owed);
-	return [
-		row.banned ? "This player is banned." : "",
-		owed ? `This player owes ${owed}.` : "",
-		"The bot sends this metal to the player's trade link. Staff still confirm the offer in the Steam app.",
-	]
-		.filter(Boolean)
-		.join(" ");
+function approveText(row: BotPayoutRow): ReactNode {
+	const owed = owedAmounts(row.owed);
+	return (
+		<>
+			{row.banned ? "This player is banned. " : null}
+			{owed ? <>This player owes {owed}. </> : null}
+			The bot sends this metal to the player's trade link. Staff still confirm
+			the offer in the Steam app.
+		</>
+	);
 }
 
 export function PayoutRow({

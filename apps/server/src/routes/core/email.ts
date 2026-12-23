@@ -19,6 +19,7 @@ import {
 	validate,
 } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
+import { staffConfirmAlways } from "../../lib/staff-gate";
 import {
 	confirmVerificationCode,
 	emailStatus,
@@ -57,6 +58,7 @@ export const emailSettingsRoutes = new Hono<AppEnv>()
 		"/verify/send",
 		describe({ response: statusSchema, summary: "Send an email code" }),
 		requireUser,
+		staffConfirmAlways,
 		rateLimit({ key: "core.email.code", max: 5, windowMs: 60 * 60_000 }),
 		async (c) => {
 			const userId = currentUser(c).id;

@@ -392,6 +392,5 @@ function buildBallot(font) {
 export const mapBallot = {
 	build: buildBallot,
 	fit: 0.8,
-	glow: [255, 176, 96],
 	pose: { x: -0.5, y: 0.22, z: -0.32 },
 };

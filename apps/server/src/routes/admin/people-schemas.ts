@@ -1,5 +1,6 @@
 // Response schemas (OpenAPI) of the players list and the team list. They
-// mirror AdminUserPage and StaffList in @hype/contracts; dates are ISO strings.
+// mirror AdminUserPage and TeamList in @hype/contracts; dates are ISO strings.
+import { ADMIN_RANKS } from "@hype/contracts/admin-xp";
 import { z } from "zod";
 
 const isoDate = z.string().nullable();
@@ -48,19 +49,36 @@ export const adminUserPageSchema = z.object({
 export const staffListSchema = z.object({
 	items: z.array(
 		z.object({
-			expiresAt: isoDate.describe("End of the role; null = permanent"),
-			flags: z.string().describe('SourceMod flags, "abc:80" (80 = immunity)'),
+			grant: z
+				.object({
+					expiresAt: isoDate.describe("End of the role; null = permanent"),
+					flags: z
+						.string()
+						.describe('SourceMod flags, "abc:80" (80 = immunity)'),
+					nickname: z.string(),
+					servers: z
+						.array(z.string())
+						.describe(
+							'Where the in-game flags apply: ["*"] every server, else server ids and tag:<mode>'
+						),
+					twoStep: z
+						.boolean()
+						.optional()
+						.describe("Two-step sign-in is set up; missing when not known"),
+				})
+				.optional()
+				.describe("The role's settings; only for owners"),
 			id: z.string(),
-			image: z.string().nullable(),
+			image: z.string().nullable().describe("Steam picture"),
+			level: z.number().int(),
 			name: z.string(),
-			nickname: z.string(),
+			nextLevelXp: z.number().int(),
+			rank: z.enum(ADMIN_RANKS),
+			rankName: z.string(),
 			role: z.string(),
-			servers: z
-				.array(z.string())
-				.describe(
-					'Where the in-game flags apply: ["*"] every server, else server ids and tag:<mode>'
-				),
 			steamId: z.string(),
+			today: z.object({ cap: z.number().int(), xp: z.number().int() }),
+			xp: z.number().int(),
 		})
 	),
 });

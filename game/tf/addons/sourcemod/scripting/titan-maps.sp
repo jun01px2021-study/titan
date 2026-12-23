@@ -18,7 +18,8 @@
 // `!rate` opens it, `!rating` prints the score.
 //
 // Modules (titan-maps/*.sp): globals, bsp (`maps.loaded`), playtime, combat, objectives, rounds,
-// events (payloads), api (rating requests), rating (menu and commands).
+// events (payloads), api (rating requests), rating (menu and commands),
+// feedback (`!feedback`, #421).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -32,6 +33,9 @@
 #include <titan/common/chat>
 #include <titan/common/tf2>
 #include <titan/events/maps>
+#undef REQUIRE_PLUGIN
+#include <titan/autoplay>
+#define REQUIRE_PLUGIN
 
 #include "titan-maps/globals.sp"
 #include "titan-maps/bsp.sp"
@@ -42,6 +46,7 @@
 #include "titan-maps/events.sp"
 #include "titan-maps/api.sp"
 #include "titan-maps/rating.sp"
+#include "titan-maps/feedback.sp"
 
 public Plugin myinfo =
 {
@@ -62,6 +67,7 @@ public void OnPluginStart()
 	Objectives_Init();
 	Rounds_Init();
 	Rating_Init();
+	Feedback_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Maps_ResetClient(client);
@@ -125,6 +131,17 @@ public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
 	}
 	Combat_EndLife(client);
 	PlayTime_OnLeave(client);
+}
+
+/** The server plays for an AFK player (#1417): their time here stops counting until they are back. */
+public void Titan_OnAutoplayStart(int client)
+{
+	PlayTime_Pause(client);
+}
+
+public void Titan_OnAutoplayStop(int client)
+{
+	PlayTime_OnLateLoad(client);
 }
 
 public void OnClientDisconnect(int client)

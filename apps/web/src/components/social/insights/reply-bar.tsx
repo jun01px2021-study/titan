@@ -9,10 +9,10 @@ import {
 	ListFilterIcon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { commentsKey } from "@/components/social/comments";
+import { ROW_ICON } from "@/components/social/action-row";
+import { commentsQuery } from "@/components/social/comment-query";
 import type { FeedComment } from "@/components/social/types";
 import { useMe } from "@/hooks/use-me";
-import { api } from "@/lib/api-client";
 import { PickMenu } from "./pick-menu";
 import {
 	arrangeThreads,
@@ -22,23 +22,14 @@ import {
 	type ReplySort,
 } from "./reply-order";
 
-/** The comments response, with whom of the commenters the viewer follows. */
-interface CommentsWithFollowing {
-	following?: string[];
-	items: FeedComment[];
-}
-
-export function useReplyOrder(postId: string) {
+/** `focusId`: the replies on that comment's own page (#1416). */
+export function useReplyOrder(postId: string, focusId?: string) {
 	const me = useMe();
 	const viewerId = me.data?.user.id;
 	const [sort, setSort] = useState<ReplySort>("top");
 	const [filter, setFilter] = useState<ReplyFilter>("all");
 	// The same query as the comments under it: one request.
-	const comments = useQuery({
-		queryFn: () =>
-			api.get<CommentsWithFollowing>(`/api/social/posts/${postId}/comments`),
-		queryKey: commentsKey(postId),
-	});
+	const comments = useQuery(commentsQuery(postId, focusId));
 	const followingList = comments.data?.following;
 	const arrange = useMemo(() => {
 		const following = new Set(followingList ?? []);
@@ -89,23 +80,28 @@ function ReplyBarRow({
 	onActivity?: () => void;
 }) {
 	return (
-		<div className="flex items-center gap-1 rounded-xl bg-muted/50 px-2 py-1">
-			<PickMenu
-				icon={<ArrowDownUpIcon aria-hidden className="size-3.5" />}
-				labels={REPLY_SORT_LABEL}
-				onChange={order.setSort}
-				title="Sort replies"
-				value={order.sort}
-			/>
-			{order.signedIn ? (
+		<div className="flex flex-wrap items-center gap-2 px-4">
+			{/* The pill is as wide as the two menus, no wider (#1415). */}
+			<div className="flex items-center rounded-full bg-tint">
 				<PickMenu
-					icon={<ListFilterIcon aria-hidden className="size-3.5" />}
-					labels={REPLY_FILTER_LABEL}
-					onChange={order.setFilter}
-					title="Show replies from"
-					value={order.filter}
+					icon={<ArrowDownUpIcon aria-hidden className={ROW_ICON} />}
+					labels={REPLY_SORT_LABEL}
+					onChange={order.setSort}
+					size="row"
+					title="Sort replies"
+					value={order.sort}
 				/>
-			) : null}
+				{order.signedIn ? (
+					<PickMenu
+						icon={<ListFilterIcon aria-hidden className={ROW_ICON} />}
+						labels={REPLY_FILTER_LABEL}
+						onChange={order.setFilter}
+						size="row"
+						title="Show replies from"
+						value={order.filter}
+					/>
+				) : null}
+			</div>
 			{onActivity ? (
 				<button
 					className="ml-auto flex min-h-9 items-center gap-0.5 rounded-md px-2 font-semibold text-muted-foreground text-xs hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

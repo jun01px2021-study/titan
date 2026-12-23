@@ -142,6 +142,8 @@ export interface ShotOptions extends CallOptions {
 	own?: string | null;
 	showName?: boolean;
 	type?: string;
+	/** Every value is sent as its own field; none leaves the tag out. */
+	years?: (number | string)[];
 }
 
 /** POST `bytes` as `user`, the way the site's form does. */
@@ -155,6 +157,7 @@ export function submit(
 		own = "true",
 		showName,
 		type = "image/png",
+		years = [new Date().getUTCFullYear()],
 		...options
 	}: ShotOptions = {}
 ): Promise<Response> {
@@ -171,6 +174,9 @@ export function submit(
 	}
 	if (showName !== undefined) {
 		form.set(FIELDS.showName, String(showName));
+	}
+	for (const year of years) {
+		form.append(FIELDS.year, String(year));
 	}
 	return call("POST", "", user, { ...options, form });
 }
@@ -224,7 +230,7 @@ export async function inbox(user: SessionUser): Promise<string[]> {
 }
 
 /** Admin XP pay notes (services/admin-xp) are logged beside the decision. */
-const ADMIN_XP_LINE = / admin XP: /;
+const ADMIN_XP_LINE = / team XP: /;
 
 /** Lines of the staff log with `text` in them (not admin XP notes). */
 export const staffLog = (text: string): Promise<number> =>

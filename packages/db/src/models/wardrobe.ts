@@ -18,6 +18,8 @@ const wardrobeUnlockSchema = new Schema(
 	{
 		createdAt: { default: Date.now, immutable: true, type: Date },
 		itemId: { required: true, type: String },
+		/** When it became an inventory item, as on FlairUnlock (./flair.ts). */
+		itemisedAt: { type: Date },
 		/** Credits (cents) paid. */
 		priceCents: { required: true, type: Number },
 		requestId: { type: String },

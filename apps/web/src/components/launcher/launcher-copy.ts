@@ -1,17 +1,17 @@
 /**
- * Words of the Titan Launcher promo, in one place for both forms and their
+ * Words of the Titan Launcher banners, in one place for every form and their
  * tests. Each claim is what apps/desktop does today (apps/desktop/README.md).
  */
 export const LAUNCHER_COPY = {
-	body: "Installs Titan's custom content before you join, so servers load without downloads. Browse the live servers, manage your tf/custom folder and launch TF2 from one app.",
-	button: "Download the launcher",
+	body: "Titan's maps, models and sounds are on your PC before you join.",
+	button: "Download",
 	copySha256: "Copy the SHA-256 of the",
-	docsLabel: "What it does",
+	docsLabel: "What the launcher does",
 	eyebrow: "Titan Launcher",
-	others: "Other platforms",
+	files: "All files and their checksums",
 	portable: "Runs from a folder or USB stick, nothing installed.",
 	sha256: "SHA-256",
-	title: "The Titan launcher",
+	title: "Join without the wait",
 	unnotarizedMac:
 		"macOS blocks the first open because the app is not notarized yet. Open it once, then choose Open Anyway in System Settings > Privacy & Security.",
 	unsignedWindows:

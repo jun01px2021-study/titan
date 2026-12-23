@@ -1695,7 +1695,7 @@ WaveSchedule
 			WaitBetweenSpawns	0
 			Where	spawnbot_main
 			StartWaveWarningSound	"vo/mvm/mght/heavy_mvm_m_meleedare07.mp3"
-			FirstSpawnWarningSound	"mvm/giant_heavy/giant_heavy_entrance.mp3"
+			FirstSpawnWarningSound	"mvm/giant_heavy/giant_heavy_entrance.wav"
 			TFBot
 			{
 				Template	Crin_TFGatebot_Midboss_Heavy_EliteKnight

@@ -47,6 +47,11 @@ const flairUnlockSchema = new Schema(
 	{
 		createdAt: { default: Date.now, immutable: true, type: Date },
 		itemId: { required: true, type: String },
+		/**
+		 * When the unlock became a copy in the player's inventory (#933). From
+		 * then on the copy is what they own, and this row only keeps its history.
+		 */
+		itemisedAt: { type: Date },
 		/** Credit cents paid, on a bought item only. */
 		priceCents: { min: 0, type: Number },
 		/** Idempotency key of the purchase, so a retry answers it again. */

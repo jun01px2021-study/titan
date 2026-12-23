@@ -6,14 +6,14 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { RepeatIcon } from "lucide-react";
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
-import { Credits, Num } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { HistoryTileLink } from "@/components/items/history/history-link";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { MiniItem, UserChip } from "./item-tile";
 import { acceptSummary } from "./offer-summary";
+import { SideWords } from "./side-words";
 import type { OfferSide, TradeOffer, TradeStatus } from "./types";
 import { useMarketAction } from "./use-market-action";
 
@@ -62,15 +62,21 @@ function SideColumn({
 			</div>
 			<div className="flex min-h-12 flex-wrap gap-1.5">
 				{side.credits > 0 ? (
-					<span className="inline-flex h-10 items-center gap-1 rounded-md border px-2 font-mono text-xs">
-						<CreditsIcon className="size-3.5" />
-						<Credits cents={side.credits} />
+					<span className="inline-flex h-10 items-center rounded-md border px-2 text-xs">
+						<CurrencyAmount
+							amount={side.credits}
+							currency="credits"
+							iconClassName="size-3.5"
+						/>
 					</span>
 				) : null}
 				{side.gems > 0 ? (
-					<span className="inline-flex h-10 items-center gap-1 rounded-md border px-2 font-mono text-xs">
-						<GemsIcon className="size-3.5" />
-						<Num value={side.gems} /> Gems
+					<span className="inline-flex h-10 items-center rounded-md border px-2 text-xs">
+						<CurrencyAmount
+							amount={side.gems}
+							currency="gems"
+							iconClassName="size-3.5"
+						/>
 					</span>
 				) : null}
 				{side.items.map((entry) => (
@@ -132,7 +138,7 @@ export function OfferCard({
 	}
 
 	return (
-		<article className="rounded-lg border" id={`trade-${offer.id}`}>
+		<article className="rounded-lg bg-tint" id={`trade-${offer.id}`}>
 			<header className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
 				<div className="flex min-w-0 items-center gap-2 text-sm">
 					<RepeatIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -164,7 +170,8 @@ export function OfferCard({
 								confirmLabel="Accept trade"
 								description={
 									<>
-										You give {summary.give} · You get {summary.get}.
+										You give <SideWords side={mine} /> · You get{" "}
+										<SideWords side={theirs} />.
 										{summary.oneSided
 											? " You receive nothing in return."
 											: null}{" "}

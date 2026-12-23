@@ -132,6 +132,7 @@ function Row({
 							{submission.caption ?? submission.map ?? "No caption"}
 						</p>
 						<p className="text-muted-foreground text-xs">
+							From {submission.year}.{" "}
 							<RelativeTime
 								date={submission.createdAt}
 								prefix="Sent"

@@ -1,17 +1,15 @@
 import type { Route } from "next";
 
 /*
- * Team levels (#1333, called Admin XP before, #1164) are a section of the
- * Team page. The addresses of that section, for the section itself and for
- * the old /admin/admin-xp page's redirect (a server page): no "use client"
- * here.
+ * Team levels (#1333, called Admin XP before, #1164) are part of the Team
+ * page's one table; `?staff=` opens one staff member's XP. The addresses, for
+ * the page itself and for the old /admin/admin-xp page's redirect (a server
+ * page): no "use client" here.
  */
 
-/** The Team page, which holds the Team levels section. */
+/** The Team page. */
 export const TEAM_PAGE = "/admin/staff";
-/** The section's id, so `#team-levels` lands on it. */
-export const TEAM_LEVELS_ID = "team-levels";
-/** The staff member shown in the section, by user id. */
+/** The staff member whose XP is shown, by user id. */
 export const STAFF_PARAM = "staff";
 /** The page of that staff member's XP history. */
 export const XP_PAGE_PARAM = "xpPage";
@@ -29,8 +27,8 @@ export function xpPageOf(value: string | null | undefined): number {
 }
 
 /**
- * The Team levels section: the leaderboard, or with `staff` one staff
- * member's XP and history page `page`. `keep` is the address's query: the
+ * The Team page: the table, or with `staff` one staff member's XP and history
+ * page `page`. `keep` is the address's query: the
  * Team page's own filters (search, order) stay as they are.
  */
 export function teamLevelsHref(staff?: string, page = 1, keep = ""): Route {
@@ -45,5 +43,5 @@ export function teamLevelsHref(staff?: string, page = 1, keep = ""): Route {
 		}
 	}
 	const query = qs.toString();
-	return `${TEAM_PAGE}${query ? `?${query}` : ""}#${TEAM_LEVELS_ID}` as Route;
+	return `${TEAM_PAGE}${query ? `?${query}` : ""}` as Route;
 }

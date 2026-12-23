@@ -1,367 +1,55 @@
 "use client";
 
-import { compactNumber, fullNumber } from "@hype/contracts/number-format";
+import type { ForumReplySort } from "@hype/contracts/forum";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	type InfiniteData,
-	useInfiniteQuery,
-	useMutation,
-	useQueryClient,
-} from "@tanstack/react-query";
-import { FlagIcon, ReplyIcon, Trash2Icon, XIcon } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
-import {
-	ComposerReply,
-	useComposer,
-} from "@/components/composer/composer-context";
-import { requestComposerReply } from "@/components/composer/composer-events";
-import { replyPrompt } from "@/components/composer/composer-state";
-import { ConfirmDialog } from "@/components/core/confirm-button";
-import { RollingNumber } from "@/components/core/micro/rolling-number";
+import { type InfiniteData, useInfiniteQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { Num } from "@/components/core/num";
-import { SnowCap } from "@/components/seasonal/snow-cap";
 import { MoreSkeleton } from "@/components/site/load-more";
-import { RelativeTime } from "@/components/site/relative-time";
 import { SIDE_TITLE } from "@/components/site/section-title";
-import { SignInRequired } from "@/components/site/sign-in-required";
-import { CommentBox, CommentBoxActions } from "@/components/social/comment-box";
-import { LikeHeart } from "@/components/social/like-heart";
-import { ReportContentDialog } from "@/components/support/report-content-dialog";
-import {
-	HideAgainButton,
-	ReportedNotice,
-	useReportedFold,
-} from "@/components/support/reported-fold";
-import { useFormErrors } from "@/hooks/use-form-errors";
-import { useInvalidateMe } from "@/hooks/use-me";
-import { announce, moveFocus, scrollBehavior } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
-import { useAttemptKey } from "@/lib/attempt-keys";
-import { errorMessage } from "@/lib/error-message";
-import { toast } from "@/lib/toast";
-import { AuthorChip } from "./author-chip";
-import { ClosedNote } from "./closed-note";
-import { ForumMarkdown } from "./forum-markdown";
-import { MarkdownEditor } from "./markdown-editor";
-import { AuthorBadge, AuthorLikedMark, RepliesSection } from "./reply-marks";
+import { TAP_AREA } from "@/lib/tap-area";
 import {
-	COMMENTS_PAGE_SIZE,
-	type CommentItem,
-	type CreateCommentResponse,
-	rewardMessage,
-} from "./types";
+	type CommentsData,
+	commentListKey,
+	commentsUrl,
+} from "./comments-query";
+import { QuoteSelection } from "./quote-selection";
+import { ReplyComposer } from "./reply-composer";
+import { replyHref } from "./reply-href";
+import { ReplyList, type ReplyMarks } from "./reply-list";
+import { latestToJump, uniqueById } from "./reply-sort";
+import { replyComment } from "./reply-source";
+import { ReplyTools } from "./reply-tools";
+import { flatReplies } from "./reply-view";
+import { COMMENTS_PAGE_SIZE } from "./types";
+import { useThreadReplies } from "./use-thread-replies";
 
-export const commentsKey = (threadId: string) =>
-	["forum", "thread", threadId, "comments"] as const;
+const REPLY_HASH = /^#comment-([a-f0-9]{24})$/;
 
-/** One page of top-level comments (GET /api/forum/threads/:id/comments). */
-export interface CommentsData {
-	items: CommentItem[];
-	nextCursor?: string | null;
-	total: number;
-}
-
-/** The reply composer's textarea (focus target after Post / Cancel / Reply). */
-const REPLY_INPUT_ID = "reply-input";
-
-const commentsUrl = (threadId: string) =>
-	`/api/forum/threads/${threadId}/comments`;
-
-function CommentCard({
-	comment,
-	signedIn,
-	isReply,
-	onReply,
-	onChanged,
-}: {
-	comment: CommentItem;
-	signedIn: boolean;
-	isReply?: boolean;
-	onReply: (c: CommentItem) => void;
-	onChanged: () => void;
-}) {
-	const [liked, setLiked] = useState(comment.liked);
-	const [likes, setLikes] = useState(comment.likes);
-	const like = useMutation({
-		mutationFn: (next: boolean) =>
-			api.put<{ liked: boolean; likes: number }>(
-				`/api/forum/comments/${comment.id}/like`,
-				{ liked: next }
-			),
-		// Shown at once, so the heart fills on the tap, not after the server.
-		onMutate: (next) => {
-			const previous = { liked, likes };
-			setLiked(next);
-			setLikes((n) => Math.max(0, n + (next ? 1 : -1)));
-			return previous;
-		},
-		onError: (error, _next, previous) => {
-			if (previous) {
-				setLiked(previous.liked);
-				setLikes(previous.likes);
-			}
-			toast.error(errorMessage(error));
-		},
-		onSuccess: (r) => {
-			setLiked(r.liked);
-			setLikes(r.likes);
-		},
-	});
-	const remove = useMutation({
-		mutationFn: () => api.delete(`/api/forum/comments/${comment.id}`),
-		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: () => {
-			toast.success("Comment deleted.");
-			onChanged();
-		},
-	});
-	const fold = useReportedFold(comment.fold);
-	const replies =
-		comment.replies.length > 0 ? (
-			<div className="mb-3 ml-3 rounded-xl bg-tint px-4">
-				{comment.replies.map((r) => (
-					<CommentCard
-						comment={r}
-						isReply
-						key={r.id}
-						onChanged={onChanged}
-						onReply={onReply}
-						signedIn={signedIn}
-					/>
-				))}
-			</div>
-		) : null;
-	// Reported (#201): folded until "Show anyway"; its replies still show.
-	if (fold.folded && fold.reason) {
-		return (
-			<article
-				className={cn("scroll-mt-20 space-y-2", isReply ? "py-2" : "py-3")}
-				id={`comment-${comment.id}`}
-			>
-				<ReportedNotice onShow={fold.show} reason={fold.reason} />
-				{replies}
-			</article>
-		);
-	}
-	return (
-		<article
-			className={cn("group scroll-mt-20 space-y-2", isReply ? "py-2" : "py-3")}
-			id={`comment-${comment.id}`}
-		>
-			<header className="flex items-center gap-2 text-xs">
-				<AuthorChip author={comment.author} />
-				<AuthorBadge comment={comment} />
-				<span className="text-muted-foreground">
-					<RelativeTime date={comment.createdAt} withTitle />
-				</span>
-				{/* Finger-sized (40px) on phones. */}
-				<div className="ml-auto flex items-center gap-0.5 text-muted-foreground max-md:[&_button]:min-h-10 max-md:[&_button]:min-w-10">
-					<AuthorLikedMark comment={comment} liked={liked} />
-					<Button
-						aria-label={liked ? "Unlike" : "Like"}
-						aria-pressed={liked}
-						className={cn("gap-1 px-1.5", liked && "text-foreground")}
-						disabled={!signedIn}
-						onClick={() => {
-							// Not disabled while saving, so the heart's pop isn't dimmed.
-							if (!like.isPending) {
-								like.mutate(!liked);
-							}
-						}}
-						size="xs"
-						variant="ghost"
-					>
-						<LikeHeart className="size-3.5" liked={liked} />
-						<RollingNumber
-							format={(n) => (n > 0 ? compactNumber(n) : "")}
-							full={(n) => (n > 0 ? fullNumber(n) : "")}
-							value={likes}
-						/>
-					</Button>
-					{signedIn ? (
-						<Button
-							aria-label="Reply"
-							onClick={() => onReply(comment)}
-							size="icon-xs"
-							variant="ghost"
-						>
-							<ReplyIcon />
-						</Button>
-					) : null}
-					{fold.canHide ? <HideAgainButton onHide={fold.hide} /> : null}
-					{signedIn && !comment.canDelete ? (
-						<ReportContentDialog
-							onReported={fold.reported}
-							targetId={comment.id}
-							trigger={
-								<Button aria-label="Report" size="icon-xs" variant="ghost" />
-							}
-							type="forum_comment"
-						>
-							<FlagIcon />
-						</ReportContentDialog>
-					) : null}
-					{comment.canDelete ? (
-						<ConfirmDialog
-							confirmLabel="Delete"
-							description="Your comment will be removed and will no longer be available for viewing. Are you sure you want to continue?"
-							destructive
-							onConfirm={() => remove.mutate()}
-							title="Delete Comment"
-							trigger={
-								<Button aria-label="Delete" size="icon-xs" variant="ghost" />
-							}
-						>
-							<Trash2Icon />
-						</ConfirmDialog>
-					) : null}
-				</div>
-			</header>
-			<ForumMarkdown html={comment.html} />
-			{replies}
-		</article>
-	);
-}
-
-function Composer({
-	threadId,
-	replyTo,
-	onCancelReply,
-	onPosted,
-}: {
-	threadId: string;
-	replyTo: CommentItem | null;
-	onCancelReply: () => void;
-	onPosted: (comment: CommentItem) => void;
-}) {
-	const [content, setContent] = useState("");
-	// In the page's floating composer, its errors show there, not as toasts.
-	const bar = useComposer();
-	const form = useFormErrors();
-	const invalidateMe = useInvalidateMe();
-	const attempt = useAttemptKey();
-	// The bar folds back to its pill only with nothing in the box.
-	const hasDraft = content.length > 0 || replyTo !== null;
-	const barDispatch = bar?.dispatch;
+/**
+ * A link to a reply on a later page of a long thread (from a notification or
+ * an old link) opens that reply's own page instead.
+ */
+function useFarReply(threadId: string, loaded: readonly { id: string }[]) {
+	const router = useRouter();
+	const checked = useRef(false);
 	useEffect(() => {
-		barDispatch?.({ has: hasDraft, type: "draft" });
-	}, [barDispatch, hasDraft]);
-	const post = useMutation({
-		mutationFn: () => {
-			const body = { content, replyTo: replyTo?.id ?? null };
-			return api.post<CreateCommentResponse>(
-				`/api/forum/threads/${threadId}/comments`,
-				body,
-				{ idempotencyKey: attempt.keyFor({ body, threadId }) }
-			);
-		},
-		onError: (error) => {
-			if (bar) {
-				bar.dispatch({ error: errorMessage(error), type: "failed" });
-			} else {
-				toast.error(errorMessage(error));
-			}
-		},
-		onMutate: () => bar?.dispatch({ type: "submit" }),
-		onSuccess: (r) => {
-			attempt.reset();
-			bar?.dispatch({ type: "sent" });
-			setContent("");
-			onCancelReply();
-			onPosted(r.comment);
-			const reward = rewardMessage(r.reward);
-			if (reward) {
-				toast.success(reward);
-				invalidateMe();
-			} else {
-				announce("Reply posted.");
-			}
-			requestAnimationFrame(() =>
-				document
-					.querySelector(`#comment-${r.comment.id}`)
-					?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
-			);
-			// The composer stays the focus target for a follow-up reply.
-			moveFocus(`#${REPLY_INPUT_ID}`);
-		},
-	});
-	// The Home composer's card, with the forum's own hotbar inside it.
-	return (
-		<CommentBox
-			// In the bar: straight on its surface, as in Threads (#487).
-			className={bar ? "bg-transparent" : undefined}
-			compact={bar !== null}
-			id="reply"
-		>
-			<form
-				noValidate
-				onSubmit={form.onSubmit(
-					() => post.mutate(),
-					() => ({
-						[REPLY_INPUT_ID]: content.trim() ? null : "Write a reply first.",
-					})
-				)}
-			>
-				{replyTo ? (
-					<div className="flex items-center gap-1.5 pt-1 text-muted-foreground text-xs">
-						<ReplyIcon className="size-3.5" />
-						Replying to{" "}
-						<span className="font-medium text-foreground">
-							{replyTo.author.name}
-						</span>
-						<Button
-							aria-label="Cancel reply"
-							className="max-md:size-10"
-							onClick={() => {
-								onCancelReply();
-								moveFocus(`#${REPLY_INPUT_ID}`);
-							}}
-							size="icon-xs"
-							type="button"
-							variant="ghost"
-						>
-							<XIcon />
-						</Button>
-					</div>
-				) : null}
-				<MarkdownEditor
-					actions={
-						<CommentBoxActions
-							canSend
-							hasDraft={content.length > 0}
-							label={post.isPending ? "Posting…" : "Post"}
-							onCancel={() => {
-								setContent("");
-								form.clear(REPLY_INPUT_ID);
-								// This button unmounts with the draft: back to the composer.
-								moveFocus(`#${REPLY_INPUT_ID}`);
-							}}
-							pending={post.isPending}
-							submit
-						/>
-					}
-					aria-label={replyTo ? `Reply to ${replyTo.author.name}` : "Reply"}
-					describedBy={form.invalid(REPLY_INPUT_ID)["aria-describedby"]}
-					id={REPLY_INPUT_ID}
-					invalid={form.invalid(REPLY_INPUT_ID)["aria-invalid"]}
-					maxLength={10_000}
-					minimal
-					onChange={(v) => {
-						setContent(v);
-						form.clear(REPLY_INPUT_ID);
-						bar?.dispatch({ type: "edit" });
-					}}
-					placeholder={bar ? replyPrompt(bar.replyTo) : "Write a reply…"}
-					value={content}
-				/>
-				{form.error(REPLY_INPUT_ID)}
-			</form>
-		</CommentBox>
-	);
+		// biome-ignore lint/suspicious/noUnnecessaryConditions: the first run sets it, a later run reads it
+		if (checked.current) {
+			return;
+		}
+		checked.current = true;
+		const id = REPLY_HASH.exec(window.location.hash)?.[1];
+		if (id && !loaded.some((reply) => reply.id === id)) {
+			router.replace(replyHref(threadId, id));
+		}
+	}, [loaded, router, threadId]);
 }
 
-/** "N Replies" list with one nesting level + reply composer (legacy load_thread.php). */
+/** "N replies" of a thread, drawn as a post's comments, with the reply box. */
 export function ThreadComments({
 	threadId,
 	initial,
@@ -371,6 +59,7 @@ export function ThreadComments({
 	locked,
 	onChanged,
 	marks,
+	sort,
 }: {
 	threadId: string;
 	initial: CommentsData;
@@ -380,18 +69,11 @@ export function ThreadComments({
 	archived?: boolean;
 	locked: boolean;
 	onChanged: () => void;
-	marks: { author: CommentItem["author"]; viewerIsAuthor: boolean };
+	marks: ReplyMarks;
+	/** The order `initial` is in; it lives in the address (#1237). */
+	sort: ForumReplySort;
 }) {
-	const queryClient = useQueryClient();
-	// The thread page's floating composer holds the reply box (and the
-	// sign-in); without one, they sit under the replies.
-	const bar = useComposer();
-	const inComposer = (node: ReactNode) =>
-		bar ? <ComposerReply>{node}</ComposerReply> : node;
-	const [replyTo, setReplyTo] = useState<CommentItem | null>(null);
-	// Top-level comments posted here that are not on a loaded page yet (a long
-	// thread's newest comments live on its last page).
-	const [posted, setPosted] = useState<CommentItem[]>([]);
+	const [jump, setJump] = useState<{ id: string } | null>(null);
 	const comments = useInfiniteQuery({
 		getNextPageParam: (last: CommentsData) => last.nextCursor ?? undefined,
 		initialData: {
@@ -403,58 +85,64 @@ export function ThreadComments({
 			api.get<CommentsData>(commentsUrl(threadId), {
 				...(pageParam ? { cursor: pageParam } : {}),
 				limit: COMMENTS_PAGE_SIZE,
+				sort,
 			}),
-		queryKey: commentsKey(threadId),
+		queryKey: commentListKey(threadId, sort),
 		staleTime: 15_000,
 	});
 	const { pages } = comments.data;
 	const total = pages.at(-1)?.total ?? initial.total;
-	const loaded = pages.flatMap((p) => p.items);
-	const loadedIds = new Set(loaded.map((c) => c.id));
-	const items = [
-		...loaded,
-		...(comments.hasNextPage ? posted.filter((c) => !loadedIds.has(c.id)) : []),
-	];
-	const refresh = () => {
-		queryClient.invalidateQueries({ queryKey: commentsKey(threadId) });
-		onChanged();
-	};
-	const onPosted = (comment: CommentItem) => {
-		if (!comment.parentId) {
-			setPosted((list) => [...list, comment]);
+	const loaded = uniqueById(pages.flatMap((p) => p.items));
+	const all = flatReplies(loaded);
+	const replies = useThreadReplies(threadId, onChanged);
+	useFarReply(threadId, all);
+	const items = replies.withPosted(
+		all.map((c) => replyComment(c, threadId, signedIn)),
+		sort === "newest"
+	);
+	const latestId = latestToJump(
+		pages[0]?.latestId,
+		items,
+		Boolean(comments.hasNextPage)
+	);
+	const quoteWords = (id: string, html: string) => {
+		const comment = items.find((c) => c.id === id);
+		if (comment) {
+			replies.quoteWords(comment, html, comment);
 		}
-		refresh();
-	};
-	const startReply = (c: CommentItem) => {
-		setReplyTo(c);
-		if (bar) {
-			requestComposerReply();
-			return;
-		}
-		document
-			.querySelector("#reply")
-			?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
-		moveFocus(`#${REPLY_INPUT_ID}`);
 	};
 	return (
-		<RepliesSection marks={marks}>
-			<h2 className={SIDE_TITLE}>
-				<Num value={total} /> {total === 1 ? "reply" : "replies"}
-			</h2>
+		<section className="space-y-4">
+			<div className="flex min-h-9 flex-wrap items-center gap-2">
+				<h2 className={cn("mr-auto", SIDE_TITLE)}>
+					<Num value={total} /> {total === 1 ? "reply" : "replies"}
+				</h2>
+				{total > 1 ? (
+					<ReplyTools
+						latestId={latestId}
+						loaded={items.some((c) => c.id === latestId)}
+						onJump={(id) => setJump({ id })}
+						sort={sort}
+						threadId={threadId}
+					/>
+				) : null}
+			</div>
 			{items.length > 0 ? (
-				<div className="space-y-2">
-					{items.map((c) => (
-						<div className="relative rounded-2xl bg-card px-4" key={c.id}>
-							<SnowCap />
-							<CommentCard
-								comment={c}
-								onChanged={refresh}
-								onReply={startReply}
-								signedIn={signedIn}
-							/>
-						</div>
-					))}
-				</div>
+				// The pictures line up with the thread above.
+				<QuoteSelection
+					className="-mx-4"
+					onQuote={canComment ? quoteWords : null}
+				>
+					<ReplyList
+						canReply={canComment}
+						items={items}
+						jump={jump}
+						listId={threadId}
+						marks={marks}
+						replies={replies}
+						threadId={threadId}
+					/>
+				</QuoteSelection>
 			) : null}
 			{comments.isFetchingNextPage ? (
 				<MoreSkeleton
@@ -464,7 +152,7 @@ export function ThreadComments({
 			) : null}
 			{comments.hasNextPage && !comments.isFetchingNextPage ? (
 				<Button
-					className="w-full"
+					className={cn("w-full", TAP_AREA)}
 					data-testid="comments-load-more"
 					onClick={() => comments.fetchNextPage()}
 					variant="outline"
@@ -472,26 +160,18 @@ export function ThreadComments({
 					{`Load more replies (${Math.max(total - loaded.length, 0)} more)`}
 				</Button>
 			) : null}
-			{canComment
-				? inComposer(
-						<Composer
-							onCancelReply={() => setReplyTo(null)}
-							onPosted={onPosted}
-							replyTo={replyTo}
-							threadId={threadId}
-						/>
-					)
-				: null}
-			<ClosedNote archived={archived} locked={locked} />
-			{signedIn || locked || archived
-				? null
-				: inComposer(
-						<SignInRequired
-							action="reply"
-							description="Sign in with Steam to reply."
-							variant="bar"
-						/>
-					)}
-		</RepliesSection>
+			<ReplyComposer
+				archived={archived}
+				canComment={canComment}
+				locked={locked}
+				onCancelReply={replies.cancelReply}
+				onPosted={replies.onPosted}
+				onQuoted={replies.onQuoted}
+				quoted={replies.quoted}
+				replyTo={replies.replyTo}
+				signedIn={signedIn}
+				threadId={threadId}
+			/>
+		</section>
 	);
 }

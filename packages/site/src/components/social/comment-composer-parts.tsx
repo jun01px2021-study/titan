@@ -1,5 +1,6 @@
 "use client";
 
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { XIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
@@ -9,12 +10,11 @@ import type { ComposerContextValue } from "@/components/composer/composer-contex
 import type { PictureAttachments } from "@/hooks/use-picture-attachments";
 
 import { CommentBox, CommentSendArrow } from "./comment-box";
-import type { CommentsLayout } from "./comment-item";
+import type { CommentsLayout } from "./comment-layout";
+import { COMMENT_MAX_LENGTH } from "./comment-source";
 import { replyLabel } from "./comment-threads";
 import { MarkdownEditor } from "./markdown-editor";
 import type { AuthorSummary, FeedComment } from "./types";
-
-export const COMMENT_MAX_LENGTH = 2000;
 
 /* Shown once a picture is picked. */
 const PictureStrip = dynamic(
@@ -100,11 +100,14 @@ export function SheetComposer({
 		<CommentBox sheet>
 			<MarkdownEditor
 				autoFocus={autoFocus}
+				items
 				key={editorKey}
 				minimal
 				onChange={onChange}
 				placeholder={
-					reply ? `Reply to ${reply.comment.author.name}…` : "Add a comment…"
+					reply
+						? `Reply to ${plainPlayerName(reply.comment.author.name)}…`
+						: "Add a comment…"
 				}
 				trailing={
 					<CommentSendArrow
@@ -148,7 +151,7 @@ export function boxPlaceholder(
 	postAuthor: AuthorSummary | null
 ): string {
 	if (inBar && postAuthor) {
-		return `Reply to ${postAuthor.name}…`;
+		return `Reply to ${plainPlayerName(postAuthor.name)}…`;
 	}
 	return layout === "page" ? "Add a comment…" : "Write a comment…";
 }

@@ -1,7 +1,10 @@
 // Activity feed endpoints: posts, comments, likes, subscriptions, preview, home.
 
 import { POST_LIKES_PAGE, postLikesPageSchema } from "@hype/contracts/follows";
-import { linkCardChoiceSchema } from "@hype/contracts/link-card-schemas";
+import {
+	linkCardChoiceSchema,
+	linkCardEditSchema,
+} from "@hype/contracts/link-card-schemas";
 import { FEED_SCOPES } from "@hype/contracts/news";
 import {
 	approvedReplySchema,
@@ -13,6 +16,7 @@ import {
 	postOptionsBodySchema,
 	postOptionsResponseSchema,
 	replyOptionsSchema,
+	replyThreadResponseSchema,
 	subscriptionBodySchema,
 } from "@hype/contracts/social";
 import { PostModel, WITH_GUILD_ONLY } from "@hype/db";
@@ -30,14 +34,16 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
-import { hiddenPostKinds } from "../../services/core/flag-hidden";
 import { renderMarkdownWithTokens } from "../../services/core/format";
 import { guildPostAccess } from "../../services/guilds/post-access";
 import { newsHighlights } from "../../services/social/blog";
 import {
+	listCommentsPage,
+	readReplyThread,
+} from "../../services/social/comment-list";
+import {
 	addComment,
 	deleteComment,
-	listCommentsPage,
 	setCommentLike,
 } from "../../services/social/comments";
 import {
@@ -50,6 +56,7 @@ import {
 	listFeedAfter,
 } from "../../services/social/feed";
 import { approveReply, dropReply } from "../../services/social/pending-replies";
+import { editPost } from "../../services/social/post-edit";
 import { listPostLikers } from "../../services/social/post-likers";
 import {
 	setPostLike,
@@ -59,13 +66,13 @@ import { isDisplayablePost } from "../../services/social/post-visibility";
 import {
 	createPost,
 	deletePost,
-	editPost,
 	getVisiblePost,
 	POST_FIELDS,
 	serializePosts,
 	setPostOptions,
 } from "../../services/social/posts";
 import { resolveProfile } from "../../services/social/profiles";
+import { insightsRole } from "../../services/social/viewer";
 import { actorOf, viewerOf } from "./context";
 
 const idParam = z.object({ id: objectId });
@@ -154,7 +161,10 @@ export const feedRoutes = new Hono<AppEnv>()
 			return c.json({ post, reward: result.reward }, 201);
 		}
 	)
-	/** GET /posts/:id → { post }; who liked it is the likes dialog's own call. */
+	/**
+	 * GET /posts/:id → { post, insights }: as whom the viewer reads its Insights;
+	 * who liked it is the likes dialog's own call.
+	 */
 	.get("/posts/:id", validate("param", idParam), async (c) => {
 		const { id } = c.req.valid("param");
 		const viewer = viewerOf(c);
@@ -163,9 +173,8 @@ export const feedRoutes = new Hono<AppEnv>()
 			POST_FIELDS,
 			WITH_GUILD_ONLY
 		).lean();
-		// A system post whose text fields are missing would read "$0"; a
-		// switched-off feature's posts (community challenges) are hidden too.
-		if (!(doc && isDisplayablePost(doc, await hiddenPostKinds()))) {
+		// A system post whose text fields are missing would read "$0".
+		if (!(doc && isDisplayablePost(doc))) {
 			throw notFound("Post not found");
 		}
 		// A guild-only post (removed ones too) is there for its members and staff.
@@ -173,20 +182,27 @@ export const feedRoutes = new Hono<AppEnv>()
 			throw notFound("Post not found");
 		}
 		const [post] = await serializePosts([doc], viewer);
-		return c.json({ post });
+		return c.json({
+			insights: post?.deleted === 0 ? insightsRole(doc.authorId, viewer) : null,
+			post,
+		});
 	})
-	/** PATCH /posts/:id { content } — owner edit (posts.php submit_edits). */
+	/** PATCH /posts/:id { content, linkCard? } — owner edit (posts.php submit_edits). */
 	.patch(
 		"/posts/:id",
 		requireUser,
 		rateLimit({ key: "social.post.edit", max: 20, windowMs: 60_000 }),
 		idempotent({ required: false }),
 		validate("param", idParam),
-		validate("json", contentBody(POST_MAX_LENGTH)),
+		validate(
+			"json",
+			contentBody(POST_MAX_LENGTH).extend(linkCardEditSchema.shape)
+		),
 		async (c) => {
 			const { id } = c.req.valid("param");
 			const viewer = actorOf(c);
-			await editPost(viewer, id, c.req.valid("json").content);
+			const { content, linkCard } = c.req.valid("json");
+			await editPost(viewer, id, content, { linkCard });
 			const [post] = await serializePosts(
 				[await getVisiblePost(id, viewer)],
 				viewer
@@ -349,6 +365,19 @@ export const feedRoutes = new Hono<AppEnv>()
 			);
 		}
 	)
+	/** GET /comments/:id: the comment, its post, what it answers and its replies (#1416). */
+	.get(
+		"/comments/:id",
+		describe({
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: replyThreadResponseSchema,
+			summary: "One comment with its post, what it answers and its replies",
+			tags: ["social"],
+		}),
+		validate("param", idParam),
+		async (c) =>
+			c.json(await readReplyThread(c.req.valid("param").id, viewerOf(c)))
+	)
 	/** DELETE /comments/:id (delete_comment.php; + moderator removal). */
 	.delete(
 		"/comments/:id",
@@ -394,7 +423,10 @@ export const feedRoutes = new Hono<AppEnv>()
 		validate("json", z.object({ content: z.string().max(50_000) })),
 		async (c) =>
 			c.json({
-				html: await renderMarkdownWithTokens(c.req.valid("json").content),
+				html: await renderMarkdownWithTokens(
+					c.req.valid("json").content,
+					viewerOf(c)?.id
+				),
 			})
 	)
 	/** GET /home → news, online web users, community stats (load_home.php parts in scope; cached 60 s). */

@@ -38,7 +38,8 @@ export function pruneTree<T extends { pages?: T[] }>(
 /**
  * The hrefs from the top of `items` down to the open page, the deepest match
  * winning: every entry but the last is a parent to show open, the last is
- * the page itself. Empty when none is open.
+ * the page itself. Of two pages side by side the closer address wins
+ * (`/market/orders` over `/market`). Empty when none is open.
  */
 export function openTrail(
 	items: readonly TreeNode[],
@@ -53,7 +54,10 @@ export function openTrail(
 		} else if (isOpen(item.href)) {
 			path = [item.href];
 		}
-		if (path.length > best.length) {
+		const closer =
+			path.length === best.length &&
+			(path.at(-1)?.length ?? 0) > (best.at(-1)?.length ?? 0);
+		if (path.length > best.length || closer) {
 			best = path;
 		}
 	}

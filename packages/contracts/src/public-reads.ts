@@ -40,6 +40,12 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		revalidate: 30,
 		sample: "/api/commerce/shop/items",
 	},
+	// Titan's big official events of the year (#144).
+	{
+		path: "/api/events/seasonal",
+		revalidate: 60,
+		sample: "/api/events/seasonal",
+	},
 	{
 		path: "/api/forum/categories",
 		revalidate: 30,
@@ -59,6 +65,11 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		path: "/api/maps/next-update",
 		revalidate: 30,
 		sample: "/api/maps/next-update",
+	},
+	{
+		path: "/api/maps/covers",
+		revalidate: 30,
+		sample: "/api/maps/covers",
 	},
 	// No sample: an empty database knows no map, so every name answers 404.
 	{ path: "/api/maps/:name", revalidate: 30 },
@@ -82,6 +93,11 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		path: "/api/social/levels",
 		revalidate: 60,
 		sample: "/api/social/levels?ids=76561198000000001",
+	},
+	{
+		path: "/api/social/players",
+		revalidate: 60,
+		sample: "/api/social/players?ids=76561198000000001",
 	},
 	// The Titan 3 player card (#967), the same for every viewer (a private
 	// profile hides its date for everyone). No sample: an empty database has
@@ -133,6 +149,11 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		path: "/api/stats/leaderboards/dodgeball",
 		revalidate: 60,
 		sample: "/api/stats/leaderboards/dodgeball",
+	},
+	{
+		path: "/api/stats/leaderboards/missions",
+		revalidate: 60,
+		sample: "/api/stats/leaderboards/missions",
 	},
 	{
 		path: "/api/stats/leaderboards/playtime",

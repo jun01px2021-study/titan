@@ -3,7 +3,7 @@
 import { LockIcon } from "lucide-react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
-import { describeSide } from "@/components/market/offer-summary";
+import { SideWords } from "@/components/market/side-words";
 
 import { confirmOpensIn, type TradeState } from "./trade-machine";
 import { estimateOffer } from "./trade-safety";
@@ -33,20 +33,20 @@ export function ReviewPanel({
 		{
 			label: "You give",
 			seat: you,
-			text: describeSide(give),
+			side: give,
 			value: estimateOffer(give, session.items).total,
 		},
 		{
 			label: "You get",
 			seat: them,
-			text: describeSide(get),
+			side: get,
 			value: estimateOffer(get, session.items).total,
 		},
 	];
 	return (
 		<section
 			aria-labelledby="trade-review-title"
-			className="overflow-hidden rounded-2xl border bg-card"
+			className="overflow-hidden rounded-2xl bg-card"
 		>
 			<div className="flex min-h-12 items-center gap-2 border-b px-3 py-2 sm:px-4">
 				<LockIcon aria-hidden="true" className="size-4 text-muted-foreground" />
@@ -68,7 +68,9 @@ export function ReviewPanel({
 							<dt className="trade-team-text font-semibold text-xs uppercase tracking-wide">
 								{row.label}
 							</dt>
-							<dd className="font-medium">{row.text}</dd>
+							<dd className="font-medium">
+								<SideWords side={row.side} />
+							</dd>
 						</div>
 						<dd className="shrink-0 text-right">
 							<span className="inline-flex items-center gap-1 font-display font-extrabold text-2xl tabular-nums leading-none">

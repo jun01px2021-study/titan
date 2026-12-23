@@ -9,7 +9,6 @@
 // - `adultGate` (routes/index.ts, real-money checkouts): 401 signed out, 403
 //   ADULT_CONFIRMATION_REQUIRED without the 18+ confirmation.
 // - `arcadeGate` (routes/index.ts, every casino, crate and arcade mount):
-//   404 for every method while the `arcade` kill switch is off, then
 //   `adultGate` for every play, open and buy (anything but a read).
 import {
 	ADULT_REQUIRED_CODE,
@@ -20,9 +19,8 @@ import {
 import type { MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
 
-import { isFlagEnabled } from "../services/core/flags";
 import { ageChecksOn } from "./age-checks";
-import { HttpError, notFound, unauthorized } from "./errors";
+import { HttpError, unauthorized } from "./errors";
 import type { AppEnv } from "./http";
 
 /** The age bracket stored on the session's user (Better Auth additional field). */
@@ -52,7 +50,7 @@ export const ageRequired = () =>
 	new HttpError(
 		403,
 		AGE_REQUIRED_CODE,
-		"Confirm you are 16 or older to use titan"
+		"Confirm you are 16 or older to use Titan"
 	);
 
 export const adultRequired = () =>
@@ -93,15 +91,11 @@ export const adultGate: MiddlewareHandler<AppEnv> = createMiddleware<AppEnv>(
 const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
- * Casino, crates and arcade: 404 while the `arcade` kill switch is off
- * (every method, like a route that does not exist), then the 18+ check on
- * every play, open and buy. Reads stay open to the signed out, as the
- * lobbies and provably-fair pages always were.
+ * Casino, crates and arcade: the 18+ check on every play, open and buy.
+ * Reads stay open to the signed out, as the lobbies and provably-fair pages
+ * always were.
  */
-export const arcadeGate = createMiddleware<AppEnv>(async (c, next) => {
-	if (!(await isFlagEnabled("arcade"))) {
-		throw notFound();
-	}
+export const arcadeGate = createMiddleware<AppEnv>((c, next) => {
 	if (READS.has(c.req.method)) {
 		return next();
 	}

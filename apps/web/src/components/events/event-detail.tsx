@@ -6,25 +6,28 @@ import { EyeIcon, GiftIcon, RepeatIcon, ShieldAlertIcon } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 
+import { ZoneText } from "@/components/core/zone-text";
 import { BackLink } from "@/components/site/back-link";
 import { Prose } from "@/components/site/prose";
 import { SIDE_TITLE } from "@/components/site/section-title";
-import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { countLabel } from "@/lib/format";
 
 import type { CalendarEvent } from "./calendar-links";
 import { Comments } from "./comments";
-import { EventBanner, LiveBadge } from "./event-banner";
+import { LiveBadge } from "./event-banner";
 import { TagList } from "./event-card";
+import { EventContracts } from "./event-contracts";
+import { EventCover } from "./event-cover";
 import { EventPack } from "./event-pack";
 import { EventPeople } from "./event-people";
+import { EventRange } from "./event-range";
 import { AddToCalendar, ShareEvent } from "./event-share";
 import { WhenRow, WhereRow } from "./event-when-where";
 import { ModerationToolbar } from "./moderation-toolbar";
 import { RsvpButtons } from "./rsvp-buttons";
 import type { EventDetail } from "./types";
-import { countdown, dateTile, formatDate, formatEventRange } from "./utils";
+import { countdown, dateTile } from "./utils";
 import { ViewTracker } from "./view-tracker";
 
 type Detail = EventDetail["event"];
@@ -32,35 +35,29 @@ type Detail = EventDetail["event"];
 const CHIP =
 	"inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 font-semibold text-[11px] text-muted-foreground uppercase tracking-wider";
 
-/** The cover: the host's banner, or the event's own colour with its date. */
+/** The cover: the host's banner, or the server's map or a colour with the date. */
 function Cover({ event }: { event: Detail }) {
-	const { day, month } = dateTile(event.startAt);
 	return (
-		<EventBanner
+		<EventCover
 			className="aspect-[16/10] w-full rounded-2xl"
 			event={event}
 			priority
+			scrim
 		>
 			{event.banner ? null : (
 				<div className="absolute inset-x-5 bottom-4 text-white">
-					<p
-						className="font-semibold text-sm text-white/75 uppercase tracking-widest"
-						suppressHydrationWarning
-					>
-						{month}
-					</p>
-					<p
-						className="font-display font-extrabold text-7xl tabular-nums leading-none"
-						suppressHydrationWarning
-					>
-						{day}
-					</p>
+					<ZoneText className="block font-semibold text-sm text-white/75 uppercase tracking-widest">
+						{() => dateTile(event.startAt).month}
+					</ZoneText>
+					<ZoneText className="block font-display font-extrabold text-7xl tabular-nums leading-none">
+						{() => dateTile(event.startAt).day}
+					</ZoneText>
 				</div>
 			)}
 			{event.live ? (
 				<LiveBadge className="absolute top-3 left-3 shadow-sm" />
 			) : null}
-		</EventBanner>
+		</EventCover>
 	);
 }
 
@@ -177,11 +174,7 @@ function Extras({ detail }: { detail: EventDetail }) {
 									href={`/events/${s.id}`}
 								>
 									<RepeatIcon className="size-3.5 shrink-0 text-muted-foreground" />
-									<span suppressHydrationWarning>
-										{s.allDay
-											? formatDate(s.startAt)
-											: formatEventRange({ ...s, allDay: false })}
-									</span>
+									<EventRange event={s} />
 								</Link>
 							</li>
 						))}
@@ -203,12 +196,11 @@ function Extras({ detail }: { detail: EventDetail }) {
  */
 export function EventDetailView({ detail }: { detail: EventDetail }) {
 	const { data: me } = useMe();
-	// The linked campaign always shows; its Campaign tab link only while that flag is on.
-	const { challenges: challengesOn } = useFlags();
-	const { event, challenge, recap, server } = detail;
+	const { event, challenge, contracts = [], recap, server } = detail;
 	const ended = new Date(event.endsAt).getTime() < Date.now();
 	const people = (
 		<EventPeople
+			coHosts={detail.coHosts ?? []}
 			ended={ended}
 			finished={recap?.finished ?? 0}
 			finishers={recap?.finishers ?? []}
@@ -291,8 +283,10 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 						)}
 					</Section>
 
-					{challenge ? (
-						<EventPack linkOn={!!challengesOn} pack={challenge} />
+					{challenge ? <EventPack pack={challenge} times={event} /> : null}
+
+					{contracts.length > 0 ? (
+						<EventContracts contracts={contracts} />
 					) : null}
 
 					<div className="lg:hidden">

@@ -18,6 +18,8 @@ import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { ROW_BUTTON, ROW_TEXT } from "@/components/social/action-row";
+import { TAP_AREA } from "@/lib/tap-area";
 
 const ROW =
 	"flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none";
@@ -30,6 +32,7 @@ export function PickMenu<T extends string>({
 	icon,
 	className,
 	align = "start",
+	size = "xs",
 }: {
 	/** What is picked ("Sort replies"): the menu's heading and the button's name. */
 	title: string;
@@ -39,21 +42,30 @@ export function PickMenu<T extends string>({
 	icon?: ReactNode;
 	className?: string;
 	align?: "start" | "end";
+	/** "row": as large as the buttons of a post's action row (#1415). */
+	size?: "row" | "xs";
 }) {
 	const phone = useIsMobile();
 	const [open, setOpen] = useState(false);
 	const options = Object.keys(labels) as T[];
+	const row = size === "row";
 	const buttonProps = {
 		"aria-label": `${title}: ${labels[value]}`,
-		className: cn("gap-1 px-2 text-muted-foreground", className),
-		size: "xs" as const,
+		className: cn(
+			row
+				? cn(ROW_BUTTON, ROW_TEXT, "gap-1.5 px-2.5 text-foreground")
+				: "gap-1 px-2 text-muted-foreground",
+			TAP_AREA,
+			className
+		),
+		size: row ? ("default" as const) : ("xs" as const),
 		variant: "ghost" as const,
 	};
 	const face = (
 		<>
 			{icon}
 			{labels[value]}
-			<ChevronDownIcon className="size-3.5" />
+			<ChevronDownIcon className={row ? "size-4" : "size-3.5"} />
 		</>
 	);
 

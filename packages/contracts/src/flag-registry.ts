@@ -10,55 +10,13 @@ export interface FeatureFlagDefinition {
 	default: boolean;
 	/** One line for the admin page: what switching it off hides. */
 	description: string;
-	/**
-	 * The feature also needs something set up on the server (files, a key).
-	 * The API answers false until that is there, whatever the switch says,
-	 * and clients assume false until the API has answered.
-	 */
-	needsServer?: true;
 }
 
 export const FEATURE_FLAGS = {
-	arcade: {
-		default: true,
-		description:
-			"Casino, crates and arcade: the kill switch for every game under /arcade (Fort Fortune, the lottery, Break the Safe, giveaways, coinflips, the jackpot, Titan Farm, The Climb) and chest opening, on the website and on the game servers. Off hides their pages, their menu rows, home cards and links, and every play, open and read route answers 404; in game the casino, coinflip, jackpot, towers, bounty, farm, lottery, giveaway and chest commands act as if they did not exist and their menu rows are gone. Stored games, pots and items are kept.",
-	},
-	challenges: {
-		default: false,
-		description:
-			"Challenges: the /challenges hub, challenge sets, event codes and the weekly community challenge. Off sends /challenges to /contracts and hides its menu and admin links, the event challenge card, community challenge posts in the feeds and on Discord, and the player /api/challenges routes. Stored challenges and progress are kept, and challenge packs still show and pay out on /contracts.",
-	},
-	fortune: {
-		default: false,
-		description:
-			"Fort Fortune: the arcade game of spins, builds, attacks and raids on TF2 maps. Off hides its card, its page and every /api/fortune route.",
-	},
-	legendsHunt: {
-		default: false,
-		description:
-			"Defeat the 7 Legends: the season hunt of Return of the Legends. Off hides the hunt on the update page, 404s /api/legends (the admin roster routes stay), keeps the legend robots off the game servers and ignores legend damage. Stored legends and damage are kept. Keep it off until the owner confirms the seven players.",
-	},
-	wardrobe: {
-		default: true,
-		description:
-			"The Wardrobe: stances, taunts, animated avatars and unusual effects bought with credits.",
-	},
-	hudBuilder: {
-		default: true,
-		description:
-			"The TF2 HUD builder, a tab of Studio at /studio/hud. Shown only while the server has TF2's HUD files (TF2_HUD_BASE_DIR).",
-		needsServer: true,
-	},
-	exchangeWithdrawals: {
-		default: true,
-		description:
-			"Metal withdrawals: players turn gems into TF2 Refined Metal in the Withdraw metal tab on /bank. Off hides that tab and refuses new withdrawals (403 WITHDRAWALS_PAUSED). Orders already placed stay in the player's orders and history, and staff still deliver, fail or refund them from the order queue.",
-	},
 	crossServerChat: {
 		default: true,
 		description:
-			"Cross-server chat: every public chat line in game goes to all titan servers and the website's Global channel, shown there after a grey (place - server) tag. Team chat and commands stay local, and bans, gags and mutes stop a player's lines on every server. Off keeps public lines on their own server; !gc still sends one line everywhere.",
+			"Cross-server chat: every public chat line in game goes to all Titan servers and the website's Global channel, shown there after a grey (place - server) tag. Team chat and commands stay local, and bans, gags and mutes stop a player's lines on every server. Off keeps public lines on their own server; !gc still sends one line everywhere.",
 	},
 	botWithdrawals: {
 		default: true,
@@ -101,24 +59,6 @@ export function overlayFeatureFlags(data: unknown): FeatureFlags {
 		}
 	}
 	return flags;
-}
-
-/** True for a flag that also needs something set up on the server. */
-export const flagNeedsServer = (key: FeatureFlagKey): boolean =>
-	(FEATURE_FLAGS[key] as FeatureFlagDefinition).needsServer === true;
-
-/**
- * What a client assumes before `GET /api/core/flags` has answered (and when
- * it fails): the registry defaults, except that a feature which needs the
- * server's setup is off until the server says it is there.
- */
-export function unansweredFeatureFlags(): FeatureFlags {
-	return Object.fromEntries(
-		FEATURE_FLAG_KEYS.map((key) => [
-			key,
-			FEATURE_FLAGS[key].default && !flagNeedsServer(key),
-		])
-	) as FeatureFlags;
 }
 
 /** One flag as the admin page lists it (`GET /api/admin/flags`). */

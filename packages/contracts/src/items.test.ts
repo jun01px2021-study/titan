@@ -47,6 +47,13 @@ describe("itemImageUrl", () => {
 		expect(itemImageUrl(disc)).toBe(disc);
 	});
 
+	test("the Wardrobe's pictures are served by the website", () => {
+		const pose = "/wardrobe/pose-1.webp";
+		expect(itemImageUrl(pose)).toBe(pose);
+		expect(itemImageUrl("wardrobe/pose-1.webp")).toBe(pose);
+		expect(itemImageUrl("/site-look/hat-party")).toBe("/site-look/hat-party");
+	});
+
 	test("is idempotent on its own output", () => {
 		for (const input of [
 			"",

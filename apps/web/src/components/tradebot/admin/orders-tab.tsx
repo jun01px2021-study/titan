@@ -14,7 +14,8 @@ import { api } from "@/lib/api-client";
 import { ADMIN_KEY_PAYMENTS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
-import { orderGets, orderGives } from "../panel/view";
+import { ProductAmount } from "../panel/product-amount";
+import { orderGives } from "../panel/view";
 import type { AdminKeyOrder, Paged } from "../types";
 import { OrderActions, OrderStatus, PlayerCell } from "./admin-cells";
 import { ordersQuery } from "./admin-rules";
@@ -85,7 +86,13 @@ export function OrdersTab() {
 							</TableCell>
 							<TableCell className="font-mono">{o.code}</TableCell>
 							<TableCell className="tabular-nums">{orderGives(o)}</TableCell>
-							<TableCell className="tabular-nums">{orderGets(o)}</TableCell>
+							<TableCell className="tabular-nums">
+								<ProductAmount
+									months={o.months}
+									payout={o.payout}
+									product={o.product}
+								/>
+							</TableCell>
 							<TableCell>
 								<OrderStatus order={o} />
 							</TableCell>

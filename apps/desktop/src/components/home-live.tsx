@@ -27,7 +27,7 @@ import {
 	raidMeta,
 	raidServers,
 } from "../lib/live-events";
-import { serverArt } from "../lib/map-art";
+import { serverArt, stockArt } from "../lib/map-art";
 import { useCommand, useLiveEvents, useServers } from "../lib/queries";
 import { connectTarget, serverName } from "../lib/servers";
 import { openSitePage } from "../lib/site-pages";
@@ -312,15 +312,25 @@ function LegendCard({
 	);
 }
 
-/** The site's WidgetThumb: a picture tile, else an icon on a soft tile. */
-function Thumb({ src }: { src: string | null }) {
+/**
+ * The site's WidgetThumb: a picture tile, else an icon on a soft tile. An
+ * `under` picture lies below `src` and shows when that one does not load.
+ */
+function Thumb({
+	src,
+	under = null,
+}: {
+	src: string | null;
+	under?: string | null;
+}) {
+	const layers = [src, under].flatMap((url) => (url ? [`url("${url}")`] : []));
 	return (
 		<span
 			aria-hidden="true"
 			className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-center bg-cover bg-foreground/[0.06] text-muted-foreground"
-			style={src ? { backgroundImage: `url("${src}")` } : undefined}
+			style={{ backgroundImage: layers.join(", ") || undefined }}
 		>
-			{src ? null : <SwordsIcon className="size-5" />}
+			{layers.length > 0 ? null : <SwordsIcon className="size-5" />}
 		</span>
 	);
 }
@@ -346,11 +356,12 @@ function RaidCard({
 	const best = bestServer(servers, favorites);
 	const shown = best ?? servers[0] ?? null;
 	const thumb = shown ? serverArt(shown) : null;
+	const stock = shown ? stockArt(shown) : null;
 	const bonus = raid.multiplier ? ` ${raid.multiplier}X` : "";
 	return (
 		<article aria-label={`Daily raid: ${raid.gamemode}`} className={SHELL}>
 			<div className="flex gap-3">
-				<Thumb src={thumb} />
+				<Thumb src={thumb} under={stock} />
 				<div className="min-w-0 flex-1">
 					<Badge className="bg-brand/20 text-foreground" variant="secondary">
 						Daily raid{bonus}
@@ -438,6 +449,9 @@ function GoalCard({
 			</p>
 			{reward ? (
 				<LiveReward className="mt-3" item={goal.rewardItem} name={reward} />
+			) : null}
+			{goal.rewardTop ? (
+				<p className="mt-2 text-muted-foreground text-xs">{goal.rewardTop}</p>
 			) : null}
 			<div className="mt-auto flex items-center gap-3 pt-3">
 				<div className="flex min-w-0 flex-1 items-center gap-2">

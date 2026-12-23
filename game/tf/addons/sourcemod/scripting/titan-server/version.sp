@@ -13,7 +13,7 @@
 // running build (and the commit it was built from, TITAN_COMMIT); how it
 // compares with the published build goes to staff and the console only
 // (titantf/titan#1044). The published build follows the plugins-stable release
-// by itself (API job published-build-sync, #952): 3.1.0.N, like TITAN_VERSION.
+// by itself (API job published-build-sync, #952), numbered like TITAN_VERSION (#1414).
 
 #define VERSION_CHECK_SECONDS 60.0
 
@@ -126,7 +126,7 @@ static bool Version_MayReload()
 }
 
 /** Change time of plugins/<this plugin>.smx, -1 when unknown. */
-static int Version_FileTime()
+int Version_FileTime()
 {
 	char file[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
 	GetPluginFilename(null, file, sizeof(file));

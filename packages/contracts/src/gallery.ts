@@ -53,6 +53,12 @@ export const galleryQuerySchema = z.object({
 		.min(1)
 		.max(GALLERY_PAGE_MAX)
 		.default(GALLERY_PAGE_DEFAULT),
+	/**
+	 * "added": the pictures put on the wall last, whatever year they are from.
+	 * One page (no cursor), never cached: a wall that is minutes old gets what
+	 * staff accepted since from here.
+	 */
+	order: z.literal("added").optional(),
 	/** Only pictures of this year (by the time they are sorted by). */
 	year: z.coerce.number().int().min(2000).max(2100).optional(),
 });
@@ -75,6 +81,7 @@ export const galleryPictureSchema = z.object({
 	/**
 	 * When the picture is sorted by: the time in a Steam screenshot's name,
 	 * else the file date on the old server (archive) or the upload time.
+	 * With `year` set it is only the end of that year.
 	 */
 	date: iso,
 	height: z.number().int(),
@@ -84,6 +91,8 @@ export const galleryPictureSchema = z.object({
 	/** The original file name. */
 	name: z.string(),
 	width: z.number().int(),
+	/** Set when only the year is known: the tag of a post from another year. */
+	year: z.number().int().optional(),
 });
 export type GalleryPicture = z.infer<typeof galleryPictureSchema>;
 

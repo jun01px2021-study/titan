@@ -1,13 +1,11 @@
 // titan-effects: emotes (legacy titan/item/type/emote.sp, the emote parts of
 // titan/item/function/event.sp and titan/external/idle.sp).
 //
-// An emote is an env_sprite parented to an invisible anchor on the player's
-// head, only transmitted to players with the content pack. `em`/`emote` opens
+// An emote is an env_sprite parented to an invisible anchor over the player's
+// head (emote_layout.sp), gone while they are hidden (#1446), only transmitted to players with the content pack. `em`/`emote` opens
 // the slot menu (or `em <1-8>` uses a slot directly); "Random" picks one of the
 // equipped emotes on every spawn. AFK players get the AFK sprite, and only
 // while they are AFK: the rules are in emote_pure.sp.
-
-#define EMOTE_OFFSET 100.0
 
 int g_iEmoteAnchor[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 /** Sprite to show (kept across death/cloak, cleared by "Remove"). */
@@ -27,6 +25,7 @@ void Emote_Init()
 	HookEvent("player_hurt", Event_EmoteHurt);
 	HookEvent("player_builtobject", Event_EmoteBuilt);
 	CreateTimer(1.0, Timer_EmoteAfkSweep, _, TIMER_REPEAT);
+	EmoteLayout_Init();
 }
 
 void Emote_OnClientPutInServer(int client)
@@ -246,41 +245,50 @@ public void Event_EmoteDeath(Event event, const char[] name, bool dontBroadcast)
 	}
 }
 
+/** AFK by `!afk` or by the idle detector (include/titan/afk.inc). */
 static bool Emote_IsIdle(int client)
 {
-	return g_bIdleSystem && IdleSys_IsClientIdle(client);
-}
-
-static bool Emote_IsAfkSprite(const char[] sprite)
-{
-	return StrEqual(sprite, EMOTE_AFK_SPRITE, false);
+	return EmotePure_IsAfk(TitanAfk_ManualFor(client) >= 0.0, TitanAfk_Is(client),
+		!g_bIdleSystem || IdleSys_IsClientIdle(client));
 }
 
 /** The AFK sprite is drawn on the player, or remembered for the next spawn or uncloak. */
-static bool Emote_HasAfk(int client)
+bool Emote_HasAfk(int client)
 {
 	return g_bEmoteAfkDrawn[client] || Emote_IsAfkSprite(g_sCurrentEmote[client]);
 }
 
 static float Emote_SinceAction(int client)
 {
-	return g_fEmoteActionAt[client] < 0.0 ? -1.0 : GetGameTime() - g_fEmoteActionAt[client];
+	float since = g_fEmoteActionAt[client] < 0.0 ? -1.0 : GetGameTime() - g_fEmoteActionAt[client];
+	return EmotePure_SinceAction(TitanAfk_ManualFor(client) >= 0.0, since);
 }
 
 /** The rule every AFK sprite draw goes through (EmotePure_MayDraw). */
-static bool Emote_MayDraw(int client, const char[] sprite)
+bool Emote_MayDraw(int client, const char[] sprite)
 {
 	return EmotePure_MayDraw(Emote_IsAfkSprite(sprite), Emote_IsIdle(client), Emote_SinceAction(client), EMOTE_AFK_GRACE);
 }
 
-/** A seen action: the player is not AFK, whatever the idle detector says. */
-void Emote_OnAction(int client)
+/**
+ * A seen action: the player is not AFK, whatever the idle detector says. After
+ * `!afk` only a taunt or disguise (`present`) counts, and ends it for everyone.
+ */
+void Emote_OnAction(int client, bool present = false)
 {
 	if (!Effects_IsHuman(client))
 	{
 		return;
 	}
 	g_fEmoteActionAt[client] = GetGameTime();
+	if (TitanAfk_ManualFor(client) >= 0.0)
+	{
+		if (present)
+		{
+			TitanAfk_Touch(client);
+		}
+		return;
+	}
 	if (Emote_HasAfk(client))
 	{
 		Emote_Remove(client, true);
@@ -354,7 +362,8 @@ void Emote_Create(int client, const char[] sprite)
 		Emote_Remove(client, false);
 	}
 	strcopy(g_sCurrentEmote[client], sizeof(g_sCurrentEmote[]), sprite);
-	if (!Titan_CanSpawnEntity())
+	// Hidden: only remembered, Frame_EffectsUnhide draws it.
+	if (Titan_IsHidden(client) || !Titan_CanSpawnEntity())
 	{
 		return;
 	}
@@ -390,7 +399,7 @@ void Emote_Create(int client, const char[] sprite)
 	DispatchKeyValue(spriteEnt, "model", sprite);
 	DispatchKeyValue(spriteEnt, "framerate", "30");
 	DispatchKeyValue(spriteEnt, "spawnflags", "1");
-	DispatchKeyValue(spriteEnt, "scale", "0.1");
+	DispatchKeyValueFloat(spriteEnt, "scale", Emote_Scale(sprite));
 	DispatchKeyValue(spriteEnt, "rendermode", "1");
 	DispatchKeyValue(spriteEnt, "rendercolor", "255 255 255");
 	DispatchSpawn(spriteEnt);
@@ -405,11 +414,10 @@ void Emote_Create(int client, const char[] sprite)
 	AcceptEntityInput(anchor, "DisableMotion");
 	AcceptEntityInput(anchor, "DisableShadow");
 
-	float offset[3];
-	offset[2] = EMOTE_OFFSET;
-	Titan_SetParent(client, anchor, "head", offset);
+	Titan_SetParent(client, anchor);
 	g_iEmoteAnchor[client] = EntIndexToEntRef(anchor);
 	g_bEmoteAfkDrawn[client] = Emote_IsAfkSprite(sprite);
+	EmoteLayout_Start(client, anchor, spriteEnt);
 
 	Emote_Particle(client, origin, "ExplosionCore_sapperdestroyed");
 }
@@ -459,7 +467,7 @@ void Emote_Remove(int client, bool discard)
 	AcceptEntityInput(anchor, "KillHierarchy");
 }
 
-/** Cloaked: hide the sprite but keep it for later. */
+/** Hidden (cloaked, disguised...): take the sprite away but keep it for later. */
 void Emote_Hide(int client)
 {
 	Emote_Remove(client, false);
@@ -472,24 +480,5 @@ void Emote_Show(int client)
 		char sprite[PLATFORM_MAX_PATH];
 		strcopy(sprite, sizeof(sprite), g_sCurrentEmote[client]);
 		Emote_Create(client, sprite);
-	}
-}
-
-/* AFK sprite (legacy titan/external/idle.sp; the AFK name tag itself is titan-players'). */
-
-public void IdleSys_OnClientIdle(int client)
-{
-	if (Effects_IsHuman(client) && Emote_MayDraw(client, EMOTE_AFK_SPRITE))
-	{
-		Emote_Remove(client, true);
-		Emote_Create(client, EMOTE_AFK_SPRITE);
-	}
-}
-
-public void IdleSys_OnClientReturn(int client, int time)
-{
-	if (Effects_IsHuman(client))
-	{
-		Emote_Remove(client, true);
 	}
 }

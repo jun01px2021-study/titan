@@ -1,9 +1,11 @@
 // Shop catalogue (load_shop_items.php / load_shop_item.php) and the gift shop
 // listing (gifts.php). Read-only.
 import { itemTypeSearchTexts } from "@hype/contracts/item-type-names";
+import { SITE_ITEM_TYPE, type SiteItemKind } from "@hype/contracts/site-items";
 import { StoreItemModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
+import { siteItemFunctionsOfKind } from "../inventory/site-items";
 import { cached } from "../stats/cache";
 import { QUALITY_ORDER_DESC } from "./constants";
 import {
@@ -25,14 +27,28 @@ export const CATALOG_CACHE_PREFIX = "shop:catalog:";
 
 export const SHOP_ORDERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
+/**
+ * Items in the order they joined the shop, newest first (or oldest first).
+ * An item made on this site has no legacy id and is newer than all that do.
+ */
+export const newestFirst = (direction: 1 | -1 = -1): FacetStage[] => [
+	{
+		$addFields: {
+			_age: { $ifNull: ["$legacyId", Number.MAX_SAFE_INTEGER] },
+		},
+	},
+	{ $sort: sortBy(["_age", direction], ["_id", direction]) },
+	{ $project: { _age: 0 } },
+];
+
 function sortStage(order: number): FacetStage[] {
 	switch (order) {
 		case 2:
 			return [{ $sort: sortBy(["name", -1], ["_id", 1]) }];
 		case 3:
-			return [{ $sort: sortBy(["legacyId", -1], ["_id", -1]) }];
+			return newestFirst();
 		case 4:
-			return [{ $sort: sortBy(["legacyId", 1], ["_id", 1]) }];
+			return newestFirst(1);
 		case 5:
 			return [{ $sort: sortBy(["price", -1], ["_id", 1]) }];
 		case 6:
@@ -61,6 +77,8 @@ function sortStage(order: number): FacetStage[] {
 
 export interface CatalogQuery {
 	category: string;
+	/** One kind of the Site Look category (hats, taunts…), ignored elsewhere. */
+	kind?: SiteItemKind;
 	limit: number;
 	order: number;
 	page: number;
@@ -79,7 +97,7 @@ export function listCatalog(q: CatalogQuery) {
 		return loadCatalog(q, search);
 	}
 	return cached(
-		`${CATALOG_CACHE_PREFIX}${q.category}:${q.order}:${q.page}:${q.limit}`,
+		`${CATALOG_CACHE_PREFIX}${q.category}:${q.kind ?? ""}:${q.order}:${q.page}:${q.limit}`,
 		CATALOG_CACHE_TTL_MS,
 		() => loadCatalog(q, "")
 	);
@@ -89,6 +107,9 @@ async function loadCatalog(q: CatalogQuery, search: string) {
 	const match: Record<string, unknown> = { ...shopCatalogFilter };
 	if (q.category !== "Any") {
 		match.type = q.category;
+	}
+	if (q.kind && q.category === SITE_ITEM_TYPE) {
+		match.function = { $in: siteItemFunctionsOfKind(q.kind) };
 	}
 	const pipeline: PipelineStage[] = [{ $match: match }];
 	if (search) {

@@ -1,9 +1,6 @@
 /// <reference types="bun" />
-// /drops reads the feed and its summary on every render, whatever the API's
-// item history switch says: the API answers both with ITEMS_HISTORY_ENABLED
-// off (OPEN_UNDER_GATE in apps/server lib/feature-gate.ts), so the page
-// never asks the switch and is never a 404 for it. A 404 from a read (a
-// stale cache, a gate put back) is still a not found for the page and its
+// /drops reads the feed and its summary on every render and asks no switch.
+// A 404 from a read (a stale cache) is still a not found for the page and its
 // title, through the same read the page uses (orNotFound, the core of
 // apiGetPublicForPage), and any other failure reaches the error page. The
 // reads are passed in, so nothing is module mocked and nothing leaks into
@@ -84,17 +81,11 @@ describe("/drops", () => {
 		expect((await metadata()).title).toBe("Recent drops");
 	});
 
-	test("no switch holds /drops off, item history still is", () => {
-		const off = {
-			factions: false,
-			guilds: false,
-			items: false,
-			servers: false,
-		};
+	test("no switch holds /drops or item history off", () => {
+		const off = { factions: false, hud: false, servers: false };
 		expect(isHeldOffHref("/drops", off)).toBe(false);
 		expect(isHeldOffHref("/drops?quality=Rare", off)).toBe(false);
-		expect(isHeldOffHref("/item/12045", off)).toBe(true);
-		expect(isHeldOffHref("/item/12045", { ...off, items: true })).toBe(false);
+		expect(isHeldOffHref("/item/12045", off)).toBe(false);
 	});
 
 	// The data cache can still hold one read's last 200 while the other

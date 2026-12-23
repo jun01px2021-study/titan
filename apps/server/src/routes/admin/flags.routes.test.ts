@@ -102,7 +102,7 @@ describe("GET /api/admin/flags", () => {
 
 describe("PUT /api/admin/flags/:key", () => {
 	test("an admin switches a flag: stored, logged, public read follows", async () => {
-		const res = await call("PUT", "/api/admin/flags/wardrobe", {
+		const res = await call("PUT", "/api/admin/flags/botWithdrawals", {
 			body: { enabled: false },
 			user: admin,
 		});
@@ -110,7 +110,7 @@ describe("PUT /api/admin/flags/:key", () => {
 		const flag = (await res.json()) as FlagRow;
 		expect(flag).toMatchObject({
 			enabled: false,
-			key: "wardrobe",
+			key: "botWithdrawals",
 			updatedBy: admin.id,
 		});
 		expect(typeof flag.updatedAt).toBe("string");
@@ -118,19 +118,21 @@ describe("PUT /api/admin/flags/:key", () => {
 		const list = (await (
 			await call("GET", "/api/admin/flags", { user: admin })
 		).json()) as { items: FlagRow[] };
-		expect(list.items.find((f) => f.key === "wardrobe")?.enabled).toBe(false);
+		expect(list.items.find((f) => f.key === "botWithdrawals")?.enabled).toBe(
+			false
+		);
 
 		const publicRead = await call("GET", "/api/core/flags");
 		expect(
-			((await publicRead.json()) as Record<string, boolean>).wardrobe
+			((await publicRead.json()) as Record<string, boolean>).botWithdrawals
 		).toBe(false);
 
 		const logs = await ServerLogModel.find({ actorId: admin.id }).lean();
 		expect(logs.map((l) => l.message).join("\n")).toContain(
-			"turned the wardrobe feature flag off"
+			"turned the botWithdrawals feature flag off"
 		);
 
-		await call("PUT", "/api/admin/flags/wardrobe", {
+		await call("PUT", "/api/admin/flags/botWithdrawals", {
 			body: { enabled: true },
 			user: admin,
 		});
@@ -140,20 +142,22 @@ describe("PUT /api/admin/flags/:key", () => {
 	test("signed out 401, players and moderators 403, unknown keys and bad bodies 400, no key 400", async () => {
 		expect(
 			(
-				await call("PUT", "/api/admin/flags/wardrobe", {
+				await call("PUT", "/api/admin/flags/botWithdrawals", {
 					body: { enabled: false },
 				})
 			).status
 		).toBe(401);
 		for (const user of [player, mod]) {
 			// biome-ignore lint/performance/noAwaitInLoops: two callers, one request each
-			const res = await call("PUT", "/api/admin/flags/wardrobe", {
+			const res = await call("PUT", "/api/admin/flags/botWithdrawals", {
 				body: { enabled: false },
 				user,
 			});
 			expect(res.status).toBe(403);
 		}
-		const stored = await FeatureFlagModel.findOne({ key: "wardrobe" }).lean();
+		const stored = await FeatureFlagModel.findOne({
+			key: "botWithdrawals",
+		}).lean();
 		expect(stored?.enabled ?? true).toBe(true);
 		expect(
 			(
@@ -165,7 +169,7 @@ describe("PUT /api/admin/flags/:key", () => {
 		).toBe(400);
 		expect(
 			(
-				await call("PUT", "/api/admin/flags/wardrobe", {
+				await call("PUT", "/api/admin/flags/botWithdrawals", {
 					body: { enabled: "no" },
 					user: admin,
 				})
@@ -173,7 +177,7 @@ describe("PUT /api/admin/flags/:key", () => {
 		).toBe(400);
 		expect(
 			(
-				await call("PUT", "/api/admin/flags/wardrobe", {
+				await call("PUT", "/api/admin/flags/botWithdrawals", {
 					body: { enabled: true },
 					key: null,
 					user: admin,

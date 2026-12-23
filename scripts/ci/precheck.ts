@@ -4,9 +4,13 @@
 // share one folder, so its uncommitted files are other people's half-done
 // work and must not fail your push.
 //
-//   - Biome on the pushed files whose disk copy matches the pushed commit
-//     (a file someone edited since is skipped; CI checks it).
+//   - Biome on the pushed files as committed, in a copy of their own: the
+//     folder may hold other versions of them.
+//   - No file goes back to how it was before a recent commit on main, unless the
+//     message says so (undo.ts).
 //   - File length on the pushed files as committed (pure git).
+//   - Biome and file length are not run again for changes that already passed
+//     (passed.ts): a push that lost the race to another one retries fast.
 //   - Type check of the touched packages, only with PRECHECK_TYPES=1 (off by
 //     default: never on the shared PC; CI type checks every push).
 //     tsc reads the disk, so while the folder has uncommitted TypeScript only
@@ -15,10 +19,12 @@
 //   bun run check:push                    Biome and file length
 //   PRECHECK_TYPES=1 bun run check:push   plus the type check (CI machines)
 //   HUSKY=0 git push                    skip the hook (red-main fixes only)
-import { existsSync } from "node:fs";
-import { join, posix } from "node:path";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, posix } from "node:path";
 import { text as readAll } from "node:stream/consumers";
-import { spawnSync } from "bun";
+import { spawn, spawnSync } from "bun";
+import { changeKey, hasPassed, rememberPass } from "./passed";
+import { parseChanges, undoMessage, undoneByPush } from "./undo";
 import { workspacesWith } from "./workspaces";
 
 const ROOT = join(import.meta.dir, "..", "..");
@@ -30,12 +36,29 @@ const SPACES = /\s+/;
 const TSC_ERROR = /^(\S+?):check-types: (.+?)\(\d+,\d+\): error TS\d+/;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: strips terminal colours
 const ANSI = /\u001b\[[0-9;]*m/g;
+const BLOB = /^[0-9a-f]+ blob (\d+)$/;
+const NEWLINE = 10;
 // Files per Biome call (the Windows command line holds about 32k characters).
 const MAX_FILE_ARGS = 200;
+const PASSED = join(ROOT, "tmp", "precheck-passed");
+/** A change to one of these makes every earlier pass void. */
+const RULES = [
+	"biome.json",
+	"scripts/ci/precheck.ts",
+	"scripts/file-lines/config.ts",
+	"scripts/file-lines/rule.ts",
+];
 
 function git(args: string[]): string {
 	const out = spawnSync(["git", ...args], { cwd: ROOT, stderr: "ignore" });
 	return out.exitCode === 0 ? out.stdout.toString().trim() : "";
+}
+
+/** The same without waiting: starting git is the slow part on Windows. */
+async function gitSoon(args: string[]): Promise<string> {
+	const run = spawn(["git", ...args], { cwd: ROOT, stderr: "ignore" });
+	const [out, code] = await Promise.all([readAll(run.stdout), run.exited]);
+	return code === 0 ? out.trim() : "";
 }
 
 const lines = (text: string) => text.split("\n").filter((line) => line !== "");
@@ -74,14 +97,10 @@ async function pushedRange(): Promise<{ from: string; to: string } | null> {
 	return { from, to };
 }
 
-function step(label: string, cmd: string[]): boolean {
+async function step(label: string, cmd: string[], cwd = ROOT) {
 	const started = performance.now();
-	const { exitCode } = spawnSync(cmd, {
-		cwd: ROOT,
-		stderr: "inherit",
-		stdout: "inherit",
-	});
-	return done(label, exitCode === 0, started);
+	const run = spawn(cmd, { cwd, stderr: "inherit", stdout: "inherit" });
+	return done(label, (await run.exited) === 0, started);
 }
 
 function done(label: string, ok: boolean, started: number): boolean {
@@ -90,12 +109,81 @@ function done(label: string, ok: boolean, started: number): boolean {
 	return ok;
 }
 
+/** Files of a commit, read with one git process; a missing one is left out. */
+function filesAt(commit: string, paths: string[]): Map<string, Buffer> {
+	const { stdout } = spawnSync(["git", "cat-file", "--batch"], {
+		cwd: ROOT,
+		stderr: "ignore",
+		stdin: Buffer.from(paths.map((path) => `${commit}:${path}\n`).join("")),
+	});
+	const files = new Map<string, Buffer>();
+	let at = 0;
+	for (const path of paths) {
+		const start = stdout.indexOf(NEWLINE, at) + 1;
+		const size = BLOB.exec(stdout.subarray(at, start - 1).toString())?.[1];
+		at = start;
+		if (size !== undefined) {
+			files.set(path, stdout.subarray(start, start + Number(size)));
+			at += Number(size) + 1;
+		}
+	}
+	return files;
+}
+
+/** Where a file's package.json can be: its folder and every one above. */
+function manifestsOf(path: string): string[] {
+	const dir = posix.dirname(path);
+	return dir === "."
+		? ["package.json"]
+		: [`${dir}/package.json`, ...manifestsOf(dir)];
+}
+
+/**
+ * Biome on the pushed content. The copy is in tmp: git ignores it, Biome finds
+ * its shared rules in the node_modules above, and reads no package.json in a
+ * folder that starts with a dot.
+ */
+async function lintPushed(commit: string, paths: string[]) {
+	const copy = join(ROOT, "tmp", `precheck-${process.pid}`);
+	const wanted = new Set([
+		"biome.json",
+		...paths,
+		...paths.flatMap(manifestsOf),
+	]);
+	const biome = join(ROOT, "node_modules", "@biomejs", "biome", "bin", "biome");
+	const batches: Promise<boolean>[] = [];
+	try {
+		for (const [path, content] of filesAt(commit, [...wanted])) {
+			mkdirSync(dirname(join(copy, path)), { recursive: true });
+			writeFileSync(join(copy, path), content);
+		}
+		for (let at = 0; at < paths.length; at += MAX_FILE_ARGS) {
+			const batch = paths.slice(at, at + MAX_FILE_ARGS);
+			const cmd = [process.execPath, biome, "check"];
+			cmd.push("--no-errors-on-unmatched", ...batch);
+			batches.push(step(`Biome, ${batch.length} pushed files`, cmd, copy));
+		}
+		return await Promise.all(batches);
+	} finally {
+		rmSync(copy, { force: true, recursive: true });
+	}
+}
+
 /** Repo-relative path of a tsc error path printed in a package folder. */
 function repoPath(pkg: string, file: string, dirs: Map<string, string>) {
 	const dir = dirs.get(pkg);
 	return dir
 		? posix.normalize(posix.join(dir, file.replaceAll("\\", "/")))
 		: file;
+}
+
+async function undoCheck(span: { from: string; to: string }) {
+	const started = performance.now();
+	const undone = await undoneByPush(span.from, span.to);
+	if (undone.length > 0) {
+		console.error(undoMessage(undone));
+	}
+	return done("Undoes no recent work", undone.length === 0, started);
 }
 
 function typeCheck(span: { from: string; to: string }, files: Set<string>) {
@@ -161,38 +249,47 @@ const range = await pushedRange();
 if (range === null) {
 	process.exit(0);
 }
-const changed = lines(
-	git(["diff", "--name-only", "--diff-filter=d", range.from, range.to])
-);
-const pushed = new Set(changed);
-const edited = new Set(lines(git(["diff", "--name-only", range.to, "--"])));
-const linted = changed.filter(
-	(path) =>
-		LINTED.test(path) && !edited.has(path) && existsSync(join(ROOT, path))
-);
-const skipped = changed.filter((path) => LINTED.test(path) && edited.has(path));
-const results: boolean[] = [];
-
-if (skipped.length > 0) {
-	console.log(
-		`Biome skips ${skipped.length} pushed files edited on disk since (CI checks them).`
-	);
-}
-for (let at = 0; at < linted.length; at += MAX_FILE_ARGS) {
-	const batch = linted.slice(at, at + MAX_FILE_ARGS);
-	const cmd = ["bun", "x", "ultracite", "check", ...batch];
-	results.push(step(`Biome, ${batch.length} pushed files`, cmd));
-}
-
-results.push(
-	step("File length", [
-		"bun",
-		"scripts/file-lines/cli.ts",
-		"--range",
+// All at the same time: starting git is the slow part on Windows.
+const undoes = undoCheck(range);
+const [raw, rules] = await Promise.all([
+	gitSoon([
+		"diff",
+		"--raw",
+		"--no-abbrev",
+		"--no-renames",
 		range.from,
 		range.to,
-	])
-);
+	]),
+	gitSoon(["rev-parse", ...RULES.map((path) => `${range.to}:${path}`)]),
+]);
+const changed = parseChanges(raw)
+	.filter(({ after }) => !ZERO.test(after))
+	.map(({ path }) => path);
+const pushed = new Set(changed);
+const linted = changed.filter((path) => LINTED.test(path));
+if (!(await undoes)) {
+	process.exit(1); // built on an older tree: the other checks would be wasted
+}
+const key = raw !== "" && rules !== "" ? changeKey(raw, rules) : "";
+const results: boolean[] = [];
+if (key !== "" && hasPassed(PASSED, key)) {
+	console.log("ok: Biome and file length passed before for these same changes");
+} else {
+	const [lint, length] = await Promise.all([
+		linted.length > 0 ? lintPushed(range.to, linted) : [],
+		step("File length", [
+			"bun",
+			"scripts/file-lines/cli.ts",
+			"--range",
+			range.from,
+			range.to,
+		]),
+	]);
+	results.push(...lint, length);
+	if (key !== "" && !results.includes(false)) {
+		rememberPass(PASSED, key);
+	}
+}
 
 // Opt-in only: with many agents pushing from one PC, a tsc per push stacked up
 // to 18-50 GB of RAM. CI (ci.yml) type checks every push to main instead.

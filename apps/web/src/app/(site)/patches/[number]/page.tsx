@@ -1,5 +1,4 @@
-import { Alert, AlertDescription } from "@hype/ui/components/alert";
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
@@ -8,6 +7,7 @@ import { PageContainer } from "@/components/site/page-header";
 import { blogHref, patchHref } from "@/components/social/content-cards";
 import { ContentDetail, RelatedCard } from "@/components/social/content-detail";
 import type { PatchDetail } from "@/components/social/types";
+import { ReleasesNotice } from "@/components/updates/releases-notice";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
 import { articleNode, htmlText } from "@/lib/seo-schema";
@@ -50,7 +50,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		description: descriptionOf(patch),
 		// opengraph-image.tsx next to this page shares the banner.
 		image: null,
-		// Drafts open for editors only; they stay out of search.
+		// Drafts open for admins only; they stay out of search.
 		noindex: !patch.visible,
 		path: patchHref(patch.number),
 		title: titleOf(patch),
@@ -63,10 +63,7 @@ export default async function PatchPage({ params }: Props) {
 	if (!number) {
 		notFound();
 	}
-	const { patch, canEdit } = await apiGetForPage<{
-		patch: PatchDetail;
-		canEdit: boolean;
-	}>(path(number));
+	const { patch } = await apiGetForPage<{ patch: PatchDetail }>(path(number));
 	const pagePath = patchHref(patch.number);
 	return (
 		<PageContainer className="max-w-3xl">
@@ -93,11 +90,6 @@ export default async function PatchPage({ params }: Props) {
 				author={patch.author}
 				banner={patch.banner}
 				draftLabel="This patch note is currently not visible to the public."
-				editHref={
-					(canEdit
-						? `/patches/${encodeURIComponent(patch.number)}/edit`
-						: undefined) as Route | undefined
-				}
 				feedPostId={patch.feedPostId}
 				html={patch.html}
 				kind="patch"
@@ -122,6 +114,7 @@ export default async function PatchPage({ params }: Props) {
 				publishedAt={patch.publishedAt}
 				related={
 					<div className="space-y-3">
+						<ReleasesNotice />
 						{patch.blog ? (
 							<RelatedCard
 								banner={patch.blog.banner}
@@ -130,11 +123,6 @@ export default async function PatchPage({ params }: Props) {
 								title={patch.blog.title}
 							/>
 						) : null}
-						<Alert>
-							<AlertDescription>
-								Follow upcoming changes in the dev log on the forum and Discord.
-							</AlertDescription>
-						</Alert>
 					</div>
 				}
 				title={titleOf(patch)}

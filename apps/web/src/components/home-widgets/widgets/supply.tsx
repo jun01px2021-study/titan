@@ -8,7 +8,6 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemThumb } from "@/components/items/item-thumb";
 import { ItemHover } from "@/components/items/preview/item-hover";
 import { fromBasic } from "@/components/items/preview/preview-from";
-import { chargeLabel } from "@/components/supply/format";
 import { useSupplyPage } from "@/components/supply/hooks";
 import { TimeLeft } from "@/components/supply/time-left";
 import { formatNumber } from "@/lib/format";
@@ -112,14 +111,14 @@ function DealText({
 			<span className="block truncate text-muted-foreground text-xs tabular-nums">
 				{offer.compareAtPrice ? (
 					<s className="mr-1">
-						{chargeLabel(offer.currency, offer.compareAtPrice)}
+						<CurrencyAmount
+							amount={offer.compareAtPrice}
+							className="line-through"
+							currency={offer.currency}
+						/>
 					</s>
 				) : null}
-				{offer.currency === "gems" ? (
-					<CurrencyAmount amount={offer.price} currency="gems" />
-				) : (
-					chargeLabel(offer.currency, offer.price)
-				)}
+				<CurrencyAmount amount={offer.price} currency={offer.currency} />
 				{offer.stock
 					? ` · ${formatNumber(offer.stock.remaining)} of ${formatNumber(offer.stock.total)} left`
 					: null}

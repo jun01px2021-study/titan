@@ -101,7 +101,7 @@ export function BatchSummary({
 	headline: ReactNode;
 	icon: LucideIcon;
 	note?: ReactNode;
-	stats: readonly string[];
+	stats: readonly ReactNode[];
 	/** The batch won or made something: green. */
 	success?: boolean;
 }) {
@@ -109,8 +109,8 @@ export function BatchSummary({
 		<div
 			aria-live="polite"
 			className={cn(
-				"space-y-2 rounded-lg border p-3",
-				success ? "border-success/50 bg-success/10" : "bg-muted/40"
+				"space-y-2 rounded-lg p-3",
+				success ? "bg-success/10" : "bg-muted/40"
 			)}
 			role="status"
 		>
@@ -124,7 +124,17 @@ export function BatchSummary({
 				<span>{headline}</span>
 			</p>
 			<p className="text-muted-foreground text-xs tabular-nums">
-				{stats.join(" · ")}
+				{stats.reduce<ReactNode>(
+					(line, stat) =>
+						line === null ? (
+							stat
+						) : (
+							<>
+								{line} · {stat}
+							</>
+						),
+					null
+				)}
 			</p>
 			{note ? <p className="text-sm">{note}</p> : null}
 			{children}

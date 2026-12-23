@@ -2,6 +2,8 @@
 // copy it is given). Every part is written only by a newer write (order key
 // per part); fields A2S also reports are taken from the plugin only while
 // A2S is not fresh, except the map of a `server.map` event.
+import type { ServerRestartCause } from "@hype/db";
+
 import { applyPlayerChange, reconcilePlayers } from "./players";
 import { a2sFresh, isNewer, pluginProvesLife } from "./state";
 import type { LiveState, PluginChange, SnapshotInput, Stamp } from "./types";
@@ -64,6 +66,46 @@ function setInfo(
 	doc.gameVersion = v.gameVersion;
 }
 
+/**
+ * Why the process before this one ended. `exit` is what the host wrote down
+ * at the last stop; one older than that process's last snapshot is not about
+ * it, so it went without a stop at all (the machine died).
+ */
+function restartCause(
+	exit: SnapshotInput["lastExit"],
+	previousSnapshot: Date
+): ServerRestartCause {
+	if (!exit) {
+		return "unknown"; // a host that does not write it down
+	}
+	if (exit.at * 1000 < previousSnapshot.getTime()) {
+		return "vanished";
+	}
+	return exit.clean ? "planned" : "crashed";
+}
+
+/**
+ * Entity slots, and restarts of the server process: one that started after
+ * the previous snapshot. A map change or a plugin update keeps the process,
+ * so neither counts.
+ */
+function trackProcess(doc: LiveState, s: SnapshotInput, at: Date) {
+	doc.plugin.entities = s.entities ? { ...s.entities } : null;
+	if (s.uptimeS === undefined) {
+		return; // older plugin
+	}
+	const startedAt = new Date(at.getTime() - s.uptimeS * 1000);
+	const previous = doc.plugin.snapshotAt && new Date(doc.plugin.snapshotAt);
+	if (previous && startedAt > previous) {
+		doc.plugin.restart = {
+			cause: restartCause(s.lastExit, previous),
+			seenAt: at,
+			startedAt,
+		};
+	}
+	doc.plugin.startedAt = startedAt;
+}
+
 function applySnapshot(
 	doc: LiveState,
 	s: SnapshotInput,
@@ -75,8 +117,10 @@ function applySnapshot(
 		!doc.plugin.snapshotAt ||
 		at.getTime() >= new Date(doc.plugin.snapshotAt).getTime();
 	if (newestSnapshot) {
+		trackProcess(doc, s, at); // reads the previous snapshotAt
 		doc.plugin.snapshotAt = at;
 		doc.connecting = s.connecting;
+		doc.reserved = s.reserved ?? 0; // A2S does not know it
 	}
 	if (isNewer(doc.stamps.info, mark) && !a2sFresh(doc, now)) {
 		setInfo(doc, s, now);
@@ -112,6 +156,7 @@ export function applyPluginChange(
 			if (isNewer(doc.stamps.info, mark)) {
 				setInfo(doc, change, now);
 				doc.map = change.map;
+				doc.reserved = change.reserved ?? 0;
 				doc.stamps.info = mark;
 			}
 			if (isNewer(doc.stamps.round, mark)) {

@@ -20,6 +20,8 @@ export interface SafeHandle {
 	react: (outcome: SafeOutcome) => Promise<void>;
 	/** A code just went out: turn the dial to it. */
 	spin: (code: number) => void;
+	/** A wheel of the code (0 to 3) got a new digit: turn the dial to it. */
+	turn: (digit: number, wheel: number) => void;
 }
 
 /**
@@ -72,6 +74,7 @@ export function Safe3D({
 			arrive: () => stage.current?.arrive(),
 			react: (outcome) => stage.current?.react(outcome) ?? Promise.resolve(),
 			spin: (code) => stage.current?.spin(code),
+			turn: (digit, wheel) => stage.current?.turn(digit, wheel),
 		}),
 		[]
 	);

@@ -38,6 +38,10 @@ import {
 	webp,
 } from "../services/page-background/testing/pictures";
 
+const { submissionAlert } = await import(
+	"../services/gallery/submissions-alert"
+);
+
 registerSubmissionSuite();
 
 const mine = async (user: SessionUser) =>
@@ -86,6 +90,7 @@ describe("sending one in", () => {
 		const sent = await submitted(user, {
 			caption: "  Last man standing  ",
 			map: "pl_upward",
+			years: [2022],
 		});
 		expect(sent).toMatchObject({
 			caption: "Last man standing",
@@ -95,6 +100,7 @@ describe("sending one in", () => {
 			rejectReason: null,
 			showName: true,
 			status: "pending",
+			year: 2022,
 		});
 		const list = await mine(user);
 		expect(list.items.map((item) => item.id)).toEqual([sent.id]);
@@ -192,6 +198,20 @@ describe("refused", () => {
 		);
 	});
 
+	test("no year, two years, or a year TF2 did not exist in: 400", async () => {
+		const user = await makeUser();
+		const next = new Date().getUTCFullYear() + 1;
+		for (const years of [[], [2021, 2022], [2006], [next], ["2022a"], [""]]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one try after another
+			const res = await submit(user, newShot(), { years });
+			await expectError(res, 400, "VALIDATION_ERROR");
+		}
+		expect(pending.size).toBe(0);
+		// Both ends of the list are fine.
+		expect((await submitted(user, { years: [2007] })).year).toBe(2007);
+		expect((await submitted(user, { years: [next - 1] })).year).toBe(next - 1);
+	});
+
 	test("the same screenshot twice: 409; after an upload that never finished: taken", async () => {
 		const user = await makeUser();
 		const shot = newShot();
@@ -245,6 +265,20 @@ describe("refused", () => {
 		}
 		await db.RateLimitModel.deleteMany({});
 		await expectError(await submit(user, newShot()), 429, CODES.dailyLimit);
+	});
+});
+
+describe("the alert to staff", () => {
+	test("says who, which year and where to review it, without the picture", async () => {
+		const user = await makeUser();
+		const sent = await submitted(user, { map: "pl_upward", years: [2022] });
+		const alert = submissionAlert(sent, user.name);
+		expect(alert).toMatchObject({
+			description: "Year 2022. Map pl_upward",
+			path: "/admin/gallery",
+			title: `New screenshot for the photo wall from ${user.name}`,
+		});
+		expect(JSON.stringify(alert)).not.toContain(sent.id);
 	});
 });
 

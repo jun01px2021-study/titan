@@ -1,5 +1,8 @@
+import { Button } from "@hype/ui/components/button";
 import type { Metadata } from "next";
-import { PurchasesNav } from "@/components/commerce/purchases-nav";
+import Link from "next/link";
+
+import { MarketTabs } from "@/components/market/browse/market-tabs";
 import { MyMarketOrders } from "@/components/market/orders/my-market-orders";
 import { ORDER_VIEWS, type OrdersView } from "@/components/market/orders/views";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -25,8 +28,19 @@ export default async function MarketOrdersPage({
 	const me = await getMe();
 	return (
 		<PageContainer>
-			<PurchasesNav />
+			<MarketTabs />
 			<PageHeader
+				actions={
+					me ? (
+						<Button
+							nativeButton={false}
+							render={<Link href="/trading" />}
+							variant="outline"
+						>
+							Trade offers
+						</Button>
+					) : undefined
+				}
 				description="Buy orders hold their credits until they fill, you cancel them or they expire. Everything you bought and sold on the Market is listed here too."
 				title="Your orders"
 			/>

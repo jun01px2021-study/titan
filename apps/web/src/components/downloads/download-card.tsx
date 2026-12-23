@@ -9,9 +9,8 @@ import {
 import { PackIcon } from "@hype/ui/components/pack-icon";
 import { cn } from "@hype/ui/lib/utils";
 
-import { DownloadChip } from "@/components/core/download-chip";
-
 import { DownloadArt } from "./download-art";
+import { LinkChips } from "./link-chips";
 import type { Download } from "./types";
 
 /**
@@ -52,12 +51,8 @@ export function DownloadCard({ item }: { item: Download }) {
 						</CardTitle>
 						<CardDescription>{item.description}</CardDescription>
 					</CardHeader>
-					<CardContent className="flex flex-wrap gap-1.5 px-0">
-						{item.links.map(([label, href, file]) => (
-							<DownloadChip download={file} href={href} key={href}>
-								{label}
-							</DownloadChip>
-						))}
+					<CardContent className="px-0">
+						<LinkChips links={item.links} />
 					</CardContent>
 					{side || item.install ? (
 						<CardContent className="flex flex-col gap-4 px-0 sm:flex-row sm:items-start">

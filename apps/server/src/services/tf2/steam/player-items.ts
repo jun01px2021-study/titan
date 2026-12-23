@@ -108,6 +108,15 @@ export function attributeFloat(
 		: Math.round(found.float_value);
 }
 
+/** The float value of an attribute as it is, for the ones that are fractions. */
+export function attributeFraction(
+	item: SteamItem,
+	defindex: number
+): number | undefined {
+	return item.attributes?.find((entry) => entry.defindex === defindex)
+		?.float_value;
+}
+
 export function hasAttribute(item: SteamItem, defindex: number): boolean {
 	return item.attributes?.some((entry) => entry.defindex === defindex) ?? false;
 }

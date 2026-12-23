@@ -3,6 +3,7 @@
 import { linkTargetProps } from "@hype/contracts/own-site";
 import { Button } from "@hype/ui/components/button";
 import { DownloadIcon, ExternalLinkIcon, PlugIcon } from "lucide-react";
+import { DownloadStatus, fileClick } from "@/components/core/file-download";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -95,6 +96,7 @@ export function MapActions({
 				{downloadUrl ? (
 					<Button
 						nativeButton={false}
+						onClick={fileClick({ href: downloadUrl })}
 						render={<a href={downloadUrl} {...linkTargetProps(downloadUrl)} />}
 						size="sm"
 						variant="outline"
@@ -104,6 +106,7 @@ export function MapActions({
 					</Button>
 				) : null}
 			</div>
+			{downloadUrl ? <DownloadStatus file={{ href: downloadUrl }} /> : null}
 		</div>
 	);
 }

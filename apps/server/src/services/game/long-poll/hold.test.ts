@@ -8,7 +8,9 @@ const { setupGameTests } = await import("../testing/setup");
 const { createSimServer } = await import("../testing/sim");
 
 const app = await setupGameTests();
-const { beginDrain, resetDrain } = await import("../../../lib/drain");
+const { beginDrain, drainListenerCount, resetDrain } = await import(
+	"../../../lib/drain"
+);
 const { liveFeedState, startLive, stopLive } = await import(
 	"../../live/runtime"
 );
@@ -28,6 +30,15 @@ async function feedUp(): Promise<void> {
 		await sleep(50);
 	}
 	expect(liveFeedState()).toBe("live");
+}
+
+/** Wait until a held call waits: its first read takes long on a busy machine. */
+async function callHeld(): Promise<void> {
+	const deadline = Date.now() + 10_000;
+	while (drainListenerCount() === 0 && Date.now() < deadline) {
+		// biome-ignore lint/performance/noAwaitInLoops: wait for the first read
+		await sleep(20);
+	}
 }
 
 /** A registered server: its id as the hold takes it and as the queue takes it. */
@@ -85,7 +96,7 @@ describe("when the process shuts down", () => {
 		await feedUp();
 		const { id, serverId } = await server();
 		const empty = holdRcon(id, { live, wait: 20 });
-		await sleep(250);
+		await callHeld();
 		const started = Date.now();
 		expect(beginDrain()).toBeGreaterThanOrEqual(1);
 		expect(await empty).toEqual({ items: [], wait: 20 });

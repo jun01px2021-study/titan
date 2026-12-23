@@ -9,6 +9,7 @@ import { PlaytimeTable } from "@/components/stats/time-and-wealth-tables";
 import { apiGetPublic } from "@/lib/api";
 import { orNotFound } from "@/lib/page-read";
 import { type PageSearchParams, paramOf } from "@/lib/search-query";
+import { pageMetadata } from "@/lib/seo";
 
 const BASE = "/leaderboards/playtime";
 const API = "/api/stats/leaderboards/playtime";
@@ -40,10 +41,11 @@ export async function generateMetadata({
 	searchParams,
 }: Props): Promise<Metadata> {
 	const period = playtimePeriodOf(paramOf(await searchParams, "period"));
-	return {
+	return pageMetadata({
 		description: `The players with the most time on Titan servers, ${WHEN[period].caption}.`,
+		path: "/leaderboards/playtime",
 		title: `Time played: ${WHEN[period].title}`,
-	};
+	});
 }
 
 export default async function PlaytimeLeaderboardPage({ searchParams }: Props) {

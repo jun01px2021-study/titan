@@ -1,3 +1,5 @@
+import "@/components/site/corner.css";
+
 import type { SiteAlerts } from "@hype/contracts/admin";
 import { INGAME_HEADER } from "@hype/contracts/ingame";
 import { cn } from "@hype/ui/lib/utils";
@@ -9,6 +11,7 @@ import { PresenceHeartbeat } from "@/components/core/presence-heartbeat";
 import { NotifyLayer } from "@/components/notify/notify-layer";
 import { SeasonalMusic } from "@/components/seasonal/music/music-lazy";
 import { SeasonalLayer } from "@/components/seasonal/seasonal-layer";
+import { StaffTwoStepNotice } from "@/components/security/two-step/staff-notice";
 import { AppSidebar } from "@/components/site/app-sidebar";
 import { BottomTabs } from "@/components/site/bottom-tabs";
 import { LookSync } from "@/components/site/look-sync";
@@ -17,6 +20,7 @@ import { RailSidebarProvider } from "@/components/site/rail-sidebar-provider";
 import { SeenBadges } from "@/components/site/seen-badges";
 import { MAIN_CONTENT_ID, SkipLink } from "@/components/site/skip-link";
 import { SkulletShell } from "@/components/site/skullet-shell";
+import { NewPostButton } from "@/components/social/new-post-button";
 import { PageBackgroundLayer } from "@/components/tf2/backdrop/page-background";
 import { apiGetPublicOrNull } from "@/lib/api";
 import { inLauncher } from "@/lib/launcher-shell";
@@ -118,6 +122,7 @@ export default async function SiteLayout({
 					>
 						<div className="shell-column mx-auto flex w-full max-w-(--page-max) flex-1 flex-col has-data-shell-wide:max-w-none">
 							<SiteAlertFloat initial={alerts} />
+							{launcher || ingame ? null : <StaffTwoStepNotice />}
 							<main
 								className="flex-1 px-(--page-side) pt-(--page-top) outline-none has-data-page-flush:px-0 has-data-page-flush:pt-0"
 								id={MAIN_CONTENT_ID}
@@ -136,6 +141,8 @@ export default async function SiteLayout({
 						{launcher || ingame ? null : <SeasonalMusic />}
 						{/* The popped-out mini chat follows the player to every page. */}
 						{launcher || ingame ? null : <CornerMiniChat />}
+						{/* Write a post from any page (#1552). */}
+						{ingame ? null : <NewPostButton />}
 					</div>
 					{launcher ? null : (
 						<>

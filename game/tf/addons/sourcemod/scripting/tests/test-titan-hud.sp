@@ -1,6 +1,7 @@
 // Tests of titan-hud's pure text logic (titan-hud/pure.sp): level progression,
 // ranks, the AFK line, the level bar, the spectator block and the right panel
-// composition and the overhead title colour. Run by `bun run game:test:sm`.
+// composition and the overhead title colour. The panel's pages are in
+// hud-pages.sp, its Auto mode in hud-auto.sp. Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -8,15 +9,22 @@
 
 #include "harness.sp"
 #include "../titan-hud/pure.sp"
+#include "../titan-hud/pages.sp"
+#include "../titan-hud/page-turn.sp"
+#include "../titan-hud/auto.sp"
 #include <titan/common/shimmer>
 #include <titan/common/shimmer-letters>
 #include <titan/common/utf8>
+#include "hud-pages.sp"
+#include "hud-auto.sp"
+#include "../titan-hud/unusual-pure.sp"
+#include "hud-unusual.sp"
 
 public Plugin myinfo =
 {
 	name = "Titan tests: titan-hud",
 	author = "Titan",
-	description = "SourceMod tests of titan-hud/pure.sp",
+	description = "SourceMod tests of titan-hud/pure.sp and auto.sp",
 	version = "1.0.0",
 	url = "https://titan.tf"
 };
@@ -29,8 +37,17 @@ public void OnPluginStart()
 	Tests_Run("Level_FormatBar", Test_LevelBar);
 	Tests_Run("Panel_FormatSpectators", Test_Spectators);
 	Tests_Run("Panel_Find", Test_PanelFind);
-	Tests_Run("Panel_AppendLines", Test_PanelAppend);
+	Tests_Run("Panel_BuildBlocks", Test_PanelBlocks);
+	Tests_Run("Panel_Layout", Test_PanelPages);
+	Tests_Run("Panel_PageText limit", Test_PanelLimit);
+	Tests_Run("Panel_ShowAll", Test_PanelShowAll);
+	Tests_Run("Panel_Turn", Test_PanelTurn);
 	Tests_Run("Panel_Clip", Test_PanelClip);
+	Tests_Run("Auto_FromLine", Test_AutoFromLine);
+	Tests_Run("Auto_Rank", Test_AutoRank);
+	Tests_Run("Auto_Rank stays calm", Test_AutoCalm);
+	Tests_Run("Auto_Blocks", Test_AutoBlocks);
+	Tests_Run("Auto_Blocks pages", Test_AutoPages);
 	Tests_Run("Titan_HintSafe", Test_HintSafe);
 	Tests_Run("Titan_Wrap", Test_Wrap);
 	Tests_Run("Hud_ParseRgb", Test_ParseRgb);
@@ -38,6 +55,9 @@ public void OnPluginStart()
 	Tests_Run("Titan_ShimmerColor", Test_Shimmer);
 	Tests_Run("Titan_GradientColor", Test_Gradient);
 	Tests_Run("Titan_LetterLayout", Test_Letters);
+	Tests_Run("Unusual_Parse", Test_UnusualParse);
+	Tests_Run("Unusual_Height", Test_UnusualHeight);
+	Tests_Run("Unusual_Nearest", Test_UnusualNearest);
 	Tests_End();
 }
 
@@ -112,64 +132,6 @@ void Test_Spectators()
 	AssertStrEq("spectating, list", out, "2 Spectating\nA\nB\n \n");
 	Panel_FormatSpectators(3, "", false, 2, out, sizeof(out));
 	AssertStrEq("spectating, count only", out, "3 Spectating \n");
-}
-
-static void PushLine(ArrayList lines, int order, const char[] owner, const char[] text)
-{
-	PanelLine line;
-	line.order = order;
-	strcopy(line.owner, sizeof(line.owner), owner);
-	strcopy(line.text, sizeof(line.text), text);
-	lines.PushArray(line, sizeof(line));
-}
-
-static ArrayList SampleLines()
-{
-	ArrayList lines = new ArrayList(sizeof(PanelLine));
-	PushLine(lines, 200, "challenges", "C\n");
-	PushLine(lines, 100, "zeta", "Z\n");
-	PushLine(lines, 100, "alpha", "A\n");
-	PushLine(lines, 120, "empty", "");
-	return lines;
-}
-
-void Test_PanelFind()
-{
-	ArrayList lines = SampleLines();
-	AssertEq("owner and order", Panel_Find(lines, "zeta", 100), 1);
-	AssertEq("same owner, other order", Panel_Find(lines, "zeta", 200), -1);
-	AssertEq("unknown owner", Panel_Find(lines, "nobody", 100), -1);
-	delete lines;
-}
-
-void Test_PanelAppend()
-{
-	char text[1024];
-	ArrayList lines = SampleLines();
-
-	text[0] = '\0';
-	Panel_AppendLines(lines, "1 Spectator \n", text, sizeof(text));
-	AssertStrEq("ordered, spectators before order > 150", text, "A\nZ\n1 Spectator \nC\n");
-
-	text[0] = '\0';
-	Panel_AppendLines(lines, "", text, sizeof(text));
-	AssertStrEq("no spectators", text, "A\nZ\nC\n");
-
-	PanelLine first;
-	lines.GetArray(0, first, sizeof(first));
-	AssertEq("the owner list keeps its order", first.order, 200);
-
-	strcopy(text, sizeof(text), "stuck\n");
-	Panel_AppendLines(null, "S\n", text, sizeof(text));
-	AssertStrEq("no lines: spectators after the prefix", text, "stuck\nS\n");
-
-	ArrayList early = new ArrayList(sizeof(PanelLine));
-	PushLine(early, 10, "missions", "M\n");
-	text[0] = '\0';
-	Panel_AppendLines(early, "S\n", text, sizeof(text));
-	AssertStrEq("spectators last when every line is early", text, "M\nS\n");
-	delete early;
-	delete lines;
 }
 
 void Test_PanelClip()

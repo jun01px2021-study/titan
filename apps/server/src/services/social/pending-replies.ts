@@ -3,13 +3,7 @@
 // author approves it (it becomes a normal comment, at the time it was
 // written) or it is declined or withdrawn (it is deleted). Only the post's
 // author and the reply's writer ever see it.
-import {
-	CommentModel,
-	DELETED,
-	type mongoose,
-	PendingReplyModel,
-	UserModel,
-} from "@hype/db";
+import { type mongoose, PendingReplyModel, UserModel } from "@hype/db";
 import {
 	type FeedComment,
 	type HeldReply,
@@ -20,6 +14,7 @@ import { socialForbidden, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
 import { notify, snippet } from "./notify";
 import { getVisiblePost } from "./posts";
+import { findReplyTarget } from "./reply-target";
 import type { Viewer } from "./viewer";
 
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -55,16 +50,12 @@ export async function approveReply(
 		_id: ObjectIdT;
 		name?: string;
 	}>();
-	// The comment it answered may be gone meanwhile: then it stands alone.
-	const replyToId =
-		claimed.replyToId &&
-		(await CommentModel.exists({
-			_id: claimed.replyToId,
-			deleted: DELETED.visible,
-			postId: post._id,
-		}))
-			? claimed.replyToId
-			: undefined;
+	// What it answered may be gone meanwhile: then it goes under the top-level
+	// comment, and without that one it stands alone.
+	const target = await findReplyTarget(
+		post._id,
+		[claimed.inReplyToId, claimed.replyToId].flatMap((id) => (id ? [id] : []))
+	);
 	const { comment } = await publishComment(
 		{
 			id: String(claimed.authorId),
@@ -74,7 +65,7 @@ export async function approveReply(
 		},
 		post,
 		claimed.message,
-		{ createdAt: claimed.createdAt, replyToId }
+		{ createdAt: claimed.createdAt, target }
 	);
 	await notify([
 		{

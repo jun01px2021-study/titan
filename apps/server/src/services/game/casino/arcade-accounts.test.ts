@@ -15,11 +15,10 @@ import {
 	test,
 } from "bun:test";
 import { writeFileSync } from "node:fs";
-import { FeatureFlagModel, ProfileModel, UserModel } from "@hype/db";
+import { ProfileModel, UserModel } from "@hype/db";
 
 import type { App } from "../../../app";
 import { testEnvOverride } from "../../../testing/test-env";
-import { clearFlagsCache } from "../../core/flags";
 import { steamEmail } from "../core/players";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
@@ -36,13 +35,11 @@ const bodies: Record<string, unknown> = {};
 setDefaultTimeout(30_000);
 
 beforeAll(async () => {
-	app = await setupGameTests(["FeatureFlag", "GamePresence", "GamePlayerRev"]);
+	app = await setupGameTests(["GamePresence", "GamePlayerRev"]);
 }, 120_000);
 
 beforeEach(async () => {
 	await clearGameDb();
-	await FeatureFlagModel.deleteMany({});
-	clearFlagsCache();
 });
 
 afterAll(() => {
@@ -96,6 +93,7 @@ describe("arcade section per account", () => {
 			await linkedUser(steamId, { role });
 			expect(await arcadeBody(steamId, `staff-${role}-no-answer`)).toEqual({
 				adult: false,
+				answer: "none",
 				enabled: true,
 			});
 		}
@@ -105,6 +103,7 @@ describe("arcade section per account", () => {
 		await linkedUser(STAFF, { ageBracket: "18plus", role: "admin" });
 		expect(await arcadeBody(STAFF, "staff-admin-18plus")).toEqual({
 			adult: true,
+			answer: "18plus",
 			enabled: true,
 		});
 	});
@@ -113,6 +112,7 @@ describe("arcade section per account", () => {
 		expect(await UserModel.countDocuments({ steamId: UNLINKED })).toBe(0);
 		expect(await arcadeBody(UNLINKED, "unlinked")).toEqual({
 			adult: false,
+			answer: "none",
 			enabled: true,
 		});
 		const user = await UserModel.findOne({ steamId: UNLINKED }).lean();
@@ -130,6 +130,7 @@ describe("arcade section per account", () => {
 		);
 		expect(await read(sim, NO_USER, "profile-without-user")).toEqual({
 			adult: false,
+			answer: "none",
 			enabled: true,
 		});
 	});
@@ -138,6 +139,7 @@ describe("arcade section per account", () => {
 		await linkedUser(ADULT, { ageBracket: "under18" });
 		expect(await arcadeBody(ADULT, "linked-under18")).toEqual({
 			adult: false,
+			answer: "under18",
 			enabled: true,
 		});
 	});
@@ -146,16 +148,8 @@ describe("arcade section per account", () => {
 		await linkedUser(ADULT, { ageBracket: "18plus" });
 		expect(await arcadeBody(ADULT, "linked-18plus")).toEqual({
 			adult: true,
+			answer: "18plus",
 			enabled: true,
-		});
-	});
-
-	test("with the arcade flag off the section says disabled (plugin hides)", async () => {
-		await FeatureFlagModel.create({ enabled: false, key: "arcade" });
-		await linkedUser(ADULT, { ageBracket: "18plus" });
-		expect(await arcadeBody(ADULT, "linked-18plus-flag-off")).toEqual({
-			adult: true,
-			enabled: false,
 		});
 	});
 

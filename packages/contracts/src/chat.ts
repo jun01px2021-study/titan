@@ -8,6 +8,7 @@
 import { z } from "zod";
 
 import {
+	CHAT_MENTION_MAX,
 	CHAT_MESSAGE_MAX,
 	CHAT_PREVIEW_MAX,
 	EMOTE_DESCRIPTION_MAX,
@@ -28,6 +29,7 @@ import type { PlayerMarkFields } from "./player-marks";
 import type { TitleRef } from "./titles-catalog";
 
 export {
+	CHAT_MENTION_MAX,
 	CHAT_MESSAGE_MAX,
 	CHAT_PREVIEW_MAX,
 	CHAT_TYPING_SEND_SECONDS,
@@ -62,6 +64,14 @@ export const channelSchema = z
 /** `POST /api/chat/messages`. Longer input is normalised, then cut to {@link CHAT_MESSAGE_MAX}. */
 export const postMessageBodySchema = z.object({
 	channel: channelSchema,
+	/**
+	 * Players picked from the @ list (SteamID64s). Only a hint: the server
+	 * mentions them when the text names them.
+	 */
+	mentions: z
+		.array(z.string().regex(/^\d{17}$/u, "Invalid SteamID64"))
+		.max(CHAT_MENTION_MAX)
+		.optional(),
 	message: z
 		.string()
 		.min(1)
@@ -103,6 +113,19 @@ export const createPartyBodySchema = z.object({
 	voice: z.boolean().default(false),
 });
 export type CreatePartyBody = z.input<typeof createPartyBodySchema>;
+
+/** `POST /api/chat/lfg/invites`: invite a player to the caller's open party. */
+export const partyInviteBodySchema = z.object({
+	steamId: z.string().regex(/^\d{17}$/u, "Invalid SteamID64"),
+});
+
+/** `already`: the player has an invite to this party; nothing was sent. */
+export const partyInviteResponseSchema = z.object({
+	partyId: z.string(),
+	status: z.enum(["invited", "already"]),
+	title: z.string(),
+});
+export type PartyInviteResponse = z.infer<typeof partyInviteResponseSchema>;
 
 /* ---------------------------------- DTOs ---------------------------------- */
 
@@ -168,12 +191,25 @@ export interface ChannelList<D = string> {
 	global: { players: number; slots: number };
 }
 
+/** A player a line mentions, as the server found them (titantf/titan#1568). */
+export interface ChatMention {
+	/** Characters of `message` it takes, "@" included. */
+	length: number;
+	/** The name the player has now. */
+	name: string;
+	/** Place of the "@" in `message`. */
+	start: number;
+	steamId: string;
+}
+
 export interface ChatMessage<D = string> {
 	author: ChatAuthor;
 	channel: string;
 	createdAt: D;
 	id: string;
 	map: string;
+	/** The players the line mentions, in order. Absent without any. */
+	mentions?: ChatMention[];
 	message: string;
 	mine: boolean;
 	/** Server label (prefix-stripped in the global channel). */
@@ -181,12 +217,24 @@ export interface ChatMessage<D = string> {
 	web: boolean;
 }
 
+/**
+ * A system line about players of the public servers (titantf/titan#1569):
+ * joined, left, or moved from one server to another.
+ */
 export interface ChatPresence<D = string> {
 	at: D;
+	/** The player; in a combined line one of them. */
 	author: ChatAuthor;
+	/** A combined line ("5 players joined <server>"): how many players. */
+	count?: number;
+	/** A hop: the server they moved from. */
+	from?: string;
 	id: string;
-	kind: "join" | "leave";
-	/** Set in the global channel ("X joined <server>."), null per server ("X joined."). */
+	kind: "join" | "leave" | "hop";
+	/**
+	 * Set in the global channel ("X joined <server>.") and for a hop, null per
+	 * server ("X joined.").
+	 */
 	serverName: string | null;
 }
 
@@ -203,6 +251,8 @@ export interface ChatMapChange<D = string> {
 	map: string;
 	/** Game mode from the map's prefix (`Payload`), null when unknown. */
 	mode: string | null;
+	/** The server is about to load the map ("is changing to"); it did not start yet. */
+	phase?: "changing";
 	/**
 	 * Global channel only: the server, for "<name> changed map to <map>" and
 	 * its Connect link.
@@ -254,6 +304,9 @@ export const streamQuerySchema = z.object({
  *   stream could not replay from the client's cursor, so the client reloads
  *   the channel (`GET /api/chat/channels/:channel`) and keeps listening.
  * - `reset`: the server lost its place mid-stream; reload the channel.
+ * - `blocks`: the viewer blocked or unblocked someone. `hidden` holds the
+ *   SteamID64s of everyone they block now: lines by these players leave the
+ *   channel, lines by anyone unblocked can be read again.
  * - `members`: everyone in the channel now (see
  *   {@link OpenChannelResponse.players}); sent when the stream opens and
  *   whenever it changes. It replaces the client's list.
@@ -261,6 +314,7 @@ export const streamQuerySchema = z.object({
  *   a ping, for much longer holds a dead connection and opens a new one.
  */
 export interface ChatStreamEvents<D = string> {
+	blocks: { hidden: string[] };
 	delete: { id: string };
 	/** A map started on the channel's server (in Global: a public server's new map). */
 	map: { item: ChatMapChange<D> };
@@ -279,6 +333,8 @@ export interface OpenChannelResponse<D = string> {
 	channel: { id: string; map: string; name: string };
 	cursor: ChatCursor<D>;
 	emotes: Record<string, string>;
+	/** Joins, leaves and hops from the oldest of `items` up to now, oldest first. */
+	events?: ChatPresence<D>[];
 	hasMore: boolean;
 	items: ChatMessage<D>[];
 	/**
@@ -298,6 +354,7 @@ export interface OpenChannelResponse<D = string> {
 export interface MessagesResponse<D = string> {
 	cursor: ChatCursor<D>;
 	emotes: Record<string, string>;
+	/** Joins, leaves and hops, oldest first: the same span as `maps`. */
 	events: ChatPresence<D>[];
 	hasMore: boolean;
 	items: ChatMessage<D>[];

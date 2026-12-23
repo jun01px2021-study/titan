@@ -15,7 +15,8 @@ import {
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 
-import { itemsLabel, productLabel } from "../panel/view";
+import { ProductAmount } from "../panel/product-amount";
+import { itemsLabel } from "../panel/view";
 import type { AdminKeyPayment, Paged } from "../types";
 import { PaymentActions, PlayerCell, RefundState } from "./admin-cells";
 import { ADMIN_KEY, paymentsQuery } from "./admin-rules";
@@ -96,7 +97,11 @@ export function PaymentsTab() {
 									: itemsLabel("keys", p.keys)}
 							</TableCell>
 							<TableCell className="tabular-nums">
-								{productLabel(p.product, p.payout, p.months)}
+								<ProductAmount
+									months={p.months}
+									payout={p.payout}
+									product={p.product}
+								/>
 								{p.bonusMonth ? " +1" : ""}
 							</TableCell>
 							<TableCell>

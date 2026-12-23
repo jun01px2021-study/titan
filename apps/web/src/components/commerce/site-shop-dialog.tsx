@@ -1,6 +1,5 @@
 "use client";
 
-import { formatPlay, HOURS } from "@hype/contracts/wardrobe-catalog";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -10,125 +9,75 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
+import { Skeleton } from "@hype/ui/components/skeleton";
 import { CheckIcon, SparklesIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 
-import { CreditsIcon } from "@/components/core/currency-icon";
-import { HoldButton } from "@/components/core/micro/hold-button";
-import { Credits } from "@/components/core/num";
-import { tryOn } from "@/components/flair/flair-model";
-import { FlairPicture, FlairPreview } from "@/components/flair/flair-preview";
 import { CardArt } from "@/components/site/card-art";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 
+import { perkControl } from "./perk-control";
 import type { Perk } from "./plus-perks";
 import { siteShopHref } from "./shop-filters";
-import { findSiteShopItem, type SiteShopItem } from "./site-shop";
-import { useBuySiteItem, useSiteShopOwned } from "./use-site-shop";
+import { findSiteShopItem, type SitePerkItem } from "./site-shop";
+
+/* The perk's settings and their preview: only for a player with Titan+. */
+const PlusPerkForm = dynamic(
+	() =>
+		import("@/components/loadout/plus-perk-form").then((m) => m.PlusPerkForm),
+	{ loading: () => <Skeleton className="h-48 w-full" />, ssr: false }
+);
 
 const WIDE = "h-11 w-full rounded-full font-bold";
-
-/**
- * Where an owned item is worn: the Site look, the Wardrobe's Cosmetics, or
- * the Titan+ card of the Loadout's Site part.
- */
-const LOADOUT_HREF = {
-	flair: "/loadout?tab=site#look",
-	plus: "/loadout?tab=site#plus",
-	wardrobe: "/loadout?tab=cosmetics",
-} as const;
 
 /** What Titan+ costs, as the Loadout's Titan+ card says (plus-settings.tsx). */
 const PLUS_PRICE = "from US$2.29 / month";
 
-/** A Titan+ perk: its art, what it does and where it is set. */
+/** How a player with Titan+ sets the perk. */
+function howToSet({ command, title }: Perk): string {
+	if (perkControl(title) === null) {
+		return "It shows by itself with Titan+. There is nothing to set.";
+	}
+	return command
+		? `With Titan+ you set it here, or in game with ${command}.`
+		: "With Titan+ you set it here.";
+}
+
+/** The perk's art, and how it is set. */
 function PerkPreview({ perk }: { perk: Perk }) {
 	return (
 		<div className="grid place-items-center gap-3 rounded-lg bg-muted/50 p-6 text-center">
 			<CardArt className="size-28 sm:size-28" src={perk.art} />
-			<p className="text-muted-foreground text-sm">
-				{perk.command
-					? `Set it in your Loadout's Site part, or in game with ${perk.command}.`
-					: "Set it in your Loadout's Site part."}
-			</p>
+			<p className="text-muted-foreground text-sm">{howToSet(perk)}</p>
 		</div>
 	);
 }
 
-/** The Flair on the viewer's own card (tried on), or the Wardrobe's loop. */
-function Preview({ item }: { item: SiteShopItem }) {
-	const { data: me } = useMe();
-	const { flair } = useSiteShopOwned();
-	if (item.source === "plus") {
-		return <PerkPreview perk={item.perk} />;
-	}
-	if (item.source === "wardrobe") {
-		const w = item.wardrobe;
-		return (
-			<div className="aspect-[16/10] overflow-hidden rounded-lg bg-[#4a1d19]">
-				{w.clip ? (
-					<video
-						autoPlay
-						className="size-full object-cover"
-						loop
-						muted
-						playsInline
-						poster={w.image}
-						src={w.clip}
-					/>
-				) : (
-					// biome-ignore lint/performance/noImgElement: static stills from public/wardrobe
-					<img
-						alt=""
-						className="size-full object-cover"
-						height={600}
-						src={w.image}
-						width={450}
-					/>
-				)}
-			</div>
-		);
-	}
-	const profile = me?.profile;
-	if (profile && flair) {
-		return (
-			<FlairPreview
-				loadout={tryOn(flair.equipped, {
-					id: item.flair.id,
-					kind: item.flair.kind,
-				})}
-				self={{
-					avatar: profile.avatar,
-					name: profile.name,
-					nameColor: profile.nameColor,
-					steamId: profile.steamId,
-				}}
-			/>
-		);
-	}
+/** With Titan+: the perk is theirs, and is set right here. */
+function OwnPerk({ perk }: { perk: Perk }) {
+	const control = perkControl(perk.title);
 	return (
-		<div className="grid place-items-center rounded-lg bg-muted/50 p-8">
-			<span className="w-32">
-				<FlairPicture
-					item={item.flair}
-					kind={item.flair.kind}
-					owner={me?.user.steamId ?? ""}
-				/>
-			</span>
-		</div>
+		<>
+			{control ? null : <PerkPreview perk={perk} />}
+			<p className="flex flex-wrap items-center gap-x-1.5 font-semibold">
+				<CheckIcon aria-hidden="true" className="size-4" />
+				Yours with Titan+
+				{control && perk.command ? (
+					<span className="font-normal text-muted-foreground text-sm">
+						· in game: {perk.command}
+					</span>
+				) : null}
+			</p>
+			{control ? <PlusPerkForm control={control} /> : null}
+		</>
 	);
 }
 
-/**
- * Sign in, owned (with where to wear it), Get Titan+ for a perk, hold to
- * buy, or short of credits.
- */
-function BuyAction({ item }: { item: SiteShopItem }) {
+/** Sign in, or Get Titan+. */
+function PerkAction({ item }: { item: SitePerkItem }) {
 	const { data: me } = useMe();
-	const { owns } = useSiteShopOwned();
-	const buy = useBuySiteItem();
 	if (!me) {
 		return (
 			<SteamSignInButton
@@ -139,83 +88,23 @@ function BuyAction({ item }: { item: SiteShopItem }) {
 			/>
 		);
 	}
-	if (owns(item)) {
-		return (
-			<Button
-				className={WIDE}
-				nativeButton={false}
-				render={<Link href={LOADOUT_HREF[item.source]} />}
-				variant="secondary"
-			>
-				<CheckIcon aria-hidden="true" />
-				{item.source === "plus"
-					? "Yours with Titan+ · set it in your Loadout"
-					: "Owned · wear it in your Loadout"}
-			</Button>
-		);
-	}
-	if (item.source === "plus") {
-		return (
-			<Button
-				className={WIDE}
-				nativeButton={false}
-				render={<Link href="/plus" />}
-				variant="plus"
-			>
-				<SparklesIcon aria-hidden="true" />
-				Get Titan+
-			</Button>
-		);
-	}
-	if (me.balances.credits < item.priceCents) {
-		return (
-			<Button className={WIDE} disabled variant="secondary">
-				Not enough credits
-			</Button>
-		);
-	}
 	return (
-		<HoldButton
+		<Button
 			className={WIDE}
-			disabled={buy.isPending}
-			onConfirm={() => buy.mutate(item)}
+			nativeButton={false}
+			render={<Link href="/plus" />}
+			variant="plus"
 		>
-			Hold to buy for <CreditsIcon className="size-4 scale-100" />
-			<Credits cents={item.priceCents} />
-		</HoldButton>
-	);
-}
-
-/** Its price in credits (and in play for a Wardrobe item), or Titan+'s. */
-function Price({ item }: { item: SiteShopItem }) {
-	if (item.source === "plus") {
-		return (
-			<p className="flex items-center gap-1.5 font-semibold text-lg">
-				<SparklesIcon aria-hidden="true" className="size-4" />
-				Comes with Titan+
-				<span className="font-normal text-muted-foreground text-sm">
-					· {PLUS_PRICE}
-				</span>
-			</p>
-		);
-	}
-	return (
-		<p className="flex items-center gap-1.5 font-semibold text-lg">
-			<CreditsIcon className="size-4 scale-100" />
-			<Credits cents={item.priceCents} unit />
-			{item.source === "wardrobe" ? (
-				<span className="font-normal text-muted-foreground text-sm">
-					· about {formatPlay(HOURS[item.wardrobe.kind])} of play
-				</span>
-			) : null}
-		</p>
+			<SparklesIcon aria-hidden="true" />
+			Get Titan+
+		</Button>
 	);
 }
 
 /**
- * A site look item in the shop: its preview, price and the buy button. Opened
- * from the Site look shelf, a search, or the Loadout's link to the item
- * (`/shop?category=Site+look&look=<ref>`).
+ * A Titan+ perk in the shop (`/shop?category=Site+Look&look=plus:<id>`): what
+ * it does and that it comes with Titan+; a player with Titan+ sets it here.
+ * The looks sold for credits open the normal item dialog (item-dialog.tsx).
  */
 export function SiteShopDialog({
 	itemRef,
@@ -224,12 +113,9 @@ export function SiteShopDialog({
 	itemRef: string | null;
 	onClose: () => void;
 }) {
-	const flags = useFlags();
+	const { data: me } = useMe();
 	const found = findSiteShopItem(itemRef);
-	// Wardrobe items only while the Wardrobe is on: its routes answer 404
-	// while it is off, so the buy button would fail.
-	const item =
-		found?.source === "wardrobe" && !flags.wardrobe ? undefined : found;
+	const item = found?.source === "plus" ? found : undefined;
 	return (
 		<Dialog
 			onOpenChange={(open) => (open ? null : onClose())}
@@ -239,18 +125,28 @@ export function SiteShopDialog({
 				{item ? (
 					<>
 						<DialogHeader className="text-left">
-							<p className="text-muted-foreground text-xs uppercase tracking-wide">
-								Site look · {item.kindLabel}
-							</p>
+							<p className="text-muted-foreground text-xs">{item.kindLabel}</p>
 							<DialogTitle className="text-xl">{item.name}</DialogTitle>
 							<DialogDescription>{item.blurb}</DialogDescription>
 						</DialogHeader>
-						<Preview item={item} />
-						<Price item={item} />
-						{/* Pinned to the bottom of the phone drawer (drawer-phone.css). */}
-						<DialogFooter>
-							<BuyAction item={item} />
-						</DialogFooter>
+						{me?.plus ? (
+							<OwnPerk perk={item.perk} />
+						) : (
+							<>
+								<PerkPreview perk={item.perk} />
+								<p className="flex items-center gap-1.5 font-semibold text-lg">
+									<SparklesIcon aria-hidden="true" className="size-4" />
+									Comes with Titan+
+									<span className="font-normal text-muted-foreground text-sm">
+										· {PLUS_PRICE}
+									</span>
+								</p>
+								{/* Pinned to the bottom of the phone drawer (drawer-phone.css). */}
+								<DialogFooter>
+									<PerkAction item={item} />
+								</DialogFooter>
+							</>
+						)}
 					</>
 				) : null}
 			</DialogContent>

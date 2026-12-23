@@ -5,7 +5,7 @@
  * colour of a mode lives in servers.css (`[data-mode]`). Pure
  * (bun-tested in modes.test.ts).
  */
-import { mapPicture } from "./map-pictures";
+import { mapCover, mapPicture } from "./map-pictures";
 import type { ServerView } from "./types";
 
 export type ModeKey =
@@ -19,6 +19,7 @@ export type ModeKey =
 	| "zombie"
 	| "payload"
 	| "koth"
+	| "idle"
 	| "chill"
 	| "classic";
 
@@ -83,10 +84,16 @@ export const MODES: readonly Mode[] = [
 	{ key: "payload", label: "Payload", prefixes: ["pl_", "plr_"], tags: [] },
 	{ key: "koth", label: "King of the Hill", prefixes: ["koth_"], tags: [] },
 	{
+		key: "idle",
+		label: "Idle",
+		prefixes: ["idle_", "achievement_idle"],
+		tags: ["idle"],
+	},
+	{
 		key: "chill",
 		label: "Chill zone",
-		prefixes: ["trade_", "idle_", "afk_", "achievement_idle"],
-		tags: ["afk", "chill", "trade", "idle"],
+		prefixes: ["trade_", "afk_"],
+		tags: ["afk", "chill", "trade"],
 	},
 	{ key: "classic", label: "Classic", prefixes: [], tags: [] },
 ];
@@ -136,16 +143,18 @@ export function thumbnailsByMap(
 const NO_THUMBNAILS: ReadonlyMap<string, string> = new Map();
 
 /**
- * A server's cover: the staff thumbnail of its map when set, else the site's
- * own picture of that map (map-pictures.ts), else its mode's.
+ * A server's cover: its map's picture from the maps database (sent with the
+ * server, or looked up in `covers`), else the site's stock picture of that
+ * map (map-pictures.ts), else its mode's.
  */
 export function coverOf(
 	server: Pick<ServerView, "tags" | "state">,
-	thumbnails: ReadonlyMap<string, string> = NO_THUMBNAILS
+	covers: ReadonlyMap<string, string> = NO_THUMBNAILS
 ): string {
 	const map = server.state?.map;
 	return (
-		(map && thumbnails.get(map)) ||
+		server.state?.mapCover ||
+		mapCover(covers, map) ||
 		mapPicture(map) ||
 		modeCover(modeOf(server).key)
 	);

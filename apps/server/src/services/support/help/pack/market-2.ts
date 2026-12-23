@@ -27,6 +27,8 @@ To get more than the shop pays, list the item on the [Marketplace](/market) inst
 
 The bin icon in the inspect window deletes an item permanently. You are asked to confirm first. Deleted items do not come back.
 
+Badges, medals and bounty heads can't be deleted, on the website or in game, so they have no bin icon.
+
 ## Favourites
 
 Press the heart in an item's inspect window to favourite it. A favourited item:
@@ -48,14 +50,14 @@ When many items need the same action, switch on a quick mode in your inventory. 
 | **Quick favourite** | Favourites or unfavourites it |
 | **Speed favourite** | Groups similar items; one click toggles every copy |
 
-Quicksell and Quick delete only show unfavourited items that have a shop price. Be careful: there is no confirmation in these modes.
+Quicksell and Quick delete only show unfavourited items that have a shop price, and Quick delete leaves out badges, medals and bounty heads. Be careful: there is no confirmation in these modes.
 
 Related: [Inventory docs](https://titan.tf/docs/economy/inventory). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 157,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-22T10:30:00.000Z",
 		slug: "market-sell-delete-favourite",
 		title: "How do I sell items to the shop, delete them or protect them?",
 	},

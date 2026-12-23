@@ -53,14 +53,13 @@ export function ImportPanel({
 	};
 
 	return (
-		<div className="grid gap-3 rounded-lg border bg-muted/30 p-4">
+		<div className="grid gap-3 rounded-xl bg-muted/50 p-4">
 			<div className="grid gap-1.5">
 				<Label htmlFor={id}>Paste a .pop file</Label>
 				<Textarea
-					className="max-h-72 font-mono text-xs"
+					className="max-h-72 text-xs"
 					id={id}
 					onChange={(event) => setText(event.target.value)}
-					placeholder={"WaveSchedule\n{\n\tStartingCurrency 400\n\t...\n}"}
 					rows={6}
 					spellCheck={false}
 					value={text}

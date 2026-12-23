@@ -19,8 +19,11 @@ import {
 	validate,
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
+import { isInGame, needsSteamSignIn } from "../../lib/in-game/session";
 import { describe } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
+import { shownRole } from "../../lib/staff-buttons";
+import { confirmQuiet } from "../../lib/staff-gate";
 import { auth } from "../../services";
 import {
 	steamPictureOf,
@@ -48,8 +51,22 @@ import {
 	privacySettingsSchema,
 	updateProfileUnique,
 } from "../../services/core/settings";
+import {
+	customizationOf,
+	gameOf,
+	loadSettings,
+} from "../../services/core/settings-read";
 import { levelTag } from "../../services/core/shown-level";
 import { cleanPersonaName, fetchSteamSummary } from "../../services/core/steam";
+import { normalizeAddress } from "../../services/email/outbox";
+import {
+	switchedOff,
+	withdrawMoments,
+} from "../../services/social/moment-posts";
+
+/** The body sends another value than the saved one (forms send every field). */
+const changes = (sent: string | undefined, saved?: string | null) =>
+	sent !== undefined && sent !== (saved ?? "");
 
 /** `{ a: 1 }` under prefix "settings" → `{ "settings.a": 1 }` (partial nested update). */
 const prefixed = (prefix: string, values: Record<string, unknown>) =>
@@ -58,16 +75,6 @@ const prefixed = (prefix: string, values: Record<string, unknown>) =>
 			.filter(([, v]) => v !== undefined)
 			.map(([k, v]) => [`${prefix}.${k}`, v])
 	);
-
-async function loadSettings(userId: string) {
-	const profile = await ProfileModel.findOne({ userId })
-		.select("+secretKey")
-		.lean();
-	if (!profile) {
-		throw new HttpError(404, "PROFILE_NOT_FOUND", "Profile not found");
-	}
-	return profile;
-}
 
 const birthdayOk = z.object({ ok: z.literal(true) });
 /** One budget for saving and removing, so toggling cannot spam writes. */
@@ -99,20 +106,6 @@ async function saveBirthday(
 	}
 }
 
-/**
- * Lean read of the site settings: a profile saved before "Full width" (9 Dec
- * 2026) has no such field and may still hold the dropped `boxed`, which is
- * left out so boxed players get the default width.
- */
-function customizationOf<T extends { fullWidth?: boolean }>(
-	settings: T | null | undefined
-) {
-	const { boxed: _dropped, ...rest } = (settings ?? {}) as T & {
-		boxed?: unknown;
-	};
-	return { ...rest, fullWidth: settings?.fullWidth ?? false };
-}
-
 export const settingsRoutes = new Hono<AppEnv>()
 	/** GET /api/core/settings → everything the settings pages render. */
 	.get("/", requireUser, async (c) => {
@@ -129,12 +122,13 @@ export const settingsRoutes = new Hono<AppEnv>()
 		return c.json({
 			birthday: birthdaySettings(p.birthday as StoredBirthday | undefined),
 			customization: customizationOf(p.settings),
-			game: p.gameSettings,
+			game: gameOf(p),
 			general: {
 				bio: p.bio,
 				contactEmail: p.contactEmail,
 				statusText: p.statusText,
 				timezone: p.settings?.timezone ?? "",
+				timezoneAuto: p.settings?.timezoneFixed !== true,
 				username: p.username ?? "",
 			},
 			identity: {
@@ -148,7 +142,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 				steamId: p.steamId,
 			},
 			plus: {
-				active: isPlus(p, user.role),
+				active: isPlus(p, shownRole(user.role)),
 				background: p.background,
 				customTitle: p.customTitle,
 				customTitleColor: p.customTitleColor,
@@ -163,13 +157,18 @@ export const settingsRoutes = new Hono<AppEnv>()
 				privateInventory: p.settings?.privateInventory ?? false,
 				privateProfile: p.settings?.privateProfile ?? false,
 				// Titan trade URL: /trading/new?partner=<steamId>&secret=<secretKey>
-				tradeSecret: p.secretKey,
+				// Secret: not for a session signed in from the game (#1561).
+				tradeSecret: isInGame(c) ? "" : p.secretKey,
 				tradeUrl: p.tradeUrl,
 			},
 			role: user.role ?? "user",
 		});
 	})
-	/** PATCH /api/core/settings/general { username?, contactEmail?, statusText?, bio?, timezone? } */
+	/**
+	 * PATCH /api/core/settings/general { username?, contactEmail?, statusText?,
+	 * bio?, timezone?, timezoneFixed?, detectedTimezone? }. The site sends
+	 * `detectedTimezone` by itself; it never replaces a zone picked by hand.
+	 */
 	.patch(
 		"/general",
 		requireUser,
@@ -177,6 +176,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const profile = currentProfile(c);
 			const body = c.req.valid("json");
+			needsSteamSignIn(c, changes(body.contactEmail, profile.contactEmail));
 			const $set: Record<string, unknown> = {};
 			const $unset: Record<string, ""> = {};
 			if (body.username !== undefined) {
@@ -187,6 +187,11 @@ export const settingsRoutes = new Hono<AppEnv>()
 				}
 			}
 			if (body.contactEmail !== undefined) {
+				const old = normalizeAddress(profile.contactEmail ?? "");
+				if (normalizeAddress(body.contactEmail) !== old) {
+					// Staff: a first second step is confirmed by this address.
+					confirmQuiet(c);
+				}
 				$set.contactEmail = body.contactEmail;
 			}
 			if (body.statusText !== undefined) {
@@ -197,6 +202,18 @@ export const settingsRoutes = new Hono<AppEnv>()
 			}
 			if (body.timezone !== undefined) {
 				$set["settings.timezone"] = body.timezone;
+			}
+			if (body.timezoneFixed !== undefined) {
+				$set["settings.timezoneFixed"] = body.timezoneFixed;
+			}
+			if (body.detectedTimezone && body.timezoneFixed === false) {
+				// Back to Auto: the browser's zone replaces the picked one.
+				$set["settings.timezone"] = body.detectedTimezone;
+			} else if (body.detectedTimezone) {
+				await ProfileModel.updateOne(
+					{ _id: profile._id, "settings.timezoneFixed": { $ne: true } },
+					{ $set: { "settings.timezone": body.detectedTimezone } }
+				);
 			}
 			await updateProfileUnique(
 				profile._id,
@@ -275,7 +292,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 			const patch =
 				levelTiers === undefined ? rest : { ...rest, chatPrefix: levelTiers };
 			assertMayChange(patch, {
-				plus: isPlus(profile, user.role),
+				plus: isPlus(profile, shownRole(user.role)),
 				role: user.role,
 			});
 			await savePlayerSettings(profile._id, patch);
@@ -290,6 +307,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const profile = currentProfile(c);
 			const body = c.req.valid("json");
+			needsSteamSignIn(c, changes(body.tradeUrl, profile.tradeUrl));
 			const $set: Record<string, unknown> = {};
 			if (body.privateProfile !== undefined) {
 				$set["settings.privateProfile"] = body.privateProfile;
@@ -304,6 +322,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 				{ _id: profile._id },
 				{ $set: { ...$set, ...stampsForPaths(Object.keys($set)) } }
 			);
+			await withdrawMoments(profile.userId, switchedOff(body));
 			return c.json({ ok: true });
 		}
 	)
@@ -336,7 +355,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const user = currentUser(c);
 			const profile = currentProfile(c);
-			if (!isPlus(profile, user.role)) {
+			if (!isPlus(profile, shownRole(user.role))) {
 				throw forbidden("Titan+ is required");
 			}
 			const body = c.req.valid("json");

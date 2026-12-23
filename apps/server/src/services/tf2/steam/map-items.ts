@@ -2,9 +2,10 @@
 // item model: the defindex and quality as Steam numbers them, the attributes
 // traders price by from the item's attribute list, and the name, icon and
 // classes from the item catalog. Items read here are concrete: every boolean
-// attribute and the killstreak tier are set, and effect, paint and craft
-// number are set when the item has them.
+// attribute and the killstreak tier are set, and effect, paint, skin, wear and
+// craft number are set when the item has them.
 
+import { skinSchema, wearFromDecimal } from "@hype/contracts/tf2-items/skin";
 import {
 	type ItemSpec,
 	KILLSTREAK_TIERS,
@@ -14,12 +15,13 @@ import {
 	QUALITY_IDS,
 } from "@hype/contracts/tf2-trading/item-spec";
 import type { CatalogKind, OwnedItem } from "@hype/contracts/tf2-trading/items";
-import { specDisplayName } from "@hype/contracts/tf2-trading/naming";
 import { paintById } from "@hype/contracts/tf2-trading/paints";
 
+import { itemFace } from "../catalog/item-face";
 import type { Tf2ItemCatalog } from "./catalog-port";
 import {
 	attributeFloat,
+	attributeFraction,
 	attributeValue,
 	hasAttribute,
 	type SteamItem,
@@ -34,7 +36,11 @@ const ATTRIBUTE = {
 	killEater: 214,
 	killstreakTier: 2025,
 	paint: 142,
+	/** The skin (paintkit_proto_def_index), a raw whole number. */
+	skin: 834,
 	tauntEffect: 2041,
+	/** The skin's wear (set_item_texture_wear), 0.2 to 1. */
+	wear: 725,
 } as const;
 
 const QUALITY_BY_ID = new Map(
@@ -44,6 +50,8 @@ const QUALITY_BY_ID = new Map(
 const EQUIPMENT_KINDS: ReadonlySet<CatalogKind> = new Set([
 	"weapon",
 	"cosmetic",
+	"taunt",
+	"warpaint",
 ]);
 
 const MAX_KILLSTREAK = KILLSTREAK_TIERS.length - 1;
@@ -107,6 +115,27 @@ function extras(
 }
 
 /**
+ * The skin and its wear. An older skin's is known by its definition index, a
+ * war paint's by the one skin its tool gives.
+ */
+function skinOf(
+	item: SteamItem,
+	kind: CatalogKind,
+	known: number | undefined
+): Pick<ItemSpec, "skin" | "wear"> {
+	if (kind !== "weapon" && kind !== "warpaint") {
+		return {};
+	}
+	const skin =
+		known ?? skinSchema.safeParse(attributeValue(item, ATTRIBUTE.skin)).data;
+	if (skin === undefined) {
+		return {};
+	}
+	const wear = wearFromDecimal(attributeFraction(item, ATTRIBUTE.wear) ?? 0);
+	return { skin, ...(wear ? { wear } : {}) };
+}
+
+/**
  * The board's item for one backpack item, or undefined when the board cannot
  * name it: a quality number it does not know, or an item the catalog lacks.
  */
@@ -115,24 +144,27 @@ export function mapPlayerItem(
 	catalog: Tf2ItemCatalog
 ): OwnedItem | undefined {
 	const quality = QUALITY_BY_ID.get(item.quality);
-	const catalogItem = catalog.item(item.defindex);
+	const legacy = catalog.legacySkin(item.defindex);
+	const defindex = legacy?.weapon ?? item.defindex;
+	const catalogItem = catalog.item(defindex);
 	if (!(quality && catalogItem)) {
 		return;
 	}
+	const { kind } = catalogItem;
+	const warPaintSkin =
+		kind === "warpaint" ? catalog.skins(defindex)?.[0]?.id : undefined;
 	const spec: ItemSpec = {
 		craftable: item.flag_cannot_craft !== true,
-		defindex: item.defindex,
+		defindex,
 		quality,
-		...nameAttributes(item, quality, EQUIPMENT_KINDS.has(catalogItem.kind)),
+		...nameAttributes(item, quality, EQUIPMENT_KINDS.has(kind)),
 		...extras(item),
+		...skinOf(item, kind, legacy?.skin ?? warPaintSkin),
 	};
-	const effectName =
-		spec.effect === undefined ? undefined : catalog.effectName(spec.effect);
 	return {
 		assetId: String(item.id),
 		classes: [...catalogItem.classes],
-		iconUrl: catalogItem.iconUrl,
-		name: specDisplayName(spec, catalogItem.name, effectName),
+		...itemFace(catalog, catalogItem, spec),
 		spec,
 		tradable: item.flag_cannot_trade !== true,
 	};

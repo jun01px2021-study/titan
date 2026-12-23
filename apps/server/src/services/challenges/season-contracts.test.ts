@@ -47,6 +47,8 @@ async function board() {
 		{ expireSeconds: 604_800, name: "Iron Wall" },
 		{ enabled: false, expireSeconds: 86_400, name: "Retired" },
 		{ expireSeconds: 86_400, kind: "player", name: "Player job" },
+		{ expireSeconds: 86_400, name: "Pool job", origin: "pool" },
+		{ expireSeconds: 86_400, name: "Theme job", origin: "theme" },
 		{ expireSeconds: 86_400, name: "Pumpkin Run", season: "halloween-2026" },
 	]);
 }
@@ -70,6 +72,9 @@ test("tags the enabled staff contracts whose offer lasts a day or less", async (
 	expect(await seasonOf("Iron Wall")).toBeNull();
 	expect(await seasonOf("Retired")).toBeNull();
 	expect(await seasonOf("Player job")).toBeNull();
+	// The job pool never counts for the season's Flair by accident (#853).
+	expect(await seasonOf("Pool job")).toBeNull();
+	expect(await seasonOf("Theme job")).toBeNull();
 	expect(await seasonOf("Pumpkin Run")).toBe("halloween-2026");
 });
 

@@ -8,8 +8,8 @@ import {
 	staffItemSalePrice,
 } from "@hype/contracts/staff-item-registry";
 import { Input } from "@hype/ui/components/input";
-
 import { SimpleSelect } from "@/components/admin/simple-select";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import type { GroupProps } from "./editor-groups";
 import {
 	EditorField,
@@ -18,7 +18,7 @@ import {
 	fieldId,
 	NumberBox,
 } from "./editor-inputs";
-import { isGemPriced, percentLabel, priceLabel } from "./items-format";
+import { isGemPriced, percentLabel } from "./items-format";
 
 const NO_SLOT = "0";
 
@@ -145,11 +145,23 @@ export function ShopGroup({ form, isRoot }: GroupProps) {
 					<>
 						Players pay{" "}
 						<span className="font-semibold tabular-nums">
-							{priceLabel(pays, values.function)}
+							<CurrencyAmount
+								amount={pays}
+								currency={gems ? "gems" : "credits"}
+							/>
 						</span>
-						{values.sale > 0
-							? `, ${percentLabel(values.sale)} off ${priceLabel(values.price, values.function)}.`
-							: "."}
+						{values.sale > 0 ? (
+							<>
+								, {percentLabel(values.sale)} off{" "}
+								<CurrencyAmount
+									amount={values.price}
+									currency={gems ? "gems" : "credits"}
+								/>
+								.
+							</>
+						) : (
+							"."
+						)}
 						{pays <= 0 ? " That is free: you will be asked to confirm." : ""}
 					</>
 				)}

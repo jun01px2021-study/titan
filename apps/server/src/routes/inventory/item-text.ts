@@ -1,7 +1,7 @@
 // A player's own text of a blank text item (Hud Title, Join, Join Team and
-// Leave Message, Death Card, Spectator and Dead Tag; @hype/contracts
-// item-effects). The text is shown to other players in game, so the service
-// checks ownership, that the item is blank and the shared text rules; the
+// Leave Message, Death Card, Spectator and Dead Tag, Gravestone Message;
+// @hype/contracts item-effects). The text is shown to other players in game, so
+// the service checks ownership, that the item is blank and the shared text rules; the
 // body is only a string.
 import { Hono } from "hono";
 import { z } from "zod";
@@ -27,6 +27,7 @@ const textView = z.object({
 	editable: z.boolean(),
 	function: z.string(),
 	itemId: z.string(),
+	needsPlus: z.boolean(),
 	text: z.string().nullable(),
 });
 
@@ -54,8 +55,12 @@ export const itemTextRoutes = new Hono<AppEnv>()
 		"/items/:id/text",
 		describe({
 			description:
-				"Sets the text a blank title, tag, message or death card shows in game. Checked against the type's length, plain text rules and the staff imitation blocklist.",
-			errors: [...TEXT_ERRORS, { code: "INVALID_TEXT", status: 400 }],
+				"Sets the text a blank title, tag, message, death card or gravestone shows in game. Checked against the type's length, plain text rules and the staff imitation blocklist. Only Titan+ members write a Gravestone Message.",
+			errors: [
+				...TEXT_ERRORS,
+				{ code: "INVALID_TEXT", status: 400 },
+				{ code: "PLUS_REQUIRED", status: 403 },
+			],
 			response: textView,
 			summary: "Write your own text on a blank text item",
 			tags: ["inventory"],

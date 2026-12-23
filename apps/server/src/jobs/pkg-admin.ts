@@ -4,6 +4,8 @@
 // staff roles live in RoleGrant (see services/admin/staff.ts), so there is a
 // single expiry job.
 import { sweepBanReviews } from "../services/admin/ban-review-sweep";
+import { sweepStrikeBans } from "../services/admin/strike-ban";
+import { sweepDiscordModXp } from "../services/admin-xp/sweep-discord-mod";
 import { sweepEventHostXp } from "../services/admin-xp/sweep-events";
 import { sweepServerIssueXp } from "../services/admin-xp/sweep-server-issues";
 import { syncDiscordBans } from "../services/discord-bans/sync";
@@ -22,6 +24,23 @@ export const banReviewSweep = defineJob({
 		return result;
 	},
 	schedule: "23 * * * *", // hourly
+});
+
+/**
+ * Bans a strike ordered (#221) that the request itself did not get to write,
+ * for example because the API restarted right after the strike
+ * (services/admin/strike-ban.ts). Finds nothing most of the time.
+ */
+export const strikeBanSweep = defineJob({
+	name: "admin-strike-bans",
+	async run(ctx) {
+		const written = await sweepStrikeBans();
+		if (written > 0) {
+			ctx.log("wrote bans of strikes", { written });
+		}
+		return { written };
+	},
+	schedule: "*/5 * * * *",
 });
 
 /**
@@ -55,6 +74,25 @@ export const adminXpServerIssueSweep = defineJob({
 });
 
 /**
+ * Team level XP for Discord moderation (#1362): new audit log entries of the
+ * community server since the last good run
+ * (services/admin-xp/sweep-discord-mod.ts). Off without DISCORD_BOT_TOKEN and
+ * DISCORD_COMMUNITY_GUILD_ID (or DISCORD_GUILD_ID).
+ */
+export const adminXpDiscordModSweep = defineJob({
+	name: "admin-xp-discord-mod",
+	async run(ctx) {
+		const result = await sweepDiscordModXp({
+			jobName: ctx.name,
+			now: ctx.startedAt,
+		});
+		ctx.log("counted Discord moderation", { ...result });
+		return result;
+	},
+	schedule: "53 */4 * * *", // every 4 hours
+});
+
+/**
  * Bans kept the same on titan.tf and the community Discord (#1361,
  * services/discord-bans/sync.ts): at most 20 Discord bans or unbans a run,
  * the rest next run. Off without DISCORD_BOT_TOKEN and
@@ -76,7 +114,9 @@ export const discordBanSync = defineJob({
 
 export const adminJobs: Job[] = [
 	banReviewSweep,
+	strikeBanSweep,
 	adminXpEventSweep,
 	adminXpServerIssueSweep,
+	adminXpDiscordModSweep,
 	discordBanSync,
 ];

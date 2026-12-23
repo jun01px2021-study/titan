@@ -21,6 +21,9 @@ const REPLY_FIELD =
 /** Signed out there is no field: the sign-in button takes the focus. */
 const REPLY_FIRST = `${REPLY_FIELD},[data-composer-reply] a[href],[data-composer-reply] button`;
 
+/** A window the box opened over the page (the item picker, #1429). */
+const WINDOW = '[role="dialog"]';
+
 /** Focus the first match inside `root` (after React drew it). */
 function focusIn(root: HTMLElement | null, selector: string) {
 	window.requestAnimationFrame(() =>
@@ -39,10 +42,8 @@ function focusIn(root: HTMLElement | null, selector: string) {
  * typing. Desktop and the launcher: the width of the content column.
  */
 export function FloatingComposer({
-	className,
 	replyTo,
 }: {
-	className?: string;
 	/** Who a reply answers: the post's or the thread's author. */
 	replyTo?: string | null;
 }) {
@@ -68,13 +69,16 @@ export function FloatingComposer({
 		return () => window.removeEventListener(COMPOSER_REPLY_EVENT, onReply);
 	}, [dispatch]);
 
-	// An empty box folds back to the pill when you tap, click or tab away.
+	// An empty box folds back to the pill when you tap, click or tab away. A
+	// window over the page is not away: an item picked there goes in the box.
 	useEffect(() => {
 		if (!(open && foldable && dispatch)) {
 			return;
 		}
 		const away = (event: Event) => {
-			if (!bar.current?.contains(event.target as Node)) {
+			const target = event.target as Node;
+			const inWindow = target instanceof Element && target.closest(WINDOW);
+			if (!(inWindow || bar.current?.contains(target))) {
 				dispatch({ type: "close" });
 			}
 		};
@@ -128,8 +132,7 @@ export function FloatingComposer({
 			className={cn(
 				BAR_POSITION,
 				// Typing on a phone: on top of the keyboard instead.
-				"data-keyboard:bottom-[calc(var(--composer-kb)+0.5rem)]",
-				className
+				"data-keyboard:bottom-[calc(var(--composer-kb)+0.5rem)]"
 			)}
 			data-floating-composer=""
 			data-keyboard={keyboardUp ? "" : undefined}
@@ -142,7 +145,7 @@ export function FloatingComposer({
 					<button
 						aria-controls={REPLY_ID}
 						aria-expanded={false}
-						className="flex h-11 w-full min-w-0 items-center gap-3 rounded-full pr-4 pl-2 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+						className="flex h-11 w-full min-w-0 items-center gap-3 rounded-full pr-4 pl-3 text-left outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring"
 						data-composer-pill=""
 						data-tap=""
 						onClick={() => {
@@ -152,19 +155,20 @@ export function FloatingComposer({
 						type="button"
 					>
 						{viewer ? (
-							// 32px with room above and to the left inside the pill, so
-							// the December hat stays inside it (#487).
+							// 28px, set in from the round end, so the December hat stays
+							// inside the pill's curve (#487, #1472).
 							<AuthorAvatar
 								author={{
 									avatar: viewer.profile?.avatar || viewer.user.image || "",
 									name: viewer.user.name,
 									plus: false,
 								}}
+								className="size-7"
 							/>
 						) : (
 							<span
 								aria-hidden="true"
-								className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
+								className="flex size-7 shrink-0 items-center justify-center rounded-full bg-tint-strong text-muted-foreground"
 							>
 								<UserRoundIcon className="size-4" />
 							</span>

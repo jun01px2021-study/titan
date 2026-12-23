@@ -1,27 +1,26 @@
 /**
- * Every setting a player has on their titan.tf account, defined once: the
- * game servers, the website and the launcher all read this list (issue #668).
- * `GET` and `PATCH /api/core/player-settings` take and answer exactly these
- * keys, and the settings pages and menus draw their rows from it.
- *
- * Add a setting here first, then its stored path in
+ * Every setting a player has on their titan.tf account, defined once (#668) for
+ * the game servers, the website and the launcher. `/api/core/player-settings`
+ * takes and answers exactly these keys, and the settings pages and menus draw
+ * their rows from it. Add a setting here first, then its stored path in
  * `apps/server/src/services/core/player-settings.ts`.
- *
  * Not in the list: favourite servers (`/api/servers/favorites`), notification
  * and email choices (`/api/core/settings/notifications`, `/email`), profile
- * text, and what belongs to one PC (TF2 folder, downloads at once, close to
- * tray and the like), which the launcher keeps to itself.
- *
- * Its types and sections are in `player-setting-types.ts`, the one import:
- * client code loads this file, so neither may import more (zod-free.test.ts).
+ * text, and what belongs to one PC (TF2 folder, tray), which the launcher keeps.
+ * Client code loads this file: import only import-free ones (zod-free.test.ts).
  */
 
-import type {
-	PlayerSetting,
-	SettingAccess,
-	SettingOption,
-	SettingSectionId,
-	SettingSurface,
+import { FEED_SETTINGS } from "./feed-settings";
+import {
+	CHAT_PREFIXES,
+	colourNames,
+	FOOTPRINTS,
+	KILLSTREAK_EFFECTS,
+	KILLSTREAK_SHEENS,
+	type PlayerSetting,
+	type SettingAccess,
+	type SettingSectionId,
+	type SettingSurface,
 } from "./player-setting-types";
 
 export {
@@ -63,8 +62,10 @@ const pick = <K extends string>(
 	key: K,
 	label: string,
 	fallback: number,
-	labels: readonly string[]
+	labels: readonly string[],
+	extra: { description?: string } = {}
 ) => ({
+	...extra,
 	default: fallback,
 	key,
 	label,
@@ -99,56 +100,6 @@ const DROPS = ["Off", "All", "Summary", "Total"];
 /** The leathers of the site's wallet (#968), stored as 0 to 3. */
 export const WALLET_LEATHERS = ["Onyx", "Saddle", "Oxblood", "Sage"];
 
-/** What a player may show in front of their name in game chat, from -1. */
-const CHAT_PREFIXES: readonly SettingOption<number>[] = [
-	{ label: "None", value: -1 },
-	{ label: "Random", value: 0 },
-	{ label: "Level Tier", value: 1 },
-	{ label: "Level", value: 2 },
-	{ label: "XP", value: 3 },
-	{ label: "Rank", value: 4 },
-	{ label: "National Rank", value: 5 },
-	{ label: "Credits", value: 6 },
-	{ label: "Gems", value: 7 },
-	{ label: "Kills", value: 8 },
-	{ label: "Assists", value: 9 },
-	{ label: "Deaths", value: 10 },
-	{ label: "Rounds Won", value: 11 },
-	{ label: "Kill-Death Ratio", value: 12 },
-	{ label: "Robot Kills", value: 13 },
-	{ label: "Robot Assists", value: 14 },
-	{ label: "Robot Deaths", value: 15 },
-	{ label: "Robot Kill-Death Ratio", value: 16 },
-	{ label: "2 Letter Country Code", value: 17 },
-	{ label: "3 Letter Country Code", value: 18 },
-	{ label: "YouTuber", value: 19 },
-	{ label: "Twitch Streamer", value: 20 },
-	{ access: "plus", label: "Titan+", value: 21 },
-	{ access: "mod", label: "Staff", value: 22 },
-	{ access: "mod", label: "Mod", value: 23 },
-	{ access: "admin", label: "Admin", value: 24 },
-	{ access: "root", label: "Developer", value: 25 },
-	// Everyone may pick it; the tag shows for a Contributor, "I ♥ Contributors"
-	// for the rest, like YouTuber (#814, #1342).
-	{ label: "Contributor", value: 26 },
-];
-
-/** Colour names of the old site; `grey` is its word for "no colour". */
-const colourNames = (grey: string): readonly SettingOption<string>[] => [
-	{ label: grey, value: "grey" },
-	{ label: "Red", value: "red" },
-	{ label: "Yellow", value: "yellow" },
-	{ label: "Green", value: "green" },
-	{ label: "Cyan", value: "cyan" },
-	{ label: "Teal", value: "teal" },
-	{ label: "Cobalt", value: "blue" },
-	{ label: "Indigo", value: "indigo" },
-	{ label: "Purple", value: "purple" },
-	{ label: "Pink", value: "pink" },
-	{ label: "Orange", value: "orange" },
-	{ label: "Brown", value: "brown" },
-];
-
 /* ----------------------------------- list ----------------------------------- */
 
 const GAME = ["game"] as const;
@@ -167,6 +118,9 @@ export const PLAYER_SETTINGS = [
 		flag("hideSprays", "Other Players' Sprays", false, {
 			description: "Show sprays and spray items of other players.",
 			inverted: true,
+		}),
+		flag("gravestones", "Gravestones", true, {
+			description: "Show the gravestones of other players and their messages.",
 		}),
 		flag("helpMenu", "Today Feed", true, {
 			description: "Show the Today feed when you connect.",
@@ -197,8 +151,22 @@ export const PLAYER_SETTINGS = [
 		}),
 		flag("mvmAutoUpgrade", "MvM Auto-Upgrade", true, {
 			description:
-				"In Mann vs. Machine, your cash buys your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade.",
+				"Auto-upgrade spends your MvM cash on your class's upgrades for you, from the stock and the Machine Attacks upgrade lists. In game: !autoupgrade.",
 			needsStamp: true,
+		}),
+		{
+			default: "",
+			description:
+				"What auto-upgrade buys first for each class: weapons, body, canteen or single upgrades. In game: !upgradeorder.",
+			key: "mvmUpgradeOrder" as const,
+			label: "MvM Upgrade Order",
+			maxLength: 480,
+			shownWhen: { key: "mvmAutoUpgrade", value: true },
+			type: "text" as const,
+		},
+		flag("buildingHats", "Building Hats", true, {
+			description:
+				"Your buildings wear hats, on the servers that have building hats. In game: !buildinghats.",
 		}),
 	]),
 	...rows("hud", GAME, [
@@ -232,17 +200,35 @@ export const PLAYER_SETTINGS = [
 		pick("dropXp", "XP", 1, DROPS),
 		pick("dropGems", "Gems", 1, DROPS),
 		pick("dropLucky", "Lucky Coins", 1, DROPS),
-		flag("syncNotifications", "Syncs", true),
 		flag("questNotifications", "Contract Progress", true),
-		flag("challengeNotifications", "Challenge Progress", true),
-		flag("missionProgress", "Mission Progress", true),
+		flag("challengeNotifications", "Campaign Contract Progress", true),
+		flag("missionProgress", "Team Contract Progress", true),
 		flag("jobProgress", "ConTracker Progress", true),
 	]),
 	...rows("right", GAME, [
+		pick("sidePanel", "Side Panel", 1, ["Manual", "Auto"], {
+			description:
+				"Both show only what you track. Auto puts the closest to complete first, Manual keeps your order.",
+		}),
+		pick("panelMode", "Side Panel Pages", 0, ["Rotate", "Show All at Once"], {
+			description:
+				"When contracts and tracked items don't all fit: one page at a time, or as many as fit.",
+		}),
+		{
+			default: 8,
+			key: "panelInterval" as const,
+			label: "Rotate Every",
+			options: [5, 8, 10, 15, 30].map((value) => ({
+				label: `${value} seconds`,
+				value,
+			})),
+			shownWhen: { key: "panelMode", value: 0 },
+			type: "choice" as const,
+		},
 		pick("spectators", "Spectators", 1, ["Off", "List", "Count"]),
 		flag("supplyFaucets", "Supply Faucets", true),
 		pick("reanimators", "Reanimators", 1, ["Off", "Count", "List"]),
-		flag("missionStats", "Mission Progress", true),
+		flag("missionStats", "Team Contract Progress", true),
 		flag("jobStats", "ConTracker Progress", true),
 	]),
 	...rows("chat", GAME, [
@@ -256,6 +242,9 @@ export const PLAYER_SETTINGS = [
 			description: "Show chat bubbles above other players.",
 		}),
 		flag("tips", "Tips", true),
+		flag("tradeAds", "Trade Ads", true, {
+			description: "See trade ads in game chat, and post yours with Titan+.",
+		}),
 		{
 			default: 1,
 			key: "chatPrefix" as const,
@@ -278,7 +267,7 @@ export const PLAYER_SETTINGS = [
 			"Hud",
 		]),
 		flag("tankNotifications", "Tank Health", true),
-		flag("missions", "Missions", true),
+		flag("missions", "Team Contracts", true),
 	]),
 	...rows("items", GAME, [
 		pick("loadoutPreset", "Loadout Preset", 0, [..."ABCDEFGH"]),
@@ -287,6 +276,23 @@ export const PLAYER_SETTINGS = [
 		}),
 		flag("reloadConsumable", "Reload Consumable", false, {
 			description: "Automatically refill your consumable slot.",
+		}),
+		pick("footprints", "Footprints", 0, FOOTPRINTS, {
+			description: "The footprints you leave behind. In game: !footprints.",
+		}),
+		{
+			...percent("killstreakAmount", "Killstreak on Spawn", 0),
+			default: 0,
+			description:
+				"The killstreak you spawn with, 0 for none. In game: !ks <number>.",
+			step: 5,
+			unit: "" as const,
+		},
+		pick("killstreakSheen", "Killstreak Sheen", 0, KILLSTREAK_SHEENS),
+		pick("killstreakEffect", "Killstreaker", 0, KILLSTREAK_EFFECTS),
+		flag("skinWeapons", "Skin Covers Weapons", true, {
+			description:
+				"Golden and Ice skins cover your weapons too. In game: !skins.",
 		}),
 	]),
 	...rows("sounds", GAME, [
@@ -306,6 +312,10 @@ export const PLAYER_SETTINGS = [
 		flag("lootSounds", "Loot Sounds", true, {
 			description: "Supply drops, supply chests, fragments and item drops.",
 		}),
+		flag("saySounds", "Say Sounds", true, {
+			description: "Hear the sounds players start from chat.",
+		}),
+		flag("saySoundsChat", "Say Sound Messages", true),
 	]),
 	...rows(
 		"plus",
@@ -399,12 +409,10 @@ export const PLAYER_SETTINGS = [
 		flag("privateProfile", "Private Profile", false),
 		flag("privateInventory", "Private Inventory", false),
 	]),
-	// What other players see of a staff or contributor role (#1242): profiles,
-	// hover cards and names on the site, and the admin rank on the game's target
-	// panel. Game chat never shows a level (#1308); Role Icons takes the role
-	// icons out of game chat (#1342). The player and staff still
-	// see it all; staff tools and moderation logs read the real role. Applied by the API (services/social/
-	// badge-choices.ts, services/game/core/chat-icons.ts), so no plugin reads them.
+	...rows("feed", SITE, FEED_SETTINGS),
+	// What others see of a staff or contributor role (#1242): site profiles, hover cards and
+	// names, the target panel's rank, and the game chat icons (#1342; never a level, #1308).
+	// Applied by the API (badge-choices.ts, chat-icons.ts), so no plugin reads them.
 	...rows("badges", SITE, [
 		flag("hideRoleIcons", "Role Icons", false, {
 			description:

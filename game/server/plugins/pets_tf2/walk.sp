@@ -19,6 +19,7 @@
 #define NPC_PATH_FAILS      3      // failed paths in a row before the pet flies
 #define NPC_TRY_EVERY       1.0    // seconds between a flying pet's tries to walk
 #define NPC_SWAP_COOLDOWN   5.0    // seconds after changing between walking and flying
+#define NPC_LOG_UNITS       2000.0 // after this much walking: one log line per map that pets walk
 #define PET_COLLISION_DEBRIS_TRIGGER 2      // COLLISION_GROUP_DEBRIS_TRIGGER: players walk through it
 #define PET_FSOLID_NOT_SOLID         0x0004 // FSOLID_NOT_SOLID
 
@@ -34,11 +35,20 @@ PathFollower g_Path[MAXPLAYERS + 1];
 float g_NextPath[MAXPLAYERS + 1];
 float g_NextSwap[MAXPLAYERS + 1];
 int g_PathFails[MAXPLAYERS + 1];
+bool g_WalkLogged;                       // this map's walk line is written
+float g_WalkUnits;                       // walked by all pets on this map, until the line
+float g_WalkFrom[MAXPLAYERS + 1][3];     // where the pet was on the tick before
+int g_WalkPuts;                          // times a walking pet was put next to its owner (far or stuck)
+int g_WalkFlies;                         // times a walking pet changed to flying
 
 /** OnMapStart and OnMapEnd: no nav native until OnConfigsExecuted has checked this map's mesh (#1289). */
 void Npc_MapReset()
 {
 	g_NavReady = false;
+	g_WalkLogged = false;
+	g_WalkUnits = 0.0;
+	g_WalkPuts = 0;
+	g_WalkFlies = 0;
 }
 
 /**
@@ -216,6 +226,8 @@ bool Npc_Swap(int client, int old, int type, bool walk)
 		return false;
 	AcceptEntityInput(old, "Kill");
 	g_PetRef[client] = EntIndexToEntRef(pet);
+	if (!walk)
+		g_WalkFlies++;
 	g_Walk[client] = walk;
 	g_State[client] = STATE_NONE;
 	g_NextSwap[client] = GetGameTime() + NPC_SWAP_COOLDOWN;
@@ -266,6 +278,7 @@ void Npc_Think(int client, int pet, int type)
 		loco.SetVelocity(still);
 		loco.ClearStuckStatus("pets_tf2: next to the owner");
 		path.Invalidate();
+		g_WalkPuts++;
 		g_NextPath[client] = 0.0;
 		dist = GetVectorDistance(pos, owner);
 	}
@@ -298,12 +311,32 @@ void Npc_Think(int client, int pet, int type)
 	if (!loco.IsOnGround() || loco.IsClimbingOrJumping())
 		SetPetState(client, pet, type, STATE_JUMPING);
 	else if (loco.GetGroundSpeed() > 10.0)
+	{
 		SetPetState(client, pet, type, STATE_WALKING);
+		Npc_LogWalk(client, pos);
+	}
 	else
 		SetPetState(client, pet, type, STATE_IDLE);
+	g_WalkFrom[client] = pos;
 
 	GetEntPropVector(pet, Prop_Data, "m_angRotation", ang);
 	MoveParticle(client, pos, ang);
+}
+
+/** One line per map once pets have walked NPC_LOG_UNITS on the ground: the proof in the log that they do (#1378). */
+void Npc_LogWalk(int client, const float pos[3])
+{
+	if (g_WalkLogged)
+		return;
+	float step = GetVectorDistance(pos, g_WalkFrom[client]);
+	if (step > 64.0) // it was put somewhere, not walking
+		return;
+	g_WalkUnits += step;
+	if (g_WalkUnits < NPC_LOG_UNITS)
+		return;
+	g_WalkLogged = true;
+	LogMessage("[pets] walking: %.0f units on the ground so far, walk animation %s, put next to the owner %d times, changed to flying %d times (once per map)",
+		g_WalkUnits, g_Seq[client][STATE_WALKING] >= 0 ? "yes" : "no", g_WalkPuts, g_WalkFlies);
 }
 
 /** SetPetState for a walking pet: its sequence, when the model has one for `status`. */

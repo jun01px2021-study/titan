@@ -1,13 +1,12 @@
 "use client";
 
-import { isMinor } from "@hype/contracts/age";
 import type { FeatureSwitches } from "@hype/contracts/feature-switches";
 import {
 	defaultFeatureFlags,
 	type FeatureFlags,
 } from "@hype/contracts/flag-registry";
 import { useQuery } from "@tanstack/react-query";
-import { useMe } from "@/hooks/use-me";
+import { useIsMinor } from "@/components/age/use-minor";
 import { api } from "@/lib/api-client";
 import { useFeatureSwitches } from "./use-feature-switches";
 
@@ -30,27 +29,26 @@ export function withFlagDefaults(
 	return flags;
 }
 
-/** What the nav decides an entry's visibility on: flags and env switches. */
-export type SiteFlags = FeatureFlags & FeatureSwitches;
+/**
+ * What the nav decides an entry's visibility on: flags, env switches and
+ * whether the viewer said they are under 18 (`adultOnly` entries, the arcade).
+ */
+export type SiteFlags = FeatureFlags & FeatureSwitches & { minor: boolean };
 
 /**
  * Feature flags (`GET /api/core/flags`, public and cached 30 s) and the
  * API's env switches (useFeatureSwitches). Until the first answer, and when
  * it fails, every flag has its registry default and every switch is off.
- * For a player who said they are under 18, `arcade` reads off: the casino,
- * crates and arcade are hidden for them like for everyone while it is off.
+ * `minor` is true for a player who said they are under 18 (useIsMinor): the
+ * casino, crates and arcade are hidden for them.
  */
 export function useFlags(): SiteFlags {
 	const switches = useFeatureSwitches();
-	const { data: me } = useMe();
+	const minor = useIsMinor();
 	const { data } = useQuery({
 		queryFn: () => api.get<Partial<FeatureFlags>>("/api/core/flags"),
 		queryKey: FLAGS_QUERY_KEY,
 		staleTime: 30_000,
 	});
-	const flags = withFlagDefaults(data);
-	if (isMinor(me?.age?.bracket)) {
-		flags.arcade = false;
-	}
-	return { ...flags, ...switches };
+	return { ...withFlagDefaults(data), ...switches, minor };
 }

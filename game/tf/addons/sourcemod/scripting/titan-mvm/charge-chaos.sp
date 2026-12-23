@@ -1,5 +1,5 @@
-// titan-mvm: Chaos traits of charged robots (#883, ported from Renown's chaos.inc, AGPL-3.0).
-// A Chaos robot (charge.sp) is Megacharged and rolls two different traits of charge-pure.sp.
+// titan-mvm: Cursed traits of charged robots (#883, ported from Renown's chaos.inc, AGPL-3.0).
+// A Cursed robot (charge.sp) is Australium and rolls two different traits of charge-pure.sp.
 // Each is a stock TF2 condition or this file's damage rule; none needs tf2attributes.
 //
 // Volatile blows up a second after the robot dies, Sentry Buster style: titan_mvm_charge_volatile
@@ -29,10 +29,10 @@ static float g_fTraitNextKritz[MAXPLAYERS + 1];
 
 void Trait_Init()
 {
-	g_cvTrait = CreateConVar("titan_mvm_charge_chaos", "1", "Chaos robots (#883): a few charged robots are purple Chaos robots with two random traits (0 off: they are Megacharged)", _, true, 0.0, true, 1.0);
-	g_cvTraitVolatile = CreateConVar("titan_mvm_charge_volatile", "25", "Volatile Chaos robots blow up for this percent of their max health at the centre, half at the edge", _, true, 1.0, true, 100.0);
+	g_cvTrait = CreateConVar("titan_mvm_charge_chaos", "1", "Cursed robots (#883): a few charged robots are purple Cursed robots with two random traits (0 off: they are Australium)", _, true, 0.0, true, 1.0);
+	g_cvTraitVolatile = CreateConVar("titan_mvm_charge_volatile", "25", "Volatile Cursed robots blow up for this percent of their max health at the centre, half at the edge", _, true, 1.0, true, 100.0);
 	g_cvTraitVolatileCap = CreateConVar("titan_mvm_charge_volatile_cap", "75", "Most percent of a defender's max health one Volatile blast takes (0 no cap)", _, true, 0.0, true, 100.0);
-	g_cvTraitVolatileRadius = CreateConVar("titan_mvm_charge_volatile_radius", "200", "Radius in units of a Volatile Chaos robot's blast", _, true, 50.0, true, 1000.0);
+	g_cvTraitVolatileRadius = CreateConVar("titan_mvm_charge_volatile_radius", "200", "Radius in units of a Volatile Cursed robot's blast", _, true, 50.0, true, 1000.0);
 }
 
 void Trait_OnMapStart()
@@ -63,7 +63,7 @@ void Trait_ArrivalSound()
 	EmitSoundToAll(TRAIT_SOUND);
 }
 
-/** Two different traits for a living Chaos robot. */
+/** Two different traits for a living Cursed robot. */
 void Trait_Roll(int client)
 {
 	g_iTraits[client] = Charge_TraitPair(GetRandomInt(0, TRAIT_TRAITS - 1), GetRandomInt(0, TRAIT_TRAITS - 2));
@@ -169,7 +169,7 @@ bool Trait_OnHit(int victim, int attacker, float &damage, int &damagetype)
 	return changed;
 }
 
-/** A Chaos robot died with `maxHealth`: a Volatile one spins up, then blows. */
+/** A Cursed robot died with `maxHealth`: a Volatile one spins up, then blows. */
 void Trait_OnDeath(int client, int maxHealth)
 {
 	if (!Trait_Has(client, TRAIT_VOLATILE) || !IsClientInGame(client))

@@ -40,6 +40,7 @@ import { LazyMenu } from "@/components/core/lazy-menu";
 import type { RichEditorHandle } from "@/components/core/rich-editor";
 import { PicturePopover } from "@/components/core/rich-editor/picture-popover";
 import { UrlPopover } from "@/components/core/rich-editor/url-popover";
+import { useItemInsert } from "@/components/social/item-tool";
 
 import { EmotePicker } from "./emote-picker";
 
@@ -119,10 +120,13 @@ function LazyTool({
 function ToolButton({
 	label,
 	keys,
+	expanded,
 	onClick,
 	children,
 }: {
 	label: string;
+	/** Whether the dialog it opens is open, for a tool that has one. */
+	expanded?: boolean;
 	/** The letter that, with Ctrl or ⌘, does the same in the text. */
 	keys?: string;
 	onClick?: () => void;
@@ -134,6 +138,8 @@ function ToolButton({
 			<TooltipTrigger
 				render={
 					<ToolbarButton
+						aria-expanded={expanded}
+						aria-haspopup={expanded === undefined ? undefined : "dialog"}
 						aria-keyshortcuts={shortcut}
 						aria-label={label}
 						className={TOOL_CLASS}
@@ -165,6 +171,7 @@ export function MarkdownToolbar({
 	const wrap = (before: string, after: string, fallback: string) =>
 		editor?.wrapText(before, after, fallback);
 	const insert = (text: string) => editor?.insertText(text);
+	const items = useItemInsert(editor);
 	return (
 		// One Tab stop for the whole hotbar (arrow keys move inside it),
 		// so the text is not ~20 Tab presses away.
@@ -249,9 +256,18 @@ export function MarkdownToolbar({
 			<ToolButton label="Embed thread" onClick={() => insert("!thread ")}>
 				<MessageSquareIcon />
 			</ToolButton>
-			<ToolButton label="Embed item" onClick={() => insert("!item ")}>
-				<PackageIcon />
-			</ToolButton>
+			{items ? (
+				<>
+					<ToolButton
+						expanded={items.open}
+						label="Embed item"
+						onClick={items.show}
+					>
+						<PackageIcon />
+					</ToolButton>
+					{items.picker}
+				</>
+			) : null}
 			<ToolButton label="List" onClick={() => editor?.toggleList("disc")}>
 				<ListIcon />
 			</ToolButton>

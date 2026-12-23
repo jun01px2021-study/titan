@@ -4,9 +4,16 @@
  */
 import { z } from "zod";
 
+import type { FlairLoadout } from "./flair-catalog";
+import type { NameTags } from "./name-tags";
+import type { PlayerMarkFields } from "./player-marks";
+import type { StaffBadge } from "./role-marks";
+import type { TitleRef } from "./titles-catalog";
+
 export {
 	COMMENT_MAX_LENGTH,
 	LEVEL_TAGS_MAX,
+	PLAYER_CARDS_MAX,
 	POST_MAX_LENGTH,
 	PROFILE_COMMENT_MAX_LENGTH,
 } from "./social-limits";
@@ -65,15 +72,34 @@ export const postOptionsResponseSchema = z.object({
 });
 export type PostOptionsResponse = z.infer<typeof postOptionsResponseSchema>;
 
+/** A comment or reply as the API sends it. */
+const commentRowSchema = z.looseObject({
+	createdAt: z.string(),
+	html: z.string(),
+	id: z.string(),
+	message: z.string(),
+	postId: z.string(),
+});
+
+/**
+ * GET /api/social/comments/:id (#1416): one comment as its own page shows it,
+ * with the post it is under, what it answers (from the top-level comment
+ * down; without `comment` when that one was removed) and every reply below it.
+ */
+export const replyThreadResponseSchema = z.object({
+	ancestors: z.array(
+		z.object({ comment: commentRowSchema.optional(), id: z.string() })
+	),
+	comment: commentRowSchema,
+	following: z.array(z.string()),
+	post: z.looseObject({ createdAt: z.string(), id: z.string() }),
+	replies: z.array(commentRowSchema),
+	rules: z.looseObject({ canReply: z.boolean() }),
+});
+
 /** POST /api/social/pending-replies/:id/approve: the comment it became. */
 export const approvedReplySchema = z.object({
-	comment: z.looseObject({
-		createdAt: z.string(),
-		html: z.string(),
-		id: z.string(),
-		message: z.string(),
-		postId: z.string(),
-	}),
+	comment: commentRowSchema,
 });
 
 /** DELETE /api/social/pending-replies/:id: declined or taken back. */
@@ -91,6 +117,8 @@ export interface ReplyRules {
 	approveReplies: boolean;
 	/** The viewer may reply (signed in, allowed by the post's setting). */
 	canReply: boolean;
+	/** Nobody may reply: the post is a patch note, and those are an archive. */
+	closed: boolean;
 	replyAudience: ReplyAudience;
 	/** The viewer wrote the post: they approve or decline held replies. */
 	reviewsReplies: boolean;
@@ -109,6 +137,8 @@ export type AnalysisRange = (typeof ANALYSIS_RANGES)[number];
 
 export const analysisQuerySchema = z.object({
 	range: z.enum(ANALYSIS_RANGES).default("week"),
+	/** The zone hours and days are grouped in; UTC without one. */
+	timezone: z.string().max(64).optional(),
 });
 
 export interface AnalysisBucket {
@@ -178,10 +208,45 @@ export interface PlayStreaks {
 /** `GET /api/social/levels?ids=`: the level next to player pictures and names. */
 export interface LevelTags {
 	/**
-	 * Career level by SteamID64, with the rebirth count of players who have one.
-	 * A player without a profile is not in it.
+	 * Career level by SteamID64, with the rebirth count of players who have one,
+	 * and the staff or Titan+ badge (#1502), Contributor mark and guild tag of
+	 * those who have them (#766). A player without a profile is not in it.
 	 */
-	levels: Record<string, { level: number; rebirths?: number }>;
+	levels: Record<
+		string,
+		{ badge?: StaffBadge; level: number; rebirths?: number } & PlayerMarkFields
+	>;
+}
+
+/**
+ * Everything the site shows beside a player's name and picture (#1470); the
+ * same for every viewer, and public for a private profile too.
+ */
+export interface PlayerCard extends PlayerMarkFields {
+	avatar: string;
+	/** Staff or Titan+ mark, null for everyone else. */
+	badge: { kind: "root" | "admin" | "mod" | "plus"; label: string } | null;
+	/** True while it is this player's birthday in their own time zone. */
+	birthday: boolean;
+	/** Equipped flair ids (name style, frame), null when nothing is worn. */
+	flair: FlairLoadout | null;
+	level: number;
+	name: string;
+	nameColor: string;
+	plus: boolean;
+	/** Rebirths so far. Absent without one. */
+	rebirths?: number;
+	steamId: string;
+	/** Name tags of the active loadout preset, null when none is worn. */
+	tags: NameTags | null;
+	/** The title beside their name, absent without one. */
+	title?: TitleRef;
+}
+
+/** `GET /api/social/players?ids=`: the player cards of a list of guests. */
+export interface PlayerCards {
+	/** By SteamID64. A player without a profile is not in it. */
+	players: Record<string, PlayerCard>;
 }
 
 /** One row of `GET /api/social/profiles/:steamId/sessions` (cursor page). */

@@ -4,6 +4,7 @@
 // stops when they leave it, die, change team, disconnect or the map ends. It
 // plays like REM: not at all when the content pack is missing (`mute`), at the
 // owner's item volume, and it restarts when the loadout or the settings change.
+// It gives way to Upgrade Station Music (upgrademusic.sp, #1448).
 
 #define SPAWNMUSIC_DIR_FORMAT "Titan2.1/Content/Items/78/%s.mp3"
 // A stop message silences only one playing copy of a sample (#650): the loop
@@ -177,6 +178,7 @@ void SpawnMusic_Update(int client)
 	char sound[PLATFORM_MAX_PATH];
 	float length;
 	bool play = IsPlayerAlive(client) && GetClientTeam(client) > 1 && SpawnMusic_InOwnSpawn(client)
+		&& !UpgradeMusic_IsPlaying(client)
 		&& SpawnMusic_Track(client, sound, sizeof(sound), length);
 	if (!play)
 	{

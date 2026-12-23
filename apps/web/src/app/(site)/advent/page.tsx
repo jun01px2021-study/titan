@@ -14,9 +14,9 @@ import { pageMetadata } from "@/lib/seo";
 const MINUTES = ADVENT_PLAY_SECONDS / 60;
 
 export const metadata: Metadata = pageMetadata({
-	description: `Titan's advent calendar: one door a day until Christmas. Play ${MINUTES} minutes on a Titan TF2 server that day to open its door and collect what is behind it.`,
+	description: `Titan's Advent Calendar: one door a day until Christmas. Play ${MINUTES} minutes on a Titan TF2 server that day to open its door and collect what is behind it.`,
 	path: "/advent",
-	title: "Advent calendar",
+	title: "Advent Calendar",
 });
 
 export default async function AdventPage() {
@@ -26,7 +26,7 @@ export default async function AdventPage() {
 	return (
 		<PageContainer>
 			<JsonLd
-				data={breadcrumbList([{ name: "Advent calendar", path: "/advent" }])}
+				data={breadcrumbList([{ name: "Advent Calendar", path: "/advent" }])}
 			/>
 			<PageHeader
 				description={
@@ -34,7 +34,7 @@ export default async function AdventPage() {
 						? `One door a day, ${utcDayRange(calendar.firstDate, calendar.lastDate)}. Play ${MINUTES} minutes on a Titan server and open the day's door.`
 						: "One door a day until Christmas."
 				}
-				title="Advent calendar"
+				title="Advent Calendar"
 			/>
 			<AdventCalendar initial={initial} />
 		</PageContainer>

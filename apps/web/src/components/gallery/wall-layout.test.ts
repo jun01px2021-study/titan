@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { GalleryImage } from "./types";
 import {
+	captionOf,
 	groupByMonth,
 	hashOf,
 	imageSrc,
@@ -122,6 +123,20 @@ describe("names", () => {
 			)
 		).toBe("Added Sep 9, 2019");
 	});
+
+	test("a post of which only the year is known says only the year", () => {
+		expect(
+			whenLabel(
+				image({ date: "2019-12-31T23:59:59Z", name: "a.webp", year: 2019 })
+			)
+		).toBe("From 2019");
+	});
+
+	test("the caption a post was accepted with comes before its file name", () => {
+		expect(captionOf(image({ caption: "Uber push" }))).toBe("Uber push");
+		expect(captionOf(image({ name: "Movie Night.png" }))).toBe("Movie Night");
+		expect(captionOf(image())).toBeNull();
+	});
 });
 
 describe("order and groups", () => {
@@ -178,6 +193,21 @@ describe("order and groups", () => {
 			["December 2021 to January 2022", 6],
 		]);
 		expect(groups[0]?.key).toBe("2022-04");
+	});
+
+	test("pictures with only a year add no month to a section's name", () => {
+		const only = (year: number) =>
+			image({
+				date: `${year}-12-31T23:59:59Z`,
+				id: `y${year}`,
+				name: "x.webp",
+				year,
+			});
+		const label = (...images: GalleryImage[]) =>
+			groupByMonth(orderImages(images, "newest"), 10).map((g) => g.label);
+		expect(label(only(2021), b)).toEqual(["January 2021"]);
+		expect(label(only(2019))).toEqual(["2019"]);
+		expect(label(only(2019), b)).toEqual(["2019 to 2021"]);
 	});
 });
 

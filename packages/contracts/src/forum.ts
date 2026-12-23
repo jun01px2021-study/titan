@@ -61,6 +61,8 @@ export interface ThreadListItem {
 	match?: ForumSearchMatch | null;
 	pinned: boolean;
 	reactions: number;
+	/** A reply is marked as the answer (#1238). */
+	solved?: boolean;
 	tags: CategoryLite[];
 	title: string;
 	views: number;
@@ -78,6 +80,10 @@ export interface ForumSearchMatch {
 export const FORUM_SEARCH_SORTS = ["relevance", "newest", "replies"] as const;
 export type ForumSearchSort = (typeof FORUM_SEARCH_SORTS)[number];
 
+/** Order of a thread's replies (`sort=`, #1237); `top` is the most liked. */
+export const FORUM_REPLY_SORTS = ["oldest", "newest", "top"] as const;
+export type ForumReplySort = (typeof FORUM_REPLY_SORTS)[number];
+
 export const THREAD_FEEDS = [
 	"new",
 	"recent",
@@ -85,6 +91,7 @@ export const THREAD_FEEDS = [
 	"top",
 	"subscribed",
 	"search",
+	"solved",
 	"archive",
 ] as const;
 export type ThreadFeed = (typeof THREAD_FEEDS)[number];
@@ -148,6 +155,8 @@ export interface PollView {
 }
 
 export interface ThreadDetail {
+	/** The reply marked as the answer (#1238); null when there is none. */
+	answer?: ForumComment | null;
 	poll: PollView | null;
 	reactions: ReactionGroup[];
 	stats: {
@@ -166,6 +175,8 @@ export interface ThreadDetail {
 		message: string;
 	};
 	viewer: {
+		/** The thread's author or staff: may mark a reply as the answer (#1238). */
+		canAnswer?: boolean;
 		canComment: boolean;
 		canDelete: boolean;
 		canEdit: boolean;
@@ -181,7 +192,11 @@ export interface ForumComment {
 	/** Written by the thread's author: an Author badge by the name (#529). */
 	byThreadAuthor?: boolean;
 	canDelete: boolean;
+	/** Its author or an admin: may change its text (#908). */
+	canEdit?: boolean;
 	createdAt: string;
+	/** Edited since it was posted: when (#908). */
+	editedAt?: string | null;
 	/** Folded for this viewer after reports (#201); absent: it shows. */
 	fold?: CommentFold;
 	html: string;
@@ -196,6 +211,8 @@ export interface ForumComment {
 	/** The thread's author liked it (never on their own comments). */
 	likedByThreadAuthor?: boolean;
 	likes: number;
+	/** Raw text for the edit form; only sent with `canEdit`. */
+	message?: string;
 	/** The top-level comment it sits under (null: it is one). */
 	parentId: string | null;
 	/**
@@ -212,6 +229,11 @@ export interface ForumComment {
  */
 export interface ForumCommentList {
 	items: ForumComment[];
+	/**
+	 * First page only: the thread's newest reply at any depth, for "Jump to
+	 * latest" (#1237). Null: there is none.
+	 */
+	latestId?: string | null;
 	nextCursor?: string | null;
 	total: number;
 }
@@ -232,6 +254,11 @@ export interface CreateThreadResponse {
 export interface CreateCommentResponse {
 	comment: ForumComment;
 	reward: DailyReward;
+}
+
+/** `PUT /threads/:id/answer` (#1238); null: no reply is the answer now. */
+export interface ThreadAnswerResponse {
+	answer: ForumComment | null;
 }
 
 export interface ToggleReactionResponse {

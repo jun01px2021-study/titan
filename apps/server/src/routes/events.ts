@@ -14,6 +14,8 @@
 //   external/admin/events.php                    → GET /admin
 //   calendar.php                                 → /calendar/**  (./events/calendar.ts)
 //   dailyraid.php                                → GET /raids    (./events/calendar.ts)
+//   (new, #144)                                  → GET /seasonal (./events/seasonal.ts)
+//   (new, #1148)                                 → GET /mine/contracts, GET /discord
 
 import type { EventDetail } from "@hype/contracts/events";
 import {
@@ -42,6 +44,8 @@ import {
 	renderMarkdownWithTokens,
 } from "../services/core/format";
 import { canEdit, canView, loadEvent } from "../services/events/access";
+import { pastEventContracts } from "../services/events/contracts";
+import { readDiscordEvent } from "../services/events/discord-event";
 import {
 	addComment,
 	deleteComment,
@@ -68,14 +72,20 @@ import { announceNewEvent } from "../services/events/reports";
 import { setRsvp } from "../services/events/rsvp";
 import {
 	commentSchema,
+	discordEventValuesSchema,
 	eventInputSchema,
+	pastEventContractsSchema,
 	rangeQuerySchema,
 	reasonSchema,
 	rsvpSchema,
 } from "../services/events/validation";
 import { calendarRoutes, raidRoutes } from "./events/calendar";
+import { seasonalEventRoutes } from "./events/seasonal";
 import { actorOf, idParam, mustActor, viewSubject } from "./events/shared";
 import { staffEventRoutes } from "./events/staff";
+
+/** A pasted Discord event link. */
+const discordQuery = z.object({ link: z.string().trim().min(1).max(300) });
 
 const commentIdParam = z.object({ commentId: objectId });
 
@@ -106,6 +116,7 @@ async function viewableEvent(id: string, actor: ReturnType<typeof actorOf>) {
 export const eventsRoutes = new Hono<AppEnv>()
 	.route("/calendar", calendarRoutes)
 	.route("/raids", raidRoutes)
+	.route("/seasonal", seasonalEventRoutes)
 
 	/* ------------------------------ listings ------------------------------- */
 
@@ -124,9 +135,33 @@ export const eventsRoutes = new Hono<AppEnv>()
 		});
 	})
 
-	/** GET /api/events/mine → my root events incl. pending / deleted (paged). */
+	/** GET /api/events/mine → root events I host (pending / deleted too) or co-host (paged). */
 	.get("/mine", requireUser, validate("query", pageQuerySchema), async (c) =>
 		c.json(await myEvents(mustActor(c), parsePage(c.req.valid("query"))))
+	)
+
+	/** GET /api/events/mine/contracts → { items }: my past events' contracts, to copy (≤ 20 events). */
+	.get(
+		"/mine/contracts",
+		describe({
+			response: pastEventContractsSchema,
+			summary: "Contracts of your past events, to copy to a new one",
+		}),
+		requireUser,
+		async (c) => c.json(await pastEventContracts(mustActor(c)))
+	)
+
+	/** GET /api/events/discord?link= → a Discord event as form values, to fill in a new event. */
+	.get(
+		"/discord",
+		describe({
+			response: discordEventValuesSchema,
+			summary: "Read a Discord event to fill in the event form",
+		}),
+		requireUser,
+		rateLimit({ key: "events.discord", max: 10, windowMs: 60_000 }),
+		validate("query", discordQuery),
+		async (c) => c.json(await readDiscordEvent(c.req.valid("query").link))
 	)
 
 	/** GET /api/events/participated → events I responded to (paged). */
@@ -240,7 +275,7 @@ export const eventsRoutes = new Hono<AppEnv>()
 			})
 	)
 
-	/** GET /api/events/:id/edit → form values of the series root (host or admin). */
+	/** GET /api/events/:id/edit → form values of the series root (hosts or admin). */
 	.get("/:id/edit", requireUser, validate("param", idParam), async (c) => {
 		const actor = mustActor(c);
 		const event = await loadEvent(c.req.valid("param").id);
@@ -253,10 +288,10 @@ export const eventsRoutes = new Hono<AppEnv>()
 		if (!canEdit(actor, root)) {
 			throw forbidden("You cannot edit this event");
 		}
-		return c.json(await eventForEdit(root));
+		return c.json(await eventForEdit(root, actor));
 	})
 
-	/** PATCH /api/events/:id → edit the series (host or admin). */
+	/** PATCH /api/events/:id → edit the series (hosts or admin). */
 	.patch(
 		"/:id",
 		requireUser,

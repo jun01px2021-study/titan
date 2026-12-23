@@ -48,7 +48,9 @@ const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "");
 /** Staff, read only: every Chemistry Set run, with search, status and sort. */
 export function AdminRuns() {
 	const [filters, setFilters] = useUrlFilters(DEFAULTS);
-	const [text, setText] = useSearchText(filters.q, (q) => setFilters({ q }));
+	const [text, setText] = useSearchText(filters.q, (next) =>
+		setFilters({ q: next })
+	);
 	const pick = (options: readonly { value: string }[], value: string) =>
 		options.find((o) => o.value === value)?.value ?? options[0]?.value ?? "";
 	const status = pick(STATUSES, filters.status);

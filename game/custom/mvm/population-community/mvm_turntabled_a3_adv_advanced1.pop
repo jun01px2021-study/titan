@@ -1077,7 +1077,7 @@ WaveSchedule
 			{
 				TFBot
 				{
-					Template T_TFGateBot_Giant_SoldierCritBarrage
+					Template T_TFGateBot_Giant_Soldier_SlowCritBarrage
 				}
 				TFBot
 				{

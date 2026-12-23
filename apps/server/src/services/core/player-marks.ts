@@ -3,7 +3,7 @@
 // card (core/user-cards.ts) and the leaderboard rows (routes/stats/shared.ts),
 // so no page looks them up per player. Same rules as the profile header
 // (social/profile-links.ts): the mark needs commits in a public titantf repo,
-// the GitHub link shown and the title worn; guild tags only while guilds are on.
+// the GitHub link shown and the title worn.
 import type { GuildTagRef } from "@hype/contracts/guilds";
 import {
 	contributorTitleMode,
@@ -12,7 +12,6 @@ import {
 import type { ContributorMark } from "@hype/contracts/player-marks";
 import { AccountModel, mongoose, ProfileModel } from "@hype/db";
 
-import { featureOn } from "../../lib/feature-gate";
 import { guildTagsByUserId } from "../guilds/tags";
 
 export type { ContributorMark } from "@hype/contracts/player-marks";
@@ -79,9 +78,7 @@ export async function loadPlayerMarks(
 ): Promise<Map<string, PlayerMarks>> {
 	const [contributors, guilds] = await Promise.all([
 		contributorMarksByUserId(userIds),
-		featureOn("GUILDS_API_ENABLED")
-			? guildTagsByUserId(userIds)
-			: new Map<string, GuildTagRef>(),
+		guildTagsByUserId(userIds),
 	]);
 	return new Map(
 		userIds.map((id) => [

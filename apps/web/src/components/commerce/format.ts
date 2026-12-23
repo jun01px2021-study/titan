@@ -1,7 +1,9 @@
-import { formatCredits, formatMoney, formatNumber } from "@/lib/format";
+import { formatMoney, formatNumber } from "@/lib/format";
 
 import type {
 	BillingHistory,
+	BillingSubscription,
+	CardPlan,
 	ExchangeOrder,
 	MonthlyGoal,
 	OrderStatus,
@@ -20,13 +22,44 @@ export const formatUsd = (cents: number, currency = "USD") =>
 		style: "currency",
 	}).format(cents / 100);
 
+/** "$2.39 per month", or "$6.99 every 3 months". */
+export const cardPrice = (plan: CardPlan): string =>
+	`${formatUsd(plan.amountCents, plan.currency)} ${
+		plan.intervalCount === 1
+			? `per ${plan.interval}`
+			: `every ${plan.intervalCount} ${plan.interval}s`
+	}`;
+
 /**
- * /billing header action: the Polar customer portal only exists once the
- * account has paid by card; everyone else gets a link to /plus.
+ * /billing header action. "subscription": a Titan+ card subscription runs, to
+ * manage or cancel in the Polar portal. "receipts": no subscription, but the
+ * account has paid by card, so the portal has its invoices. Everyone else gets
+ * a link to /plus.
  */
 export const billingAction = (
 	history: BillingHistory | null | undefined
-): "portal" | "plus" => (history?.payments.length ? "portal" : "plus");
+): "subscription" | "receipts" | "plus" => {
+	if (history?.subscription) {
+		return "subscription";
+	}
+	return history?.payments.length ? "receipts" : "plus";
+};
+
+/** What happens next with a Titan+ card subscription, in one or two sentences. */
+export function subscriptionText(sub: BillingSubscription): string {
+	const end = sub.currentPeriodEnd
+		? new Date(sub.currentPeriodEnd).toLocaleDateString("en-US", {
+				dateStyle: "medium",
+			})
+		: null;
+	if (sub.cancelAtPeriodEnd) {
+		return `Cancelled: your card is not charged again.${end ? ` Your paid month runs until ${end}.` : ""}`;
+	}
+	if (sub.status === "past_due" || sub.status === "unpaid") {
+		return "The last payment did not go through. Update your card under Manage or cancel to keep Titan+.";
+	}
+	return `Titan+ renews ${end ? `on ${end}` : "every month"}. Cancel any time: you keep Titan+ until the end of the month you paid for.`;
+}
 
 /** Display figures of the monthly goal, each amount in its own currency. */
 export function goalSummary(goal: MonthlyGoal) {
@@ -48,8 +81,6 @@ export function goalSummary(goal: MonthlyGoal) {
 export const formatRefined = (refined: number) =>
 	refined.toFixed(2).replace(TRAILING_ZERO_DECIMALS, "");
 
-export const formatGems = (gems: number) => `${formatNumber(gems)} gems`;
-
 export const STATUS_LABEL: Record<OrderStatus, string> = {
 	awaiting_payment: "Awaiting payment",
 	awaiting_trade: "Waiting for staff",
@@ -60,10 +91,11 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 	refunded: "Refunded",
 };
 
-export interface OrderLine {
-	label: string;
-	sign: "+" | "-";
-}
+/** Goods in words, or an amount of a site currency (credits in cents). */
+export type OrderLine = { sign: "+" | "-" } & (
+	| { label: string }
+	| { amount: number; currency: "credits" | "gems" }
+);
 
 /** "You get / you give" lines per order type (history.php display rules). */
 export function describeOrder(o: ExchangeOrder): {
@@ -76,14 +108,15 @@ export function describeOrder(o: ExchangeOrder): {
 			return {
 				get: { label: `${formatRefined(refined)} Refined Metal`, sign: "+" },
 				give: {
-					label: formatGems(o.gemsSpent || Math.round(refined * 1000)),
+					amount: o.gemsSpent || Math.round(refined * 1000),
+					currency: "gems",
 					sign: "-",
 				},
 			};
 		}
 		case "Buy Gems":
 			return {
-				get: { label: formatGems(o.amount), sign: "+" },
+				get: { amount: o.amount, currency: "gems", sign: "+" },
 				give: {
 					// A metal order states its metal; older rows only have the gems.
 					label: `${formatRefined(o.metalRefined || o.amount / 1000)} Refined Metal`,
@@ -92,12 +125,12 @@ export function describeOrder(o: ExchangeOrder): {
 			};
 		case "Sell Gems":
 			return {
-				get: { label: `${formatCredits(o.amount * 30)} credits`, sign: "+" },
-				give: { label: formatGems(o.amount), sign: "-" },
+				get: { amount: o.amount * 30, currency: "credits", sign: "+" },
+				give: { amount: o.amount, currency: "gems", sign: "-" },
 			};
 		case "Buy Credits":
 			return {
-				get: { label: `${formatCredits(o.amount)} credits`, sign: "+" },
+				get: { amount: o.amount, currency: "credits", sign: "+" },
 				give: o.metalRefined
 					? {
 							label: `${formatRefined(o.metalRefined)} Refined Metal`,

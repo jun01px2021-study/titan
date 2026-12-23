@@ -9,7 +9,7 @@ import { Button } from "@hype/ui/components/button";
 import { FileDownIcon, FileUpIcon } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
-import { saveFile } from "@/lib/tf2/hud/api";
+import { saveBlob } from "@/lib/file-downloads";
 import { screenPanels } from "@/lib/tf2/hud/frames";
 import { emptyLayout, setName } from "@/lib/tf2/hud/layout";
 import { layoutFile, readLayout } from "@/lib/tf2/hud/layout-file";
@@ -138,7 +138,7 @@ export function StartStep({
 				<Button
 					onClick={() => {
 						const file = layoutFile(layout);
-						saveFile(file.blob, file.name);
+						saveBlob(file.blob, file.name);
 					}}
 					variant="outline"
 				>

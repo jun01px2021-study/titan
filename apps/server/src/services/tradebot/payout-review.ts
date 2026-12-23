@@ -8,9 +8,9 @@ import { CommerceError } from "../commerce/errors";
 
 interface ReviewLean {
 	offerIds?: string[] | null;
-	reason?: string | undefined;
+	reason?: string | null | undefined;
 	state: string;
-	tradeOfferId?: string | undefined;
+	tradeOfferId?: string | null | undefined;
 }
 
 /**
@@ -41,7 +41,7 @@ export const APPROVABLE = {
 		{
 			"payout.offerIds.0": { $exists: false },
 			"payout.reason": { $in: [...BOT_PAYOUT_RETRY_REASONS] },
-			"payout.state": "review",
+			"payout.state": "review" as const,
 			"payout.tradeOfferId": { $exists: false },
 		},
 	],

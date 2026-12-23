@@ -1,7 +1,7 @@
 // The !help menu's command pages (titan-players/help_pure.sp, #1192): the
 // entry table is well formed, every entry runs a command that a plugin
 // registers (or one of the few that plugins outside this repository add), and
-// the "New players" table of the commands docs lists the Key Commands page
+// the "New players" table of the commands docs lists the Key page
 // with the same lines.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";

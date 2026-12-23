@@ -10,7 +10,8 @@ import { setupTestDb } from "../commerce/test-helpers";
 import { player } from "../farm/test-helpers";
 import { addComment } from "./comments";
 import { notifyMentions } from "./notify";
-import { createPost, editPost } from "./posts";
+import { editPost } from "./post-edit";
+import { createPost } from "./posts";
 
 setupTestDb("mention-notify");
 beforeEach(clearTestDatabase);

@@ -1,6 +1,5 @@
 // Work package: wardrobe (avatar cosmetics bought with credits, priced in
-// hours of play). Mounted at /api/wardrobe by ./index.ts. Every route is
-// behind the `wardrobe` feature flag (404 while it is off).
+// hours of play). Mounted at /api/wardrobe by ./index.ts.
 //
 //   GET  /                   catalogue; + owned ids and goal when signed in
 //   POST /:itemId/unlock     user  spend the price in credits, own the item
@@ -14,7 +13,6 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { requireFlag } from "../lib/flags";
 import {
 	type AppEnv,
 	currentUser,
@@ -24,6 +22,7 @@ import {
 } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
+import { itemiseWardrobeUnlocks } from "../services/inventory/site-unlocks";
 import {
 	getWardrobe,
 	setGoal,
@@ -44,7 +43,6 @@ const goalLimit = rateLimit({
 });
 
 export const wardrobeRoutes = new Hono<AppEnv>()
-	.use(requireFlag("wardrobe"))
 	/** GET /api/wardrobe → { items, creditCentsPerHour, owned, goal } (owned null when signed out). */
 	.get(
 		"/",
@@ -87,12 +85,12 @@ export const wardrobeRoutes = new Hono<AppEnv>()
 		unlockLimit,
 		idempotent(),
 		validate("param", z.object({ itemId: wardrobeItemIdSchema })),
-		async (c) =>
-			c.json(
-				await unlockItem(
-					currentUser(c).id,
-					c.req.valid("param").itemId,
-					requestKey(c)
-				)
-			)
+		async (c) => {
+			const { id } = currentUser(c);
+			const { itemId } = c.req.valid("param");
+			const unlocked = await unlockItem(id, itemId, requestKey(c));
+			// Into the inventory at once; the itemise job retries a failure.
+			await itemiseWardrobeUnlocks(id).catch(() => 0);
+			return c.json(unlocked);
+		}
 	);

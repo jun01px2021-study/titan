@@ -44,8 +44,16 @@ function Render({ item }: { item: PreviewItem }) {
 	return (
 		<ItemImg
 			alt={plainText(item.name)}
-			color={item.color}
-			effect={item.type ? { fn: item.function, type: item.type } : undefined}
+			color={item.paint ? null : item.color}
+			effect={
+				item.type
+					? {
+							fn: item.paint?.spec ?? item.function,
+							head: item.head,
+							type: item.type,
+						}
+					: undefined
+			}
 			image={item.image}
 			preview={false}
 			quality={item.quality}
@@ -99,7 +107,7 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 								<span
 									aria-hidden
 									className="item-tip-swatch"
-									style={{ backgroundColor: line.swatch }}
+									style={{ background: line.swatch }}
 								/>
 							) : null}
 							<LineText text={line.text} />

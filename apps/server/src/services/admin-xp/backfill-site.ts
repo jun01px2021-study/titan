@@ -12,13 +12,13 @@
 // their `deletedById`; removals that were restored since are only in the
 // staff log (removed, then restored), so they pay and are taken back there.
 import {
-	CommentModel,
 	ForumCommentModel,
 	ForumThreadModel,
 	GallerySubmissionModel,
 	mongoose,
 	PostModel,
 	ProfileCommentModel,
+	ReplyModel,
 	ServerLogModel,
 	SupportReplyModel,
 	SupportTicketModel,
@@ -278,16 +278,21 @@ type Collection = mongoose.mongo.Collection;
 /** Content still removed by staff (deleted = 2), with who removed it. */
 const REMOVED_CONTENT: readonly {
 	collection: () => Collection;
+	/** Which rows of a shared collection are of this kind. */
+	filter?: Record<string, unknown>;
 	kind: RemovalKind;
 	steamField: string;
 }[] = [
 	{
 		collection: () => PostModel.collection,
+		// Replies (#1416) and guestbook posts (#1552) are rows of the same collection.
+		filter: { guestbookOfId: null, postId: null },
 		kind: "post",
 		steamField: "authorSteamId",
 	},
 	{
-		collection: () => CommentModel.collection,
+		collection: () => ReplyModel.collection,
+		filter: { postId: { $ne: null } },
 		kind: "comment",
 		steamField: "authorSteamId",
 	},
@@ -311,10 +316,10 @@ const REMOVED_CONTENT: readonly {
 async function removedContentSteps(ctx: BackfillCtx): Promise<BackfillStep[]> {
 	const staff = staffOids(ctx);
 	const lists = await Promise.all(
-		REMOVED_CONTENT.map(async ({ collection, kind, steamField }) => {
+		REMOVED_CONTENT.map(async ({ collection, filter, kind, steamField }) => {
 			const rows = await collection()
 				.find(
-					{ deleted: 2, deletedById: { $in: staff } },
+					{ ...filter, deleted: 2, deletedById: { $in: staff } },
 					{
 						projection: {
 							authorId: 1,

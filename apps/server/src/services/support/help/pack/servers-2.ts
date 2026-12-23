@@ -64,9 +64,9 @@ Related: [How do I check which version a server runs?](/help/article/3) and the 
 	},
 	{
 		category: "servers",
-		content: `Every patch note is on the [Patch notes](/updates?type=patch) page. It lists each change to the servers and the site, newest first.
+		content: `New updates are on [GitHub](https://github.com/titantf/titan/releases). Notes from before Titan 3 are in the [Patch notes](/updates?type=patch) archive on this site.
 
-## Finding a patch
+## Finding an old patch
 
 1. Open [Patch notes](/updates?type=patch).
 2. Pick a patch card. Each card shows the patch number and, when it has one, its name.
@@ -74,20 +74,18 @@ Related: [How do I check which version a server runs?](/help/article/3) and the 
 
 You can also open a patch directly by its number: \`/patches/2.1.100\` opens Patch 2.1.100.
 
-## Older patches
+The archive is read-only: old comments stay, and new comments are closed.
 
-Patch notes from before version 2.1 were posted in the Titan Steam group. Press **Before 2.1** on the Patch Notes page, or open the [Steam group discussions](https://steamcommunity.com/groups/titantf/discussions).
+## Before version 2.1
 
-## Changes before a patch note
+Patch notes from before version 2.1 were posted in the Titan Steam group. Press **Before 2.1** at the top of the archive, or open the [Steam group discussions](https://steamcommunity.com/groups/titantf/discussions).
 
-Small changes go out to the servers as they are ready and are collected into a patch note later. To follow them as they happen, watch the dev log on the [forum](/forum) and Discord.
-
-Related: [What do the numbers in a Titan version mean?](/help/article/2)
+Related: [What do the numbers in a Titan version mean?](/help/article/2) and [How do I follow new updates?](/help/article/114)
 `,
 		featured: false,
 		legacy: true,
 		number: 5,
-		revised: "2026-12-12T15:30:00.000Z",
+		revised: "2026-12-22T12:00:00.000Z",
 		slug: "servers-where-are-patch-notes",
 		title: "Where can I find the patch notes?",
 	},

@@ -2,6 +2,10 @@
 const TEXT = new Map([
 	["access_denied", "Sign-in was cancelled."],
 	[
+		"banned_user",
+		"This account is banned. Your browser shows the ban and how to appeal it.",
+	],
+	[
 		"keyring",
 		"This computer couldn't save your sign-in. Restart the launcher and sign in again.",
 	],

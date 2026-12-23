@@ -184,6 +184,22 @@ describe("delete", () => {
 			code: "FAVOURITE",
 		});
 	});
+
+	test("a badge or a medal is never deleted, favourited or not", async () => {
+		for (const type of ["Badge", "Medal"]) {
+			// biome-ignore-start lint/performance/noAwaitInLoops: test steps run one after another
+			const item = await makeItem({ price: 100, type });
+			const [id] = await grantItems(owner, item._id);
+			for (const favourite of [false, true]) {
+				await setFavourite(owner, String(id), favourite);
+				await expect(deleteItem(owner, String(id))).rejects.toMatchObject({
+					code: "NOT_DELETABLE",
+				});
+			}
+			// biome-ignore-end lint/performance/noAwaitInLoops: test steps run one after another
+		}
+		expect(await InventoryItemModel.countDocuments()).toBe(2);
+	});
 });
 
 /* ------------------------------- collection ------------------------------ */

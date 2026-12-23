@@ -3,7 +3,7 @@
 
     python3 game/server/crash_upload_test.py
 """
-import contextlib, http.server, importlib.util, io, json, os, struct, sys, tempfile, threading, unittest
+import contextlib, http.server, importlib.util, io, json, os, struct, subprocess, sys, tempfile, threading, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
@@ -136,6 +136,31 @@ class Test(unittest.TestCase):
         rc, out = self.run_upload()
         self.assertEqual(rc, 1)
         self.assertIn("not a minidump", out)
+
+    def capture(self, result, console="map loaded"):
+        """Runs crash-capture.sh as the unit's ExecStopPost; returns what it wrote to last-exit."""
+        root, bins = os.path.join(self.d, "root"), os.path.join(self.d, "bin")
+        os.makedirs(root, exist_ok=True)
+        os.makedirs(bins, exist_ok=True)
+        for name, body in {"journalctl": f"echo '{console}'", "logger": ":", "sleep": ":"}.items():
+            with open(os.path.join(bins, name), "w") as f:
+                f.write(f"#!/bin/sh\n{body}\n")
+            os.chmod(os.path.join(bins, name), 0o755)
+        env = {**os.environ, "PATH": bins + os.pathsep + os.environ["PATH"], "TITAN_ROOT": root}
+        env.pop("SERVICE_RESULT", None)
+        if result:
+            env["SERVICE_RESULT"] = result
+        subprocess.run(["bash", os.path.join(HERE, "crash-capture.sh")], env=env, check=True, capture_output=True)
+        with open(os.path.join(root, "last-exit")) as f:
+            at, how = f.read().split()
+        self.assertLess(abs(time.time() - int(at)), 60)
+        return how
+
+    def test_last_exit(self):
+        """The heartbeat reports this file (#412): only a crash may page staff."""
+        self.assertEqual(self.capture("success"), "clean")
+        self.assertEqual(self.capture("core-dump"), "crash")
+        self.assertEqual(self.capture("core-dump", 'server_message: "quit"'), "clean")
 
 
 if __name__ == "__main__":

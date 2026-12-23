@@ -7,9 +7,13 @@ import { ItemName } from "@/components/items/item-name";
 import { MvmOnlyBadge } from "@/components/items/mvm-only";
 import { ItemSoundChip } from "@/components/items/preview/item-sound";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { canLookOf } from "@/components/paint/paint-look";
+import { PaintSwatch } from "@/components/paint/paint-swatch";
+import { NewMark } from "@/components/site/new-mark";
 import { isSoundItemType } from "@/lib/item-sounds";
 
 import { ItemImage, QualityTag } from "./item-visuals";
+import { OwnedChip } from "./owned-count";
 import type { ShopItem } from "./types";
 
 /** Grid tile for a store item. `footer` holds the price / action. */
@@ -19,6 +23,7 @@ export function ItemCard({
 	footer,
 	className,
 	corner,
+	isNew = false,
 	priority,
 }: {
 	item: ShopItem;
@@ -29,7 +34,11 @@ export function ItemCard({
 	className?: string;
 	/** Top-left control over the image (e.g. the favourite heart). */
 	corner?: ReactNode;
+	/** It came since the player's last visit (#1559). */
+	isNew?: boolean;
 }) {
+	// A Paint Can's paint, beside its quality (#1357).
+	const paint = canLookOf(item);
 	return (
 		<div
 			className={cn(
@@ -69,23 +78,28 @@ export function ItemCard({
 						lines={2}
 						name={item.name}
 					/>
-					<div className="flex items-center gap-1.5">
+					<div className="flex flex-wrap items-center gap-1.5">
+						{isNew ? <NewMark /> : null}
 						<QualityTag quality={item.quality} />
+						{paint ? (
+							<PaintSwatch className="size-3.5" spec={paint.spec} />
+						) : null}
 						<MvmOnlyBadge className="h-4 px-1.5 text-[10px]" item={item} />
 					</div>
 				</div>
 			</button>
-			{isSoundItemType(item.type) ? (
-				// Over the bottom corner of the picture (the square under the
-				// card's padding), outside the tile's button.
-				<div className="pointer-events-none absolute inset-x-2 top-2 z-10 aspect-square">
+			{/* Over the bottom corners of the picture (the square under the
+			    card's padding), outside the tile's button. */}
+			<div className="pointer-events-none absolute inset-x-2 top-2 z-10 aspect-square">
+				<OwnedChip className="absolute bottom-1.5 left-1.5" itemId={item.id} />
+				{isSoundItemType(item.type) ? (
 					<ItemSoundChip
 						className="pointer-events-auto absolute right-1.5 bottom-1.5"
 						item={{ function: item.effect, itemId: item.id, type: item.type }}
 						name={plainText(item.name)}
 					/>
-				</div>
-			) : null}
+				) : null}
+			</div>
 			{footer ? <div className="mt-auto">{footer}</div> : null}
 		</div>
 	);

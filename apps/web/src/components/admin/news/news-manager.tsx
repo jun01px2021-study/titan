@@ -29,8 +29,9 @@ const isView = (value: string): value is NewsView =>
 
 /**
  * Staff console: everything Titan announces. In-game news (mods and up),
- * blog posts and patch notes (mods read, admins and up act). The view and
- * its search, state, order and filters live in the address bar.
+ * blog posts (mods read, admins and up act) and the patch notes archive (read
+ * only). The view and its search, state, order and filters live in the
+ * address bar.
  */
 export function NewsManager({ role }: { role: string }) {
 	const [filters, setFilters] = useUrlFilters(NEWS_FILTER_DEFAULTS);
@@ -45,23 +46,18 @@ export function NewsManager({ role }: { role: string }) {
 				<PlusIcon aria-hidden /> New in-game news
 			</Button>
 		);
-	} else if (canManage) {
-		action =
-			view === "blog" ? (
-				<Link className={buttonVariants()} href="/blog/new">
-					<PlusIcon aria-hidden /> New blog post
-				</Link>
-			) : (
-				<Link className={buttonVariants()} href="/patches/new">
-					<PlusIcon aria-hidden /> New patch note
-				</Link>
-			);
+	} else if (view === "blog" && canManage) {
+		action = (
+			<Link className={buttonVariants()} href="/blog/new">
+				<PlusIcon aria-hidden /> New blog post
+			</Link>
+		);
 	}
 
 	return (
 		<StaffPage
 			actions={action}
-			description="Everything Titan announces: the news players read in game, the blog and the patch notes. All times are UTC."
+			description="Everything Titan announces: the news players read in game, the blog and the old patch notes."
 			title="News"
 		>
 			<FilterChips

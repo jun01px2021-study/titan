@@ -32,7 +32,7 @@ import { Num } from "@/components/core/num";
 import { ApiError, api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
-import { formatUtcDate } from "@/lib/utc";
+import { formatUtcDate, formatViewerDate } from "@/lib/utc";
 
 import { Person } from "../kit/person";
 import { StaffTime } from "../kit/staff-time";
@@ -40,20 +40,14 @@ import { StatusPill } from "../kit/status-pill";
 import {
 	postEditHref,
 	postName,
-	postNoun,
 	postStatePath,
 	postsKey,
 	publishEffect,
 	UNPUBLISH_EFFECT,
 } from "./post-words";
 
-function PostActions({
-	kind,
-	row,
-}: {
-	kind: StaffPostKind;
-	row: StaffPostRow;
-}) {
+/** What an admin does with a blog post. Patch notes are read-only (#1421). */
+function PostActions({ row }: { row: StaffPostRow }) {
 	const queryClient = useQueryClient();
 	const [confirm, setConfirm] = useState<"publish" | "unpublish" | null>(null);
 	const name = postName(row);
@@ -61,7 +55,7 @@ function PostActions({
 
 	const change = useMutation({
 		mutationFn: (input: StaffPostStateInput) =>
-			api.patch<StaffPostStateResult>(postStatePath(kind, row), input),
+			api.patch<StaffPostStateResult>(postStatePath(row), input),
 		onError: (error) =>
 			toast.error(
 				error instanceof ApiError ? error.message : `Could not change ${name}`
@@ -82,7 +76,7 @@ function PostActions({
 						: `${name} is no longer pinned`
 				);
 			}
-			queryClient.invalidateQueries({ queryKey: postsKey(kind) });
+			queryClient.invalidateQueries({ queryKey: postsKey("blog") });
 		},
 	});
 
@@ -112,9 +106,7 @@ function PostActions({
 					<EllipsisIcon aria-hidden />
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="end" className="w-48">
-					<DropdownMenuItem
-						render={<Link href={postEditHref(kind, row) as Route} />}
-					>
+					<DropdownMenuItem render={<Link href={postEditHref(row) as Route} />}>
 						<PencilIcon aria-hidden /> Edit
 					</DropdownMenuItem>
 					{published ? (
@@ -139,7 +131,7 @@ function PostActions({
 				</DropdownMenuContent>
 			</DropdownMenu>
 			<ConfirmDialog
-				confirmLabel={`Publish ${postNoun(kind)}`}
+				confirmLabel="Publish blog post"
 				description={publishEffect(row)}
 				onConfirm={() => change.mutate({ visible: true })}
 				onOpenChange={(open) => setConfirm(open ? "publish" : null)}
@@ -147,7 +139,7 @@ function PostActions({
 				title={`Publish “${name}”?`}
 			/>
 			<ConfirmDialog
-				confirmLabel={`Unpublish ${postNoun(kind)}`}
+				confirmLabel="Unpublish blog post"
 				description={UNPUBLISH_EFFECT}
 				destructive
 				onConfirm={() => change.mutate({ visible: false })}
@@ -171,8 +163,11 @@ export function PostRow({
 }) {
 	const published = row.state === "published";
 	const name = postName(row);
-	// Drafts open for editors only: a moderator gets plain text, not a dead link.
+	// Drafts open for admins only: a moderator gets plain text, not a dead link.
 	const linked = published || canManage;
+	// Patch notes are dated by day, the same day for everybody.
+	const patch = kind !== "blog";
+	const dateText = patch ? formatUtcDate : formatViewerDate;
 	return (
 		<TableRow>
 			<TableCell className="whitespace-normal py-2.5 pl-3">
@@ -194,7 +189,7 @@ export function PostRow({
 				{/* Phone: the date and the views have no column of their own. */}
 				<p className="text-muted-foreground text-xs tabular-nums md:hidden">
 					{published && row.publishedAt
-						? `${formatUtcDate(row.publishedAt)}, ${countLabel(row.viewCount, "view")}`
+						? `${dateText(row.publishedAt)}, ${countLabel(row.viewCount, "view")}`
 						: "Not published"}
 				</p>
 			</TableCell>
@@ -208,7 +203,12 @@ export function PostRow({
 			</TableCell>
 			<TableCell className="hidden md:table-cell">
 				{published ? (
-					<StaffTime date={row.publishedAt} dateOnly empty="No date" />
+					<StaffTime
+						date={row.publishedAt}
+						dateOnly
+						empty="No date"
+						utcDay={patch}
+					/>
 				) : (
 					<span className="text-muted-foreground">Not published</span>
 				)}
@@ -223,9 +223,9 @@ export function PostRow({
 					<span className="text-muted-foreground">Unknown</span>
 				)}
 			</TableCell>
-			{canManage ? (
+			{canManage && kind === "blog" ? (
 				<TableCell className="pr-3">
-					<PostActions kind={kind} row={row} />
+					<PostActions row={row} />
 				</TableCell>
 			) : null}
 		</TableRow>

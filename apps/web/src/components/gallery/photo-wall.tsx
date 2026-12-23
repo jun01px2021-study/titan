@@ -11,10 +11,10 @@ import {
 
 import type { GalleryImage, GallerySetId } from "./types";
 import {
+	captionOf,
 	describe,
 	imageSrc,
 	tileShape,
-	titleOf,
 	whenLabel,
 } from "./wall-layout";
 
@@ -39,7 +39,7 @@ function Tile({
 }) {
 	const [loaded, setLoaded] = useState(false);
 	const shape = tileShape(image, varied);
-	const title = titleOf(image.name);
+	const title = captionOf(image);
 	return (
 		<li
 			className="p-[3px]"

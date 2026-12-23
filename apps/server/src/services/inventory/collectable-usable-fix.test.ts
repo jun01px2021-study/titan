@@ -2,7 +2,7 @@
 // the apply moves held copies onto the plain item and retires the bad
 // definition, an item without a plain twin is left alone, and revert undoes it.
 import { describe, expect, test } from "bun:test";
-import { InventoryItemModel, StoreItemModel } from "@hype/db";
+import { InventoryItemModel, type mongoose, StoreItemModel } from "@hype/db";
 
 import {
 	fixCollectableUsable,
@@ -19,7 +19,7 @@ setupHistoryDb();
 
 const NUKE = { function: "Item_Nuke", name: "Nuke", type: "Consumable" };
 
-const heldOn = (itemId: unknown) =>
+const heldOn = (itemId: mongoose.Types.ObjectId) =>
 	InventoryItemModel.countDocuments({ itemId });
 
 describe("collectable usable fix", () => {

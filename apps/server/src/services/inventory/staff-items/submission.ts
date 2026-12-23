@@ -2,7 +2,8 @@
 // submissions, the prefilled draft (nothing is saved), and the create that
 // records the submission on the item's history and, when asked, accepts the
 // submission in the SAME transaction (both happen or neither). Accepting an
-// item submission in the workshop lists it in the shop the same way (#646).
+// item submission in the workshop lists it in the shop the same way (#646):
+// ./workshop-accept.
 import { normalizeItemDescription } from "@hype/contracts/item-description";
 import { normalizeQuality } from "@hype/contracts/items";
 import {
@@ -32,12 +33,13 @@ import {
 } from "@hype/db";
 import { escapeRegex } from "@hype/db/lib/text";
 
-import { forbiddenError, isModerator } from "../../workshop/common";
 import { acceptSubmission } from "../../workshop/submissions";
 import { slotsForType } from "../catalog";
 import type { ItemActor } from "./audit";
 import { createStaffItem } from "./mutations";
 import { functionProblem, STAFF_ITEM_TYPES, StaffItemError } from "./rules";
+import { giveCreatorCopy } from "./workshop-creator-copy";
+import { holdForFiles, requestItemPublish } from "./workshop-hold";
 import {
 	placeItem,
 	planPlacement,
@@ -55,7 +57,7 @@ const USABLE_RESULTS = ["accepted", "pending"];
 const NOT_DELETED = { deleted: { $in: [false, null] } };
 const LEADING_HASH = /^#/u;
 
-interface SubmissionDoc {
+export interface SubmissionDoc {
 	_id: ObjectId;
 	createdAt?: Date | null;
 	deleted?: boolean | null;
@@ -113,7 +115,9 @@ async function authorNames(userIds: ObjectId[]): Promise<Map<string, string>> {
 }
 
 /** Item ids already made from these submissions, by submission id. */
-async function usedBy(submissionIds: ObjectId[]): Promise<Map<string, string>> {
+export async function usedBy(
+	submissionIds: ObjectId[]
+): Promise<Map<string, string>> {
 	const rows = await StoreItemChangeModel.find(
 		{ submissionId: { $in: submissionIds } },
 		{ itemId: 1, submissionId: 1 }
@@ -281,11 +285,17 @@ export async function createItemFromSubmission(
 	// Accepting here also puts it where it was meant to go (#1352): the
 	// item is the editor's, the Supply Store offer or battle pass reward
 	// follows the submission's destination.
-	const before = input.acceptSubmission
-		? await WorkshopSubmissionModel.findById(submissionId).lean<SubmissionDoc>()
-		: null;
+	const before =
+		await WorkshopSubmissionModel.findById(submissionId).lean<SubmissionDoc>();
+	const publishes = input.acceptSubmission || before?.result === "accepted";
+	// Only the owner role sets a price: another's is not held back but
+	// refused with the item, as it always is.
+	const hold = await holdForFiles(
+		submissionId,
+		publishes && actor.isRoot ? (input.price ?? 0) : 0
+	);
 	const plan =
-		before && before.result !== "accepted"
+		input.acceptSubmission && before && before.result !== "accepted"
 			? await planPlacement(before, STAFF_ITEM_DEFAULTS)
 			: null;
 	const link = async (session: Session) => {
@@ -306,11 +316,16 @@ export async function createItemFromSubmission(
 				await placeItem(session, plan, submissionId, actor.id);
 			}
 		}
+		if (accepted) {
+			await requestItemPublish(session, submissionId, hold);
+			await giveCreatorCopy(session, submissionId);
+		}
 	};
-	const saved = await createStaffItem(actor, input, {
-		inTransaction: link,
-		submissionId,
-	});
+	const saved = await createStaffItem(
+		actor,
+		hold.heldPrice === null ? input : { ...input, price: hold.price },
+		{ inTransaction: link, submissionId }
+	);
 	return { ...saved, submission: { accepted, id: submissionId } };
 }
 
@@ -318,6 +333,7 @@ export async function createItemFromSubmission(
 const NEEDS_FUNCTION = new Set([
 	"color",
 	"material",
+	"ragdoll",
 	"sound",
 	"soundSeconds",
 	"sprite",
@@ -391,77 +407,4 @@ export function workshopListing(doc: SubmissionDoc): WorkshopListing {
 /** The listing's values, or null when it cannot be sold as it is. */
 export function listingOf(doc: SubmissionDoc): StaffItemValues | null {
 	return workshopListing(doc).values;
-}
-
-export interface WorkshopAcceptResult {
-	/** Where the accept put it ("Shop", "Supply Store", ...), when it made an item. */
-	destination?: string;
-	/** The store item the accept made, or null. */
-	itemId: string | null;
-	result: "accepted";
-	tickets: number;
-}
-
-/**
- * POST /workshop/submissions/:id/accept. An item submission that no store
- * item was made from yet is listed in the shop with its own values, in the
- * accept's transaction: both or neither (#646). The values are the
- * submission's, not an edit by the reviewer, so the owner-only fields of the
- * Item Editor do not apply; the accept itself needs a moderator. An item
- * that cannot be sold as it is is not accepted (409): an accepted item is
- * always in the shop (#1330). Staff make it in the Item Editor ("Save and
- * accept") or close it. Other submissions are only accepted.
- */
-export async function acceptWorkshopSubmission(
-	actor: ItemActor,
-	submissionId: string
-): Promise<WorkshopAcceptResult> {
-	if (!isModerator(actor.role)) {
-		throw forbiddenError();
-	}
-	const reviewer = {
-		id: actor.id,
-		role: actor.role,
-		steamId: actor.steamId ?? null,
-	};
-	const doc =
-		await WorkshopSubmissionModel.findById(submissionId).lean<SubmissionDoc>();
-	if (
-		!doc ||
-		doc.deleted ||
-		doc.type !== "Item" ||
-		(await usedBy([doc._id])).size > 0
-	) {
-		return {
-			...(await acceptSubmission(reviewer, submissionId)),
-			itemId: null,
-		};
-	}
-	const listing = workshopListing(doc);
-	if (listing.values === null) {
-		throw new StaffItemError(
-			409,
-			"SUBMISSION_NOT_LISTABLE",
-			`This item cannot go in the shop as it is. ${listing.problem} Make it in the Item Editor from this submission ("Save and accept"), or close it.`
-		);
-	}
-	// Where its creator (or a moderator) said it goes, at that price (#1352).
-	const plan = await planPlacement(doc, listing.values);
-	let accepted = { result: "accepted" as const, tickets: 0 };
-	const saved = await createStaffItem(
-		{ ...actor, isRoot: true },
-		{ ...plan.values, reason: WORKSHOP_LISTING_REASON },
-		{
-			inTransaction: async (session) => {
-				accepted = await acceptSubmission(reviewer, submissionId, session);
-				await placeItem(session, plan, submissionId, actor.id);
-			},
-			submissionId,
-		}
-	);
-	return {
-		...accepted,
-		destination: plan.resolved.destination.label,
-		itemId: saved.item.id,
-	};
 }

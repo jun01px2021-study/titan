@@ -90,22 +90,19 @@ describe("staff role matrix", () => {
 		const admin = await persona("admin", "chem-search-admin");
 		const player = await persona("user", "chem-search-player");
 		const target = await makeTarget("Chem Search Badge");
-		const run = (rarity: string, added: number, status: string) => ({
+		const run = (rarity: string, added: number) => ({
 			added,
 			needed: 20,
 			rarity,
 			recipeId: new mongoose.Types.ObjectId(),
 			setInventoryId: new mongoose.Types.ObjectId(),
 			setItemId: target._id,
-			status,
+			status: "completed" as const,
 			steamId: player.steamId,
 			targetItemId: target._id,
-			userId: player.id,
+			userId: new mongoose.Types.ObjectId(player.id),
 		});
-		await ChemistrySetProgressModel.create([
-			run("Holy", 7, "completed"),
-			run("Divine", 3, "completed"),
-		]);
+		await ChemistrySetProgressModel.create([run("Holy", 7), run("Divine", 3)]);
 		const list = async (query: string) => {
 			const res = await req(
 				"GET",

@@ -1205,7 +1205,7 @@ population
 				TFBot
 				{
 					Template	T_TFBot_Giant_Heavyweapons
-					ClassIcon heavy_giant_scallops_mix
+					ClassIcon heavy_giant
 				}
 				TFBot
 				{
@@ -1255,7 +1255,7 @@ population
 				TFBot
 				{
 					Template	T_TFBot_Giant_Heavyweapons
-					ClassIcon heavy_giant_scallops_mix
+					ClassIcon heavy_giant
 				}
 				TFBot
 				{

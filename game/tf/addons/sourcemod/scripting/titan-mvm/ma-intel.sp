@@ -237,7 +237,8 @@ void MaIntel_PickUp(int flag, int client, const char[] via)
 	AcceptEntityInput(flag, "SetParent", client, client);
 	SetVariantString("flag");
 	AcceptEntityInput(flag, "SetParentAttachment", client, client);
-	FireEntityOutput(flag, "OnPickup", client);
+	// Case matters here: TF2 spells this output "OnPickUp" and the team one "OnPickupTeam1".
+	FireEntityOutput(flag, "OnPickUp", client);
 	FireEntityOutput(flag, "OnPickupTeam1", client);
 	int buffs = MaIntel_GiveBuffs(flag, client);
 	char name[64];

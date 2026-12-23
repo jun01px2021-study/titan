@@ -24,6 +24,7 @@ import {
 } from "platejs";
 import remarkGfm from "remark-gfm";
 
+import { BaseItemPlugin } from "./item-node";
 import {
 	BaseMentionPlugin,
 	linksToMentions,
@@ -68,6 +69,7 @@ export const basePlugins = [
 	BaseLinkPlugin,
 	BaseImagePlugin,
 	BaseMentionPlugin,
+	BaseItemPlugin,
 	BaseIndentPlugin.configure({ inject: { targetPlugins: LIST_TARGETS } }),
 	BaseListPlugin.configure({ inject: { targetPlugins: LIST_TARGETS } }),
 	MarkdownPlugin.configure({ options: markdownOptions }),
@@ -110,7 +112,8 @@ export function markdownToValue(markdown: string): Value {
 	);
 	// `withoutMdx`: no pass that tidies HTML tags (it rewrites `<3 and a >`).
 	const value = deserializeMd(getConverter(), safe, { withoutMdx: true });
-	// Stored mentions (`@` + profile link) become one mention piece each.
+	// Stored mentions (`@` + profile link) and items (`#` + link to an item's
+	// page) become one piece each.
 	return value.length > 0 ? linksToMentions(value) : emptyValue();
 }
 
@@ -143,6 +146,8 @@ const EMAIL_LINK_RE = /<([^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)>/gu;
 const SPACED_STAR_RE = /(?<=[\p{L}\p{N}][ \t])\\\*(?=[ \t])/gu;
 /** `\#1 server`: a `#` with no space after it is not a heading. */
 const PLAIN_HASH_RE = /^\\#(?=[^\s#])/gmu;
+/** `- \#[Hat](/items/…)`: an item (#1429) right after a list's bullet. */
+const ITEM_HASH_RE = /\\#(?=\[)/gu;
 /** `\~10 players`: one tilde alone in a paragraph cannot strike anything out. */
 const PARAGRAPH_SPLIT_RE = /(\n{2,})/u;
 const TILDE_RE = /~/gu;
@@ -201,6 +206,7 @@ export function unescapeTokens(markdown: string): string {
 			)
 			.replace(SPACED_STAR_RE, "*")
 			.replace(PLAIN_HASH_RE, "#")
+			.replace(ITEM_HASH_RE, "#")
 			.replace(SPACE_ENTITY_RE, " ")
 			// Empty paragraphs add nothing once posted.
 			.replace(BLANK_LINES_RE, "\n\n")

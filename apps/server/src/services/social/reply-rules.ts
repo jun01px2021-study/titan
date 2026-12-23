@@ -1,7 +1,9 @@
 // Who may reply to and quote a post, and whether replies wait for its
 // author's approval (#788). The author picks both when writing the post and
 // may change them later from the post's menu; every new reply (and quote,
-// #789) is checked here, so the API holds the line, not just the page.
+// #789) is checked here, so the API holds the line, not just the page. The
+// post of a patch note takes no new replies: those notes are an archive (#1421).
+import { PATCH_NOTES_ARCHIVED } from "@hype/contracts/release-notes";
 import type { ReplyAudience, ReplyRules } from "@hype/contracts/social";
 import { FollowModel, mongoose } from "@hype/db";
 import { mentionedUserIds } from "../core/mention-links";
@@ -16,6 +18,7 @@ export interface ReplyScope {
 	_id: ObjectIdT;
 	approveReplies?: boolean | null;
 	authorId?: ObjectIdT | null;
+	kind?: string | null;
 	message?: string;
 	replyAudience?: string | null;
 }
@@ -23,6 +26,9 @@ export interface ReplyScope {
 /** A post without a setting is open to anyone. */
 export const replyAudienceOf = (post: ReplyScope): ReplyAudience =>
 	(post.replyAudience as ReplyAudience | null | undefined) ?? "anyone";
+
+/** Closed to everyone, staff included: the comments of an archived patch note. */
+const repliesClosed = (post: ReplyScope) => post.kind === "patch";
 
 /** Why a reply was refused, in the words the page shows too. */
 const LIMIT_TEXT: Record<Exclude<ReplyAudience, "anyone">, string> = {
@@ -118,7 +124,10 @@ export async function replyAllowed(
 		}
 	}
 	for (const post of posts) {
-		if (post.authorId && blocked.has(String(post.authorId))) {
+		if (
+			repliesClosed(post) ||
+			(post.authorId && blocked.has(String(post.authorId)))
+		) {
 			allowed.delete(String(post._id));
 		}
 	}
@@ -126,14 +135,22 @@ export async function replyAllowed(
 }
 
 /**
- * Refuses a reply or quote the post's setting does not allow (403
- * REPLY_LIMITED). Otherwise says whether it waits for the author's approval
+ * Refuses a reply under an archived patch note (403 PATCH_NOTES_ARCHIVED) and
+ * a reply or quote the post's setting does not allow (403 REPLY_LIMITED).
+ * Otherwise says whether it waits for the author's approval
  * (never their own).
  */
 export async function checkReply(
 	post: ReplyScope,
 	viewerId: string
 ): Promise<{ awaitsApproval: boolean }> {
+	if (repliesClosed(post)) {
+		throw new SocialError(
+			403,
+			PATCH_NOTES_ARCHIVED,
+			"Patch notes are a read-only archive, so new comments are closed"
+		);
+	}
 	if (post.authorId && String(post.authorId) !== viewerId) {
 		await assertNotBlocked(viewerId, post.authorId);
 	}
@@ -164,6 +181,7 @@ export async function replyRulesOf(
 	return {
 		approveReplies: Boolean(post.approveReplies),
 		canReply: allowed,
+		closed: repliesClosed(post),
 		replyAudience: replyAudienceOf(post),
 		reviewsReplies: own,
 	};

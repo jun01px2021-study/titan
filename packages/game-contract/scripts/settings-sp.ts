@@ -61,6 +61,8 @@ enum struct TitanSettingDef
 	char unit[4];                 // Integer
 	int firstOption;              // Choice: first row of g_TitanSettingOptions
 	int optionCount;              // Choice
+	char shownKey[32];            // only offered while this setting ("" = always)
+	int shownValue;               // has this value
 }
 
 enum struct TitanSettingOption
@@ -246,6 +248,8 @@ export function renderSettingsInclude(
 					...limits,
 					choices.length > 0 ? first : 0,
 					choices.length,
+					text(setting.shownWhen?.key ?? "", 32),
+					Number(setting.shownWhen?.value ?? 0),
 				]);
 			})
 	);
@@ -264,7 +268,7 @@ export function renderSettingsInclude(
 			sections.map(({ id, title }) => row([text(id, 16), text(title, 32)]))
 		),
 		table("TitanSettingOption", "g_TitanSettingOptions", optionRows),
-		"// key, label, section, type, access, fallback, inverted, min, max, step, unit, firstOption, optionCount",
+		"// key, label, section, type, access, fallback, inverted, min, max, step, unit, firstOption, optionCount, shownKey, shownValue",
 		table("TitanSettingDef", "g_TitanSettings", rows),
 		STOCKS,
 	].join("\n");

@@ -12,16 +12,20 @@ import {
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { type PageParams, pageResult } from "@hype/db/lib/pagination";
 import { previewSource } from "../../lib/sanitize";
+import { asShown } from "../../lib/staff-buttons";
 import {
 	type Actor,
 	canEdit,
 	type EventLean,
 	isHost,
 	isStaff,
+	mineFilter,
 	type PublicProfile,
 	profilesFor,
 	VISIBLE,
 } from "./access";
+import { campaignForEdit } from "./campaign";
+import { eventContracts } from "./contracts";
 import { integrations, safely } from "./integrations";
 import { goingProfiles, packRecap } from "./recap";
 import { rsvpMap } from "./rsvp";
@@ -115,6 +119,16 @@ export function toEventDto(
 		title: e.title,
 		views: e.views,
 	};
+}
+
+/** The co-hosts to show, in the order they were added. */
+async function coHostProfiles(event: EventLean): Promise<PublicProfile[]> {
+	const ids = (event.coHostIds ?? []).map(String);
+	if (ids.length === 0) {
+		return [];
+	}
+	const profiles = await profilesFor(ids);
+	return ids.flatMap((id) => profiles.get(id) ?? []);
 }
 
 async function toDtos(
@@ -212,9 +226,12 @@ export async function eventsInRange(
 	);
 }
 
-/** Root events hosted by the viewer, including pending and deleted ones. */
+/**
+ * Root events the viewer hosts, including pending and deleted ones, and those
+ * they co-host.
+ */
 export async function myEvents(viewer: Actor, page: PageParams) {
-	const filter = { hostId: viewer.userId, parentId: null };
+	const filter = mineFilter(viewer.userId);
 	const [events, total] = await Promise.all([
 		EventModel.find(filter)
 			.sort({ _id: -1 })
@@ -262,36 +279,44 @@ export async function eventDetail(
 	const [dto] = await toDtos([event], viewer);
 	const ended = effectiveEnd(event).getTime() < Date.now();
 	const setId = event.challengeSetId;
-	const [boosts, series, challenge, server, going, recap] = await Promise.all([
-		// Children inherit the root's bonuses.
-		EventBoostModel.find({ eventId: { $in: [event._id, rootId] } })
-			.sort({ _id: 1 })
-			.lean(),
-		EventModel.find({
-			_id: { $ne: event._id },
-			$or: [{ _id: rootId }, { parentId: rootId }],
-			...(staff ? {} : { deleted: false }),
-		})
-			.sort({ startAt: 1 })
-			.limit(400)
-			.select({ _id: 1, deleted: 1, endAt: 1, startAt: 1 })
-			.lean<Pick<EventLean, "_id" | "deleted" | "endAt" | "startAt">[]>(),
-		event.challengeSetId
-			? safely(
-					() => integrations().challengeSet(String(event.challengeSetId)),
-					null
-				)
-			: Promise.resolve(null),
-		event.serverIp
-			? safely(() => integrations().serverStatus(event.serverIp), null)
-			: Promise.resolve(null),
-		event.canRegister ? safely(() => goingProfiles(event._id), []) : [],
-		// The recap: who finished the pack, once the event is over.
-		ended && setId
-			? safely<EventRecap | null>(() => packRecap(setId), null)
-			: null,
-	]);
+	const [boosts, series, challenge, contracts, server, going, recap, coHosts] =
+		await Promise.all([
+			// Children inherit the root's bonuses.
+			EventBoostModel.find({ eventId: { $in: [event._id, rootId] } })
+				.sort({ _id: 1 })
+				.lean(),
+			EventModel.find({
+				_id: { $ne: event._id },
+				$or: [{ _id: rootId }, { parentId: rootId }],
+				...(staff ? {} : { deleted: false }),
+			})
+				.sort({ startAt: 1 })
+				.limit(400)
+				.select({ _id: 1, deleted: 1, endAt: 1, startAt: 1 })
+				.lean<Pick<EventLean, "_id" | "deleted" | "endAt" | "startAt">[]>(),
+			event.challengeSetId
+				? safely(
+						() =>
+							integrations().challengeSet(
+								String(event.challengeSetId),
+								viewer?.userId
+							),
+						null
+					)
+				: Promise.resolve(null),
+			safely(() => eventContracts(event.contractIds, viewer), []),
+			event.serverIp
+				? safely(() => integrations().serverStatus(event.serverIp), null)
+				: Promise.resolve(null),
+			event.canRegister ? safely(() => goingProfiles(event._id), []) : [],
+			// The recap: who finished the pack, once the event is over.
+			ended && setId
+				? safely<EventRecap | null>(() => packRecap(setId), null)
+				: null,
+			safely(() => coHostProfiles(event), []),
+		]);
 	const host = isHost(viewer, event);
+	const shown = asShown(viewer);
 	return {
 		boosts: boosts.map((b) => ({
 			icon: b.icon,
@@ -300,6 +325,8 @@ export async function eventDetail(
 			text: b.text,
 		})),
 		challenge,
+		coHosts,
+		contracts,
 		event: {
 			...(dto as EventDto),
 			description: event.description,
@@ -312,8 +339,8 @@ export async function eventDetail(
 		},
 		going,
 		permissions: {
-			canEdit: canEdit(viewer, event),
-			canModerate: staff,
+			canEdit: canEdit(shown, event),
+			canModerate: isStaff(shown),
 			isHost: host,
 		},
 		recap: recap && recap.finished > 0 ? recap : null,
@@ -329,10 +356,13 @@ export async function eventDetail(
 }
 
 /** Data needed to pre-fill the edit form (series root), with its host. */
-export async function eventForEdit(root: EventLean) {
-	const [boosts, profiles] = await Promise.all([
+export async function eventForEdit(root: EventLean, editor: Actor) {
+	const [boosts, campaign, profiles, contracts, coHosts] = await Promise.all([
 		EventBoostModel.find({ eventId: root._id }).sort({ _id: 1 }).lean(),
+		campaignForEdit(root, editor),
 		profilesFor([root.hostId]),
+		eventContracts(root.contractIds, editor, true),
+		coHostProfiles(root),
 	]);
 	const hostId = root.hostId ? String(root.hostId) : null;
 	return {
@@ -342,8 +372,15 @@ export async function eventForEdit(root: EventLean) {
 			iconBg: b.iconBg,
 			text: b.text,
 		})),
+		campaign,
 		canRegister: root.canRegister,
-		challengeSetId: root.challengeSetId ? String(root.challengeSetId) : null,
+		// Its own pack is `campaign`; this one is a pack staff linked.
+		challengeSetId:
+			root.challengeSetId && !campaign ? String(root.challengeSetId) : null,
+		coHostIds: (root.coHostIds ?? []).map(String),
+		coHosts,
+		contractIds: (root.contractIds ?? []).map(String),
+		contracts,
 		description: root.description,
 		endAt: (root.endAt ?? root.startAt).toISOString(),
 		host: hostId ? (profiles.get(hostId) ?? null) : null,

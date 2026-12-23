@@ -4,11 +4,7 @@
 // `!proposals`, `!divorce` and the couple tracking). Mongo `Marriage` and
 // `MarriageProposal` are the only source (services/chat/couples.ts reads the
 // same rows for /couples and the profile couple card).
-import {
-	MarriageModel,
-	MarriageProposalModel,
-	ProfileModel,
-} from "@hype/db";
+import { MarriageModel, MarriageProposalModel, ProfileModel } from "@hype/db";
 import type {
 	CouplesTopResponse,
 	PlayerCoupleResponse,
@@ -63,10 +59,7 @@ export async function playerCouple(
 		MarriageModel.findOne({
 			$or: [{ sourceSteamId: steamId }, { targetSteamId: steamId }],
 		}).lean<MarriageRow>(),
-		MarriageProposalModel.find(
-			{ targetSteamId: steamId },
-			{ sourceSteamId: 1 }
-		)
+		MarriageProposalModel.find({ targetSteamId: steamId }, { sourceSteamId: 1 })
 			.sort({ createdAt: -1 })
 			.limit(INCOMING_MAX)
 			.lean<{ sourceSteamId: string }[]>(),

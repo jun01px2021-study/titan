@@ -13,11 +13,15 @@
 #define TEXT_LENGTH 256
 // Shorter messages are map counters and blanks.
 #define CHAT_MIN_LENGTH 6
+// A map shows a line again after 2 or 3 seconds to keep it on screen: chat prints it once (titantf/titan#1453).
+#define CHAT_REPEAT 5.0
 // hudtextparms_t: x, y (float), effect (int), then r1 g1 b1 (bytes).
 #define PARMS_COLOR 12
 
 DynamicHook g_hAcceptInput;
 KeyValues g_hLines;
+// Line -> game time the map last showed it.
+StringMap g_hShown;
 
 public Plugin myinfo =
 {
@@ -30,6 +34,7 @@ public Plugin myinfo =
 
 public void OnPluginStart()
 {
+	g_hShown = new StringMap();
 	GameData gamedata = new GameData("sdktools.games");
 	int offset = gamedata == null ? -1 : gamedata.GetOffset("AcceptInput");
 	delete gamedata;
@@ -64,6 +69,7 @@ public void OnMapInit(const char[] mapName)
 
 public void OnMapEnd()
 {
+	g_hShown.Clear();
 	delete g_hLines;
 }
 
@@ -113,6 +119,8 @@ void Translate(int ref)
 	g_hLines.GetString(key, text, sizeof(text));
 	if (text[0] != '\0')
 	{
+		// KeyValues hands over a \n of the file as two characters; the HUD only breaks at a real one.
+		ReplaceString(text, sizeof(text), "\\n", "\n");
 		SetEntPropString(entity, Prop_Data, "m_iszMessage", text);
 		g_hAcceptInput.HookEntity(Hook_Pre, entity, OnAcceptInput);
 	}
@@ -132,12 +140,21 @@ public MRESReturn OnAcceptInput(int entity, DHookReturn hReturn, DHookParam hPar
 	}
 
 	GetEntPropString(entity, Prop_Data, "m_iszMessage", text, sizeof(text));
-	ReplaceString(text, sizeof(text), "\\n", " ");
-	if (strlen(text) >= CHAT_MIN_LENGTH)
+	ReplaceString(text, sizeof(text), "\n", " ");
+	if (strlen(text) >= CHAT_MIN_LENGTH && !ShownJustNow(text))
 	{
 		PrintToChatAll("\x01\x07%06X%s", TextColor(entity), text);
 	}
 	return MRES_Ignored;
+}
+
+bool ShownJustNow(const char[] text)
+{
+	float now = GetGameTime();
+	float last;
+	bool shown = g_hShown.GetValue(text, last) && now - last < CHAT_REPEAT;
+	g_hShown.SetValue(text, now);
+	return shown;
 }
 
 // game_text has its own colour, game_text_tf has none: white.

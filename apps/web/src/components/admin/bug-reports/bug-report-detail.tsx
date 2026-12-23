@@ -32,7 +32,6 @@ const SOURCE_TEXT: Record<string, string> = {
 };
 
 const quiet = "text-muted-foreground";
-const notSet = <span className={quiet}>Not set</span>;
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
 	return (
@@ -121,7 +120,13 @@ export function BugReportDetailView({
 						<span className={quiet}>Not set</span>
 					)}
 				</Fact>
-				<Fact label="Area">{b.area ? BUG_AREA_LABELS[b.area] : notSet}</Fact>
+				<Fact label="Area">
+					{b.area ? (
+						BUG_AREA_LABELS[b.area]
+					) : (
+						<span className={quiet}>Not set</span>
+					)}
+				</Fact>
 				<Fact label="GitHub issue">
 					<IssueText report={b} />
 				</Fact>

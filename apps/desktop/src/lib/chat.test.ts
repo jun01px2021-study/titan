@@ -1,14 +1,23 @@
 import { describe, expect, test } from "bun:test";
-import type { ChatMessage, ChatPresence } from "@hype/contracts/chat";
+import type {
+	ChatAuthor,
+	ChatMapChange,
+	ChatMessage,
+	ChatPresence,
+} from "@hype/contracts/chat";
 
 import {
+	applyPresence,
 	bubblePosition,
 	chatRows,
 	groupMessages,
 	laterId,
+	membersAfter,
 	messageParts,
 	originText,
+	presenceText,
 	unseen,
+	unseenMaps,
 	uuidV4,
 } from "./chat";
 
@@ -32,6 +41,124 @@ const msg = (
 		...extra,
 	}) as ChatMessage;
 
+const mapChange = (
+	id: string,
+	at: string,
+	extra: Partial<ChatMapChange> = {}
+): ChatMapChange => ({
+	at,
+	id,
+	map: "pl_upward",
+	mode: "Payload",
+	thumbnail: null,
+	...extra,
+});
+
+describe("map changes", () => {
+	test("a map change sits between the lines in time order and splits a run", () => {
+		const change = mapChange("m1", "2026-12-12T10:01:30Z");
+		const rows = chatRows(
+			[
+				msg("a", "1", "2026-12-12T10:01:00Z"),
+				msg("b", "1", "2026-12-12T10:02:00Z"),
+			],
+			[],
+			null,
+			[change]
+		);
+		expect(rows.map((r) => r.kind)).toEqual(["group", "map", "group"]);
+		expect(rows[1]).toEqual({ change, kind: "map" });
+		// The run starts again below it, with its name line.
+		const last = rows.at(-1);
+		expect(last?.kind === "group" && last.group.sameAuthorAbove).toBe(false);
+	});
+
+	test("in Global the line keeps its server", () => {
+		const server = {
+			connectUrl: "steam://connect/203.0.113.5:27015",
+			name: "HK x1000",
+		};
+		const change = mapChange("m1", "2026-12-12T10:01:30Z", { server });
+		expect(chatRows([], [], null, [change])).toEqual([{ change, kind: "map" }]);
+	});
+
+	test("changes of an older page go above, whatever order they came in", () => {
+		const newer = mapChange("m2", "2026-12-12T10:05:00Z");
+		const older = mapChange("m1", "2026-12-12T09:05:00Z");
+		const rows = chatRows(
+			[
+				msg("a", "1", "2026-12-12T09:00:00Z"),
+				msg("b", "1", "2026-12-12T10:00:00Z"),
+			],
+			[],
+			null,
+			[newer, older]
+		);
+		expect(
+			rows.map((r) => {
+				if (r.kind === "map") {
+					return r.change.id;
+				}
+				return r.kind === "group" ? r.group.id : r.kind;
+			})
+		).toEqual(["a", "m1", "b", "m2"]);
+	});
+
+	test("a reconnect or an overlapping page never repeats a change", () => {
+		const seen = new Set<string>();
+		const first = mapChange("m1", "2026-12-12T10:00:00Z");
+		const second = mapChange("m2", "2026-12-12T10:30:00Z");
+		expect(unseenMaps([first], seen)).toEqual([first]);
+		expect(unseenMaps([first, second], seen)).toEqual([second]);
+		expect(unseenMaps([second], seen)).toEqual([]);
+		// Reads by an older API have no list at all.
+		expect(unseenMaps(undefined, seen)).toEqual([]);
+	});
+});
+
+describe("who is in the channel", () => {
+	const a = { name: "A", steamId: "1" } as ChatAuthor;
+	const b = { name: "B", steamId: "2" } as ChatAuthor;
+
+	test("join and leave lines add and remove a player once", () => {
+		const both = applyPresence([a], { author: b, kind: "join" }, false);
+		expect(both).toEqual([a, b]);
+		expect(applyPresence(both, { author: b, kind: "join" }, false)).toBe(both);
+		expect(applyPresence(both, { author: a, kind: "leave" }, false)).toEqual([
+			b,
+		]);
+	});
+
+	test("a hop or a combined line leaves it to the member list", () => {
+		expect(applyPresence([a], { author: b, kind: "hop" }, false)).toEqual([a]);
+		expect(
+			applyPresence([a], { author: a, count: 5, kind: "leave" }, false)
+		).toEqual([a]);
+	});
+
+	test("in Global, leaving a server keeps the member until the next list", () => {
+		const both = [a, b];
+		expect(applyPresence(both, { author: a, kind: "leave" }, true)).toBe(both);
+		expect(membersAfter(both, [], [b], true)).toEqual([b]);
+	});
+
+	test("a player who timed out without a leave line goes with the next member list", () => {
+		const joined = membersAfter(
+			[a],
+			[{ author: b, kind: "join" }],
+			undefined,
+			false
+		);
+		expect(joined).toEqual([a, b]);
+		expect(membersAfter(joined, [], [a], false)).toEqual([a]);
+		// The list wins over the lines read with it.
+		expect(
+			membersAfter([a], [{ author: b, kind: "join" }], [a], false)
+		).toEqual([a]);
+		expect(membersAfter(joined, [], [], false)).toEqual([]);
+	});
+});
+
 describe("chat helpers", () => {
 	test("emote tokens become images, unknown tokens stay text", () => {
 		expect(
@@ -50,6 +177,30 @@ describe("chat helpers", () => {
 		expect(messageParts("happy", { happy: HAPPY })).toEqual([
 			{ text: "happy" },
 		]);
+	});
+
+	test("a mentioned player is a part of its own, with their name now", () => {
+		const mention = { length: 5, name: "Kiwi II", start: 3, steamId: "1" };
+		expect(
+			messageParts("hi @kiwi :happy:", { happy: HAPPY }, [mention])
+		).toEqual([
+			{ text: "hi " },
+			{ steamId: "1", text: "@Kiwi II" },
+			{ text: " " },
+			{ emote: HAPPY, text: ":happy:" },
+		]);
+		// Without a place from the API an @name is only text.
+		expect(messageParts("hi @kiwi", {})).toEqual([{ text: "hi @kiwi" }]);
+	});
+
+	test("join, leave and hop lines say what happened", () => {
+		expect(presenceText({ kind: "join", serverName: "HK x1000" })).toBe(
+			"joined HK x1000"
+		);
+		expect(presenceText({ kind: "leave", serverName: null })).toBe("left");
+		expect(
+			presenceText({ from: "SG x10", kind: "hop", serverName: "HK x1000" })
+		).toBe("moved from SG x10 to HK x1000");
 	});
 
 	test("cursors keep the newest id", () => {

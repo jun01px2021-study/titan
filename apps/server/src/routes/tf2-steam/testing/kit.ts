@@ -1,8 +1,8 @@
 // Shared harness of the /api/tf2/steam HTTP suites (*.routes.test.ts): the
-// real app with the Steam reads switched on, reading the fixture TF2 item
-// data from a temp folder and Steam through a fake Web API (no network),
-// signed-in users from this suite's own block of Steam ids, and a request
-// helper that can send a client address. Test-only; never imported by the app.
+// real app, reading the fixture TF2 item data from a temp folder and Steam
+// through a fake Web API (no network), signed-in users from this suite's own
+// block of Steam ids, and a request helper that can send a client address.
+// Test-only; never imported by the app.
 import { afterAll, beforeAll, beforeEach } from "bun:test";
 
 import { TF2_STEAM_API_PATH } from "@hype/contracts/tf2-steam";
@@ -23,9 +23,7 @@ import { setTestEnv } from "../../../testing/test-env";
 setTestEnv({
 	DATABASE_URL: SERVER_TEST_DB_URL,
 	JOBS_ENABLED: "false",
-	// The reads are held off by default (lib/feature-gate.ts); these suites test them on.
 	TF2_CATALOG_DIR: writeFixtureCatalog(),
-	TF2_STEAM_API_ENABLED: "true",
 });
 
 export const db = await import("@hype/db");

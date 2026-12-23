@@ -11,6 +11,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
 import { percentShares } from "@/lib/format";
+import { TAP_AREA } from "@/lib/tap-area";
 import { toast } from "@/lib/toast";
 import type { PollView } from "./types";
 
@@ -126,7 +127,7 @@ export function PollCard({
 						{poll.options.map((o) => (
 							<label
 								className={cn(
-									"flex cursor-pointer items-center gap-2 rounded-lg bg-tint px-3 py-2 text-sm transition-colors hover:bg-tint-strong",
+									"flex cursor-pointer items-center gap-2 rounded-lg bg-tint px-3 py-2 text-sm transition-colors hover:bg-tint-strong max-md:min-h-10",
 									choice === o.id && "bg-tint-strong font-medium"
 								)}
 								key={o.id}
@@ -143,7 +144,12 @@ export function PollCard({
 							</label>
 						))}
 					</fieldset>
-					<Button disabled={!choice || vote.isPending} size="sm" type="submit">
+					<Button
+						className={TAP_AREA}
+						disabled={!choice || vote.isPending}
+						size="sm"
+						type="submit"
+					>
 						Vote
 					</Button>
 				</form>

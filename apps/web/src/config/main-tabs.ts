@@ -1,6 +1,8 @@
 import { MessageSquareIcon, MessagesSquareIcon, StoreIcon } from "lucide-react";
 import type { Route } from "next";
 
+import { LEADERBOARD_CHILDREN } from "./leaderboard-pages";
+import { MARKET_PAGES } from "./market-pages";
 import { navGroups } from "./nav-groups";
 import type { NavChild, NavItem } from "./nav-types";
 
@@ -15,13 +17,8 @@ type TabPage = string | { href: string; pages: readonly string[] | "catalog" };
 const STATS: TabPage = {
 	href: "/leaderboards",
 	pages: [
-		"/leaderboards/seasons",
-		"/leaderboards/activity",
-		"/leaderboards/arcade",
-		"/leaderboards/countries",
-		"/leaderboards/dodgeball",
-		"/leaderboards?tab=couples",
-		"/leaderboards/titles",
+		// The same list as the tabs on those pages (#1334).
+		...LEADERBOARD_CHILDREN.map((page) => page.href),
 		"/titles",
 		"/stats",
 		"/worldmap",
@@ -63,6 +60,7 @@ const MAIN_TAB_PAGES: {
 			"/titan-2",
 			"/return-of-the-legends",
 			"/profiles",
+			"/bans",
 			"/servers/parties",
 			"/emotes",
 		],
@@ -79,8 +77,9 @@ const MAIN_TAB_PAGES: {
 		href: "/market",
 		icon: StoreIcon,
 		keywords: ["market", "trade posts"],
-		// The Item Catalog (#1078): every item, owned or not.
-		pages: ["/market/orders", "/trading", "/drops", "/items"],
+		// The same list as the tabs on those pages (#1334); Trade is in the
+		// command palette and on Your orders.
+		pages: [...MARKET_PAGES.map((page) => page.href), "/trading"],
 		title: "Market",
 	},
 ];
@@ -89,8 +88,9 @@ const MAIN_TAB_PAGES: {
 const TAB_TITLES: Record<string, string> = {
 	"/activity": "Activity feed",
 	"/leaderboards": "Stats",
-	"/leaderboards/titles": "Most titles",
+	"/stats": "Statistics",
 	"/titles": "Title races",
+	...Object.fromEntries(MARKET_PAGES.map((page) => [page.href, page.title])),
 };
 
 const CATALOG = navGroups.flatMap((group) => group.items);
@@ -98,11 +98,13 @@ const CATALOG = navGroups.flatMap((group) => group.items);
 /** The catalog page or child page at `href`, as a child of a tab. */
 function catalogPage(href: string): NavChild | undefined {
 	const pick = (page: NavChild | NavItem): NavChild => ({
+		adultOnly: page.adultOnly,
 		auth: page.auth,
 		flag: page.flag,
 		href: page.href,
 		keywords: page.keywords,
 		minRole: page.minRole,
+		paletteOnly: "paletteOnly" in page ? page.paletteOnly : undefined,
 		signedOut: page.signedOut,
 		title: TAB_TITLES[page.href] ?? page.title,
 	});

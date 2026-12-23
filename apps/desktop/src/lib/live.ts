@@ -19,6 +19,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { useEffect, useSyncExternalStore } from "react";
 
+import { noteBanned } from "./ban";
 import { liveTargetKey, liveTopics } from "./live-topics";
 import { isTauri, onEvent } from "./tauri";
 
@@ -47,6 +48,10 @@ const tauriTransport: LiveTransport = {
 		invoke<LiveTransportEnd>("live_stream", { id, lastEventId, onFrame })
 			.catch((): LiveTransportEnd => ({ retryAfter: null, status: 0 }))
 			.then((end) => {
+				// Refused: the account may be banned (#835), so it is read again.
+				if (end.status === 403) {
+					noteBanned();
+				}
 				if (!closed) {
 					handlers.onEnd(end);
 				}

@@ -9,6 +9,7 @@ import type { AppEnv } from "../lib/http";
 import { adminRoutes } from "./admin";
 import { adventRoutes } from "./advent";
 import { birthdayGiftRoutes } from "./birthday-gifts";
+import { bountyHeadRoutes } from "./bounty-heads";
 import { casinoRoutes } from "./casino";
 import { lotteryParticipantsRoutes } from "./casino-participants";
 import { challengesRoutes } from "./challenges";
@@ -56,9 +57,10 @@ import { statsRoutes } from "./stats";
 import { steamChatRoutes } from "./steam-chat";
 import { supportRoutes } from "./support";
 import { tf2CreationsRoutes } from "./tf2-creations";
+import { tf2DataRoutes } from "./tf2-data";
 import { tf2HudRoutes } from "./tf2-hud";
 import { tf2SteamRoutes } from "./tf2-steam";
-import { tf2TradingRoutes, tf2TradingStatusRoutes } from "./tf2-trading";
+import { tf2TradingRoutes } from "./tf2-trading";
 import { titlesRoutes } from "./titles";
 import { tradebotRoutes } from "./tradebot";
 import { updatesRoutes } from "./updates";
@@ -71,9 +73,8 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/core", coreRoutes)
 	.route("/jobs", jobsRoutes)
 	.route("/admin", adminRoutes)
-	// Casino, crates and arcade: the `arcade` kill switch (404 for every method
-	// while off) and the stored 18+ answer for every play, open and buy
-	// (lib/age-gate.ts). Real-money card checkouts need the 18+ answer too.
+	// Casino, crates and arcade: the stored 18+ answer for every play, open and
+	// buy (lib/age-gate.ts). Real-money card checkouts need the 18+ answer too.
 	.use("/inventory/chests", arcadeGate)
 	.use("/inventory/chests/*", arcadeGate)
 	.route("/inventory", inventoryRoutes)
@@ -120,33 +121,25 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/factions", factionsRoutes)
 	.use("/farm/*", arcadeGate)
 	.route("/farm", farmRoutes)
-	// Behind the `fortune` flag (off by default): every route 404s while off.
 	.use("/fortune/*", arcadeGate)
 	.route("/fortune", fortuneRoutes)
-	// Off until guilds.md items 2-4 are fixed (GUILDS_API_ENABLED, fails closed).
-	.use("/guilds/*", featureGate("GUILDS_API_ENABLED"))
 	.route("/guilds", guildsRoutes)
-	// Item history, off unless ITEMS_HISTORY_ENABLED is true (fails closed).
-	// The drops feed and its summary answer either way (OPEN_UNDER_GATE in
-	// lib/feature-gate.ts). Private profiles and inventories are masked (rest.md M-1).
-	.use("/items/*", featureGate("ITEMS_HISTORY_ENABLED"))
+	// Item history and the drops feed. Private profiles and inventories are
+	// masked (rest.md M-1).
 	.route("/items", itemsRoutes)
-	// Defeat the 7 Legends. Public routes behind the `legendsHunt` flag (off by
-	// default, 404 while off); /legends/admin/* is root only and answers either way.
+	// Defeat the 7 Legends. /legends/admin/* is root only.
 	.route("/legends", legendsRoutes)
 	.route("/advent", adventRoutes)
 	.route("/secret-santa", secretSantaRoutes)
 	.route("/tf2/creations", tf2CreationsRoutes)
-	// The Outpost, off until the owner decides on the metal-to-gems exchange
-	// (TF2_TRADING_API_ENABLED, fails closed). The status read stays open.
-	.route("/tf2/trading-status", tf2TradingStatusRoutes)
-	.use("/tf2/trading/*", featureGate("TF2_TRADING_API_ENABLED"))
+	// The item data read out of the game, sent by a GitHub job (#1404).
+	.route("/tf2-data", tf2DataRoutes)
+	// The Outpost.
 	.route("/tf2/trading", tf2TradingRoutes)
-	// Finding TF2 players and what they have equipped, read from Steam; off
-	// until Security's review of the Steam reads (TF2_STEAM_API_ENABLED).
-	.use("/tf2/steam/*", featureGate("TF2_STEAM_API_ENABLED"))
+	// Finding TF2 players and what they have equipped, read from Steam.
 	.route("/tf2/steam", tf2SteamRoutes)
 	.route("/birthday-gifts", birthdayGiftRoutes)
+	.route("/bounty-heads", bountyHeadRoutes)
 	.route("/titles", titlesRoutes)
 	.route("/updates", updatesRoutes)
 	// Sitemap listings of the public pages (titan.tf/sitemap.xml reads these).

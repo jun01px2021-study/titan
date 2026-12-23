@@ -23,9 +23,12 @@ export interface LandingViewer {
 	steamId: string | null;
 }
 
-/** The front page: its reads, and whether the casino and arcade are on. */
+/** The front page: its reads, and whether the casino and arcade show. */
 export interface LandingProps {
-	/** The `arcade` kill switch: off leaves the "Risk it" chapter out. */
+	/**
+	 * False for a player who said they are under 18 (the arcade is 18+): the
+	 * "Risk it" chapter is left out.
+	 */
 	arcade?: boolean;
 	reads: LandingReads;
 	/**

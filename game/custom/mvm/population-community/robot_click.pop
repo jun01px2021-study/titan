@@ -2,6 +2,42 @@ population
 {
 	Templates
 	{
+		// Used by missions, missing here before (titantf/titan#708)
+		T_TFBot_Sniper_Jarate
+        {	// Identical to T_TFBot_Sniper_Jarate_Click
+			ClassIcon	sniper_jarate
+			Name	"Jarate Master"
+			Class	Sniper
+			Skill	Expert
+			Item	"Jarate"
+			Item	"Master's Yellow Belt" // doesn't appear on robot models
+			Item	"Desert Marauder"
+			WeaponRestrictions	SecondaryOnly
+			CharacterAttributes
+			{
+				"effect bar recharge rate increased" -2
+			}
+		}
+		T_TFBot_Heavy_Shotgun_Killer
+		{
+			ClassIcon	heavy_shotgun_burst_lite
+			Name	"Heavy Hunter"
+			Class	Heavyweapons
+			Skill	Expert
+			WeaponRestrictions	SecondaryOnly
+			MaxVisionRange	500
+			Item	"The Apparatchik's Apparel"
+			Item	"The Outdoorsman"
+			ItemAttributes
+			{
+				ItemName	TF_WEAPON_SHOTGUN_HWG
+				"faster reload rate" 3.0
+				"fire rate bonus" 3.0
+				"bullets per shot bonus" 10
+				"damage bonus" 1.2
+			}
+		}
+
 		// Scout 
 
 		T_TFBot_Scout_Tiny_Melee

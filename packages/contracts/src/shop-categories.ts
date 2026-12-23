@@ -27,6 +27,7 @@ export const SHOP_CATEGORIES = [
 	"Trail",
 	"Dispenser Theme",
 	"Spawn Music",
+	"Upgrade Station Music",
 	"Weapon",
 	"Trading Card",
 	"Chest",
@@ -44,10 +45,17 @@ export const SHOP_CATEGORIES = [
 	"Spectator Tag",
 	"Dead Tag",
 	"Chat Bubble",
+	"Gravestone Message",
+	// Worn next to the owner's name (./player-titles, #932).
+	"Player Title",
 	// Shown above the owner's Engineer buildings (./building-titles, #1346).
 	"Building Title",
+	// How a dead body looks in game (./death-ragdolls, #1485).
+	"Death Ragdoll",
 	// Used on a name tag or title to recolour it (./item-paint, #1357).
 	"Paint Can",
+	// Looks worn on the website: Flair and Wardrobe items (./site-items, #933).
+	"Site Look",
 ] as const;
 
 export type ShopCategory = (typeof SHOP_CATEGORIES)[number];

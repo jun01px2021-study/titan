@@ -8,19 +8,24 @@ import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { DownloadIcon, ExternalLinkIcon, TrashIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { DownloadStatus, fileClick } from "@/components/core/file-download";
 import { Num } from "@/components/core/num";
 import { Prose } from "@/components/site/prose";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { linkKind } from "@/lib/file-progress";
+import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
 import { CommentsSection, errorMessage, ReasonDialog } from "./client";
 import { DefaultThumbnail } from "./default-thumbnail";
 import { SubmissionDesign } from "./designer/submission-design";
 import { PlacementPanel } from "./destination-picker";
 import { ItemPreviewCard } from "./item-preview";
+import { PublishPanel } from "./publish-panel";
 import { ReviewActions } from "./review-actions";
 import { ReviewResultAlert } from "./review-result-alert";
 import { AuthorChip, TagList } from "./shared";
@@ -28,6 +33,14 @@ import { SubmissionImages } from "./submission-images";
 import { SubmissionSocialPanel } from "./submission-social";
 import type { WorkshopDetail } from "./types";
 import { useWorkshopDetail } from "./use-workshop-detail";
+
+/* Only a mission page loads what it says about waves and servers (#1531). */
+const MissionSections = dynamic(() =>
+	import("./mission-detail").then((m) => m.MissionSections)
+);
+const MissionAside = dynamic(() =>
+	import("./mission-detail").then((m) => m.MissionAside)
+);
 
 const STAT_COLOR = /color:\s*(\w+)/iu;
 
@@ -42,6 +55,25 @@ function statClass(type: string): string {
 	return "text-foreground";
 }
 
+/** The author's file link: a file, or a page (a cloud drive) that has it. */
+function FileButton({ href }: { href: string }) {
+	const file = linkKind(href) === "link" ? null : { href };
+	return (
+		<>
+			<a
+				className={cn(buttonVariants())}
+				href={href}
+				onClick={file ? fileClick(file) : undefined}
+				{...linkTargetProps(href)}
+			>
+				<DownloadIcon />
+				Download file
+			</a>
+			{file ? <DownloadStatus file={file} /> : null}
+		</>
+	);
+}
+
 function Toolbar({
 	detail,
 	onChanged,
@@ -51,7 +83,11 @@ function Toolbar({
 }) {
 	const router = useRouter();
 	const { data: me } = useMe();
-	const { permissions, submission } = detail;
+	const { mission, submission } = detail;
+	// Staff turn a waiting mission down in its review, next to "accept".
+	const permissions = mission?.canReview
+		? { ...detail.permissions, canClose: false }
+		: detail.permissions;
 	const { id } = submission;
 	const remove = useMutation({
 		mutationFn: (reason: string) =>
@@ -71,7 +107,7 @@ function Toolbar({
 			onChanged={onChanged}
 			permissions={permissions}
 		>
-			{hasRole(me?.user.role, "mod") && !submission.deleted ? (
+			{hasRole(roleOf(me), "mod") && !submission.deleted ? (
 				<ReasonDialog
 					confirmLabel="Delete"
 					onConfirm={(reason) => remove.mutate(reason)}
@@ -91,8 +127,9 @@ function Toolbar({
 function ItemCard({ detail }: { detail: WorkshopDetail }) {
 	const s = detail.submission;
 	// A designed item (tag, dye, chat line, sound) shows its card and its
-	// preview in the main column: ./designer/submission-design.
-	if (detail.design) {
+	// preview in the main column: ./designer/submission-design. A mission says
+	// what it is in ./mission-detail.
+	if (detail.design || detail.mission) {
 		return null;
 	}
 	if (s.type === "Item") {
@@ -137,6 +174,7 @@ function ItemCard({ detail }: { detail: WorkshopDetail }) {
 
 export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 	const { id } = initial.submission;
+	const { data: me } = useMe();
 	const { detail, refresh } = useWorkshopDetail({
 		id,
 		initial,
@@ -186,11 +224,16 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 							</p>
 						)}
 					</section>
+					{detail.mission ? <MissionSections mission={detail.mission} /> : null}
 					{/* The designed item: chat preview or the sound's player (Item Designer). */}
 					<SubmissionDesign detail={detail} onChanged={refresh} />
 					{/* Where it goes when accepted, and its price there (#1352). */}
 					{s.type === "Item" ? (
 						<PlacementPanel result={s.result} submissionId={id} />
+					) : null}
+					{/* Moderators: how far the accepted item is on its way to players (#679). */}
+					{s.type === "Item" && hasRole(roleOf(me), "mod") ? (
+						<PublishPanel result={s.result} submissionId={id} />
 					) : null}
 					{/* Votes, favourite, "Add to collection", "In N collections". */}
 					<SubmissionSocialPanel detail={detail} />
@@ -260,18 +303,18 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 						</dl>
 					</div>
 					<TagList tags={s.tags} />
+					{detail.mission ? (
+						<MissionAside
+							id={id}
+							mission={detail.mission}
+							onChanged={refresh}
+							own={me?.user.id === s.author.id}
+							result={s.result}
+						/>
+					) : null}
 					<ItemCard detail={detail} />
 					<div className="grid gap-2">
-						{s.file ? (
-							<a
-								className={cn(buttonVariants())}
-								href={s.file}
-								{...linkTargetProps(s.file)}
-							>
-								<DownloadIcon />
-								Download file
-							</a>
-						) : null}
+						{s.file ? <FileButton href={s.file} /> : null}
 						{s.source ? (
 							<a
 								className={cn(buttonVariants({ variant: "outline" }))}

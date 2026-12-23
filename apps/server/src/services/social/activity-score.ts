@@ -1,12 +1,13 @@
 // Legacy profile Activity Score: weighted counts of feed and forum activity.
+// Posts the feed writes about a player's moments (#755) are not their activity.
+import { MOMENT_KINDS } from "@hype/contracts/feed-settings";
 import {
-	CommentLikeModel,
-	CommentModel,
 	DELETED,
 	type mongoose,
 	PostLikeModel,
 	PostModel,
 	PostSubscriptionModel,
+	ReplyModel,
 } from "@hype/db";
 
 import { forumActivityCounts } from "./profile-extras";
@@ -43,29 +44,27 @@ export const activityScore = (counts: ActivityCounts): number =>
 export async function activityCounts(
 	userId: ObjectIdT
 ): Promise<ActivityCounts> {
-	const [
-		posts,
-		comments,
-		received,
-		commentsReceived,
-		subscribedIds,
-		likedIds,
-		commentLikedIds,
-	] = await Promise.all([
-		PostModel.countDocuments({ authorId: userId, deleted: DELETED.visible }),
-		CommentModel.countDocuments({ authorId: userId, deleted: DELETED.visible }),
-		PostModel.aggregate<{ n: number }>([
-			{ $match: { authorId: userId, deleted: DELETED.visible } },
-			{ $group: { _id: null, n: { $sum: "$likeCount" } } },
-		]),
-		CommentModel.aggregate<{ n: number }>([
-			{ $match: { authorId: userId, deleted: DELETED.visible } },
-			{ $group: { _id: null, n: { $sum: "$likeCount" } } },
-		]),
-		PostSubscriptionModel.find({ userId }).distinct("postId"),
-		PostLikeModel.find({ userId }).distinct("postId"),
-		CommentLikeModel.find({ userId }).distinct("commentId"),
-	]);
+	const written = {
+		authorId: userId,
+		deleted: DELETED.visible,
+		kind: { $nin: [...MOMENT_KINDS] },
+	};
+	const [posts, comments, received, commentsReceived, subscribedIds, likedIds] =
+		await Promise.all([
+			PostModel.countDocuments(written),
+			ReplyModel.countDocuments({ authorId: userId, deleted: DELETED.visible }),
+			PostModel.aggregate<{ n: number }>([
+				{ $match: written },
+				{ $group: { _id: null, n: { $sum: "$likeCount" } } },
+			]),
+			ReplyModel.aggregate<{ n: number }>([
+				{ $match: { authorId: userId, deleted: DELETED.visible } },
+				{ $group: { _id: null, n: { $sum: "$likeCount" } } },
+			]),
+			PostSubscriptionModel.find({ userId }).distinct("postId"),
+			// Posts and replies both (#1416).
+			PostLikeModel.find({ userId }).distinct("postId"),
+		]);
 	const [subscribed, postLiked, commentLiked] = await Promise.all([
 		PostModel.countDocuments({
 			_id: { $in: subscribedIds },
@@ -75,8 +74,8 @@ export async function activityCounts(
 			_id: { $in: likedIds },
 			deleted: DELETED.visible,
 		}),
-		CommentModel.countDocuments({
-			_id: { $in: commentLikedIds },
+		ReplyModel.countDocuments({
+			_id: { $in: likedIds },
 			deleted: DELETED.visible,
 		}),
 	]);

@@ -85,7 +85,6 @@ function blocksOf({
 	return blocks;
 }
 
-const GUILDS_OFF = "Guilds are not open on the website yet.";
 const noGuild = (tag: string) =>
 	`No guild has the tag "${escapeText(tag)}". The guild list is on the website.`;
 
@@ -99,7 +98,6 @@ const REFUSED: Record<
 	banned: "A banned account cannot join a guild.",
 	no_invite:
 		"That guild has no open invite for you. An Officer can send one, or you can ask to join on its page.",
-	off: GUILDS_OFF,
 };
 
 function inviteReply(
@@ -150,9 +148,6 @@ export const guildCommand =
 				: notice("Could not read your Discord account.");
 		}
 		const found = await ctx.backend.guild(tag);
-		if (found.status === "off") {
-			return notice(GUILDS_OFF);
-		}
 		if (found.status !== "ok") {
 			return notice(noGuild(tag));
 		}

@@ -10,12 +10,16 @@ html[data-season="christmas"] {
 	--season-snow-cap: rgb(255 255 255 / 0.96);
 	--season-snow-shade: rgb(15 23 42 / 0.12);
 	--season-icicle: rgb(219 234 254);
-	/* The Santa hat on avatars (santa-hat.tsx). */
+	/* Red felt and white fur (site/festive-art.tsx, secret-santa.css). */
 	--season-hat: rgb(220 38 38);
 	--season-hat-trim: rgb(255 255 255);
-	/* The wreath round the festive nav rows (site/festive-nav.tsx, #1334). */
-	--season-wreath: rgb(21 94 50);
-	--season-wreath-hi: rgb(34 139 74);
+	/* The gift box and calendar of the festive nav rows (site/festive-art.tsx). */
+	--season-gift: rgb(190 48 40);
+	--season-gift-shade: rgb(138 30 26);
+	--season-ribbon: rgb(47 118 66);
+	--season-gold: rgb(240 188 74);
+	--season-board: rgb(33 92 54);
+	--season-door: rgb(244 233 208);
 	/* The string of lights is the TF2 Festivizer design (tf2-lights.css). */
 }
 
@@ -25,8 +29,8 @@ html.dark[data-season="christmas"] {
 	--season-snow-shade: rgb(0 0 0 / 0.35);
 	--season-icicle: rgb(186 230 253 / 0.8);
 	--season-hat-trim: rgb(244 244 245);
-	--season-wreath: rgb(22 101 52);
-	--season-wreath-hi: rgb(52 168 83);
+	--season-gift: rgb(205 58 48);
+	--season-board: rgb(40 110 64);
 }
 
 [data-quiet] [data-season-decor] {

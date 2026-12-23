@@ -2203,7 +2203,7 @@ WaveSchedule
 		}
 		T_TFGateBot_Heavy_Brassbeast_Hyper_Crit
 		{
-		    ClassIcon	heavy_brassbeast_hyper
+		    ClassIcon	heavy_brassbeast
 	        	Health	300
 		     	Name	"Hyper Goldgun Heavy"
 		    	Class	HeavyWeapons
@@ -3419,7 +3419,7 @@ WaveSchedule
 		}	
 		T_TFGateBot_Giant_Soldier_Scatter_Expert
 		{
-		    ClassIcon	soldier_scatter_hyper_giant
+		    ClassIcon	soldier_scatter_giant
 		        	Health	4200
 		        	Name	"Giant Hyper Scatter Soldier"
 		        	Class	Soldier

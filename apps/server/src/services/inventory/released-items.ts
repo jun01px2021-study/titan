@@ -7,6 +7,8 @@
 import { StoreItemModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { CONSUMABLE_FUNCTIONS } from "@hype/game-contract";
+
+import { BIG_CASH_PACKS, cashPackText } from "./cash-packs";
 import {
 	CHAOS_RTD,
 	GRAND_FINALE,
@@ -36,7 +38,11 @@ export interface ReleasedItemDef {
 }
 
 /** Any released item ensureReleasedItems writes (also the sound items of meme-sounds.ts). */
-export type CatalogItemDef = Omit<ReleasedItemDef, "type"> & { type: string };
+export type CatalogItemDef = Omit<ReleasedItemDef, "type"> & {
+	/** Stays with its player: never given, listed or traded. */
+	locked?: boolean;
+	type: string;
+};
 
 /** Legacy id of the Encore Ticket, well clear of the trading card ranges. */
 export const ENCORE_TICKET_ID = 3990;
@@ -151,7 +157,7 @@ export const DUD_NUKE: ReleasedItemDef = {
 /** Weather Machine (#1064): priced with the Party Popper. */
 export const WEATHER_MACHINE: ReleasedItemDef = {
 	description:
-		"Makes it snow on the server for the rest of the map. One per map; refused and not spent while it already snows. Players who turned snow off keep it off. Not usable in MvM, Attack on Teufort or Dodgeball.",
+		"Pick the weather of the server for the rest of the map: snow, fog, a storm or an ash haze. One per map; refused and not spent when the weather cannot be changed. Players who turned snow and fog off do not see it. Not usable in MvM, Attack on Teufort or Dodgeball.",
 	function: "Item_WeatherMachine",
 	image: "art/items/weather-machine.webp",
 	legacyId: WEATHER_MACHINE_ID,
@@ -177,7 +183,7 @@ export const PARTY_PACK: ReleasedItemDef = {
 /** Contract Booster (#1066): the boost lives on the API (challenges-contracts). */
 export const CONTRACT_BOOSTER: ReleasedItemDef = {
 	description:
-		"Doubles progress on your active contract for 45 minutes, never past the goal. Needs an active contract; does not work on player-made jobs. Refused and not spent while a booster is already running. Not usable in MvM, Attack on Teufort or Dodgeball.",
+		"Doubles progress on your active contract for 45 minutes, never past the goal. Needs an active contract; does not work on workshop contracts. Refused and not spent while a booster is already running. Not usable in MvM, Attack on Teufort or Dodgeball.",
 	function: "Item_ContractBooster",
 	image: "art/items/contract-booster.webp",
 	legacyId: CONTRACT_BOOSTER_ID,
@@ -259,11 +265,10 @@ export const MVM_TOUR_TICKET_ID = 4005;
 /**
  * MvM Cash Pack (#1074): credits at once, a share of the previous wave's cash
  * (titan_cashpack_* convars). Refunded when they cannot be given. Priced with
- * the Chat Megaphone.
+ * the Chat Megaphone. The bigger sizes (#1437) are in cash-packs.ts.
  */
 export const MVM_CASH_PACK: ReleasedItemDef = {
-	description:
-		"MvM only. Gives you MvM credits at once: a quarter of the cash the previous wave dropped, at least 100 credits (wave 1 gives 100). Use it on RED during setup or a running wave, once per wave. If the credits cannot be given, the item is refunded.",
+	description: cashPackText("a quarter of", 500),
 	function: "Item_MvMCashPack",
 	image: "art/items/mvm-cash-pack.webp",
 	legacyId: MVM_CASH_PACK_ID,
@@ -408,6 +413,7 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	GIANT_YOURSELF,
 	GRAND_FINALE,
 	GIFTAPULT,
+	...BIG_CASH_PACKS,
 ];
 
 /** Items whose function the game already handles. */
@@ -437,14 +443,16 @@ export async function ensureReleasedItems(
 		).map((d) => d.legacyId)
 	);
 	let added = 0;
-	for (const item of items.filter((i) => !have.has(i.legacyId))) {
+	for (const { locked = false, ...item } of items.filter(
+		(i) => !have.has(i.legacyId)
+	)) {
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: a handful of inserts, each may lose a race on its own
 			await StoreItemModel.create({
 				...item,
-				isGiftable: true,
-				isMarketable: true,
-				isTradable: true,
+				isGiftable: !locked,
+				isMarketable: !locked,
+				isTradable: !locked,
 				maxLevel: 100,
 				minLevel: 1,
 			});

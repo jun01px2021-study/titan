@@ -7,6 +7,8 @@ import { errorDetail, errorMessage } from "./tauri";
 
 const AT = Date.parse("2026-12-16T12:00:00Z");
 const AGAIN = "Something went wrong. Try again.";
+const OFFLINE = /^You're offline\. Last updated .*12:00.*\.$/u;
+const PLAIN_SENTENCE = /^[A-Z][^_{}]+\.$/u;
 
 describe("connectionText", () => {
 	test("says nothing while online", () => {
@@ -17,9 +19,7 @@ describe("connectionText", () => {
 
 	test("says what is wrong and how old the lists are", () => {
 		const offline = { state: "offline", updatedAt: AT } as const;
-		expect(connectionText(offline, false, "UTC")).toMatch(
-			/^You're offline\. Last updated .*12:00.*\.$/u
-		);
+		expect(connectionText(offline, false, "UTC")).toMatch(OFFLINE);
 		expect(connectionText(offline, true, "UTC")).toStartWith(
 			"Can't reach titan.tf right now."
 		);
@@ -59,7 +59,7 @@ describe("errors", () => {
 
 	test("a sign-in code never shows", () => {
 		for (const code of ["unreachable", "exchange_failed", "toString", ""]) {
-			expect(signInErrorText(code)).toMatch(/^[A-Z][^_{}]+\.$/u);
+			expect(signInErrorText(code)).toMatch(PLAIN_SENTENCE);
 		}
 	});
 });

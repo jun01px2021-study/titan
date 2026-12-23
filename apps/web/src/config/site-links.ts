@@ -1,3 +1,5 @@
+import { RELEASES_URL } from "@hype/contracts/release-notes";
+
 import { DOCS_URL } from "@/components/core/docs-link";
 
 import { ACCOUNT_MENU_HREFS } from "./account-menu";
@@ -11,6 +13,7 @@ export function findNavLink(href: string): NavLink | undefined {
 	for (const item of allEntries()) {
 		if (item.href === href) {
 			return {
+				adultOnly: item.adultOnly,
 				auth: item.auth,
 				external: Boolean(item.external),
 				flag: item.flag,
@@ -25,6 +28,7 @@ export function findNavLink(href: string): NavLink | undefined {
 		const child = (item.children ?? []).find((c) => c.href === href);
 		if (child) {
 			return {
+				adultOnly: child.adultOnly,
 				auth: child.auth,
 				external: false,
 				flag: child.flag,
@@ -62,6 +66,7 @@ export const SITE_FOOTER_COLUMNS: {
 	{
 		hrefs: [
 			"/updates",
+			RELEASES_URL,
 			"/return-of-the-legends",
 			"/events",
 			"/weare",

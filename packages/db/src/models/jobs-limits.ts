@@ -30,6 +30,8 @@ const jobRunSchema = new Schema(
 		lockedBy: { type: String },
 		lockedUntil: { default: () => new Date(0), type: Date },
 		name: { required: true, type: String, unique: true },
+		/** How far the job has read its source; the job moves it on success. */
+		position: { type: Date },
 		runCount: { default: 0, type: Number },
 	},
 	{ collection: "job_runs", timestamps: true }

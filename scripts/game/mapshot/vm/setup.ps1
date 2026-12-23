@@ -3,7 +3,7 @@
 # admin; it is safe to run again. It installs Git for Windows (bash for the
 # plugin compiler), Bun, sharp, steamcmd and the Steam client, and fetches
 # the TF2 dedicated server (anonymous). It signs nothing in: steam-login.ps1
-# does that with the Steam bot account. Nothing here is for a player's PC.
+# does that with the rig's own account. Nothing here is for a player's PC.
 #
 #   ssh <admin>@<vm> powershell -NoProfile -File C:\rig\src\scripts\game\mapshot\vm\setup.ps1
 param([string]$Bun = "1.4.5")

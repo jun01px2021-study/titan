@@ -405,13 +405,6 @@ export interface AdminUserDetail {
 	};
 }
 
-export interface StaffRow extends StaffMeta {
-	id: string;
-	image: string | null;
-	name: string;
-	steamId: string;
-}
-
 export interface SiteAlert {
 	active: boolean;
 	background: string;

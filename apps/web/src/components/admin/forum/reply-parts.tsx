@@ -9,7 +9,8 @@ import type { MouseEvent } from "react";
 import { RowCheckbox } from "@/components/admin/bulk/bulk-bar";
 import type { BulkSelection } from "@/components/admin/bulk/use-bulk-selection";
 import { Num } from "@/components/core/num";
-import { formatUtcDateTime } from "@/lib/utc";
+import { EditHistoryButton } from "@/components/social/edit-history";
+import { formatViewerDateTime } from "@/lib/utc";
 
 import {
 	DetailSheet,
@@ -78,7 +79,7 @@ export function ReplyRow({
 			<TableCell className="w-full max-w-0 whitespace-normal py-2.5 pl-3 md:pl-2">
 				{/* Phone: the author and the time have no column of their own. */}
 				<span className="block truncate text-muted-foreground text-xs tabular-nums md:hidden">
-					{row.author.name}, {formatUtcDateTime(row.createdAt)}
+					{row.author.name}, {formatViewerDateTime(row.createdAt)}
 				</span>
 				<button
 					className="block w-full rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
@@ -228,7 +229,10 @@ function ReplySheetBody({ row }: { row: StaffReplyRow }) {
 					</span>
 				</Fact>
 			</dl>
-			<SiteLink href={row.href} />
+			<div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+				<SiteLink href={row.href} />
+				<EditHistoryButton id={row.id} type="reply" />
+			</div>
 		</>
 	);
 }

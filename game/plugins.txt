@@ -40,4 +40,5 @@ titan-maps.sp
 titan-legends.sp
 titan-revives.sp
 titan-robotweapons.sp
+titan-autoplay.sp
 titan-partner.sp

@@ -91,6 +91,12 @@ const LOCK_REASONS: Record<SettingAccess, string> = {
 export const lockReason = (access: SettingAccess = "everyone"): string =>
 	LOCK_REASONS[access];
 
+/** A setting that hangs on another one's choice is left out while it does nothing. */
+export const isOffered = (
+	{ shownWhen }: Pick<PlayerSetting, "shownWhen">,
+	values: Readonly<Record<string, SettingValue>>
+): boolean => !shownWhen || values[shownWhen.key] === shownWhen.value;
+
 /** A change of one setting as the API takes it. */
 export const patchOf = (
 	key: PlayerSettingKey,

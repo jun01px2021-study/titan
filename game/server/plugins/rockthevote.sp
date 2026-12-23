@@ -118,7 +118,7 @@ public void OnClientDisconnect(int client)
 }
 
 /** <titan/afk>: somebody went AFK or came back. */
-void TitanAfk_OnChanged(int client, bool afk)
+public void TitanAfk_OnChanged(int client, bool afk)
 {
 	Recount();
 	StartIfMet();

@@ -1,8 +1,8 @@
 // Activity posts, comments, likes, subscriptions, profile wall comments,
 // blog posts and patch notes.
-import { BlogPostModel, PostModel } from "@hype/db";
+import { BlogPostModel, mongoose, PatchModel, PostModel } from "@hype/db";
 
-import type { Seeder } from "../context";
+import type { Seeder, SeedUser } from "../context";
 import { demoBanner, LOREM } from "../data";
 
 const BLOGS = [
@@ -26,6 +26,37 @@ const BLOGS = [
 	},
 ];
 
+/**
+ * A patch note of the archive with its feed post, straight in the database:
+ * the API writes none (#1421). A second run leaves it as it is.
+ */
+async function seedPatch(
+	author: SeedUser,
+	patch: { banner: string; content: string; number: string; title: string },
+	blogId: mongoose.Types.ObjectId | undefined
+): Promise<void> {
+	if (await PatchModel.exists({ number: patch.number })) {
+		return;
+	}
+	const _id = new mongoose.Types.ObjectId();
+	const post = await PostModel.create({
+		kind: "patch",
+		payload: { patchId: String(_id) },
+		refId: String(_id),
+		refType: "Patch",
+	});
+	await PatchModel.create({
+		_id,
+		...patch,
+		authorId: new mongoose.Types.ObjectId(author.id),
+		authorSteamId: author.steamId,
+		blogId,
+		feedPostId: post._id,
+		publishedAt: new Date(),
+		visible: true,
+	});
+}
+
 export async function seedSocial(s: Seeder): Promise<void> {
 	const root = s.user("root");
 	const admin = s.user("u01");
@@ -40,14 +71,16 @@ export async function seedSocial(s: Seeder): Promise<void> {
 			visible: true,
 		});
 		const doc = await BlogPostModel.findOne({ title: blog.title }).lean();
-		await s.attempt(root, "POST", "/social/patches", {
-			banner: s.asset(demoBanner(i + 3)),
-			blogId: doc ? String(doc._id) : null,
-			content: `### Changes\n\n- ${LOREM[i] ?? ""}\n- Fixed ${i + 3} crashes on wave transitions\n- Updated translations\n\n### Known issues\n\n- Scoreboard flickers on 4:3`,
-			number: blog.patch,
-			title: blog.title,
-			visible: true,
-		});
+		await seedPatch(
+			root,
+			{
+				banner: s.asset(demoBanner(i + 3)),
+				content: `### Changes\n\n- ${LOREM[i] ?? ""}\n- Fixed ${i + 3} crashes on wave transitions\n- Updated translations\n\n### Known issues\n\n- Scoreboard flickers on 4:3`,
+				number: blog.patch,
+				title: blog.title,
+			},
+			doc?._id
+		);
 	}
 	// A draft (hidden) blog post.
 	await s.attempt(admin, "POST", "/social/blog", {

@@ -6,10 +6,10 @@
  */
 @layer components {
 	/*
-	 * The playlist lobby (#994, playlists/playlist-lobby.tsx). Phone: the
-	 * title, the playlists as a swipe row, the card with PLAY, then YOU.
-	 * Wider: the playlists along the stage's foot under YOU, the card on the
-	 * right. Tiles are art with a scrim; the picked one is lit and carries a
+	 * The playlist lobby (#994, playlists/playlist-lobby.tsx), laid out by the
+	 * stage's own width (servers-play.css). Narrow: the title, the playlists as
+	 * a swipe row, the card with PLAY, then YOU. Wider: the playlists along the
+	 * stage's foot under YOU, the card on the right. Tiles are art with a scrim; the picked one is lit and carries a
 	 * bar in its mode's colour, the others sit back.
 	 */
 	.play-hero-grid[data-rail] {
@@ -23,13 +23,41 @@
 		grid-area: rail;
 		min-width: 0;
 	}
-	@media (min-width: 768px) {
+	@container play-stage (max-width: 41.99rem) {
+		/* The tiles speak for themselves, and say the card's line: PLAY fits
+		   the first screen. */
+		.playlist-rail-head[data-plain] {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		.playlist-card-line {
+			display: none;
+		}
+	}
+	@container play-stage (min-width: 42rem) {
+		.play-hero-grid[data-rail] {
+			grid-template-areas:
+				"title card"
+				"you card"
+				"rail rail";
+			grid-template-rows: auto 1fr auto;
+		}
+		.play-hero-grid[data-rail] .play-hero-card {
+			align-self: start;
+		}
+	}
+	@container play-stage (min-width: 64rem) {
 		.play-hero-grid[data-rail] {
 			grid-template-areas:
 				"title title title card"
 				"left you right card"
 				"rail rail rail card";
-			grid-template-rows: auto 1fr auto;
+		}
+		.play-hero-grid[data-rail] .play-hero-card {
+			align-self: end;
 		}
 		.play-hero-grid[data-rail] .play-hero-left,
 		.play-hero-grid[data-rail] .play-hero-right {
@@ -82,6 +110,7 @@
 		flex: 0 0 min(78%, 17rem);
 		flex-direction: column;
 		justify-content: space-between;
+		min-width: 0;
 		height: 10rem;
 		padding: 0.875rem;
 		overflow: clip;
@@ -95,7 +124,7 @@
 			scale 150ms ease,
 			background 150ms ease;
 	}
-	@media (min-width: 768px) {
+	@container play-stage (min-width: 42rem) {
 		.playlist-rail {
 			padding-inline: 0;
 			padding-bottom: 0.25rem;
@@ -114,8 +143,8 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		opacity: 0.5;
-		filter: saturate(0.6);
+		opacity: 0.72;
+		filter: saturate(0.85);
 		transition:
 			opacity 200ms ease,
 			filter 200ms ease,
@@ -150,7 +179,7 @@
 		border-radius: 999px 999px 0 0;
 	}
 	.playlist-tile:hover .playlist-art {
-		opacity: 0.85;
+		opacity: 0.95;
 		scale: 1.04;
 	}
 	.playlist-tile:active {
@@ -162,11 +191,15 @@
 		outline: none;
 		box-shadow: 0 0 0 3px var(--ring);
 	}
+	/* One line: a tag with no room beside the first wraps out of sight, so
+	   the tags never cover the name. The card shows them all. */
 	.playlist-tile-tags {
 		display: flex;
+		flex: none;
 		flex-wrap: wrap;
 		gap: 0.25rem;
-		min-height: 1.375rem;
+		height: 1.375rem;
+		overflow: clip;
 	}
 	.playlist-tile-body {
 		display: flex;
@@ -175,20 +208,21 @@
 		min-width: 0;
 	}
 	.playlist-tile-name {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
 		overflow: hidden;
-		text-overflow: ellipsis;
+		-webkit-line-clamp: 2;
 		font-family: var(--font-display);
-		font-size: 1.5rem;
+		font-size: 1.25rem;
 		font-weight: 800;
 		line-height: 1;
 		text-transform: uppercase;
-		white-space: nowrap;
 	}
 	.playlist-tile-line {
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
-		-webkit-line-clamp: 1;
+		-webkit-line-clamp: 2;
 		font-size: 0.8125rem;
 		line-height: 1.3;
 		opacity: 0.85;

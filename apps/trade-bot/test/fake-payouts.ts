@@ -115,6 +115,15 @@ export class FakePayoutBackend implements PayoutBackend {
 		if (this.sentRefusal) {
 			throw this.sentRefusal;
 		}
+		if (
+			row.tradeOfferId === input.tradeOfferId &&
+			(row.state === "sent" || row.state === "done")
+		) {
+			return;
+		}
+		if (row.state !== "sending") {
+			throw new BackendError(409, "PAYOUT_NOT_OPEN", "no");
+		}
 		row.state = "sent";
 		row.tradeOfferId = input.tradeOfferId;
 	}

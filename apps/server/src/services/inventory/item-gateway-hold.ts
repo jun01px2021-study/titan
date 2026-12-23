@@ -363,18 +363,18 @@ async function leaveHold(
 			// Two held rows of one source (never expected) must not share an id.
 			taken.add(String(source));
 		}
-		const given = givens[i];
 		return {
 			_id: reuse ? source : new mongoose.Types.ObjectId(),
 			favourite: false,
 			itemId: row.itemId,
 			loadoutSlot: null,
 			...pickCopyData(row, BANK_COPY_FIELDS),
-			...(given ? { origin: given } : {}),
+			...(givens[i] ? { origin: givens[i] } : {}),
 			...(levels[i] === undefined ? {} : { level: levels[i] }),
 			quantity: 1,
 			serial: serials[i],
 			steamId: (to ? to.steamId : row.steamId) ?? undefined,
+			...(sameOwner ? {} : { unseen: true }),
 			userId: to ? oid(to.userId) : row.userId,
 		};
 	});

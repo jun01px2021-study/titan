@@ -110,6 +110,7 @@ export function ReviewDesk({
 						<p className="break-words font-medium">
 							{shot.caption ?? "No caption"}
 						</p>
+						<p className="text-sm tabular-nums">From {shot.year}</p>
 						<p className="truncate text-muted-foreground text-xs">
 							{shot.fileName}
 						</p>

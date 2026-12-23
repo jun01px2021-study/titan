@@ -1,7 +1,6 @@
 // Fort Fortune (`/arcade/fortune`). Mounted at /api/fortune by ./index.ts.
-// Behind the `fortune` flag: while it is off every route answers 404 like a
-// route that does not exist. The client sends only choices; every roll, pick
-// and amount is the server's (services/fortune).
+// The client sends only choices; every roll, pick and amount is the server's
+// (services/fortune).
 //
 //   GET  /                     user  the player's game
 //   POST /spin { bet }         user  one pull of the reels
@@ -33,7 +32,6 @@ import {
 } from "@hype/contracts/fortune";
 import { Hono } from "hono";
 
-import { requireFlag } from "../lib/flags";
 import {
 	type AppEnv,
 	currentUser,
@@ -74,7 +72,6 @@ const lookLimit = rateLimit({ key: "fortune.look", max: 60, windowMs: 60_000 });
 const BUSY = ["FORTUNE_BUSY", "PROFILE_NOT_FOUND"] as const;
 
 export const fortuneRoutes = new Hono<AppEnv>()
-	.use(requireFlag("fortune"))
 	.get(
 		"/",
 		describe({

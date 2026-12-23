@@ -10,11 +10,11 @@ import { CategoryChips } from "@/components/site/category-chips";
 
 import { SITE_LOOK_CATEGORY } from "./shop-filters";
 
-/** "Any", then the Site look shelf (Flair and Wardrobe items), then the rest. */
+/** "Any", then the site looks (Flair and Wardrobe items), then the rest. */
 const CHIPS = [
 	SHOP_CATEGORIES[0],
 	SITE_LOOK_CATEGORY,
-	...SHOP_CATEGORIES.slice(1),
+	...SHOP_CATEGORIES.slice(1).filter((c) => c !== SITE_LOOK_CATEGORY),
 ];
 
 /**

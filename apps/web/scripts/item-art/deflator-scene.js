@@ -3,10 +3,8 @@
 //
 //   pump     a red hand pump with gold bands, a T-handle pulled up and a
 //            gauge whose needle has dropped to the bottom
-//   hose     a black hose curling from the foot of the pump to a tiny,
+//   hose     a black hose curling from the foot of the pump to a
 //            sagging head-shaped balloon with a sleepy face
-//
-// 2D touches: inward arrows round the balloon (it shrinks) and a sparkle.
 import {
 	CatmullRomCurve3,
 	CylinderGeometry,
@@ -20,12 +18,13 @@ import {
 	Vector2,
 	Vector3,
 } from "three";
-import { canvas2d, colorTexture, sparkle } from "./item-art-stage.js";
+import { canvas2d, colorTexture } from "./item-art-stage.js";
 
 /** Pump body: radius and height (centred on its own origin). */
-const PUMP = { h: 1.25, r: 0.2, x: -0.42 };
+const PUMP = { h: 1.12, r: 0.29, x: -0.44 };
 /** The little balloon on the end of the hose. */
-const BALLOON = new Vector3(0.62, -0.18, 0.1);
+const BALLOON = new Vector3(0.6, 0.02, 0.1);
+const HEAD = 0.42;
 
 const paint = (color, extra = {}) =>
 	new MeshPhysicalMaterial({
@@ -128,18 +127,18 @@ function buildPump() {
 		pump.add(band);
 	}
 	// The foot the player stands on.
-	const foot = new Mesh(new CylinderGeometry(0.42, 0.46, 0.08, 48), rubber);
+	const foot = new Mesh(new CylinderGeometry(0.5, 0.54, 0.1, 48), rubber);
 	foot.position.y = -PUMP.h / 2 - 0.04;
-	foot.scale.z = 0.55;
+	foot.scale.z = 0.7;
 	pump.add(foot);
 	// Rod and T-handle, pulled up.
-	const rod = new Mesh(new CylinderGeometry(0.035, 0.035, 0.42, 20), steel);
+	const rod = new Mesh(new CylinderGeometry(0.06, 0.06, 0.42, 20), steel);
 	rod.position.y = PUMP.h / 2 + 0.21;
-	const handle = new Mesh(new CylinderGeometry(0.07, 0.07, 0.7, 32), rubber);
+	const handle = new Mesh(new CylinderGeometry(0.1, 0.1, 0.84, 32), rubber);
 	handle.rotation.z = Math.PI / 2;
 	handle.position.y = PUMP.h / 2 + 0.44;
-	for (const x of [-0.35, 0.35]) {
-		const cap = new Mesh(new SphereGeometry(0.075, 24, 16), gold);
+	for (const x of [-0.42, 0.42]) {
+		const cap = new Mesh(new SphereGeometry(0.115, 24, 16), gold);
 		cap.position.set(x, PUMP.h / 2 + 0.44, 0);
 		pump.add(cap);
 	}
@@ -147,14 +146,14 @@ function buildPump() {
 	// The gauge on the front.
 	const gauge = new Group();
 	const dial = new Mesh(
-		new CylinderGeometry(0.17, 0.17, 0.04, 48),
+		new CylinderGeometry(0.24, 0.24, 0.04, 48),
 		paint(0xff_ff_ff, { map: gaugeTexture(), roughness: 0.3 })
 	);
 	dial.rotation.x = Math.PI / 2;
-	const bezel = new Mesh(new TorusGeometry(0.17, 0.03, 16, 48), gold);
+	const bezel = new Mesh(new TorusGeometry(0.24, 0.042, 16, 48), gold);
 	bezel.position.z = 0.02;
 	gauge.add(dial, bezel);
-	gauge.position.set(0, 0.15, PUMP.r + 0.05);
+	gauge.position.set(0, 0.1, PUMP.r + 0.05);
 	pump.add(gauge);
 	pump.position.x = PUMP.x;
 	return pump;
@@ -164,16 +163,16 @@ function buildHose() {
 	const curve = new CatmullRomCurve3(
 		[
 			[PUMP.x + PUMP.r, -PUMP.h / 2 + 0.12, 0],
-			[PUMP.x + 0.38, -0.62, 0.15],
-			[0.25, -0.7, 0.25],
-			[0.5, -0.5, 0.18],
-			[BALLOON.x - 0.02, BALLOON.y - 0.24, BALLOON.z],
+			[PUMP.x + 0.48, -0.56, 0.16],
+			[0.26, -0.68, 0.24],
+			[0.52, -0.64, 0.18],
+			[BALLOON.x, BALLOON.y - HEAD * 1.2, BALLOON.z],
 		].map(([x, y, z]) => new Vector3(x, y, z))
 	);
 	const hose = new Group();
-	hose.add(new Mesh(new TubeGeometry(curve, 64, 0.04, 16), rubber));
-	const nozzle = new Mesh(new CylinderGeometry(0.05, 0.06, 0.1, 24), gold);
-	nozzle.position.set(BALLOON.x - 0.02, BALLOON.y - 0.22, BALLOON.z);
+	hose.add(new Mesh(new TubeGeometry(curve, 64, 0.06, 16), rubber));
+	const nozzle = new Mesh(new CylinderGeometry(0.085, 0.1, 0.14, 24), gold);
+	nozzle.position.set(BALLOON.x, BALLOON.y - HEAD * 1.12, BALLOON.z);
 	hose.add(nozzle);
 	return hose;
 }
@@ -182,7 +181,7 @@ function buildBalloon() {
 	const balloon = new Group();
 	// A little sagging: wider at the bottom than a round balloon.
 	const head = new Mesh(
-		new SphereGeometry(0.2, 48, 32),
+		new SphereGeometry(HEAD, 48, 32),
 		paint(0xff_ff_ff, { map: faceTexture(), roughness: 0.35 })
 	);
 	head.scale.set(1, 0.9, 1);
@@ -198,35 +197,12 @@ function buildBalloon() {
 		),
 		paint(0x5c_a8_d0)
 	);
+	neck.scale.setScalar(HEAD / 0.2);
 	balloon.add(head, neck);
+	// Its face turns to the viewer, as the pump turns away.
+	balloon.rotation.set(0.05, 0.3, -0.14);
 	balloon.position.copy(BALLOON);
 	return balloon;
-}
-
-/** An arrow pointing from (x, y) towards the centre at angle a. */
-function inwardArrow(ctx, cx, cy, a, from, to, s) {
-	const x0 = cx + Math.cos(a) * from;
-	const y0 = cy + Math.sin(a) * from;
-	const x1 = cx + Math.cos(a) * to;
-	const y1 = cy + Math.sin(a) * to;
-	ctx.save();
-	ctx.lineCap = "round";
-	ctx.lineJoin = "round";
-	ctx.strokeStyle = "rgba(255, 246, 220, 0.95)";
-	ctx.shadowColor = "rgba(60, 20, 0, 0.6)";
-	ctx.shadowBlur = 6 * s;
-	ctx.lineWidth = 9 * s;
-	ctx.beginPath();
-	ctx.moveTo(x0, y0);
-	ctx.lineTo(x1, y1);
-	const head = 18 * s;
-	for (const side of [-1, 1]) {
-		const b = a + side * 0.6;
-		ctx.moveTo(x1, y1);
-		ctx.lineTo(x1 + Math.cos(b) * head, y1 + Math.sin(b) * head);
-	}
-	ctx.stroke();
-	ctx.restore();
 }
 
 export const deflator = {
@@ -235,16 +211,6 @@ export const deflator = {
 		item.add(buildPump(), buildHose(), buildBalloon());
 		return item;
 	},
-	fit: 0.8,
-	glow: [120, 190, 255],
-	overlay(ctx, at, size) {
-		const s = size / 512;
-		const [cx, cy] = at(BALLOON);
-		for (const a of [-2.4, -0.8, 0.8]) {
-			inwardArrow(ctx, cx, cy, a, 118 * s, 72 * s, s);
-		}
-		const [gx, gy] = at(new Vector3(PUMP.x - 0.3, PUMP.h / 2 + 0.5, 0.1));
-		sparkle(ctx, gx, gy, 26 * s);
-	},
+	fit: 0.88,
 	pose: { x: 0.12, y: -0.35, z: 0 },
 };

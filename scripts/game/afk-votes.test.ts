@@ -8,6 +8,7 @@ import { join } from "node:path";
 
 const GAME = join(import.meta.dir, "..", "..", "game");
 const SCRIPTING = "tf/addons/sourcemod/scripting";
+const RECOUNT_ON_CHANGE = /TitanAfk_OnChanged\([^)]*\)\n\{\n\tRecount/u;
 const read = (rel: string) =>
 	readFileSync(join(GAME, rel), "utf8").replaceAll("\r\n", "\n");
 
@@ -45,7 +46,7 @@ describe("votes without AFK players (#1408)", () => {
 	test("rock the vote and vote kick count again when somebody goes AFK or comes back", () => {
 		for (const source of [umc, rtv, gamevoting]) {
 			expect(source).toContain("#define TITAN_AFK_WATCH");
-			expect(source).toMatch(/TitanAfk_OnChanged\([^)]*\)\n\{\n\tRecount/u);
+			expect(source).toMatch(RECOUNT_ON_CHANGE);
 			expect(source).toContain("TitanAfk_Met(");
 			expect(source).toContain("TitanAfk_Touch(client);");
 		}

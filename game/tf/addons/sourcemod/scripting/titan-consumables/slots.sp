@@ -30,7 +30,7 @@ enum struct ConsumePending
 	char func[48];
 	char name[96];
 	char quality[24];
-	char choice[PLATFORM_MAX_PATH]; // the Map Ballot's map ("" = none)
+	char choice[PLATFORM_MAX_PATH]; // the pick of the item's menu: a map, a class or a weather ("" = none)
 	int state;         // CONSUME_* below
 	float queuedAt;    // GetEngineTime() of the emit (titan-perf.log)
 }
@@ -371,7 +371,9 @@ void Slots_Use(int client, int slot, bool roomRetried = false)
 	}
 	if (Slots_Count(client, index) <= 0)
 	{
-		Cons_Refuse(client, g_sSlotFunction[client][index], false, "none_left", "You do not have any %ss.", g_sSlotName[client][index]);
+		char many[96];
+		Titan_Plural(g_sSlotName[client][index], many, sizeof(many));
+		Cons_Refuse(client, g_sSlotFunction[client][index], false, "none_left", "You do not have any %s.", many);
 		return;
 	}
 	if (StrEqual(g_sSlotFunction[client][index], "Item_EmoteSpray"))
@@ -397,19 +399,8 @@ void Slots_Use(int client, int slot, bool roomRetried = false)
 	{
 		return;
 	}
-	if (StrEqual(g_sSlotFunction[client][index], "Item_Reanimate"))
+	if (Slots_OpenChoice(client, slot, g_sSlotFunction[client][index]))
 	{
-		Reanimate_ChooseTarget(client, slot);
-		return;
-	}
-	if (StrEqual(g_sSlotFunction[client][index], "Item_MapBallot"))
-	{
-		Ballot_Choose(client, slot);
-		return;
-	}
-	if (StrEqual(g_sSlotFunction[client][index], CLASSSWAP_FUNCTION))
-	{
-		ClassSwap_Choose(client, slot); // #271: the class first, then the consume
 		return;
 	}
 	if (StrEqual(g_sSlotFunction[client][index], TOURTICKET_FUNCTION))

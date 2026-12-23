@@ -5,9 +5,7 @@
 //   timer    a black timer box taped on with two strips of grey tape,
 //            reading "0:30" in red, with a red and a blue wire into the
 //            potato
-//   fuse     a short fuse on top with a lit spark
-//
-// 2D touches: the spark's glow, heat lines and a sparkle.
+//   fuse     a short fuse on top
 import {
 	BoxGeometry,
 	CatmullRomCurve3,
@@ -26,7 +24,6 @@ import {
 	colorTexture,
 	noise,
 	normalFromHeight,
-	sparkle,
 } from "./item-art-stage.js";
 
 /** Potato half sizes (it is an ellipsoid with lumps). */
@@ -95,8 +92,6 @@ function timerTexture(font) {
 	c.fillRect(0, 0, 512, 256);
 	c.fillStyle = "#2a0a0a";
 	c.fillRect(36, 36, 440, 184);
-	c.shadowColor = "rgba(255, 60, 40, 0.9)";
-	c.shadowBlur = 24;
 	c.fillStyle = "#ff4a32";
 	c.textAlign = "center";
 	c.textBaseline = "middle";
@@ -225,51 +220,5 @@ export const hotPotato = {
 		return item;
 	},
 	fit: 0.8,
-	glow: [255, 130, 70],
-	overlay(ctx, at, size) {
-		const s = size / 512;
-		// The lit spark at the fuse tip.
-		const [fx, fy] = at(FUSE_TIP);
-		ctx.save();
-		ctx.globalCompositeOperation = "lighter";
-		const glow = ctx.createRadialGradient(fx, fy, 0, fx, fy, 60 * s);
-		glow.addColorStop(0, "rgba(255, 240, 180, 1)");
-		glow.addColorStop(0.3, "rgba(255, 170, 60, 0.7)");
-		glow.addColorStop(1, "rgba(255, 90, 30, 0)");
-		ctx.fillStyle = glow;
-		ctx.fillRect(fx - 60 * s, fy - 60 * s, 120 * s, 120 * s);
-		const rand = noise(30);
-		ctx.strokeStyle = "rgba(255, 220, 140, 0.9)";
-		ctx.lineCap = "round";
-		ctx.lineWidth = 3 * s;
-		for (let i = 0; i < 12; i += 1) {
-			const a = rand() * Math.PI * 2;
-			const r0 = (8 + rand() * 6) * s;
-			const r1 = (22 + rand() * 26) * s;
-			ctx.beginPath();
-			ctx.moveTo(fx + Math.cos(a) * r0, fy + Math.sin(a) * r0);
-			ctx.lineTo(fx + Math.cos(a) * r1, fy + Math.sin(a) * r1);
-			ctx.stroke();
-		}
-		ctx.restore();
-		sparkle(ctx, fx, fy, 26 * s);
-		// Heat lines rising off the left of the potato.
-		ctx.save();
-		ctx.strokeStyle = "rgba(255, 190, 130, 0.55)";
-		ctx.lineWidth = 7 * s;
-		ctx.lineCap = "round";
-		for (const x of [-0.5, -0.25, 0.0]) {
-			const [bx, by] = at(new Vector3(x, SPUD.y + 0.12, 0));
-			ctx.beginPath();
-			for (let k = 0; k <= 12; k += 1) {
-				const t = k / 12;
-				ctx.lineTo(bx + Math.sin(t * Math.PI * 2) * 9 * s, by - t * 70 * s);
-			}
-			ctx.stroke();
-		}
-		ctx.restore();
-		const [x, y] = at(new Vector3(-0.42, 0.12, SPUD.z));
-		sparkle(ctx, x, y, 18 * s);
-	},
 	pose: { x: 0.2, y: -0.3, z: 0.12 },
 };

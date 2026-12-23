@@ -8,6 +8,7 @@ import { makeItem, setupInventoryDatabase } from "./inventory.fixtures";
 import {
 	ITEM_NAME_PREFIX_MIGRATION,
 	renameOldTypePrefixes,
+	renameTitanChristmasItems,
 	withNewTypePrefix,
 } from "./item-name-prefixes";
 
@@ -66,5 +67,23 @@ describe("item name prefixes (#846)", () => {
 		expect(backup?.before).toEqual({ name: "Battle Call: Trager" });
 
 		expect(await renameOldTypePrefixes()).toBe(0);
+	});
+});
+
+describe("Titan Christmas item names (#305)", () => {
+	test("get the year once; other names stay", async () => {
+		const spawn = await makeItem({
+			name: "Spawn Music: Jingle Bells (Titan Christmas)",
+			quality: "Rare",
+			type: "Spawn Music",
+		});
+		const other = await makeItem({ name: "Titan Christmas Card" });
+		expect(await renameTitanChristmasItems()).toBe(1);
+		const name = "Spawn Music: Jingle Bells (Titan Christmas 2026)";
+		const renamed = await read(spawn._id);
+		expect(renamed?.name).toBe(name);
+		expect(renamed?.searchName).toBe(itemSearchName("Rare", name));
+		expect((await read(other._id))?.name).toBe("Titan Christmas Card");
+		expect(await renameTitanChristmasItems()).toBe(0);
 	});
 });

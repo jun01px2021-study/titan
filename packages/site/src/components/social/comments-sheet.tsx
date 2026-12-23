@@ -42,6 +42,7 @@ export function CommentsSheet({
 			title="Comments"
 		>
 			<Comments
+				closed={post.kind === "patch"}
 				layout="sheet"
 				onCountChange={onCountChange}
 				postAuthor={post.author}

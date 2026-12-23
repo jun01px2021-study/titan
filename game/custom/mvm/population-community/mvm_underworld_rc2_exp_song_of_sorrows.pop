@@ -442,7 +442,7 @@ population
 			WaitBetweenSpawns	10
 			WaitForAllDead	phase3
 			Where	spawnbot
-			FirstSpawnWarningSound  "vo\mvm\mght\demoman_mvm_m_taunts04.mp3"
+			FirstSpawnWarningSound  "vo\mvm\mght\taunts\demoman_mvm_m_taunts04.mp3"
 			Squad
 			{
 				TFBot

@@ -1,4 +1,5 @@
-// Blog + patch notes endpoints (blog.php, patch.php).
+// Blog + patch notes endpoints (blog.php, patch.php). Patch notes are a
+// read-only archive: see ./patch-archive.ts.
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -19,13 +20,12 @@ import {
 	updateBlog,
 } from "../../services/social/blog";
 import {
-	createPatch,
 	getPatch,
 	listPatches,
 	recordPatchView,
-	updatePatch,
 } from "../../services/social/patches";
-import { actorOf, isEditor, trackedViewerOf } from "./context";
+import { actorOf, isEditor, showsEditor, trackedViewerOf } from "./context";
+import { describeArchived, refusePatchWrite } from "./patch-archive";
 
 const LEGACY_ID_RE = /^\d{1,9}$/;
 const HTTP_URL_RE = /^https?:\/\//i;
@@ -53,16 +53,6 @@ const blogBody = z.object({
 	visible: z.boolean().default(false),
 });
 
-const patchBody = z.object({
-	banner: httpUrl.default(""),
-	blogId: objectId.nullish().or(z.literal("")),
-	content: z.string().trim().min(1, "Content is required").max(100_000),
-	number: patchNumber,
-	pinned: z.boolean().default(false),
-	title: z.string().trim().max(200).default(""),
-	visible: z.boolean().default(false),
-});
-
 const blogIdParam = z.object({
 	id: objectId.or(z.string().regex(LEGACY_ID_RE)),
 });
@@ -79,7 +69,7 @@ export const blogRoutes = new Hono<AppEnv>()
 	.get("/blog", validate("query", listQuery), async (c) => {
 		const editor = isEditor(c);
 		const { q } = c.req.valid("query");
-		return c.json({ ...(await listBlogs(editor, q)), canEdit: editor });
+		return c.json({ ...(await listBlogs(editor, q)), canEdit: showsEditor(c) });
 	})
 	/** GET /blog/:id → detail (pure read; views are counted by POST /blog/:id/view). */
 	.get("/blog/:id", validate("param", blogIdParam), async (c) => {
@@ -89,7 +79,7 @@ export const blogRoutes = new Hono<AppEnv>()
 			trackedViewerOf(c),
 			editor
 		);
-		return c.json({ blog, canEdit: editor });
+		return c.json({ blog, canEdit: showsEditor(c) });
 	})
 	/** POST /blog/:id/view → { viewCount }; counts one unique view per signed-in reader. */
 	.post(
@@ -134,7 +124,10 @@ export const blogRoutes = new Hono<AppEnv>()
 	.get("/patches", validate("query", listQuery), async (c) => {
 		const editor = isEditor(c);
 		const { q } = c.req.valid("query");
-		return c.json({ ...(await listPatches(editor, q)), canEdit: editor });
+		return c.json({
+			...(await listPatches(editor, q)),
+			canEdit: showsEditor(c),
+		});
 	})
 	/** GET /patches/:number → detail (prev/next, linked blog, likes, views; pure read). */
 	.get("/patches/:number", validate("param", patchNumberParam), async (c) => {
@@ -144,7 +137,7 @@ export const blogRoutes = new Hono<AppEnv>()
 			trackedViewerOf(c),
 			editor
 		);
-		return c.json({ canEdit: editor, patch });
+		return c.json({ canEdit: showsEditor(c), patch });
 	})
 	/** POST /patches/:number/view → { viewCount }. */
 	.post(
@@ -160,30 +153,20 @@ export const blogRoutes = new Hono<AppEnv>()
 				),
 			})
 	)
-	/** POST /patches (admin; legacy post_patch had no auth check). */
+	/** POST /patches (admin): refused, the archive takes no new notes. */
 	.post(
 		"/patches",
-		describe({ status: 201 }),
+		describeArchived("Create a patch note (refused)"),
 		requireRole("admin"),
 		idempotent(),
-		validate("json", patchBody),
-		async (c) => {
-			const number = await createPatch(actorOf(c), c.req.valid("json"));
-			return c.json({ number }, 201);
-		}
+		refusePatchWrite
 	)
-	/** PATCH /patches/:number (admin). */
+	/** PATCH /patches/:number (admin): refused. */
 	.patch(
 		"/patches/:number",
+		describeArchived("Edit a patch note (refused)"),
 		requireRole("admin"),
 		idempotent(),
 		validate("param", patchNumberParam),
-		validate("json", patchBody),
-		async (c) => {
-			const number = await updatePatch(
-				c.req.valid("param").number,
-				c.req.valid("json")
-			);
-			return c.json({ number });
-		}
+		refusePatchWrite
 	);

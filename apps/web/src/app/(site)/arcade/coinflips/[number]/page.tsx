@@ -6,6 +6,7 @@ import type { CoinflipDetail } from "@/components/coinflip/types";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
+import { pageMetadata } from "@/lib/seo";
 
 interface Props {
 	params: Promise<{ number: string }>;
@@ -13,7 +14,11 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { number } = await params;
-	return { title: `Coinflip #${number}` };
+	return pageMetadata({
+		description: `Coinflip #${number} in the Titan arcade: the players, their stakes and the result.`,
+		path: `/arcade/coinflips/${number}`,
+		title: `Coinflip #${number}`,
+	});
 }
 
 export default async function CoinflipPage({ params }: Props) {

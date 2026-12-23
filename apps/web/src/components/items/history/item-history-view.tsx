@@ -13,6 +13,7 @@ import {
 	itemDescriptionText,
 } from "@/lib/item-description";
 import { ITEMS_KEY } from "../query-keys";
+import { ShareHistoryButton } from "../share/share-history";
 import { HistoryTimeline } from "./history-timeline";
 import { ItemPapers } from "./item-papers";
 import { PastOwners } from "./past-owners";
@@ -36,17 +37,20 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<BackLink href="/drops">Recent drops</BackLink>
 				{/* This copy's item in the catalog: how to get one, its value (#1078). */}
-				<Link
-					className="font-semibold text-brand-text text-sm hover:underline"
-					href={
-						catalogHref({
-							id: initial.item.id,
-							name: initial.item.name,
-						}) as Route
-					}
-				>
-					About this item
-				</Link>
+				<div className="flex flex-wrap items-center gap-3">
+					<ShareHistoryButton history={initial} />
+					<Link
+						className="font-semibold text-brand-text text-sm hover:underline"
+						href={
+							catalogHref({
+								id: initial.item.id,
+								name: initial.item.name,
+							}) as Route
+						}
+					>
+						About this item
+					</Link>
+				</div>
 			</div>
 			<ItemPapers history={initial} />
 			{initial.item.description ? (

@@ -84,6 +84,8 @@ back. Everything unclear goes to staff (`review`): the bot never sends twice.
   withdrawal is saved on the order and cancelled until Steam shows it closed
   (`src/payout-leftovers.ts`; alerts `payout.leftover_accepted`,
   `payout.leftover_in_escrow`).
+- **After a send** the bot keeps the offer id until the backend has it. Until
+  then it sends nothing else.
 
 ### Tickets from Steam chat
 
@@ -420,7 +422,7 @@ instead of flapping.
 
 ## Dependency audit
 
-`bun run audit:deps` (CI job "Dependency audit") prints every moderate/low
+`bun run audit:deps` (CI job "Lint & audit") prints every moderate/low
 advisory in this app's production dependency closure as a warning; the
 accepted high/critical ones are in `.github/audit-allowlist.txt` with
 `owner=trade-bot` and an expiry. Open follow-ups, owned here:

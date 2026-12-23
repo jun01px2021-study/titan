@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { call, db, oid, type TestUser } from "./staff-content-harness";
 
 const {
-	CommentModel,
+	ReplyModel,
 	ForumCommentModel,
 	ForumTagModel,
 	ForumThreadModel,
@@ -38,7 +38,7 @@ export async function makeComment(
 	message = `comment ${randomUUID()}`
 ) {
 	const postId = await makePost(postAuthor);
-	const comment = await CommentModel.create({
+	const comment = await ReplyModel.create({
 		authorId: oid(author.id),
 		authorSteamId: author.steamId,
 		message,

@@ -32,6 +32,8 @@ export interface ServerState {
 	hostnameRaw: string;
 	locked: boolean;
 	map: string;
+	/** The map's picture from the maps database; absent when it has none. */
+	mapCover?: string;
 	mapName: string;
 	/** When the current map started (seen to change); null: not seen yet. */
 	mapSince: string | null;
@@ -42,6 +44,8 @@ export interface ServerState {
 	pingId: string;
 	players: number;
 	pluginVersion: string;
+	/** Last free slots kept for Titan+ members and staff (#1479). */
+	reserved?: number;
 	seeding: boolean;
 	slots: number;
 	smVersion: string;

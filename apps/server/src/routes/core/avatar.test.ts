@@ -212,9 +212,7 @@ describe("/api/core/avatar", () => {
 		const answers = await Promise.all(
 			bodies.map((body) => call("PUT", PATH, user, body))
 		);
-		expect(answers.map((res) => res.status)).toEqual([
-			400, 400, 400, 400, 400,
-		]);
+		expect(answers.map((res) => res.status)).toEqual([400, 400, 400, 400, 400]);
 	});
 
 	test("a removed loadout picture puts the Steam picture back", async () => {

@@ -8,9 +8,9 @@ import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { BlockError } from "@/components/market/item-market/block-state";
@@ -250,7 +250,12 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 					{order.status === "open" ? (
 						<ConfirmButton
 							confirmLabel="Cancel order"
-							description={`${formatCredits(order.held, { unit: true })} held by this order returns to your balance.`}
+							description={
+								<>
+									<CurrencyAmount amount={order.held} currency="credits" /> held
+									by this order returns to your balance.
+								</>
+							}
 							destructive
 							disabled={cancel.isPending}
 							onConfirm={() => cancel.mutate(order.id)}

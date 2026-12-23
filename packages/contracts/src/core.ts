@@ -5,8 +5,10 @@ import type { AgeStatus } from "./age";
 import type { FlairLoadout } from "./flair-catalog";
 import type { ContributorTitleMode } from "./linked-accounts";
 import type { NameTags } from "./name-tags";
+import type { ContributorMark } from "./player-marks";
 import type { HomeTitleHolder } from "./titles";
 import type { TitleRef } from "./titles-catalog";
+import type { MeTwoStep } from "./two-step";
 
 export interface Balances {
 	/** Integer cents. Format with `formatCredits`. */
@@ -97,9 +99,25 @@ export interface Me {
 	balances: Balances;
 	/** Set while the account is locked out by a ban (#835); staff never are. */
 	ban?: MeBan | null;
+	/**
+	 * The Contributor mark beside the player's own name (#766), null without
+	 * one. Absent from an older server.
+	 */
+	contributor?: ContributorMark | null;
+	/**
+	 * Signed in from the game (#1561): pages and everyday actions work, account,
+	 * payment and trade actions answer `403 SCOPE` until the player signs in
+	 * with Steam. Absent for a normal sign-in.
+	 */
+	inGame?: boolean;
 	level: number;
 	/** 0 to 1 inside the level. Absent from an older server. */
 	levelProgress?: number;
+	/**
+	 * Inventory items that arrived since the player last looked at them (#226).
+	 * Absent from an older server.
+	 */
+	newItems?: number;
 	/**
 	 * The game server this player is on right now (#758), from the game
 	 * session (the profile's "Playing on" status); null when not in a game.
@@ -112,8 +130,18 @@ export interface Me {
 	rebirths?: number;
 	/** "New" badge ids this account has opened, oldest first (`[]` when none). */
 	seenBadges: string[];
-	/** The zone picked in settings ("Asia/Singapore"), null when unset (#960). */
+	/**
+	 * The account's zone ("Asia/Singapore"), null when unset (#960): picked in
+	 * settings, or on Auto the last one a browser of theirs reported.
+	 */
 	timezone?: string | null;
+	/** Auto (#1476): the site follows the browser's zone. False: picked by hand. */
+	timezoneAuto?: boolean;
+	/**
+	 * Two-step sign-in, staff accounts only (#484). While staff tools are
+	 * closed `user.role` is "user"; the real role is in here.
+	 */
+	twoStep?: MeTwoStep;
 	unreadNotifications: number;
 	unviewedNotifications: number;
 	user: MeUser;
@@ -205,6 +233,8 @@ export interface SettingsResponse {
 		contactEmail: string;
 		statusText: string;
 		timezone: string;
+		/** Auto: the zone follows the browser (#1476). False: picked by hand. */
+		timezoneAuto: boolean;
 		username: string;
 	};
 	identity: {

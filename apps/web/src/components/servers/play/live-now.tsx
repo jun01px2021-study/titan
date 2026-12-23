@@ -31,6 +31,7 @@ import { livePoll } from "@/lib/query-policy";
 
 import { announceJoin } from "../announce-join";
 import { bestRow, type Row } from "../browser-model";
+import { mapCover, mapPicture } from "../map-pictures";
 import { serverName } from "../utils";
 import {
 	legendJoinRow,
@@ -47,7 +48,7 @@ const REFRESH_MS = 30_000;
 /** The viewer's own damage and points: once a minute. */
 const ME_REFRESH_MS = 60_000;
 /** Where the community week's contract opens (contracts/adapters/community.ts). */
-const GOAL_HREF = "/contracts/campaign";
+const GOAL_HREF = "/contracts/community";
 
 const shell = "relative flex flex-col overflow-hidden rounded-3xl bg-card p-4";
 const title =
@@ -176,7 +177,8 @@ function LegendCard({
 						src={art}
 						width={320}
 					/>
-					<span className="absolute inset-0 bg-linear-to-r from-transparent to-card" />
+					{/* Only the edge beside the words fades, never the legend. */}
+					<span className="absolute inset-y-0 right-0 w-1/5 bg-linear-to-r from-transparent to-card" />
 				</div>
 			) : null}
 			<div className="flex gap-3">
@@ -247,7 +249,7 @@ function RaidCard({
 }) {
 	const best = bestRow(rows);
 	const map = best?.server.state?.map ?? rows[0]?.server.state?.map;
-	const thumb = map ? (thumbnails.get(map) ?? null) : null;
+	const thumb = mapCover(thumbnails, map) ?? mapPicture(map);
 	const servers = rows.length > 0 ? rows.length : raid.servers;
 	const bonus = `${raid.multiplier}X gems and XP`;
 	const meta = metaLine([
@@ -295,12 +297,12 @@ function RaidCard({
  * the viewer's points, Open goal.
  */
 function GoalCard({
+	mine,
 	now,
-	points,
 	week,
 }: {
+	mine: PlayLiveMe | null | undefined;
 	now: number | null;
-	points: number | undefined;
 	week: PlayLiveGoal;
 }) {
 	const percent = Math.min(100, Math.max(0, week.percent));
@@ -308,10 +310,15 @@ function GoalCard({
 	const faces = week.topContributors
 		.flatMap((c) => (c.user?.avatar ? [c.user] : []))
 		.slice(0, 3);
-	// Two short lines beside the faces, so "ends in" is never cut off next to
-	// Open goal at 390 or in the narrow third column at 1440.
+	// Two short lines beside the faces; where they and Open goal do not fit in
+	// one row (a tablet's half-width card), Open goal goes under them.
 	const players = countLabel(week.participants, "player");
 	const ends = endsLine(now, Date.parse(week.expiresAt));
+	// The viewer's place and what it earns, or what the top places get.
+	const place =
+		mine?.goalRank && mine.goalReward
+			? `You are #${fullNumber(mine.goalRank)}. If the goal is met, that place earns ${mine.goalReward}.`
+			: week.rewardTop;
 	return (
 		<article
 			aria-label={`Community goal: ${week.challengeName}`}
@@ -347,16 +354,18 @@ function GoalCard({
 				className="mt-3"
 				item={week.rewardItem}
 				name={week.reward}
-				points={points}
+				points={mine?.goalPoints}
 			/>
-			<div className="mt-auto flex items-center gap-3 pt-3">
-				<div className="flex min-w-0 flex-1 items-center gap-2">
+			{place ? (
+				<p className="mt-2 text-muted-foreground text-xs">{place}</p>
+			) : null}
+			<div className="mt-auto flex flex-wrap items-center gap-3 pt-3">
+				<div className="flex min-w-0 flex-auto items-center gap-2">
 					{faces.length > 0 ? (
 						<span aria-hidden="true" className="flex shrink-0">
 							{faces.map((user) => (
 								<PlayerPicture
 									className="-ml-1.5 size-5 bg-foreground/10 ring-2 ring-card first:ml-0"
-									hat={false}
 									key={user.steamId}
 									player={user}
 								/>
@@ -368,7 +377,7 @@ function GoalCard({
 						{ends ? <span className="whitespace-nowrap">{ends}</span> : null}
 					</span>
 				</div>
-				<Link className={secondary} href={GOAL_HREF as Route}>
+				<Link className={cn(secondary, "flex-none")} href={GOAL_HREF as Route}>
 					Open goal
 				</Link>
 			</div>
@@ -393,7 +402,7 @@ export function LiveNow({
 	seed: PlayLive | null;
 	/** Signed in: also read the viewer's own damage and points. */
 	signedIn: boolean;
-	/** Staff map thumbnails by map, for the raid's picture. */
+	/** Map pictures by map name, for the raid's picture. */
 	thumbnails: ReadonlyMap<string, string>;
 }) {
 	const feed = useLiveFeed(seed);
@@ -427,9 +436,7 @@ export function LiveNow({
 					thumbnails={thumbnails}
 				/>
 			) : null}
-			{cards.goal ? (
-				<GoalCard now={now} points={mine?.goalPoints} week={cards.goal} />
-			) : null}
+			{cards.goal ? <GoalCard mine={mine} now={now} week={cards.goal} /> : null}
 		</section>
 	);
 }

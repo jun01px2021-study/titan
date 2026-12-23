@@ -75,7 +75,7 @@ export async function planPlacement(
 }
 
 /** The store item made from the submission, in this transaction. */
-async function itemOf(
+export async function itemOf(
 	submissionId: string,
 	session: Session
 ): Promise<ObjectId | null> {

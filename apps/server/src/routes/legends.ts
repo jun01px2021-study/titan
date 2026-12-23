@@ -1,7 +1,7 @@
 // Defeat the 7 Legends: the season hunt of Return of the Legends. Mounted at
 // /api/legends by ./index.ts.
 //
-//   GET   /admin                    root    the roster, health and the flag
+//   GET   /admin                    root    the roster and health
 //   PUT   /admin/roster             root    load (or, before the first hit, replace) the seven
 //   PATCH /admin/legends/:slot      root    change one legend (an unknown class, health)
 //   GET   /admin/ledger/:slot       root    a legend's contribution ledger as CSV (#870, ./legends-stats.ts)
@@ -10,11 +10,6 @@
 //   POST  /vote                     user    vote Bounty or Rally on an awake legend (24 h from its wake)
 //   GET   /loot/...                 anyone  legend loot (#863, ./legends-loot.ts)
 //   GET   /stats/...                anyone  ledger, leaderboard, legend and player stats (#870, ./legends-stats.ts)
-//
-// The public routes sit behind the `legendsHunt` flag (off by default): they
-// 404 while it is off and are left out of /api/openapi.json. The admin routes
-// are registered before the flag, so a roster can be loaded and checked while
-// the hunt is still hidden; they are unlisted with the rest.
 import {
 	type LegendsAdmin,
 	legendPatchSchema,
@@ -28,7 +23,6 @@ import {
 import { mongoose, ProfileModel } from "@hype/db";
 import { Hono } from "hono";
 
-import { requireFlag } from "../lib/flags";
 import {
 	type AppContext,
 	type AppEnv,
@@ -94,8 +88,7 @@ const adminRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			response: legendsAdminSchema,
-			summary:
-				"The legends roster with health, the plugin's fields and the flag",
+			summary: "The legends roster with health and the plugin's fields",
 			tags: TAGS,
 		}),
 		async (c) => {
@@ -143,7 +136,6 @@ const adminRoutes = new Hono<AppEnv>()
 
 export const legendsRoutes = new Hono<AppEnv>()
 	.route("/admin", adminRoutes)
-	.use(requireFlag("legendsHunt"))
 	.route("/loot", legendsLootRoutes)
 	.route("/stats", legendsStatsRoutes)
 	.get(

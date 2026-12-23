@@ -71,6 +71,9 @@ export function plusState(
 /** A staff role that ends within this many days is flagged on the team page. */
 export const ROLE_ENDING_DAYS = 14;
 
+/** Imported roles "end" decades from now (2098): nobody is meant to count those days. */
+const PERMANENT_DAYS = 20 * 365;
+
 /** When a staff role ends: never, soon (flagged), later, or already. */
 export type RoleEnd =
 	| { kind: "permanent" }
@@ -87,6 +90,9 @@ export function roleEnd(
 	const daysLeft = daysUntil(expiresAt, now);
 	if (daysLeft === 0) {
 		return { kind: "ended" };
+	}
+	if (daysLeft > PERMANENT_DAYS) {
+		return { kind: "permanent" };
 	}
 	return { daysLeft, kind: daysLeft <= ROLE_ENDING_DAYS ? "soon" : "later" };
 }

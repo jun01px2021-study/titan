@@ -49,8 +49,6 @@ const guildSchema = z.discriminatedUnion("status", [
 			.max(5),
 	}),
 	z.object({ status: z.literal("not_found") }),
-	/** Guilds are switched off on the website. */
-	z.object({ status: z.literal("off") }),
 ]);
 export type GuildView = z.infer<typeof guildSchema>;
 
@@ -59,7 +57,7 @@ const guildInviteSchema = z.discriminatedUnion("status", [
 	/** The website's rules said no; message is its reason. */
 	z.object({ message: z.string(), status: z.literal("refused") }),
 	z.object({
-		status: z.enum(["banned", "no_invite", "not_found", "not_linked", "off"]),
+		status: z.enum(["banned", "no_invite", "not_found", "not_linked"]),
 	}),
 ]);
 export type GuildInviteAnswer = z.infer<typeof guildInviteSchema>;

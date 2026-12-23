@@ -7,7 +7,7 @@
 //   stamp    a red "x2" stamp on the sheet
 //   bolt     a gold lightning bolt across the lower right corner
 //
-// Laid rising to the right like the tickets, with a sparkle on the bolt.
+// Laid rising to the right like the tickets.
 import {
 	BoxGeometry,
 	CylinderGeometry,
@@ -18,9 +18,8 @@ import {
 	Shape,
 	TorusGeometry,
 	Vector2,
-	Vector3,
 } from "three";
-import { canvas2d, colorTexture, sparkle } from "./item-art-stage.js";
+import { canvas2d, colorTexture } from "./item-art-stage.js";
 
 /** Board and sheet size (x/y), in model units. */
 const BOARD = { d: 0.05, h: 1.4, w: 1.04 };
@@ -212,13 +211,5 @@ export const contractBooster = {
 		return item;
 	},
 	fit: 0.8,
-	glow: [255, 196, 96],
-	overlay(ctx, at, size) {
-		const s = size / 512;
-		const [x, y] = at(new Vector3(0.54, -0.3, 0.15));
-		sparkle(ctx, x, y, 30 * s);
-		const [x2, y2] = at(new Vector3(-0.44, 0.62, 0.08));
-		sparkle(ctx, x2, y2, 18 * s);
-	},
 	pose: { x: -0.2, y: 0.3, z: -0.3 },
 };

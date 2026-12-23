@@ -14,6 +14,7 @@ import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { MonitorIcon, RefreshCwIcon, SmartphoneIcon } from "lucide-react";
 
+import { useConnection } from "../lib/connection";
 import { keys, useCommand } from "../lib/queries";
 import { call, errorMessage } from "../lib/tauri";
 import { timeAgo } from "../lib/time";
@@ -42,6 +43,9 @@ export function AccountSessions() {
 		success: (count) => `Signed out ${plural(count, "other device")}`,
 	});
 	const items = sessions.data?.items ?? [];
+	const online = useConnection().state === "online";
+	// The banner says it for a list that is still on screen.
+	const failed = sessions.isError && (online || items.length === 0);
 	const others = items.filter((s) => !s.current).length;
 
 	return (
@@ -129,7 +133,7 @@ export function AccountSessions() {
 						</li>
 					);
 				})}
-				{sessions.isError ? (
+				{failed ? (
 					<li
 						className="flex items-center justify-between gap-4 rounded-2xl bg-card px-4 py-3 text-sm"
 						role="alert"

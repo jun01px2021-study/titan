@@ -10,7 +10,6 @@ import {
 	placeText,
 	type SeasonPayoutRow,
 	type SeasonPayoutsResponse,
-	seasonRewardText,
 } from "@hype/contracts/season-rewards";
 import { Badge } from "@hype/ui/components/badge";
 import { OptionSelect } from "@hype/ui/components/option-select";
@@ -25,7 +24,9 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import { CurrencyAmount } from "@/components/core/currency-amount";
+import { SeasonRewardWords } from "@/components/seasons/reward-words";
 import { api } from "@/lib/api-client";
 import { formatDateTime, formatNumberFull } from "@/lib/format";
 
@@ -42,23 +43,39 @@ function skipText(row: SeasonPayoutRow, preview: boolean): string {
 	return row.skip ? `${lead}: ${SKIP_TEXT[row.skip]}` : lead;
 }
 
-function totalsText(t: SeasonPayoutsResponse["totals"]): string {
-	return `${formatNumberFull(t.paid)} paid: ${formatNumberFull(t.gems)} gems, $${formatNumberFull(t.creditsCents / 100)}, ${formatNumberFull(t.xp)} XP and ${formatNumberFull(t.chests)} chests`;
+function Totals({ of: t }: { of: SeasonPayoutsResponse["totals"] }) {
+	return (
+		<>
+			{formatNumberFull(t.paid)} paid:{" "}
+			<CurrencyAmount amount={t.gems} currency="gems" />,{" "}
+			<CurrencyAmount amount={t.creditsCents} currency="credits" />,{" "}
+			{formatNumberFull(t.xp)} XP and {formatNumberFull(t.chests)} chests
+		</>
+	);
 }
 
-function statusText(data: SeasonPayoutsResponse): string {
+function statusText(data: SeasonPayoutsResponse): ReactNode {
 	if (data.preview) {
 		const chests = data.preview.chestsReady
 			? ""
 			: " A reward chest is missing from the store, so the payout would stop until it is back.";
-		return `Still running. If it ended now: ${totalsText(data.totals)}.${chests}`;
+		return (
+			<>
+				Still running. If it ended now: <Totals of={data.totals} />.{chests}
+			</>
+		);
 	}
 	if (data.season.status === "active") {
 		return "Still running. The top 100 are paid when it ends.";
 	}
-	return data.season.rewardsPaidAt
-		? `Paid ${formatDateTime(data.season.rewardsPaidAt)}. ${totalsText(data.totals)}.`
-		: "Ended. The payout runs within minutes, in the season-rollover job.";
+	return data.season.rewardsPaidAt ? (
+		<>
+			Paid {formatDateTime(data.season.rewardsPaidAt)}.{" "}
+			<Totals of={data.totals} />.
+		</>
+	) : (
+		"Ended. The payout runs within minutes, in the season-rollover job."
+	);
 }
 
 function PayoutRows({
@@ -92,7 +109,7 @@ function PayoutRows({
 						</TableCell>
 						<TableCell className="whitespace-normal">
 							{r.status === "paid" && r.reward ? (
-								seasonRewardText(r.reward)
+								<SeasonRewardWords reward={r.reward} />
 							) : (
 								<Badge variant="outline">{skipText(r, preview)}</Badge>
 							)}

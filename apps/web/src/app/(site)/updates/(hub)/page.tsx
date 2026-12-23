@@ -18,6 +18,7 @@ import {
 	readHubParams,
 } from "@/components/updates/hub-params";
 import { HubResults } from "@/components/updates/hub-results";
+import { ReleasesNotice } from "@/components/updates/releases-notice";
 import { apiGetPublic } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
 
@@ -76,8 +77,6 @@ export default async function UpdatesHubPage({ searchParams }: Props) {
 	]);
 	const oldest = facets.years.at(-1)?.year;
 	const feed = feedOf(params.type);
-	const editorType =
-		params.type === "blog" || params.type === "patch" ? params.type : null;
 	return (
 		<PageContainer>
 			<JsonLd data={breadcrumbList([{ name: "Updates", path: "/updates" }])} />
@@ -109,7 +108,7 @@ export default async function UpdatesHubPage({ searchParams }: Props) {
 						>
 							<RssIcon /> RSS
 						</Button>
-						{editorType ? <HubEditorActions type={editorType} /> : null}
+						{params.type === "blog" ? <HubEditorActions /> : null}
 					</>
 				}
 				description={
@@ -119,7 +118,8 @@ export default async function UpdatesHubPage({ searchParams }: Props) {
 				}
 				title="Updates"
 			/>
-			{editorType ? <HubDrafts type={editorType} /> : null}
+			{params.type === "blog" ? <HubDrafts /> : null}
+			{params.type === "patch" ? <ReleasesNotice className="mb-6" /> : null}
 			<HubResults
 				data={data}
 				facets={facets}

@@ -1,14 +1,77 @@
-// titan-seasonal: the Christmas fog of the weather (weather.sp,
-// titantf/titan#1131; legacy CreateFog of titan/event/winter). One controller
-// of our own, set on players with `snow` on: the map's fog is never changed, so
-// players with `snow` off keep the map's look, and turning it off puts that
-// look back. Included before weather.sp.
+// titan-seasonal: the weather looks and their fog (weather.sp,
+// titantf/titan#1131, #1299; legacy CreateFog of titan/event/winter). Included
+// before weather.sp.
+//
+// One fog controller of our own per look, set on players with `snow` on: the
+// map's fog is never changed, so players with `snow` off keep the map's look,
+// and turning it off, another weather or the end of the weather puts that look
+// back. The fog is thin on purpose (at most 30% at any distance), so nobody can
+// hide in it.
+//
+// The storm's lightning is the storm fog itself: every 25 to 55 seconds its
+// colour glides a little brighter over 1.2 s and back over 1.2 s (the client
+// blends, the server only sends the two colours). At 30% density the picture
+// brightens by under a tenth, far below what counts as a flash (photosensitive
+// players), and there is no white screen, light change, strobe or sound.
 
-#define SNOW_FOG_NAME  "titan_snow_fog"
-#define MAP_FOG_NAME   "titan_map_fog"
+#define FOG_NONE_NAME   "titan_map_fog"  // the map's own fog when it had no name, or our controller without fog
+#define FOG_GONE_NAME   "titan_old_fog"  // ours, on its way out
+
+#define LIGHTNING_GAP_MIN   25.0
+#define LIGHTNING_GAP_MAX   55.0
+#define LIGHTNING_BLEND     1.2 // seconds up, and seconds down again
+#define LIGHTNING_HOLD      1.6 // from the start of the rise to the start of the fall
+
+enum WeatherType
+{
+	Weather_None = 0,
+	Weather_Rain,
+	Weather_Snow,
+	Weather_Ash,
+	Weather_Fog,
+	Weather_Storm,
+	Weather_TypeCount
+}
+
+stock const char g_sWeatherNames[][] = { "none", "rain", "snow", "ash", "fog", "storm" };
+
+// The fog of each look ("" = none). Snow's is the Christmas fog, only up at Christmas (Weather_FogWanted).
+static const char s_sFogName[][] = { "", "", "titan_snow_fog", "titan_ash_fog", "titan_weather_fog", "titan_storm_fog" };
+static const char s_sFogColor[][] = { "", "", "221 249 241", "104 94 86", "190 198 204", "92 100 112" };
+static const float s_flFogStart[] = { 0.0, 0.0, -100.0, 100.0, 0.0, 100.0 };
+static const float s_flFogEnd[] = { 0.0, 0.0, 500.0, 1800.0, 1500.0, 1800.0 };
+static const float s_flFogDensity[] = { 0.0, 0.0, 0.10, 0.28, 0.30, 0.30 };
+static const int s_iStormColor[4] = { 92, 100, 112, 255 };
+static const int s_iLightningColor[4] = { 170, 182, 200, 255 };
+
+static WeatherType s_eFogLook = Weather_None;  // the look whose fog players with `snow` on have
+static bool s_bFogGiven[MAXPLAYERS + 1];       // this player got a fog of ours on this map
+static Handle s_hLightning;                    // the storm's next step (one-shot timers, one at a time)
+
+void Fog_OnMapStart()
+{
+	// The map change removed the controllers and stopped the timer.
+	s_eFogLook = Weather_None;
+	s_hLightning = null;
+	for (int client = 0; client <= MAXPLAYERS; client++)
+	{
+		s_bFogGiven[client] = false;
+	}
+}
+
+void Fog_OnClientDisconnect(int client)
+{
+	s_bFogGiven[client] = false;
+}
+
+/** The look whose fog is up on this map (Weather_None = no fog of ours). */
+WeatherType Fog_Look()
+{
+	return s_eFogLook;
+}
 
 /** The env_fog_controller named `name`, or -1. */
-int Weather_FindFog(const char[] name)
+static int Fog_Find(const char[] name)
 {
 	char target[64];
 	int fog = -1;
@@ -23,10 +86,29 @@ int Weather_FindFog(const char[] name)
 	return -1;
 }
 
-/** A fog controller of our own (the map's is never changed); fogEnable false = no fog. */
-static int Weather_OwnFog(const char[] name, bool fogEnable)
+/** A name of our own weather fogs (never the map's fog). */
+static bool Fog_IsOurs(const char[] name)
 {
-	int fog = Weather_FindFog(name);
+	if (StrEqual(name, FOG_GONE_NAME))
+	{
+		return true;
+	}
+	for (int i = 0; i < sizeof(s_sFogName); i++)
+	{
+		if (s_sFogName[i][0] != '\0' && StrEqual(name, s_sFogName[i]))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** The controller of a look, made when missing (Weather_None: one without fog), or -1 when it cannot be made. */
+static int Fog_Controller(WeatherType look)
+{
+	char name[32];
+	strcopy(name, sizeof(name), look == Weather_None ? FOG_NONE_NAME : s_sFogName[look]);
+	int fog = Fog_Find(name);
 	if (fog != -1 || !Titan_CanSpawnEntity())
 	{
 		return fog;
@@ -37,29 +119,90 @@ static int Weather_OwnFog(const char[] name, bool fogEnable)
 		return -1;
 	}
 	DispatchKeyValue(fog, "targetname", name);
-	DispatchKeyValue(fog, "fogenable", fogEnable ? "1" : "0");
-	DispatchKeyValue(fog, "fogblend", "0");
-	DispatchKeyValue(fog, "fogcolor", "221 249 241");
-	DispatchKeyValue(fog, "fogcolor2", "221 249 241");
-	DispatchKeyValueFloat(fog, "fogstart", -100.0);
-	DispatchKeyValueFloat(fog, "fogend", 500.0);
-	DispatchKeyValueFloat(fog, "fogmaxdensity", 0.10);
+	DispatchKeyValue(fog, "fogenable", look == Weather_None ? "0" : "1");
+	if (look != Weather_None)
+	{
+		DispatchKeyValue(fog, "fogblend", "0");
+		DispatchKeyValue(fog, "fogcolor", s_sFogColor[look]);
+		DispatchKeyValue(fog, "fogcolor2", s_sFogColor[look]);
+		DispatchKeyValueFloat(fog, "fogstart", s_flFogStart[look]);
+		DispatchKeyValueFloat(fog, "fogend", s_flFogEnd[look]);
+		DispatchKeyValueFloat(fog, "fogmaxdensity", s_flFogDensity[look]);
+		DispatchKeyValueFloat(fog, "foglerptime", LIGHTNING_BLEND);
+	}
 	DispatchSpawn(fog);
-	if (fogEnable)
+	if (look != Weather_None)
 	{
 		AcceptEntityInput(fog, "TurnOn");
 	}
 	return fog;
 }
 
-/** Legacy CreateFog + SetFogController: the player sees the snow fog (one controller for everyone). */
-void Weather_CreateFog(int client)
+/**
+ * Puts up the fog of `look` for every player with `snow` on and takes the last
+ * one down (cheap when nothing changed; a look without fog gives everyone the
+ * map's own back). False when it could not be made: the last one stays.
+ */
+bool Fog_Set(WeatherType look)
 {
-	if (Weather_OwnFog(SNOW_FOG_NAME, true) != -1)
+	if (s_sFogName[look][0] == '\0')
 	{
-		SetVariantString(SNOW_FOG_NAME);
-		AcceptEntityInput(client, "SetFogController");
+		look = Weather_None;
 	}
+	if (look == s_eFogLook && (look == Weather_None || Fog_Find(s_sFogName[look]) != -1))
+	{
+		return true;
+	}
+	if (look != Weather_None && Fog_Controller(look) == -1)
+	{
+		LogMessage("Weather: no room for entities, no %s fog on this map", g_sWeatherNames[look]);
+		return false;
+	}
+	WeatherType before = s_eFogLook;
+	s_eFogLook = look;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (Seasonal_IsHuman(client))
+		{
+			Fog_Apply(client);
+		}
+	}
+	int old = before == Weather_None || before == look ? -1 : Fog_Find(s_sFogName[before]);
+	if (old != -1)
+	{
+		// Removed at the end of the frame: renamed first, so nothing finds it again until then.
+		DispatchKeyValue(old, "targetname", FOG_GONE_NAME);
+		RemoveEntity(old);
+	}
+	if (look == Weather_None)
+	{
+		LogMessage("Weather: %s fog off, the map's own fog is back", g_sWeatherNames[before]);
+		return true;
+	}
+	LogMessage("Weather: %s fog on (%s, density %.2f%s)", g_sWeatherNames[look], s_sFogName[look], s_flFogDensity[look],
+		look == Weather_Storm ? ", soft lightning every 25 to 55 s" : "");
+	if (look == Weather_Storm && s_hLightning == null)
+	{
+		Lightning_Wait();
+	}
+	return true;
+}
+
+/** Gives the player the fog of the weather, or the map's own back (`snow` off or no fog up). */
+void Fog_Apply(int client)
+{
+	if (s_eFogLook == Weather_None || !g_bSnowSetting[client])
+	{
+		Fog_Restore(client);
+		return;
+	}
+	if (Fog_Controller(s_eFogLook) == -1)
+	{
+		return;
+	}
+	s_bFogGiven[client] = true;
+	SetVariantString(s_sFogName[s_eFogLook]);
+	AcceptEntityInput(client, "SetFogController");
 }
 
 /**
@@ -67,21 +210,22 @@ void Weather_CreateFog(int client)
  * one players start with), named for the input when it has no name, or a
  * controller without fog when the map has none.
  */
-void Weather_RestoreFog(int client)
+static void Fog_Restore(int client)
 {
-	if (Weather_FindFog(SNOW_FOG_NAME) == -1)
+	if (!s_bFogGiven[client])
 	{
-		return; // nobody got the snow fog on this map
+		return; // never had a fog of ours on this map
 	}
+	s_bFogGiven[client] = false;
 	char target[64];
-	int named = Weather_FindFog(MAP_FOG_NAME);
+	int named = Fog_Find(FOG_NONE_NAME);
 	int mapFog = named;
 	bool master = false;
 	int fog = -1;
 	while (named == -1 && (fog = FindEntityByClassname(fog, "env_fog_controller")) != -1)
 	{
 		GetEntPropString(fog, Prop_Data, "m_iName", target, sizeof(target));
-		if (StrEqual(target, SNOW_FOG_NAME))
+		if (Fog_IsOurs(target))
 		{
 			continue;
 		}
@@ -95,7 +239,7 @@ void Weather_RestoreFog(int client)
 	}
 	if (mapFog == -1)
 	{
-		mapFog = Weather_OwnFog(MAP_FOG_NAME, false);
+		mapFog = Fog_Controller(Weather_None);
 		if (mapFog == -1)
 		{
 			return;
@@ -105,9 +249,54 @@ void Weather_RestoreFog(int client)
 	if (target[0] == '\0')
 	{
 		// Unnamed, so no map logic can target it: a name is safe to add.
-		DispatchKeyValue(mapFog, "targetname", MAP_FOG_NAME);
-		strcopy(target, sizeof(target), MAP_FOG_NAME);
+		DispatchKeyValue(mapFog, "targetname", FOG_NONE_NAME);
+		strcopy(target, sizeof(target), FOG_NONE_NAME);
 	}
 	SetVariantString(target);
 	AcceptEntityInput(client, "SetFogController");
+}
+
+/** The storm's next lightning, at a random time. */
+static void Lightning_Wait()
+{
+	s_hLightning = CreateTimer(GetRandomFloat(LIGHTNING_GAP_MIN, LIGHTNING_GAP_MAX), Timer_LightningRise, _, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_LightningRise(Handle timer)
+{
+	s_hLightning = null;
+	if (Lightning_Blend(s_iLightningColor))
+	{
+		s_hLightning = CreateTimer(LIGHTNING_HOLD, Timer_LightningFall, _, TIMER_FLAG_NO_MAPCHANGE);
+	}
+	return Plugin_Stop;
+}
+
+public Action Timer_LightningFall(Handle timer)
+{
+	s_hLightning = null;
+	if (Lightning_Blend(s_iStormColor))
+	{
+		Lightning_Wait();
+	}
+	return Plugin_Stop;
+}
+
+/** The storm fog glides to `color` over LIGHTNING_BLEND seconds. False when the storm is over: the timers end. */
+static bool Lightning_Blend(const int color[4])
+{
+	int fog = s_eFogLook == Weather_Storm ? Fog_Find(s_sFogName[Weather_Storm]) : -1;
+	if (fog == -1)
+	{
+		return false;
+	}
+	// The controller never sets its distance targets itself, so they are given with every blend.
+	SetVariantFloat(s_flFogStart[Weather_Storm]);
+	AcceptEntityInput(fog, "SetStartDistLerpTo");
+	SetVariantFloat(s_flFogEnd[Weather_Storm]);
+	AcceptEntityInput(fog, "SetEndDistLerpTo");
+	SetVariantColor(color);
+	AcceptEntityInput(fog, "SetColorLerpTo");
+	AcceptEntityInput(fog, "StartFogTransition");
+	return true;
 }

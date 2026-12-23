@@ -39,7 +39,7 @@ export function AdminSettingsSearch({ children }: { children: ReactNode }) {
 	const entries = useMemo(() => settingEntries(role), [role]);
 	const found = matchEntries(entries, query, LIMIT);
 	const searching = query.trim() !== "";
-	const first = found[0];
+	const [first] = found;
 
 	// The query of the address now shown (Back, Forward, a shared link), or
 	// the setting it points at.

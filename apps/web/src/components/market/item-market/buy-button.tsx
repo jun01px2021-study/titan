@@ -4,12 +4,11 @@ import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 import type { ComponentProps } from "react";
-
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import type { Listing, MarketItem } from "@/components/market/types";
-import { formatCredits } from "@/lib/format";
 import type { MarketViewer } from "./types";
 
 type Size = ComponentProps<typeof ConfirmButton>["size"];
@@ -58,7 +57,12 @@ export function BuyButton({
 		<ConfirmButton
 			className={className}
 			confirmLabel="Buy"
-			description={`${formatCredits(listing.price, { unit: true })} will be taken from your balance.`}
+			description={
+				<>
+					<CurrencyAmount amount={listing.price} currency="credits" /> will be
+					taken from your balance.
+				</>
+			}
 			disabled={own || viewer.credits < listing.price || pending}
 			onConfirm={() => onBuy(listing)}
 			size={size}

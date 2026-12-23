@@ -1,11 +1,11 @@
 /**
- * Pictures of TF2 maps that ship with the site: by the map's base name, the
+ * A map's picture comes from the maps database first (`mapCover` below). The
+ * stock pictures of TF2 maps that ship with the site stand in for maps it has
+ * none of: by the map's base name, the
  * game's own main menu backgrounds of those maps (public/servers/menu, see
  * CREDITS.txt there) and the Harvest render of the arcade farm; by the full
  * name, the game's map select picture of every stock map
- * (stock-map-pictures.ts). Custom maps get theirs from the map library
- * (staff thumbnails, filled from each BSP's own menu picture). A server row
- * shows its map's picture; a map without one gets its mode's cover
+ * (stock-map-pictures.ts). A map with neither gets its mode's cover
  * (modes.ts `coverOf`). Pure (bun-tested in map-pictures.test.ts, which also
  * checks every file is there).
  */
@@ -58,10 +58,25 @@ export function mapPicture(map: string | null | undefined): string | null {
 }
 
 /**
- * What the PLAY card's backdrop shows for the map on it: the game's main
- * menu picture of that map (served at every width), a staff thumbnail or
- * another picture of it, or null when the site has none (the visit's
- * random main menu picture stands in).
+ * A map's picture from the maps database (`GET /api/maps/covers`, keyed by
+ * lower-case name), by the name a server or rotation gives it. Null when it
+ * has none. Always ask this before `mapPicture`.
+ */
+export function mapCover(
+	covers: ReadonlyMap<string, string>,
+	map: string | null | undefined
+): string | null {
+	if (!map) {
+		return null;
+	}
+	return covers.get(map) ?? covers.get(mapFileName(map)) ?? null;
+}
+
+/**
+ * What the PLAY card's backdrop shows for the map on it: its picture from
+ * the maps database, else the game's main menu picture of that map (served
+ * at every width) or another stock picture, or null when the site has none
+ * (the visit's random main menu picture stands in).
  */
 export type MapBackdrop =
 	| { kind: "menu"; backdrop: MenuBackdrop }
@@ -69,14 +84,14 @@ export type MapBackdrop =
 
 export function mapBackdrop(
 	map: string | null | undefined,
-	thumbnails: ReadonlyMap<string, string>
+	covers: ReadonlyMap<string, string>
 ): MapBackdrop | null {
 	if (!map) {
 		return null;
 	}
-	const staff = thumbnails.get(map);
-	if (staff) {
-		return { kind: "picture", src: staff };
+	const cover = mapCover(covers, map);
+	if (cover) {
+		return { kind: "picture", src: cover };
 	}
 	const base = mapBaseName(map);
 	const menu = MENU_BACKDROPS.find((b) => b.key === base);

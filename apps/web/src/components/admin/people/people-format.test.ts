@@ -75,6 +75,9 @@ describe("plusState", () => {
 describe("roleEnd", () => {
 	test("permanent, later, soon, ended", () => {
 		expect(roleEnd(null, NOW)).toEqual({ kind: "permanent" });
+		// An end decades away is an imported "never".
+		expect(roleEnd(at(72 * 365), NOW)).toEqual({ kind: "permanent" });
+		expect(roleEnd(at(365), NOW)).toEqual({ daysLeft: 365, kind: "later" });
 		expect(roleEnd(at(90), NOW)).toEqual({ daysLeft: 90, kind: "later" });
 		expect(roleEnd(at(15), NOW)).toEqual({ daysLeft: 15, kind: "later" });
 		expect(roleEnd(at(14), NOW)).toEqual({ daysLeft: 14, kind: "soon" });

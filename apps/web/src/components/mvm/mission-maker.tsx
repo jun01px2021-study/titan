@@ -4,7 +4,8 @@
 // it as you go, and take it away as a .pop file the server runs. Missions
 // that use rafmod's keys keep them, in "Other keys" fields and on import.
 // A draft saved to the account has a share link, `?m=<slug>`, that opens it
-// as a draft for whoever follows it.
+// as a draft for whoever follows it. `?copy=<workshop id>` opens a copy of a
+// Workshop mission as a new one (./use-mission-copy).
 
 import { slugSchema } from "@hype/contracts/tf2-creations/common";
 import { Button } from "@hype/ui/components/button";
@@ -17,16 +18,16 @@ import {
 	PlusIcon,
 	Trash2Icon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useMe } from "@/hooks/use-me";
-import { type Mission, newWave, withNewIds } from "@/lib/mvm/mission";
+import { type Mission, withNewIds } from "@/lib/mvm/mission";
 import { getMission } from "@/lib/tf2/missions";
 import { toast } from "@/lib/toast";
 
 import { AccountBar } from "./account-bar";
-import { ChecksPanel } from "./checks-panel";
-import { insertAfter, moveItem } from "./fields";
+import { TOUCH_ROW } from "./fields";
 import { ImportPanel } from "./import-panel";
 import {
 	detailMission,
@@ -43,69 +44,44 @@ import {
 	saveActiveId,
 	saveDrafts,
 } from "./mission-drafts";
-import { MissionsDialog } from "./missions-dialog";
-import { SettingsCard } from "./settings-card";
-import { SupportCard } from "./support-card";
-import { WaveCard } from "./wave-card";
+import { PresetTargetProvider } from "./preset-source";
+import { useMissionCopy } from "./use-mission-copy";
 
-function MissionEditor({
-	mission,
-	onChange,
-}: {
-	mission: Mission;
-	onChange: (mission: Mission) => void;
-}) {
-	const { waves } = mission;
-	const setWaves = (next: Mission["waves"]) =>
-		onChange({ ...mission, waves: next });
+function Opening({ children }: { children: string }) {
 	return (
-		<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-			<div className="grid min-w-0 gap-6">
-				<SettingsCard mission={mission} onChange={onChange} />
-				<section aria-label="Waves" className="grid gap-4">
-					{waves.map((wave, i) => (
-						<WaveCard
-							count={waves.length}
-							index={i}
-							key={wave.id}
-							onChange={(next) =>
-								setWaves(waves.map((w) => (w.id === wave.id ? next : w)))
-							}
-							onDuplicate={() =>
-								setWaves(insertAfter(waves, i, withNewIds(wave)))
-							}
-							onMove={(to) => setWaves(moveItem(waves, i, to))}
-							onRemove={() => setWaves(waves.filter((w) => w.id !== wave.id))}
-							wave={wave}
-						/>
-					))}
-					<Button
-						className="justify-self-start"
-						onClick={() => setWaves([...waves, newWave()])}
-						variant="outline"
-					>
-						<PlusIcon data-icon="inline-start" />
-						Add wave
-					</Button>
-				</section>
-				<SupportCard
-					entries={mission.missions}
-					onChange={(missions) => onChange({ ...mission, missions })}
-				/>
-			</div>
-			<aside className="min-w-0 lg:sticky lg:top-20">
-				<ChecksPanel mission={mission} />
-			</aside>
-		</div>
+		<p className="flex items-center gap-2 py-10 text-muted-foreground text-sm">
+			<Loader2Icon className="size-4 animate-spin" />
+			{children}
+		</p>
 	);
 }
+
+// Drafts live in the browser, so the server never draws these: they load after
+// the page itself and stay out of its first-load budget (bundle-budget.ts).
+const MissionEditor = dynamic(
+	() => import("./mission-editor").then((m) => m.MissionEditor),
+	{ loading: () => <Opening>Opening the editor…</Opening>, ssr: false }
+);
+const MissionsDialog = dynamic(
+	() => import("./missions-dialog").then((m) => m.MissionsDialog),
+	{ ssr: false }
+);
+const NewMissionDialog = dynamic(
+	() => import("./preset-missions").then((m) => m.NewMissionDialog),
+	{ ssr: false }
+);
 
 /** Delete in two steps, so one stray click loses nothing. */
 function DeleteDraft({ onDelete }: { onDelete: () => void }) {
 	const [asking, setAsking] = useState(false);
 	if (!asking) {
 		return (
-			<Button onClick={() => setAsking(true)} size="sm" variant="ghost">
+			<Button
+				className={TOUCH_ROW}
+				onClick={() => setAsking(true)}
+				size="sm"
+				variant="ghost"
+			>
 				<Trash2Icon data-icon="inline-start" />
 				Delete
 			</Button>
@@ -113,10 +89,20 @@ function DeleteDraft({ onDelete }: { onDelete: () => void }) {
 	}
 	return (
 		<>
-			<Button onClick={onDelete} size="sm" variant="destructive">
+			<Button
+				className={TOUCH_ROW}
+				onClick={onDelete}
+				size="sm"
+				variant="destructive"
+			>
 				Delete this draft
 			</Button>
-			<Button onClick={() => setAsking(false)} size="sm" variant="ghost">
+			<Button
+				className={TOUCH_ROW}
+				onClick={() => setAsking(false)}
+				size="sm"
+				variant="ghost"
+			>
 				Keep it
 			</Button>
 		</>
@@ -163,6 +149,7 @@ export function MissionMaker() {
 	const [activeId, setActiveId] = useState("");
 	const [importing, setImporting] = useState(false);
 	const [browsing, setBrowsing] = useState(false);
+	const [starting, setStarting] = useState(false);
 	const [saved, setSaved] = useState(true);
 	// The latest list and pick, for answers that arrive after a fetch.
 	const latest = useRef({ activeId: "", drafts: [] as Draft[] });
@@ -175,6 +162,16 @@ export function MissionMaker() {
 		saveActiveId(nextActive);
 		writeSlug(next.find((d) => d.id === nextActive));
 	}, []);
+
+	/** A new draft in front of the others. */
+	const add = useCallback(
+		(mission?: Mission) => {
+			const draft = newDraft(mission);
+			setImporting(false);
+			commit([draft, ...latest.current.drafts], draft.id);
+		},
+		[commit]
+	);
 
 	/** A saved mission into a draft: the one made from it before, or a new one. */
 	const openSaved = useCallback(
@@ -236,15 +233,12 @@ export function MissionMaker() {
 			live = false;
 		};
 	}, [openSaved]);
+	// After the effect above, which loads the drafts the copy joins.
+	useMissionCopy(add);
 
 	const active = drafts?.find((d) => d.id === activeId);
 	if (!(drafts && active)) {
-		return (
-			<p className="flex items-center gap-2 py-10 text-muted-foreground text-sm">
-				<Loader2Icon className="size-4 animate-spin" />
-				Opening your drafts…
-			</p>
-		);
+		return <Opening>Opening your drafts…</Opening>;
 	}
 
 	const select = (id: string) => {
@@ -252,11 +246,6 @@ export function MissionMaker() {
 		setActiveId(id);
 		saveActiveId(id);
 		writeSlug(drafts.find((d) => d.id === id));
-	};
-	const add = (mission?: Mission) => {
-		const draft = newDraft(mission);
-		setImporting(false);
-		commit([draft, ...drafts], draft.id);
 	};
 	const update = (mission: Mission) =>
 		commit(
@@ -292,16 +281,22 @@ export function MissionMaker() {
 				<div className="flex flex-wrap items-center gap-2">
 					<OptionSelect
 						aria-label="Draft"
-						className="w-full sm:w-72"
+						className="pointer-coarse:h-11! w-full max-sm:h-11! sm:w-72"
 						onValueChange={select}
 						options={drafts.map((d) => ({ label: draftLabel(d), value: d.id }))}
 						value={active.id}
 					/>
-					<Button onClick={() => add()} size="sm" variant="outline">
+					<Button
+						className={TOUCH_ROW}
+						onClick={() => setStarting(true)}
+						size="sm"
+						variant="outline"
+					>
 						<PlusIcon data-icon="inline-start" />
 						New
 					</Button>
 					<Button
+						className={TOUCH_ROW}
 						onClick={() =>
 							add({
 								...withNewIds(active.mission),
@@ -316,6 +311,7 @@ export function MissionMaker() {
 					</Button>
 					<Button
 						aria-expanded={importing}
+						className={TOUCH_ROW}
 						onClick={() => setImporting((open) => !open)}
 						size="sm"
 						variant={importing ? "secondary" : "outline"}
@@ -323,7 +319,12 @@ export function MissionMaker() {
 						<FileUpIcon data-icon="inline-start" />
 						Import .pop
 					</Button>
-					<Button onClick={() => setBrowsing(true)} size="sm" variant="outline">
+					<Button
+						className={TOUCH_ROW}
+						onClick={() => setBrowsing(true)}
+						size="sm"
+						variant="outline"
+					>
 						<FolderOpenIcon data-icon="inline-start" />
 						Missions
 					</Button>
@@ -339,15 +340,24 @@ export function MissionMaker() {
 					<ImportPanel map={active.mission.map} onImport={add} />
 				) : null}
 			</div>
-			<MissionEditor
-				key={active.id}
-				mission={active.mission}
-				onChange={update}
+			<PresetTargetProvider mission={active.mission} onChange={update}>
+				<MissionEditor
+					key={active.id}
+					mission={active.mission}
+					onChange={update}
+				/>
+			</PresetTargetProvider>
+			<NewMissionDialog
+				onBlank={() => add()}
+				onOpen={add}
+				onOpenChange={setStarting}
+				open={starting}
 			/>
 			<MissionsDialog
 				onDeleted={onDeleted}
 				onOpen={openSaved}
 				onOpenChange={setBrowsing}
+				onPreset={add}
 				open={browsing}
 				signedIn={Boolean(me)}
 			/>

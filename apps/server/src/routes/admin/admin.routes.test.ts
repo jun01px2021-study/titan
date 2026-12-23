@@ -327,8 +327,8 @@ describe("staff roles", () => {
 
 		const list = (await (
 			await call("GET", "/api/admin/staff", { user: root })
-		).json()) as { items: { flags: string; id: string }[] };
-		expect(list.items.find((i) => i.id === target.id)?.flags).toBe(
+		).json()) as { items: { grant?: { flags: string }; id: string }[] };
+		expect(list.items.find((i) => i.id === target.id)?.grant?.flags).toBe(
 			"acfjkot:80"
 		);
 

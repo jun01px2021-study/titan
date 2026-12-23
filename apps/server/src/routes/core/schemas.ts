@@ -1,6 +1,7 @@
 // Response schemas (documentation only) for the external core surfaces in
 // `/api/openapi.json`. Types for clients live in `@hype/contracts/core`.
 import { AGE_BRACKETS } from "@hype/contracts/age";
+import { STAFF_GATE_STATES } from "@hype/contracts/two-step";
 import { z } from "zod";
 
 const balances = z.object({
@@ -32,8 +33,24 @@ export const meResponse = z.object({
 		.describe(
 			"Set while a ban locks the account out (403 BANNED on every other route)"
 		),
+	contributor: z
+		.object({
+			repos: z.array(z.object({ commits: z.number(), repo: z.string() })),
+		})
+		.nullable()
+		.optional()
+		.describe("The Contributor mark beside the player's name; null without"),
+	inGame: z
+		.boolean()
+		.optional()
+		.describe("Signed in from the game: some actions need Steam (403 SCOPE)"),
 	level: z.number().int(),
 	levelProgress: z.number().describe("0 to 1 inside the level"),
+	newItems: z
+		.number()
+		.int()
+		.optional()
+		.describe("Inventory items the player has not looked at yet"),
 	playing: z
 		.object({
 			address: z.string(),
@@ -75,7 +92,25 @@ export const meResponse = z.object({
 		.string()
 		.nullable()
 		.optional()
-		.describe('Zone picked in settings ("Asia/Singapore"); null when unset'),
+		.describe(
+			'Zone in use ("Asia/Singapore"): picked in settings, or on Auto the last one the browser reported; null when unset'
+		),
+	timezoneAuto: z
+		.boolean()
+		.optional()
+		.describe("Follows the browser; false when picked by hand"),
+	twoStep: z
+		.object({
+			enforceAt: z.string().nullable(),
+			role: z
+				.string()
+				.describe(
+					'The real role: user.role is "user" while staff tools are closed'
+				),
+			state: z.enum(STAFF_GATE_STATES),
+		})
+		.optional()
+		.describe("Two-step sign-in; staff accounts only"),
 	unreadNotifications: z.number().int(),
 	unviewedNotifications: z.number().int(),
 	user: z.object({
@@ -110,6 +145,31 @@ export const notificationPage = z.object({
 		})
 	),
 	nextCursor: z.string().nullable(),
+});
+
+export const readStateResponse = z.object({ read: z.array(z.string()) });
+
+export const launcherNotifications = z.object({
+	enabled: z.boolean().describe('The "Launcher" switch; off = no items'),
+	items: z
+		.array(
+			z.object({
+				body: z.string(),
+				category: z.string(),
+				createdAt: z.string(),
+				group: z.string().describe("Those of one group are shown as one"),
+				groupLabel: z.string(),
+				href: z.string().nullable(),
+				id: z.string(),
+				title: z.string(),
+				type: z.string(),
+			})
+		)
+		.describe("Unread, from the last 10 minutes, oldest first"),
+	quietInGame: z.boolean().describe("Show nothing while a game runs"),
+	read: z
+		.array(z.string())
+		.describe("Of the `shown` ids: read or deleted since"),
 });
 
 export const updatedResponse = z.object({ updated: z.number().int() });

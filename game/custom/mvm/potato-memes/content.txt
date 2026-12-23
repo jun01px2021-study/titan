@@ -4,7 +4,8 @@
 # <source> is a GitHub repository at a commit (owner/repo@commit), or `titan` for a file of this folder.
 #   - Every file is on the FastDL: the release content-20261221-potato-memes (a zip of these files, each checked
 #     against its blob hash) went up through .github/workflows/fastdl-content.yml, and content-20261221-oxidize-rr18
-#     for maps/mvm_oxidize_rr18.bsp (FastDL held a Git LFS pointer under that name until then).
+#     for maps/mvm_oxidize_rr18.bsp (FastDL held a Git LFS pointer under that name until then), and
+#     content-20261222-mvm-icons-2 for the music of mvm_faztown and mvm_silentsky_rc4 (#805).
 #   - game/server/setup-potato-memes.sh fetches the files that are neither maps nor `titan` from the FastDL into
 #     tf/custom/potato-memes, checking each blob hash (maps come from the map fetcher, `titan` files from this
 #     folder), and writes configs/map-downloads.txt.
@@ -356,6 +357,23 @@ mvm_faztown	589db295a65711582d9f9d8af7bcfb1ff3263e40	12782	potato-tf/MemesAssets
 mvm_faztown	e2577218aa3b7d8f40c825dde4f02aca92acee3d	49717	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_clash_royale_rocket.mp3
 mvm_faztown	65c24b6b38ca79df3144bebd4211a0f37b82463d	53254	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_pipe.mp3
 mvm_faztown	982ac369a08ed870b16059ba3a0c9e05ccfeeb0d	12667	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_supercell.mp3
+mvm_faztown	5e07dcf7610bb6aeafdf3cff309c88dfd6c53b62	218359	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_angel.mp3
+mvm_faztown	65ed654feead59259dfff2b2c76fe1e4e07bbfa0	142715	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_bruh_reverb.mp3
+mvm_faztown	45dd633042a6c2d074a2c89c7cd1fdf75bb6f4d2	354655	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_candice.mp3
+mvm_faztown	9c71b57e14b619d6da2cc7e09c7e43f4a8c8d1d7	3559423	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_captain_punch_phase1.mp3
+mvm_faztown	1b6b6b57f21c0324b09b8e8dfee799a67c3cafa9	2958803	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_captain_punch_phase2.mp3
+mvm_faztown	f107082d4caaf3d0d3b55f537694290216e4b4b2	2651884	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_classical_music.mp3
+mvm_faztown	c63ff85d8e96cd8da81f695841d487edb00dda03	722246	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_demonic_presence.mp3
+mvm_faztown	2120b1f6cff6b8a2373153a4eed88e605ea9b50b	1241526	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_fallen_angel.mp3
+mvm_faztown	fe451c6e2fc85fa1a04c3e8379bddf99eb722ff6	2807189	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_finalboss_phase1.mp3
+mvm_faztown	1a833b03c8e0edff54e86cdea524529765e0c11c	6157593	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_finalboss_phase2_1.mp3
+mvm_faztown	ccdf4823992c0ff6e00f9069fa3a37e7520f87fb	481208	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_freddyfazbear.mp3
+mvm_faztown	e51a5089045b88d7e72e5928b8600ea56bd33b8f	658155	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_glassbreaking.mp3
+mvm_faztown	7a841351ded30634a53af39e4e2e6feb09ddb850	396613	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_powerout.mp3
+mvm_faztown	d2dfe6c39c8574aae06b001ddec2c9384282c478	3769028	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_mad_dog.mp3
+mvm_faztown	c0fc037b05213bb0ba9ff73f8ab9a3b6ecfef0b1	3357744	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_ripandtear.mp3
+mvm_faztown	4a0675e494bbf35d3ae83729dd3d30c9a5f6c1d2	489892	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_secret_boss.mp3
+mvm_faztown	eb5402e6d02b487e32829eb165c37ee8961587ca	2119733	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/fatty_sage.mp3
 mvm_kelly_rc1b	bba9a026adabe85568c1efd19d6d206e2f9a8b0d	157	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	materials/hud/leaderboard_class_dababy_car.vmt
 mvm_kelly_rc1b	cd0d5d9fbc872c9d210a2167979e66a9348f01ba	5696	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	materials/hud/leaderboard_class_dababy_car.vtf
 mvm_kelly_rc1b	68f31d760473c035a20cd9925386f6ad1fe28224	151	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	materials/hud/leaderboard_class_egas.vmt
@@ -909,6 +927,11 @@ mvm_silentsky_rc4	5b8366fe9916fffce5639e60d49eee336e33a124	12002	potato-tf/Memes
 mvm_silentsky_rc4	7a841351ded30634a53af39e4e2e6feb09ddb850	396613	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/pda_w4_powerout.mp3
 mvm_silentsky_rc4	34070120faf11347b5a1230d15fcac43a5367e4e	54505	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/pda_w7_tank_growing.mp3
 mvm_silentsky_rc4	608e722b856e9375b76b9e3bf59155cfcd2b923d	43566	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/pda_w7_whatthe.mp3
+mvm_silentsky_rc4	ce5eb6d0f2efde3856dedd680fd5942e1693b958	4733557	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/pda_w10_final_boss.mp3
+mvm_silentsky_rc4	7fb86e7590a953ff5dae6006513ce384fbc3729e	1278465	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/pda_w10_savior_of_humens.mp3
+mvm_silentsky_rc4	0f4de60e5443f986d971fc67b4b90dd694a6ef04	53335	potato-tf/ArchiveAssets@2214b3dd3ec2c98ea6013cbe0f015084c3980fc2	sound/pda_w7_sntr.mp3
+mvm_silentsky_rc4	8dfb5c617b6d4554c211ba29ad4bd08a44f4905c	8630	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/sniper_negativevocalization03_short.mp3
+mvm_silentsky_rc4	41223203fce0cd973f9417d78805cf9e07be61a9	1580801	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/pda_w6_pissmass_holiday.mp3
 mvm_skangus_rc9	e798919d4c8b5e3eee7d9a25f7130c40ba51fa02	162	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	materials/hud/leaderboard_class_sentry_buster_2.vmt
 mvm_skangus_rc9	e798919d4c8b5e3eee7d9a25f7130c40ba51fa02	162	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	materials/hud/leaderboard_class_sentry_buster_3.vmt
 mvm_skangus_rc9	beb2a098ed2c5aa35ec5b195103190e86ddcb186	174	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	materials/hud/leaderboard_class_sentry_buster_antigravity.vmt

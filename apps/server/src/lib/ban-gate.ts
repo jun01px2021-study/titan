@@ -22,14 +22,17 @@ import { getActiveBan } from "../services/core/bans";
 import { HttpError } from "./errors";
 import type { AppEnv } from "./http";
 
-/** What a locked account may still call: who it is, its ban and the appeal. */
+/** What a locked account may still call: who it is, its ban, its strikes and its own appeal. */
 export const BAN_OPEN_PATHS: readonly { method: string; path: string }[] = [
 	{ method: "GET", path: "/api/core/me" },
 	{ method: "GET", path: "/api/core/viewer" },
 	{ method: "GET", path: "/api/core/bans/status" },
+	{ method: "GET", path: "/api/core/bans/appeal" },
 	{ method: "POST", path: "/api/core/bans/appeal" },
+	{ method: "POST", path: "/api/core/bans/appeal/replies" },
 	{ method: "GET", path: "/api/core/flags" },
 	{ method: "GET", path: "/api/core/flags/switches" },
+	{ method: "GET", path: "/api/me/strikes" },
 	{ method: "POST", path: "/api/core/client-errors" },
 ];
 
@@ -112,9 +115,17 @@ export async function banLockoutOf(
 	return ban;
 }
 
-/** The lockout of the signed-in user of this request (null when signed out). */
-export const requestBanLockout = (c: Context<AppEnv>) =>
-	banLockoutOf(c.get("user") as LockUser | null);
+/**
+ * The lockout of the signed-in user of this request (null when signed out).
+ * Staff who still have to pass two-step sign-in count as staff: their session
+ * only carries the player role until then.
+ */
+export const requestBanLockout = async (
+	c: Context<AppEnv>
+): Promise<MeBan | null> =>
+	c.get("staffGate")
+		? null
+		: await banLockoutOf(c.get("user") as LockUser | null);
 
 /** 403 BANNED for a locked account outside `BAN_OPEN_PATHS` (file header). */
 export const banGate = createMiddleware<AppEnv>(async (c, next) => {

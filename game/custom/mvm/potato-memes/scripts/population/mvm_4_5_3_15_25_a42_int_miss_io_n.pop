@@ -2900,7 +2900,7 @@ ExtraSpawnPoint [$SIGSEGV]  //Adds spawn points on specified location
                 CustomWeaponModel [$SIGSEGV]
 				{
 					Slot 2
-					Model "models\empty.mdl"
+					Model "models/empty.mdl"
 				}
                 
             }

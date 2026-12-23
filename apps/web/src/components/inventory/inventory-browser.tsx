@@ -1,8 +1,6 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -11,66 +9,49 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { Input } from "@hype/ui/components/input";
-import { OptionSelect } from "@hype/ui/components/option-select";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@hype/ui/components/tooltip";
-import { cn } from "@hype/ui/lib/utils";
 import {
 	type InfiniteData,
 	type UseInfiniteQueryResult,
 	useInfiniteQuery,
-	useMutation,
 } from "@tanstack/react-query";
-import {
-	HeartIcon,
-	LockIcon,
-	PackageIcon,
-	SearchIcon,
-	ShoppingCartIcon,
-	Trash2Icon,
-	XIcon,
-	ZapIcon,
-} from "lucide-react";
-import type { Route } from "next";
+import { LockIcon, PackageIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArcadeAgeGate } from "@/components/age/arcade-age-gate";
 import { PlayRewardPop } from "@/components/arcade/play-reward";
-import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { BackpackCosmetics } from "@/components/flair/backpack-cosmetics";
-import { CategoryChips } from "@/components/site/category-chips";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryState } from "@/components/site/query-state";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
-import { formatCredits, formatNumber } from "@/lib/format";
-import { toast } from "@/lib/toast";
-import { CategorySheetButton } from "./category-filter";
+import { formatNumber } from "@/lib/format";
 import {
 	CHESTS,
 	COSMETICS,
 	categoryFromParam,
+	filtersFromParams,
+	type GridFilters,
 	inventoryCategories,
 	withCategory,
+	withFilters,
 } from "./category-url";
-import { INVENTORY_FIRST_PAGE, INVENTORY_ORDERS } from "./constants";
+import { InventoryFilters } from "./grid-filters";
 import {
-	INVENTORY_KEY,
-	toastError,
-	useDebounced,
-	useInvalidateInventory,
-} from "./hooks";
-
+	type GridView,
+	isFirstView,
+	isNarrowed,
+	nextPageOf,
+	pageParams,
+} from "./grid-view";
+import { INVENTORY_KEY, useDebounced } from "./hooks";
+import { ModeAlert, ModeToggles, useQuickAction } from "./inventory-modes";
 import { ItemGrid, ItemGridSkeleton, ItemTile } from "./item-tile";
 import { LoadMoreItems } from "./load-more-items";
+import { NewItemsBar, useNewItems } from "./new-items";
 import type { InventoryMode, InventoryPage, InventoryRow } from "./types";
 
 /* The inspect dialog (and its owner actions) loads the first time it opens. */
@@ -85,43 +66,66 @@ const ChestOpener = dynamic(
 	{ loading: () => <ItemGridSkeleton /> }
 );
 
-const MODES: {
-	mode: InventoryMode;
-	label: string;
-	hint: string;
-	icon: typeof HeartIcon;
-}[] = [
-	{
-		hint: "Quicksell mode: click on an item to instantly sell it back to the shop",
-		icon: ShoppingCartIcon,
-		label: "Quicksell",
-		mode: "sell",
-	},
-	{
-		hint: "Quick delete mode: click on an item to instantly and permanently delete it",
-		icon: Trash2Icon,
-		label: "Quick delete",
-		mode: "delete",
-	},
-	{
-		hint: "Quick favourite mode: click on an item to instantly (un)favourite it",
-		icon: HeartIcon,
-		label: "Quick favourite",
-		mode: "favourite",
-	},
-	{
-		hint: "Speed favourite mode: similar items are grouped together; click to (un)favourite every copy",
-		icon: ZapIcon,
-		label: "Speed favourite",
-		mode: "group",
-	},
-];
+/**
+ * Writes the search, the sort and the filters into the address, so Back from
+ * an item's history page (or a reload) shows the same items again (#1473).
+ */
+function useFiltersInAddress({
+	fresh,
+	order,
+	quality,
+	search,
+	tradable,
+}: GridFilters) {
+	const pathname = usePathname();
+	// Following a link to another mode drops them from the address: put back.
+	const params = useSearchParams().toString();
+	useEffect(() => {
+		const written = filtersFromParams(new URLSearchParams(params));
+		const query = withFilters(params, {
+			fresh,
+			order,
+			quality,
+			search,
+			tradable,
+		});
+		if (
+			window.location.pathname === pathname &&
+			query !== withFilters(params, written)
+		) {
+			window.history.replaceState(null, "", `${pathname}${query}`);
+		}
+	}, [fresh, order, params, pathname, quality, search, tradable]);
+}
 
-const PAGE_SIZE = INVENTORY_FIRST_PAGE.limit;
+/** The grid's items, page by page; the server page's first page to start with. */
+const useItemPages = (
+	user: string,
+	view: GridView,
+	enabled: boolean,
+	initialPage: InventoryPage | undefined
+) =>
+	useInfiniteQuery({
+		enabled,
+		getNextPageParam: nextPageOf,
+		initialData:
+			initialPage && isFirstView(view)
+				? { pageParams: [1], pages: [initialPage] }
+				: undefined,
+		initialPageParam: 1,
+		queryFn: ({ pageParam }) =>
+			api.get<InventoryPage>(
+				`/api/inventory/users/${encodeURIComponent(user)}/items`,
+				pageParams(view, pageParam)
+			),
+		queryKey: [...INVENTORY_KEY, "items", user, view],
+		// `initialData` is optional: the result can still be pending.
+	}) as UseInfiniteQueryResult<InfiniteData<InventoryPage>>;
 
-/** inventory.php + load_inventory_items.php */
 /** Tiles above the fold get eager, high-priority images. */
 const PRIORITY_TILES = 4;
+
+/** inventory.php + load_inventory_items.php */
 
 export function InventoryBrowser({
 	user,
@@ -138,13 +142,19 @@ export function InventoryBrowser({
 }) {
 	const isMine = user === "me";
 	const { data: me } = useMe();
-	const [search, setSearch] = useState("");
-	const { arcade } = useFlags();
-	// The address holds the category (?category=Chest): linkable, and it
-	// survives a reload. Next passes replaceState on to useSearchParams.
+	const { minor } = useFlags();
+	// The address holds the category (?category=Chest) and the filters:
+	// linkable, and they survive a reload and Back. Next passes replaceState
+	// on to useSearchParams.
 	const pathname = usePathname();
 	const params = useSearchParams();
-	const category = categoryFromParam(params.get("category"), isMine);
+	const [asked] = useState(() => filtersFromParams(params));
+	const [filters, setFilters] = useState(asked);
+	// What each filter would list. Kept while the next view loads, so the
+	// counts and the chips stay put.
+	const [facets, setFacets] = useState(initialPage?.facets);
+	const owned = facets?.types.map(({ value }) => value);
+	const category = categoryFromParam(params.get("category"), isMine, owned);
 	const setCategory = (name: string) =>
 		window.history.replaceState(
 			null,
@@ -152,97 +162,44 @@ export function InventoryBrowser({
 			`${pathname}${withCategory(params.toString(), name)}`
 		);
 	const cosmetics = category === COSMETICS;
-	// Your own chests open right here (18+, and while the arcade is on).
-	const chests = isMine && mode === "inspect" && arcade && category === CHESTS;
-	const categories = inventoryCategories(isMine);
-	const [order, setOrder] = useState(1);
+	// Your own chests open right here (18+).
+	const chests = isMine && mode === "inspect" && !minor && category === CHESTS;
 	const [inspecting, setInspecting] = useState<string | null>(null);
 	const inspectMounted = useOpenedOnce(inspecting !== null);
-	const debouncedSearch = useDebounced(search, 400);
-	const invalidate = useInvalidateInventory();
-
-	const isDefaultView =
-		category === INVENTORY_FIRST_PAGE.category &&
-		order === INVENTORY_FIRST_PAGE.order &&
-		!debouncedSearch;
-	const query = useInfiniteQuery({
-		// Cosmetics are not backpack rows: they come from the Flair API.
-		// The Chests view reads its own list.
-		enabled: !(cosmetics || chests),
-		getNextPageParam: (last: InventoryPage) =>
-			last.page < last.pages ? last.page + 1 : undefined,
-		initialData:
-			initialPage && isDefaultView
-				? { pageParams: [1], pages: [initialPage] }
-				: undefined,
-		initialPageParam: 1,
-		queryFn: ({ pageParam }) =>
-			api.get<InventoryPage>(
-				`/api/inventory/users/${encodeURIComponent(user)}/items`,
-				{
-					category,
-					limit: PAGE_SIZE,
-					mode,
-					order,
-					page: pageParam,
-					search: debouncedSearch || undefined,
-				}
-			),
-		queryKey: [
-			...INVENTORY_KEY,
-			"items",
-			user,
-			{ category, mode, order, search: debouncedSearch },
-		],
-		// `initialData` is optional: the result can still be pending.
-	}) as UseInfiniteQueryResult<InfiniteData<InventoryPage>>;
-
-	const quick = useMutation({
-		mutationFn: async (row: InventoryRow) => {
-			if (mode === "sell") {
-				const res = await api.post<{ payout: number }>(
-					`/api/inventory/items/${row.id}/sell`
-				);
-				return `${row.quality} ${plainText(row.name)} was successfully sold for ${formatCredits(res.payout)}.`;
-			}
-			if (mode === "delete") {
-				await api.delete(`/api/inventory/items/${row.id}`);
-				return `${row.quality} ${plainText(row.name)} was deleted.`;
-			}
-			if (mode === "group") {
-				await api.post("/api/inventory/items/favourite", {
-					favourite: !row.favourite,
-					itemId: row.itemId,
-				});
-			} else {
-				await api.post(`/api/inventory/items/${row.id}/favourite`, {
-					favourite: !row.favourite,
-				});
-			}
-			return `${row.quality} ${plainText(row.name)} ${row.favourite ? "unfavourited" : "favourited"}.`;
-		},
-		onError: toastError,
-		onSuccess: async (message) => {
-			toast.success(message, {
-				icon: mode === "sell" ? creditsToastIcon : undefined,
-			});
-			await invalidate();
-		},
-	});
-
+	const debouncedSearch = useDebounced(filters.search, 400);
+	// Items that arrived since you last looked (#226).
+	const fresh = useNewItems(
+		isMine && mode === "inspect",
+		setInspecting,
+		asked.fresh
+	);
+	const view: GridView = {
+		...filters,
+		category,
+		fresh: fresh.only,
+		mode,
+		search: debouncedSearch,
+	};
+	useFiltersInAddress(view);
+	// Cosmetics come from the Flair API, chests from their own list.
+	const query = useItemPages(user, view, !(cosmetics || chests), initialPage);
 	const first = query.data?.pages[0];
+	if (first?.facets && first.facets !== facets) {
+		setFacets(first.facets);
+	}
+
+	const quick = useQuickAction(mode);
+
 	// The views without this query still know whose inventory it is.
 	const head = first ?? initialPage;
 	const owner = head?.owner;
 	const items = query.data?.pages.flatMap((p) => p.items) ?? [];
 	const error = query.error instanceof ApiError ? query.error : null;
-	const activeMode = MODES.find((m) => m.mode === mode);
 	const categoryName = itemTypeName(category);
-	const resultLabel = `${
-		debouncedSearch
-			? `Results: "${debouncedSearch}" in ${categoryName}`
-			: categoryName
-	}${first ? ` · ${formatNumber(first.total)}` : ""}`;
+	const resultLabel = resultText(categoryName, debouncedSearch, first?.total);
+	const inspects = mode === "inspect" || !owner?.isOwner;
+	const pick = (row: InventoryRow) =>
+		inspects ? fresh.inspect(row.id, row.unseen === true) : quick.mutate(row);
 
 	if (error?.status === 403 || error?.status === 404) {
 		return <InventoryUnavailable error={error} />;
@@ -252,72 +209,21 @@ export function InventoryBrowser({
 		<PageContainer>
 			<PageHeader
 				actions={owner?.isOwner ? <ModeToggles mode={mode} /> : null}
-				description={
-					head
-						? `${formatNumber(head.summary.total)} items${
-								owner?.isOwner
-									? ` · ${formatNumber(head.summary.held)} in games`
-									: ""
-							}`
-						: "Browse and manage your inventory."
-				}
+				description={inventoryCount(head)}
 				title={inventoryTitle(owner)}
 			/>
 
-			{activeMode && owner?.isOwner ? (
-				<Alert className="mb-4">
-					<activeMode.icon />
-					<AlertTitle>{activeMode.label}</AlertTitle>
-					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-						{activeMode.hint}
-						<Button
-							nativeButton={false}
-							render={<Link href="/inventory" />}
-							size="sm"
-							variant="outline"
-						>
-							<XIcon />
-							Exit {activeMode.label.toLowerCase()}
-						</Button>
-					</AlertDescription>
-				</Alert>
-			) : null}
+			{owner?.isOwner ? <ModeAlert mode={mode} /> : null}
 
-			<div className="mb-3 flex flex-wrap items-center gap-2">
-				{/* Search and sort are the grid's; the Chests view has neither. */}
-				<div className={cn("relative min-w-56 flex-1", chests && "hidden")}>
-					<SearchIcon className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
-					<Input
-						aria-label="Search items"
-						className="pl-8"
-						onChange={(e) => setSearch(e.target.value)}
-						placeholder="Search items…"
-						value={search}
-					/>
-				</div>
-				<OptionSelect
-					aria-label="Sort items"
-					className={cn("w-48", chests && "hidden")}
-					onValueChange={(v) => setOrder(Number(v))}
-					options={INVENTORY_ORDERS.map(([value, label]) => ({
-						label,
-						value: String(value),
-					}))}
-					placeholder="Sort"
-					value={String(order)}
-				/>
-				<CategorySheetButton
-					categories={categories}
-					category={category}
-					onChange={setCategory}
-				/>
-			</div>
-
-			<CategoryChips
-				categories={categories}
+			<InventoryFilters
+				categories={inventoryCategories(isMine, owned)}
 				category={category}
-				className="mb-5 hidden md:flex"
-				onChange={setCategory}
+				facets={facets}
+				filters={filters}
+				found={first?.total}
+				onCategory={setCategory}
+				onChange={(change) => setFilters((now) => ({ ...now, ...change }))}
+				view={gridKind(chests, cosmetics)}
 			/>
 
 			{cosmetics ? (
@@ -328,22 +234,17 @@ export function InventoryBrowser({
 			) : null}
 			{chests ? (
 				<ArcadeAgeGate stay>
-					<ChestOpener onInspect={setInspecting} />
+					<ChestOpener onInspect={(id) => fresh.inspect(id, fresh.count > 0)} />
 				</ArcadeAgeGate>
 			) : null}
 			{cosmetics || chests ? null : (
 				<>
-					<div className="mb-2 text-muted-foreground text-xs">
-						{resultLabel}
+					<div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+						<span className="text-muted-foreground text-xs">{resultLabel}</span>
+						<NewItemsBar items={fresh} />
 					</div>
 					<QueryState
-						empty={
-							<Empty className="border border-dashed">
-								<EmptyHeader>
-									<EmptyTitle>No items found of this item type.</EmptyTitle>
-								</EmptyHeader>
-							</Empty>
-						}
+						empty={<NoItems narrowed={isNarrowed(view)} />}
 						error={query.error}
 						errorTitle="Couldn't load this inventory"
 						isEmpty={items.length === 0}
@@ -359,11 +260,7 @@ export function InventoryBrowser({
 									favourite={row.favourite}
 									item={row}
 									key={row.id}
-									onClick={() =>
-										mode === "inspect" || !owner?.isOwner
-											? setInspecting(row.id)
-											: quick.mutate(row)
-									}
+									onClick={() => pick(row)}
 									priority={index < PRIORITY_TILES}
 								/>
 							))}
@@ -386,6 +283,37 @@ export function InventoryBrowser({
 	);
 }
 
+/** Chests and Cosmetics are lists of their own; the rest is the grid. */
+function gridKind(chests: boolean, cosmetics: boolean) {
+	if (chests) {
+		return "chests";
+	}
+	return cosmetics ? "cosmetics" : "grid";
+}
+
+/** "120 items · 3 in games" under the title. */
+function inventoryCount(head: InventoryPage | undefined): string {
+	if (!head) {
+		return "Browse and manage your inventory.";
+	}
+	const total = `${formatNumber(head.summary.total)} items`;
+	return head.owner.isOwner
+		? `${total} · ${formatNumber(head.summary.held)} in games`
+		: total;
+}
+
+/** The line above the grid: the type or the search, and how many. */
+function resultText(
+	categoryName: string,
+	search: string,
+	total: number | undefined
+): string {
+	const label = search
+		? `Results: "${search}" in ${categoryName}`
+		: categoryName;
+	return total === undefined ? label : `${label} · ${formatNumber(total)}`;
+}
+
 function inventoryTitle(owner: InventoryPage["owner"] | undefined): string {
 	if (!owner) {
 		return "Inventory";
@@ -393,36 +321,17 @@ function inventoryTitle(owner: InventoryPage["owner"] | undefined): string {
 	return owner.isOwner ? "My Inventory" : `${owner.name}'s Inventory`;
 }
 
-function ModeToggles({ mode }: { mode: InventoryMode }) {
+function NoItems({ narrowed }: { narrowed: boolean }) {
 	return (
-		<div className="flex items-center gap-1">
-			{MODES.map((m) => (
-				<Tooltip key={m.mode}>
-					<TooltipTrigger
-						render={
-							<Button
-								aria-label={m.label}
-								nativeButton={false}
-								render={
-									<Link
-										href={
-											(mode === m.mode
-												? "/inventory"
-												: `/inventory?mode=${m.mode}`) as Route
-										}
-									/>
-								}
-								size="icon-sm"
-								variant={mode === m.mode ? "default" : "outline"}
-							/>
-						}
-					>
-						<m.icon />
-					</TooltipTrigger>
-					<TooltipContent>{m.hint}</TooltipContent>
-				</Tooltip>
-			))}
-		</div>
+		<Empty className="border border-dashed">
+			<EmptyHeader>
+				<EmptyTitle>
+					{narrowed
+						? "No items match these filters."
+						: "No items found of this item type."}
+				</EmptyTitle>
+			</EmptyHeader>
+		</Empty>
 	);
 }
 

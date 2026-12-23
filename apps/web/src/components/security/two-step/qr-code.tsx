@@ -1,7 +1,6 @@
 import { cn } from "@hype/ui/lib/utils";
 
-import { isQrMatrix, QR_QUIET_ZONE, qrPath } from "./qr";
-import type { QrMatrix } from "./types";
+import { isQrMatrix, QR_QUIET_ZONE, type QrMatrix, qrPath } from "./qr";
 
 /**
  * The QR code the server sent as modules. Always black on white, in every

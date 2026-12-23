@@ -3,6 +3,14 @@
 // writes them. Suites build the board's catalog from it, so they run without
 // the asset folder (which is not in git).
 
+import {
+	SKINS_FILE,
+	type SkinsFile,
+	TAUNTS_FILE,
+	type TauntsFile,
+	UNUSUALS_FILE,
+	type UnusualsFile,
+} from "@hype/contracts/tf2-items/skin";
 import type { Tf2Class } from "@hype/contracts/tf2-trading/item-spec";
 
 import { buildCatalog, type Catalog } from "../catalog/catalog";
@@ -38,8 +46,12 @@ const BILLS_HAT = {
 /** Definition indexes of the fixture's items. */
 export const DEFINDEX = {
 	billsHat: 126,
+	civicDutyWarPaint: 17_240,
+	kazotskyKick: 1157,
 	key: 5021,
 	nameTag: 5020,
+	/** Night Owl Scattergun as an item of its own, from before war paints. */
+	oldNightOwl: 15_002,
 	reclaimed: 5001,
 	refined: 5002,
 	rocketLauncher: 205,
@@ -61,10 +73,13 @@ export const EFFECT = {
 	showstopper: 3001,
 } as const;
 
+/** Skins of the fixture, by paint kit id. */
+export const SKIN = { civicDuty: 240, nightOwl: 14 } as const;
+
 const CLASS_ITEMS: Partial<Record<Tf2Class, Record<string, unknown>>> = {
 	heavy: { 126: BILLS_HAT, 378: TEAM_CAPTAIN },
 	medic: { 126: BILLS_HAT, 378: TEAM_CAPTAIN },
-	scout: { 126: BILLS_HAT, 200: SCATTERGUN },
+	scout: { 126: BILLS_HAT, 200: SCATTERGUN, 15002: SCATTERGUN },
 	soldier: { 126: BILLS_HAT, 205: ROCKET_LAUNCHER, 378: TEAM_CAPTAIN },
 };
 
@@ -104,6 +119,59 @@ const EFFECTS = {
 	3001: "Showstopper",
 };
 
+const SKINS: SkinsFile = {
+	legacy: {
+		[DEFINDEX.oldNightOwl]: {
+			skin: SKIN.nightOwl,
+			weapon: DEFINDEX.scattergun,
+		},
+	},
+	skins: {
+		[SKIN.civicDuty]: {
+			grade: "freelance",
+			name: "Civic Duty Mk.II",
+			picture: "https://example.com/civic-duty.png",
+			warPaint: DEFINDEX.civicDutyWarPaint,
+			weapons: [DEFINDEX.scattergun],
+			wears: [1, 2, 3],
+		},
+		[SKIN.nightOwl]: {
+			grade: "mercenary",
+			name: "Night Owl",
+			picture: null,
+			pictures: {
+				[DEFINDEX.scattergun]: "https://example.com/night-owl-scattergun.png",
+			},
+			weapons: [DEFINDEX.scattergun],
+			wears: [1, 2, 3, 4, 5],
+		},
+	},
+	v: 1,
+};
+
+const TAUNTS: TauntsFile = {
+	items: {
+		[DEFINDEX.kazotskyKick]: {
+			classes: ["scout", "soldier"],
+			name: "Taunt: Kazotsky Kick",
+			picture: null,
+		},
+	},
+	v: 1,
+};
+
+const UNUSUALS: UnusualsFile = {
+	hat: {
+		13: "Burning Flames",
+		14: "Scorching Flames",
+		38: "Cloudy Moon",
+		39: "Cloudy Moon",
+	},
+	taunt: { 3001: "Showstopper" },
+	v: 1,
+	weapon: { 701: "Hot" },
+};
+
 /** The fixture's files by name, every class file present. */
 export function fixtureCatalogFiles(): CatalogFiles {
 	const files = new Map<string, unknown>(
@@ -114,6 +182,9 @@ export function fixtureCatalogFiles(): CatalogFiles {
 	}
 	files.set(TRADE_GOODS_FILE, { items: TRADE_GOODS });
 	files.set(EFFECTS_FILE, EFFECTS);
+	files.set(SKINS_FILE, SKINS);
+	files.set(TAUNTS_FILE, TAUNTS);
+	files.set(UNUSUALS_FILE, UNUSUALS);
 	return files;
 }
 

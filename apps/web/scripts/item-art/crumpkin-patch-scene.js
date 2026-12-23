@@ -3,7 +3,7 @@
 // floor.sp), around the user, so the picture is a small patch of real renders
 // of that model. The render is the Official TF2 Wiki's (credited in
 // public/art/tf2/CREDITS.md), fetched through render-item-art.ts
-// (/remote/<host>/<path>) and laid out on the shared glow by composeItem()
+// (/remote/<host>/<path>) and laid out by composeItem()
 // (item-art-stage.js), like the Medal Shower.
 
 const PUMPKIN = "/remote/wiki.teamfortress.com/w/images/6/64/Pumpkin.png";
@@ -43,7 +43,6 @@ export const crumpkinPatch = {
 			ctx.restore();
 		}
 	},
-	glow: [255, 140, 40],
 	async load() {
 		const loaded = new Image();
 		loaded.src = PUMPKIN;

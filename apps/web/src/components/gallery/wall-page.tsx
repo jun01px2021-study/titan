@@ -2,7 +2,7 @@ import { GALLERY_SETS, type GalleryPage } from "@hype/contracts/gallery";
 import type { Route } from "next";
 
 import { apiGetPublic, apiGetPublicForPage } from "@/lib/api";
-import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
+import { EXTERNAL_LINKS } from "@/lib/external-links";
 
 import { GalleryWall } from "./gallery-wall";
 import { readWall, withNewPictures } from "./read-wall";
@@ -22,7 +22,7 @@ const TABS: Record<GallerySetId, { href: Route; title: string }> = {
 
 /**
  * The wall with the picture `photo` links to. Not on the shared copy: it can
- * be minutes old, so the newest pictures are read again, past the cache
+ * be minutes old, so those added last are read again, past the cache
  * (public, no cookies). When that fails the wall opens without it.
  */
 async function withLinked(set: GallerySet, photo?: string) {
@@ -31,7 +31,7 @@ async function withLinked(set: GallerySet, photo?: string) {
 	}
 	const fresh = await apiGetPublic<GalleryPage>(
 		`/api/gallery/${set.id}`,
-		{ limit: FIRST },
+		{ limit: FIRST, order: "added" },
 		{ revalidate: 0 }
 	).catch(() => null);
 	return fresh?.images.some((image) => image.id === photo)

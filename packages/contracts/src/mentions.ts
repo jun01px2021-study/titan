@@ -13,6 +13,8 @@
  * `@<legacy id>` and `@<SteamID64>`.
  */
 
+import { plainItemMentions } from "./item-mentions";
+
 /** Players one post, comment or message can notify. */
 export const MENTION_MAX = 10;
 
@@ -129,11 +131,12 @@ export function readMentions(text: string, max = MENTION_MAX): Mention[] {
 }
 
 /**
- * The text with each stored mention as `@Name`: for places that show plain
- * text (a notification line, a game server's chat).
+ * The text with each stored mention as `@Name` and each item (#1429) as its
+ * name: for places that show plain text (a notification line, a game server's
+ * chat).
  */
 export const plainMentions = (text: string): string =>
-	mapMentions(text, (mention) =>
+	mapMentions(plainItemMentions(text), (mention) =>
 		mention.kind === "account" ? `@${mention.name}` : null
 	);
 

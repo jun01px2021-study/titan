@@ -18,12 +18,12 @@ import {
 } from "./guilds-test-kit";
 
 const {
-	CommentModel,
 	DELETED,
 	mongoose,
 	NotificationModel,
 	PostLikeModel,
 	PostModel,
+	ReplyModel,
 	ServerLogModel,
 	WITH_GUILD_ONLY,
 } = db;
@@ -37,7 +37,7 @@ registerGuildTestDb();
 
 const SECRET = "xylophonesecret";
 /** Admin XP pay notes (services/admin-xp) are logged beside a staff removal. */
-const ADMIN_XP_LINE = / admin XP: /;
+const ADMIN_XP_LINE = / team XP: /;
 
 type Crew = Awaited<ReturnType<typeof crew>>;
 let guild: Crew["guild"];
@@ -217,9 +217,7 @@ describe("reading", () => {
 				WITH_GUILD_ONLY as Record<string, unknown>
 			)
 		).toHaveLength(1);
-		const [answer] = await CommentModel.find({ _id: comment }).populate(
-			"postId"
-		);
+		const [answer] = await ReplyModel.find({ _id: comment }).populate("postId");
 		expect(answer?.postId).toBeNull();
 		const own = await PostModel.findById(post, null, WITH_GUILD_ONLY);
 		expect(own?.message).toContain(SECRET);
@@ -369,9 +367,7 @@ describe("jobs and staff", () => {
 			expect(tally.failed).toEqual([]);
 			const authorId = new mongoose.Types.ObjectId(user.id);
 			expect(await PostModel.collection.countDocuments({ authorId })).toBe(0);
-			expect(await CommentModel.collection.countDocuments({ authorId })).toBe(
-				0
-			);
+			expect(await ReplyModel.collection.countDocuments({ authorId })).toBe(0);
 			expect(
 				await PostLikeModel.collection.countDocuments({ userId: authorId })
 			).toBe(0);

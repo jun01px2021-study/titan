@@ -162,7 +162,11 @@ export class PocketSprings {
 	}
 
 	private readonly tick = (now: number) => {
-		let dt = Math.min(0.064, (now - this.last) / 1000);
+		// The first frame's time can lie before `run` was called (the browser
+		// stamps a frame when it starts, a press is handled inside it). Taken as
+		// "no time passed", the loop would stop there and the card never move.
+		const passed = (now - this.last) / 1000;
+		let dt = passed > 0 ? Math.min(0.064, passed) : MAX_STEP;
 		this.last = now;
 		let moving = false;
 		while (dt > 0) {

@@ -11,11 +11,13 @@ import {
 } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useRef, useState } from "react";
+import { lazy, type ReactNode, useRef, useState } from "react";
 
 import { FEATURE_SWITCHES_QUERY_KEY } from "@/hooks/use-feature-switches";
 import { errorMessage, isUnauthorized } from "@/lib/api-client";
 import { leaveForBanned } from "@/lib/ban-lockout";
+import { FULL_SIGN_IN_LINE, needsFullSignIn } from "@/lib/full-sign-in";
+import { setItemSlots } from "@/lib/item-slots";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import {
 	type ErrorEffects,
@@ -26,7 +28,7 @@ import {
 import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
 import type { Me } from "@/lib/types";
-import { setViewerZone } from "@/lib/zone";
+import { pickedZone, setViewerZone } from "@/lib/zone";
 
 import { AgeGate } from "./age/age-gate";
 import { BanGate } from "./core/ban-gate";
@@ -83,6 +85,39 @@ const PlayerMenu = dynamic(
 	() => import("./social/player-menu").then((m) => m.PlayerMenu),
 	{ ssr: false }
 );
+/** Keeps this browser's notifications in step once they are on (#1532). */
+const PushSync = dynamic(
+	() => import("./core/push-sync").then((m) => m.PushSync),
+	{ ssr: false }
+);
+/** "Confirm it's you" before critical staff actions (#484). */
+const TwoStepHost = dynamic(
+	() => import("./security/two-step/two-step-host").then((m) => m.TwoStepHost),
+	{ ssr: false }
+);
+
+/*
+ * The item card of post text and the composers' item picker (#1429), and the
+ * item tiles under a feed post (#840): shared code draws them where they are
+ * needed, and only then do they load.
+ */
+setItemSlots({
+	Card: lazy(() =>
+		import("./items/share/text-item-card").then((m) => ({
+			default: m.TextItemCard,
+		}))
+	),
+	Picker: lazy(() =>
+		import("./items/share/text-item-picker").then((m) => ({
+			default: m.TextItemPicker,
+		}))
+	),
+	Tile: lazy(() =>
+		import("./items/share/post-item-tile").then((m) => ({
+			default: m.PostItemTile,
+		}))
+	),
+});
 
 /** Page-level side effects the query client triggers (router refresh). */
 export interface QueryClientHooks {
@@ -130,6 +165,13 @@ function makeQueryClient(hooks: QueryClientHooks = {}) {
 						refreshed: mutation.meta?.refreshed === true,
 					})
 				);
+				// The in-game sign-in may not do this (#1561): always the one toast
+				// with "Continue with Steam", also where the caller shows its own
+				// message (a toast with this line shares its id).
+				if (needsFullSignIn(error) && !mutation.meta?.silent) {
+					toast.error(FULL_SIGN_IN_LINE);
+					return;
+				}
 				if (
 					mutation.options.onError ||
 					mutation.meta?.silent ||
@@ -176,7 +218,7 @@ export function createQueryClient(
 		client.setQueryData(ME_QUERY_KEY, seed.me);
 		// Times in the first client render use the account's zone (#960); on
 		// the server this does nothing.
-		setViewerZone(seed.me?.timezone);
+		setViewerZone(pickedZone(seed.me));
 	}
 	if (seed.switches !== undefined) {
 		client.setQueryData(FEATURE_SWITCHES_QUERY_KEY, seed.switches);
@@ -230,6 +272,8 @@ export default function Providers({
 					<BadgeWindowHost />
 					<PostViewTracker />
 					<PlayerMenu />
+					<TwoStepHost />
+					<PushSync />
 					<Toaster />
 				</QueryClientProvider>
 			</CSPProvider>

@@ -901,7 +901,7 @@ population
 			{
 				TFBot
 				{
-					ClassIcon	heavy_deflector_kritonkill
+					ClassIcon	heavy_deflector
 					Health	30000
 					Name	"Gold Experience"
 					Class	HeavyWeapons
@@ -1359,7 +1359,7 @@ population
 			{
 				Template	T_TFBot_Soldier_Conch_Fixed
 				Attributes	AlwaysCrit
-				ClassIcon	soldier_conch_crit
+				ClassIcon	soldier_conch
 			}
 		}
 		//WaveSpawn
@@ -1796,7 +1796,7 @@ population
 			{
 				TFBot
 				{
-					ClassIcon	heavy_deflector_kritonkill
+					ClassIcon	heavy_deflector
 					Health	5500
 					Name	"Giant Kritz-on-Kill Heavy"
 					Class	HeavyWeapons

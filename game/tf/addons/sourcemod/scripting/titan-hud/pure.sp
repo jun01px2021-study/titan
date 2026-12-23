@@ -1,10 +1,10 @@
 // titan-hud: pure text logic with no game state: level progression, ranks,
-// the AFK line, the level bar, the spectator block and the right panel
-// composition. Included by titan-hud.sp before globals.sp, and by
+// the AFK line, the level bar, the spectator block and the right panel's
+// lines (its pages are in pages.sp). Included by titan-hud.sp before globals.sp, and by
 // tests/test-titan-hud.sp, which runs these functions inside SourceMod
 // (`bun run game:test:sm`). Needs <sourcemod> first.
 
-#define PANEL_MAX_TEXT   512
+#define PANEL_MAX_TEXT   1024    // one owner line: titan-challenges sends all its challenges as one
 #define PANEL_MAX_OWNER  32
 #define ORDER_SPECTATORS 150     // legacy order: after contracts/faucets/reanimators, before challenges
 
@@ -153,40 +153,6 @@ int Panel_Compare(int index1, int index2, Handle array, Handle hndl)
 		return a.order < b.order ? -1 : 1;
 	}
 	return strcmp(a.owner, b.owner);
-}
-
-/**
- * Append the panel lines ordered by (order, owner) to `text`, with the
- * spectator block before the first line ordered after ORDER_SPECTATORS (or
- * last). `lines` may be null.
- */
-void Panel_AppendLines(ArrayList lines, const char[] spectators, char[] text, int maxlen)
-{
-	bool spectatorsDrawn = spectators[0] == '\0';
-	if (lines != null && lines.Length > 0)
-	{
-		ArrayList sorted = lines.Clone();
-		sorted.SortCustom(Panel_Compare);
-		PanelLine line;
-		for (int i = 0; i < sorted.Length; i++)
-		{
-			sorted.GetArray(i, line, sizeof(line));
-			if (!spectatorsDrawn && line.order > ORDER_SPECTATORS)
-			{
-				StrCat(text, maxlen, spectators);
-				spectatorsDrawn = true;
-			}
-			if (line.text[0] != '\0')
-			{
-				StrCat(text, maxlen, line.text);
-			}
-		}
-		delete sorted;
-	}
-	if (!spectatorsDrawn)
-	{
-		StrCat(text, maxlen, spectators);
-	}
 }
 
 // --- The worn title above the head (#945, overhead.sp) ---

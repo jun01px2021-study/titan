@@ -23,7 +23,6 @@ import {
 	QUEST_DROP_KEY,
 	QUESTS,
 	type QuestItem,
-	type QuestReward,
 	type QuestSummary,
 	type QuestsSection,
 	QuestsSectionSchema,
@@ -34,22 +33,22 @@ import type {
 	CounterWindow,
 	EventCtx,
 } from "../core/registry";
-import type { Reward } from "../core/rewards";
 import type { ClientSession, ObjectId } from "../core/types";
+import { type BattlepassStatus, battlepassStatus } from "./battlepass";
+import { doableQuest, neverCounts } from "./outlive-quests";
+import { completeQuest, settleFull } from "./quest-complete";
 import {
-	type BattlepassStatus,
-	battlepassOpen,
-	battlepassStatus,
-} from "./battlepass";
+	type ActiveQuest,
+	isHard,
+	loadActive,
+	ownerFilter,
+	QUEST_STATUS,
+	type QuestOwner,
+	questReward,
+	visible,
+} from "./quest-rows";
 
 type Id = ObjectId | string;
-
-export const QUEST_STATUS = {
-	active: 0,
-	completed: 1,
-	replaced: 3,
-	retired: 2,
-} as const;
 
 const MS = 1000;
 
@@ -58,108 +57,6 @@ const unix = (d: Date | null | undefined) =>
 
 const toId = (id: Id) =>
 	typeof id === "string" ? new mongoose.Types.ObjectId(id) : id;
-
-export interface QuestOwner {
-	steamId: string;
-	userId: ObjectId;
-}
-
-/** Legacy rows may carry only the SteamID64 (imported before the user signed in). */
-const ownerFilter = (o: QuestOwner) => ({
-	$or: [{ userId: o.userId }, { steamId: o.steamId }],
-});
-
-interface QuestLean {
-	_id: ObjectId;
-	description?: string | null;
-	filter?: unknown;
-	points?: number | null;
-	reward?: number | null;
-}
-
-interface PlayerQuestLean {
-	_id: ObjectId;
-	pinned?: boolean | null;
-	progress?: number | null;
-	questId: ObjectId;
-	receivedAt?: Date | null;
-}
-
-interface ActiveQuest {
-	code: string;
-	def: { retired: boolean; type: string } | null;
-	pq: PlayerQuestLean;
-	quest: QuestLean | null;
-}
-
-/** Active quests of a player, oldest first (the snapshot / hot-path order). */
-async function loadActive(
-	owner: QuestOwner,
-	session?: ClientSession
-): Promise<ActiveQuest[]> {
-	const rows = await PlayerQuestModel.find(
-		{ ...ownerFilter(owner), status: QUEST_STATUS.active },
-		{ pinned: 1, progress: 1, questId: 1, receivedAt: 1 },
-		{ session }
-	)
-		.sort({ receivedAt: 1, createdAt: 1, _id: 1 })
-		.limit(50)
-		.lean<PlayerQuestLean[]>();
-	const questIds = [...new Set(rows.map((r) => String(r.questId)))];
-	const [quests, defs] = await Promise.all([
-		QuestModel.find(
-			{ _id: { $in: questIds } },
-			{ description: 1, filter: 1, points: 1, reward: 1 },
-			{ session }
-		).lean<QuestLean[]>(),
-		GameQuestDefModel.find(
-			{ questId: { $in: questIds } },
-			{ code: 1, questId: 1, retired: 1, type: 1 },
-			{ session }
-		).lean<
-			{ code: string; questId: ObjectId; retired?: boolean; type?: string }[]
-		>(),
-	]);
-	const questById = new Map(quests.map((q) => [String(q._id), q]));
-	const defById = new Map(defs.map((d) => [String(d.questId), d]));
-	return rows.map((pq) => {
-		const def = defById.get(String(pq.questId));
-		return {
-			code: def?.code ?? "",
-			def: def ? { retired: def.retired ?? false, type: def.type ?? "" } : null,
-			pq,
-			quest: questById.get(String(pq.questId)) ?? null,
-		};
-	});
-}
-
-/** The (at most 5) quests the game shows and progresses. */
-const visible = (active: ActiveQuest[]) =>
-	active
-		.filter((a) => a.quest && (a.quest.points ?? 0) > 0)
-		.slice(0, QUESTS.maxActive);
-
-const isHard = (q: QuestLean | null) => q?.reward === QUESTS.hardReward;
-
-/**
- * Completion reward (legacy `T_CompleteQuest`): with an open battle pass,
- * 250 XP + `reward` BP XP only when `reward > 0` (a reward-0 quest paid
- * nothing); without one, `reward == 5` pays the normal tier and EVERY other
- * value (0, 7, 10, 15 …) the HARD tier (`StrEqual(sReward, "5")`).
- */
-export function questReward(
-	quest: QuestLean | null,
-	bp: BattlepassStatus
-): QuestReward {
-	const reward = Math.trunc(quest?.reward ?? 0);
-	if (battlepassOpen(bp)) {
-		return reward > 0
-			? { battlepassXp: reward, gems: 0, xp: QUESTS.battlepass.xp }
-			: { battlepassXp: 0, gems: 0, xp: 0 };
-	}
-	const tier = reward === QUESTS.normalReward ? QUESTS.normal : QUESTS.hard;
-	return { battlepassXp: 0, gems: tier.gems, xp: tier.xp };
-}
 
 const parseFilter = (raw: unknown) => {
 	if (raw === null || raw === undefined) {
@@ -236,11 +133,13 @@ async function pickQuest(
 	}
 	const defs = await GameQuestDefModel.find(
 		defFilter,
-		{ questId: 1 },
+		{ code: 1, questId: 1 },
 		{ session }
 	)
 		.limit(5000)
-		.lean<{ questId: ObjectId }[]>();
+		.lean<{ code: string; questId: ObjectId }[]>();
+	const codes = new Map(defs.map((d) => [String(d.questId), d.code]));
+	const codeOf = (id: ObjectId) => codes.get(String(id)) ?? "";
 	const excluded = new Set(exclude.map(String));
 	const ids = defs
 		.map((d) => d.questId)
@@ -248,9 +147,9 @@ async function pickQuest(
 	if (ids.length === 0) {
 		return null;
 	}
-	const candidates = await QuestModel.find(
+	const enabled = await QuestModel.find(
 		{ _id: { $in: ids }, enabled: true, points: { $gt: 0 } },
-		{ description: 1, points: 1, reward: 1 },
+		{ description: 1, filter: 1, points: 1, reward: 1 },
 		{ session }
 	)
 		.sort({ _id: 1 })
@@ -258,14 +157,19 @@ async function pickQuest(
 			{
 				_id: ObjectId;
 				description?: string;
+				filter?: unknown;
 				points?: number;
 				reward?: number;
 			}[]
 		>();
+	const candidates = enabled.filter(
+		(row) => !neverCounts(codeOf(row._id), row.filter)
+	);
 	if (candidates.length === 0) {
 		return null;
 	}
-	const q = pick(candidates);
+	const picked = pick(candidates);
+	const q = doableQuest(codeOf(picked._id), picked);
 	return {
 		_id: q._id,
 		description: q.description ?? "",
@@ -309,6 +213,8 @@ export interface DropResult {
  * fewer than 5 are active (`lastDropAt` only moves when a quest dropped, so a
  * completion frees a slot at the next check), and every active quest of a
  * retired definition is replaced. Idempotent: guarded by `lastDropAt`.
+ * Quests already at their goal complete first (`settleFull`), so a full one is
+ * paid, not retired, and its slot is free for this drop.
  */
 export async function dropCheck(
 	ctx: EventCtx,
@@ -317,7 +223,9 @@ export async function dropCheck(
 ): Promise<DropResult> {
 	const { session } = ctx;
 	const result: DropResult = { dropped: 0, replaced: 0 };
-	const active = await loadActive(owner, session);
+	const all = await loadActive(owner, session);
+	const settled = await settleFull(ctx, owner, all);
+	const active = all.filter((a) => !settled.has(String(a.pq._id)));
 	const held = active.map((a) => a.pq.questId);
 	let activeCount = active.length;
 	for (const a of active) {
@@ -379,83 +287,6 @@ function clampFor(code: string, window: CounterWindow): number {
 	const minutes =
 		Math.max(0, window.to.getTime() - window.from.getTime()) / 60_000;
 	return Math.floor(rate * minutes + rate);
-}
-
-async function completeQuest(
-	ctx: EventCtx,
-	owner: QuestOwner,
-	a: ActiveQuest,
-	goal: number,
-	bp: BattlepassStatus
-): Promise<void> {
-	const { session } = ctx;
-	const done = await PlayerQuestModel.updateOne(
-		{ _id: a.pq._id, status: QUEST_STATUS.active },
-		{
-			$set: {
-				completedAt: ctx.occurredAt,
-				progress: goal,
-				status: QUEST_STATUS.completed,
-			},
-		},
-		{ session }
-	);
-	if (done.modifiedCount === 0) {
-		return;
-	}
-	const profile = await ProfileModel.findOneAndUpdate(
-		{ userId: owner.userId },
-		{ $inc: { "stats.questsCompleted": 1 } },
-		{ projection: { stats: 1 }, returnDocument: "after", session }
-	).lean<{ stats?: { questsCompleted?: number } }>();
-	ctx.hot(
-		owner.steamId,
-		"stats.questsCompleted",
-		profile?.stats?.questsCompleted ?? 0
-	);
-	const state = await GameQuestStateModel.findOne(
-		{ userId: owner.userId },
-		{ milestone: 1 },
-		{ session }
-	).lean<{ milestone?: number }>();
-	const milestone = ((state?.milestone ?? 0) + 1) % QUESTS.milestoneSize;
-	await GameQuestStateModel.updateOne(
-		{ userId: owner.userId },
-		{
-			$set: {
-				lastCompletedAt: ctx.occurredAt,
-				milestone,
-				steamId: owner.steamId,
-			},
-			$setOnInsert: { lastDropAt: null, lastReplaceAt: null },
-		},
-		{ session, upsert: true }
-	);
-	const reward = questReward(a.quest, bp);
-	const rewards: Reward[] =
-		reward.xp > 0
-			? [{ baseMilliXp: reward.xp * MS, kind: "xp", reason: "questCompleted" }]
-			: [];
-	if (reward.battlepassXp > 0) {
-		rewards.push({ amount: reward.battlepassXp, kind: "battlepassXp" });
-	}
-	if (reward.gems > 0) {
-		rewards.push({ amount: reward.gems, kind: "gems" });
-	}
-	const summary = await ctx.rewards.grant(owner.userId, rewards, {
-		reason: "quests.completed",
-	});
-	ctx.touch(owner.steamId, "quests");
-	ctx.notice(owner.steamId, "quests.completed", {
-		battlepassXp: reward.battlepassXp,
-		description: a.quest?.description ?? "",
-		gems: reward.gems,
-		hard: isHard(a.quest),
-		milestone,
-		playerQuestId: String(a.pq._id),
-		questId: String(a.pq.questId),
-		xp: summary.xp,
-	});
 }
 
 interface ProgressRun {
@@ -592,7 +423,7 @@ export async function replaceQuest(
 		{ session }
 	).lean<{ _id: ObjectId; questId: ObjectId }>();
 	if (!current) {
-		return ctx.reject("NOT_FOUND", "Not one of your active quests");
+		return ctx.reject("NOT_FOUND", "Not one of your active daily contracts");
 	}
 	const state = await GameQuestStateModel.findOne(
 		{ userId: owner.userId },
@@ -605,7 +436,10 @@ export async function replaceQuest(
 		ctx.occurredAt.getTime() - last.getTime() <
 			QUESTS.replaceCooldownSeconds * MS
 	) {
-		return ctx.reject("COOLDOWN", "You can replace one quest every 6 hours");
+		return ctx.reject(
+			"COOLDOWN",
+			"You can replace one daily contract every 6 hours"
+		);
 	}
 	const def = await GameQuestDefModel.findOne(
 		{ questId: current.questId },
@@ -624,13 +458,20 @@ export async function replaceQuest(
 		session
 	);
 	if (!next) {
-		return ctx.reject("NO_QUEST_AVAILABLE", "No quest fits this replacement");
+		return ctx.reject(
+			"NO_QUEST_AVAILABLE",
+			"No daily contract fits this replacement"
+		);
 	}
-	await PlayerQuestModel.updateOne(
-		{ _id: current._id, status: QUEST_STATUS.active },
-		{ $set: { status: QUEST_STATUS.replaced } },
-		{ session }
-	);
+	// A quest at its goal completes and pays; only an unfinished one is dropped.
+	const settled = await settleFull(ctx, owner);
+	if (!settled.has(String(current._id))) {
+		await PlayerQuestModel.updateOne(
+			{ _id: current._id, status: QUEST_STATUS.active },
+			{ $set: { status: QUEST_STATUS.replaced } },
+			{ session }
+		);
+	}
 	const id = await insertQuest(owner, next._id, ctx.occurredAt, session);
 	await GameQuestStateModel.updateOne(
 		{ userId: owner.userId },
@@ -666,7 +507,7 @@ export async function reportQuest(
 		ctx.session
 	);
 	if (!quest) {
-		return ctx.reject("NOT_FOUND", "Unknown quest");
+		return ctx.reject("NOT_FOUND", "Unknown daily contract");
 	}
 	const [report] = await QuestReportModel.create(
 		[

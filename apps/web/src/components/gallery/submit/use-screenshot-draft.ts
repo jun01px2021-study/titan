@@ -7,6 +7,7 @@ import {
 	fileProblem,
 	pixelProblem,
 	type ScreenshotLimits,
+	yearFromName,
 } from "./submissions";
 
 export interface PickedPicture {
@@ -25,6 +26,10 @@ export interface ScreenshotDraft {
 	/** What is wrong with the picture that was picked last. */
 	problem: string | null;
 	showName: boolean;
+	/** Null until the player picks one, or the file's name says it. */
+	year: number | null;
+	/** `year` was read from the file's name: another file changes it. */
+	yearFromFile: boolean;
 }
 
 const empty = (showName = true): ScreenshotDraft => ({
@@ -34,6 +39,8 @@ const empty = (showName = true): ScreenshotDraft => ({
 	picture: null,
 	problem: null,
 	showName,
+	year: null,
+	yearFromFile: false,
 });
 
 /**
@@ -54,8 +61,17 @@ export function useScreenshotDraft(limits: ScreenshotLimits) {
 	useEffect(() => () => keepUrl(null), [keepUrl]);
 
 	const edit = useCallback(
-		(patch: Partial<Pick<ScreenshotDraft, "caption" | "map" | "showName">>) =>
-			setDraft((was) => ({ ...was, ...patch, key: newIdempotencyKey() })),
+		(
+			patch: Partial<
+				Pick<ScreenshotDraft, "caption" | "map" | "showName" | "year">
+			>
+		) =>
+			setDraft((was) => ({
+				...was,
+				...patch,
+				key: newIdempotencyKey(),
+				yearFromFile: was.yearFromFile && patch.year === undefined,
+			})),
 		[]
 	);
 
@@ -66,11 +82,14 @@ export function useScreenshotDraft(limits: ScreenshotLimits) {
 				? null
 				: { file, size: null, url: URL.createObjectURL(file) };
 			keepUrl(picture?.url ?? null);
+			const named = yearFromName(file.name);
 			setDraft((was) => ({
 				...was,
 				key: newIdempotencyKey(),
 				picture,
 				problem,
+				year: named ?? (was.yearFromFile ? null : was.year),
+				yearFromFile: named !== null,
 			}));
 		},
 		[keepUrl, limits]

@@ -54,11 +54,55 @@ test("saved servers show with the time they are from", async ({ page }) => {
 
 test("a PC without a network says so", async ({ context, page }) => {
 	await open(page, "home", ["no-auto-update", "offline"]);
+	// The test page itself comes over the network; the launcher's does not.
+	await expect(banner(page)).toContainText("Can't reach titan.tf");
 	await context.setOffline(true);
 	await expect(banner(page)).toContainText("You're offline.");
 	await context.setOffline(false);
 	await expect(banner(page)).toContainText("Can't reach titan.tf");
 });
+
+for (const state of ["online", "offline"]) {
+	test(`Verify says a file is missing until it is closed: ${state}`, async ({
+		page,
+	}) => {
+		await open(page, "content", ["no-auto-update", "pack-damaged", state]);
+		await page.getByRole("button", { name: "Titan Core: details" }).click();
+		await page.getByRole("button", { name: "Verify files" }).click();
+		const note = page.getByText(/^Titan Core: 1 file missing\./u);
+		await expect(note).toBeVisible();
+		await expect(note).toContainText(
+			state === "online" ? "Repair puts" : "once you're back online"
+		);
+		await expect(
+			page.locator("[data-sonner-toast]").getByRole("button", {
+				exact: true,
+				name: "Repair",
+			})
+		).toHaveCount(state === "online" ? 1 : 0);
+	});
+}
+
+test("titan.tf down: a site page doesn't blame the internet", async ({
+	page,
+}) => {
+	await open(page, "site/activity", ["no-auto-update", "titan-down"]);
+	const alert = page.locator("main").getByRole("alert");
+	await expect(alert).toContainText("titan.tf is down right now");
+	await expect(alert).not.toContainText("Check your internet");
+});
+
+for (const state of ["online", "titan-down"]) {
+	test(`the feed asks to sign in only with titan.tf there: ${state}`, async ({
+		page,
+	}) => {
+		await open(page, "feed", ["no-auto-update", state]);
+		await expect(page.getByText(/Uber ready on the second/u)).toBeVisible();
+		await expect(page.getByText(/Sign in with Steam to/u)).toHaveCount(
+			state === "online" ? 1 : 0
+		);
+	});
+}
 
 test("nothing saved: the servers offer Retry", async ({ page }) => {
 	await open(page, "home", ["no-auto-update", "offline", "nothing-saved"]);

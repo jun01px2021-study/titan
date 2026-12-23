@@ -11,8 +11,9 @@ import {
 	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
-import { withTransaction } from "@hype/db/lib/tx";
+import { type TxOptions, withTransaction } from "@hype/db/lib/tx";
 
+import { takeOffLostLook } from "../flair/lost-look";
 import { forgetEquippedTitle } from "../titles/equipped";
 import {
 	canRandomizeSlot,
@@ -44,12 +45,14 @@ type Id = string | ObjectId;
  * consumed, deposited, listed, traded or refunded). Call it inside the same
  * transaction as the removal. With `itemIds` only those definitions are
  * checked; without, every equipped slot of the user is re-validated.
- * Returns the number of slots cleared.
+ * Returns the number of slots cleared. A look worn on the website whose last
+ * copy left comes off as well (../flair/lost-look.ts).
  */
 export async function pruneLoadout(
 	userId: Id,
 	{ itemIds, session }: { itemIds?: Id[]; session?: ClientSession } = {}
 ): Promise<number> {
+	await takeOffLostLook(userId, session);
 	const candidates = itemIds
 		? [...new Set(itemIds.map(String))]
 		: (
@@ -143,13 +146,15 @@ export async function moveRememberedSlot(
  * Equip an owned item (by InventoryItem id); stores the item definition like
  * legacy. Runs in a transaction that also writes the inventory row, so it
  * conflicts with a concurrent sell/delete/deposit of that row instead of
- * equipping an item that is being removed.
+ * equipping an item that is being removed. With a session already in a
+ * transaction it joins that one, so it sees a copy granted there.
  */
 export function equipItem(
 	owner: Owner,
 	inventoryId: Id,
 	preset: number,
-	slot: number
+	slot: number,
+	options?: TxOptions
 ) {
 	return withTransaction(async (session) => {
 		const def = assertSlot(preset, slot);
@@ -211,7 +216,7 @@ export function equipItem(
 			random: false,
 			rolled: null,
 		};
-	});
+	}, options);
 }
 
 /**

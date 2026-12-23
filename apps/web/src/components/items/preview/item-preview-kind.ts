@@ -5,16 +5,18 @@
 // picture and no Preview button.
 import { itemEffectOf } from "@hype/contracts/item-effects";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
+import { SITE_ITEM_TYPE, siteItemOfFunction } from "@hype/contracts/site-items";
 import { itemKindOf } from "@hype/contracts/staff-item-kinds";
 
 import { isSoundItemType, itemSound } from "@/lib/item-sounds";
 
 import { effectItemOf } from "../effect-art";
-import { isChatItem } from "./chat-preview";
+import { isChatItem } from "./chat-lines";
 
 /**
  * - `sound`: the sound player (Battle Calls, cries, reactions, REM, Dispenser
- *   Themes, Spawn Music), with the line of when it plays.
+ *   Themes, Spawn Music, Upgrade Station Music), with the line of when it
+ *   plays.
  * - `chat`: the chat box (dyes, name tags, divider, Dead and Spectator tags,
  *   join, join team and leave messages).
  * - `effect`: the other text items in their game spot (HUD Title, Death
@@ -23,6 +25,8 @@ import { isChatItem } from "./chat-preview";
  *   titan-effects/trail.sp draws it.
  * - `emote`: a merc with the Emote's sprite over his head, as
  *   titan-effects/emote.sp shows it.
+ * - `site`: a site look on the viewer's own player card, or the Wardrobe
+ *   piece's clip.
  * - `none`: the normal picture only.
  */
 export type ItemPreviewKind =
@@ -31,6 +35,7 @@ export type ItemPreviewKind =
 	| "effect"
 	| "trail"
 	| "emote"
+	| "site"
 	| "none";
 
 export interface PreviewSubject {
@@ -86,6 +91,9 @@ const NO_PREVIEW_KINDS = new Set([
 export function itemPreviewKind(item: PreviewSubject): ItemPreviewKind {
 	const type = (item.type ?? "").trim();
 	const fn = (item.function ?? "").trim();
+	if (type === SITE_ITEM_TYPE) {
+		return siteItemOfFunction(fn) ? "site" : "none";
+	}
 	if (NO_PREVIEW_KINDS.has(itemKindOf(type, fn))) {
 		return "none";
 	}
@@ -118,6 +126,7 @@ export function typeMayPreview(type: string | null | undefined): boolean {
 		t === "Name Dye" ||
 		t === "Trail" ||
 		t === "Emote" ||
+		t === SITE_ITEM_TYPE ||
 		t.includes("Name Tag") ||
 		itemEffectOf(t) !== null
 	);
@@ -157,6 +166,10 @@ export const SOUND_WHEN: Readonly<
 	"Ubercharge Reaction": {
 		clause: "when you deploy an ÜberCharge in game",
 		lead: "Plays",
+	},
+	"Upgrade Station Music": {
+		clause: "while you are in an MvM upgrade station in game",
+		lead: "Loops for you",
 	},
 };
 

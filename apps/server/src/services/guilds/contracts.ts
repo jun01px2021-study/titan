@@ -1,5 +1,6 @@
 // Picked guild contracts: officers and the owner pick up to
-// GUILD_WEEK_PICKS_MAX contracts a week from the staff contract pool (the
+// GUILD_WEEK_PICKS_MAX contracts a week from the guild contracts (bigger
+// goals that are never on the job board, #853; without any, the staff
 // contracts players take on /contracts) and may pin one on the HQ. Members'
 // runs of a picked contract fill the guild's bar for that week (the counting
 // rules are in ./contract-bars; closing a week and last week's results in
@@ -107,8 +108,21 @@ export async function guildContractWeek(
 	};
 }
 
+const STAFF_POOL = { enabled: true, ...STAFF_CONTRACT_FILTER };
+
+/** Guild contracts when there are any, else every staff contract. */
+async function poolFilter(session?: Session) {
+	const own = { ...STAFF_POOL, origin: "guild" as const };
+	const found = await ContractModel.findOne(
+		own,
+		{ _id: 1 },
+		session ? opts(session) : {}
+	).lean();
+	return found ? own : STAFF_POOL;
+}
+
 /**
- * The pool: enabled staff contracts with something to do (tasks or a score
+ * The pool: enabled contracts of it with something to do (tasks or a score
  * goal). Rank contracts are left out: they follow each player's own rank,
  * so not every member could take them.
  */
@@ -118,8 +132,7 @@ async function poolOf(
 ): Promise<GuildPoolContract[]> {
 	const rows = await ContractModel.find(
 		{
-			enabled: true,
-			...STAFF_CONTRACT_FILTER,
+			...(await poolFilter(session)),
 			...(ids ? { _id: { $in: ids } } : {}),
 		},
 		{ _id: 1 },

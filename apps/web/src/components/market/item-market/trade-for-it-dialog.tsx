@@ -13,8 +13,7 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { CreditsIcon } from "@/components/core/currency-icon";
-import { Credits } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemImage } from "@/components/market/item-tile";
 import type { Listing } from "@/components/market/types";
 import { MARKET_KEY } from "@/components/market/use-market-action";
@@ -190,10 +189,11 @@ export function TradeForItDialog({
 									})}
 									{data.credits > 0 ? (
 										<p className="text-sm">
-											<span className="inline-flex items-center gap-1 align-bottom font-semibold tabular-nums">
-												<CreditsIcon className="size-3.5" />
-												<Credits cents={data.credits} unit />
-											</span>{" "}
+											<CurrencyAmount
+												amount={data.credits}
+												className="font-semibold"
+												currency="credits"
+											/>{" "}
 											from your balance
 										</p>
 									) : null}

@@ -1,6 +1,5 @@
 // The Outpost: the TF2 trading board inside Market. Mounted at
-// /api/tf2/trading behind TF2_TRADING_API_ENABLED (routes/index.ts; off, every
-// route answers 404 FEATURE_OFF). Trades are between players in Steam itself:
+// /api/tf2/trading (routes/index.ts). Trades are between players in Steam itself:
 // the board lists them and never holds, moves or sells an item, takes no fee
 // and sends no trade offer. Prices are keys and metal only.
 //
@@ -24,8 +23,6 @@ import { itemRoutes } from "./items";
 import { listingRoutes } from "./listings";
 import { moderationRoutes } from "./moderation";
 import { traderRoutes } from "./traders";
-
-export { tf2TradingStatusRoutes } from "./status";
 
 export const tf2TradingRoutes = new Hono<AppEnv>()
 	.route("/items", itemRoutes)

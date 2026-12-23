@@ -6,52 +6,40 @@ import { useQuery } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 
-import { BlogGrid, PatchGrid } from "@/components/social/content-cards";
-import type {
-	BlogCard,
-	ListResponse,
-	PatchCard,
-} from "@/components/social/types";
+import { BlogGrid } from "@/components/social/content-cards";
+import type { BlogCard, ListResponse } from "@/components/social/types";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { roleOf } from "@/lib/staff-role";
 
-// The editors' part of the /updates hub while it shows blog posts or patch
-// notes (the old /blog and /patches lists redirect there). Editors are
-// admins, as on the API (`isEditor` in routes/social).
-
-type EditorType = "blog" | "patch";
+// The editors' part of the /updates hub while it shows blog posts (the old
+// /blog list redirects there). Editors are admins, as on the API (`isEditor`
+// in routes/social). Patch notes are a read-only archive (#1421).
 
 const useIsEditor = () => {
 	const { data: me } = useMe();
-	return Boolean(me && hasRole(me.user.role, "admin"));
+	return Boolean(me && hasRole(roleOf(me), "admin"));
 };
 
-/** "New post" or "New patch notes", for editors only. */
-export function HubEditorActions({ type }: { type: EditorType }) {
+/** "New post", for editors only. */
+export function HubEditorActions() {
 	if (!useIsEditor()) {
 		return null;
 	}
 	return (
-		<Button
-			nativeButton={false}
-			render={<Link href={type === "blog" ? "/blog/new" : "/patches/new"} />}
-			size="sm"
-		>
-			<PlusIcon /> {type === "blog" ? "New post" : "New patch notes"}
+		<Button nativeButton={false} render={<Link href="/blog/new" />} size="sm">
+			<PlusIcon /> New post
 		</Button>
 	);
 }
 
-/** The unpublished posts or patch notes, for editors only. */
-export function HubDrafts({ type }: { type: EditorType }) {
+/** The unpublished posts, for editors only. */
+export function HubDrafts() {
 	const editor = useIsEditor();
 	const { data } = useQuery({
 		enabled: editor,
-		queryFn: () =>
-			api.get<ListResponse<BlogCard> | ListResponse<PatchCard>>(
-				type === "blog" ? "/api/social/blog" : "/api/social/patches"
-			),
-		queryKey: ["updates-hub-drafts", type],
+		queryFn: () => api.get<ListResponse<BlogCard>>("/api/social/blog"),
+		queryKey: ["updates-hub-drafts", "blog"],
 	});
 	if (!(editor && data?.canEdit && data.drafts.length > 0)) {
 		return null;
@@ -61,11 +49,7 @@ export function HubDrafts({ type }: { type: EditorType }) {
 			<h2 className="font-medium text-muted-foreground text-sm" id="hub-drafts">
 				Drafts
 			</h2>
-			{type === "blog" ? (
-				<BlogGrid items={data.drafts as BlogCard[]} />
-			) : (
-				<PatchGrid items={data.drafts as PatchCard[]} />
-			)}
+			<BlogGrid items={data.drafts} />
 		</section>
 	);
 }

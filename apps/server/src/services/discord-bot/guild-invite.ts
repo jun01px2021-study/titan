@@ -5,7 +5,6 @@
 import { guildTagSchema } from "@hype/contracts/guilds";
 import { GuildPendingModel } from "@hype/db";
 
-import { featureOn } from "../../lib/feature-gate";
 import { getActiveBan } from "../core/bans";
 import { GuildError } from "../guilds/errors";
 import { loadGuildByTag, oid, openPending } from "../guilds/guards";
@@ -33,9 +32,6 @@ export async function acceptGuildInvite(
 	discordId: string,
 	rawTag: string
 ): Promise<GuildInviteAnswer> {
-	if (!featureOn("GUILDS_API_ENABLED")) {
-		return { status: "off" };
-	}
 	const asker = await findAsker(discordId);
 	if (!asker) {
 		return { status: "not_linked" };

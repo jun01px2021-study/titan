@@ -1,17 +1,21 @@
-// The shared stage for the code-built item pictures (titan#1048-#1051): the
-// same camera, lights, tone mapping, soft glow and 4x supersampling as the
-// Encore Ticket (encore-ticket-scene.js), so every item picture sits in the
-// same family. Each item is a small scene file that hands renderItem() a
-// model, a pose, a glow colour and optional 2D touches drawn over the render
-// (sparkles, smoke). Items that are real game models (titan#1130) fetch them
-// in load() first; items made of finished 2D renders use composeItem().
-// render-item-art.ts draws them in headless Chromium.
+// The shared stage for the shop item pictures (titan#1048-#1051, #1428). Every
+// picture has to sit next to TF2's own backpack icons and the shop's older
+// items, so they all share one look: a single object seen three-quarters on,
+// matte paint, one soft warm light from the upper left and a clear
+// background. No glow behind it, no sparkles, no confetti or drawn effects.
+// Only the Legend Eggs keep an older look (legend-egg-stage.js, titan#1492).
+//
+// Each item is a small scene file that hands renderItem() a model and a pose.
+// Items that are real game models (titan#1130) fetch them in load() first and
+// keep their own textures; items made of finished renders (TF2 Wiki) use
+// composeItem(). render-item-art.ts draws them in headless Chromium.
 import {
 	ACESFilmicToneMapping,
 	Box3,
 	CanvasTexture,
 	DirectionalLight,
 	Group,
+	HemisphereLight,
 	NoColorSpace,
 	PerspectiveCamera,
 	PMREMGenerator,
@@ -85,29 +89,42 @@ export function normalFromHeight(heightCanvas, strength, wrapX = false) {
 	return t;
 }
 
-/** A four-point sparkle of radius r at (x, y), drawn additively. */
-export function sparkle(ctx, x, y, r, color = "255, 244, 200") {
-	ctx.save();
-	ctx.globalCompositeOperation = "lighter";
-	const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 0.7);
-	glow.addColorStop(0, `rgba(${color}, 0.9)`);
-	glow.addColorStop(1, `rgba(${color}, 0)`);
-	ctx.fillStyle = glow;
-	ctx.fillRect(x - r, y - r, r * 2, r * 2);
-	ctx.fillStyle = `rgba(${color}, 1)`;
-	ctx.beginPath();
-	const w = r * 0.13;
-	ctx.moveTo(x, y - r);
-	ctx.quadraticCurveTo(x + w, y - w, x + r, y);
-	ctx.quadraticCurveTo(x + w, y + w, x, y + r);
-	ctx.quadraticCurveTo(x - w, y + w, x - r, y);
-	ctx.quadraticCurveTo(x - w, y - w, x, y - r);
-	ctx.fill();
-	ctx.restore();
+/** A render or icon fetched through render-item-art.ts (/remote/<host>/...). */
+export async function remoteImage(path) {
+	const image = new Image();
+	image.src = `/remote/${path}`;
+	await image.decode();
+	return image;
+}
+
+/** A TF2 Wiki image ("6/69/Scout.png", its address there) for remoteImage(). */
+export const wikiFile = (path) => `wiki.teamfortress.com/w/images/${path}`;
+
+/** An image cut to its visible pixels, as a canvas. */
+export function trimmed(image) {
+	const w = image.naturalWidth ?? image.width;
+	const h = image.naturalHeight ?? image.height;
+	const [full, f] = canvas2d(w, h);
+	f.drawImage(image, 0, 0);
+	const { data } = f.getImageData(0, 0, w, h);
+	const box = [w, h, 0, 0];
+	for (let i = 3; i < data.length; i += 4) {
+		if (data[i] > 12) {
+			const x = ((i - 3) / 4) % w;
+			const y = Math.floor((i - 3) / 4 / w);
+			box[0] = Math.min(box[0], x);
+			box[1] = Math.min(box[1], y);
+			box[2] = Math.max(box[2], x + 1);
+			box[3] = Math.max(box[3], y + 1);
+		}
+	}
+	const [out, o] = canvas2d(box[2] - box[0], box[3] - box[1]);
+	o.drawImage(full, -box[0], -box[1]);
+	return out;
 }
 
 /** Halves a canvas down to `px` square with high quality smoothing. */
-function shrink(src, px) {
+export function shrink(src, px) {
 	let out = src;
 	let size = src.width;
 	while (size > px) {
@@ -122,15 +139,31 @@ function shrink(src, px) {
 }
 
 /**
- * Draws one item into a `px` square canvas (supersampled 4x), lit and
- * framed like the Encore Ticket. `item`:
+ * TF2 paints its props matte: no lacquer, little mirror shine, metal that
+ * reads by its colour. Glass (transparent) keeps its own finish.
+ */
+function matte(model) {
+	const seen = new Set();
+	model.traverse((o) => {
+		for (const m of [o.material ?? []].flat()) {
+			if (!(seen.has(m) || m.transparent)) {
+				seen.add(m);
+				m.clearcoat = 0;
+				m.metalness = Math.min(m.metalness, 0.4);
+				m.roughness = Math.max(m.roughness, 0.62);
+			}
+		}
+	});
+}
+
+/**
+ * Draws one item into a `px` square canvas (supersampled 4x). `item`:
  *   build(font)       the model, any Object3D
  *   pose              { x, y, z } rotation in radians (XYZ)
  *   fit               share of the frame the model's longest side fills
- *   glow              [r, g, b] of the soft glow behind it
- *   overlay(ctx, at, size)  optional 2D touches over the render; at(v)
- *                     maps a model-space Vector3 to canvas pixels
- *   underlay(ctx, at, size) the same, drawn behind the model
+ *   shift             [x, y] move off the centre, as shares of the frame
+ *   real              a game model with its own textures: left as it is
+ *   overlay(ctx, size)  optional finished renders laid over the model
  */
 export function renderItem(px, font, item) {
 	const big = px * 4;
@@ -152,20 +185,24 @@ export function renderItem(px, font, item) {
 	const pmrem = new PMREMGenerator(renderer);
 	scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 	pmrem.dispose();
-	scene.environmentIntensity = 0.6;
+	scene.environmentIntensity = 0.4;
 	const camera = new PerspectiveCamera(24, 1, 0.1, 20);
 	camera.position.set(0, 0, 6.2);
-	const key = new DirectionalLight(0xff_e6_c4, 2.6);
+	const key = new DirectionalLight(0xff_ec_d2, 2.4);
 	key.position.set(-2.5, 3.2, 4);
-	const fill = new DirectionalLight(0xc8_d8_ff, 0.5);
+	const fill = new DirectionalLight(0xc8_d8_ff, 0.45);
 	fill.position.set(3, -1.5, 2);
-	const rim = new DirectionalLight(0xff_e6_c0, 1.4);
+	const rim = new DirectionalLight(0xff_e6_c0, 1.2);
 	rim.position.set(2.5, 2.5, -3);
-	scene.add(key, fill, rim);
+	// Lighter from above, darker underneath, as TF2 paints its textures.
+	scene.add(key, fill, rim, new HemisphereLight(0xff_f4_e4, 0x3a_30_2c, 0.7));
 
 	// Pose the model, then scale and centre it so its longest side on
-	// screen fills `fit` of the frame (the ticket fills about 0.78).
+	// screen fills `fit` of the frame.
 	const model = item.build(font);
+	if (!item.real) {
+		matte(model);
+	}
 	model.rotation.set(item.pose.x, item.pose.y, item.pose.z, "XYZ");
 	const holder = new Group();
 	holder.add(model);
@@ -174,56 +211,38 @@ export function renderItem(px, font, item) {
 	const box = new Box3().setFromObject(holder, true);
 	const span = Math.max(box.max.x - box.min.x, box.max.y - box.min.y);
 	const view = 2 * 6.2 * Math.tan((12 * Math.PI) / 180);
-	const scale = (view * (item.fit ?? 0.78)) / span;
+	const scale = (view * (item.fit ?? 0.84)) / span;
 	const centre = box.getCenter(new Vector3());
+	const [sx, sy] = item.shift ?? [0, 0];
 	holder.scale.setScalar(scale);
-	holder.position.set(-centre.x * scale, -centre.y * scale, -centre.z * scale);
+	holder.position.set(
+		-centre.x * scale + sx * view,
+		-centre.y * scale - sy * view,
+		-centre.z * scale
+	);
 	holder.updateMatrixWorld(true);
 	renderer.render(scene, camera);
-	const at = (v) => {
-		const p = v.clone().applyMatrix4(model.matrixWorld).project(camera);
-		return [(p.x * 0.5 + 0.5) * big, (0.5 - p.y * 0.5) * big];
-	};
 
 	const [out, ctx] = canvas2d(big, big);
-	halo(ctx, big, item.glow);
-	item.underlay?.(ctx, at, big);
+	ctx.imageSmoothingQuality = "high";
+	// The game's paints are a step duller than pure sRGB ones.
+	ctx.filter = item.real ? "none" : "saturate(0.88)";
 	ctx.drawImage(canvas, 0, 0);
-	item.overlay?.(ctx, at, big);
+	ctx.filter = "none";
+	item.overlay?.(ctx, big);
 	renderer.dispose();
 	renderer.forceContextLoss();
 	return shrink(out, px);
 }
 
-/** The soft glow behind every item picture, `glow` as [r, g, b]. */
-function halo(ctx, size, glow) {
-	const [r, g, b] = glow ?? [255, 170, 90];
-	const fill = ctx.createRadialGradient(
-		size / 2,
-		size / 2,
-		0,
-		size / 2,
-		size / 2,
-		size * 0.5
-	);
-	fill.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.34)`);
-	fill.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, 0.12)`);
-	fill.addColorStop(0.85, `rgba(${r}, ${g}, ${b}, 0)`);
-	ctx.fillStyle = fill;
-	ctx.fillRect(0, 0, size, size);
-}
-
 /**
- * Draws an item made of finished 2D renders (no 3D model to light) into a
- * `px` square canvas on the same glow and 4x supersampling as renderItem.
- * `item`:
- *   glow             [r, g, b] of the soft glow behind it
- *   draw(ctx, size)  draws the renders onto the size x size canvas
+ * Draws an item made of finished renders (no 3D model to light) into a `px`
+ * square canvas. `item.draw(ctx, size)` draws them onto the size x size
+ * canvas.
  */
 export function composeItem(px, item) {
 	const big = px * 4;
 	const [out, ctx] = canvas2d(big, big);
-	halo(ctx, big, item.glow);
 	ctx.imageSmoothingQuality = "high";
 	item.draw(ctx, big);
 	return shrink(out, px);

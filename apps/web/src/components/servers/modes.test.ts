@@ -18,6 +18,12 @@ describe("modeOf", () => {
 		expect(modeOf(server(1, { map: "slender_forest" })).key).toBe("slender");
 		expect(modeOf(server(1, { map: "zf_farm" })).key).toBe("zombie");
 		expect(modeOf(server(1, { map: "trade_plaza" })).key).toBe("chill");
+		expect(modeOf(server(1, { map: "idle_ytpmv" })).key).toBe("idle");
+	});
+
+	test("the idle server is Idle on any map", () => {
+		const idle = server(1, { map: "achievement_engineer", tags: ["idle"] });
+		expect(modeOf(idle).label).toBe("Idle");
 	});
 
 	test("anything else is Classic", () => {
@@ -61,9 +67,20 @@ describe("covers", () => {
 		{ map: "pl_upward", thumbnailUrl: "" },
 	]);
 
-	test("the staff thumbnail of the map wins", () => {
+	test("the map's picture from the database wins", () => {
 		expect(coverOf(server(1, { map: "koth_harvest" }), thumbs)).toBe(
 			"https://cdn.example/harvest.jpg"
+		);
+	});
+
+	test("the picture sent with the server needs no lookup", () => {
+		const row = server(1, { map: "ctf_2fort" });
+		const state = row.state && {
+			...row.state,
+			mapCover: "https://media.titan.tf/2fort.webp",
+		};
+		expect(coverOf({ ...row, state })).toBe(
+			"https://media.titan.tf/2fort.webp"
 		);
 	});
 

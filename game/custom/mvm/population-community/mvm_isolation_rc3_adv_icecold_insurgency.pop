@@ -2133,7 +2133,7 @@ population
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	0
 			Where	spawnbot
-			DoneWarningSound	"blitzkrieg_upgrade.mp3"
+			DoneWarningSound	"mvm/mvm_used_powerup.wav"
 			Squad
 			{
 				TFBot

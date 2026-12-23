@@ -36,6 +36,9 @@ import {
 	positionOf,
 } from "./application-list";
 
+/** The role at the start of an application ticket's subject. */
+const SUBJECT_ROLE = /^.*? Application \(/;
+
 const MONTH_YEAR = new Intl.DateTimeFormat("en-US", {
 	month: "long",
 	timeZone: "UTC",
@@ -160,9 +163,7 @@ export async function updateApplication(
 	const { changed, set } = applicationChanges(current, input);
 	if (changed.length > 0) {
 		const moved =
-			typeof set.position === "string"
-				? (set.position as StaffPosition)
-				: null;
+			typeof set.position === "string" ? (set.position as StaffPosition) : null;
 		await withTransaction(async (session) => {
 			await StaffApplicationModel.updateOne(
 				{ _id: current._id },
@@ -188,7 +189,7 @@ export async function updateApplication(
 							...(ticket?.subject
 								? {
 										subject: ticket.subject.replace(
-											/^.*? Application \(/,
+											SUBJECT_ROLE,
 											`${title} Application (`
 										),
 									}

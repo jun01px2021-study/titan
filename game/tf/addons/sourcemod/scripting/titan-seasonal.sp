@@ -17,11 +17,13 @@
 // optional dependencies (§10.2).
 //
 // Modules (titan-seasonal/*.sp): globals, calendar, halloween, zombiemob, spells,
-// horde, boss, sky, weather (snow and fog, #1131), fools, rickmay, gamemodes,
+// horde (and how its zombies die: zombieremains, zombiedeath, zombieblood, #1512), boss, sky,
+// weather (snow, fog, storm and ash, #1131, #1299), fools, rickmay, gamemodes,
 // the New Year countdown (newyear_pure, newyear, fireworks: #1243) and the MvM
-// victory fireworks (victory, sharing fireworks: #1328). Natives
-// (include <titan/seasonal>): TitanSeasonal_StartSnow / TitanSeasonal_IsSnowing,
-// the Weather Machine consumable of titan-consumables (weather.sp, #1064).
+// victory fireworks (fireworks_pure, fireworks_victory, victory: #1328, #1524). Natives
+// (include <titan/seasonal>): TitanSeasonal_CanStartWeather /
+// TitanSeasonal_StartWeather, the Weather Machine consumable of
+// titan-consumables (weather.sp, #1064, #1299).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -53,12 +55,16 @@
 
 #include "titan-seasonal/pure.sp"
 #include "titan-seasonal/newyear_pure.sp"
+#include "titan-seasonal/fireworks_pure.sp"
 #include "titan-seasonal/globals.sp"
 #include "titan-seasonal/calendar.sp"
 #include "titan-seasonal/halloween.sp"
 #include "titan-seasonal/zombiemob.sp"
 #include "titan-seasonal/spells.sp"
 #include "titan-seasonal/horde.sp"
+#include "titan-seasonal/zombieremains.sp"
+#include "titan-seasonal/zombiedeath.sp"
+#include "titan-seasonal/zombieblood.sp"
 #include "titan-seasonal/boss.sp"
 #include "titan-seasonal/sky.sp"
 #include "titan-seasonal/weather_fog.sp"
@@ -68,6 +74,7 @@
 #include "titan-seasonal/rickmay.sp"
 #include "titan-seasonal/gamemodes.sp"
 #include "titan-seasonal/fireworks.sp"
+#include "titan-seasonal/fireworks_victory.sp"
 #include "titan-seasonal/newyear.sp"
 #include "titan-seasonal/victory.sp"
 
@@ -83,8 +90,8 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Gamemodes_MarkOptional();
-	CreateNative("TitanSeasonal_StartSnow", Native_StartSnow); // the Weather Machine of titan-consumables (weather.sp)
-	CreateNative("TitanSeasonal_IsSnowing", Native_IsSnowing);
+	CreateNative("TitanSeasonal_CanStartWeather", Native_CanStartWeather); // the Weather Machine of titan-consumables (weather.sp)
+	CreateNative("TitanSeasonal_StartWeather", Native_StartWeather);
 	RegPluginLibrary(TITAN_SEASONAL_LIBRARY);
 	return APLRes_Success;
 }
@@ -98,6 +105,9 @@ public void OnPluginStart()
 	ZombieMob_Init();
 	Spells_Init();
 	Horde_Init();
+	ZombieRemains_Init();
+	ZombieDeath_Init();
+	ZombieBlood_Init();
 	Boss_Init();
 	Weather_Init();
 	Fools_Init();
@@ -169,6 +179,9 @@ public void OnMapStart()
 	Halloween_OnMapStart();
 	Spells_OnMapStart();
 	Horde_OnMapStart();
+	ZombieRemains_OnMapStart();
+	ZombieDeath_OnMapStart();
+	ZombieBlood_OnMapStart();
 	Boss_OnMapStart();
 	RickMay_OnMapStart();
 	Gamemodes_OnMapStart();
@@ -177,19 +190,25 @@ public void OnMapStart()
 	Victory_OnMapStart();
 }
 
+public void OnMapEnd()
+{
+	Fireworks_OnMapEnd();
+}
+
 public void OnConfigsExecuted()
 {
 	Calendar_ApplyCvars();
-	Weather_Refresh(); // the map's one precipitation (also on a late load)
+	Weather_Refresh(); // the map's weather (also on a late load)
 }
 
 public void OnPluginEnd()
 {
 	ZombieMob_Restore();
+	ZombieRemains_OnPluginEnd(); // bodies, parts and the ragdoll count
 	TitanSpots_Cleanup(); // the spot finder's script entity
 	Fireworks_Stop(true, "stopped: plugin unloaded"); // no shell or particle left without its timer
 	NewYear_OnPluginEnd(); // the sky clock
-	Weather_OnPluginEnd(); // the precipitation and the snow fog
+	Weather_OnPluginEnd(); // the precipitation and our fog
 }
 
 public void OnClientDisconnect(int client)

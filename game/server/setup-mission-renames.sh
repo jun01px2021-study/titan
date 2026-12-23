@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Part of step 4 of setup.sh, before the popfiles are installed (titantf/titan#1151). Sourced by setup.sh,
-# never run alone: it uses the variables and the say helper that setup.sh defines.
+# never run alone: it uses the variables and the say and as_tf2 helpers that setup.sh defines.
 
 # Every mission is mvm_<map>_<difficulty>_<mission> now; game/custom/mvm/mission-renames.txt lists the old
 # names. An old popfile on the server, in tf/scripts/population or in a tf/custom folder (titan-mvm-archive
@@ -28,3 +28,16 @@ for mr_dir in "$TF/scripts/population" "$TF"/custom/*/scripts/population; do
 	unset mr_have
 done
 (( mr_moved + mr_gone == 0 )) || say "missions: $mr_moved popfiles renamed to mvm_<map>_<difficulty>_<mission>, $mr_gone old copies removed (#1151)"
+
+# The archive copies of missions and templates the repo has move out of the game's sight, so the repo's own play,
+# and the missions only the archive has take the text fixes of mission-fixes.txt (#805, #708). A failure is logged
+# and leaves the files as they were: it never stops setup.
+mr_arch=$TF/custom/titan-mvm-archive/scripts/population
+if [[ -d $mr_arch ]]; then
+	if mr_said=$(as_tf2 python3 -I "$G/server/mission_archive.py" "$mr_arch" "$G/custom/mvm/mission-fixes.txt" \
+		"$G/custom/mvm/population" "$G/custom/mvm/population-community" 2>>"$LOG"); then
+		[[ -z $mr_said ]] || say "missions: $mr_said (#805)"
+	else
+		say "missions: the archive fixes FAILED (see $LOG)"
+	fi
+fi

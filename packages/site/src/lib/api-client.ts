@@ -10,11 +10,20 @@
  * key once and pass it on every try:
  *   const key = newIdempotencyKey();
  *   await api.post("/api/x", body, { idempotencyKey: key });
+ *
+ * A staff request the API refuses until two-step sign-in is set up or
+ * confirmed (#484) waits for that dialog (./two-step-confirm.ts) and is then
+ * sent once more, with the same key and body. Closing the dialog leaves the
+ * refusal.
+ *
+ * What the in-game sign-in may not do (403 `SCOPE`, #1561) is thrown as a
+ * FullSignInError (./full-sign-in.ts): the shared error states and toasts
+ * then offer "Continue with Steam" instead of an error.
  */
 import {
 	fetchWithTimeout,
 	MUTATION_TIMEOUT_MS,
-	parseApiResponse,
+	parseApiResponse as parseResponse,
 } from "@hype/contracts/http-client";
 import {
 	IDEMPOTENCY_HEADER,
@@ -26,7 +35,9 @@ import {
 	mutationFlightKey,
 } from "@hype/contracts/single-flight";
 
+import { asFullSignIn } from "@/lib/full-sign-in";
 import { siteFetch } from "@/lib/platform";
+import { withTwoStep } from "@/lib/two-step-confirm";
 
 export {
 	ApiError,
@@ -34,10 +45,21 @@ export {
 	errorMessage,
 	isUnauthorized,
 	outcomeUncertain,
-	parseApiResponse,
 	RequestTimeoutError,
 } from "@hype/contracts/http-client";
 export { newIdempotencyKey } from "@hype/contracts/idempotency";
+
+/**
+ * `parseApiResponse` of the contracts, with the in-game sign-in's refusal as
+ * a FullSignInError. Browser and server reads both go through it.
+ */
+export async function parseApiResponse<T>(res: Response): Promise<T> {
+	try {
+		return await parseResponse<T>(res);
+	} catch (error) {
+		throw asFullSignIn(error);
+	}
+}
 
 /** `fetch` init plus the idempotency override (`false` = send no key). */
 export type ApiRequestInit = RequestInit & {
@@ -116,10 +138,18 @@ async function send<T>(
 	// Mutations get a deadline of their own: a request the Next proxy (or
 	// the network) never answers must end in an outcome-unknown error the
 	// UI can retry with the same key, not a spinner.
-	const res = isMutation(method)
-		? await fetchWithTimeout(siteFetch, path, requestInit, MUTATION_TIMEOUT_MS)
-		: await siteFetch(path, requestInit);
-	return parseApiResponse<T>(res);
+	const attempt = async () =>
+		parseApiResponse<T>(
+			isMutation(method)
+				? await fetchWithTimeout(
+						siteFetch,
+						path,
+						requestInit,
+						MUTATION_TIMEOUT_MS
+					)
+				: await siteFetch(path, requestInit)
+		);
+	return await withTwoStep(attempt, isMutation(method));
 }
 
 export const api = {

@@ -32,7 +32,7 @@ A post can be up to 5,000 characters and a comment up to 2,000. Both support [fo
 
 The filter button beside the tabs narrows **Recent** to **Following** (signed in only), **Players** or **News**. Press **Recent** to see everything again.
 
-The site posts things like new blog posts and patch notes, giveaways, lottery results, new parties and Titan+ purchases.
+The site posts things like new blog posts, giveaways, lottery results, new parties and Titan+ purchases.
 
 ## Following players
 
@@ -50,13 +50,13 @@ Related: [Help center](/help) · [Feed docs](https://titan.tf/docs/community/act
 		featured: false,
 		legacy: false,
 		number: 197,
-		revised: "2026-12-17T17:30:00.000Z",
+		revised: "2026-12-22T12:00:00.000Z",
 		slug: "website-activity-feed",
 		title: "How does the feed work?",
 	},
 	{
 		category: "website",
-		content: `News, updates and articles are on the [Blog](/updates?type=blog). Changes to the game servers and the site are listed under [Patch notes](/updates?type=patch).
+		content: `News, updates and articles are on the [Blog](/updates?type=blog). What's new on the game servers and the site is on [GitHub](https://github.com/titantf/titan/releases), and older notes are in the [Patch notes](/updates?type=patch) archive.
 
 ## Reading the blog
 
@@ -68,20 +68,20 @@ Related: [Help center](/help) · [Feed docs](https://titan.tf/docs/community/act
 
 ## Get new posts as they come out
 
-- **Feed**: every new blog post and patch note is announced on the [feed](/), so you see them while scrolling.
+- **Feed**: every new blog post is announced on the [feed](/), so you see them while scrolling.
 - **RSS**: click **RSS** at the top of the [Blog](/updates?type=blog) to add the feed to your RSS reader.
 - **Search**: press **Ctrl K** and type a few words. Blog posts and patch notes have their own result sections.
 
 ## Who writes the blog?
 
-Blog posts and patch notes are written by the Titan team. Players cannot publish blog posts. If you want to share news with the community, write a post on the [feed](/) or start a thread on the [Forum](/forum).
+Blog posts are written by the Titan team. Players cannot publish blog posts. If you want to share news with the community, write a post on the [feed](/) or start a thread on the [Forum](/forum).
 
 Related: [Patch notes](/updates?type=patch) · [Feed](/) · [Forum](/forum)
 `,
 		featured: false,
 		legacy: false,
 		number: 198,
-		revised: "2026-12-12T15:30:00.000Z",
+		revised: "2026-12-22T12:00:00.000Z",
 		slug: "website-blog",
 		title: "Where can I read Titan news and patch notes?",
 	},

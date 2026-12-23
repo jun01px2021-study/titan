@@ -41,6 +41,15 @@ const FAILED_REASON: Record<number, string> = {
 	[OfferState.InvalidItems]: "ITEMS_GONE",
 };
 
+/** An offer that exists on Steam, until the backend has it. */
+interface UnrecordedOffer {
+	assetIds: string[];
+	payout: PayoutOrder;
+	/** It waits for a confirmation on the phone: staff hear once it is recorded. */
+	pending: boolean;
+	tradeOfferId: string;
+}
+
 export interface PayoutSenderOptions {
 	alert: AlertFn;
 	backend: PayoutBackend;
@@ -63,6 +72,8 @@ export class PayoutSender {
 	/** Offers this bot sent for a withdrawal. */
 	private readonly known = new Set<string>();
 	private readonly leftovers: LeftoverOffers;
+	/** By offer id. Recorded or refused first, before anything else happens. */
+	private readonly unrecorded = new Map<string, UnrecordedOffer>();
 	private running: Promise<void> | null = null;
 	private stopped = false;
 
@@ -157,6 +168,7 @@ export class PayoutSender {
 
 	private async run(): Promise<void> {
 		await this.leftovers.run();
+		await this.recordWaiting();
 		const open = await this.backend.openPayouts();
 		for (const payout of open) {
 			if (this.isStopped()) {
@@ -177,8 +189,9 @@ export class PayoutSender {
 				this.log.warn({ ...ctx, err: error }, "withdrawal check failed");
 			}
 		}
-		const sending = open.some((p) => p.state === "sending");
-		if (this.options.enabled && !sending && !this.isStopped()) {
+		const busy =
+			this.unrecorded.size > 0 || open.some((p) => p.state === "sending");
+		if (this.options.enabled && !busy && !this.isStopped()) {
 			// Read the metal first: while Steam is down nothing is claimed.
 			const free = await this.steam.freeRefined();
 			const payout = await this.backend.claimPayout();
@@ -295,35 +308,32 @@ export class PayoutSender {
 			status: sent.status,
 			tradeOfferId: sent.offerId,
 		});
-		const recorded = await this.record(payout, sent.offerId, assetIds);
-		if (recorded && sent.status === "pending") {
-			this.alarm("payout.needs_confirmation", {
-				orderId,
-				refined,
-				tradeOfferId: sent.offerId,
-			});
-		}
+		await this.record({
+			assetIds,
+			payout,
+			pending: sent.status === "pending",
+			tradeOfferId: sent.offerId,
+		});
 	}
 
 	/**
 	 * Tell the backend which offer pays the withdrawal. One it refuses is no
-	 * withdrawal any more: it is reported and cancelled until it is closed.
+	 * withdrawal any more: it is reported and cancelled until it is closed. One
+	 * it does not answer for stays in `unrecorded` for the next look.
 	 */
-	private async record(
-		payout: PayoutOrder,
-		tradeOfferId: string,
-		assetIds: string[]
-	): Promise<boolean> {
+	private async record(sent: UnrecordedOffer): Promise<void> {
+		const { assetIds, payout, tradeOfferId } = sent;
 		const { orderId } = payout;
 		this.known.add(tradeOfferId);
+		this.unrecorded.set(tradeOfferId, sent);
 		try {
 			await this.withRetry(() =>
 				this.backend.payoutSent({ assetIds, orderId, tradeOfferId })
 			);
-			return true;
+			this.recorded(tradeOfferId);
 		} catch (error) {
 			if (isRetryable(error)) {
-				throw error; // recover() records it once the backend is back
+				throw error;
 			}
 			this.alarm("payout.refused", {
 				code: error instanceof BackendError ? error.code : undefined,
@@ -338,8 +348,35 @@ export class PayoutSender {
 				reason: "OFFER_REFUSED",
 				reported: false,
 			});
+			this.unrecorded.delete(tradeOfferId);
 			await this.leftovers.run();
-			return false;
+		}
+	}
+
+	/** The backend has this offer. */
+	private recorded(tradeOfferId: string): void {
+		const sent = this.unrecorded.get(tradeOfferId);
+		this.unrecorded.delete(tradeOfferId);
+		if (sent?.pending) {
+			const { orderId, refined } = sent.payout;
+			this.alarm("payout.needs_confirmation", {
+				orderId,
+				refined,
+				tradeOfferId,
+			});
+		}
+	}
+
+	/** Offers the backend did not answer for yet, by the id the bot has. */
+	private async recordWaiting(): Promise<void> {
+		for (const sent of this.unrecorded.values()) {
+			try {
+				// biome-ignore lint/performance/noAwaitInLoops: one offer at a time
+				await this.record(sent);
+			} catch (error) {
+				const { tradeOfferId } = sent;
+				this.log.warn({ err: error, tradeOfferId }, "offer not recorded yet");
+			}
 		}
 	}
 
@@ -348,15 +385,20 @@ export class PayoutSender {
 	/** Claimed, but no offer id was recorded: did the send go through? */
 	private async recover(payout: OpenPayout): Promise<void> {
 		const { orderId } = payout;
+		const waiting = [...this.unrecorded.values()];
+		if (waiting.some((s) => s.payout.orderId === orderId)) {
+			return; // it did, and the bot has the id: recordWaiting() goes on with it
+		}
 		const claimedAt = payout.claimedAt ? Date.parse(payout.claimedAt) : 0;
 		const found = await this.findOffers(payout);
 		const [offer] = found;
 		if (offer && found.length === 1 && isOfferOf(offer, payout)) {
-			await this.record(
+			await this.record({
+				assetIds: offer.itemsToGive.map((i) => i.assetid),
 				payout,
-				offer.id,
-				offer.itemsToGive.map((i) => i.assetid)
-			);
+				pending: false,
+				tradeOfferId: offer.id,
+			});
 			return;
 		}
 		if (offer) {
@@ -378,6 +420,7 @@ export class PayoutSender {
 	): Promise<void> {
 		const { orderId } = payout;
 		this.known.add(tradeOfferId);
+		this.recorded(tradeOfferId); // also when only the backend's answer was lost
 		const offer = await this.steam.sentOffer(tradeOfferId);
 		if (offer.state === OfferState.Accepted) {
 			await this.settleTrade(orderId, tradeOfferId);

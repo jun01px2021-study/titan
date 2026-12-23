@@ -14,6 +14,8 @@ import { paintCan, paintCss, teamPaint } from "./paints";
 
 /** TF2's Unique yellow, the colour of every item that is not special. */
 export const TF2_UNIQUE = "#e7b53b";
+/** TF2's Unusual purple, the colour of an item with an unusual effect. */
+export const TF2_UNUSUAL = "#8650ac";
 
 type TileIcon =
 	| {
@@ -98,6 +100,15 @@ export function Tf2ItemTile({
 					style={{ backgroundColor: paintCss(worn) }}
 				/>
 			)}
+		</span>
+	);
+}
+
+/** The frame of an item that has no picture yet: its name instead. */
+export function Tf2NameTile({ name }: { name: string }) {
+	return (
+		<span className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-[min(16%,15px)] bg-muted p-1.5 text-center font-medium text-[11px] text-foreground leading-tight">
+			<span className="line-clamp-4 min-w-0 break-words">{name}</span>
 		</span>
 	);
 }

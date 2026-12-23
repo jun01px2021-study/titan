@@ -1,10 +1,8 @@
 // Restored features that wait on a security fix stay off by default
 // (lib/feature-gate.ts, apps/server/.env.schema): with their flags unset,
 // every route under a gated mount answers 404 FEATURE_OFF, signed in or not,
-// before any other middleware, except the few paths listed open under their
-// mount (OPEN_UNDER_GATE: the drops feed), which answer with the flag off.
-// The gates under them are tested with the flag on by each feature's own
-// suites (e.g. routes/guilds-test-kit.ts).
+// before any other middleware. The gates under them are tested with the flag
+// on by each feature's own suites (e.g. routes/factions-test-kit.ts).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import {
@@ -15,18 +13,13 @@ import {
 
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
-for (const flag of [
-	"FACTIONS_API_ENABLED",
-	"GUILDS_API_ENABLED",
-	"ITEMS_HISTORY_ENABLED",
-	"PLAYER_JOBS_COMMUNITY_ENABLED",
-]) {
+for (const flag of ["FACTIONS_API_ENABLED", "PLAYER_JOBS_COMMUNITY_ENABLED"]) {
 	delete process.env[flag];
 }
 
 const { mongoose } = await import("@hype/db");
 const { createApp } = await import("../app");
-const { featureOn, GATED_MOUNTS, heldOffBy, OPEN_UNDER_GATE } = await import(
+const { featureOn, GATED_MOUNTS, heldOffBy } = await import(
 	"../lib/feature-gate"
 );
 
@@ -49,8 +42,6 @@ afterAll(async () => {
 describe("feature flags held off by default", () => {
 	test("every flag is off when unset", () => {
 		expect(featureOn("FACTIONS_API_ENABLED")).toBe(false);
-		expect(featureOn("GUILDS_API_ENABLED")).toBe(false);
-		expect(featureOn("ITEMS_HISTORY_ENABLED")).toBe(false);
 		expect(featureOn("PLAYER_JOBS_COMMUNITY_ENABLED")).toBe(false);
 	});
 
@@ -60,8 +51,7 @@ describe("feature flags held off by default", () => {
 				(r) =>
 					METHODS.has(r.method) &&
 					!r.path.includes("*") &&
-					r.path.startsWith(`${mount}/`) &&
-					!OPEN_UNDER_GATE.has(r.path)
+					r.path.startsWith(`${mount}/`)
 			);
 			expect(routes.length).toBeGreaterThan(0);
 			const open: string[] = [];
@@ -85,22 +75,4 @@ describe("feature flags held off by default", () => {
 			expect(open).toEqual([]);
 		});
 	}
-});
-
-describe("paths open under a gated mount", () => {
-	test("the drops feed and its summary answer with item history off", async () => {
-		expect([...OPEN_UNDER_GATE].sort()).toEqual([
-			"/api/items/drops",
-			"/api/items/drops/summary",
-		]);
-		for (const path of OPEN_UNDER_GATE) {
-			expect(heldOffBy(path)).toBeUndefined();
-			// biome-ignore lint/performance/noAwaitInLoops: one route at a time
-			const res = await app.request(path, { headers: { origin: ORIGIN } });
-			expect(res.status).toBe(200);
-		}
-		// Only those exact paths: the rest of /api/items stays off.
-		expect(heldOffBy("/api/items/drops/x")).toBe("ITEMS_HISTORY_ENABLED");
-		expect(heldOffBy("/api/items/history/1")).toBe("ITEMS_HISTORY_ENABLED");
-	});
 });

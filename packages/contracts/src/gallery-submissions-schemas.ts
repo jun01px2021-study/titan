@@ -6,6 +6,7 @@ import { z } from "zod";
 import {
 	GALLERY_SUBMISSION_FIELDS as FIELDS,
 	GALLERY_BAN_REASON_MAX,
+	GALLERY_FIRST_YEAR,
 	GALLERY_REJECT_NOTE_MAX,
 	GALLERY_REJECT_REASON_IDS,
 	GALLERY_SUBMISSION_STATUSES,
@@ -35,6 +36,21 @@ const optionalMap = z
 		message: "Pick a map from the list",
 	});
 
+const YEAR_MESSAGE = "Pick the year it was taken";
+const FOUR_DIGITS = /^\d{4}$/;
+
+const isPostYear = (year: number) =>
+	year >= GALLERY_FIRST_YEAR && year <= new Date().getUTCFullYear();
+
+const yearNumber = z.number().int().refine(isPostYear, YEAR_MESSAGE);
+
+/** A form field: one year. The same field twice arrives as a list: refused. */
+const yearField = z
+	.string({ message: YEAR_MESSAGE })
+	.regex(FOUR_DIGITS, YEAR_MESSAGE)
+	.transform(Number)
+	.refine(isPostYear, YEAR_MESSAGE);
+
 export const gallerySubmissionStatusSchema = z.enum(
 	GALLERY_SUBMISSION_STATUSES
 );
@@ -54,6 +70,7 @@ export const gallerySubmitFormSchema = z.object({
 		.enum(["true", "false"])
 		.optional()
 		.transform((value) => value !== "false"),
+	[FIELDS.year]: yearField,
 });
 
 /** One submission as its uploader sees it. */
@@ -74,6 +91,8 @@ export const gallerySubmissionSchema = z.object({
 	showName: z.boolean(),
 	status: gallerySubmissionStatusSchema,
 	width: z.number().int(),
+	/** The year it was taken, as the player (or staff) tagged it. */
+	year: z.number().int(),
 });
 export type GallerySubmission = z.infer<typeof gallerySubmissionSchema>;
 
@@ -154,12 +173,14 @@ export const galleryAdminPageSchema = z.object({
 });
 export type GalleryAdminPage = z.infer<typeof galleryAdminPageSchema>;
 
-/** POST /admin/:id/accept: staff may fix the caption and map first. */
+/** POST /admin/:id/accept: staff may fix the caption, map and year first. */
 export const galleryAcceptBodySchema = z.object({
 	caption: optionalText(LIMITS.captionMax).nullable(),
 	map: optionalMap.nullable(),
 	/** Absent keeps what the player chose; false leaves their name off. */
 	showName: z.boolean().optional(),
+	/** Absent keeps the player's year. */
+	year: yearNumber.optional(),
 });
 export type GalleryAcceptBody = z.input<typeof galleryAcceptBodySchema>;
 

@@ -3,22 +3,27 @@ name: Plugin release
 # Releases for game/server/plugin-pull.py (titantf/titan#60), on free GitHub-hosted runners (public repo).
 # Each push to main that changes the game builds every plugin of game/plugins.txt and the server's own plugins
 # (game/scripts/plugin-release.sh: the compiler pinned in game/vendor/lock.json, warnings are
-# errors), publishes the release plugins-v3.1.0.<run> (.smx files, a zip with configs,
+# errors), publishes the release plugins-v<version>.<run> (.smx files, a zip with configs,
 # translations and gamedata, manifest.json) and moves the stable channel (release
 # plugins-stable) that servers with GitHub updates on follow. GitHub "latest" stays with the desktop
 # releases. The steps live in titantf/.github .github/workflows/sourcemod-plugin.yml.
+# The version counts up by itself: game/scripts/release_version.py (titantf/titan#1414).
 # Rollback: set the repository variable PLUGINS_STABLE_HOLD=true, then
-#   gh workflow run plugin-release.yml -f promote=plugins-v3.1.0.<n>
+#   gh workflow run plugin-release.yml -f promote=plugins-v<version>.<n>
+# A server that already has a newer release refuses the older one: name the tag in its sources file
+# too (game/server/PLUGIN-UPDATES.md, "Roll back every server").
 on:
   push:
     branches: [main]
     paths:
       - game/tf/addons/sourcemod/**
       - game/server/plugins/**
+      - game/custom/mvm/challenges/**
       - game/plugins.txt
       - game/vendor/**
       - game/scripts/compile.sh
       - game/scripts/plugin-release.sh
+      - game/scripts/release_version.py
       - game/scripts/vendor.sh
       - .github/workflows/plugin-release.yml
   workflow_dispatch:
@@ -32,14 +37,40 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    if: >-
+      github.repository_owner == 'titantf' && github.event.repository.visibility == 'public' && !github.event.repository.fork
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      # A promote builds nothing and needs no number: every step is skipped, the job still succeeds.
+      # The whole history without its files: the release tags and the commit subjects decide the number.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: inputs.promote == ''
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: game/scripts
+          persist-credentials: false
+      - run: python3 game/scripts/release_version_test.py
+        if: inputs.promote == ''
+      - id: version
+        if: inputs.promote == ''
+        run: |
+          version=$(python3 game/scripts/release_version.py "$GITHUB_RUN_NUMBER")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "::notice::titan $version.$GITHUB_RUN_NUMBER"
   plugins:
+    needs: version
     uses: titantf/.github/.github/workflows/sourcemod-plugin.yml@97a65f4506e4530a81f53ea6bc5b98afc51ccc1a # main
     permissions:
       contents: write
       id-token: write
       attestations: write
     with:
-      version: "3.1.0"
+      version: ${{ needs.version.outputs.version || '0' }}
       tag-prefix: plugins-v
       latest: false
       sourcemod: false
@@ -48,5 +79,35 @@ jobs:
         game/tf/addons/sourcemod/configs:addons/sourcemod/configs
         game/tf/addons/sourcemod/translations:addons/sourcemod/translations
         game/tf/addons/sourcemod/gamedata:addons/sourcemod/gamedata
+        game/custom/mvm/challenges:addons/sourcemod/configs/mvm-challenges
       zip: titan-plugins.zip
       promote: ${{ inputs.promote }}
+  # GitHub refuses the release (403) when main got another workflow file while this run was building: the
+  # job token may not tag a commit whose workflow files differ from main's (titantf/titan#1499). The
+  # servers would then stay on the old plugins until the next plugin push, so build once more from main.
+  again:
+    needs: plugins
+    if: failure() && inputs.promote == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          newest=$(gh run list --workflow plugin-release.yml --branch main --limit 1 --json number --jq '.[0].number')
+          if (( newest > GITHUB_RUN_NUMBER )); then
+            echo "::notice::run $newest is newer and holds these changes too: nothing to start"
+            exit 0
+          fi
+          tree() { gh api "repos/$GH_REPO/contents/.github?ref=$1" --jq '.[] | select(.name == "workflows") | .sha'; }
+          built=$(tree "$GITHUB_SHA") now=$(tree main)
+          if [[ $built == "$now" ]]; then
+            echo "::notice::main has the same workflow files: this failure has another cause, see the failed job"
+            exit 0
+          fi
+          gh workflow run plugin-release.yml --ref main
+          echo "::warning::main got other workflow files during the build, so GitHub may refuse the release: started a new one from main"

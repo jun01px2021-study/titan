@@ -59,11 +59,15 @@ async function renderInside(boundary: ReactElement) {
 }
 
 describe("LauncherPromo", () => {
-	test("sits in a Suspense boundary with an empty fallback, so no page waits on the feed", () => {
+	test("until the feed answers the banner stands there without a button", () => {
 		const element = LauncherPromo({});
 		expect(isValidElement(element)).toBe(true);
 		expect(element.type).toBe(Suspense);
-		expect((element.props as { fallback?: unknown }).fallback).toBeNull();
+		const { fallback } = element.props as { fallback: ReactElement };
+		const html = renderToStaticMarkup(fallback);
+		expect(html).toContain('data-promo="launcher"');
+		expect(html).toContain("/launcher/home-900.webp");
+		expect(html).not.toContain("data-launcher-main");
 	});
 
 	test("it waits for connection() before it reads the feed", async () => {
@@ -82,6 +86,6 @@ describe("LauncherPromo", () => {
 		answer = RELEASE;
 		const html = await renderInside(LauncherPromo({}));
 		expect(html).toContain('data-promo="launcher"');
-		expect(html).toContain(">v0.1.0</span>");
+		expect(html).toContain("Windows installer · v0.1.0 · 8.4 MiB");
 	});
 });

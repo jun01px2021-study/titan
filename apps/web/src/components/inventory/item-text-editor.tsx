@@ -1,8 +1,10 @@
 "use client";
 
 // The owner's own text of a blank text item (Hud Title, Join, Join Team and
-// Leave Message, Death Card, Spectator and Dead Tag): shown in the inspect
-// dialog of an owned copy. The same checks as the server run while typing
+// Leave Message, Death Card, Spectator and Dead Tag, Gravestone Message):
+// shown in the inspect dialog of an owned copy. Writing a Gravestone Message
+// needs Titan+; without it a saved text is kept and can only be removed. The
+// same checks as the server run while typing
 // (@hype/contracts/item-effect-functions); the server checks again and
 // decides (PUT /api/inventory/items/:id/text).
 import {
@@ -15,6 +17,7 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { effectItemOf } from "@/components/items/effect-art";
 import { api } from "@/lib/api-client";
@@ -25,6 +28,8 @@ interface ItemTextView {
 	editable: boolean;
 	function: string;
 	itemId: string;
+	/** The text is not taken or shown until its owner has Titan+. */
+	needsPlus: boolean;
 	text: string | null;
 }
 
@@ -80,6 +85,7 @@ export function ItemEffectPanel({
 	return (
 		<ItemTextEditor
 			inventoryId={item.id}
+			needsPlus={view.needsPlus}
 			saved={view.text}
 			spec={effect.spec}
 		/>
@@ -88,10 +94,12 @@ export function ItemEffectPanel({
 
 function ItemTextEditor({
 	inventoryId,
+	needsPlus,
 	saved,
 	spec,
 }: {
 	inventoryId: string;
+	needsPlus: boolean;
 	saved: string | null;
 	spec: ItemEffectSpec;
 }) {
@@ -123,7 +131,7 @@ function ItemTextEditor({
 			className="space-y-2 rounded-lg bg-muted/60 p-3"
 			onSubmit={(event) => {
 				event.preventDefault();
-				if (!problem && text !== "" && !unchanged) {
+				if (!(problem || needsPlus) && text !== "" && !unchanged) {
 					save.mutate(text);
 				}
 			}}
@@ -132,6 +140,7 @@ function ItemTextEditor({
 			<Input
 				aria-describedby={`${inputId}-hint`}
 				aria-invalid={problem ? true : undefined}
+				disabled={needsPlus}
 				id={inputId}
 				maxLength={spec.maxLength * 2}
 				onChange={(event) => setDraft(event.target.value)}
@@ -146,14 +155,29 @@ function ItemTextEditor({
 				}
 				id={`${inputId}-hint`}
 			>
-				{problem
-					? effectTextMessage(spec, problem)
-					: `${textLength(text)} of ${spec.maxLength} characters. ${PLACEHOLDER_HINT[spec.type] ?? "Plain text only."}`}
+				{needsPlus ? (
+					<>
+						{saved
+							? "Your text is saved and shows again when you have "
+							: "To write your own message you need "}
+						<Link className="underline underline-offset-2" href="/plus">
+							Titan+
+						</Link>
+						.
+					</>
+				) : (
+					(problem && effectTextMessage(spec, problem)) ||
+					`${textLength(text)} of ${spec.maxLength} characters. ${PLACEHOLDER_HINT[spec.type] ?? "Plain text only."}`
+				)}
 			</p>
 			<div className="flex gap-2">
 				<Button
 					disabled={
-						Boolean(problem) || text === "" || unchanged || save.isPending
+						needsPlus ||
+						Boolean(problem) ||
+						text === "" ||
+						unchanged ||
+						save.isPending
 					}
 					size="sm"
 					type="submit"

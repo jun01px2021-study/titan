@@ -3,7 +3,8 @@
 // Every equipped cosmetic that does something in the game: emotes (sprite above
 // the head, random-on-spawn, AFK sprite), sprays, battle cries, medic calls,
 // taunt / ubercharge reactions, death cries, round-end music (REM), trails,
-// dispenser themes, spawn music (#305) and weapon items. Replaces
+// dispenser themes, spawn music (#305), upgrade station music (#1448) and
+// weapon items. Replaces
 // titan/item/type/{emote,spray,battlecall,mediccry,taunt,ubercharge,deathcry,
 // rem,trail,dispenser,weapon,function}.sp and the cosmetic hooks of
 // titan/item/function/event.sp.
@@ -29,10 +30,13 @@
 #include <titan/common/entity>
 #include <titan/common/string>
 #include <titan/common/tf2>
+#include <titan/hidden>
+#include <titan/overhead>
 #include <titan/effects>
 
 #undef REQUIRE_PLUGIN
-#include <idlesystem>
+#define TITAN_AFK_WATCH
+#include <titan/afk>
 #include <titan/items>
 #define REQUIRE_PLUGIN
 
@@ -42,7 +46,9 @@
 #include "titan-effects/voice.sp"
 #include "titan-effects/visibility.sp"
 #include "titan-effects/emote_pure.sp"
+#include "titan-effects/afk_sprite.sp"
 #include "titan-effects/emote.sp"
+#include "titan-effects/emote_layout.sp"
 #include "titan-effects/spray.sp"
 #include "titan-effects/battlecall.sp"
 #include "titan-effects/mediccry.sp"
@@ -52,6 +58,7 @@
 #include "titan-effects/trail.sp"
 #include "titan-effects/dispenser.sp"
 #include "titan-effects/spawnmusic.sp"
+#include "titan-effects/upgrademusic.sp"
 #include "titan-effects/weapon.sp"
 #include "titan-effects/volume.sp"
 #include "titan-effects/natives.sp"
@@ -60,7 +67,7 @@ public Plugin myinfo =
 {
 	name = "Titan Effects",
 	author = "Titan",
-	description = "Item effects: emotes, sprays, voice items, reactions, REM, trails, dispenser themes, spawn music, weapons",
+	description = "Item effects: emotes, sprays, voice items, reactions, REM, trails, dispenser themes, spawn music, upgrade station music, weapons",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
@@ -87,6 +94,7 @@ public void OnPluginStart()
 	Trail_Init();
 	Dispenser_Init();
 	SpawnMusic_Init();
+	UpgradeMusic_Init();
 	Volume_Init();
 }
 
@@ -139,17 +147,24 @@ public void OnPluginEnd()
 		}
 	}
 	Dispenser_StopAll();
+	UpgradeMusic_StopAll();
 	SpawnMusic_StopAll();
 }
 
 public void OnMapStart()
 {
 	PrecacheModel(EMOTE_DUMMY_MODEL, true);
-	PrecacheModel(EMOTE_AFK_SPRITE, true);
+	AfkSprite_OnMapStart();
 	PrecacheSound(SOUND_SPRAY, true);
 	Dispenser_OnMapStart();
 	SpawnMusic_OnMapStart();
+	UpgradeMusic_OnMapStart();
 	Voice_OnMapStart();
+}
+
+public void OnMapEnd()
+{
+	BattleCall_OnMapEnd();
 }
 
 public void OnEntityCreated(int entity, const char[] classname)
@@ -168,6 +183,7 @@ public void OnClientPutInServer(int client)
 	Emote_OnClientPutInServer(client);
 	Sound_ClearVoice(client);
 	SpawnMusic_Reset(client);
+	UpgradeMusic_Reset(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -175,6 +191,8 @@ public void OnClientDisconnect(int client)
 	Emote_Remove(client, false);
 	Trail_Remove(client);
 	Sound_ClearVoice(client);
+	UpgradeMusic_Stop(client);
+	UpgradeMusic_Reset(client);
 	SpawnMusic_Stop(client);
 	SpawnMusic_Reset(client);
 	Cache_Reset(client);
@@ -184,6 +202,7 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cache_Load(client);
 	Trail_OnLoadoutChanged(client);
+	UpgradeMusic_OnLoadoutChanged(client);
 	SpawnMusic_OnLoadoutChanged(client);
 }
 
@@ -193,6 +212,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	{
 		Cache_Load(client);
 		Trail_OnLoadoutChanged(client);
+		UpgradeMusic_OnLoadoutChanged(client);
 		SpawnMusic_OnLoadoutChanged(client);
 	}
 }
@@ -207,9 +227,9 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 {
 	if (condition == TFCond_Disguising || condition == TFCond_Taunting)
 	{
-		Emote_OnAction(client);
+		Emote_OnAction(client, true);
 	}
-	if (Effects_IsCloakCondition(condition) && Effects_IsHuman(client) && IsPlayerAlive(client))
+	if (Titan_HidesCondition(condition) && Effects_IsHuman(client) && IsPlayerAlive(client))
 	{
 		Trail_Remove(client);
 		Emote_Hide(client);
@@ -218,10 +238,9 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 
 public void TF2_OnConditionRemoved(int client, TFCond condition)
 {
-	if (Effects_IsCloakCondition(condition) && Effects_IsHuman(client) && IsPlayerAlive(client))
+	if (Titan_HidesCondition(condition) && Effects_IsHuman(client))
 	{
-		Trail_Schedule(client);
-		Emote_Show(client);
+		RequestFrame(Frame_EffectsUnhide, GetClientUserId(client));
 	}
 }
 

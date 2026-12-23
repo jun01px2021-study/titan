@@ -12,7 +12,7 @@ population
 	{
 		Napalm_Pyro_Chief
 		{
-			ClassIcon	pyro_napalm
+			ClassIcon	pyro
 			Health	60000
 			Name	"Napalm Pyro Chief"
 			Scale	1.9
@@ -44,7 +44,7 @@ population
 		}
 		Steel_Gauntel_Defender
 		{
-			ClassIcon	heavy_guardian
+			ClassIcon	heavy_giant
 			Health	3200
 			Name	"Steel Gauntel Defender"
 			Scale	1.65

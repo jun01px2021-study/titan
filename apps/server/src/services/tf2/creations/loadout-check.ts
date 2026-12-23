@@ -1,9 +1,11 @@
 // Loadout rules that need the TF2 item data: every item exists for the class
-// and sits in its own slot, and an unusual effect is one TF2 has. The rules
-// that need no item data (one item per slot, three cosmetics, each item once)
-// are in the contract. The item data comes through the server's one TF2 file
-// source (../catalog); when it cannot be read the check fails with
-// 503 TF2_CATALOG_UNAVAILABLE and nothing is saved unchecked.
+// and sits in its own slot, a taunt is one the class has, and a skin, wear
+// and unusual effect are ones the item can have. The rules that need no item
+// data (one item per slot, three cosmetics, each item once) are in the
+// contract. The item data comes through the server's one TF2 file source
+// (../catalog); when a file an item needs cannot be read the check fails with
+// 503 TF2_CATALOG_UNAVAILABLE and nothing is saved unchecked. A loadout with
+// no skin, taunt or effect needs only the class's item list.
 //
 // Styles are not checked against the item data: the files list only the
 // styles that change an item's model or hide part of the body, so they cannot
@@ -11,41 +13,113 @@
 
 import type { Issue } from "@hype/contracts/tf2-creations/common";
 import type { Loadout } from "@hype/contracts/tf2-creations/loadout";
+import {
+	effectsOf,
+	type LookItem,
+	type LookItemKind,
+	type SkinChoice,
+	skinProblems,
+	skinsOf,
+} from "@hype/contracts/tf2-items/look";
 
 import type { ClassItems } from "../catalog/class-items";
+import { Tf2CatalogUnavailable } from "../catalog/json-source";
+import type { LookData } from "./look-data";
 
 type LoadoutPayload = Loadout["Payload"];
 type LoadoutItem = LoadoutPayload["items"][number];
 
+export interface LoadoutItemData {
+	catalog: ClassItems;
+	looks: LookData;
+}
+
+function kindOf(slot: LoadoutItem["slot"]): LookItemKind {
+	return slot === "cosmetic" || slot === "taunt" ? slot : "weapon";
+}
+
+/** What is wrong with the item itself; null when nothing is. */
+async function itemIssue(
+	{ catalog, looks }: LoadoutItemData,
+	tfClass: LoadoutPayload["class"],
+	{ defindex, slot }: LoadoutItem
+): Promise<{ field: "defindex" | "slot"; message: string } | null> {
+	if (slot === "taunt") {
+		const taunt = (await looks.taunts()).items[String(defindex)];
+		return taunt?.classes.includes(tfClass)
+			? null
+			: {
+					field: "defindex",
+					message: `Item ${defindex} is not a ${tfClass} taunt`,
+				};
+	}
+	const known = await catalog.item(tfClass, defindex);
+	if (!known) {
+		return {
+			field: "defindex",
+			message: `Item ${defindex} is not in the ${tfClass} catalog`,
+		};
+	}
+	return known.slot === slot
+		? null
+		: { field: "slot", message: `This item goes in the ${known.slot} slot` };
+}
+
+/** Whether the item can have the unusual effect. A hat's effect is looked up
+ * among all of TF2's effects while the list per kind is not there. */
+async function hasEffect(
+	{ catalog, looks }: LoadoutItemData,
+	item: LookItem,
+	effect: number,
+	skins: readonly SkinChoice[]
+): Promise<boolean> {
+	try {
+		const unusuals = await looks.unusuals();
+		return effectsOf(unusuals, item, skins).some(({ id }) => id === effect);
+	} catch (error) {
+		if (item.kind === "cosmetic" && error instanceof Tf2CatalogUnavailable) {
+			return (await catalog.effectName(effect)) !== undefined;
+		}
+		throw error;
+	}
+}
+
 async function checkItem(
-	catalog: ClassItems,
+	data: LoadoutItemData,
 	payload: LoadoutPayload,
 	item: LoadoutItem,
 	index: number
 ): Promise<Issue[]> {
 	const at = (field: string) => `items.${index}.${field}`;
-	const known = await catalog.item(payload.class, item.defindex);
-	if (!known) {
-		return [
-			{
-				message: `Item ${item.defindex} is not in the ${payload.class} catalog`,
-				path: at("defindex"),
-			},
-		];
+	const { defindex, skin, unusual, wear } = item;
+	const wrong = await itemIssue(data, payload.class, item);
+	if (wrong?.field === "defindex") {
+		return [{ message: wrong.message, path: at(wrong.field) }];
 	}
-	const issues: Issue[] = [];
-	if (known.slot !== item.slot) {
-		issues.push({
-			message: `This item goes in the ${known.slot} slot`,
-			path: at("slot"),
-		});
+	const issues: Issue[] = wrong
+		? [{ message: wrong.message, path: at(wrong.field) }]
+		: [];
+	const looked = [skin, unusual, wear].some((value) => value !== undefined);
+	if (!looked) {
+		return issues;
+	}
+	const kind = kindOf(item.slot);
+	const skins =
+		kind === "weapon"
+			? skinsOf(await data.looks.skins(), { defindex, kind })
+			: [];
+	for (const { field, message } of skinProblems({ skin, wear }, skins)) {
+		issues.push({ message, path: at(field) });
 	}
 	if (
-		item.unusual !== undefined &&
-		(await catalog.effectName(item.unusual)) === undefined
+		unusual !== undefined &&
+		!(await hasEffect(data, { defindex, kind }, unusual, skins))
 	) {
 		issues.push({
-			message: `There is no unusual effect ${item.unusual}`,
+			message:
+				kind === "cosmetic"
+					? `There is no unusual effect ${unusual}`
+					: `This ${kind} can't have unusual effect ${unusual}`,
 			path: at("unusual"),
 		});
 	}
@@ -54,11 +128,11 @@ async function checkItem(
 
 /** Every catalog problem in the loadout, with paths relative to the payload. */
 export async function checkLoadoutAgainstCatalog(
-	catalog: ClassItems,
+	data: LoadoutItemData,
 	payload: LoadoutPayload
 ): Promise<Issue[]> {
 	const perItem = await Promise.all(
-		payload.items.map((item, index) => checkItem(catalog, payload, item, index))
+		payload.items.map((item, index) => checkItem(data, payload, item, index))
 	);
 	return perItem.flat();
 }

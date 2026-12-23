@@ -13,8 +13,9 @@ import { CheckIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/core/confirm-button";
-import { Credits } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 
+import { CreditWords } from "./credit-words";
 import type { DisplayState } from "./hub-model";
 import { dropWords } from "./hub-words";
 import { ReportQuestDialog } from "./report-quest-dialog";
@@ -46,7 +47,12 @@ function DropAction({
 			{words.canPay ? (
 				<ConfirmDialog
 					confirmLabel="Drop contract"
-					description={words.description}
+					description={
+						<CreditWords
+							amounts={[contract.dropFeeCents ?? 0]}
+							text={words.description}
+						/>
+					}
 					destructive
 					hold
 					onConfirm={() => onDrop(contract.id)}
@@ -61,10 +67,14 @@ function DropAction({
 							<DialogTitle>Not enough credits to drop {title}</DialogTitle>
 							<DialogDescription>
 								Dropping costs{" "}
-								<Credits cents={contract.dropFeeCents ?? 0} unit /> and you have{" "}
-								<Credits cents={credits} />. The fee gets smaller as the timer
-								runs down. You can also finish the contract: it pays out when
-								you claim it.
+								<CurrencyAmount
+									amount={contract.dropFeeCents ?? 0}
+									currency="credits"
+								/>{" "}
+								and you have{" "}
+								<CurrencyAmount amount={credits} currency="credits" />. The fee
+								gets smaller as the timer runs down. You can also finish the
+								contract: it pays out when you claim it.
 							</DialogDescription>
 						</DialogHeader>
 						<DialogFooter>

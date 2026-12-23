@@ -55,5 +55,52 @@ export const sharedChannelMembers = (channel: string): Promise<ChatAuthor[]> =>
 	);
 
 /** The ids of a member list in a stable form (did it change?). */
-export const membersKey = (members: ChatAuthor[]): string =>
-	members.map((m) => m.steamId).join(",");
+const membersKey = (members: Pick<ChatAuthor, "steamId">[]): string =>
+	members
+		.map((m) => m.steamId)
+		.sort()
+		.join(",");
+
+/**
+ * The member list one stream's client shows: the last list it was sent, plus
+ * the join and leave lines since (clients apply those themselves). A list is
+ * due when the channel changed, and also when the lines led the client away
+ * from it: someone who joined and dropped before the server ever listed them
+ * leaves the channel's list unchanged, but not the client's (#1456).
+ */
+export function memberView(global: boolean) {
+	let sent: string | null = null;
+	let shown = new Set<string>();
+	let movedAt = Number.NEGATIVE_INFINITY;
+	return {
+		/** Whether to send `members`, read at `readAt` (ms); taken as sent when true. */
+		due(members: Pick<ChatAuthor, "steamId">[], readAt: number): boolean {
+			const key = membersKey(members);
+			if (key === sent) {
+				// A shared read may be older than the last line: the next one tells.
+				const settled = readAt - movedAt >= CHANNEL_MEMBERS_TTL_MS;
+				const same =
+					shown.size === members.length &&
+					members.every((m) => shown.has(m.steamId));
+				if (same || !settled) {
+					return false;
+				}
+			}
+			sent = key;
+			shown = new Set(members.map((m) => m.steamId));
+			return true;
+		},
+		/** A join or leave line went out at `at` (ms). */
+		line(kind: "join" | "leave", steamId: string, at: number): void {
+			if (kind === "leave" && global) {
+				return; // left a server, maybe still on the website: clients keep them
+			}
+			if (kind === "join") {
+				shown.add(steamId);
+			} else {
+				shown.delete(steamId);
+			}
+			movedAt = at;
+		},
+	};
+}

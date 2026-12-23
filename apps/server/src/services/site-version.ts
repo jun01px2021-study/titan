@@ -60,7 +60,7 @@ export const siteVersionSchema = z.object({
 	source: z.string().nullable(),
 	/** The commit on GitHub. */
 	url: z.string().nullable(),
-	/** Latest titan release on GitHub (3.1.0.N), as the account menu shows it. */
+	/** Latest titan release on GitHub (3.2.0.N), as the account menu shows it. */
 	version: z.string().nullable(),
 });
 export type SiteVersion = z.infer<typeof siteVersionSchema>;

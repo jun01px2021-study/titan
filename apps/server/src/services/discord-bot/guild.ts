@@ -4,7 +4,6 @@ import { guildTagSchema } from "@hype/contracts/guilds";
 import { GUILD_RANK_LABELS } from "@hype/contracts/guilds-limits";
 import { WEEK_MS, weekStart } from "@hype/contracts/guilds-week";
 
-import { featureOn } from "../../lib/feature-gate";
 import { GuildError } from "../guilds/errors";
 import { getGuildDetail } from "../guilds/read";
 import { readGuildWeekScore } from "../guilds/week-scores";
@@ -25,9 +24,6 @@ async function detailOf(tag: string) {
 
 /** A guild by its tag, in any case. */
 export async function guildView(rawTag: string): Promise<GuildView> {
-	if (!featureOn("GUILDS_API_ENABLED")) {
-		return { status: "off" };
-	}
 	const tag = guildTagSchema.safeParse(rawTag);
 	const detail = tag.success ? await detailOf(tag.data) : null;
 	if (!detail) {

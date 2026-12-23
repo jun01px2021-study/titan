@@ -1,7 +1,11 @@
+import type { ItemTarget } from "@hype/contracts/item-mentions";
+
 /** What a toolbar outside the editor can ask of it (`onReady` hands it over). */
 export interface RichEditorHandle {
 	focus: () => void;
 	insertImage: (url: string, alt?: string) => void;
+	/** An item at the caret, shown as an item card once posted (#1429). */
+	insertItem: (name: string, target: ItemTarget) => void;
 	/** A link on the selection, or the address itself when nothing is selected. */
 	insertLink: (url: string) => void;
 	insertRule: () => void;

@@ -1,9 +1,9 @@
 // Item and character attributes robots are often given (#919), with what a
-// value means. The attribute name field offers these as you type; any other
-// attribute of the item schema can still be typed in full.
+// value means. The attribute picker lists these; any other attribute of the
+// item schema can still be named in full.
 
 /** A name as the item schema writes it, and what its value means. */
-export type AttributeName = readonly [name: string, means: string];
+type AttributeName = readonly [name: string, means: string];
 
 export const ATTRIBUTE_NAMES: readonly AttributeName[] = [
 	["damage bonus", "Damage dealt ×, 1.5 is +50%"],
@@ -57,3 +57,46 @@ export const ATTRIBUTE_NAMES: readonly AttributeName[] = [
 	["attach particle effect", "Unusual effect id"],
 	["set item tint RGB", "Paint colour as a decimal number"],
 ];
+
+/** The control a value is set with, and the value a new row starts at. */
+type AttributeInput =
+	| { kind: "number"; max?: number; min: number; start: number; step: number }
+	| { kind: "switch"; off: string; on: string }
+	| { kind: "times"; max: number; min: number; start: number; step: number };
+
+const LEVELS = /(\d) (?:to|or) (\d)$/;
+const SWITCH = /^([01]): /;
+const BY_NAME = new Map(
+	ATTRIBUTE_NAMES.map(([name, means]) => [name.toLowerCase(), means])
+);
+
+/** What a value of this attribute means, when it is one of the listed ones. */
+export const attributeMeans = (name: string): string | null =>
+	BY_NAME.get(name.trim().toLowerCase()) ?? null;
+
+/** Whether an attribute is a multiplier, a switch or a plain number. */
+export function attributeInput(name: string): AttributeInput {
+	const means = attributeMeans(name) ?? "";
+	const on = SWITCH.exec(means)?.[1];
+	if (on) {
+		return { kind: "switch", off: on === "1" ? "0" : "1", on };
+	}
+	if (means.includes("×")) {
+		return { kind: "times", max: 4, min: 0, start: 1, step: 0.05 };
+	}
+	if (means.startsWith("Share")) {
+		return { kind: "number", max: 1, min: 0, start: 0.1, step: 0.05 };
+	}
+	const levels = LEVELS.exec(means);
+	if (levels) {
+		const min = Number(levels[1]);
+		return { kind: "number", max: Number(levels[2]), min, start: min, step: 1 };
+	}
+	return { kind: "number", min: -10_000, start: 1, step: 1 };
+}
+
+/** The value a picked attribute starts with. */
+export function attributeStart(name: string): string {
+	const input = attributeInput(name);
+	return input.kind === "switch" ? input.on : String(input.start);
+}

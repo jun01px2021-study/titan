@@ -140,6 +140,14 @@ describe("rules", () => {
 		).toBe("10 Rare Reanimators");
 		expect(
 			rewardLabel({
+				name: "Mystery Box",
+				quality: "Epic",
+				quantity: 2,
+				type: "Chest",
+			})
+		).toBe("2 Epic Mystery Boxes");
+		expect(
+			rewardLabel({
 				legacyItemId: 2302,
 				name: "XP",
 				quality: "Common",
@@ -167,10 +175,17 @@ describe("rules", () => {
 		};
 		expect(setBuckets(live, [], now)).toEqual(["available"]);
 		expect(setBuckets({ ...live, code: "X" }, [], now)).toEqual([]);
+		expect(setBuckets({ ...live, eventId: "e" }, [], now)).toEqual([]);
 		expect(setBuckets(live, ["active", "completed"], now)).toEqual(["active"]);
 		expect(setBuckets(live, ["completed", "completed"], now)).toEqual([
 			"completed",
 		]);
+		// One of four done, and no rows for the other three yet (#1482).
+		expect(setBuckets(live, ["completed"], now, 4)).toEqual(["active"]);
+		expect(setBuckets(live, ["completed"], now, 1)).toEqual(["completed"]);
+		expect(
+			setBuckets({ ...live, enabled: false }, ["completed"], now, 4)
+		).toEqual(["completed"]);
 		expect(setBuckets(live, ["disabled", "completed"], now)).toEqual([
 			"disabled",
 		]);
@@ -345,6 +360,9 @@ describe("community challenge jobs", () => {
 		if (!week) {
 			throw new Error("no week");
 		}
+		// New weeks pay by place (community-payout.test.ts); this one is run as
+		// a week from before that: one chest each, whatever the account.
+		expect(week.rewardsByPlace).toBe(true);
 		const a = newUser(1);
 		const b = newUser(2);
 		await CommunityChallengeContributionModel.insertMany([
@@ -354,7 +372,7 @@ describe("community challenge jobs", () => {
 		expect((await completeCommunityChallenge()).completed).toBe(false);
 		await CommunityChallengeWeekModel.updateOne(
 			{ _id: week._id },
-			{ $set: { progress: week.goal } }
+			{ $set: { progress: week.goal, rewardsByPlace: false } }
 		);
 
 		const runs = await Promise.allSettled([

@@ -12,17 +12,17 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-
 import { Person } from "@/components/admin/kit/person";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SponsorshipReviewPanel } from "@/components/support/sponsorship-review";
 import { toast } from "@/lib/toast";
 
 import { EditSponsorshipButton } from "./sponsorship-editor";
-import { amountText, periodText, STATUS_TONE } from "./sponsorship-text";
+import { periodText, STATUS_TONE } from "./sponsorship-text";
 import {
 	useDeleteSponsorship,
 	useRefreshSponsorships,
@@ -122,7 +122,13 @@ export function SponsorshipDetailView({
 					<Fact label="Server">
 						{s.server || <span className="text-muted-foreground">Not set</span>}
 					</Fact>
-					<Fact label="Amount">{amountText(s.rewardGems)}</Fact>
+					<Fact label="Amount">
+						{s.rewardGems === null ? (
+							"Not paid"
+						) : (
+							<CurrencyAmount amount={s.rewardGems} currency="gems" />
+						)}
+					</Fact>
 					<Fact label="Period">{periodText(s.period)}</Fact>
 					<Fact label="Video">
 						<a

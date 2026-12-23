@@ -1,5 +1,6 @@
 "use client";
 
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { Badge } from "@hype/ui/components/badge";
 import {
 	Tooltip,
@@ -25,6 +26,18 @@ export function PostAuthorBadge() {
 	);
 }
 
+/** Beside the name on the reply marked as a forum thread's answer (#1238). */
+export function AnswerBadge() {
+	return (
+		<Badge
+			className="h-4 shrink-0 bg-success/15 px-1.5 font-bold text-[10px] text-success"
+			variant="secondary"
+		>
+			Answer
+		</Badge>
+	);
+}
+
 /**
  * The post author's photo with a heart on it: they liked this comment.
  * `fresh`: it has just happened in front of the viewer, so it pops in.
@@ -39,7 +52,7 @@ export function AuthorLiked({
 	fresh?: boolean;
 	className?: string;
 }) {
-	const label = `Liked by the author, ${author.name}`;
+	const label = `Liked by the author, ${plainPlayerName(author.name)}`;
 	return (
 		<Tooltip>
 			<TooltipTrigger
@@ -56,7 +69,7 @@ export function AuthorLiked({
 					/>
 				}
 			>
-				<PlayerPicture className="size-5" hat={false} player={author} />
+				<PlayerPicture className="size-5" player={author} />
 				<span className="absolute -right-1.5 -bottom-1 flex size-3.5 items-center justify-center rounded-full bg-background">
 					<HeartIcon
 						aria-hidden="true"

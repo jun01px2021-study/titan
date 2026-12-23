@@ -572,6 +572,82 @@ Result:
 }
 ```
 
+### `admin.strike`
+
+Strike by the event's player (the actor) on a player of this server (#221). Same checks as `admin.ban`: the ban right, not yourself, only a target the actor outranks who is on this server or left it less than 1 h ago, and an actor session open for at least 2 min. The owner can not be struck (`TARGET_IMMUNE`), a target without a website account is refused (`NO_ACCOUNT`), one player gets at most one strike by hand per 10 minutes (`STRIKE_TOO_SOON`, `ADMIN_STRIKE_COOLDOWN_SECONDS`) and one actor gives at most 10 in-game strikes an hour (`RATE_LIMITED`). The strike that reaches the limit bans for good on the website and every server; for an actor whose role covers only some servers it bans for 7 days there and the permanent ban waits for staff with rights on every server (`waiting`).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `admin` | no | – | player | 1 | 10/min per player, 60/min per server | 400 d | titan-admin |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 1024
+    },
+    "targetName": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "targetSteamId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "reason",
+    "targetSteamId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "active": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "banned": {
+      "type": "boolean"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "strikeId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    },
+    "waiting": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "active",
+    "banned",
+    "limit",
+    "strikeId",
+    "waiting"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### `admin.unban`
 
 In-game unban by the event's player (the actor; `User.role` ≥ admin or flag `e`/`z`). Revokes the target's active bans issued by the actor themself and clears `User.banned*` when no other ban remains; bans issued by someone else or on the website must be lifted on the website (`WEB_UNBAN_REQUIRED`). The target need not be present.
@@ -624,6 +700,45 @@ Result:
 }
 ```
 
+### `server.changing`
+
+The server leaves its map for another one (`OnMapEnd` after a `changelevel`). Other servers' chat says `is changing to` (titantf/titan#1513); `server.map` follows once the new map runs. Not sent for a reload of the same map, a crash or a shutdown. One that arrives late is kept but not shown.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `session` | yes | 60 s | server | 1 | 12/min per server | 30 d, payload 24 h | titan-api |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "humans": {
+      "default": 0,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "map": {
+      "type": "string",
+      "maxLength": 512
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}
+```
+
 ### `server.heartbeat`
 
 Full status snapshot: the reconcile of the live document (`ServerLive`, docs/game/SERVER-STATUS.md), every 5 minutes (60 s on plugins without the `server.map` / `server.round` / `server.player` events). Calls `recordHeartbeat` (fixes a missed join or leave) and refreshes the listed players' `GamePresence.lastSeenAt` (same effect as `POST /heartbeat`). One received more than 180 s after `occurredAt` (an outage backlog) only raises that time's `server_stat` sample to its counts, so the backlog's `session.start`s are corroborated against the count of their own time. `pingId` is the live document id.
@@ -656,6 +771,32 @@ Payload:
       "minimum": 0,
       "maximum": 1000
     },
+    "entities": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "peak": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      },
+      "required": [
+        "count",
+        "limit",
+        "peak"
+      ],
+      "additionalProperties": false
+    },
     "gameVersion": {
       "type": "string",
       "maxLength": 128
@@ -663,6 +804,24 @@ Payload:
     "hostname": {
       "type": "string",
       "maxLength": 512
+    },
+    "lastExit": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4102444800
+        },
+        "clean": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "at",
+        "clean"
+      ],
+      "additionalProperties": false
     },
     "locked": {
       "default": false,
@@ -763,6 +922,11 @@ Payload:
       "type": "string",
       "maxLength": 128
     },
+    "reserved": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
     "slots": {
       "default": 0,
       "type": "integer",
@@ -782,6 +946,11 @@ Payload:
       "type": "integer",
       "minimum": 0,
       "maximum": 1000
+    },
+    "uptimeS": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 315360000
     }
   },
   "additionalProperties": false
@@ -860,6 +1029,11 @@ Payload:
     "pluginVersion": {
       "type": "string",
       "maxLength": 128
+    },
+    "reserved": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
     },
     "slots": {
       "default": 0,
@@ -1058,7 +1232,7 @@ Result:
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `social` | yes | 60 s | player | 1 | 2/min per player, 4/min per server | 14 d | titan-server |
+| `social` | yes | 20 s | player | 1 | 2/min per player, 4/min per server | 14 d | titan-server |
 
 Payload:
 
@@ -1223,6 +1397,25 @@ Hot paths: none
 ```
 
 ## Server sections
+
+### Server section `applications`
+
+Positions on /apply that take applications now (#897). `titan-chat` shows a chat tip tagged `{{open:<key>}}` only while its key is true.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cardDesigner": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "cardDesigner"
+  ],
+  "additionalProperties": false
+}
+```
 
 ### Server section `commands`
 

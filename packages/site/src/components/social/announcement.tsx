@@ -1,3 +1,4 @@
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -75,7 +76,7 @@ function Mark({
 	return (
 		<span className="ann-who">
 			<PlayerLink
-				aria-label={author.name}
+				aria-label={plainPlayerName(author.name)}
 				className="ann-author"
 				steamId={author.steamId}
 			>

@@ -187,7 +187,7 @@ export function MarketBrowser({
 
 	return (
 		<PageContainer>
-			<MarketTabs onTab={setTab} view={view} />
+			<MarketTabs inPlace={{ onTab: setTab, view }} />
 			{outpost ? null : (
 				<>
 					<MarketTicker sales={pulse.data?.ticker ?? []} />

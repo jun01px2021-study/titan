@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-import { describeSide } from "@/components/market/offer-summary";
+import { SideWords } from "@/components/market/side-words";
 
 import { OfferRows } from "./table-items";
 import {
@@ -98,8 +98,8 @@ export function TradeDone({
 					Trade complete
 				</p>
 				<p className="max-w-prose text-muted-foreground" role="status">
-					You got {describeSide(trade.sides[them])} from {partner}. It is in
-					your inventory now. The trade is in your history as #{session.ref}.
+					You got <SideWords side={trade.sides[them]} /> from {partner}. It is
+					in your inventory now. The trade is in your history as #{session.ref}.
 				</p>
 			</div>
 			<div className="grid gap-3 md:grid-cols-2 md:gap-4">
@@ -210,7 +210,7 @@ export function TradeEnded({
 	const Icon = ICON[trade.end?.reason ?? "cancelled"];
 	const partner = session.players[otherSeat(session.you)].name;
 	return (
-		<div className="rounded-2xl border bg-card px-4 py-10 text-center sm:py-14">
+		<div className="rounded-2xl bg-card px-4 py-10 text-center sm:py-14">
 			<span className="mx-auto flex size-12 items-center justify-center rounded-full bg-tint text-muted-foreground">
 				<Icon aria-hidden="true" className="size-6" />
 			</span>

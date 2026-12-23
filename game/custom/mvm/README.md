@@ -1,6 +1,6 @@
 # Machine Attacks (MvM missions)
 
-**Machine Attacks** is the Mann vs. Machine story campaign made by **redmyclan**. titan runs the
+**Machine Attacks** is the Mann vs. Machine story campaign made by **redmyclan**. Titan runs the
 **New Version** remakes of its 21 episode maps by **hamn** (titantf/titan#643), from hamn's
 GameBanana pages. All credit for the maps and missions goes to the two of them and the Machine
 Attacks team. The files here are kept as released, with LF line endings; only two upgrade files were
@@ -14,7 +14,7 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   `tf/scripts/population/` on every server, and `titan-mvm` picks a random mission of the current
   map from these and the stock popfiles. Players vote for another mission of the map with `/mission`
   (titantf/titan#683).
-- `population-community/`: missions of the old titan MvM servers' community maps (titantf/titan#59), by their
+- `population-community/`: missions of the old Titan MvM servers' community maps (titantf/titan#59), by their
   original authors, with the templates they `#base`. Installed into the same folder. Missions that need
   the sigsegv extension, or that have a wave no robot can spawn for, are left out.
   `missions-pulled.txt` names the missions that `titan-mvm` never picks or offers, each with why (they crash, hang or
@@ -70,10 +70,22 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   `tf/custom/potato-memes`, which the game reads before `tf/custom/titan-mvm-archive`, so these copies win.
 - `mission-assets.txt`: every wave bar icon, warning sound and model the played missions name (with the
   templates they use and the files they `#base`), and where players get it: TF2, the `core` or `mode-mvm`
-  pack, `potato-memes/content.txt`, the map's own bsp, or `mode-mvm-additions.txt` (files from known sources
-  on FastDL since content-20261221-mvm-icons, and in the `mode-mvm` pack from its next build).
+  pack, `potato-memes/content.txt`, the map's own bsp, or `mode-mvm-additions.txt` (files on
+  FastDL from known sources). The `mode-mvm` pack build reads this list and the
+  additions, so a file added to one of them is in the pack from its next build
+  (`apps/server/scripts/build-content-manifest.ts`, titantf/titan#554). The Memes vs Machines files
+  (546 MB) stay out of the pack: players get them per map from the FastDL.
   `bun run game:test` fails when a mission names a file the list lacks (titantf/titan#805); rewrite it with
   `scripts/game/mvm-assets-gen.ts`, which also fetches the additions for a pack build (`--fetch`).
+- `mission-fixes.txt`: text fixes for the missions that only the old servers' archive has
+  (`tf/custom/titan-mvm-archive`), such as a misspelt icon or a sound that no longer exists. `mission_archive.py`
+  applies them when `setup.sh` runs, and moves the archive's copies of files this repo has to
+  `scripts/population.replaced`, so the repo's own play (titantf/titan#805).
+- Robot templates that missions `#base` and the old servers never had: `robot_randomguy.pop`,
+  `robot_gatebot_randomguy.pop`, `robot_hole.pop` and `Lamiipop.pop` from
+  [LazyPurple-MvM-Repository](https://github.com/keimer9778/LazyPurple-MvM-Repository), and `robots_chaos.pop` from
+  [DuckyServersAssets](https://github.com/pongo1231/DuckyServersAssets) (MIT), cut down to the templates that
+  missions here use. A few templates that exist nowhere were written for titan.tf; the files say which.
 - `scripts/ma_pu/`: the upgrade stations that episodes 7 and 8 switch to, one per class. The maps
   name them (`SetCustomUpgradesFile`), so the server needs them in `tf/scripts/ma_pu/`. TF2 does not
   send that file to players and the maps do not pack it, so titan-mvm puts every file of
@@ -103,11 +115,12 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   runs the map's own cleanup on the old handlers. `setup-mvm-vscripts.sh` installs it.
 - `configs/customvotes.cfg` (with `TITAN_GAMEMODES=mvm`): the `!votemoneyregen` vote of the old Machine
   Attacks servers.
-- `cfg/comcycle.cfg` (with `TITAN_GAMEMODES=mvm`): the cash regen of the old titan MvM servers,
+- `cfg/comcycle.cfg` (with `TITAN_GAMEMODES=mvm`): the cash regen of the old Titan MvM servers,
   500 cash to every human every 10 seconds through the `cash` and `comcycle` hub plugins.
 - `maps_translation/` (with `TITAN_GAMEMODES=mvm`): the English subtitles, shown by
   `game/server/plugins/translationhook.sp`. One file per map; each line is
-  `"<targetname>_<hammer id>" "<text>"`, at most 255 bytes of text. The ids are those of hamn's
+  `"<targetname>_<hammer id>" "<text>"`, at most 220 bytes of text (what one HUD message holds);
+  `\n` is a line break on screen and a space in chat. The ids are those of hamn's
   maps. The source is https://github.com/titantf/Machine-Attacks-Subtitles.
 - `ma-talk/` (with `TITAN_GAMEMODES=mvm`): shorter waits between the story lines, applied by
   `game/server/plugins/titan-matalk.sp` when a map loads (titantf/titan#715). See

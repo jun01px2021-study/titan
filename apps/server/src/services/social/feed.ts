@@ -3,7 +3,6 @@
 import type { FeedScope } from "@hype/contracts/news";
 import { DELETED, mongoose, PostModel } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
-import { hiddenPostKinds } from "../core/flag-hidden";
 import { withFeedGuildRights } from "../guilds/posts";
 import { feedFilter } from "./feed-filter";
 import { isRanked, listRankedFeed } from "./feed-ranked";
@@ -91,7 +90,7 @@ async function listFeedPage(
 		serializePosts(page.items, viewer).then((posts) =>
 			withFeedGuildRights(page.items, posts, viewer)
 		),
-		withThreads ? threadsInWindow(oldest, newest) : Promise.resolve([]),
+		withThreads ? threadsInWindow(oldest, newest, viewer) : Promise.resolve([]),
 	]);
 	return { items, nextCursor: page.nextCursor, threads };
 }
@@ -136,7 +135,7 @@ export async function listFeedAfter(
 export async function latestPostId(): Promise<string | null> {
 	const doc = await PostModel.findOne({
 		deleted: DELETED.visible,
-		...displayablePostFilter(await hiddenPostKinds()),
+		...displayablePostFilter(),
 	})
 		.sort("-createdAt -_id")
 		.select("_id")

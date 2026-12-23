@@ -192,7 +192,7 @@ population
 		}
 		Giant_Warlord
 		{
-			ClassIcon	soldier_warlord
+			ClassIcon	soldier_giant
 			Health	15000
 			Name	"Giant Warlord"
 			Scale	1.8

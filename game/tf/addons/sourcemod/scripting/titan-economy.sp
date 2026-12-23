@@ -45,7 +45,8 @@
 #include <titan/hud>
 #include <titan/legends>
 #include <titan/items>
-#include <idlesystem>
+#include <titan/afk>
+#include <titan/autoplay>
 
 #include "titan-economy/pure.sp"
 #include "titan-economy/globals.sp"
@@ -92,7 +93,6 @@ public void OnPluginStart()
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
 	g_bHud = LibraryExists("titan-hud");
-	g_bIdle = LibraryExists("idlesystem");
 
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -121,10 +121,6 @@ public void OnLibraryAdded(const char[] name)
 	{
 		g_bHud = true;
 	}
-	else if (StrEqual(name, "idlesystem"))
-	{
-		g_bIdle = true;
-	}
 }
 
 public void OnLibraryRemoved(const char[] name)
@@ -141,10 +137,6 @@ public void OnLibraryRemoved(const char[] name)
 	{
 		g_bHud = false;
 	}
-	else if (StrEqual(name, "idlesystem"))
-	{
-		g_bIdle = false;
-	}
 }
 
 public void OnMapStart()
@@ -155,6 +147,11 @@ public void OnMapStart()
 	Boosts_OnMapStart();
 	LevelUp_Precache();
 	Stats_OnMapStart();
+}
+
+public void OnMapEnd()
+{
+	Awards_OnMapEnd();
 }
 
 public void OnClientPutInServer(int client)

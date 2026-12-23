@@ -25,6 +25,23 @@ describe("server builds (version.sp rules)", () => {
 		expect(compareBuilds("3.1.0.12", "3.1.0-dev")).toBe(1);
 	});
 
+	test("a release with a new minor or patch is newer (#1414)", () => {
+		const releases = [
+			"3.1.0.409",
+			"3.2.0.410",
+			"3.2.1.411",
+			"3.3.0.412",
+			"3.9.4.900",
+			"3.10.0.901",
+			"4.0.0.902",
+		];
+		for (const [i, running] of releases.slice(0, -1).entries()) {
+			const published = releases[i + 1] ?? "";
+			expect(buildStatus(published, running)).toBe("behind");
+			expect(buildStatus(running, published)).toBe("ahead");
+		}
+	});
+
 	test("status against the published build", () => {
 		expect(buildStatus("2.1.100.1696", null)).toBe("unreported");
 		expect(buildStatus("2.1.100.1696", "2.1.99.1")).toBe("behind");

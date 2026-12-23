@@ -9,10 +9,10 @@ import { Button } from "@hype/ui/components/button";
 import { FieldError } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { api } from "@/lib/api-client";
 import { isSubmitEnter } from "@/lib/keys";
-import { priceLabel } from "../../format";
 import { ItemThumb, itemName } from "./item-thumb";
 import { dayLabel } from "./rotation-format";
 import { ROTATION_API, useRotationWrite } from "./use-rotation";
@@ -32,7 +32,7 @@ function readWeight(value: string): number | null | "bad" {
 		: "bad";
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value }: { label: string; value: ReactNode }) {
 	return (
 		<div>
 			<dt className="text-muted-foreground">{label}</dt>
@@ -102,17 +102,21 @@ export function PoolRow({
 				<Stat
 					label="Market"
 					value={
-						entry.marketValue === null
-							? "Too few sales"
-							: priceLabel("credits", entry.marketValue)
+						entry.marketValue === null ? (
+							"Too few sales"
+						) : (
+							<CurrencyAmount amount={entry.marketValue} currency="credits" />
+						)
 					}
 				/>
 				<Stat
 					label="Drop price"
 					value={
-						entry.price === null
-							? "None"
-							: priceLabel(entry.currency, entry.price)
+						entry.price === null ? (
+							"None"
+						) : (
+							<CurrencyAmount amount={entry.price} currency={entry.currency} />
+						)
 					}
 				/>
 			</dl>

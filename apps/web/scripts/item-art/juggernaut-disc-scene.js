@@ -13,37 +13,29 @@
 //          the seam between them: one player against both teams. A few
 //          chips near the rim show the steel under the enamel.
 //
-// render-juggernaut-disc.ts draws it in headless Chromium into
-// public/art/items/juggernaut-disc.webp.
+// The shared item stage (item-art-stage.js) lights and frames it.
 import {
-	ACESFilmicToneMapping,
 	CanvasTexture,
 	CircleGeometry,
 	CylinderGeometry,
-	DirectionalLight,
 	Float32BufferAttribute,
 	Group,
 	LatheGeometry,
 	Mesh,
 	MeshPhysicalMaterial,
 	NoColorSpace,
-	PerspectiveCamera,
-	PMREMGenerator,
-	Scene,
 	SRGBColorSpace,
 	TorusGeometry,
 	Vector2,
 	Vector3,
-	WebGLRenderer,
 } from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import {
 	mergeVertices,
 	toCreasedNormals,
 } from "three/addons/utils/BufferGeometryUtils.js";
 
 /** Disc proportions (radius 1). */
-export const DISC = {
+const DISC = {
 	/** Half the thickness: a heavy disc, a quarter of its width thick. */
 	half: 0.125,
 	/** The face's radius and how far it sits below the rim. */
@@ -357,7 +349,7 @@ function faceMaps(size) {
 }
 
 /** The disc as a group facing +Z. */
-export function buildDisc(mapSize = 1024) {
+function buildDisc(mapSize) {
 	const steel = new MeshPhysicalMaterial({
 		color: STEEL,
 		metalness: 0.9,
@@ -424,58 +416,8 @@ export function buildDisc(mapSize = 1024) {
 	return root;
 }
 
-/** Rest pose: three-quarter view, tipped back a little, like the coins. */
-export const POSE = { tilt: -0.22, yaw: -0.62, roll: 0.1 };
-
-/** Draws the disc into a `px` square canvas (supersampled 4x). */
-export function renderDisc(px, pose = POSE) {
-	const big = px * 4;
-	const canvas = document.createElement("canvas");
-	const renderer = new WebGLRenderer({
-		alpha: true,
-		antialias: true,
-		canvas,
-		premultipliedAlpha: true,
-		preserveDrawingBuffer: true,
-	});
-	renderer.setPixelRatio(1);
-	renderer.setSize(big, big, false);
-	renderer.setClearColor(0x00_00_00, 0);
-	renderer.outputColorSpace = SRGBColorSpace;
-	renderer.toneMapping = ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 0.9;
-	const scene = new Scene();
-	const pmrem = new PMREMGenerator(renderer);
-	scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-	pmrem.dispose();
-	scene.environmentIntensity = 0.55;
-	const camera = new PerspectiveCamera(24, 1, 0.1, 20);
-	camera.position.set(0, 0, 5.4);
-	const key = new DirectionalLight(0xff_e6_c4, 2.6);
-	key.position.set(-2.5, 3.2, 4);
-	const fill = new DirectionalLight(0xc8_d8_ff, 0.5);
-	fill.position.set(3, -1.5, 2);
-	const rim = new DirectionalLight(0xff_e6_c0, 1.4);
-	rim.position.set(2.5, 2.5, -3);
-	scene.add(key, fill, rim);
-	const disc = buildDisc(2048);
-	disc.rotation.set(pose.tilt, pose.yaw, pose.roll, "YXZ");
-	scene.add(disc);
-	renderer.render(scene, camera);
-	let src = canvas;
-	let size = big;
-	while (size > px) {
-		const next = Math.max(px, size / 2);
-		const dst = document.createElement("canvas");
-		dst.width = next;
-		dst.height = next;
-		const ctx = dst.getContext("2d");
-		ctx.imageSmoothingQuality = "high";
-		ctx.drawImage(src, 0, 0, next, next);
-		src = dst;
-		size = next;
-	}
-	renderer.dispose();
-	renderer.forceContextLoss();
-	return src;
-}
+export const juggernautDisc = {
+	build: () => buildDisc(2048),
+	fit: 0.86,
+	pose: { x: -0.22, y: -0.62, z: 0.1 },
+};

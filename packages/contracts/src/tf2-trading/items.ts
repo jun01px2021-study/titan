@@ -1,13 +1,15 @@
 // Items as the board returns them: a spec plus what a screen needs to draw
-// it, a trader's backpack, and the item catalog (weapons, cosmetics and the
-// trade goods: keys, metal, crates and tools).
+// it, a trader's backpack, and the item catalog (weapons, cosmetics, taunts,
+// war paints and the trade goods: keys, metal, crates and tools).
 
 import { z } from "zod";
 import { EFFECT_KINDS, type EffectKind } from "../tf2-items/skin";
 import { objectIdSchema, steamId64Schema } from "../tf2-shared/ids";
+import { itemPriceSchema } from "./item-price";
 import {
 	defindexSchema,
 	itemSpecSchema,
+	type Quality,
 	qualitySchema,
 	tf2ClassSchema,
 } from "./item-spec";
@@ -19,6 +21,8 @@ export const describedItemSchema = z.object({
 	classes: z.array(tf2ClassSchema),
 	iconUrl: z.string(),
 	name: z.string(),
+	/** What it usually trades for; left out when nobody knows (#1375). */
+	price: itemPriceSchema.optional(),
 	spec: itemSpecSchema,
 });
 export type DescribedItem = z.infer<typeof describedItemSchema>;
@@ -91,10 +95,12 @@ export type CatalogSlot = (typeof CATALOG_SLOTS)[number];
 export const TRADE_GOOD_KINDS = ["key", "metal", "crate", "tool"] as const;
 export type TradeGoodKind = (typeof TRADE_GOOD_KINDS)[number];
 
-/** What a catalog item is: a weapon or cosmetic a class equips, or a trade good. */
+/** What a catalog item is: equipment, a taunt, a war paint or a trade good. */
 export const CATALOG_KINDS = [
 	"weapon",
 	"cosmetic",
+	"taunt",
+	"warpaint",
 	...TRADE_GOOD_KINDS,
 ] as const;
 export const catalogKindSchema = z.enum(CATALOG_KINDS);
@@ -102,20 +108,44 @@ export type CatalogKind = z.infer<typeof catalogKindSchema>;
 
 /** The unusual effects items of a kind can have; null when they have none. */
 export function effectKindOf(kind: CatalogKind): EffectKind | null {
-	if (kind === "cosmetic") {
-		return "hat";
+	switch (kind) {
+		case "cosmetic":
+			return "hat";
+		case "taunt":
+			return "taunt";
+		case "warpaint":
+		case "weapon":
+			return "weapon";
+		default:
+			return null;
 	}
-	return kind === "weapon" ? "weapon" : null;
+}
+
+/** Qualities a skinned item with an unusual effect has beside Unusual. */
+const SKINNED_EFFECT_QUALITIES: ReadonlySet<Quality> = new Set([
+	"decorated",
+	"strange",
+]);
+
+/**
+ * Whether an item of a kind can have an unusual effect in a quality (any
+ * quality when none is given): hats and taunts only as Unusual.
+ */
+export function canHaveEffect(kind: CatalogKind, quality?: Quality): boolean {
+	const effects = effectKindOf(kind);
+	return quality === undefined || quality === "unusual"
+		? effects !== null
+		: effects === "weapon" && SKINNED_EFFECT_QUALITIES.has(quality);
 }
 
 export const catalogItemSchema = z.object({
-	/** Empty for trade goods, which no class equips. */
+	/** Empty for trade goods and war paints, which no class equips. */
 	classes: z.array(tf2ClassSchema),
 	defindex: defindexSchema,
 	iconUrl: z.string(),
 	kind: catalogKindSchema,
 	name: z.string(),
-	/** The loadout slot of a weapon or cosmetic; null for trade goods. */
+	/** The loadout slot of a weapon or cosmetic; null for everything else. */
 	slot: z.enum(CATALOG_SLOTS).nullable(),
 });
 export type CatalogItem = z.infer<typeof catalogItemSchema>;

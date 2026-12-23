@@ -89,7 +89,7 @@ export function CreatorsField({
 						</div>
 						<div className="flex gap-1">
 							<Button
-								aria-label={`Find creator ${n} among titan players`}
+								aria-label={`Find creator ${n} among Titan players`}
 								onClick={() => setFinding(c)}
 								size="icon"
 								title="Find player"
@@ -133,8 +133,7 @@ export function CreatorsField({
 						}
 						onChange(finding.key, {
 							name:
-								finding.name.trim() ||
-								user.name.slice(0, MAP_CREATOR_NAME_MAX),
+								finding.name.trim() || user.name.slice(0, MAP_CREATOR_NAME_MAX),
 							steamId: user.steamId,
 						});
 						form.clear(FIELD.creatorName(finding.key));

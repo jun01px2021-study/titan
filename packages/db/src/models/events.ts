@@ -48,6 +48,13 @@ const eventSchema = new Schema(
 		banner: { default: "", type: String }, // banner (https URL; empty → default background)
 		canRegister: { default: false, type: Boolean }, // can_register (RSVP enabled)
 		challengeSetId: { ref: "ChallengeSet", type: ObjectId }, // challenge_set_id (0 → unset)
+		/** Players who host it with the main host: they may edit it too (#1148). */
+		coHostIds: { default: [], type: [{ ref: "User", type: ObjectId }] },
+		/** Workshop contracts linked by the host or staff (#1148, new on titan.tf). */
+		contractIds: {
+			default: [],
+			type: [{ ref: "PlayerContract", type: ObjectId }],
+		},
 		deleted: { default: false, type: Boolean }, // deleted (soft delete / rejected)
 		description: { default: "", type: String }, // description (markdown)
 		/** End of the event. `endAt == startAt` = all-day event. Unset = legacy end 0 (no end). */
@@ -88,6 +95,7 @@ eventSchema.index({ deleted: 1, pending: 1, endAt: 1 });
 eventSchema.index({ parentId: 1, startAt: 1 });
 // "My events" and admin review lists.
 eventSchema.index({ hostId: 1, parentId: 1, _id: -1 });
+eventSchema.index({ coHostIds: 1, parentId: 1, _id: -1 });
 eventSchema.index({ parentId: 1, pending: 1, _id: -1 });
 // Staff list sorted by newest submitted, and by most "going" RSVPs.
 eventSchema.index({ parentId: 1, _id: -1 });

@@ -461,7 +461,7 @@ population
 			{
 				Template    T_TFBot_SentryBuster
 				WeaponRestrictions PrimaryOnly
-				ClassIcon kawaii_buster
+				ClassIcon sentry_buster
 				Health  2000
 				Name    "Kawaii Buster"
 				Scale   1.25
@@ -3384,7 +3384,7 @@ population
             Where   spawnbot_red
             WaitBeforeStarting  60
             WaitBetweenSpawns   5
-            LastSpawnWarningSound "vo\mvm_mann_up_mode01.wav"
+            LastSpawnWarningSound "vo\mvm_mann_up_mode01.mp3"
             Squad
             {
                 TFBot

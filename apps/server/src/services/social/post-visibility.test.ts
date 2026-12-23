@@ -2,31 +2,18 @@
 // feed query, pages stay full, and a backfilled payload shows the post again.
 //   cd apps/server && bun test src/services/social/post-visibility.test.ts
 import { beforeEach, describe, expect, test } from "bun:test";
-import { FeatureFlagModel, mongoose, type PostKind, PostModel } from "@hype/db";
+import { mongoose, type PostKind, PostModel } from "@hype/db";
 
 import { clearTestDatabase } from "../../testing/db";
 import { setupTestDb } from "../commerce/test-helpers";
-import { clearFlagsCache } from "../core/flags";
 import { latestPostId, listFeed, listFeedAfter } from "./feed";
 import { DISPLAY_FIELDS, isDisplayablePost } from "./post-visibility";
 import { describeSystemPost } from "./system-posts";
 
 setupTestDb("post-visibility");
 
-/** Community challenge posts show only while the `challenges` flag is on. */
-async function challengesFlag(enabled: boolean) {
-	await FeatureFlagModel.updateOne(
-		{ key: "challenges" },
-		{ $set: { enabled } },
-		{ upsert: true }
-	);
-	clearFlagsCache();
-}
-
-// Every kind is shown here, so the rules below are about payloads only.
 beforeEach(async () => {
 	await clearTestDatabase();
-	await challengesFlag(true);
 });
 
 const { ObjectId } = mongoose.Types;
@@ -156,31 +143,6 @@ describe("displayable posts in the feeds", () => {
 		const [post] = (await everything()).items;
 		expect(post?.id).toBe(raid);
 		expect(post?.event?.subtitle).toContain("Payload");
-	});
-
-	test("community challenge posts hide while the challenges flag is off and come back when on", async () => {
-		const field = (kind: PostKind) => {
-			const [root, key] = (DISPLAY_FIELDS[kind].at(-1) as string).split(".");
-			return key
-				? { [root as string]: { [key]: 3 } }
-				: { [root as string]: "x" };
-		};
-		const user = await insert({ kind: "user", message: "hello" });
-		const started = await insert({
-			kind: "community_challenge_started",
-			...field("community_challenge_started"),
-		});
-		const completed = await insert({
-			kind: "community_challenge_completed",
-			...field("community_challenge_completed"),
-		});
-
-		await challengesFlag(false);
-		expect(ids((await everything()).items)).toEqual([user]);
-		expect(await latestPostId()).toBe(user);
-
-		await challengesFlag(true);
-		expect(ids((await everything()).items)).toEqual([completed, started, user]);
 	});
 });
 

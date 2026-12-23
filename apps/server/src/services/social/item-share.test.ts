@@ -1,0 +1,152 @@
+// Sharing one exact copy (#1429): a copy in a private inventory can be shared
+// by its owner alone, in new texts and in edits.
+import { beforeEach, describe, expect, test } from "bun:test";
+import { itemToken } from "@hype/contracts/item-mentions";
+import {
+	InventoryItemModel,
+	ItemHistoryModel,
+	type mongoose,
+	ProfileModel,
+	StoreItemModel,
+} from "@hype/db";
+
+import { clearTestDatabase } from "../../testing/db";
+import { setupTestDb } from "../commerce/test-helpers";
+import { lookupItems } from "../core/item-links";
+import { player } from "../farm/test-helpers";
+import { grantItems } from "../inventory/testing";
+import { addComment } from "./comments";
+import { loadContentRenderContext, renderContentHtml } from "./content-text";
+import { assertItemsShareable } from "./item-share";
+import { editPost } from "./post-edit";
+import { createPost } from "./posts";
+
+setupTestDb("item-share");
+beforeEach(clearTestDatabase);
+
+const viewer = async (name: string) => ({
+	...(await player()),
+	name,
+	role: "user",
+});
+
+const PRIVATE = "Only its owner can share an item from a private inventory.";
+
+/** Gives the player one copy; its serial and its text form. */
+async function copyFor(who: {
+	steamId: string;
+	userId: mongoose.Types.ObjectId;
+}) {
+	const item = await StoreItemModel.create({
+		legacyId: 4242,
+		name: "Share Hat",
+		quality: "Rare",
+		type: "Hat",
+	});
+	const [rowId] = await grantItems(
+		{ steamId: who.steamId, userId: who.userId },
+		item._id
+	);
+	const serial = (await InventoryItemModel.findById(rowId).lean())?.serial ?? 0;
+	return {
+		itemId: item._id,
+		serial,
+		token: itemToken("Share Hat", { place: "copy", ref: String(serial) }),
+	};
+}
+
+const hideInventory = (who: { userId: mongoose.Types.ObjectId }) =>
+	ProfileModel.updateOne(
+		{ userId: who.userId },
+		{ $set: { "settings.privateInventory": true } }
+	);
+
+describe("sharing a copy", () => {
+	test("anyone may share a copy from a public inventory", async () => {
+		const owner = await viewer("is-owner");
+		const other = await viewer("is-other");
+		const { token } = await copyFor(owner);
+		const { postId } = await createPost(other, `nice ${token}`);
+		expect(postId).toBeTruthy();
+	});
+
+	test("only the owner may share from a private inventory", async () => {
+		const owner = await viewer("ip-owner");
+		const other = await viewer("ip-other");
+		const { token } = await copyFor(owner);
+		await hideInventory(owner);
+		await expect(createPost(other, `look ${token}`)).rejects.toThrow(PRIVATE);
+		const { postId } = await createPost(owner, `mine ${token}`);
+		await expect(addComment(other, postId, token)).rejects.toThrow(PRIVATE);
+	});
+
+	test("an edit is asked about the copies it adds, not the ones it had", async () => {
+		const owner = await viewer("ie-owner");
+		const other = await viewer("ie-other");
+		const { token } = await copyFor(owner);
+		const { postId } = await createPost(other, `nice ${token}`);
+		await hideInventory(owner);
+		await editPost(other, postId, `very nice ${token}`);
+		const { postId: empty } = await createPost(other, "nothing here");
+		await expect(editPost(other, empty, `now ${token}`)).rejects.toThrow(
+			PRIVATE
+		);
+	});
+
+	test("a copy hidden later is a plain link, except in its owner's text", async () => {
+		const owner = await viewer("ih-owner");
+		const other = await viewer("ih-other");
+		const { token } = await copyFor(owner);
+		const written = async (authorId: string) => {
+			const doc = { authorId, message: token };
+			return renderContentHtml(doc, await loadContentRenderContext([doc]));
+		};
+		expect(await written(other.id)).toContain("item-card");
+		await hideInventory(owner);
+		expect(await written(owner.id)).toContain("item-card");
+		const html = await written(other.id);
+		expect(html).toContain(">Share Hat</a>");
+		expect(html).not.toContain("item-card");
+	});
+
+	test("a wrapped present is not shared, and its card hides the item", async () => {
+		const owner = await viewer("iw-owner");
+		const { itemId, serial, token } = await copyFor(owner);
+		const last = await ItemHistoryModel.findOne({ serial })
+			.sort({ seq: -1 })
+			.lean();
+		await ItemHistoryModel.create({
+			at: new Date(),
+			event: "wrapped",
+			holderId: owner.userId,
+			itemId,
+			location: "inventory",
+			seq: (last?.seq ?? 0) + 1,
+			serial,
+		});
+		await expect(assertItemsShareable(owner.id, token)).rejects.toThrow(
+			"wrapped present"
+		);
+		const card = (await lookupItems([token])).get(`/item/${serial}`);
+		expect(card).toMatchObject({ id: "", name: "Wrapped Present" });
+	});
+});
+
+describe("the items of a text", () => {
+	test("are found by id, by old number and by copy", async () => {
+		const owner = await viewer("il-owner");
+		const { itemId, serial, token } = await copyFor(owner);
+		const shop = itemToken("x", { place: "shop", ref: String(itemId) });
+		const found = await lookupItems([`${token} ${shop}`, "old !item 4242"]);
+		expect([...found.keys()].sort()).toEqual(
+			[`/item/${serial}`, `/shop?item=${itemId}`, "/items/4242"].sort()
+		);
+		for (const card of found.values()) {
+			expect(card).toMatchObject({
+				id: String(itemId),
+				name: "Share Hat",
+				quality: "Rare",
+			});
+		}
+	});
+});

@@ -5,14 +5,13 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ReactNode } from "react";
-
 import { ExpPackGrid } from "@/components/commerce/exp-pack-grid";
 import { ItemCard } from "@/components/commerce/item-card";
+import { ITEM_TILES } from "@/components/commerce/item-tiles";
 import type { GiftShop } from "@/components/commerce/types";
-import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
-import { formatCredits, formatNumber } from "@/lib/format";
 
 /** A titled shelf of the "Always in stock" part of the page. */
 export function Shelf({
@@ -60,15 +59,10 @@ export function GiftsShelf() {
 	});
 	const goods = data
 		? [
-				...data.plus.map((item) => ({
-					credits: false,
-					item,
-					price: formatNumber(item.price),
-				})),
+				...data.plus.map((item) => ({ currency: "gems" as const, item })),
 				...data.giftcards.map((item) => ({
-					credits: true,
+					currency: "credits" as const,
 					item,
-					price: formatCredits(item.price),
 				})),
 			].slice(0, 6)
 		: [];
@@ -89,8 +83,8 @@ export function GiftsShelf() {
 		);
 	} else if (data) {
 		body = (
-			<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-				{goods.map(({ credits, item, price }) => (
+			<div className={ITEM_TILES}>
+				{goods.map(({ currency, item }) => (
 					<ItemCard
 						footer={
 							<Button
@@ -100,15 +94,7 @@ export function GiftsShelf() {
 								size="sm"
 								variant="secondary"
 							>
-								{credits ? (
-									<CreditsIcon className="size-3.5" />
-								) : (
-									<GemsIcon className="size-3.5" />
-								)}
-								{price}
-								<span className="sr-only">
-									{credits ? " credits" : " gems"}
-								</span>
+								<CurrencyAmount amount={item.price} currency={currency} />
 							</Button>
 						}
 						item={item}

@@ -459,7 +459,11 @@ export const GAME_ALERT_KINDS = [
 	"rolesCheckSkipped",
 	"lootSilent",
 	"mvmStalled",
+	"serverSilent",
+	"serverCrashed",
+	"entitiesHigh",
 ] as const;
+export type GameAlertKind = (typeof GAME_ALERT_KINDS)[number];
 
 const gameAlertSchema = new Schema(
 	{

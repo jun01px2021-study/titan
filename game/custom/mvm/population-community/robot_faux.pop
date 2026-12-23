@@ -367,7 +367,7 @@ WaveSchedule
 			WeaponRestrictions MeleeOnly
 			Item "Sun-on-a-Stick"
 			Item "The Bolt Boy"
-			ClassIcon scout_sunstick_fix
+			ClassIcon scout_sunstick
 		}
 		
 		T_TFBot_Giant_Demo_Comp

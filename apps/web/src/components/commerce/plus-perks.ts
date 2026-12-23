@@ -70,6 +70,21 @@ export const GAME_PERKS: Perk[] = [
 		title: "Trails+",
 	},
 	{
+		art: "/art/tf2/tour-of-duty-ticket.webp",
+		description:
+			"The last free slots of every server are kept for Titan+ members and staff, so you can join when it is full for everyone else.",
+		rarity: "legendary",
+		title: "Reserved slots",
+	},
+	{
+		art: "/art/tf2/supply-crate-key.webp",
+		command: "!trade",
+		description:
+			"Your open trade listings are posted to the chat of the server you play on. Players type the command to open the latest one.",
+		rarity: "legendary",
+		title: "Trade ads",
+	},
+	{
 		art: "/art/tf2/disguise-kit.webp",
 		command: "!skins",
 		description: "Gain access to more player skins normal players don't have.",
@@ -80,7 +95,7 @@ export const GAME_PERKS: Perk[] = [
 		art: "/art/tf2/balloonicorn.webp",
 		command: "!pets",
 		description:
-			"Get your very own companion to follow you to the battlefield.",
+			"95 more companions to follow you to the battlefield. 40 other pets are free for everyone.",
 		rarity: "legendary",
 		title: "Pets",
 	},

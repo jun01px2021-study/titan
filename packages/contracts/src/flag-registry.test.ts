@@ -4,66 +4,30 @@ import {
 	defaultFeatureFlags,
 	FEATURE_FLAG_KEYS,
 	FEATURE_FLAGS,
-	flagNeedsServer,
 	isFeatureFlagKey,
 	overlayFeatureFlags,
-	unansweredFeatureFlags,
 } from "./flag-registry";
 
 describe("feature flag registry", () => {
-	test("the Wardrobe is registered and on by default", () => {
-		expect(FEATURE_FLAG_KEYS).toContain("wardrobe");
-		expect(FEATURE_FLAGS.wardrobe.default).toBe(true);
+	test("the registered flags and their defaults", () => {
+		expect(FEATURE_FLAG_KEYS).toEqual(["crossServerChat", "botWithdrawals"]);
+		expect(FEATURE_FLAGS.botWithdrawals.default).toBe(true);
 		expect(defaultFeatureFlags()).toEqual({
-			arcade: true,
 			botWithdrawals: true,
-			challenges: false,
 			crossServerChat: true,
-			exchangeWithdrawals: true,
-			fortune: false,
-			hudBuilder: true,
-			legendsHunt: false,
-			wardrobe: true,
 		});
-	});
-
-	test("Challenges is registered and ships switched off", () => {
-		expect(FEATURE_FLAG_KEYS).toContain("challenges");
-		expect(FEATURE_FLAGS.challenges.default).toBe(false);
 	});
 
 	test("an API answer overlays the defaults; anything else is ignored", () => {
 		expect(overlayFeatureFlags(null)).toEqual(defaultFeatureFlags());
 		expect(overlayFeatureFlags("nope")).toEqual(defaultFeatureFlags());
-		expect(
-			overlayFeatureFlags({ challenges: true, nope: true, wardrobe: "no" })
-		).toEqual({ ...defaultFeatureFlags(), challenges: true });
-	});
-
-	test("Fort Fortune is registered and off by default", () => {
-		expect(FEATURE_FLAG_KEYS).toContain("fortune");
-		expect(FEATURE_FLAGS.fortune.default).toBe(false);
-	});
-
-	test("a flag that needs the server's setup is off until the API answers", () => {
-		expect(flagNeedsServer("hudBuilder")).toBe(true);
-		expect(flagNeedsServer("wardrobe")).toBe(false);
-		expect(unansweredFeatureFlags()).toEqual({
-			arcade: true,
-			botWithdrawals: true,
-			challenges: false,
-			crossServerChat: true,
-			exchangeWithdrawals: true,
-			fortune: false,
-			hudBuilder: false,
-			legendsHunt: false,
-			wardrobe: true,
+		expect(overlayFeatureFlags({ botWithdrawals: false, nope: true })).toEqual({
+			...defaultFeatureFlags(),
+			botWithdrawals: false,
 		});
-	});
-
-	test("the casino, crates and arcade kill switch ships on", () => {
-		expect(FEATURE_FLAG_KEYS).toContain("arcade");
-		expect(FEATURE_FLAGS.arcade.default).toBe(true);
+		expect(overlayFeatureFlags({ botWithdrawals: "no" })).toEqual(
+			defaultFeatureFlags()
+		);
 	});
 
 	test("every flag has a description", () => {
@@ -73,8 +37,8 @@ describe("feature flag registry", () => {
 	});
 
 	test("unknown keys and prototype names are not flags", () => {
-		expect(isFeatureFlagKey("wardrobe")).toBe(true);
-		expect(isFeatureFlagKey("nope")).toBe(false);
+		expect(isFeatureFlagKey("botWithdrawals")).toBe(true);
+		expect(isFeatureFlagKey("arcade")).toBe(false);
 		expect(isFeatureFlagKey("toString")).toBe(false);
 		expect(isFeatureFlagKey("__proto__")).toBe(false);
 		expect(isFeatureFlagKey(1)).toBe(false);

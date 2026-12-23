@@ -1,0 +1,38 @@
+# Shows that one command puts a game server back on the previous plugin release (titantf/titan#60).
+# The runner is the test server: a real TF2 server with SourceMod, no players, gone when the job ends.
+# By hand only: it downloads the whole game (about 14 GB). Steps: game/tests/plugin-rollback.sh.
+name: Plugin rollback test
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: Plugin repo with two releases that report different versions
+        default: Any-Headshot
+      plugin:
+        description: Its plugin, without .smx
+        default: headshots
+      older:
+        description: Release to come back to (stable must be newer)
+        default: v1.0.2
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-rollback-test
+
+jobs:
+  rollback:
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Update, roll back and check on a TF2 server
+        env:
+          REPO: ${{ inputs.repo }}
+          PLUGIN: ${{ inputs.plugin }}
+          OLDER: ${{ inputs.older }}
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/plugin-rollback.sh "$REPO" "$PLUGIN" "$OLDER"

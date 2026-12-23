@@ -22,7 +22,7 @@ import {
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { Credits, Num } from "@/components/core/num";
+import { Num } from "@/components/core/num";
 import { api } from "@/lib/api-client";
 import { formatCredits, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -50,7 +50,7 @@ export function ConvertRow({
 }: {
 	input: ReactNode;
 	give: ReactNode;
-	get: string;
+	get: ReactNode;
 }) {
 	return (
 		<div className="space-y-2">
@@ -125,15 +125,20 @@ export function SellCard({ gems, meta }: { gems: number; meta: CommerceMeta }) {
 			<CardHeader>
 				<CardTitle>Convert gems to credits</CardTitle>
 				<CardDescription>
-					1 gem = <Credits cents={meta.sellGemCreditCents} unit />. There are no
-					fees. The gems leave your balance and the credits arrive at once.
+					<CurrencyAmount amount={1} currency="gems" /> ={" "}
+					<CurrencyAmount amount={meta.sellGemCreditCents} currency="credits" />
+					. There are no fees. The gems leave your balance and the credits
+					arrive at once.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-3">
 				<ConvertRow
-					get={formatCredits(amount.n * meta.sellGemCreditCents, {
-						unit: true,
-					})}
+					get={
+						<CurrencyAmount
+							amount={amount.n * meta.sellGemCreditCents}
+							currency="credits"
+						/>
+					}
 					give={<CurrencyAmount amount={amount.n} currency="gems" />}
 					input={
 						<Input
@@ -147,7 +152,7 @@ export function SellCard({ gems, meta }: { gems: number; meta: CommerceMeta }) {
 					}
 				/>
 				<p className="text-muted-foreground text-xs tabular-nums">
-					Balance: <Num value={gems} /> gems
+					Balance: <CurrencyAmount amount={gems} currency="gems" />
 				</p>
 				{done ? <SuccessNote label="Converted" order={done} /> : null}
 			</CardContent>
@@ -208,7 +213,8 @@ export function WithdrawCard({
 			<CardHeader>
 				<CardTitle>Withdraw gems as TF2 Refined Metal</CardTitle>
 				<CardDescription>
-					<Num value={per} /> gems = 1 Refined (a 100 gem fee per refined is
+					<CurrencyAmount amount={per} currency="gems" /> = 1 Refined (a{" "}
+					<CurrencyAmount amount={100} currency="gems" /> fee per refined is
 					included). The gems leave your balance when you place the order. There
 					are <Num value={data.pendingQueue} /> orders in the queue; staff
 					deliver by Steam trade offer within 24 hours.

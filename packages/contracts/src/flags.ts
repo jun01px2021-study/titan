@@ -16,9 +16,7 @@ export {
 	type FeatureFlagDefinition,
 	type FeatureFlagKey,
 	type FeatureFlags,
-	flagNeedsServer,
 	isFeatureFlagKey,
-	unansweredFeatureFlags,
 } from "./flag-registry";
 
 const flagKeySchema = z.enum(
@@ -29,15 +27,16 @@ const flagKeySchema = z.enum(
 export const featureFlagsResponseSchema = z.record(flagKeySchema, z.boolean());
 
 /**
- * `GET /api/core/flags/switches` → `{ factions, guilds, items, servers }`:
- * the env switches the API holds those features off with, and whether any
+ * `GET /api/core/flags/switches` → `{ factions, hud, missionTimes, servers }`:
+ * the env switch the API holds factions off with, whether this server has
+ * TF2's HUD files, whether an MvM mission has a ranked time, and whether any
  * game server is registered, as on/off booleans only.
  */
 export const featureSwitchesResponseSchema = z
 	.object({
 		factions: z.boolean(),
-		guilds: z.boolean(),
-		items: z.boolean(),
+		hud: z.boolean(),
+		missionTimes: z.boolean(),
 		servers: z.boolean(),
 	})
 	.strict() satisfies z.ZodType<FeatureSwitches>;

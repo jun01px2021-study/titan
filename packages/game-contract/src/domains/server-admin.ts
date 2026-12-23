@@ -10,7 +10,8 @@
 //   `titan-api` exposes no POST to other plugins, so `titan-server` emits them;
 //   the handlers call the same `services/servers/game.ts` functions;
 // - snapshot sections `roles` and `bans` (private);
-// - server sections `server`, `version`, `sponsor`, `welcome`, `commands`, `content`;
+// - server sections `server`, `version`, `sponsor`, `welcome`, `commands`, `content`,
+//   `applications`;
 // - read endpoints `GET /server/welcome`, `GET /server/commands`,
 //   `GET /server/content` (heartbeat, rcon, seed, news and version keep their
 //   v1 aliases of `/api/servers/game/*`).
@@ -33,6 +34,7 @@ import {
 	defineServerSection,
 	EmptyResult,
 } from "../registry";
+import { ServerHeartbeatPayload } from "./server-admin-heartbeat";
 import { ADMIN_LOG_ACTIONS } from "./server-admin-staff";
 
 /** Domain key. */
@@ -180,56 +182,6 @@ export const adminUnban = defineEvent({
 	result: z.object({ revoked: z.number().int().min(0) }).strict(),
 	type: "admin.unban",
 });
-
-const count = z.number().int().min(0).max(1000).default(0);
-
-export const HeartbeatPlayer = z
-	.object({
-		class: z.number().int().min(0).max(9).default(0),
-		/** Display name (plugins from Dec 2026; older ones omit it). */
-		name: optionalText(64),
-		score: z.number().int().min(-100_000).max(1_000_000).default(0),
-		sessionTime: z.number().int().min(0).max(31_536_000).default(0),
-		steamId: SteamId64,
-		team: z.number().int().min(0).max(3).default(0),
-	})
-	.strict();
-
-/**
- * titan-api's outbox health (`TitanAPI_GetOutboxStats`), optional for older
- * plugins: rows waiting, age of the oldest one, rows dead-lettered (dropped
- * locally: expired, overflow, merged…) in the last 24 h and the breaker state.
- */
-export const HeartbeatOutbox = z
-	.object({
-		breaker: z.enum(["online", "degraded", "misconfigured"]).default("online"),
-		deadLetter24h: z.number().int().min(0).max(10_000_000).default(0),
-		depth: z.number().int().min(0).max(10_000_000).default(0),
-		oldestAgeS: z.number().int().min(0).max(31_536_000).default(0),
-	})
-	.strict();
-
-export const ServerHeartbeatPayload = z
-	.object({
-		bots: count,
-		connecting: count,
-		currentWave: count,
-		gameVersion: optionalText(32),
-		hostname: optionalText(128),
-		locked: z.boolean().default(false),
-		map: optionalText(128),
-		mission: optionalText(128),
-		outbox: HeartbeatOutbox.optional(),
-		playerList: z.array(HeartbeatPlayer).max(101).default([]),
-		players: count,
-		pluginVersion: optionalText(32),
-		slots: count,
-		smVersion: optionalText(32),
-		/** "In Round" | "In Wave" | "Waiting" | "Setup" (legacy free text). */
-		status: optionalText(64),
-		totalWaves: count,
-	})
-	.strict();
 
 export const serverHeartbeat = defineEvent({
 	class: "session",
@@ -437,6 +389,18 @@ export const contentSection = defineServerSection({
 	domain: "server-admin",
 	name: "content",
 	schema: ContentSection,
+});
+
+export const ApplicationsSection = z
+	.object({ cardDesigner: z.boolean() })
+	.strict();
+
+export const applicationsSection = defineServerSection({
+	description:
+		"Positions on /apply that take applications now (#897). `titan-chat` shows a chat tip tagged `{{open:<key>}}` only while its key is true.",
+	domain: "server-admin",
+	name: "applications",
+	schema: ApplicationsSection,
 });
 
 /* ------------------------------ read endpoints ----------------------------- */

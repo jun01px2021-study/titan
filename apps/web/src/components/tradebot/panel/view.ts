@@ -128,8 +128,11 @@ export function quote(
 	choice: Choice
 ): {
 	count: number;
-	get: string;
 	give: string;
+	/** Months of Titan+ the player gets; 0 for gems and credits. */
+	months: number;
+	/** Gems, or credits in cents; 0 for Titan+. */
+	payout: number;
 	request: BotOrderRequest;
 } | null {
 	const { amount, give, want } = choice;
@@ -145,8 +148,9 @@ export function quote(
 		const count = keysFor(config, amount);
 		return {
 			count,
-			get: productLabel("plus", 0, amount),
 			give: itemsLabel("keys", count),
+			months: amount,
+			payout: 0,
 			request: { months: amount },
 		};
 	}
@@ -160,8 +164,9 @@ export function quote(
 			: amount * gemsPer(config, give);
 	return {
 		count: amount,
-		get: productLabel(want, payout, 0),
 		give: itemsLabel(give, amount),
+		months: 0,
+		payout,
 		request: { amount, give, want },
 	};
 }

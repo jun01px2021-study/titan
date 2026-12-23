@@ -3,16 +3,34 @@
 import { CheckIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useMe } from "@/hooks/use-me";
 
 const COOLDOWN_MS = 86_400_000;
 
-const TASKS = [
-	{ key: "post", label: "Make a post", reward: "streak × 10 gems" },
-	{ key: "comment", label: "Leave a comment", reward: "3 gems" },
-	{ key: "like", label: "Like a post", reward: "1 gem" },
-] as const;
+const TASKS: readonly { key: string; label: string; reward: ReactNode }[] = [
+	{
+		key: "post",
+		label: "Make a post",
+		reward: (
+			<>
+				streak × <CurrencyAmount amount={10} currency="gems" />
+			</>
+		),
+	},
+	{
+		key: "comment",
+		label: "Leave a comment",
+		reward: <CurrencyAmount amount={3} currency="gems" />,
+	},
+	{
+		key: "like",
+		label: "Like a post",
+		reward: <CurrencyAmount amount={1} currency="gems" />,
+	},
+];
 
 /** Compact status of the activity daily tasks (rewards are paid automatically). */
 export function DailyCard() {

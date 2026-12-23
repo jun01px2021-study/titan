@@ -1,17 +1,38 @@
-// titan-consumables: the MvM Cash Pack (titantf/titan#1074). MvM credits at
-// once, a share of the wave's cash: titan_cashpack_share of the credits the
-// previous wave dropped (tf_mann_vs_machine_stats m_previousWaveStats, the
-// game's own count, so it follows any money scaling), clamped by
-// titan_cashpack_min and titan_cashpack_max. Wave 1 has no previous wave, so it
-// gives the minimum.
+// titan-consumables: the MvM Cash Packs (titantf/titan#1074, #1437). MvM credits
+// at once, a share of the wave's cash or the minimum of the pack's size,
+// whichever is higher: titan_cashpack_<size>_share of the credits the previous
+// wave dropped (tf_mann_vs_machine_stats m_previousWaveStats, the game's own
+// count, so it follows any money scaling, up to titan_cashpack_max) and
+// titan_cashpack_<size>_min. Wave 1 has no previous wave, so it gives the minimum.
+//
+// The full amount goes on top of what the player holds, or nothing is spent.
+// TF2 cuts cash above 30,000 at the next pickup unless titan-mvm lifts that cap
+// (cash.sp, titan_mvm_cash_uncapped): a pack that would pass 30,000 without the
+// lift is refused, and refunded if that happens after the consume.
 //
 // Only on MvM servers, during a mission (setup or a running wave), on RED. One
-// per player per wave, keyed by SteamID so a reconnect keeps it; a lost wave
-// starts a fresh attempt. The consume waits for the server (results.sp): the
-// credits are given only on `applied`, and refunded as undelivered otherwise.
+// per player per wave, shared by all sizes, keyed by SteamID so a reconnect keeps
+// it; a lost wave starts a fresh attempt. The consume waits for the server
+// (results.sp): the credits are given only on `applied`, and refunded as
+// undelivered otherwise.
+
+// Of titan-mvm (cash-keep.sp, cash-carry.sp), optional: the credits stay after a lost wave (#1327), and
+// a pack used in setup carries over when the mission changes before the wave starts (#1539).
+native bool TitanMvm_GiveCash(int client, int amount, bool pack = false);
 
 #define CASHPACK_SOUND "MVM.MoneyPickup"
 #define CASHPACK_STATS_CLASS "CTFMannVsMachineStats"
+#define CASHPACK_TF2_CAP 30000 // CTFPlayer::AddCurrency
+#define CASHPACK_MOST 2000000000 // most credits a player may hold after a pack (32-bit netprop)
+
+static const char s_Functions[CASHPACK_SIZES][] = {
+	CASHPACK_FUNCTION, CASHPACK_LARGE_FUNCTION, CASHPACK_HUGE_FUNCTION, CASHPACK_JACKPOT_FUNCTION
+};
+/** With the article, for the call-out; the name in color. */
+static const char s_Names[CASHPACK_SIZES][] = {
+	"an \x0700B140MvM Cash Pack", "a \x0700B140Large MvM Cash Pack",
+	"a \x0700B140Huge MvM Cash Pack", "a \x0700B140Jackpot MvM Cash Pack"
+};
 
 static StringMap s_UsedWave; // SteamID64 → the wave of the player's last Cash Pack
 
@@ -28,6 +49,19 @@ void CashPack_Precache()
 {
 	s_UsedWave.Clear();
 	PrecacheScriptSound(CASHPACK_SOUND);
+}
+
+/** The size (0 = standard, 3 = jackpot) of a Cash Pack function, -1 for any other item. */
+int CashPack_Size(const char[] fn)
+{
+	for (int i = 0; i < CASHPACK_SIZES; i++)
+	{
+		if (StrEqual(fn, s_Functions[i]))
+		{
+			return i;
+		}
+	}
+	return -1;
 }
 
 static bool CashPack_SteamId(int client, char[] out, int maxlen)
@@ -80,7 +114,7 @@ static void CashPack_ForgetWave(bool current)
 }
 
 /** Refusals before the consume: the pack is not spent. */
-bool CashPack_CheckUsable(int client)
+bool CashPack_CheckUsable(int client, int size)
 {
 	if (!Gamemode_PlayingMvM())
 	{
@@ -102,7 +136,28 @@ bool CashPack_CheckUsable(int client)
 		Titan_PrintPlain(client, "\x07FF4040You already used an MvM Cash Pack this wave. The next one works from the next wave. The item was not consumed.");
 		return false;
 	}
+	int waveCash;
+	int amount = CashPack_Amount(size, waveCash);
+	int cash = GetEntProp(client, Prop_Send, "m_nCurrency");
+	if (!CashPack_Fits(cash, amount))
+	{
+		Titan_PrintPlain(client, "\x07FF4040This pack gives $%d, and with your $%d you would hold more than this server allows. Spend some credits first. The item was not consumed.", amount, cash);
+		return false;
+	}
 	return true;
+}
+
+/** Whether titan-mvm lifts TF2's 30,000 cash cap on this server right now. */
+static bool CashPack_Uncapped()
+{
+	ConVar uncapped = FindConVar("titan_mvm_cash_uncapped");
+	return uncapped != null && uncapped.BoolValue;
+}
+
+/** Whether `amount` credits can be added to `cash` without any of them being lost. */
+static bool CashPack_Fits(int cash, int amount)
+{
+	return cash <= (CashPack_Uncapped() ? CASHPACK_MOST : CASHPACK_TF2_CAP) - amount;
 }
 
 /** One credit count of a wave stats table of tf_mann_vs_machine_stats (0 = not readable). */
@@ -126,26 +181,46 @@ static int CashPack_StatsCredits(const char[] table)
 	return credits > 0 ? credits : 0;
 }
 
-/** The credits a Cash Pack gives now, and the wave cash it is a share of. */
-static int CashPack_Amount(int &waveCash)
+/** The credits a Cash Pack of `size` gives now, and the wave cash it is a share of. */
+static int CashPack_Amount(int size, int &waveCash)
 {
 	waveCash = CashPack_StatsCredits("m_previousWaveStats");
-	int amount = RoundToFloor(float(waveCash) * g_cvCashPackShare.FloatValue);
-	int least = g_cvCashPackMin.IntValue;
+	float share = float(waveCash) * g_cvCashPackShare[size].FloatValue;
+	int amount = share < float(CASHPACK_MOST) ? RoundToFloor(share) : CASHPACK_MOST;
+	int least = g_cvCashPackMin[size].IntValue;
 	int most = g_cvCashPackMax.IntValue;
-	if (amount < least)
-	{
-		amount = least;
-	}
 	if (most > 0 && amount > most)
 	{
 		amount = most;
 	}
-	return amount;
+	return amount > least ? amount : least; // the minimum of the size always counts
+}
+
+/**
+ * Gives the credits as spending below 0, so they are in TF2's own count of the player's cash. TF2 sets
+ * the cash from that count at an upgrade refund (the station's button, Change Class) and after a lost
+ * wave, and credits written to m_nCurrency alone were lost there (#1327). titan-mvm does the same, and
+ * gives the credits again when the wave they were given in is lost.
+ */
+static void CashPack_Give(int client, int before, int amount)
+{
+	if (GetFeatureStatus(FeatureType_Native, "TitanMvm_GiveCash") == FeatureStatus_Available
+		&& TitanMvm_GiveCash(client, amount, true))
+	{
+		return;
+	}
+	char code[48];
+	FormatEx(code, sizeof(code), "self.RemoveCurrency(%d)", -amount);
+	SetVariantString(code);
+	AcceptEntityInput(client, "RunScriptCode", client, client); // runs now, in this frame
+	if (GetEntProp(client, Prop_Send, "m_nCurrency") != before + amount)
+	{
+		SetEntProp(client, Prop_Send, "m_nCurrency", before + amount);
+	}
 }
 
 /** Applied consume: the credits, the sound and the call-out. False = refund. */
-bool CashPack_Apply(int client)
+bool CashPack_Apply(int client, int size)
 {
 	if (!Gamemode_MvMMissionOpen() || GetClientTeam(client) != view_as<int>(TFTeam_Red) || CashPack_UsedThisWave(client))
 	{
@@ -157,18 +232,23 @@ bool CashPack_Apply(int client)
 		return false;
 	}
 	int waveCash;
-	int amount = CashPack_Amount(waveCash);
+	int amount = CashPack_Amount(size, waveCash);
 	int before = GetEntProp(client, Prop_Send, "m_nCurrency");
-	SetEntProp(client, Prop_Send, "m_nCurrency", before + amount);
+	if (!CashPack_Fits(before, amount))
+	{
+		LogMessage("%s refunded: %L holds %d credits, %d more do not fit", s_Functions[size], client, before, amount);
+		return false; // cash picked up while the consume was in flight
+	}
+	CashPack_Give(client, before, amount);
 	int wave = Gamemode_MvMWave();
 	s_UsedWave.SetValue(auth, wave);
 	EmitGameSoundToClient(client, CASHPACK_SOUND);
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name));
-	Titan_PrintPlainAll("%s opened an \x0700B140MvM Cash Pack\x01: +$%d credits!", name, amount);
+	Titan_PrintPlainAll("%s opened %s\x01: +$%d credits!", name, s_Names[size], amount);
 	char what[128];
 	Format(what, sizeof(what), "applied credits=%d before=%d after=%d wave=%d wave_cash=%d", amount, before, before + amount, wave, waveCash);
-	Cons_Log(client, CASHPACK_FUNCTION, what);
-	LogMessage("MvM Cash Pack: %L got %d credits in wave %d (previous wave dropped %d), %d -> %d", client, amount, wave, waveCash, before, before + amount);
+	Cons_Log(client, s_Functions[size], what);
+	LogMessage("%s: %L got %d credits in wave %d (previous wave dropped %d), %d -> %d", s_Functions[size], client, amount, wave, waveCash, before, before + amount);
 	return true;
 }

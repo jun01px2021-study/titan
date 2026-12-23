@@ -28,12 +28,19 @@ import type { PostKind } from "@hype/db";
  * (user text, news items, a new safe).
  */
 export const DISPLAY_FIELDS: Readonly<Record<PostKind, readonly string[]>> = {
+	achievement: ["payload.goals"],
+	battlepass_done: ["payload.name"],
 	blog: ["refId", "payload.blogId", "payload.legacyBlogId"],
+	coinflip_win: ["payload.valueCents"],
 	community_challenge_completed: ["payload.challengeId", "payload.name"],
 	community_challenge_started: ["payload.challengeId", "payload.name"],
 	daily_raid: ["payload.gamemode"],
 	giveaway: ["payload.giveawayId", "payload.title", "payload.hostName"],
 	guild_founded: ["payload.tag", "payload.name"],
+	guild_joined: ["payload.tag", "payload.name"],
+	guild_owner: ["payload.tag", "payload.name"],
+	jackpot_win: ["payload.valueCents"],
+	level_up: ["payload.level"],
 	lfg: ["payload.partyName"],
 	lottery_contribution: ["payload.items"],
 	lottery_status: ["payload.lotteryId"],
@@ -43,12 +50,15 @@ export const DISPLAY_FIELDS: Readonly<Record<PostKind, readonly string[]>> = {
 	news: [],
 	patch: ["refId", "payload.patchId", "payload.legacyPatchId"],
 	plus_donation: ["payload.months"],
+	rare_drop: ["payload.items"],
+	rebirth: ["payload.to"],
 	safe_exploded: ["payload.safeNumber"],
 	safe_new: [],
 	safe_status: ["payload.safeNumber"],
 	safe_unlocked: ["payload.safeNumber"],
 	season_top: ["payload.season"],
 	secret_santa: ["payload.year"],
+	title_won: ["payload.titles"],
 	user: [],
 };
 
@@ -67,20 +77,14 @@ const UNDISPLAYABLE = Object.entries(DISPLAY_FIELDS)
 	}));
 
 /**
- * Posts whose headline can be built, less the kinds a switched-off feature
- * hides (`hidden`, from `hiddenPostKinds()` in services/core/flag-hidden.ts).
- * Uses `$nor` (no other feed filter does), so spreading it next to a
- * cursor's or poll's `$or`, or the news filter's `kind`, keeps both.
+ * Posts whose headline can be built. Uses `$nor` (no other feed filter
+ * does), so spreading it next to a cursor's or poll's `$or`, or the news
+ * filter's `kind`, keeps both.
  */
-export function displayablePostFilter(hidden: readonly string[] = []): {
+export function displayablePostFilter(): {
 	$nor: Record<string, unknown>[];
 } {
-	return {
-		$nor: [
-			...UNDISPLAYABLE.map((clause) => ({ ...clause })),
-			...(hidden.length > 0 ? [{ kind: { $in: [...hidden] } }] : []),
-		],
-	};
+	return { $nor: UNDISPLAYABLE.map((clause) => ({ ...clause })) };
 }
 
 /** Value at a dotted path ("payload.safeNumber"), undefined when absent. */
@@ -95,18 +99,12 @@ function valueAt(doc: Record<string, unknown>, path: string): unknown {
 	return value;
 }
 
-/** `displayablePostFilter(hidden)` for one loaded post. */
-export function isDisplayablePost(
-	doc: {
-		kind?: string | null;
-		payload?: unknown;
-		refId?: unknown;
-	},
-	hidden: readonly string[] = []
-): boolean {
-	if (hidden.includes(doc.kind ?? "user")) {
-		return false;
-	}
+/** `displayablePostFilter()` for one loaded post. */
+export function isDisplayablePost(doc: {
+	kind?: string | null;
+	payload?: unknown;
+	refId?: unknown;
+}): boolean {
 	const fields = DISPLAY_FIELDS[(doc.kind ?? "user") as PostKind] ?? [];
 	return (
 		fields.length === 0 ||

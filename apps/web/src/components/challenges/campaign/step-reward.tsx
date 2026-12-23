@@ -8,7 +8,7 @@ import { PlusCrest } from "@/components/commerce/plus-crest";
 
 import { RewardTile } from "../reward-tile";
 import type { RewardView } from "../types";
-import { plusWords, rewardWords } from "./campaign-model";
+import { rewardWords } from "./campaign-model";
 
 /** The small green check of a reward that was paid. */
 function Paid() {
@@ -20,20 +20,40 @@ function Paid() {
 	);
 }
 
+/** A step with no reward of its own: what finishing it is for. */
+function TowardBonus() {
+	return (
+		<span className="flex w-20 shrink-0 flex-col items-end gap-1 text-right sm:w-28">
+			<TrophyIcon
+				aria-hidden="true"
+				className="size-5 text-muted-foreground"
+				strokeWidth={1.8}
+			/>
+			<span className="text-muted-foreground text-xs leading-4">
+				Counts toward the bonus
+			</span>
+		</span>
+	);
+}
+
 /**
  * A step's reward on its row: the first tile (40 px on phones, 44 px on
- * wide screens) and its words under it, "+2" for more. Never hidden.
+ * wide screens) and its words under it, "+2" for more. Never hidden: a step
+ * that pays nothing itself says it counts toward the bonus (#1329).
  */
 export function StepReward({
 	rewards,
 	paid,
+	bonus,
 }: {
 	rewards: RewardView[];
 	paid: boolean;
+	/** The campaign has a bonus. */
+	bonus: boolean;
 }) {
 	const [first] = rewards;
 	if (!first) {
-		return null;
+		return bonus ? <TowardBonus /> : null;
 	}
 	const more = rewards.length - 1;
 	return (
@@ -77,15 +97,14 @@ export function RewardWords({ rewards }: { rewards: RewardView[] }) {
 	);
 }
 
-/** The Titan Plus months a bonus pays, as a tile like the item tiles. */
-export function PlusTile({ months }: { months: number }) {
+/** Titan Plus as a tile like the item tiles. Its words stand under it. */
+export function PlusTile() {
 	return (
 		<span
+			aria-hidden="true"
 			className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-tint"
-			title={plusWords(months)}
 		>
 			<PlusCrest size={28} tier="gold" />
-			<span className="sr-only">{plusWords(months)}</span>
 		</span>
 	);
 }

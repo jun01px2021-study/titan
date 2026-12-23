@@ -10,8 +10,10 @@ import {
 	ZoomInIcon,
 	ZoomOutIcon,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { useFocusReturn } from "./focus-return";
+import { useOutsideClose } from "./outside-close";
 import type {
 	MediaViewerProps,
 	ViewerHandle,
@@ -132,27 +134,26 @@ export function LightboxViewer({
 	// The Root binds `handle.lightbox` in a layout effect, before this effect
 	// runs: the picture asked for while this module loaded opens now, and
 	// grows out of its Trigger like every later open.
+	// It waits a tick: StrictMode runs every effect twice in development, and
+	// ramka's second run would cancel an open started in the first.
 	const started = useRef<boolean>(false);
 	useEffect(() => {
 		handle.ready = true;
-		if (!started.current) {
-			started.current = true;
-			if (openAt) {
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		if (openAt && !started.current) {
+			timer = setTimeout(() => {
+				started.current = true;
 				handle.lightbox.open(openAt);
-			}
+			}, 0);
 		}
 		return () => {
+			clearTimeout(timer);
 			handle.ready = false;
 		};
 	}, [handle, openAt]);
 
-	// What had focus as the viewer opened (before ramka moves it inside).
-	const opener = useRef<HTMLElement | null>(null);
-	useLayoutEffect(() => {
-		if (isOpen && document.activeElement instanceof HTMLElement) {
-			opener.current = document.activeElement;
-		}
-	}, [isOpen]);
+	const giveFocusBack = useFocusReturn(isOpen, () => returnFocus?.(active));
+	const outsideClose = useOutsideClose(handle.lightbox);
 
 	/** A picture's own size from its loaded file, when the item has none. */
 	const measure = (id: string, img: HTMLImageElement | null) => {
@@ -171,20 +172,9 @@ export function LightboxViewer({
 				onOpenChange?.(next);
 			}}
 			onOpenChangeComplete={(next) => {
-				if (next) {
-					return;
+				if (!next) {
+					giveFocusBack();
 				}
-				// Without a Trigger, ramka has nothing to give focus back to.
-				requestAnimationFrame(() => {
-					if (document.activeElement !== document.body) {
-						return;
-					}
-					const back = returnFocus?.(active);
-					const target = back?.isConnected ? back : opener.current;
-					if (target?.isConnected) {
-						target.focus({ preventScroll: true });
-					}
-				});
 			}}
 			onValueChange={(next) => {
 				setValueState(next);
@@ -201,6 +191,7 @@ export function LightboxViewer({
 					aria-label={label}
 					className="mv-content"
 					data-strip={strip ? "" : undefined}
+					{...outsideClose}
 				>
 					<Lightbox.Slides className="mv-slides">
 						{items.map((item, index) => {

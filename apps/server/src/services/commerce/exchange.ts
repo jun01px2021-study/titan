@@ -17,7 +17,6 @@ import { createdAtOf } from "@hype/db/lib/created-at";
 import { pageResult } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 import { applyDeltas, type Balances, debit } from "@hype/db/lib/wallet";
-import { isFlagEnabled } from "../core/flags";
 import {
 	LIST_SEARCH_MAX_TIME_MS,
 	searchWords,
@@ -55,9 +54,9 @@ export interface ExchangeOrderLean {
 	/** Set once staff handed the withdrawal to the trade bot. */
 	payout?: {
 		offerIds?: string[] | null;
-		reason?: string;
+		reason?: string | null;
 		state: ExchangePayoutState;
-		tradeOfferId?: string;
+		tradeOfferId?: string | null;
 	} | null;
 	priceCents?: number;
 	status: ExchangeOrderStatus;
@@ -242,25 +241,9 @@ export function sellGems(userId: Id, gems: number, idempotencyKey: string) {
 /* -------------------------------- withdraw -------------------------------- */
 
 /**
- * Staff pause new withdrawals with the `exchangeWithdrawals` feature flag
- * (/admin/flags). Only new orders are refused: a replay of a placed order
- * still answers, and pending orders stay in the staff queue.
- */
-async function assertWithdrawalsOpen(): Promise<void> {
-	if (!(await isFlagEnabled("exchangeWithdrawals"))) {
-		throw new CommerceError(
-			403,
-			"WITHDRAWALS_PAUSED",
-			"Metal withdrawals are not available. Orders you already placed are still delivered."
-		);
-	}
-}
-
-/**
  * withdraw.php / gems.php "Buy TF2 Metal": 1,000 gems → 1 refined, queued for
  * manual delivery via Steam trade offer. Requires a trade URL. Reserves stock
  * (legacy never reserved it) and debits gems atomically. Amount stored in scrap.
- * Refused with 403 WITHDRAWALS_PAUSED while staff have withdrawals paused.
  */
 export function withdrawGems(
 	userId: Id,
@@ -276,7 +259,6 @@ export function withdrawGems(
 				o.type === "Withdraw Gems" && o.amount === refined * SCRAP_PER_REFINED,
 		},
 		async () => {
-			await assertWithdrawalsOpen();
 			const placed = await withTransaction(async (session) => {
 				assertAmount(refined);
 				const profile = await getProfileByUserId(userId, session);

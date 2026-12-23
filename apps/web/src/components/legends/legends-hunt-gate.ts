@@ -1,9 +1,9 @@
 // Whether the Defeat the 7 Legends hunt is on, read from its own API
 // (GET /api/legends, public, no viewer). Chapter I of the update page turns
 // into the hunt only while it answers `open: true` with all seven legends, so
-// the page never promises a fight that is not on. Any failure (the route 404s
-// while the `legendsHunt` flag is off, a network error, another shape) is
-// closed, and the hall of old banners stays as it is. The read is passed in
+// the page never promises a fight that is not on. Any failure (a network
+// error, another shape) is closed, and the hall of old banners stays as it
+// is. The read is passed in
 // (lib/legends-hunt.ts passes the site's public read), so the gate is tested
 // without module mocks.
 import {

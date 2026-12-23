@@ -1,19 +1,22 @@
 "use client";
 
 // The backpack of the open slot: every TF2 item the class can put there,
-// searchable by name. A cosmetic slot can also be left empty; a weapon slot
-// left alone wears stock, which leads its list.
+// searchable by name. A cosmetic or taunt slot can also be left empty; a
+// weapon slot left alone wears stock, which leads its list. An item with no
+// picture yet shows its name.
 
-import type { ClassCatalog, ItemPick, TeamId } from "@hype/tf-stage";
+import type { ClassCatalog, TeamId } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { CircleSlashIcon, SearchIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { Tf2EmptyTile, Tf2ItemTile } from "./item-tile";
+import { Tf2EmptyTile, Tf2ItemTile, Tf2NameTile } from "./item-tile";
 import {
 	isWeaponSlot,
+	type KitItem,
+	nextItem,
 	poolFor,
 	SLOTS,
 	type SlotId,
@@ -37,9 +40,9 @@ export function Backpack({
 	catalog: ClassCatalog;
 	className?: string;
 	/** Undefined empties the slot (stock, in a weapon slot). */
-	onPick: (pick: ItemPick | undefined) => void;
+	onPick: (pick: KitItem | undefined) => void;
 	/** What the slot holds now. */
-	pick: ItemPick | undefined;
+	pick: KitItem | undefined;
 	slot: SlotId;
 	/** The team shown, for the colour a team paint leaves. */
 	team: TeamId;
@@ -107,23 +110,33 @@ export function Backpack({
 							className={TILE}
 							key={defindex}
 							onClick={() =>
-								onPick(isStock ? undefined : { defindex, paint: pick?.paint })
+								onPick(
+									isStock && pick?.defindex !== defindex
+										? undefined
+										: nextItem(slot, defindex, pick)
+								)
 							}
 							type="button"
 						>
-							<Tf2ItemTile
-								icon={entry.i ?? ""}
-								name={entry.n}
-								paint={picked ? pick?.paint : undefined}
-								slot={slotName}
-								team={team}
-							/>
+							{entry.i ? (
+								<Tf2ItemTile
+									icon={entry.i}
+									name={entry.n}
+									paint={picked ? pick?.paint : undefined}
+									slot={slotName}
+									team={team}
+								/>
+							) : (
+								<Tf2NameTile name={entry.n} />
+							)}
 						</button>
 					);
 				})}
 				{found.length === 0 ? (
 					<p className="col-span-full p-6 text-center text-muted-foreground text-sm">
-						No {slotName.toLowerCase()} item is called that.
+						{slot === "taunt"
+							? "No taunt is called that."
+							: `No ${slotName.toLowerCase()} item is called that.`}
 					</p>
 				) : null}
 			</div>

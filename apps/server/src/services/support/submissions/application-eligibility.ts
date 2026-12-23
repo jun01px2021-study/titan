@@ -32,6 +32,8 @@ export const NO_FACTS: ApplicantFacts = {
 		hours: 0,
 		known: { email: null, nickname: null, steamProfile: null },
 		level: 1,
+		staffCases: 0,
+		staffDays: null,
 	},
 };
 
@@ -68,6 +70,7 @@ export async function loadApplicantFacts(
 		.exec();
 	const userOf = new Map(users.map((u) => [String(u._id), u]));
 	for (let i = 0; i < ids.length; i += PARALLEL) {
+		// biome-ignore lint/performance/noAwaitInLoops: PARALLEL applicants at a time, so a long list does not flood the database
 		await Promise.all(
 			ids.slice(i, i + PARALLEL).map(async (id) => {
 				const user = userOf.get(id);

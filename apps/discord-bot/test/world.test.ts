@@ -53,17 +53,13 @@ describe("/guild", () => {
 		expect(res.embed?.description).not.toContain("](https://e.x)");
 	});
 
-	test("unknown tag, guilds off, and no tag at all", async () => {
+	test("unknown tag and no tag at all", async () => {
 		const none = bot({
 			guild: () => Promise.resolve({ status: "not_found" }),
 		});
 		const missing = await none.run("guild", undefined, opt("tag", "N*PE"));
 		expect(missing.private).toBe(true);
 		expect(missing.content).toContain('"N\\*PE"');
-		const off = bot({ guild: () => Promise.resolve({ status: "off" }) });
-		expect((await off.run("guild", undefined, opt("tag", "FIX"))).content).toBe(
-			"Guilds are not open on the website yet."
-		);
 		const { calls, run } = bot();
 		expect((await run("guild", undefined, opt("tag", "  "))).private).toBe(
 			true
@@ -129,7 +125,6 @@ describe("/guild accept", () => {
 		[{ status: "not_linked" }, "not linked"],
 		[{ status: "not_found" }, 'No guild has the tag "fix"'],
 		[{ status: "banned" }, "banned account"],
-		[{ status: "off" }, "not open on the website"],
 		[
 			{ message: "This guild already has 20 members.", status: "refused" },
 			"already has 20 members",

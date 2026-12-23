@@ -26,6 +26,8 @@ import { economyGameRoutes } from "./domains/economy";
 import { farmGameRoutes } from "./domains/farm";
 import { itemsGameRoutes } from "./domains/items";
 import { mapsGameRoutes } from "./domains/maps";
+import { mvmMissionsGameRoutes } from "./domains/mvm-missions";
+import { outpostGameRoutes } from "./domains/outpost";
 import { playersChatGameRoutes } from "./domains/players-chat";
 import { presentationGamemodesGameRoutes } from "./domains/presentation-gamemodes";
 import { questsLawGameRoutes } from "./domains/quests-law";
@@ -79,6 +81,8 @@ const serverRoutes = new Hono<GameEnv>()
 	.route("/", presentationGamemodesGameRoutes)
 	.route("/", farmGameRoutes)
 	.route("/", mapsGameRoutes)
+	.route("/", mvmMissionsGameRoutes)
+	.route("/", outpostGameRoutes)
 	.route("/", serverPluginsGameRoutes)
 	.route("/", serverTemplatesGameRoutes);
 

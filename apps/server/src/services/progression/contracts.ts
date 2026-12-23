@@ -9,6 +9,8 @@
 // tasks) are deleted. Finally every enabled game server gets a "New contracts
 // have restocked!" broadcast. Event contracts (`Contract.event`, #365) are
 // restocked only while their holiday is on; their offers run out after it.
+// Jobs and side contracts take turns (./contract-rotation.ts, #853), and guild
+// contracts (`Contract.origin` "guild") are never offered on the board.
 import {
 	ContractModel,
 	ContractOfferModel,
@@ -25,6 +27,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { activeHolidays } from "@hype/game-contract";
 
 import { BROADCAST_JOB, expireStaleBroadcasts } from "../servers/game";
+import { contractsOfTheDay } from "./contract-rotation";
 
 export const RESTOCK_MESSAGES = [
 	"sm_ga_chat {titanwhite}New contracts have restocked!",
@@ -32,7 +35,7 @@ export const RESTOCK_MESSAGES = [
 ] as const;
 
 export interface RestockOptions {
-	/** Only these contracts (default: every enabled staff contract). */
+	/** Only these contracts (default: every contract whose turn it is). */
 	contractIds?: readonly mongoose.Types.ObjectId[];
 	now?: Date;
 	/** Legacy `?new`: only restock contracts that currently have no offers. */
@@ -73,6 +76,13 @@ interface ContractStockInput {
 	maxQuantity: number;
 }
 
+/**
+ * An offer this close to its end no longer counts as stock. The daily run
+ * comes seconds before yesterday's one-day offers end: counting those as
+ * stock left the contract off the board every second day.
+ */
+const ENDING_SOON_MS = 5 * 60_000;
+
 /** Restock one contract; returns the number of offers created. */
 async function restockOne(
 	contract: ContractStockInput,
@@ -80,8 +90,11 @@ async function restockOne(
 		onlyEmpty: boolean;
 	}
 ): Promise<number> {
+	const lifetime = contract.expireSeconds * 1000;
+	const endingSoon = Math.min(ENDING_SOON_MS, lifetime / 2);
 	const existing = await ContractOfferModel.countDocuments({
 		contractId: contract.id,
+		expiresAt: { $gt: new Date(options.now.getTime() + endingSoon) },
 	});
 	const wanted = options.onlyEmpty
 		? existing === 0
@@ -101,9 +114,7 @@ async function restockOne(
 		if (options.rollPercent() <= contract.chance) {
 			docs.push({
 				contractId: contract.id,
-				expiresAt: new Date(
-					options.now.getTime() + contract.expireSeconds * 1000
-				),
+				expiresAt: new Date(options.now.getTime() + lifetime),
 				restockKey: options.runKey,
 				slot: existing + slot,
 				stockedAt: options.now,
@@ -138,12 +149,16 @@ export async function restockContracts(
 	};
 	let stocked = 0;
 	// Player contracts keep their own offers (services/player-contracts/slots.ts).
-	const contracts = await ContractModel.find({
+	const found = await ContractModel.find({
 		enabled: true,
 		event: { $in: restockableEvents(now) },
+		origin: { $ne: "guild" },
 		...STAFF_CONTRACT_FILTER,
 		...(options.contractIds ? { _id: { $in: options.contractIds } } : {}),
 	}).lean();
+	const contracts = options.contractIds
+		? found
+		: await contractsOfTheDay(found, now);
 	for (const contract of contracts) {
 		// biome-ignore lint/performance/noAwaitInLoops: small table; sequential keeps per-contract counts consistent
 		stocked += await restockOne(
@@ -183,13 +198,15 @@ export async function purgeOffers(now = new Date()): Promise<number> {
 /**
  * Delete runs of disabled staff contracts and their per-run tasks
  * (atomically). Player contract runs are their payout history: never purged.
+ * Nor are runs of an ended theme's or event's job (#1495): players finish the
+ * one they hold and keep the finished ones.
  */
 export async function purgeDisabledRuns(): Promise<{
 	purgedRuns: number;
 	purgedTasks: number;
 }> {
 	const disabled = await ContractModel.find(
-		{ enabled: false, ...STAFF_CONTRACT_FILTER },
+		{ enabled: false, origin: { $ne: "theme" }, ...STAFF_CONTRACT_FILTER },
 		{ _id: 1 }
 	)
 		.lean()

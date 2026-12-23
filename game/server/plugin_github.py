@@ -13,7 +13,8 @@ What stops a bad release, strongest first:
   - any other line needs the attestation: the manifest was made by SIGNER, for that repo, from its default branch, on a
     GitHub-hosted runner. No checked gh (plugin-pull-install.sh puts it in GH), no or a wrong attestation: refused.
 The attestation stops a release that was made or changed by hand or from another branch. It does not stop somebody who
-can push to the default branch of a repo, nor an older attested release being put back. Pin the sha256 where that matters.
+can push to the default branch of a repo. An older attested release is refused by older() below, but only on a server
+that already recorded a newer one (installed.json). Pin the sha256 where that matters.
 """
 import hashlib, io, json, os, re, subprocess, tempfile, time, urllib.error, urllib.parse, urllib.request, zipfile
 
@@ -25,12 +26,18 @@ PLUGINS = "addons/sourcemod/plugins/"
 TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.smx$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
+# plugins-v3.1.0.400, v1.0.3, 1.2: words before a dash, an optional v, numbers
+VERSION_RE = re.compile(r"((?:[A-Za-z]+-)*)[vV]?(\d{1,9}(?:\.\d{1,9}){0,7})")
 MAX_MANIFEST = 1024 * 1024
 MAX_FILE = 32 * 1024 * 1024
 MAX_ZIP = 64 * 1024 * 1024
 # titan's gamedata and translations go in with its plugins (#828: a plugin newer than the server's gamedata fails).
 # Gamedata is replaced, as setup.sh does; a translation only added when the server has none (setup.sh: cp -n).
 EXTRA_RE = re.compile(r"^addons/sourcemod/((gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt)$")
+# The goal files of titan-mvm-challenges (#1551): replaced and added, only on a server that has the folder (setup.sh with
+# TITAN_GAMEMODES=mvm makes it). A plugin newer than its goal files counts the wrong goals.
+GOALS = "configs/mvm-challenges"
+GOALS_RE = re.compile(rf"^addons/sourcemod/({GOALS}/[A-Za-z0-9][A-Za-z0-9._-]{{0,91}}\.cfg)$")
 ZIP_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.zip$")
 GH = "/usr/local/lib/plugin-pull/gh"  # only this one (root's, sha256 checked at install), never a gh from PATH
 SIGNER = f"{OWNER}/.github/.github/workflows/sourcemod-plugin.yml"
@@ -40,8 +47,8 @@ MAIN = {"titan", "Deathrun-Rebalance", "Freak-Fortress-x10", "Machine-Attacks", 
 
 # Repo -> the plugins it may replace. titan-*.smx and the server's own plugins (game/server/plugins) are titan's.
 REPOS = {
-    "titan": {"Amplifier", "addcond", "buildinghats", "cash", "default-dance", "map-downloads", "mvm_headshots", "mvm_jumptowave",
-              "mvm_restart_wave", "mvm_speedmode", "pets_tf2", "sandbox-noupdater", "smugdance", "specialragdolls",
+    "titan": {"Amplifier", "addcond", "brofist", "buildinghats", "cash", "default-dance", "gamevoting", "map-downloads", "mvm_headshots",
+              "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode", "pets_tf2", "rockthevote", "sandbox-noupdater", "smugdance",
               "steamtools-noop", "tf2attributes", "tf2x10", "tf2x1000", "translationhook", "unrestricted_fov",
               "vshbots_move"},
     "1-vs-All-Respawn": {"respawn"},
@@ -133,8 +140,8 @@ def attested(repo, raw, bundle):
 
 
 def load(source, sources, plugins_dir, timeout):
-    """The manifest of one source as {key, version, sha, files, notes, pinned, verify}; a file has name, size, sha256,
-    url. verify() must pass before anything in it is used."""
+    """The manifest of one source as {key, version, sha, files, notes, pinned, follows, verify}; a file has name, size,
+    sha256, url. verify() must pass before anything in it is used. follows: the line says stable, not one release."""
     repo, channel, pin = source
     if not pin and not os.access(GH, os.X_OK):
         raise ValueError(f"no {GH}, so attestations cannot be checked: run plugin-pull-install.sh again, or pin this line "
@@ -174,14 +181,15 @@ def load(source, sources, plugins_dir, timeout):
                 for rel in (name, f"disabled/{name}"):
                     if os.path.isfile(os.path.join(plugins_dir, rel)):
                         files.append({"name": rel, "size": size, "sha256": digest, "url": f"{base}/{tag}/{name}"})
-        elif re.match(r"^addons/sourcemod/(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._/-]*$", path) and ".." not in path:
+        elif ((re.match(r"^addons/sourcemod/(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._/-]*$", path) and ".." not in path)
+                or (repo == "titan" and GOALS_RE.match(path) and os.path.isdir(os.path.join(plugins_dir, "..", GOALS)))):
             rel = path[len("addons/sourcemod/"):]
             local = os.path.join(plugins_dir, "..", rel)
             there = os.path.isfile(local)
             if there and hashlib.sha256(open(local, "rb").read()).hexdigest() == digest:
                 continue
-            if (repo == "titan" and EXTRA_RE.match(path) and 0 < size <= MAX_FILE and rel not in seen
-                    and (rel.startswith("gamedata/") or not there)):
+            if (repo == "titan" and (EXTRA_RE.match(path) or GOALS_RE.match(path)) and 0 < size <= MAX_FILE
+                    and rel not in seen and (not rel.startswith("translations/") or not there)):
                 seen.add(rel)
                 files.append({"name": rel, "size": size, "sha256": digest, "member": path})
             else:
@@ -219,7 +227,20 @@ def load(source, sources, plugins_dir, timeout):
             raise ValueError(f"no attestation: HTTP {e.code} for {BUNDLE} of {tag}") from None
         attested(repo, raw, bundle)
     return {"key": f"github/{repo}", "version": tag, "sha": sha, "files": files, "notes": notes, "pinned": bool(pin),
-            "verify": verify}
+            "follows": channel == "stable" and not pin, "verify": verify}
+
+
+def older(new, old):
+    """Is release tag `new` older than `old`? Compared as numbers (.99 is older than .100). Raises when it cannot be told."""
+    if new == old:
+        return False
+    a, b = VERSION_RE.fullmatch(new), VERSION_RE.fullmatch(old)
+    if not a or not b or a[1] != b[1]:
+        raise ValueError(f"cannot tell if {new[:80]} is older than {old[:80]}, the release installed here: not taken. To take "
+                         "it, write its tag in place of stable in the sources file")
+    x, y = ([int(n) for n in m[2].split(".")] for m in (a, b))
+    size = max(len(x), len(y))  # 1.2 is 1.2.0
+    return x + [0] * (size - len(x)) < y + [0] * (size - len(y))
 
 
 def wait(seen, key, sha, delay):

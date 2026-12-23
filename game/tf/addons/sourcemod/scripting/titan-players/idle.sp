@@ -1,15 +1,15 @@
 // titan-players: AFK handling (legacy titan/external/idle.sp). The idle system
 // plugin (optional, include/idlesystem.inc) reports idle/return; we tag the
-// name "AFK | name", make the player invulnerable while idle in a spawn room
-// on normal game modes, and count `playtime:afk` seconds. `!afk` (#116) sets
+// name "AFK | name" (name_pure.sp), make the player invulnerable while idle in a spawn room
+// on normal game modes (not on achievement maps or an idle server, #1530), and count `playtime:afk` seconds. `!afk` (#116) sets
 // the same state by hand; moving, shooting or `!afk` again clears it.
-// The AFK emote sprite of the legacy code belonged to the cosmetic effects
-// (Store_CreateEmote, items domain) and is not drawn here. In arena modes an AFK
-// player also sits out in spectator (arena_afk.sp, #1210).
+// This is the one AFK state of the server: other plugins read it, and hear of
+// every change, through include/titan/afk.inc (#1418). The AFK sprite is drawn by
+// titan-effects. In arena modes an AFK player also sits out in spectator
+// (arena_afk.sp, #1210). While the server plays for an AFK player
+// (titan-autoplay, #1417) the keys are the bot's: they never count as being
+// back, and titan-autoplay reports the real return.
 
-#define AFK_PREFIX "AFK | "
-/** Input ignored this long after `!afk` (keys still held while typing it). */
-#define AFK_MANUAL_GRACE 2.0
 #define AFK_MOVE_BUTTONS (IN_FORWARD | IN_BACK | IN_MOVELEFT | IN_MOVERIGHT | IN_JUMP | IN_DUCK | IN_ATTACK | IN_ATTACK2)
 
 static bool g_bIdle[MAXPLAYERS + 1];
@@ -20,10 +20,11 @@ static float g_flActiveUntil[MAXPLAYERS + 1];   // used a vote without a key pre
 static GlobalForward g_hFwdAway;
 static GlobalForward g_hFwdBack;
 
-/** The shared AFK check of every vote (include/titan/afk.inc, #1408). */
+/** The shared AFK state (include/titan/afk.inc, #1408, #1418). */
 void Idle_CreateNatives()
 {
 	CreateNative("Titan_IsClientAfk", Native_IsClientAfk);
+	CreateNative("Titan_GetManualAfkTime", Native_GetManualAfkTime);
 	CreateNative("Titan_SetClientActive", Native_SetClientActive);
 	g_hFwdAway = new GlobalForward("Titan_OnClientAfk", ET_Ignore, Param_Cell);
 	g_hFwdBack = new GlobalForward("Titan_OnClientBack", ET_Ignore, Param_Cell);
@@ -34,6 +35,16 @@ public any Native_IsClientAfk(Handle plugin, int numParams)
 {
 	int client = GetNativeCell(1);
 	return client > 0 && client <= MaxClients && Players_IsHuman(client) && Idle_IsIdle(client);
+}
+
+public any Native_GetManualAfkTime(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	if (client < 1 || client > MaxClients || !Players_IsHuman(client) || !g_bManualAfk[client])
+	{
+		return -1.0;
+	}
+	return GetEngineTime() - g_flManualAfkAt[client];
 }
 
 public any Native_SetClientActive(Handle plugin, int numParams)
@@ -49,7 +60,7 @@ public any Native_SetClientActive(Handle plugin, int numParams)
 /** Voting is being there. idlesystem only sees keys, so its answer waits TITAN_AFK_HOLD seconds. */
 static void Idle_MarkActive(int client)
 {
-	if (g_bManualAfk[client] && GetEngineTime() - g_flManualAfkAt[client] <= AFK_MANUAL_GRACE)
+	if (g_bManualAfk[client] && GetEngineTime() - g_flManualAfkAt[client] <= TITAN_AFK_MANUAL_GRACE)
 	{
 		return; // `!afk` picked in a menu a moment ago
 	}
@@ -161,12 +172,35 @@ public void Hook_SpawnRoomLeave(int entity, int other)
 	}
 }
 
+/** Achievement maps and idle servers (`titan_idle 1`) are for fighting and farming: no AFK protection there (#1530). */
+static bool Idle_MapProtects()
+{
+	ConVar idle = FindConVar("titan_idle");
+	if (idle != null && idle.BoolValue)
+	{
+		return false;
+	}
+	char map[PLATFORM_MAX_PATH], title[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	GetMapDisplayName(map, title, sizeof(title)); // a workshop map without its folder and number
+	return StrContains(title, "achievement_", false) != 0;
+}
+
+/** An AFK player in the spawn room takes no damage, on normal modes and maps. */
+static void Idle_Protect(int client)
+{
+	if (g_bInSpawn[client] && Players_IsNormalMode() && !TitanAutoplay_Is(client) && Idle_MapProtects())
+	{
+		SetEntProp(client, Prop_Data, "m_takedamage", 0, 1);
+	}
+}
+
 public void Event_IdleSpawn(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (client > 0 && g_bIdle[client] && g_bInSpawn[client] && Players_IsNormalMode())
+	if (client > 0 && g_bIdle[client])
 	{
-		SetEntProp(client, Prop_Data, "m_takedamage", 0, 1);
+		Idle_Protect(client);
 	}
 }
 
@@ -181,7 +215,8 @@ public void IdleSys_OnClientIdle(int client)
 
 public void IdleSys_OnClientReturn(int client, int time)
 {
-	if (Players_IsHuman(client))
+	// the bot's own keys look like a return to the idle system
+	if (Players_IsHuman(client) && !TitanAutoplay_Is(client))
 	{
 		Idle_SetBack(client);
 	}
@@ -199,9 +234,10 @@ public Action Command_Afk(int client, int args)
 		Titan_PrintToChat(client, "Welcome back! You are no longer AFK.");
 		return Plugin_Handled;
 	}
-	Idle_SetAway(client);
+	// Before the away forward: whoever hears it can ask whether it was by hand.
 	g_bManualAfk[client] = true;
 	g_flManualAfkAt[client] = GetEngineTime();
+	Idle_SetAway(client);
 	Titan_PrintToChat(client, "You are now AFK. Move or type !afk again to come back.");
 	return Plugin_Handled;
 }
@@ -210,7 +246,8 @@ public Action Command_Afk(int client, int args)
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
 	if (g_bManualAfk[client] && (buttons & AFK_MOVE_BUTTONS) != 0
-		&& GetEngineTime() - g_flManualAfkAt[client] > AFK_MANUAL_GRACE)
+		&& GetEngineTime() - g_flManualAfkAt[client] > TITAN_AFK_MANUAL_GRACE
+		&& !TitanAutoplay_Is(client))
 	{
 		Idle_SetBack(client);
 		Titan_PrintToChat(client, "Welcome back! You are no longer AFK.");
@@ -224,14 +261,17 @@ static void Idle_SetAway(int client)
 	g_bIdle[client] = true;
 	char name[MAX_NAME_LENGTH];
 	GetClientName(client, name, sizeof(name));
-	if (StrContains(name, AFK_PREFIX) != 0)
+	if (!Name_HasTag(name))
 	{
-		Format(name, sizeof(name), "%s%s", AFK_PREFIX, name);
-		SetClientName(client, name);
+		// Before SetClientName: the chat line and the name event come from inside it.
+		Name_Remember(client, name);
+		char tagged[MAX_NAME_LENGTH];
+		Name_Tag(name, tagged, sizeof(tagged));
+		SetClientName(client, tagged);
 	}
-	if (g_bInSpawn[client] && Players_IsNormalMode() && IsPlayerAlive(client))
+	if (IsPlayerAlive(client))
 	{
-		SetEntProp(client, Prop_Data, "m_takedamage", 0, 1);
+		Idle_Protect(client);
 	}
 	ArenaAfk_OnAway(client); // arena modes: sit out in spectator (#1210)
 	if (!was)
@@ -245,9 +285,11 @@ static void Idle_SetBack(int client)
 	bool was = g_bIdle[client];
 	g_bIdle[client] = false;
 	g_bManualAfk[client] = false;
-	char name[MAX_NAME_LENGTH];
+	char name[MAX_NAME_LENGTH], full[MAX_NAME_LENGTH];
 	GetClientName(client, name, sizeof(name));
-	if (ReplaceString(name, sizeof(name), AFK_PREFIX, "") > 0)
+	Name_Remembered(client, full, sizeof(full));
+	// No tag left: the player took another name while AFK, and keeps it.
+	if (Name_Untag(name, sizeof(name), full) && name[0] != '\0')
 	{
 		SetClientName(client, name);
 	}

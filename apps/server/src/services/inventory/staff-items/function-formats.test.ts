@@ -30,6 +30,7 @@ describe("function formats per kind", () => {
 		chest: ["Chest", "Chest_Halloween2017"],
 		consumable: ["Item_Nuke", "Item_StackOfChests"],
 		deathCry: ["1395"],
+		deathRagdoll: ["Burning", "Random"],
 		dispenserTheme: ["2040,184", "theme_a,92.5"],
 		emote: ["kappa"],
 		expPack: ["Item_EXPPack1000"],
@@ -44,6 +45,7 @@ describe("function formats per kind", () => {
 		title: ["E7B53B", "7a1515"],
 		trail: ["materials/sprites/trails/rainbow.vmt"],
 		uberchargeReaction: ["1701"],
+		upgradeMusic: ["tf_music_upgrade_machine,60.43", "theme_a,92.5"],
 	};
 	const BAD: Record<string, string[]> = {
 		battleCall: ["../../etc/passwd", "a b", "x".repeat(65)],
@@ -52,6 +54,7 @@ describe("function formats per kind", () => {
 		chest: ["Chest_Made_Up", "chest"],
 		consumable: ["Item_NotARealThing", "item_nuke"],
 		deathCry: ["a/b"],
+		deathRagdoll: ["burning", "Confetti"],
 		dispenserTheme: ["2040", "2040,", "2040,abc", ",12"],
 		emote: ["kappa.vmt"],
 		expPack: ["Item_EXPPack0", "Item_EXPPack", "Item_EXPPack2000000"],
@@ -66,6 +69,7 @@ describe("function formats per kind", () => {
 		title: ["red", "#E7B53B", "E7B53B|Admin"],
 		trail: ["materials/../secret.vmt", "trail.png", "a b.vmt"],
 		uberchargeReaction: ["%s"],
+		upgradeMusic: ["tf_music_upgrade_machine", "a b,12", ",12"],
 	};
 
 	test("the table has one row per kind", () => {

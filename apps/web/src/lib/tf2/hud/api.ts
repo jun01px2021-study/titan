@@ -5,7 +5,6 @@
 import {
 	fetchWithTimeout,
 	MUTATION_TIMEOUT_MS,
-	parseApiResponse,
 } from "@hype/contracts/http-client";
 import {
 	TF2_HUD_COMPILE_PATH,
@@ -71,42 +70,17 @@ export function compileBody(
 	return { body: form, headers: {} };
 }
 
-export interface CompiledZip {
-	blob: Blob;
-	name: string;
-}
-
-const ZIP_NAME = /filename="([^"]+)"/;
-const FALLBACK_ZIP = "titan-hud.zip";
-
-/** Posts the layout to the compiler; a refusal throws the API's own error. */
-export async function compileLayout(
+/** Posts the layout to the compiler: the zip, or the API's refusal. */
+export function compileLayout(
 	layout: HudLayout,
-	uploads: readonly FontUpload[]
-): Promise<CompiledZip> {
+	uploads: readonly FontUpload[],
+	signal?: AbortSignal
+): Promise<Response> {
 	const { body, headers } = compileBody(layout, uploads);
-	const response = await fetchWithTimeout(
+	return fetchWithTimeout(
 		fetch,
 		HUD_COMPILE_PATH,
-		{ body, credentials: "include", headers, method: "POST" },
+		{ body, credentials: "include", headers, method: "POST", signal },
 		MUTATION_TIMEOUT_MS
 	);
-	if (!response.ok) {
-		await parseApiResponse(response);
-	}
-	const disposition = response.headers.get("Content-Disposition") ?? "";
-	const name = ZIP_NAME.exec(disposition)?.[1] ?? FALLBACK_ZIP;
-	return { blob: await response.blob(), name };
-}
-
-/** Hands a file to the browser's downloads. */
-export function saveFile(blob: Blob, name: string): void {
-	const href = URL.createObjectURL(blob);
-	const link = document.createElement("a");
-	link.href = href;
-	link.download = name;
-	document.body.append(link);
-	link.click();
-	link.remove();
-	URL.revokeObjectURL(href);
 }

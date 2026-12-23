@@ -10,6 +10,7 @@ import {
 	Timeline,
 	turnTo,
 	unlockedClips,
+	wheelClip,
 } from "./motion";
 
 /** Which digit sits under the marker at a dial angle. */
@@ -50,6 +51,47 @@ describe("safe dial", () => {
 		expect(Math.abs(clips[0]?.to ?? 0)).toBeGreaterThan(TAU);
 		expect(end).toBeGreaterThan(1);
 		expect(end).toBeLessThan(3);
+	});
+});
+
+describe("a wheel turned while entering a code", () => {
+	test("the dial stops on the new digit, right and left in turn", () => {
+		for (const [wheel, digit] of [4, 7, 1, 5].entries()) {
+			const clip = wheelClip(digit, wheel, 0, 2);
+			expect(digitAt(clip.to)).toBe(digit);
+			expect(clip.at).toBe(2);
+			expect(clip.dur).toBeLessThanOrEqual(0.4);
+			if (digit !== 1) {
+				expect(Math.sign(clip.to)).toBe(wheel % 2 === 0 ? -1 : 1);
+			}
+		}
+	});
+
+	test("the digit next door is one notch away on every wheel", () => {
+		for (const wheel of [0, 1, 2, 3]) {
+			expect(wheelClip(4, wheel, 3 * STEP, 0).to).toBeCloseTo(4 * STEP);
+			expect(wheelClip(2, wheel, 3 * STEP, 0).to).toBeCloseTo(2 * STEP);
+			expect(wheelClip(9, wheel, 0, 0).to).toBeCloseTo(-STEP);
+		}
+	});
+
+	test("a digit typed during a turn takes over from where the dial is", () => {
+		const timeline = new Timeline();
+		timeline.add([wheelClip(5, 0, 0, 0)]);
+		const { dial } = timeline.update(0.05);
+		expect(dial).toBeLessThan(0);
+		timeline.drop("dial");
+		timeline.add([wheelClip(8, 1, dial, 0.05)]);
+		expect(digitAt(timeline.update(1).dial)).toBe(8);
+	});
+
+	test("dropping one value leaves the others moving", () => {
+		const timeline = new Timeline();
+		timeline.add(lockedClips(0));
+		timeline.drop("handle");
+		const pose = timeline.update(0.1);
+		expect(pose.handle).toBe(0);
+		expect(pose.ledRed).toBe(1);
 	});
 });
 

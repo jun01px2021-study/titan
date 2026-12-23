@@ -14,6 +14,7 @@ import {
 } from "@/components/admin/kit/controls";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryView } from "@/components/site/query-state";
@@ -121,7 +122,7 @@ function QueueRow({
 				</p>
 			</div>
 			<p className="shrink-0 font-display font-extrabold text-lg uppercase tabular-nums">
-				{payout(order)}
+				<CurrencyAmount amount={order.amount} currency={order.want} />
 			</p>
 			<div className="flex shrink-0 flex-wrap items-center gap-1.5">
 				{order.user.tradeUrl ? (
@@ -144,7 +145,16 @@ function QueueRow({
 				{isRoot ? (
 					<ConfirmButton
 						confirmLabel={`Credit ${payout(order)}`}
-						description={`Only confirm after you have seen ${formatNumber(order.refined)} Refined Metal from this Steam account arrive in the site's trade inventory. ${payout(order)} are added to ${order.user.name}'s account at once and the action is logged.`}
+						description={
+							<>
+								Only confirm after you have seen {formatNumber(order.refined)}{" "}
+								Refined Metal from this Steam account arrive in the site's trade
+								inventory.{" "}
+								<CurrencyAmount amount={order.amount} currency={order.want} />{" "}
+								are added to {order.user.name}'s account at once and the action
+								is logged.
+							</>
+						}
 						disabled={busy}
 						onConfirm={() => confirm.mutate()}
 						title={`Confirm the trade of ${order.user.name}?`}

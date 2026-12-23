@@ -41,6 +41,21 @@ describe("POST /loadouts", () => {
 		expect(stored?.userId.toString()).toBe(owner.id);
 	});
 
+	test("skin, wear, effects and the taunt come back as they were saved", async () => {
+		const owner = await makeUser();
+		const payload: Detail["payload"] = {
+			...STOCK_SCOUT_PAYLOAD,
+			items: [
+				{ defindex: 13, skin: 3, slot: "primary", unusual: 701, wear: 2 },
+				{ defindex: 126, slot: "cosmetic", unusual: 13 },
+				{ defindex: 167, slot: "taunt", unusual: 3001 },
+			],
+		};
+		const saved = await saveLoadout(owner, { payload });
+		const read = await ok<Detail>(await call("GET", `/${saved.slug}`));
+		expect(read.payload).toEqual(payload);
+	});
+
 	test("private is the default visibility", async () => {
 		const owner = await makeUser();
 		const { visibility } = await ok<Detail>(

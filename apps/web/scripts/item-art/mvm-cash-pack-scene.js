@@ -153,6 +153,21 @@ function cleanSpecks(texture) {
 	texture.needsUpdate = true;
 }
 
+/** Gets a cash model ready: its specks painted out, and never culled. */
+export function cleanModel(scene) {
+	const maps = new Set();
+	scene.traverse((o) => {
+		// The pickup is a skinned mesh: never cull it on stale bounds.
+		o.frustumCulled = false;
+		if (o.material?.map) {
+			maps.add(o.material.map);
+		}
+	});
+	for (const map of maps) {
+		cleanSpecks(map);
+	}
+}
+
 export const mvmCashPack = {
 	build() {
 		if (!model) {
@@ -161,21 +176,11 @@ export const mvmCashPack = {
 		return model;
 	},
 	fit: 0.84,
-	glow: [120, 230, 110],
 	async load() {
 		const gltf = await new GLTFLoader().loadAsync(MODEL);
 		model = gltf.scene;
-		const maps = new Set();
-		model.traverse((o) => {
-			// The pickup is a skinned mesh: never cull it on stale bounds.
-			o.frustumCulled = false;
-			if (o.material?.map) {
-				maps.add(o.material.map);
-			}
-		});
-		for (const map of maps) {
-			cleanSpecks(map);
-		}
+		cleanModel(model);
 	},
 	pose: { x: 0.5, y: -0.5, z: 0.08 },
+	real: true,
 };

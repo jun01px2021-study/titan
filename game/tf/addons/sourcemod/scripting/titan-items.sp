@@ -1,9 +1,10 @@
 // titan-items — inventory and loadout of the items domain (docs/game/ARCHITECTURE.md §10.1).
 //
 // Backpack (all / type / rarity / search / chests), the item inspect panel
-// (use, equip, favourite, delete, sell), the loadout panel with presets A–H,
+// (use, equip, favourite, delete, sell, what a chest can give), the loadout panel with presets A–H,
 // random-from-favourites slots, `/refresh`, `/preview`, the store hub,
-// in-game trade requests and Paint Cans on name tags and titles (#1357).
+// in-game trade requests, the Outpost's trade listings (#1379) with the chat ads
+// of Titan+ players (#1372), and Paint Cans on name tags and titles (#1357).
 // Replaces titan/item/inventory/*, titan/item/loadout/*,
 // titan/item/function/{preview,item,message,rarity}.sp, titan/item/trade.sp and
 // titan/item/store.sp.
@@ -30,14 +31,18 @@
 #include <titan/common/string>
 #include <titan/common/number>
 #include <titan/common/format>
-#include <titan/common/motd>
+#include <titan/common/chat-state>
+#include <titan/common/time>
+#include <titan/site>
 #include <titan/common/wrap>
 #include <titan/common/loading>
 #include <titan/perf>
+#include <titan/menu>
 #include <titan/items>
 #include <titan/arcade>
 
 #undef REQUIRE_PLUGIN
+#include <basecomm>
 #include <titan/effects>
 #define REQUIRE_PLUGIN
 
@@ -53,11 +58,16 @@
 #include "titan-items/invcache_details.sp"
 #include "titan-items/inspect.sp"
 #include "titan-items/inspect_panel.sp"
+#include "titan-items/chestcontents.sp"
 #include "titan-items/sell.sp"
 #include "titan-items/loadout.sp"
+#include "titan-items/ragdolls.sp"
 #include "titan-items/preview.sp"
 #include "titan-items/store.sp"
 #include "titan-items/trade.sp"
+#include "titan-items/outpost.sp"
+#include "titan-items/outpost_details.sp"
+#include "titan-items/outpost_ads.sp"
 #include "titan-items/chestoffer.sp"
 #include "titan-items/paint.sp"
 
@@ -65,7 +75,7 @@ public Plugin myinfo =
 {
 	name = "Titan Items",
 	author = "Titan",
-	description = "Backpack, item inspect/sell, loadout and presets, previews, store hub, trade requests",
+	description = "Backpack, item inspect/sell, loadout and presets, previews, store hub, trade requests, Outpost listings and trade ads",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
@@ -90,6 +100,9 @@ public void OnPluginStart()
 	Preview_Init();
 	Store_Init();
 	Trade_Init();
+	Outpost_Init();
+	OutpostDetails_Init();
+	OutpostAds_Init();
 	AutoExecConfig(true, "titan-items");
 }
 
@@ -136,6 +149,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Trade_OnMapStart();
+	OutpostAds_OnMapStart();
 }
 
 public void OnClientPutInServer(int client)
@@ -151,6 +165,8 @@ public void OnClientPutInServer(int client)
 public void OnClientDisconnect(int client)
 {
 	Trade_OnClientDisconnect(client);
+	Outpost_OnClientDisconnect(client);
+	OutpostDetails_OnClientDisconnect(client);
 	InvCache_OnDisconnect(client); // also on a map change: the pages stay for the same player
 	Paint_OnClientDisconnect(client);
 }

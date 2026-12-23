@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { GiftShopView } from "@/components/commerce/gift-shop-view";
 import type { GiftShop } from "@/components/commerce/types";
 import { BRAND_CARD_STILLS } from "@/components/items/brand-cards/spec";
+import { itemParam } from "@/components/items/share/shared-item";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGetOrNull } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
@@ -41,6 +42,7 @@ export default async function GiftsPage({
 			<JsonLd data={breadcrumbList([{ name: "Gift Shop", path: "/gifts" }])} />
 			<GiftShopView
 				initial={initial ?? undefined}
+				item={itemParam(query)}
 				occasion={query.occasion === "birthday" ? "birthday" : undefined}
 				to={to}
 			/>

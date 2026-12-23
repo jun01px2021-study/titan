@@ -5,8 +5,7 @@
 // percentile, best minute, favourite class and weapon, servers, a timeline
 // and the loot of #863) and the admin CSV export. Read by
 // apps/server/src/services/legends/stats-read.ts, mounted at
-// /api/legends/stats and /api/legends/admin/ledger (routes/legends-stats.ts),
-// behind the `legendsHunt` flag like the rest of the hunt.
+// /api/legends/stats and /api/legends/admin/ledger (routes/legends-stats.ts).
 //
 // "Damage" here is a player's pool taken: every ledger amount with a player
 // (hits, other play, kills, assists, über, robot kills), the same thing

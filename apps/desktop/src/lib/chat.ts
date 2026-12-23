@@ -1,5 +1,12 @@
 // Pure helpers of the chat page (pages/chat.tsx), kept apart for unit tests.
-import type { ChatMessage, ChatPresence } from "@hype/contracts/chat";
+import type {
+	ChatAuthor,
+	ChatMapChange,
+	ChatMention,
+	ChatMessage,
+	ChatPresence,
+} from "@hype/contracts/chat";
+import { splitMentions } from "@hype/contracts/chat-mentions";
 
 import { shownImage } from "./images";
 
@@ -15,18 +22,32 @@ const GROUP_MS = 5 * 60_000;
 /** `:name:` tokens, the same pattern as the website's chat. */
 const EMOTE_RE = /(?<emote>:[^:\s]*(?:::[^:\s]*)*:)/u;
 
-export type Part = { emote: string; text: string } | { text: string };
+export type Part =
+	| { emote: string; text: string }
+	| { steamId: string; text: string }
+	| { text: string };
 
 /**
- * Splits a message into text and emote parts. The API's emote map is keyed
- * by the lowercased name without colons (`:Happy:` uses `happy`), as the
- * website reads it. Unknown tokens, and emotes whose image the launcher may
- * not load (lib/images.ts), stay text.
+ * Splits a message into text, emote and player parts: a player it mentions
+ * (`mentions`, from the API, titantf/titan#1568) is "@" and their name now.
+ * The API's emote map is keyed by the lowercased name without colons
+ * (`:Happy:` uses `happy`), as the website reads it. Unknown tokens, and
+ * emotes whose image the launcher may not load (lib/images.ts), stay text.
  */
 export function messageParts(
 	message: string,
-	emotes: Record<string, string>
+	emotes: Record<string, string>,
+	mentions?: readonly ChatMention[]
 ): Part[] {
+	return splitMentions(message, mentions).flatMap(
+		({ mention, text }): Part[] =>
+			mention
+				? [{ steamId: mention.steamId, text: `@${mention.name}` }]
+				: emoteParts(text, emotes)
+	);
+}
+
+function emoteParts(message: string, emotes: Record<string, string>): Part[] {
 	const parts: Part[] = [];
 	for (const piece of message.split(EMOTE_RE)) {
 		if (!piece) {
@@ -72,6 +93,76 @@ export function unseen(items: ChatMessage[], seen: Set<string>): ChatMessage[] {
 	return fresh;
 }
 
+/** Map changes not seen yet, in order; marks them seen (by id). */
+export function unseenMaps(
+	maps: readonly ChatMapChange[] | undefined,
+	seen: Set<string>
+): ChatMapChange[] {
+	const fresh: ChatMapChange[] = [];
+	for (const change of maps ?? []) {
+		if (!seen.has(change.id)) {
+			seen.add(change.id);
+			fresh.push(change);
+		}
+	}
+	return fresh;
+}
+
+/**
+ * The member list after a join or leave line (the website's `applyPresence`).
+ * In Global (`global`) leaving a server is not leaving: the player may still
+ * be on the website, so only the next member list takes them out. A hop and a
+ * combined line ("5 players joined") leave it to that list as well.
+ */
+export function applyPresence(
+	players: ChatAuthor[],
+	line: Pick<ChatPresence, "author" | "count" | "kind">,
+	global: boolean
+): ChatAuthor[] {
+	if (line.kind === "hop" || line.count) {
+		return players;
+	}
+	const { steamId } = line.author;
+	const present = players.some((p) => p.steamId === steamId);
+	if (line.kind === "join") {
+		return present ? players : [...players, line.author];
+	}
+	return present && !global
+		? players.filter((p) => p.steamId !== steamId)
+		: players;
+}
+
+/**
+ * The member list after a read of the channel: its join and leave lines, then
+ * its own list (`members`), which is who is there now and wins over them.
+ */
+export function membersAfter(
+	players: ChatAuthor[],
+	lines: readonly Pick<ChatPresence, "author" | "count" | "kind">[],
+	members: ChatAuthor[] | undefined,
+	global: boolean
+): ChatAuthor[] {
+	if (members) {
+		return members;
+	}
+	let next = players;
+	for (const line of lines) {
+		next = applyPresence(next, line, global);
+	}
+	return next;
+}
+
+/** What a player did: "joined HK x1000", "moved from SG x10 to HK x1000". */
+export function presenceText(
+	line: Pick<ChatPresence, "from" | "kind" | "serverName">
+): string {
+	if (line.kind === "hop") {
+		return `moved from ${line.from} to ${line.serverName}`;
+	}
+	const verb = line.kind === "join" ? "joined" : "left";
+	return line.serverName ? `${verb} ${line.serverName}` : verb;
+}
+
 /** Consecutive messages of one author, shown as one group of bubbles. */
 export interface MessageGroup {
 	author: ChatMessage["author"];
@@ -86,27 +177,34 @@ export interface MessageGroup {
 	sameAuthorAbove?: boolean;
 }
 
-/** One line of the thread: a run of bubbles, a join/leave line or the unread marker. */
+/**
+ * One line of the thread: a run of bubbles, a join/leave line, a map change
+ * (#802) or the unread marker.
+ */
 export type ChatRow =
 	| { group: MessageGroup; kind: "group" }
 	| { item: ChatPresence; kind: "presence" }
+	| { change: ChatMapChange; kind: "map" }
 	| { kind: "marker" };
 
 const timeOf = (iso: string) => Date.parse(iso) || 0;
 
 /**
  * The thread as the website shows it (message-groups.ts `groupEntries`):
- * messages and join/leave lines in time order, bubbles grouped, and the
- * "New messages" marker before message `markerBefore`.
+ * messages, join/leave lines and map changes in time order, bubbles grouped
+ * (a map change splits a group), and the "New messages" marker before
+ * message `markerBefore`.
  */
 export function chatRows(
 	items: readonly ChatMessage[],
 	events: readonly ChatPresence[],
-	markerBefore: string | null
+	markerBefore: string | null,
+	maps: readonly ChatMapChange[] = []
 ): ChatRow[] {
 	type Entry =
 		| { at: number; item: ChatMessage; kind: "msg" }
-		| { at: number; item: ChatPresence; kind: "presence" };
+		| { at: number; item: ChatPresence; kind: "presence" }
+		| { at: number; item: ChatMapChange; kind: "map" };
 	const entries: Entry[] = [
 		...items.map((item) => ({
 			at: timeOf(item.createdAt),
@@ -118,6 +216,11 @@ export function chatRows(
 			item,
 			kind: "presence" as const,
 		})),
+		...maps.map((item) => ({
+			at: timeOf(item.at),
+			item,
+			kind: "map" as const,
+		})),
 	];
 	// Stable: messages keep their id order, a line at the same time goes after.
 	entries.sort((a, b) => a.at - b.at);
@@ -125,6 +228,10 @@ export function chatRows(
 	for (const entry of entries) {
 		if (entry.kind === "presence") {
 			rows.push({ item: entry.item, kind: "presence" });
+			continue;
+		}
+		if (entry.kind === "map") {
+			rows.push({ change: entry.item, kind: "map" });
 			continue;
 		}
 		const { item } = entry;

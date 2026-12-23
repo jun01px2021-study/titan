@@ -20,7 +20,8 @@ import {
 } from "@hype/ui/components/table";
 import { Num } from "@/components/core/num";
 import { GAMES } from "./games";
-import { BONUS_ONE_IN, describeRewards, REWARD_TIERS } from "./rules/rewards";
+import { RewardWords } from "./reward-words";
+import { BONUS_ONE_IN, REWARD_TIERS } from "./rules/rewards";
 import { type DailyWeek, GAME_IDS } from "./types";
 
 /** "8 to 12" or "150". */
@@ -87,8 +88,8 @@ export function RewardsDialog({ week }: { week: DailyWeek }) {
 								cosmetic.
 							</li>
 							<li>
-								The 7th stamp of a week: {describeRewards(week.bonus)}, and 1 in{" "}
-								{week.bonusCosmeticOneIn} a cosmetic.
+								The 7th stamp of a week: <RewardWords rewards={week.bonus} />,
+								and 1 in {week.bonusCosmeticOneIn} a cosmetic.
 							</li>
 							<li>
 								The server picks every result and every reward. Your browser

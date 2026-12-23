@@ -132,6 +132,7 @@ beforeEach(async () => {
 			ItemCounterModel,
 			ItemHistoryModel,
 			MarketListingModel,
+			ProfileModel,
 		].map((m) => m.collection.deleteMany({}))
 	);
 	resetItemCounterCache();
@@ -311,6 +312,89 @@ describe("own text of a blank item", () => {
 			userId: owner.userId,
 		});
 		expect((await gameSlots(owner)).hudtitle?.function).toBe("");
+	});
+});
+
+describe("own Gravestone Message needs Titan+ (#255)", () => {
+	const DAY = 86_400_000;
+	const plusUntil = (o: Owner, at: number) =>
+		ProfileModel.collection.updateOne(
+			{ userId: o.userId as mongoose.Types.ObjectId },
+			{ $set: { plusUntil: new Date(at), steamId: o.steamId } },
+			{ upsert: true }
+		);
+	const shown = async () => (await gameSlots(owner)).gravestone?.function;
+
+	test("refused without Titan+, saved and shown with it", async () => {
+		const { inventoryId } = await give(owner, "Gravestone Message", "#FFFFFF|");
+		await equipItem(owner, inventoryId, 0, slotOf("gravestone"));
+		await rejects(
+			setItemText(owner, inventoryId, "Back in ten"),
+			"PLUS_REQUIRED"
+		);
+		expect(await ItemTextModel.countDocuments({})).toBe(0);
+		expect(await getItemText(owner, inventoryId)).toMatchObject({
+			editable: true,
+			needsPlus: true,
+			text: null,
+		});
+
+		await plusUntil(owner, Date.now() + DAY);
+		expect(await setItemText(owner, inventoryId, "Back in ten")).toMatchObject({
+			function: "#FFFFFF|Back in ten",
+			needsPlus: false,
+		});
+		expect(await shown()).toBe("#FFFFFF|Back in ten");
+	});
+
+	test("kept but not shown when Titan+ ends, back when it is renewed", async () => {
+		const { inventoryId } = await give(owner, "Gravestone Message", "#FFFFFF|");
+		await equipItem(owner, inventoryId, 0, slotOf("gravestone"));
+		await plusUntil(owner, Date.now() + DAY);
+		await setItemText(owner, inventoryId, "Back in ten");
+
+		await plusUntil(owner, Date.now() - DAY);
+		expect(await shown()).toBe("");
+		expect(await getItemText(owner, inventoryId)).toMatchObject({
+			function: "",
+			needsPlus: true,
+			text: "Back in ten",
+		});
+
+		await plusUntil(owner, Date.now() + DAY);
+		expect(await shown()).toBe("#FFFFFF|Back in ten");
+
+		// Removing your own text never needs Titan+.
+		await plusUntil(owner, Date.now() - DAY);
+		await clearItemText(owner, inventoryId);
+		expect(await ItemTextModel.countDocuments({})).toBe(0);
+	});
+
+	test("a premade message shows without Titan+", async () => {
+		const { inventoryId } = await give(
+			owner,
+			"Gravestone Message",
+			"#FFD700|Told you so"
+		);
+		await equipItem(owner, inventoryId, 0, slotOf("gravestone"));
+		expect(await shown()).toBe("#FFD700|Told you so");
+		expect((await getItemText(owner, inventoryId)).needsPlus).toBe(false);
+	});
+
+	test("the same text rules as every text item, 64 characters", async () => {
+		const { inventoryId } = await give(owner, "Gravestone Message", "#FFFFFF|");
+		await plusUntil(owner, Date.now() + DAY);
+		for (const text of [
+			"x".repeat(65),
+			"Admin",
+			"{red}x",
+			"discord.gg/x",
+			"",
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one case after the other, each checked on its own
+			await rejects(setItemText(owner, inventoryId, text), "INVALID_TEXT");
+		}
+		await setItemText(owner, inventoryId, "x".repeat(64));
 	});
 });
 

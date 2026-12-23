@@ -13,6 +13,7 @@ import { NAVBAR_COLOURS, NAVBAR_SHADES } from "@/lib/navbar";
 import { MODES } from "./mode";
 import {
 	gameSections,
+	isOffered,
 	lockReason,
 	optionLabel,
 	patchOf,
@@ -46,6 +47,7 @@ describe("every setting of the list is on a page", () => {
 			...settingsIn("plus"),
 			...settingsIn("look"),
 			...settingsIn("privacy"),
+			...settingsIn("feed"),
 			...settingsIn("badges"),
 		].map(({ key }) => key);
 		expect(shown.toSorted()).toEqual(
@@ -76,6 +78,13 @@ describe("names", () => {
 		expect(lockReason("mod")).toBe("Staff only");
 		expect(lockReason()).toBe("Not available");
 	});
+});
+
+test("the rotation interval is offered only while the side panel rotates", () => {
+	const interval = settingOf("panelInterval");
+	expect(isOffered(interval, { panelMode: 0 })).toBe(true);
+	expect(isOffered(interval, { panelMode: 1 })).toBe(false);
+	expect(isOffered(settingOf("panelMode"), { panelMode: 1 })).toBe(true);
 });
 
 test("a change holds its one key", () => {

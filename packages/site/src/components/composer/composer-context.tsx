@@ -45,14 +45,22 @@ export function ComposerReply({ children }: { children: ReactNode }) {
 	return createPortal(children, composer.replySlot);
 }
 
-/** Where the bar sits: sticky at the end of the page column. */
+/**
+ * Where the bar sits: sticky at the end of its column, 16px under it. A box
+ * that scrolls itself with a padding under the bar (the post dialog) sets
+ * --composer-bottom to 0: the padding counts on top of it, and more would
+ * lift the bar over the last comment (#1221).
+ */
 export const BAR_POSITION = [
-	"sticky z-10 mt-6",
+	"sticky z-10 mt-4",
 	// Phone: clear of the bottom bar and its raised Play button (the
 	// launcher, without that bar, sets --composer-bottom).
-	"bottom-[var(--composer-bottom,calc(6.5rem+env(safe-area-inset-bottom)))] md:bottom-4",
+	"bottom-[var(--composer-bottom,calc(6.5rem+env(safe-area-inset-bottom)))] md:bottom-[var(--composer-bottom,1rem)]",
 ].join(" ");
 
-/** The bar's surface: the bottom bar's popover pill and shadow. */
+/**
+ * The bar's surface: a plain fill one step above the comment cards, so it
+ * stands out without a line, ring or shadow (#1472).
+ */
 export const BAR_SURFACE =
-	"rounded-3xl bg-popover p-1.5 text-popover-foreground shadow-[0_10px_30px_-8px_rgb(0_0_0/0.28)] dark:shadow-[0_12px_32px_-6px_rgb(0_0_0/0.7)]";
+	"rounded-3xl bg-secondary p-1.5 text-secondary-foreground";

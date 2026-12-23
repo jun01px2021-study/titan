@@ -20,6 +20,8 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { newlyMentionedUserIds } from "../core/mention-links";
 import { blockersAmong } from "../social/block-checks";
+import { assertItemsShareable } from "../social/item-share";
+import { recordRevision } from "../social/revisions";
 import { assertNotArchived } from "./archive";
 import { authorOf, loadAuthors } from "./authors";
 import { ForumError, isDuplicateKey, threadNotFound } from "./errors";
@@ -69,6 +71,7 @@ export async function createThread(
 	input: ThreadInput
 ): Promise<CreateThreadResponse> {
 	assertLockPin(viewer, input);
+	await assertItemsShareable(viewer.id, input.message);
 	const tagIds = await resolveTagIds(input.tagIds, FORUM_MAX_TAGS);
 	const userId = new Types.ObjectId(viewer.id);
 	const result = await withTransaction(async (session) => {
@@ -225,10 +228,29 @@ export async function editThread(
 			);
 		}
 	}
+	await assertItemsShareable(viewer.id, input.message, thread.message ?? "");
 	const tagIds = await resolveTagIds(input.tagIds, FORUM_MAX_TAGS);
 	await withTransaction(async (session) => {
+		// Keeps the replaced title and text (#908). Tags, lock and pin are no
+		// edit of the text, and a quick fix adds no "Edited" label.
+		const rewritten =
+			input.title !== thread.title || input.message !== thread.message;
+		const quick = rewritten
+			? (
+					await recordRevision({
+						authorId: thread.authorId,
+						createdAt: thread.createdAt,
+						editorId: viewer.id,
+						message: thread.message ?? "",
+						session,
+						targetId: thread._id,
+						targetType: "thread",
+						title: thread.title,
+					})
+				).quick
+			: true;
 		const set: Record<string, unknown> = {
-			editedAt: new Date(),
+			...(quick ? {} : { editedAt: new Date() }),
 			message: input.message,
 			tagIds,
 			title: input.title,

@@ -2,40 +2,57 @@
 
 import { describe, expect, test } from "bun:test";
 
-import type { StaffRow } from "@hype/contracts/admin";
+import type { TeamGrant, TeamMember } from "@hype/contracts/staff-people";
 
-import { filterTeam, sortTeam, steamId64From, teamSortOf } from "./team-filter";
+import {
+	filterTeam,
+	sortTeam,
+	steamId64From,
+	teamRoleOptions,
+	teamSortOf,
+	teamSortOptions,
+} from "./team-filter";
 
 const member = (
 	id: string,
 	name: string,
 	role: string,
-	extra: Partial<StaffRow> = {}
-): StaffRow => ({
-	expiresAt: null,
-	flags: "",
+	{
+		grant,
+		...extra
+	}: Partial<Omit<TeamMember, "grant">> & { grant?: Partial<TeamGrant> } = {}
+): TeamMember => ({
+	grant: { expiresAt: null, flags: "", nickname: "", servers: ["*"], ...grant },
 	id,
 	image: null,
+	level: 1,
 	name,
-	nickname: "",
+	nextLevelXp: 100,
+	rank: "recruit",
+	rankName: "Recruit",
 	role,
-	servers: ["*"],
 	steamId: `7656119800000000${id}`,
+	today: { cap: 400, xp: 0 },
+	xp: 0,
 	...extra,
 });
 
-const zed = member("1", "zed", "root");
-const anna = member("2", "Anna", "admin", { nickname: "Sunny" });
+const zed = member("1", "zed", "root", { xp: 50 });
+const anna = member("2", "Anna", "admin", {
+	grant: { nickname: "Sunny" },
+	xp: 900,
+});
 const Bo = member("3", "Bo", "mod", {
-	expiresAt: "2027-03-01T00:00:00.000Z",
+	grant: { expiresAt: "2027-03-01T00:00:00.000Z" },
 	steamId: "76561198000004321",
+	today: { cap: 400, xp: 30 },
 });
 const carl = member("4", "carl", "mod", {
-	expiresAt: "2026-12-10T00:00:00.000Z",
+	grant: { expiresAt: "2026-12-10T00:00:00.000Z" },
 });
 const TEAM = [zed, anna, Bo, carl];
 
-const names = (rows: StaffRow[]) => rows.map((r) => r.name);
+const names = (rows: TeamMember[]) => rows.map((r) => r.name);
 
 describe("steamId64From", () => {
 	test("Steam3 and Steam2 become SteamID64", () => {
@@ -107,15 +124,67 @@ describe("sortTeam", () => {
 		]);
 	});
 
+	test("ends: an end decades away counts as permanent", () => {
+		const Al = member("5", "Al", "admin", {
+			grant: { expiresAt: "2098-12-31T00:00:00.000Z" },
+		});
+		expect(names(sortTeam([zed, Al, Bo], "ends"))).toEqual(["Bo", "Al", "zed"]);
+	});
+
+	test("role: owners, admins, moderators, each by name", () => {
+		expect(names(sortTeam(TEAM, "role"))).toEqual([
+			"zed",
+			"Anna",
+			"Bo",
+			"carl",
+		]);
+	});
+
+	test("xp and today: most first, ties by name", () => {
+		expect(names(sortTeam(TEAM, "xp"))).toEqual(["Anna", "zed", "Bo", "carl"]);
+		expect(names(sortTeam(TEAM, "today"))).toEqual([
+			"Bo",
+			"Anna",
+			"carl",
+			"zed",
+		]);
+	});
+
 	test("does not change the list it was given", () => {
 		const before = [...TEAM];
 		sortTeam(TEAM, "ends");
 		expect(TEAM).toEqual(before);
 	});
 
-	test("teamSortOf falls back to name", () => {
-		expect(teamSortOf("ends")).toBe("ends");
-		expect(teamSortOf("anything")).toBe("name");
-		expect(teamSortOf("")).toBe("name");
+	test("teamSortOf falls back to role; the end of a role is for owners", () => {
+		expect(teamSortOf("ends", true)).toBe("ends");
+		expect(teamSortOf("ends", false)).toBe("role");
+		expect(teamSortOf("anything", true)).toBe("role");
+		expect(teamSortOptions(false).some((o) => o.value === "ends")).toBe(false);
+	});
+});
+
+describe("filterTeam by role", () => {
+	test("only that role, together with the search", () => {
+		expect(names(filterTeam(TEAM, "", "mod"))).toEqual(["Bo", "carl"]);
+		expect(names(filterTeam(TEAM, "bo", "mod"))).toEqual(["Bo"]);
+		expect(filterTeam(TEAM, "anna", "mod")).toEqual([]);
+		expect(filterTeam(TEAM, "", "all")).toHaveLength(4);
+	});
+});
+
+describe("teamRoleOptions", () => {
+	test("everyone, then only the roles somebody has", () => {
+		expect(teamRoleOptions(TEAM)).toEqual([
+			{ count: 4, label: "All staff", value: "all" },
+			{ count: 1, label: "Owners", value: "root" },
+			{ count: 1, label: "Admins", value: "admin" },
+			{ count: 2, label: "Moderators", value: "mod" },
+		]);
+		expect(teamRoleOptions([zed, anna]).map((o) => o.value)).toEqual([
+			"all",
+			"root",
+			"admin",
+		]);
 	});
 });

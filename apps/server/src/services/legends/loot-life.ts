@@ -26,7 +26,6 @@ import type {
 } from "@hype/game-contract";
 import type { z } from "zod";
 
-import { isFlagEnabled } from "../core/flags";
 import { isObjectId } from "../game/challenges-contracts/caps";
 import { presentOnServer } from "../game/core/presence";
 import type { EventCtx } from "../game/core/registry";
@@ -76,7 +75,7 @@ async function lootableBoss(
 	ctx: EventCtx,
 	legendId: string
 ): Promise<LifeBoss | null> {
-	if (!(isObjectId(legendId) && (await isFlagEnabled("legendsHunt")))) {
+	if (!isObjectId(legendId)) {
 		return null;
 	}
 	const at = ctx.occurredAt;

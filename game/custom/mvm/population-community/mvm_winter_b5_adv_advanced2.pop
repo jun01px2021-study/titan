@@ -3,6 +3,28 @@
 
 WaveSchedule
 {
+	Templates
+	{
+		// Used by missions, missing here before (titantf/titan#708)
+		T_TFBot_Heavyweapons_Deflector //Slimeakku
+		{
+			ClassIcon	heavy_deflector
+			Health	300
+			Name	"Deflector Heavy"
+			Class	HeavyWeapons
+			Skill	Hard
+			WeaponRestrictions	PrimaryOnly
+			ItemAttributes
+			{
+				ItemName	"deflector"
+				"attack projectiles"	1
+			}
+			Item	"deflector"
+			Item	"the u-clank-a"
+		}
+
+	}
+
 
 	StartingCurrency		1200
 	RespawnWaveTime 		2

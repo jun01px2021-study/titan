@@ -46,7 +46,7 @@ const HEADER = `# Files the played MvM missions name (titantf/titan#805): wave b
 #   core, mode-mvm the published launcher packs (and their FastDL copies)
 #   potato-memes   potato-memes/content.txt, on FastDL for the maps that use it
 #   map            packed inside the bsp of every map whose missions name it
-#   fastdl         mode-mvm-additions.txt: on FastDL (content-20261221-mvm-icons), in mode-mvm from its next build
+#   fastdl         mode-mvm-additions.txt: on FastDL, in mode-mvm from its next build
 #   missing: <why> no known source; the mission shows a blank icon or plays no sound there
 # Written by scripts/game/mvm-assets-gen.ts; scripts/game/mvm-assets.test.ts fails when a mission names a file
 # this list lacks.

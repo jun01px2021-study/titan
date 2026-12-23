@@ -4,6 +4,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, CopyIcon, DownloadIcon, XIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 
+import { DownloadStatus, fileClick } from "@/components/core/file-download";
+
 import { type Asset, COLOURS, type ColourKey, rgb } from "./data";
 
 /* -------------------------------------------------------------------------- */
@@ -41,6 +43,7 @@ export function FileLink({ href, label }: { href: string; label: string }) {
 			className="inline-flex h-7 items-center gap-1 rounded-md bg-tint px-2 font-medium text-xs transition-colors hover:bg-tint-strong focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
 			download
 			href={href}
+			onClick={fileClick({ href })}
 		>
 			<DownloadIcon aria-hidden="true" className="size-3.5" />
 			{label}
@@ -70,6 +73,9 @@ export function AssetTile({ asset }: { asset: Asset }) {
 				<div className="mt-auto flex flex-wrap gap-1.5">
 					{asset.files.map(([label, href]) => (
 						<FileLink href={href} key={href} label={label} />
+					))}
+					{asset.files.map(([, href]) => (
+						<DownloadStatus file={{ href }} key={href} />
 					))}
 				</div>
 			</figcaption>

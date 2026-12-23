@@ -1,7 +1,6 @@
 // User lookup for the admin console (legacy list_users.php search + the
 // player pickers of edit.php / manage.php).
 
-import { staffRoleQuery } from "@hype/auth";
 import { hasRole, highestRole, type Role } from "@hype/auth/lib/roles";
 import { WALLET_CURRENCIES } from "@hype/contracts/ledger";
 import type { AdminUserSort } from "@hype/contracts/staff-people";
@@ -20,7 +19,7 @@ import { staffPerkUserIds } from "../commerce/staff-perk";
 import { isPlusActive } from "../core/badges";
 import { banHistory } from "./bans";
 import { toServerLogDto } from "./logs";
-import { formatFlags, staffGrantsBySteamId } from "./staff";
+import { formatFlags } from "./staff";
 import {
 	NAME_SORT_COLLATION,
 	type UserFilters,
@@ -381,32 +380,4 @@ export async function getUserDetail(
 			steamId,
 		},
 	};
-}
-
-/** Staff list (manage.php member list): every user with a role above "user". */
-export async function listStaff() {
-	const users = await UserModel.find(
-		{ role: staffRoleQuery() },
-		{ image: 1, name: 1, role: 1, steamId: 1 }
-	)
-		.sort({ name: 1 })
-		.limit(500)
-		.lean<UserLite[]>();
-	const grants = await staffGrantsBySteamId(
-		users.flatMap((u) => (u.steamId ? [u.steamId] : []))
-	);
-	return users.map((u) => {
-		const g = u.steamId ? grants.get(u.steamId) : undefined;
-		return {
-			expiresAt: g?.expiresAt ?? null,
-			flags: g?.flags ?? "",
-			id: String(u._id),
-			image: u.image ?? null,
-			name: u.name,
-			nickname: g?.nickname ?? "",
-			role: u.role ?? "user",
-			servers: g?.servers ?? ["*"],
-			steamId: u.steamId ?? "",
-		};
-	});
 }

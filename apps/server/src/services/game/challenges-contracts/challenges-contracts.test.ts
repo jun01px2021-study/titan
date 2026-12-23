@@ -51,6 +51,7 @@ import {
 	suite,
 } from "./challenges-contracts.fixtures";
 import { foldPendingCommunityWeeks } from "./community-fold";
+import type { NoticeReward } from "./rewards";
 
 setupSuite();
 
@@ -153,6 +154,16 @@ describe("challenges", () => {
 					.map((n) => n.eventId)
 			).size
 		).toBe(1);
+		// The plugin sums the same item of two challenges with these (#1463).
+		const { rewards } = dataOf<{ rewards: NoticeReward[] }>(
+			notices.find((n) => n.kind === "challenges.completed")
+		);
+		expect(rewards.length).toBeGreaterThan(0);
+		for (const reward of rewards) {
+			expect(reward.itemId).toHaveLength(24);
+			expect(reward.many).toBeTruthy();
+			expect(reward.quantity).toBeGreaterThan(0);
+		}
 		const done = await UserChallengeModel.findById(u1).lean();
 		expect(done?.status).toBe("completed");
 		expect(done?.progress).toBe(10);

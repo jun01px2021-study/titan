@@ -34,7 +34,7 @@ export const discordWorldRoutes = (authNote: string, idNote: string) =>
 		.get(
 			"/guild",
 			describe({
-				description: `${authNote} A guild by tag, in any case (GET /api/guilds/{tag}): its summary, owner, top 5 members by XP and last week's guild contracts score. status "off": guilds are switched off on this site.`,
+				description: `${authNote} A guild by tag, in any case (GET /api/guilds/{tag}): its summary, owner, top 5 members by XP and last week's guild contracts score.`,
 				response: guildViewSchema,
 				summary: "A guild for the Discord bot",
 				tags: ["discord"],

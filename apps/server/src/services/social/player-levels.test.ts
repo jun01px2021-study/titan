@@ -35,10 +35,10 @@ import {
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
 import { runningPassLevel } from "../flair/earn";
+import { listCardSeries } from "../inventory/card-list";
 import { invalidateStoreCatalog } from "../inventory/catalog-cache";
 import { collectionBook } from "../inventory/collection-book";
 import { collectionSetCounts } from "../inventory/collection-sections";
-import { listCardSeries } from "../inventory/queries";
 import { grantItems } from "../inventory/testing";
 import { addSeasonXp } from "../progression/seasons/xp";
 import { clearCache } from "../stats/cache";

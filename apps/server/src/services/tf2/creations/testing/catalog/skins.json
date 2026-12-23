@@ -1,0 +1,13 @@
+{
+  "legacy": {},
+  "skins": {
+    "3": {
+      "grade": "elite",
+      "name": "Night Owl",
+      "picture": null,
+      "weapons": [200],
+      "wears": [1, 2]
+    }
+  },
+  "v": 1
+}

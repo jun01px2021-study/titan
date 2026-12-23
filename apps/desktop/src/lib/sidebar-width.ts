@@ -7,8 +7,6 @@ export const SIDEBAR_MIN = 200;
 export const SIDEBAR_MAX = 420;
 /** The sidebar never takes more than this share of the window. */
 export const SIDEBAR_MAX_SHARE = 0.4;
-/** Arrow key step; with Shift the step is `SIDEBAR_STEP * 4`. */
-export const SIDEBAR_STEP = 16;
 
 /**
  * Under this window width the sidebar is a rail of icons (issue #736), the
@@ -62,32 +60,5 @@ export function writeSidebarWidth(
 		}
 	} catch {
 		// Storage unavailable: the width lasts for this session only.
-	}
-}
-
-/**
- * The width after a key press on the resize handle, or null for a key the
- * handle does not use. `max` is `sidebarMaxFor` the current window.
- */
-export function sidebarWidthForKey(
-	key: string,
-	shift: boolean,
-	width: number,
-	max: number
-): number | null {
-	const step = shift ? SIDEBAR_STEP * 4 : SIDEBAR_STEP;
-	switch (key) {
-		case "ArrowLeft":
-			return Math.max(SIDEBAR_MIN, width - step);
-		case "ArrowRight":
-			return Math.min(max, width + step);
-		case "Home":
-			return SIDEBAR_MIN;
-		case "End":
-			return max;
-		case "Enter":
-			return Math.min(max, SIDEBAR_DEFAULT);
-		default:
-			return null;
 	}
 }

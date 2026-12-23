@@ -230,6 +230,29 @@ describe("/api/core/sessions", () => {
 describe("/api/core/settings", () => {
 	const plusUntil = () => new Date(Date.now() + 30 * 24 * 3600 * 1000);
 
+	test("MvM auto-upgrade shows on until the player turns it off (#1327)", async () => {
+		const untouched = await makeUser();
+		// The database default of an older release: stored, but nobody chose it.
+		const filledIn = await makeUser({
+			gameSettings: { mvmAutoUpgrade: false },
+		});
+		const shown = async (user: TestUser) => {
+			const res = await call("GET", "/api/core/settings", user);
+			expect(res.status).toBe(200);
+			const { game } = (await res.json()) as {
+				game: { mvmAutoUpgrade: boolean };
+			};
+			return game.mvmAutoUpgrade;
+		};
+		expect(await shown(untouched)).toBe(true);
+		expect(await shown(filledIn)).toBe(true);
+		const res = await call("PATCH", "/api/core/settings/game", untouched, {
+			mvmAutoUpgrade: false,
+		});
+		expect(res.status).toBe(200);
+		expect(await shown(untouched)).toBe(false);
+	});
+
 	test("PATCH /plus without Titan+ → 403 and nothing written", async () => {
 		const a = await makeUser();
 		const expired = await makeUser({ plusUntil: new Date(Date.now() - 1000) });

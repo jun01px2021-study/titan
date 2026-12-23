@@ -1245,7 +1245,7 @@ WaveSchedule
 	    	Where   spawnbot_train_right
 			TFBot
 			{
-				Template	T_TFBot_Demoknight_Golf_Dmg
+				Template	T_TFBot_Demoman_Knight
 			}
 		}
 		WaveSpawn

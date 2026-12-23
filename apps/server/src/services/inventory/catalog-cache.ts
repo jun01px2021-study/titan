@@ -57,6 +57,7 @@ async function load(at: number): Promise<Snapshot> {
 			quality: 1,
 			sale: 1,
 			searchName: 1,
+			titleKey: 1,
 			type: 1,
 		}
 	).lean();

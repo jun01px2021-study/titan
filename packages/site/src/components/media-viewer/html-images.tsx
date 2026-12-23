@@ -11,6 +11,7 @@ import {
 import { flushSync } from "react-dom";
 
 import { useVideoLinkCards } from "@/components/site/video-link-cards";
+import { useItemCards } from "@/components/social/item-cards";
 import { useMentionCards } from "@/components/social/mention-cards";
 import { isSubmitEnter } from "@/lib/keys";
 import { platform } from "@/lib/platform";
@@ -319,6 +320,7 @@ export function ViewableHtml({
 	const viewer = useHtmlImageViewer(ref, html);
 	useVideoLinkCards(ref, html);
 	const mentions = useMentionCards(ref, html);
+	const items = useItemCards(ref, html);
 	return (
 		<>
 			<div
@@ -329,6 +331,7 @@ export function ViewableHtml({
 			/>
 			{viewer}
 			{mentions}
+			{items}
 		</>
 	);
 }

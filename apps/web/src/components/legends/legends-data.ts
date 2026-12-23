@@ -256,7 +256,7 @@ export const CHAPTERS: readonly Chapter[] = [
 	},
 	{
 		body: "Snow falls on Titan from 1 December to 15 January. Turn it off with one switch if your laptop fan objects.",
-		cta: { href: "/settings", label: "Snow settings" },
+		cta: { href: "/settings/customization", label: "Snow settings" },
 		festive: {
 			body: "Finish five different festive contracts to earn Santa Hat 2026, a hat that is never sold, so everybody wearing one earned it.",
 			points: ["Festive contracts", "Santa Hat 2026 for five different ones"],
@@ -303,7 +303,7 @@ export const PATCH_NOTES: readonly NoteGroup[] = [
 			"Comment now sits right next to Like on posts",
 			"Added Trading Cards: collect full sets and craft them into supply crates",
 			"Added the Arcade with Titan Farm, The Climb, Fort Fortune, Coinflips, Lottery, Break the Safe, Giveaways, Super Jackpot and Chests",
-			"Added the advent calendar, Secret Santa and the Supply Store",
+			"Added the Advent Calendar, Secret Santa and the Supply Store",
 			"Added Daily tasks, the Daily Raid, Contracts on the web, Titles and Easy SFM",
 			"Added the Map database, Recent drops, the Collection book and the Bank",
 			"Added your ledger: every change to your XP, credits, gems and lucky coins",

@@ -10,6 +10,8 @@
 // item's name before the change goes to `data_migration_backups`. Once no
 // name starts with an old type name, a run is a single read that finds
 // nothing.
+//
+// The Titan Christmas items (#305) get their year in their name the same way.
 import { itemSearchName, mongoose, StoreItemModel } from "@hype/db";
 
 import { invalidateItemCaches } from "./staff-items/audit";
@@ -34,9 +36,6 @@ const OLD_PREFIXES = [...NEW_PREFIX.keys()].join("|");
 /** An old type name, then a colon: "Battle Call: X", "battle call:X". */
 const OLD_PREFIX = new RegExp(`^(${OLD_PREFIXES})(\\s*:)`, "iu");
 
-/** Mongo form of OLD_PREFIX for the read. */
-const OLD_PREFIX_QUERY = `^(${OLD_PREFIXES})\\s*:`;
-
 /** The name with its leading old type name swapped for the new one. */
 export function withNewTypePrefix(name: string): string {
 	return name.replace(
@@ -45,6 +44,15 @@ export function withNewTypePrefix(name: string): string {
 			`${NEW_PREFIX.get(old.toLowerCase()) ?? old}${colon}`
 	);
 }
+
+export const TITAN_CHRISTMAS_MIGRATION = "titan-christmas-2026-305";
+
+/** The suffix without its year, as the Christmas items of 2026 were first named. */
+const TITAN_CHRISTMAS = / \(Titan Christmas\)$/u;
+
+/** "... (Titan Christmas)" -> "... (Titan Christmas 2026)"; other names stay. */
+export const withChristmasYear = (name: string): string =>
+	name.replace(TITAN_CHRISTMAS, " (Titan Christmas 2026)");
 
 interface NameBackup {
 	_id: string;
@@ -58,30 +66,38 @@ interface NameBackup {
 const backups = () =>
 	mongoose.connection.collection<NameBackup>("data_migration_backups");
 
-/** Renames the old leading type names. Returns how many items changed. */
-export async function renameOldTypePrefixes(): Promise<number> {
+/**
+ * Gives the items whose name matches `query` the name `rename` makes of it.
+ * Copies in inventories show the catalog item's name, so they follow. Returns
+ * how many items changed; a re-run finds nothing.
+ */
+async function renameItems(
+	query: RegExp,
+	rename: (name: string) => string,
+	migration: string
+): Promise<number> {
 	const rows = await StoreItemModel.find(
-		{ name: { $options: "i", $regex: OLD_PREFIX_QUERY } },
+		{ name: query },
 		{ name: 1, quality: 1 }
 	).lean();
 	let changed = 0;
 	for (const row of rows) {
 		const before = row.name;
-		const after = withNewTypePrefix(before);
+		const after = rename(before);
 		if (after === before) {
 			continue;
 		}
 		// The first name it had before the rename; a re-run keeps it.
 		// biome-ignore lint/performance/noAwaitInLoops: about 250 rows, once
 		await backups().updateOne(
-			{ _id: `${ITEM_NAME_PREFIX_MIGRATION}:${row._id.toString()}` },
+			{ _id: `${migration}:${row._id.toString()}` },
 			{
 				$setOnInsert: {
 					at: new Date(),
 					before: { name: before },
 					coll: "store_items",
 					docId: row._id,
-					migration: ITEM_NAME_PREFIX_MIGRATION,
+					migration,
 				},
 			},
 			{ upsert: true }
@@ -103,3 +119,11 @@ export async function renameOldTypePrefixes(): Promise<number> {
 	}
 	return changed;
 }
+
+/** Renames the old leading type names. Returns how many items changed. */
+export const renameOldTypePrefixes = (): Promise<number> =>
+	renameItems(OLD_PREFIX, withNewTypePrefix, ITEM_NAME_PREFIX_MIGRATION);
+
+/** Adds the year to the Titan Christmas items. Returns how many changed. */
+export const renameTitanChristmasItems = (): Promise<number> =>
+	renameItems(TITAN_CHRISTMAS, withChristmasYear, TITAN_CHRISTMAS_MIGRATION);

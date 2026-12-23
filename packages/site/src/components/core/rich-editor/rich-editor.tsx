@@ -58,15 +58,23 @@ import {
 	ListWrapper,
 	RuleElement,
 } from "./elements";
+import { itemNode } from "./item-node";
 import {
 	LIST_TARGETS,
 	markdownOptions,
 	markdownToValue,
 	valueToMarkdown,
 } from "./markdown";
-import { MentionPlugin } from "./mention-element";
+import { ItemPlugin, MentionPlugin } from "./mention-element";
 import { startMention, useEditorMentions } from "./mentions";
-import { emptyEchoes, isBlank, received, sent } from "./sync";
+import {
+	asWritten,
+	emptyEchoes,
+	isBlank,
+	received,
+	sent,
+	type Untouched,
+} from "./sync";
 import type { RichEditorHandle, RichEditorProps } from "./types";
 import { usePicturePaste } from "./use-picture-paste";
 
@@ -111,6 +119,7 @@ const plugins = [
 	}).withComponent(LinkElement),
 	ImagePlugin,
 	MentionPlugin,
+	ItemPlugin,
 	IndentPlugin.configure({ inject: { targetPlugins: LIST_TARGETS } }),
 	ListPlugin.configure({
 		inject: { targetPlugins: LIST_TARGETS },
@@ -195,6 +204,12 @@ function createHandle(editor: PlateEditor): RichEditorHandle {
 				{ removeEmpty: true, select: true }
 			);
 		},
+		insertItem: (name, target) => {
+			focus();
+			editor.tf.insertNodes([itemNode(name, target), { text: " " }], {
+				select: true,
+			});
+		},
 		insertLink: (url) => {
 			focus();
 			// The address itself is the text when nothing is selected.
@@ -242,6 +257,12 @@ function createHandle(editor: PlateEditor): RichEditorHandle {
 	};
 }
 
+/** `text` as the editor reads it right after it was put in. */
+const putIn = (editor: PlateEditor, text: string): Untouched => ({
+	reads: valueToMarkdown(editor.children),
+	text: text.trim() ? text : "",
+});
+
 /**
  * The text box of the post and forum composers: what you type shows as it
  * will look (bold is bold, a list is a list), and it reads and writes the
@@ -271,6 +292,8 @@ export function RichEditor({
 	// from outside (the form was cleared after posting, a reply was started).
 	// A late echo must not reset the box under a phone keyboard (sync.ts).
 	const emitted = useRef(value);
+	const untouched = useRef<Untouched | null>(null);
+	untouched.current ??= putIn(editor, value);
 	const echoes = useRef(emptyEchoes());
 	const seen = useRef(value);
 	const latest = useRef(onChange);
@@ -290,6 +313,7 @@ export function RichEditor({
 		if (echo.outside && value !== emitted.current) {
 			emitted.current = value;
 			editor.tf.setValue(markdownToValue(value));
+			untouched.current = putIn(editor, value);
 			// Carry on typing after what was put in.
 			editor.tf.select(editor.api.end([]));
 		}
@@ -317,7 +341,10 @@ export function RichEditor({
 	const handleChange = ({ value: next }: { value: Value }) => {
 		mentions.onValueChange();
 		setBlank(isBlank(next));
-		const markdown = valueToMarkdown(next);
+		const read = valueToMarkdown(next);
+		const markdown = untouched.current
+			? asWritten(untouched.current, read)
+			: read;
 		if (markdown !== emitted.current) {
 			emitted.current = markdown;
 			echoes.current = sent(echoes.current, markdown);

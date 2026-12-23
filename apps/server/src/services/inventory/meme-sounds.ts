@@ -13,7 +13,12 @@ import { invalidateItemCaches } from "./staff-items/audit";
 
 /** A released sound item: the stored type keeps the legacy name (#846). */
 export interface SoundItemDef extends Omit<ReleasedItemDef, "type"> {
-	type: "Battle Call" | "Dispenser Theme" | "Medic Cry" | "Spawn Music";
+	type:
+		| "Battle Call"
+		| "Dispenser Theme"
+		| "Medic Cry"
+		| "Spawn Music"
+		| "Upgrade Station Music";
 }
 
 /**
@@ -116,6 +121,7 @@ const SOUND_DIR: Record<SoundItemDef["type"], number> = {
 	"Dispenser Theme": 22,
 	"Medic Cry": 7,
 	"Spawn Music": 78,
+	"Upgrade Station Music": 81,
 };
 
 /** The bzip2-packed file of a sound item on FastDL (minus ",<seconds>"). */

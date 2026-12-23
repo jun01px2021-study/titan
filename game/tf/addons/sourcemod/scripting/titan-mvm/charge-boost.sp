@@ -34,7 +34,7 @@ static float Charge_AttributeValue(int entity, int index)
 	return attribute == Address_Null ? 1.0 : TF2Attrib_GetValue(attribute);
 }
 
-/** Fires faster and (Megacharged, Chaos) moves faster, on top of the popfile's own attributes. */
+/** Fires faster and (Australium, Cursed) moves faster, on top of the popfile's own attributes. */
 void Charge_Boost(int client, int tier)
 {
 	if (!Charge_HasAttributes())

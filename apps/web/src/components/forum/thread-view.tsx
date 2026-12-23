@@ -1,5 +1,6 @@
 "use client";
 
+import type { ForumReplySort } from "@hype/contracts/forum";
 import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -12,43 +13,44 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
+import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
 	ArchiveIcon,
 	BellIcon,
 	BellOffIcon,
 	BookmarkIcon,
-	CodeIcon,
-	FlagIcon,
-	LinkIcon,
+	CircleCheckIcon,
 	LockIcon,
 	PencilIcon,
 	ShieldIcon,
 	SmilePlusIcon,
-	Trash2Icon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { lazy, useEffect, useRef, useState } from "react";
-import { ConfirmDialog } from "@/components/core/confirm-button";
+import { ActionsButton } from "@/components/core/actions-button";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import { PopIcon } from "@/components/core/micro/pop-icon";
 import { Num } from "@/components/core/num";
 import { BackLink } from "@/components/site/back-link";
 import { RelativeTime } from "@/components/site/relative-time";
-import { ReportContentDialog } from "@/components/support/report-content-dialog";
+import { EditedLabel } from "@/components/social/edit-history";
 import { api } from "@/lib/api-client";
-import { toast } from "@/lib/toast";
+import { TAP_AREA } from "@/lib/tap-area";
 import { AuthorChip } from "./author-chip";
-import { type CommentsData, ThreadComments } from "./comments";
+import { ThreadComments } from "./comments";
+import type { CommentsData } from "./comments-query";
 import { EmotePicker } from "./emote-picker";
 import { ForumMarkdown } from "./forum-markdown";
 import { PollCard } from "./poll-card";
 import { TagPill } from "./tag-pill";
+import { ThreadAnswer } from "./thread-answer";
 import { ThreadInsightsSlot } from "./thread-insights-slot";
 import { Reactions, Stats } from "./thread-stats";
 import type { ThreadDetail } from "./types";
+import { useReplyMarks } from "./use-reply-marks";
 import {
 	type ThreadActions,
 	threadKey,
@@ -56,6 +58,16 @@ import {
 } from "./use-thread-actions";
 
 export { threadKey } from "./use-thread-actions";
+
+/* Copy link, View source, Report, Delete (#1415), loaded on the first press. */
+const loadThreadMenu = () => import("./thread-menu");
+const ThreadMenu = lazy(() =>
+	loadThreadMenu().then((m) => ({ default: m.ThreadMenu }))
+);
+const preloadThreadMenu = preloadChunk(loadThreadMenu);
+const THREAD_TRIGGER = (
+	<ActionsButton className={TAP_AREA} label="Thread actions" size="icon-sm" />
+);
 
 /* Staff actions (#1172): a chunk of its own, loaded on the first press. */
 const loadStaffMenu = () => import("./staff-thread-menu");
@@ -66,7 +78,7 @@ const preloadStaffMenu = preloadChunk(loadStaffMenu);
 const STAFF_TRIGGER = (
 	<Button
 		aria-label="Staff actions"
-		className="ml-1"
+		className={cn("ml-1", TAP_AREA)}
 		size="sm"
 		variant="outline"
 	/>
@@ -90,73 +102,34 @@ function ThreadHeaderRow({
 	setSource: (update: (s: boolean) => boolean) => void;
 }) {
 	const { thread, viewer } = detail;
-	const { id } = thread;
-	const copyLink = () => {
-		navigator.clipboard
-			.writeText(`${window.location.origin}/forum/thread/${id}`)
-			.then(() => toast.success("Link copied."))
-			.catch(() => toast.error("Could not copy the link."));
-	};
 	return (
 		<div className="flex flex-wrap items-center gap-3">
 			<AuthorChip author={thread.author} size="md" />
 			<span className="text-muted-foreground text-xs">
 				<Num value={thread.author.posts} /> posts ·{" "}
 				<RelativeTime date={thread.createdAt} withTitle />
-				{thread.editedAt ? " · edited" : ""}
+				{thread.editedAt ? (
+					<>
+						{" · "}
+						<EditedLabel date={thread.editedAt} id={thread.id} type="thread" />
+					</>
+				) : null}
 			</span>
-			<div className="ml-auto flex items-center gap-0.5">
-				<Button
-					aria-label="Copy thread link"
-					onClick={copyLink}
-					size="icon-sm"
-					variant="ghost"
-				>
-					<LinkIcon />
-				</Button>
-				<Button
-					aria-label="View source"
-					aria-pressed={source}
-					onClick={() => setSource((s) => !s)}
-					size="icon-sm"
-					variant={source ? "secondary" : "ghost"}
-				>
-					<CodeIcon />
-				</Button>
-				{viewer.signedIn && !viewer.isAuthor ? (
-					<ReportContentDialog
-						targetId={id}
-						trigger={
-							<Button
-								aria-label="Report thread"
-								size="icon-sm"
-								variant="ghost"
-							/>
-						}
-						type="forum_thread"
-					>
-						<FlagIcon />
-					</ReportContentDialog>
-				) : null}
-				{viewer.canDelete && !viewer.canModerate ? (
-					<ConfirmDialog
-						confirmLabel="Delete"
-						description="This thread will be removed and will no longer be available for viewing. Are you sure you want to continue?"
-						destructive
-						hold
-						onConfirm={() => actions.remove.mutate()}
-						title="Delete Thread"
-						trigger={
-							<Button
-								aria-label="Delete thread"
-								size="icon-sm"
-								variant="ghost"
-							/>
-						}
-					>
-						<Trash2Icon />
-					</ConfirmDialog>
-				) : null}
+			{/* Phones: 16px apart, so the 40px tap areas do not overlap. */}
+			<div className="ml-auto flex items-center gap-0.5 max-md:gap-[16px]">
+				<LazyMenu
+					popup={
+						<ThreadMenu
+							actions={actions}
+							detail={detail}
+							setSource={setSource}
+							source={source}
+							trigger={THREAD_TRIGGER}
+						/>
+					}
+					preload={preloadThreadMenu}
+					trigger={THREAD_TRIGGER}
+				/>
 				{viewer.canModerate ? (
 					<LazyMenu
 						popup={
@@ -198,7 +171,9 @@ function ThreadFooterRow({
 					<EmotePicker
 						exclude={usedEmotes}
 						onPick={(e) => actions.react.mutate(e.id)}
-						trigger={<Button size="sm" variant="outline" />}
+						trigger={
+							<Button className={TAP_AREA} size="sm" variant="outline" />
+						}
 					>
 						<SmilePlusIcon />
 						React
@@ -211,6 +186,7 @@ function ThreadFooterRow({
 								<Button
 									aria-label={viewer.subscribed ? "Unsubscribe" : "Subscribe"}
 									aria-pressed={viewer.subscribed}
+									className={TAP_AREA}
 									disabled={actions.subscribe.isPending}
 									onClick={() => actions.subscribe.mutate()}
 									size="icon-sm"
@@ -231,6 +207,7 @@ function ThreadFooterRow({
 				) : null}
 				{viewer.canEdit ? (
 					<Button
+						className={TAP_AREA}
 						nativeButton={false}
 						render={<Link href={`/forum/thread/${id}/edit` as Route} />}
 						size="sm"
@@ -250,10 +227,13 @@ export function ThreadView({
 	initial,
 	initialComments,
 	initialSource = false,
+	replySort,
 }: {
 	initial: ThreadDetail;
 	initialComments: CommentsData;
 	initialSource?: boolean;
+	/** The order `initialComments` is in (`?sort=`, #1237). */
+	replySort: ForumReplySort;
 }) {
 	const { id } = initial.thread;
 	const { data: detail } = useQuery({
@@ -264,6 +244,7 @@ export function ThreadView({
 	});
 	const [source, setSource] = useState(initialSource);
 	const actions = useThreadActions(detail);
+	const marks = useReplyMarks(detail);
 	const viewed = useRef<boolean>(false);
 	const { thread, viewer } = detail;
 
@@ -320,6 +301,12 @@ export function ThreadView({
 							className="mt-1 size-6 shrink-0"
 						/>
 					) : null}
+					{detail.answer ? (
+						<CircleCheckIcon
+							aria-label="Solved"
+							className="mt-1 size-6 shrink-0 text-success"
+						/>
+					) : null}
 					<span className="min-w-0 [overflow-wrap:anywhere]">
 						{thread.title}
 					</span>
@@ -348,6 +335,14 @@ export function ThreadView({
 				/>
 			</article>
 
+			{detail.answer ? (
+				<ThreadAnswer
+					answer={detail.answer}
+					key={detail.answer.id}
+					threadId={id}
+				/>
+			) : null}
+
 			{detail.poll ? (
 				<PollCard
 					onVoted={(poll) => actions.setDetail((d) => ({ ...d, poll }))}
@@ -365,9 +360,10 @@ export function ThreadView({
 				canComment={viewer.canComment}
 				initial={initialComments}
 				locked={thread.locked}
-				marks={{ author: thread.author, viewerIsAuthor: viewer.isAuthor }}
+				marks={marks}
 				onChanged={actions.refresh}
 				signedIn={viewer.signedIn}
+				sort={replySort}
 				threadId={id}
 			/>
 		</div>

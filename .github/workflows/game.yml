@@ -38,7 +38,7 @@ jobs:
         run: >
           SPCOMP=$PWD/.sm/addons/sourcemod/scripting/spcomp64
           SM_INCLUDE=$PWD/.sm/addons/sourcemod/scripting/include
-          scripts/game/compile.sh --each-standalone --version "3.1.0.${{ github.run_number }}" --commit "${{ github.sha }}"
+          scripts/game/compile.sh --each-standalone --version "0.0.0-ci" --commit "${{ github.sha }}"
       # Slender Fortress (vendored upstream source, titantf/titan#43): its own
       # build, warnings printed but not errors.
       - name: Compile Slender Fortress (SM 1.12)
@@ -51,12 +51,18 @@ jobs:
         run: scripts/game/lint.sh
       - name: Plugin updater (plugin-pull.py --target github)
         run: python3 game/server/plugin_github_test.py
+      - name: Release numbers (release_version.py)
+        run: python3 game/scripts/release_version_test.py
       - name: Staged plugin updates (plugin_load.py, plugin-pull.py --say)
         run: python3 game/server/plugin_load_test.py
+      - name: Old mission archive on the servers (mission_archive.py)
+        run: python3 game/server/mission_archive_test.py && bash -n game/server/setup-mission-renames.sh
       - name: Weapon config updater (weapon-config-pull.py)
         run: python3 game/server/weapon_config_pull_test.py
       - name: Crash uploader (crash-upload.py, crash-capture.sh)
         run: python3 game/server/crash_upload_test.py && bash -n game/server/crash-capture.sh && bash -n game/server/setup-crash.sh && bash -n game/server/setup-admins.sh
+      - name: StAC watch (stac-watch.py)
+        run: python3 game/server/stac_watch_test.py
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with: { bun-version-file: package.json }
       # The runbook install (docs/ops/game-servers.md): every lock.json install path lands,

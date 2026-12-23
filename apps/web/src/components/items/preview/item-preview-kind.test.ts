@@ -31,6 +31,7 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Hud Title", "#4BDEFF|Champion", "Champion", "effect"],
 	["Hud Title", "#4BDEFF|", "Blank Title", "effect"],
 	["Death Card", "#FFFFFF|Nice shot", "Nice Shot", "effect"],
+	["Gravestone Message", "#FFFFFF|Told you so", "Told You So", "effect"],
 	["Limited Chat Bubble", "#FFFFFF|Merry Smissmas!", "Smissmas", "effect"],
 	["Battle Call", "charge_now", "Charge", "sound"],
 	["Death Cry", "wilhelm", "Wilhelm", "sound"],
@@ -40,14 +41,19 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["REM", "victory", "Victory", "sound"],
 	["Dispenser Theme", "lounge,30", "Lounge", "sound"],
 	["Spawn Music", "jingle_bells,30", "Jingle Spawn", "sound"],
+	["Upgrade Station Music", "machine,30", "Machine", "sound"],
 	// A trail or emote without its sprite picture: the normal picture.
 	["Trail", "materials/trails/fire.vmt", "Fire Trail", "none"],
 	["Emote", "smile", "Smile", "none"],
+	["Site Look", "Site_Flair:hat-party", "Party Hat", "site"],
+	["Site Look", "Site_Wardrobe:stance-1", "Stance", "site"],
+	["Site Look", "Site_Flair:no-such-look", "Nothing", "none"],
 	// No preview yet: the normal picture.
 	["Weapon", "rocket", "Rocket", "none"],
 	["Badge", "", "Badge", "none"],
 	["Player Title", "E7B53B", "Title: Admin", "none"],
 	["Building Title", "E7B53B", "Building Title: Sentry Nest", "none"],
+	["Death Ragdoll", "Burning", "Death Ragdoll: Burning", "none"],
 	// Never a preview.
 	["Consumable", "Item_Ammo", "Ammo Pack", "none"],
 	["Chest", "Item_Chest1", "Crate", "none"],

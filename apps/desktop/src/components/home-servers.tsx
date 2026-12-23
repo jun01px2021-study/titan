@@ -2,12 +2,12 @@ import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "cn";
 import { LockIcon, StarIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useConnection } from "../lib/connection";
 import { useFavorites } from "../lib/favorites";
 import { formatNumber } from "../lib/format";
 import { fillOf, topServers } from "../lib/home";
-import { serverArt } from "../lib/map-art";
+import { serverArt, stockArt } from "../lib/map-art";
 import type { PingValue } from "../lib/pings";
 import { useServerPings } from "../lib/pings";
 import { useCommand, useServers } from "../lib/queries";
@@ -33,6 +33,26 @@ const placeOf = (server: Server) => {
 };
 
 /**
+ * The map's picture. One that does not load (offline, or taken down) gives
+ * way to the stock picture that ships with the launcher.
+ */
+function MapArt({ server }: { server: Server }) {
+	const [broken, setBroken] = useState<string | null>(null);
+	const first = serverArt(server);
+	const art = first === broken ? stockArt(server) : first;
+	return art ? (
+		<Picture
+			alt=""
+			className="size-full object-cover"
+			loading="lazy"
+			onError={() => setBroken(art)}
+			size={[160, 90]}
+			src={art}
+		/>
+	) : null;
+}
+
+/**
  * One server: star, map picture, name, then its ping from this PC, map and
  * place, players, Connect. In a narrow card the players move under the name
  * and then the picture goes, so the name always keeps its room (#736).
@@ -55,7 +75,6 @@ function ServerRow({
 	// As on titan.tf's Play page: a full server can still be tried.
 	const full = slots > 0 && players >= slots;
 	const favourite = isFavorite(server);
-	const art = serverArt(server);
 	const map = server.state?.mapName || server.state?.map || "-";
 	return (
 		<li className="flex min-w-0 items-center gap-3 rounded-2xl px-2 py-1 hover:bg-tint">
@@ -71,15 +90,7 @@ function ServerRow({
 				<StarIcon className={cn(favourite && "fill-brand text-brand")} />
 			</Button>
 			<div className="@max-sm:hidden h-11 w-[4.5rem] shrink-0 overflow-hidden rounded-lg bg-muted">
-				{art ? (
-					<Picture
-						alt=""
-						className="size-full object-cover"
-						loading="lazy"
-						size={[160, 90]}
-						src={art}
-					/>
-				) : null}
+				<MapArt server={server} />
 			</div>
 			<div className="min-w-0 flex-1">
 				<div className="flex min-w-0 items-center gap-1.5">

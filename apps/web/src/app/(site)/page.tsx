@@ -7,7 +7,6 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { ActivityFeedChunk } from "@/components/social/feed-chunk";
 import { Timeline } from "@/components/social/timeline";
 import { TitanBirthdaySlot } from "@/components/titan-birthday/titan-birthday-slot";
-import { getFeatureFlags } from "@/lib/feature-flags";
 import { HOME_TITLE, pageMetadata } from "@/lib/seo";
 import { HOME_DESCRIPTION, siteJsonLd } from "@/lib/seo-site";
 import { getMe } from "@/lib/session";
@@ -47,13 +46,12 @@ export default async function HomePage({
 			</>
 		);
 	}
-	const flags = await getFeatureFlags();
 	return (
 		<>
 			<JsonLd data={siteJsonLd()} />
 			<TitanBirthdaySlot now={now} signedIn={false} />
 			<RedPacketSlot now={now} signedIn={false} />
-			<Landing arcade={flags.arcade} reads={SITE_LANDING_READS} />
+			<Landing reads={SITE_LANDING_READS} />
 		</>
 	);
 }

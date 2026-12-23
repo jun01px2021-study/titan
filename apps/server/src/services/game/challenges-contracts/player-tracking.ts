@@ -6,9 +6,9 @@
 // the hub's pin routes) land here too. The stored `pinned` flag of the run,
 // quest or challenge mirrors the list, so every old read stays right.
 //
-// A player without a row starts from what they saw before: their open
-// contract, the Team Contract, then pinned challenges and quests (at most
-// TRACK_MAX). Finished or dropped items fall off the list on their own.
+// A player without a row tracks nothing (#1419): the Team Contract, an open
+// contract and the pins carried over from the old site were never picked for
+// this list. Finished or dropped items fall off the list on their own.
 
 import {
 	ContractRunModel,
@@ -30,7 +30,10 @@ type Session = mongoose.ClientSession | null | undefined;
 
 export const TRACK_LIMIT_MESSAGE = `You can track up to ${TRACK_MAX} at once. Untrack one first: untracked ones still count.`;
 
-const NOT_OPEN_MESSAGE = "Not one of your open contracts, quests or challenges";
+const NOT_OPEN_MESSAGE = "Not one of your open contracts";
+
+/** `PlayerQuest.status` is a number, unlike runs and challenges: 0 = active. */
+const QUEST_ACTIVE = 0;
 
 /** Run statuses that can be tracked: running (or late) and ready to claim. */
 const OPEN_RUNS = ["active", "complete"] as const;
@@ -38,38 +41,39 @@ const OPEN_RUNS = ["active", "complete"] as const;
 const opt = (session: Session) => (session ? { session } : {});
 const same = (a: TrackedRef, b: TrackedRef) =>
 	a.kind === b.kind && a.id === b.id;
-const isId = (id: string) => /^[0-9a-f]{24}$/i.test(id);
+const OBJECT_ID = /^[0-9a-f]{24}$/i;
+const isId = (id: string) => OBJECT_ID.test(id);
 
 interface Tracking {
 	autoTrack: boolean;
 	items: TrackedRef[];
-	/** False: no row yet (the list is the starting one). */
+	/** False: no row yet (nothing tracked). */
 	stored: boolean;
 }
 
 /** Ids of the player's open items of each kind (to drop closed ones). */
 async function openIds(userId: Id, steamId: string | null, session: Session) {
 	const quest = steamId
-		? { $or: [{ userId }, { steamId }], status: "active" }
-		: { status: "active", userId };
+		? { $or: [{ userId }, { steamId }], status: QUEST_ACTIVE }
+		: { status: QUEST_ACTIVE, userId };
 	const [runs, quests, challenges] = await Promise.all([
 		ContractRunModel.find(
 			{ status: { $in: [...OPEN_RUNS] }, userId },
-			{ _id: 1, pinned: 1 },
+			{ _id: 1 },
 			opt(session)
 		)
 			.sort({ acceptedAt: -1, _id: -1 })
-			.lean<{ _id: Id; pinned?: boolean }[]>(),
-		PlayerQuestModel.find(quest, { _id: 1, pinned: 1 }, opt(session)).lean<
-			{ _id: Id; pinned?: boolean }[]
+			.lean<{ _id: Id }[]>(),
+		PlayerQuestModel.find(quest, { _id: 1 }, opt(session)).lean<
+			{ _id: Id }[]
 		>(),
 		UserChallengeModel.find(
 			{ status: "active", userId },
-			{ _id: 1, pinned: 1 },
+			{ _id: 1 },
 			opt(session)
 		)
 			.sort({ _id: 1 })
-			.lean<{ _id: Id; pinned?: boolean }[]>(),
+			.lean<{ _id: Id }[]>(),
 	]);
 	return { challenges, quests, runs };
 }
@@ -91,20 +95,6 @@ function isOpen(open: Open, ref: TrackedRef): boolean {
 	}
 }
 
-/** The starting list of a player without a row: what the panel showed before. */
-function startingItems(open: Open): TrackedRef[] {
-	const ref = (kind: TrackedRef["kind"]) => (r: { _id: Id }) => ({
-		id: String(r._id),
-		kind,
-	});
-	return [
-		...open.runs.slice(0, 1).map(ref("contract")),
-		{ id: "team", kind: "team" as const },
-		...open.challenges.filter((c) => c.pinned).map(ref("challenge")),
-		...open.quests.filter((q) => q.pinned).map(ref("quest")),
-	].slice(0, TRACK_MAX);
-}
-
 /** The player's tracked list, open items only, in order. */
 export async function readTracking(
 	userId: Id,
@@ -120,7 +110,7 @@ export async function readTracking(
 		openIds(userId, steamId, session),
 	]);
 	if (!row) {
-		return { autoTrack: true, items: startingItems(open), open, stored: false };
+		return { autoTrack: true, items: [], open, stored: false };
 	}
 	const items = (row.items ?? [])
 		.map((i) => ({ id: i.id, kind: i.kind }))
@@ -161,7 +151,7 @@ async function mirrorPin(
 	if (!isId(ref.id)) {
 		return;
 	}
-	const steamId = ctx.steamId;
+	const { steamId } = ctx;
 	const set = { $set: { pinned } };
 	const session = { session: ctx.session };
 	if (ref.kind === "contract") {
@@ -200,7 +190,7 @@ export async function setTracked(
 		return ctx.reject("NOT_FOUND", NOT_OPEN_MESSAGE);
 	}
 	const has = t.items.some((i) => same(i, ref));
-	let items = t.items;
+	let { items } = t;
 	if (tracked && !has) {
 		if (items.length >= TRACK_MAX) {
 			return ctx.reject("TRACK_LIMIT", TRACK_LIMIT_MESSAGE);

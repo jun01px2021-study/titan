@@ -7,6 +7,9 @@
 // (a want, a buy order, a search filter). Items read from a Steam backpack
 // are concrete: every attribute they have is set, and an absent effect or
 // paint means the item has none.
+//
+// A skinned weapon is its normal weapon with a `skin` and a `wear`, and a war
+// paint its tool with the same two fields (../tf2-items/skin.ts).
 
 import { z } from "zod";
 
@@ -15,6 +18,7 @@ import {
 	type TfClass,
 	tfClassSchema,
 } from "../tf2-creations/common";
+import { skinSchema, wearSchema } from "../tf2-items/skin";
 
 /** TF2 item qualities, keyed by the names the schema files use. */
 export const QUALITIES = [
@@ -88,6 +92,10 @@ const specAttributes = {
 	killstreak: z.literal(KILLSTREAK_TIERS).optional(),
 	/** Paint id: the paint's RED color as a decimal number (see paints.ts). */
 	paint: z.number().int().min(1).max(MAX_PAINT_ID).optional(),
+	/** The skin of a weapon or war paint: its paint kit id (skins.json). */
+	skin: skinSchema.optional(),
+	/** The skin's wear, 1 (Factory New) to 5 (Battle Scarred). */
+	wear: wearSchema.optional(),
 };
 
 export const itemSpecSchema = z.strictObject({

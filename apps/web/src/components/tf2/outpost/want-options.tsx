@@ -1,9 +1,11 @@
 "use client";
 
-// The second step of a wanted item: how many of it, and for a weapon or a
-// cosmetic which quality and unusual effect. Opens after the item picker, and
+// The second step of a wanted item: how many of it, and for a weapon,
+// a war paint, a cosmetic or a taunt which quality, skin, wear and unusual
+// effect. Opens after the item picker, and
 // again from the item's slot to change it.
 
+import type { ItemLook } from "@hype/contracts/tf2-items/skin";
 import { effectKindOf, MAX_WANT_QUANTITY } from "@hype/contracts/tf2-trading";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -17,8 +19,15 @@ import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { type FormEvent, useId, useMemo, useState } from "react";
 
+import { ItemLookFields } from "../item-look/item-look";
+import { useItemLook, useSkinsFile } from "../item-look/use-item-look";
 import { EffectSelect } from "./effect-select";
-import { type DraftItemWant, wantedItem } from "./post-draft";
+import {
+	type DraftItemWant,
+	wantedItem,
+	withEffect,
+	withQuality,
+} from "./post-draft";
 import { QUALITY_OPTIONS, qualityColor, qualityOf } from "./qualities";
 import { TradeTile } from "./trade-tile";
 
@@ -30,6 +39,51 @@ function readQuantity(text: string): number | undefined {
 		quantity <= MAX_WANT_QUANTITY
 		? quantity
 		: undefined;
+}
+
+/** The item as the skin data knows it; null for one that has no skins. */
+function skinnedItem({ item }: DraftItemWant) {
+	return item.kind === "weapon" || item.kind === "warpaint"
+		? { defindex: item.defindex, kind: item.kind }
+		: null;
+}
+
+/** A weapon that comes in no skin has no unusual effect either. */
+function useIsPlainWeapon(want: DraftItemWant): boolean {
+	const weapon = want.item.kind === "weapon";
+	const { data } = useSkinsFile(weapon);
+	const { skins } = useItemLook(weapon ? skinnedItem(want) : null);
+	return weapon && Boolean(data) && skins.length === 0;
+}
+
+/** The skin and wear of a wanted weapon or war paint. */
+function SkinFields({
+	onChange,
+	want,
+}: {
+	onChange: (want: DraftItemWant) => void;
+	want: DraftItemWant;
+}) {
+	const item = skinnedItem(want);
+	const { skins } = useItemLook(item);
+	const change = ({ skin: id, wear }: ItemLook) =>
+		onChange({
+			...want,
+			skin: skins.find((choice) => choice.id === id) ?? null,
+			wear: wear ?? null,
+		});
+	return (
+		<ItemLookFields
+			fields={["skin", "wear"]}
+			item={item}
+			mode="wanted"
+			onChange={change}
+			value={{
+				...(want.skin ? { skin: want.skin.id } : {}),
+				...(want.wear ? { wear: want.wear } : {}),
+			}}
+		/>
+	);
 }
 
 export function WantOptions({
@@ -50,6 +104,7 @@ export function WantOptions({
 	const [problem, setProblem] = useState("");
 	const effectKind = effectKindOf(want.item.kind);
 	const kinds = useMemo(() => (effectKind ? [effectKind] : []), [effectKind]);
+	const plain = useIsPlainWeapon(want);
 	const shown = wantedItem(want);
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
@@ -104,40 +159,31 @@ export function WantOptions({
 							</p>
 						) : null}
 					</div>
+					<SkinFields onChange={setWant} want={want} />
 					{effectKind ? (
 						<div className="grid gap-4 sm:grid-cols-2">
 							<div className="min-w-0 space-y-1.5">
 								<Label htmlFor={`${id}-quality`}>Quality</Label>
 								<OptionSelect
 									id={`${id}-quality`}
-									onValueChange={(next) => {
-										const quality = qualityOf(next) || null;
-										setWant({
-											...want,
-											// Only an Unusual has an effect.
-											effect: quality === "unusual" ? want.effect : null,
-											quality,
-										});
-									}}
+									onValueChange={(next) =>
+										setWant(withQuality(want, qualityOf(next) || null))
+									}
 									options={QUALITY_OPTIONS}
 									value={want.quality ?? ""}
 								/>
 							</div>
-							<div className="min-w-0 space-y-1.5">
-								<Label htmlFor={`${id}-effect`}>Unusual effect</Label>
-								<EffectSelect
-									id={`${id}-effect`}
-									kinds={kinds}
-									onPick={(effect) =>
-										setWant({
-											...want,
-											effect,
-											quality: effect ? "unusual" : want.quality,
-										})
-									}
-									value={want.effect?.id ?? null}
-								/>
-							</div>
+							{plain && !want.effect ? null : (
+								<div className="min-w-0 space-y-1.5">
+									<Label htmlFor={`${id}-effect`}>Unusual effect</Label>
+									<EffectSelect
+										id={`${id}-effect`}
+										kinds={kinds}
+										onPick={(effect) => setWant(withEffect(want, effect))}
+										value={want.effect?.id ?? null}
+									/>
+								</div>
+							)}
 						</div>
 					) : null}
 					<div className="flex flex-wrap gap-2">

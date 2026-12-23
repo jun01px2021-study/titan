@@ -130,7 +130,8 @@ enum InspectAction
 	Action_Sell,
 	Action_Close,
 	Action_More,
-	Action_Paint // a Paint Can: pick the name tag or title to paint (paint.sp)
+	Action_Paint, // a Paint Can: pick the name tag or title to paint (paint.sp)
+	Action_Contents // a chest: the items it can give (chestcontents.sp)
 }
 
 InspectAction g_InspectKeys[MAXPLAYERS + 1][11];
@@ -181,7 +182,7 @@ stock void Items_OpenWeb(int client, const char[] title, const char[] path)
 	}
 	char url[256];
 	Format(url, sizeof(url), "%s%s", base, path);
-	Titan_ShowMOTD(client, title, url);
+	Titan_ShowSite(client, title, url);
 }
 
 /** "/players/<steamid64>" prefix of the player's read endpoints. */

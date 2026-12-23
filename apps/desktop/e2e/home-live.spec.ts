@@ -114,8 +114,9 @@ test.describe("home live row", () => {
 		await expect(week.getByText("20,561,862 of 100,000,000")).toBeVisible();
 		await expect(week.getByText("20.6%", { exact: true })).toBeVisible();
 		await expect(
-			week.getByText("Legendary chest for everyone who helps")
+			week.getByText("Legendary chest", { exact: true })
 		).toBeVisible();
+		await expect(week.getByText("for everyone who helps")).toBeVisible();
 		const players = week.getByText("57 players", { exact: true });
 		const ends = week.getByText(/^ends in 3 d 14 h$/u);
 		await expect(players).toBeVisible();

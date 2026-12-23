@@ -11,7 +11,6 @@ import { DELETED, mongoose, PostModel, WITH_GUILD_ONLY } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
-import { hiddenPostKinds } from "../core/flag-hidden";
 import { withFeedGuildRights } from "../guilds/posts";
 import { SocialError, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
@@ -44,15 +43,15 @@ export const showsHomePins = (q: {
 	scope?: FeedScope;
 }): boolean => !(q.authorId || q.cursor) && PINNED_SCOPES.has(q.scope ?? "all");
 
-const pinnedFilter = async () => ({
+const pinnedFilter = () => ({
 	deleted: DELETED.visible,
 	homePinnedAt: { $exists: true },
-	...displayablePostFilter(await hiddenPostKinds()),
+	...displayablePostFilter(),
 });
 
 /** The pinned posts as `viewer` sees them, newest pin first. */
 export async function listHomePins(viewer: Viewer | null): Promise<FeedPost[]> {
-	const docs = await PostModel.find(await pinnedFilter(), POST_FIELDS)
+	const docs = await PostModel.find(pinnedFilter(), POST_FIELDS)
 		.sort("-homePinnedAt -_id")
 		.limit(HOME_PIN_LIMIT)
 		.lean<PostLean[]>();
@@ -69,7 +68,7 @@ async function loadTarget(postId: string): Promise<PinTarget> {
 				WITH_GUILD_ONLY
 			).lean<PinTarget>()
 		: null;
-	if (!(post && isDisplayablePost(post, await hiddenPostKinds()))) {
+	if (!(post && isDisplayablePost(post))) {
 		throw socialNotFound("Post not found");
 	}
 	if (post.guildOnly) {
@@ -98,7 +97,7 @@ export async function setHomePin(
 	const id = String(post._id);
 	await withTransaction(async (session) => {
 		if (pinned) {
-			const count = await PostModel.countDocuments(await pinnedFilter())
+			const count = await PostModel.countDocuments(pinnedFilter())
 				.session(session)
 				.exec();
 			if (count >= HOME_PIN_LIMIT) {

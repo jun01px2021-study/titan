@@ -8,6 +8,7 @@ import {
 	VIEWABLE_IMAGE_CLASSES,
 } from "@/components/media-viewer/html-images";
 import { useVideoLinkCards } from "@/components/site/video-link-cards";
+import { useItemCards } from "@/components/social/item-cards";
 import { useMentionCards } from "@/components/social/mention-cards";
 import { videoFacades } from "@/lib/video-facade";
 
@@ -98,6 +99,7 @@ export function SpoilerHtml({
 	const viewer = useHtmlImageViewer(ref, html);
 	useVideoLinkCards(ref, html);
 	const mentions = useMentionCards(ref, html);
+	const items = useItemCards(ref, html);
 	useEffect(() => {
 		const root = ref.current;
 		if (!(root && html)) {
@@ -150,6 +152,7 @@ export function SpoilerHtml({
 			/>
 			{viewer}
 			{mentions}
+			{items}
 		</>
 	);
 }

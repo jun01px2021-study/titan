@@ -148,6 +148,7 @@ export async function unwrapFromParcel(
 			quantity: copy.quantity ?? 1,
 			serial: serials[i],
 			steamId: to.steamId ?? undefined,
+			...(back ? {} : { unseen: true }),
 			userId: to.userId,
 		})),
 		{ session }

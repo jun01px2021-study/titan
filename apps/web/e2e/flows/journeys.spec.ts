@@ -148,7 +148,7 @@ test("trading: accepting an offer asks for confirmation first", async ({
 	await card.getByRole("button", { name: "Accept", exact: true }).click();
 	const confirm = page.getByRole("alertdialog");
 	await expect(confirm).toContainText("You give nothing");
-	await expect(confirm).toContainText("You get $0.25 credits");
+	await expect(confirm).toContainText("You get $0.25");
 	// Backing out sends nothing.
 	await confirm.getByRole("button", { name: "Cancel" }).click();
 	await expect(confirm).toBeHidden();
@@ -188,22 +188,21 @@ test("commerce: /plus goal uses the goal currency, /billing offers Titan+ withou
 		}
 	}
 
-	const billing = await api.get<{ payments: unknown[] }>(
+	const billing = await api.get<{ payments: unknown[]; subscription: unknown }>(
 		"/api/commerce/billing"
 	);
 	await page.goto("/billing");
 	await expect(page.getByRole("heading", { name: "Billing" })).toBeVisible();
-	if (billing.body.payments.length === 0) {
+	const portal = page.getByRole("button", {
+		name: billing.body.subscription ? "Manage or cancel" : "Card receipts",
+	});
+	if (billing.body.payments.length === 0 && !billing.body.subscription) {
 		await expect(
 			page.locator('main a[href="/plus"]', { hasText: "Get Titan+" })
 		).toBeVisible();
-		await expect(
-			page.getByRole("button", { name: "Manage subscription" })
-		).toHaveCount(0);
+		await expect(portal).toHaveCount(0);
 	} else {
-		await expect(
-			page.getByRole("button", { name: "Manage subscription" })
-		).toBeVisible();
+		await expect(portal).toBeVisible();
 	}
 });
 

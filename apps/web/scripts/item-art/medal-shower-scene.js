@@ -3,7 +3,7 @@
 // (titan-supply floor.sp), so the picture is a shower of real renders of that
 // model at a few ranks. The renders are the Official TF2 Wiki's (credited in
 // public/art/tf2/CREDITS.md), fetched through render-item-art.ts
-// (/remote/<host>/<path>) and laid out on the shared glow by composeItem()
+// (/remote/<host>/<path>) and laid out by composeItem()
 // (item-art-stage.js). The badge's textures ship only with the TF2 client,
 // so there is no glTF of it to light on the 3D stage.
 
@@ -45,7 +45,6 @@ export const medalShower = {
 			ctx.restore();
 		});
 	},
-	glow: [255, 200, 110],
 	async load() {
 		const loaded = await Promise.all(
 			BADGES.map(async (badge) => {

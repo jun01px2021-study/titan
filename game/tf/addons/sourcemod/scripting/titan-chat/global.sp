@@ -5,9 +5,11 @@
 // GET /chat/messages stays open at the API, which answers it the moment a line
 // for this server is saved; the answer is printed and the next call starts in
 // the same frame. Nothing here runs on a polling timer. Players with
-// `globalChat` off see neither. A line looks exactly like local chat (the
-// sender's server draws it with Say_FormatStyled) after a grey "(server)"
-// tag (titantf/titan#813).
+// `globalChat` off see neither. A line looks exactly like local chat (Say_FormatStyled)
+// after a grey "(server)" tag (titantf/titan#813). "is changing to" and "is now on" of
+// another server's map change are lines without a sender, sent like these (#1513), and
+// so are the joins, leaves and hops of the other servers (titantf/titan#1569). A line
+// that mentions players lists them; the ones here are told so (titantf/titan#1568).
 
 // Longest cursor the API returns is 49 characters (`CHAT_RELAY_CURSOR_MAX`).
 #define GLOBAL_CURSOR_LEN 64
@@ -162,7 +164,7 @@ static bool Global_Seen(const char[] id)
 /**
  * Print a cross-server line to the players who read the global chat: a grey
  * "(server) " tag, then the line exactly as the sender's own server draws it
- * (Say_FormatStyled: prefix, name paint, title, divider, chat paint). The same
+ * (Say_FormatStyled: *DEAD* or *SPEC*, prefix, name paint, title, divider, chat paint). The same
  * filters as local chat: players with `globalChat` off and players with
  * `hideChat` on (other players' lines) do not receive it. `author` is the
  * sender when they are on this server, else 0.
@@ -221,4 +223,37 @@ static void Global_Print(JSONObject line)
 	}
 	Cache_RefreshAllSettings();
 	Global_Deliver(0, server, styled);
+	Global_TellMentioned(line, name, server);
+}
+
+/**
+ * "X has mentioned you. (server)" for the players here whom a line from
+ * elsewhere mentions. The API decides who they are (`mentions`: SteamID64s);
+ * names in the text are never matched here. Only players who got the line.
+ */
+static void Global_TellMentioned(JSONObject line, const char[] name, const char[] server)
+{
+	if (!line.HasKey("mentions"))
+	{
+		return;
+	}
+	JSONArray mentions = view_as<JSONArray>(line.Get("mentions"));
+	if (mentions == null)
+	{
+		return;
+	}
+	for (int i = 0; i < mentions.Length; i++)
+	{
+		char steamId[32];
+		if (!mentions.GetString(i, steamId, sizeof(steamId)))
+		{
+			continue;
+		}
+		int target = TitanAPI_FindClientBySteamId64(steamId);
+		if (Chat_IsHuman(target) && g_Cache[target].globalChat && !g_Cache[target].hideChat)
+		{
+			Mentions_Tell(target, name, server);
+		}
+	}
+	delete mentions;
 }

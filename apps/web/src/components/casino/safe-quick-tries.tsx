@@ -11,6 +11,7 @@ import {
 	LastResultButton,
 	useBatchResult,
 } from "@/components/core/batch-result";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { SAFE_KEY } from "@/lib/live/query-keys";
@@ -100,9 +101,12 @@ export function QuickTries({
 					{busy
 						? `Trying ${countLabel(batch.variables ?? tries, "code", "codes")}…`
 						: null}
-					{!busy && tries > 0
-						? `Try ${countLabel(tries, "random code", "random codes")} for ${countLabel(tries * cost, "lucky coin", "lucky coins")}`
-						: null}
+					{!busy && tries > 0 ? (
+						<>
+							{`Try ${countLabel(tries, "random code", "random codes")} for `}
+							<CurrencyAmount amount={tries * cost} currency="luckycoins" />
+						</>
+					) : null}
 					{busy || tries > 0 ? null : "Try random codes"}
 				</Button>
 				<LastResultButton state={shown} />

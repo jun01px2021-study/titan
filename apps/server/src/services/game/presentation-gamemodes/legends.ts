@@ -13,8 +13,8 @@
 //   (@hype/contracts/legends-damage); a finished contract does too
 //   (`dealFrontLegendDamage`, from the contracts handler). The community boss
 //   fight of the update page.
-// Everything is ignored while the `legendsHunt` flag is off, and for a legend
-// that is not awake at the time of the event.
+// Everything for a legend that is not awake at the time of the event is
+// ignored.
 //
 // The community fight (#775, @hype/contracts/legends-fight): play counts by
 // the legend's phase and the vote's modifier, a robot kill takes a chunk of
@@ -39,7 +39,6 @@ import {
 import { legendLedgerKindOf } from "@hype/contracts/legends-ledger";
 import { ProfileModel } from "@hype/db";
 
-import { isFlagEnabled } from "../../core/flags";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -138,17 +137,14 @@ async function hitFront(
 
 /**
  * Damage on the front legend for `amount` of a table code by the event's
- * player (a finished contract is `finish_contract`, 1). 0 while the flag is
- * off or no legend is awake.
+ * player (a finished contract is `finish_contract`, 1). 0 while no legend is
+ * awake.
  */
 export async function dealFrontLegendDamage(
 	ctx: EventCtx,
 	code: string,
 	amount: number
 ): Promise<number> {
-	if (!(await isFlagEnabled("legendsHunt"))) {
-		return 0;
-	}
 	return await hitFront(ctx, [
 		{ amounts: new Map([[code, amount]]), detail: {} },
 	]);
@@ -184,7 +180,7 @@ export async function applyLegendCounters(
 	_window: CounterWindow
 ): Promise<{ ignored: string[] }> {
 	const all = entries.map((e) => e.key);
-	if (!(ctx.steamId && ctx.userId && (await isFlagEnabled("legendsHunt")))) {
+	if (!(ctx.steamId && ctx.userId)) {
 		return { ignored: all };
 	}
 	const player = { steamId: ctx.steamId, userId: ctx.userId };
@@ -249,9 +245,6 @@ export async function applyLegendWaveLost(
 	ctx: EventCtx,
 	p: { legendId: string }
 ): Promise<{ healed: number }> {
-	if (!(await isFlagEnabled("legendsHunt"))) {
-		return { healed: 0 };
-	}
 	const boss = await awakeBoss(ctx, p.legendId);
 	if (!boss) {
 		return { healed: 0 };
@@ -284,9 +277,6 @@ export async function applyLegendKilled(
 		remaining: number;
 	}
 ): Promise<{ credited: number }> {
-	if (!(await isFlagEnabled("legendsHunt"))) {
-		return { credited: 0 };
-	}
 	const boss = await awakeBoss(ctx, p.legendId);
 	if (!boss) {
 		return { credited: 0 };

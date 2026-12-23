@@ -24,20 +24,22 @@ static const char s_BuiltinTypes[][] =
 	"Miscellaneous", "Passive", "Consumable", "Battle Call", "Death Cry",
 	"Medic Cry", "Name Tag", "Limited Name Tag", "Signature Name Tag",
 	"Chat Dye", "Name Dye", "Ubercharge Reaction", "Taunt Reaction",
-	"Charge Reaction", "Emote", "REM", "Trail", "Dispenser Theme", "Spawn Music", "Weapon",
+	"Charge Reaction", "Emote", "REM", "Trail", "Dispenser Theme", "Spawn Music", "Upgrade Station Music", "Weapon",
 	"Trading Card", "Chest", "Battle Pass", "Badge", "Event Coin", "Trash",
 	"Prefix Divider", "Hud Title", "Join Message", "Join Team Message",
-	"Leave Message", "Death Card", "Spectator Tag", "Dead Tag", "Chat Bubble"
+	"Leave Message", "Death Card", "Spectator Tag", "Dead Tag", "Chat Bubble",
+	"Gravestone Message", "Death Ragdoll"
 };
 static const char s_BuiltinLabels[][] =
 {
 	"", "", "", "Battle Cry", "",
 	"Medic Call", "", "", "",
 	"Chat Paint", "Name Paint", "Ubercharge Music", "Taunt Music",
-	"", "", "", "", "Dispenser Music", "", "",
+	"", "", "", "", "Dispenser Music", "", "", "",
 	"", "", "", "", "", "",
 	"", "", "", "",
-	"", "", "", "", ""
+	"", "", "", "", "",
+	"", ""
 };
 
 static void Categories_Push(ArrayList list, const char[] type, const char[] label)

@@ -44,6 +44,9 @@ ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000
 WORKDIR /app
+# lame and bzip2 make the game files of accepted Workshop sounds
+# (services/workshop/publish/encode.ts).
+RUN apk add --no-cache bzip2 lame
 # Non-root user with a FIXED uid/gid (10001) so secret files mounted from the
 # host can be chowned to it (chmod 400) instead of being world-readable.
 RUN addgroup -g 10001 -S hype && adduser -u 10001 -S -G hype -H -s /sbin/nologin hype
@@ -64,7 +67,8 @@ COPY --from=build --chown=root:root /repo/apps/web/public/avatars/class/ /app/ap
 WORKDIR /app/apps/server
 USER hype
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+# Asked every 2 s until the first good answer: each deploy waits for it (#991).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --start-interval=2s --retries=3 \
   CMD wget -qO- "http://127.0.0.1:${PORT}/readyz" >/dev/null || exit 1
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["/usr/local/bin/env-from-files"]

@@ -5,6 +5,7 @@
 export const PLUGIN_SECTIONS: Record<string, string> = {
 	"titan-admin": "Administration",
 	"titan-api": "Game API",
+	"titan-autoplay": "AFK autoplay",
 	"titan-battlepass": "Battle pass",
 	"titan-bounty": "Bounties",
 	"titan-casino": "In-game casino",
@@ -25,7 +26,7 @@ export const PLUGIN_SECTIONS: Record<string, string> = {
 	"titan-law": "LAW",
 	"titan-maps": "Maps",
 	"titan-minigames": "Minigames",
-	"titan-missions": "Team missions",
+	"titan-missions": "Team Contracts",
 	"titan-modes": "Game modes",
 	"titan-mvm": "Mann vs. Machine",
 	"titan-mvm-challenges": "Mann vs. Machine",

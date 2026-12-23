@@ -70,6 +70,8 @@ export interface BackfillCtx {
 	discord: DiscordAuditDeps | null;
 	/** GitHub access for server issues (tests stub it). */
 	issues: ServerIssueDeps;
+	/** Notes that are only known once the steps ran (counts per outcome). */
+	lateNotes: (() => string | null)[];
 	/** What a source could not read, for the summary line. */
 	notes: string[];
 	now: Date;
@@ -197,6 +199,8 @@ export interface BackfillOptions {
 	discord?: DiscordAuditDeps | null;
 	issues?: ServerIssueDeps;
 	now?: Date;
+	/** No server log line when the run wrote nothing (scheduled runs). */
+	quiet?: boolean;
 	since?: Date | null;
 	/** Write the rows; false counts what the sources hold. */
 	write?: boolean;
@@ -315,6 +319,23 @@ function dropUndated(read: BackfillStep[], notes: string[]): BackfillStep[] {
 	return dated;
 }
 
+/** The run's server log line; a quiet run that wrote nothing leaves none. */
+async function logRun(
+	line: string,
+	written: number,
+	quiet = false
+): Promise<void> {
+	if (quiet && written === 0) {
+		return;
+	}
+	await ServerLogModel.create({
+		hostname: "Website",
+		message: `"Admin XP backfill <><>" ${line}`,
+		name: "Admin XP backfill",
+		status: "optional",
+	});
+}
+
 /**
  * Read every source, then (with `write`) run the steps oldest first through
  * the ledger. Never notifies; one summary line per run.
@@ -326,12 +347,15 @@ export async function runAdminXpBackfill(
 	const ctx: BackfillCtx = {
 		discord: opts.discord ?? null,
 		issues: opts.issues ?? {},
+		lateNotes: [],
 		notes: [],
 		now: opts.now ?? new Date(),
 		since: opts.since ?? null,
 		...(await staffMaps()),
 	};
 	const { notes } = ctx;
+	const addLateNotes = () =>
+		notes.push(...ctx.lateNotes.flatMap((note) => note() ?? []));
 	const collectors = opts.collectors ?? (await defaultCollectors());
 	const read: BackfillStep[] = [];
 	for (const collect of collectors) {
@@ -360,6 +384,7 @@ export async function runAdminXpBackfill(
 		written: 0,
 	};
 	if (!write) {
+		addLateNotes();
 		return { ...base, line: summaryLine(base) };
 	}
 	const s: Omit<BackfillSummary, "line"> = { ...base };
@@ -403,13 +428,9 @@ export async function runAdminXpBackfill(
 	await refreshGameAdminLevels(
 		[...earners.keys()].map((id) => ctx.staff.get(id))
 	);
+	addLateNotes();
 	const line = summaryLine(s);
-	await ServerLogModel.create({
-		hostname: "Website",
-		message: `"Admin XP backfill <><>" ${line}`,
-		name: "Admin XP backfill",
-		status: "optional",
-	});
+	await logRun(line, s.written, opts.quiet);
 	logEvent("info", {
 		action: "admin_xp.backfill",
 		earners: s.earners,

@@ -880,7 +880,7 @@ population
 			{
 				TFBot
 				{
-					ClassIcon	demoman
+					ClassIcon	demo
 					Health	875
 					Name	"Elite Demoman"
 					Class	Demoman

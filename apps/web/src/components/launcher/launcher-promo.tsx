@@ -26,13 +26,14 @@ async function LauncherPromoFromFeed({ className }: LauncherPromoProps) {
 }
 
 /**
- * The Titan Desktop banner for /downloads. It sits in its own Suspense
- * boundary with an empty fallback, so the page never waits for the downloads
- * host, and renders no button and no notice while there is no valid release.
+ * The Titan Launcher banner for /downloads. It sits in its own Suspense
+ * boundary, so the page never waits for the downloads host. Until the feed
+ * answers the banner stands there without its button, at its full height, so
+ * the page under it does not move. Without a valid release there is no banner.
  */
 export function LauncherPromo(props: LauncherPromoProps) {
 	return (
-		<Suspense fallback={null}>
+		<Suspense fallback={<LauncherPromoView {...props} release={null} />}>
 			<LauncherPromoFromFeed {...props} />
 		</Suspense>
 	);

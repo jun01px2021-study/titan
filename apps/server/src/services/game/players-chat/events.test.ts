@@ -17,7 +17,6 @@ import {
 	A,
 	addressOf,
 	allResultsOf,
-	B,
 	resetPlayersChat,
 	resultOf,
 	sectionOf,

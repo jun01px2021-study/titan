@@ -1,7 +1,8 @@
 // Staff console news manager (/api/social/staff/blog, /patches): role matrix,
 // lists with search and counts, and the publish / pin switch: a first publish
 // creates the feed post exactly once (as the editor's full PATCH does), a
-// re-publish creates none, and every change leaves a specific audit row.
+// re-publish creates none, and every change leaves a specific audit row. Patch
+// notes are a read-only archive: their refusals are in patch-archive.test.ts.
 import {
 	afterAll,
 	beforeAll,
@@ -96,24 +97,17 @@ describe("role matrix", () => {
 
 	test("state: player 403, mod 403, admin 200; a refusal changes nothing", async () => {
 		const id = await blog();
-		await PatchModel.create({ content: "Notes", number: "3.0" });
-		const routes = [`/staff/blog/${id}/state`, "/staff/patches/3.0/state"];
-		for (const path of routes) {
-			for (const user of [player, mod]) {
-				// biome-ignore lint/performance/noAwaitInLoops: one request at a time
-				const res = await call("PATCH", path, user, { visible: true });
-				expect({ path, status: res.status }).toEqual({ path, status: 403 });
-			}
+		const path = `/staff/blog/${id}/state`;
+		for (const user of [player, mod]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one request at a time
+			const res = await call("PATCH", path, user, { visible: true });
+			expect(res.status).toBe(403);
 		}
 		expect(await BlogPostModel.countDocuments({ visible: true })).toBe(0);
-		expect(await PatchModel.countDocuments({ visible: true })).toBe(0);
 		expect(await PostModel.countDocuments({})).toBe(0);
 		expect(await logs()).toHaveLength(0);
-		for (const path of routes) {
-			// biome-ignore lint/performance/noAwaitInLoops: one request at a time
-			const res = await call("PATCH", path, admin, { visible: true });
-			expect(res.status).toBe(200);
-		}
+		const res = await call("PATCH", path, admin, { visible: true });
+		expect(res.status).toBe(200);
 	});
 });
 
@@ -359,52 +353,5 @@ describe("PATCH /staff/blog/:id/state", () => {
 		});
 		expect(res.status).toBe(404);
 		expect(await logs()).toHaveLength(0);
-	});
-});
-
-describe("PATCH /staff/patches/:number/state", () => {
-	test("first publish posts to the feed once and keeps the linked blog post", async () => {
-		const linked = await blog({ title: "Linked", visible: true });
-		const patch = await PatchModel.create({
-			blogId: linked,
-			content: "- Fixed things",
-			number: "3.1",
-			publishedAt: LONG_AGO,
-			title: "Spring patch",
-		});
-		const first = await setState("/staff/patches/3.1/state", {
-			pinned: true,
-			visible: true,
-		});
-		expect(first.firstPublish).toBe(true);
-		expect(first.item).toMatchObject({
-			href: "/patches/3.1",
-			number: "3.1",
-			pinned: true,
-			state: "published",
-		});
-		const stored = await PatchModel.findById(patch._id).lean();
-		expect(String(stored?.blogId)).toBe(linked);
-		expect(stored?.content).toBe("- Fixed things");
-		expect(
-			await PostModel.countDocuments({
-				kind: "patch",
-				refId: String(patch._id),
-			})
-		).toBe(1);
-
-		await setState("/staff/patches/3.1/state", { visible: false });
-		await setState("/staff/patches/3.1/state", { visible: true });
-		expect(await PostModel.countDocuments({ kind: "patch" })).toBe(1);
-
-		const rows = await logs();
-		expect(rows).toHaveLength(3);
-		expect(rows[0]?.message).toContain(
-			`set patch note 3.1 "Spring patch" (${String(patch._id)}) (draft -> published; pinned: no -> yes), first publish: posted to the feed`
-		);
-		const missing = await call("PATCH", "/staff/patches/9.9/state", admin, {
-			visible: true,
-		});
-		expect(missing.status).toBe(404);
 	});
 });

@@ -3,34 +3,25 @@
 //
 // A thick enamel ticket in the shape of the other ticket consumables (Entry
 // Ticket, Escape Ticket): notched corners, scalloped ends, a raised rim and a
-// gold inner line, bent a little as if it had been in a pocket. Lit like the
-// other item pictures, with a soft glow behind it.
+// gold inner line, bent a little as if it had been in a pocket.
 //
 //   face   deep stage-curtain crimson, faint curtain folds, a raised gold
-//          trim line following the edge, ENCORE in raised gold that glows a
-//          little, two music notes and ROUND END MUSIC under it
+//          trim line following the edge, ENCORE in raised gold, two
+//          music notes and ROUND END MUSIC under it
 //   stub   past a row of perforation holes, ADMIT ONE up the stub and a star
 //
-// The face maps are in encore-ticket-face.js. render-encore-ticket.ts draws
-// it in headless Chromium into public/art/items/encore-ticket.webp.
+// The face maps are in encore-ticket-face.js; the shared item stage
+// (item-art-stage.js) lights and frames it.
 import {
-	ACESFilmicToneMapping,
 	BufferGeometry,
-	DirectionalLight,
 	Float32BufferAttribute,
 	Group,
 	Mesh,
 	MeshPhysicalMaterial,
-	PerspectiveCamera,
-	PMREMGenerator,
-	Scene,
 	Shape,
 	ShapeGeometry,
-	SRGBColorSpace,
 	Vector2,
-	WebGLRenderer,
 } from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { TessellateModifier } from "three/addons/modifiers/TessellateModifier.js";
 import {
 	mergeVertices,
@@ -57,7 +48,7 @@ function notchCentres() {
 }
 
 /** The ticket outline, counter-clockwise, as a closed list of points. */
-export function outline() {
+function outline() {
 	const { bite, hh, hw, notch } = TICKET;
 	const p = [];
 	const ys = notchCentres();
@@ -159,7 +150,7 @@ function wallGeometry(points) {
 }
 
 /** The ticket as a group facing +Z. */
-export function buildTicket(font, mapSize = 2048) {
+function buildTicket(font, mapSize = 2048) {
 	const points = outline();
 	const face = new MeshPhysicalMaterial({
 		...faceMaps(points, mapSize, font),
@@ -167,7 +158,7 @@ export function buildTicket(font, mapSize = 2048) {
 		clearcoatRoughness: 0.25,
 		color: 0xff_ff_ff,
 		emissive: 0xff_ff_ff,
-		emissiveIntensity: 0.7,
+		emissiveIntensity: 0.12,
 		metalness: 1,
 		normalScale: new Vector2(1, 1),
 		roughness: 1,
@@ -196,77 +187,8 @@ export function buildTicket(font, mapSize = 2048) {
 	return ticket;
 }
 
-/** Rest pose: lying back, rising to the right, like the other tickets. */
-export const POSE = { tilt: -0.62, yaw: -0.18, roll: 0.36 };
-
-/** Draws the ticket into a `px` square canvas (supersampled 4x). */
-export function renderTicket(px, font, pose = POSE) {
-	const big = px * 4;
-	const canvas = document.createElement("canvas");
-	const renderer = new WebGLRenderer({
-		alpha: true,
-		antialias: true,
-		canvas,
-		premultipliedAlpha: true,
-		preserveDrawingBuffer: true,
-	});
-	renderer.setPixelRatio(1);
-	renderer.setSize(big, big, false);
-	renderer.setClearColor(0x00_00_00, 0);
-	renderer.outputColorSpace = SRGBColorSpace;
-	renderer.toneMapping = ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 0.95;
-	const scene = new Scene();
-	const pmrem = new PMREMGenerator(renderer);
-	scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-	pmrem.dispose();
-	scene.environmentIntensity = 0.6;
-	const camera = new PerspectiveCamera(24, 1, 0.1, 20);
-	camera.position.set(0, 0, 6.2);
-	const key = new DirectionalLight(0xff_e6_c4, 2.6);
-	key.position.set(-2.5, 3.2, 4);
-	const fill = new DirectionalLight(0xc8_d8_ff, 0.5);
-	fill.position.set(3, -1.5, 2);
-	const rim = new DirectionalLight(0xff_e6_c0, 1.4);
-	rim.position.set(2.5, 2.5, -3);
-	scene.add(key, fill, rim);
-	const ticket = buildTicket(font);
-	ticket.rotation.set(pose.tilt, pose.yaw, pose.roll, "XYZ");
-	scene.add(ticket);
-	renderer.render(scene, camera);
-	// A soft warm glow behind the ticket, like the other ticket pictures.
-	const out = document.createElement("canvas");
-	out.width = big;
-	out.height = big;
-	const ctx = out.getContext("2d");
-	const halo = ctx.createRadialGradient(
-		big / 2,
-		big / 2,
-		0,
-		big / 2,
-		big / 2,
-		big * 0.5
-	);
-	halo.addColorStop(0, "rgba(255, 186, 96, 0.34)");
-	halo.addColorStop(0.5, "rgba(255, 150, 80, 0.12)");
-	halo.addColorStop(0.85, "rgba(255, 130, 80, 0)");
-	ctx.fillStyle = halo;
-	ctx.fillRect(0, 0, big, big);
-	ctx.drawImage(canvas, 0, 0);
-	let src = out;
-	let size = big;
-	while (size > px) {
-		const next = Math.max(px, size / 2);
-		const dst = document.createElement("canvas");
-		dst.width = next;
-		dst.height = next;
-		const c = dst.getContext("2d");
-		c.imageSmoothingQuality = "high";
-		c.drawImage(src, 0, 0, next, next);
-		src = dst;
-		size = next;
-	}
-	renderer.dispose();
-	renderer.forceContextLoss();
-	return src;
-}
+export const encoreTicket = {
+	build: buildTicket,
+	fit: 0.86,
+	pose: { x: -0.62, y: -0.18, z: 0.36 },
+};

@@ -6,7 +6,11 @@ import type { ReplyAudience, ReplyRules } from "@hype/contracts/social";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 import { toast } from "@/lib/toast";
+import type { CommentsLayout } from "./comment-layout";
 import type { FeedComment } from "./types";
+
+/** Said in place of the reply box under a patch note (a read-only archive). */
+const CLOSED = "New comments are closed.";
 
 /** Said in place of the reply box when the post's setting leaves the viewer out. */
 const REPLY_LIMIT: Record<ReplyAudience, string> = {
@@ -19,6 +23,8 @@ const REPLY_LIMIT: Record<ReplyAudience, string> = {
 export interface ReplyGate {
 	/** May reply (signed in, and the setting lets them). */
 	canReply: boolean;
+	/** Nobody may comment any more (the patch notes archive). */
+	closed: boolean;
 	/** Said in place of the reply box, when the setting leaves them out. */
 	limit: string | null;
 	/** Their replies wait for the author's approval. */
@@ -27,18 +33,53 @@ export interface ReplyGate {
 	reviews: boolean;
 }
 
+/** `closed`: the page knows it before the rules load, so no box flashes. */
 export function replyGate(
 	rules: ReplyRules | undefined,
-	signedIn: boolean
+	signedIn: boolean,
+	closed = false
 ): ReplyGate {
+	if (closed || rules?.closed) {
+		return {
+			canReply: false,
+			closed: true,
+			limit: CLOSED,
+			reviewed: false,
+			reviews: false,
+		};
+	}
 	if (!(signedIn && rules)) {
-		return { canReply: signedIn, limit: null, reviewed: false, reviews: false };
+		return {
+			canReply: signedIn,
+			closed: false,
+			limit: null,
+			reviewed: false,
+			reviews: false,
+		};
 	}
 	return {
 		canReply: rules.canReply,
+		closed: false,
 		limit: rules.canReply ? null : REPLY_LIMIT[rules.replyAudience],
 		reviewed: rules.canReply && rules.approveReplies && !rules.reviewsReplies,
 		reviews: rules.reviewsReplies,
+	};
+}
+
+/** Where the reply box goes, or the line that says comments are closed. */
+export function gatePlace(
+	gate: ReplyGate,
+	layout: CommentsLayout,
+	signedIn: boolean,
+	hasBar: boolean
+) {
+	return {
+		/** In the page's floating bar; a closed thread has no bar. */
+		floats: hasBar && !gate.closed,
+		/** The sheet pads its own text; a page's frame has the padding. */
+		padded: layout === "sheet",
+		/** The gate has the say; if not, the sign-in prompt shows. */
+		shown: signedIn || gate.closed,
 	};
 }
 

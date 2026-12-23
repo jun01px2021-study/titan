@@ -3,7 +3,6 @@
 import type { Metric, StatisticsData } from "@hype/contracts/stats";
 import {
 	CasinoCounterModel,
-	CommentModel,
 	CouponClaimModel,
 	DonationModel,
 	EmoteModel,
@@ -15,6 +14,7 @@ import {
 	NotificationModel,
 	PostModel,
 	ProfileModel,
+	ReplyModel,
 	ServerPlaytimeModel,
 	StaffApplicationModel,
 	StoreItemModel,
@@ -243,7 +243,7 @@ async function community(): Promise<Pick<Overview, "activity" | "forums">> {
 		threadSubscribed,
 	] = await Promise.all([
 		PostModel.countDocuments(NOT_DELETED).exec(),
-		CommentModel.countDocuments(NOT_DELETED).exec(),
+		ReplyModel.countDocuments(NOT_DELETED).exec(),
 		countLinkedTotal(POST_LIKES),
 		countLinkedTotal(COMMENT_LIKES),
 		countLinkedTotal(POST_SUBSCRIPTIONS),

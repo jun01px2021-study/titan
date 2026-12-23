@@ -8,15 +8,16 @@
 /**
  * Bytes the panel needs besides its title and text: the spacers, the line end
  * of the text, the longest set of action keys ("Use", "Unfavourite",
- * "Unequip", "Delete"), "[More text n/n]", "[< Inventory]", "[> Sell]" and
+ * "Delete", "Possible contents"), "[More text n/n]", "[< Inventory]", "[> Sell]" and
  * "[Close]" (SourceMod draws a key as "->N. label\n").
  */
-#define INSPECT_TAIL_BYTES 128
+#define INSPECT_TAIL_BYTES 140
 
 static const char g_EquippableTypes[][] =
 {
 	"Badge", "Name Tag", "Name Dye", "Chat Dye", "Battle Call", "Medic Cry", "Taunt Reaction",
-	"Trail", "REM", "Dispenser Theme", "Spawn Music", "Charge Reaction", "Ubercharge Reaction", "Death Cry"
+	"Trail", "REM", "Dispenser Theme", "Spawn Music", "Upgrade Station Music", "Charge Reaction", "Ubercharge Reaction", "Death Cry",
+	"Death Ragdoll"
 };
 
 static bool Inspect_TypeContains(int client, const char[] needle)
@@ -43,6 +44,15 @@ static void Inspect_Key(Panel panel, int client, int &key, const char[] label, I
 	if (key < sizeof(g_InspectKeys[]))
 	{
 		g_InspectKeys[client][key] = action;
+	}
+}
+
+/** The Delete key; a badge or a medal has none, it can never be deleted (#1469). */
+static void Inspect_DeleteKey(Panel panel, int client, int &key)
+{
+	if (!Inspect_TypeContains(client, "Badge") && !Inspect_TypeContains(client, "Medal"))
+	{
+		Inspect_Key(panel, client, key, "Delete", Action_Delete);
 	}
 }
 
@@ -81,7 +91,7 @@ void Inspect_Panel(int client)
 
 	char favourite[16];
 	strcopy(favourite, sizeof(favourite), g_Selected[client].favourite ? "Unfavourite" : "Favourite");
-	bool equipped = g_Selected[client].equippedSlot[0] != '\0';
+	bool equipped = Ragdolls_Selected(client) ? Ragdolls_InSlot(client) : g_Selected[client].equippedSlot[0] != '\0';
 	bool usable = Inspect_TypeContains(client, "Emote") || Inspect_TypeContains(client, "Consumable");
 	InspectAction use = Inspect_TypeContains(client, "Emote") ? Action_Emote : Action_Use;
 	InspectAction toggle = equipped ? Action_Unequip : Action_Equip;
@@ -92,37 +102,41 @@ void Inspect_Panel(int client)
 	{
 		Inspect_Key(panel, client, key, "Use", Action_Paint);
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);
-		Inspect_Key(panel, client, key, "Delete", Action_Delete);
+		Inspect_DeleteKey(panel, client, key);
 	}
 	else if (usable)
 	{
 		Inspect_Key(panel, client, key, "Use", use);
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);
 		Inspect_Key(panel, client, key, toggleLabel, toggle);
-		Inspect_Key(panel, client, key, "Delete", Action_Delete);
+		Inspect_DeleteKey(panel, client, key);
 	}
 	else if (equipped || Inspect_IsEquippableType(client) || g_Selected[client].equippable)
 	{
 		Inspect_Key(panel, client, key, toggleLabel, toggle);
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);
-		Inspect_Key(panel, client, key, "Delete", Action_Delete);
+		Inspect_DeleteKey(panel, client, key);
 	}
 	else if (StrEqual(g_Selected[client].type, "Miscellaneous"))
 	{
 		Inspect_Key(panel, client, key, "Use", Action_Use);
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);
-		Inspect_Key(panel, client, key, "Delete", Action_Delete);
+		Inspect_DeleteKey(panel, client, key);
 	}
 	else if (StrEqual(g_Selected[client].type, "Weapon"))
 	{
 		Inspect_Key(panel, client, key, "Draw", Action_Draw);
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);
-		Inspect_Key(panel, client, key, "Delete", Action_Delete);
+		Inspect_DeleteKey(panel, client, key);
 	}
 	else
 	{
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);
-		Inspect_Key(panel, client, key, "Delete", Action_Delete);
+		Inspect_DeleteKey(panel, client, key);
+	}
+	if (key < 6 && Contents_IsChest(client))
+	{
+		Inspect_Key(panel, client, key, "Possible contents", Action_Contents);
 	}
 	panel.DrawText(" ");
 	while (key < 6)
@@ -200,6 +214,10 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int ke
 		{
 			Paint_Use(client);
 		}
+		case Action_Contents:
+		{
+			Contents_Open(client, 0);
+		}
 		case Action_Emote:
 		{
 			if (g_bEffects)
@@ -223,6 +241,11 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int ke
 			if (Inspect_TypeContains(client, "Consumable") && g_Menu[client].region[0] == '\0')
 			{
 				Actions_EquipSlotMenu(client);
+			}
+			// A Death Ragdoll asks too: your own body, your kills or both (#1485).
+			else if (Ragdolls_Selected(client) && g_Menu[client].region[0] == '\0')
+			{
+				Ragdolls_EquipMenu(client);
 			}
 			else
 			{

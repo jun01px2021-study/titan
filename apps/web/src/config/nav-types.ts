@@ -6,6 +6,11 @@ import type { Route } from "next";
 import type { NewBadgeId } from "@/lib/new-badges/registry";
 
 export interface NavVisibility {
+	/**
+	 * Hidden for a player who said they are under 18 (the arcade's 18+ rule,
+	 * `isMinor` in @hype/contracts/age).
+	 */
+	adultOnly?: true;
 	/** Hidden unless signed in. */
 	auth?: boolean;
 	/** Hidden while this feature flag is off (`GET /api/core/flags`). */
@@ -35,6 +40,11 @@ export interface NavChild extends NavVisibility {
 }
 
 export interface NavItem extends NavVisibility {
+	/**
+	 * Pages below this address that are rows of their own (Giveaways, below
+	 * /arcade): they light up their own row, not this one.
+	 */
+	apart?: readonly Route[];
 	children?: NavChild[];
 	/** Not a route of this app (see ExternalNavItem). */
 	external?: false;

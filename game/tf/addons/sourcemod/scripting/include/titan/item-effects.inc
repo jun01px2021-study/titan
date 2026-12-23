@@ -1,6 +1,6 @@
 // Text item types (Prefix Divider, Hud Title, Join, Join Team and Leave
-// Message, Death Card, Spectator Tag, *DEAD* Tag, Chat Bubble): reading an
-// equipped item's text from the loadout snapshot and the checks every plugin
+// Message, Death Card, Spectator Tag, *DEAD* Tag, Chat Bubble, Gravestone
+// Message): reading an equipped item's text from the loadout snapshot and the checks every plugin
 // repeats before it shows one.
 //
 // The server decides what may be shown: it refuses bad item texts and bad

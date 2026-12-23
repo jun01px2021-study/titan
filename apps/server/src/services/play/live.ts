@@ -1,9 +1,13 @@
 // The Play page's live feed (#892): the awake legend, today's daily raid and
 // the community goal in one read, for the "Live now" cards on titan.tf and
 // in the launcher (contract: packages/contracts/src/play-live.ts). Each part
-// is null while its event is not running; a feature behind a flag that is
-// off counts as not running.
+// is null while its event is not running.
 import type { CommunityWeek } from "@hype/contracts/challenges";
+import {
+	COMMUNITY_GOAL_REWARD,
+	COMMUNITY_TOP_TEXT,
+	communityPlaceReward,
+} from "@hype/contracts/community-rewards";
 import type { RaidItem } from "@hype/contracts/events";
 import {
 	type LegendsHunt,
@@ -26,7 +30,6 @@ import {
 } from "@hype/db";
 
 import { communityPartOf, currentCommunityWeek } from "../challenges/community";
-import { isFlagEnabled } from "../core/flags";
 import { currentRaid } from "../events/reports";
 import { daySlot } from "../events/schedule";
 import { toItemDefView } from "../inventory/catalog";
@@ -39,7 +42,7 @@ const RAID_START_MS = 60_000;
 /** Raid servers pay double gems and XP. */
 export const RAID_MULTIPLIER = 2;
 /** The goal's reward (store item 2518, services/challenges/community.ts). */
-export const GOAL_REWARD = "Legendary chest";
+export const GOAL_REWARD = COMMUNITY_GOAL_REWARD;
 /** One build of the public feed serves every reader for this long. */
 const MEMO_MS = 10_000;
 
@@ -114,6 +117,7 @@ export function goalPart(
 		...week,
 		reward: GOAL_REWARD,
 		...(rewardItem ? { rewardItem } : {}),
+		...(week.rewardsByPlace ? { rewardTop: COMMUNITY_TOP_TEXT } : {}),
 	};
 }
 
@@ -164,15 +168,11 @@ async function readRaid(): Promise<{
 }
 
 async function buildPlayLive(now: Date): Promise<PlayLive> {
-	const [huntOn, goalsOn] = await Promise.all([
-		isFlagEnabled("legendsHunt"),
-		isFlagEnabled("challenges"),
-	]);
 	const [hunt, raid, week, rewardItem] = await Promise.all([
-		huntOn ? publicHunt(now) : null,
+		publicHunt(now),
 		readRaid(),
-		goalsOn ? currentCommunityWeek(now) : null,
-		goalsOn ? readRewardItem() : null,
+		currentCommunityWeek(now),
+		readRewardItem(),
 	]);
 	return {
 		...legendPart(hunt, now),
@@ -210,9 +210,14 @@ export function mePart(
 		slot === undefined
 			? undefined
 			: legends?.legends.find((row) => row.slot === slot);
+	const goalRank = feed.goal ? (goal?.rank ?? null) : null;
+	const goalReward = feed.goal?.rewardsByPlace
+		? communityPlaceReward(goalRank)
+		: null;
 	return {
 		goalPoints: feed.goal ? Math.max(0, goal?.points ?? 0) : 0,
-		goalRank: feed.goal ? (goal?.rank ?? null) : null,
+		goalRank,
+		...(goalReward ? { goalReward } : {}),
 		legendDamage: Math.max(0, mine?.damage ?? 0),
 		legendRank: mine?.rank ?? null,
 	};

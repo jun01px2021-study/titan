@@ -1,11 +1,12 @@
-// Drag, keyboard and double-click handling for the sidebar's resize handle
-// (components/sidebar-resize-handle.tsx). The saved width is read in the
-// first render, so the sidebar paints at its saved width with no jump.
-import type {
-	KeyboardEvent as ReactKeyboardEvent,
-	PointerEvent as ReactPointerEvent,
-} from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+// The sidebar's width: the saved choice, clamped to the window, and the shared
+// resize handle's drag, keys and double-click (components/
+// sidebar-resize-handle.tsx). The saved width is read in the first render, so
+// the sidebar paints at its saved width with no jump.
+import {
+	type ResizeHandleHandlers,
+	useResizeHandle,
+} from "@hype/ui/hooks/use-resize-handle";
+import { useCallback, useEffect, useState } from "react";
 
 import {
 	clampSidebarWidth,
@@ -14,7 +15,6 @@ import {
 	SIDEBAR_DEFAULT,
 	SIDEBAR_MIN,
 	sidebarMaxFor,
-	sidebarWidthForKey,
 	writeSidebarWidth,
 } from "./sidebar-width";
 
@@ -38,17 +38,9 @@ function useWindowWidth() {
 
 export interface ResizableSidebar {
 	dragging: boolean;
-	handleProps: {
-		"aria-valuemax": number;
-		"aria-valuemin": number;
-		"aria-valuenow": number;
-		onDoubleClick: () => void;
-		onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => void;
-		onLostPointerCapture: () => void;
-		onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
-		onPointerMove: (event: ReactPointerEvent<HTMLElement>) => void;
-		onPointerUp: (event: ReactPointerEvent<HTMLElement>) => void;
-	};
+	handlers: ResizeHandleHandlers;
+	/** The widest it may be in this window. */
+	max: number;
 	/** The window is too narrow for the full sidebar: show the icon rail. */
 	rail: boolean;
 	/** The full sidebar's width (the rail has its own, fixed width). */
@@ -63,12 +55,6 @@ export function useResizableSidebar(): ResizableSidebar {
 		const saved = storage();
 		return saved ? readSidebarWidth(saved) : SIDEBAR_DEFAULT;
 	});
-	const [dragging, setDragging] = useState(false);
-	const drag = useRef<{
-		lastWidth: number;
-		startWidth: number;
-		startX: number;
-	} | null>(null);
 	const width = clampSidebarWidth(preferred, windowWidth);
 	const max = sidebarMaxFor(windowWidth);
 
@@ -80,76 +66,17 @@ export function useResizableSidebar(): ResizableSidebar {
 		}
 	}, []);
 
-	// While dragging the whole window shows the resize cursor, so it does not
-	// flicker when the pointer runs ahead of the handle.
-	useEffect(() => {
-		if (!dragging) {
-			return;
-		}
-		const root = document.documentElement;
-		root.dataset.sidebarResizing = "";
-		return () => {
-			delete root.dataset.sidebarResizing;
-		};
-	}, [dragging]);
-
-	const endDrag = useCallback(() => {
-		if (!drag.current) {
-			return;
-		}
-		const next = drag.current.lastWidth;
-		drag.current = null;
-		setDragging(false);
-		commit(next);
-	}, [commit]);
+	const { dragging, handlers } = useResizeHandle({
+		measure: () => ({ max, min: SIDEBAR_MIN, width }),
+		onCommit: commit,
+		onReset: () => commit(SIDEBAR_DEFAULT),
+		onResize: setPreferred,
+	});
 
 	return {
 		dragging,
-		handleProps: {
-			"aria-valuemax": max,
-			"aria-valuemin": SIDEBAR_MIN,
-			"aria-valuenow": width,
-			onDoubleClick: () => commit(SIDEBAR_DEFAULT),
-			onKeyDown: (event) => {
-				const next = sidebarWidthForKey(event.key, event.shiftKey, width, max);
-				if (next !== null) {
-					event.preventDefault();
-					commit(next);
-				}
-			},
-			onLostPointerCapture: endDrag,
-			onPointerDown: (event) => {
-				if (event.button !== 0) {
-					return;
-				}
-				event.preventDefault();
-				event.currentTarget.setPointerCapture(event.pointerId);
-				drag.current = {
-					lastWidth: width,
-					startWidth: width,
-					startX: event.clientX,
-				};
-				setDragging(true);
-			},
-			onPointerMove: (event) => {
-				if (!drag.current) {
-					return;
-				}
-				const { startWidth, startX } = drag.current;
-				const next = clampSidebarWidth(
-					startWidth + event.clientX - startX,
-					window.innerWidth
-				);
-				drag.current.lastWidth = next;
-				setPreferred(next);
-			},
-			onPointerUp: (event) => {
-				if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-					event.currentTarget.releasePointerCapture(event.pointerId);
-				}
-				endDrag();
-			},
-		},
+		handlers,
+		max,
 		rail: isRailWindow(windowWidth),
 		width,
 	};

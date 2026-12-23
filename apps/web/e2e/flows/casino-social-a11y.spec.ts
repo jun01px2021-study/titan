@@ -14,6 +14,7 @@ const A11Y_ROUTES = [
 	"/",
 	"/activity",
 	"/profiles",
+	"/bans",
 	"/votes",
 	"/workshop",
 	"/settings/sessions",

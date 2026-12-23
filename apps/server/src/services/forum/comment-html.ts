@@ -1,11 +1,13 @@
 // Memoised HTML of forum comments: renderForumMarkdown output kept for a short
 // TTL under an entry and character budget. Used by comments.ts.
+import { createHash } from "node:crypto";
 import type { ForumComment } from "@hype/db";
 import { type RenderContext, renderForumMarkdown } from "./format";
 import type { ObjectId } from "./mongo";
 
-type CommentSource = Pick<ForumComment, "createdAt" | "message"> & {
+type CommentSource = Pick<ForumComment, "message"> & {
 	_id: ObjectId;
+	authorId?: unknown;
 	/** Set on comments imported from the old site. */
 	legacyId?: number | null;
 };
@@ -48,9 +50,8 @@ function forgetRendered(key: string): void {
 }
 
 /**
- * `renderForumMarkdown` output of one comment, memoised. Comments cannot be
- * edited (only created and soft-deleted) and have no edit timestamp, so the
- * id plus the creation time and message length identify the source text.
+ * `renderForumMarkdown` output of one comment, memoised under its id and a
+ * hash of its text, so an edit (#908) shows at once.
  * Mentions and emotes resolved through `ctx` show their changes after the
  * TTL. The cached value is the output of the unchanged render and sanitise
  * pipeline.
@@ -60,12 +61,13 @@ export function renderCommentHtml(
 	ctx: RenderContext,
 	now = Date.now()
 ): string {
-	const key = `${String(c._id)}:${new Date(c.createdAt).getTime()}:${c.message.length}`;
+	const key = `${String(c._id)}:${createHash("sha1").update(c.message).digest("base64")}`;
 	const hit = renderedComments.get(key);
 	if (hit && hit.expires > now) {
 		return hit.html;
 	}
 	const html = renderForumMarkdown(c.message, ctx, {
+		authorId: c.authorId,
 		legacy: isLegacyComment(c),
 	});
 	forgetRendered(key);

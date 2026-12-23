@@ -18,6 +18,7 @@ import {
 } from "@/components/stats/load-board";
 import { YourStanding } from "@/components/stats/your-standing";
 import { type PageSearchParams, paramOf } from "@/lib/search-query";
+import { pageMetadata } from "@/lib/seo";
 
 const BASE = "/leaderboards";
 const API = "/api/stats/leaderboards/overall";
@@ -37,17 +38,21 @@ export async function generateMetadata({
 	searchParams,
 }: Props): Promise<Metadata> {
 	if (isCouples(await searchParams)) {
-		return couplesMetadata;
+		return pageMetadata({
+			...couplesMetadata,
+			path: `${BASE}?tab=${COUPLES_TAB}`,
+		});
 	}
 	const { where } = await loadBoard<Board>(
 		API,
 		searchParams as ScopeSearchParams,
 		{ limit: ROWS }
 	);
-	return {
+	return pageMetadata({
 		description: `Meet the top players${where}.`,
+		path: BASE,
 		title: `Leaderboards${where}`,
-	};
+	});
 }
 
 export default async function LeaderboardsPage({ searchParams }: Props) {

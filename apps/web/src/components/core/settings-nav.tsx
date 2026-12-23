@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { SubNav } from "@/components/site/sub-nav";
+import { useMe } from "@/hooks/use-me";
 
 export interface SettingsTab {
 	/** The page's one line under the Settings title (else the summary). */
@@ -37,27 +38,33 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
 	{ href: "/settings/data", title: "Your data" },
 ];
 
-interface SettingsNavProps {
-	/** The tab to mark as current when the page is not under /settings. */
-	activeHref?: string;
-	/** Another tab list (a design preview of a section that is not live yet). */
-	tabs?: readonly SettingsTab[];
-}
+const SECURITY_TAB: SettingsTab = {
+	description:
+		"Two-step sign-in: your authenticator app, passkeys and recovery codes.",
+	href: "/settings/security",
+	title: "Security",
+};
+
+const STAFF_TABS: readonly SettingsTab[] = SETTINGS_TABS.flatMap((tab) =>
+	tab.href === "/settings/sessions" ? [SECURITY_TAB, tab] : [tab]
+);
+
+/** Two-step sign-in is for staff accounts (#484), so only they get the tab. */
+const useSettingsTabs = () =>
+	useMe().data?.twoStep ? STAFF_TABS : SETTINGS_TABS;
 
 /**
  * Settings on desktop: a side rail in SubNav's type and colours, the
  * current tab marked by an accent bar on its left. Phones get
  * `SettingsSubNav` above the title instead.
  */
-export function SettingsNav({
-	tabs = SETTINGS_TABS,
-	activeHref,
-}: SettingsNavProps = {}) {
+export function SettingsNav() {
+	const tabs = useSettingsTabs();
 	const pathname = usePathname();
 	return (
 		<nav aria-label="Settings" className="hidden flex-col gap-0.5 md:flex">
 			{tabs.map((tab) => {
-				const active = (activeHref ?? pathname) === tab.href;
+				const active = pathname === tab.href;
 				return (
 					<Link
 						aria-current={active ? "page" : undefined}
@@ -77,15 +84,12 @@ export function SettingsNav({
 }
 
 /** Settings on phones: the site's SubNav, above the title. */
-export function SettingsSubNav({
-	tabs = SETTINGS_TABS,
-	activeHref,
-}: SettingsNavProps = {}) {
+export function SettingsSubNav() {
+	const tabs = useSettingsTabs();
 	return (
 		<SubNav
 			className="md:hidden"
 			items={tabs.map((tab) => ({
-				active: activeHref ? tab.href === activeHref : undefined,
 				exact: true,
 				href: tab.href,
 				title: tab.title,
@@ -99,7 +103,7 @@ export function SettingsSubNav({
 export function SettingsDescription() {
 	const pathname = usePathname();
 	return (
-		SETTINGS_TABS.find((tab) => tab.href === pathname)?.description ??
+		STAFF_TABS.find((tab) => tab.href === pathname)?.description ??
 		SETTINGS_SUMMARY
 	);
 }

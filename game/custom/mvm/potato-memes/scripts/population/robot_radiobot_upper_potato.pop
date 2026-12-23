@@ -471,7 +471,7 @@ WaveSchedule
 		}
 		GateBot_Scout_Sandman_FastCharge_Crit_U
 		{
-			ClassIcon	scout_stun_crit
+			ClassIcon	scout_stun
 			Health	125
 			Name	"Hyper League Scout"
 			Class	Scout
@@ -846,7 +846,7 @@ WaveSchedule
 		}
 		GateBot_Soldier_Extended_Concheror_Crit_U
 		{
-			ClassIcon	soldier_conch_crit
+			ClassIcon	soldier_conch
 			Health	200
 			Name	"Extended Conch Soldier"
 			Class	Soldier
@@ -1218,7 +1218,7 @@ WaveSchedule
 		}
 		GateBot_Soldier_RocketShotgun_Crit_U
 		{
-			ClassIcon	soldier_blackbox_crit
+			ClassIcon	soldier_blackbox
 			Health	200
 			Name	"Black Box Soldier"
 			Class	Soldier
@@ -2141,7 +2141,7 @@ WaveSchedule
 		}
 		GateBot_Heavyweapons_Shotgun_Crit_U
 		{
-			ClassIcon	heavy_shotgun_crit
+			ClassIcon	heavy_shotgun
 			Health	300
 			Name	"Heavy Shotgun"
 			Class	HeavyWeapons
@@ -2220,7 +2220,7 @@ WaveSchedule
 		}
 		GateBot_Heavyweapons_Heavyweight_Champ_Crit_U
 		{
-			ClassIcon	heavy_champ_crit
+			ClassIcon	heavy_champ
 			Name	"Heavyweight Champ"
 			Class	HeavyWeapons
 			EventChangeAttributes
@@ -3182,7 +3182,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Scout_Bonk_Crit_U
 		{
-			ClassIcon	scout_bonk_giant_crit
+			ClassIcon	scout_bonk_giant
 			Health	1600
 			Name	"Giant Scout"
 			Class	Scout
@@ -3290,7 +3290,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Scout_Fast_Crit_U
 		{
-			ClassIcon	scout_giant_fast_crit
+			ClassIcon	scout_giant_fast
 			Health	1200
 			Name	"Super Scout"
 			Class	Scout
@@ -3531,7 +3531,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Scout_Baseball_Armored_Crit_U
 		{
-			ClassIcon	scout_stun_giant_armored_crit
+			ClassIcon	scout_stun_giant_armored
 			Health	3000
 			Name	"Armored Major League Scout"
 			Class	Scout
@@ -3766,7 +3766,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Soldier_Extended_Concheror_Crit_U
 		{
-			ClassIcon	soldier_conch_giant_crit
+			ClassIcon	soldier_conch_giant
 			Health	3800
 			Name	"Giant Concheror Soldier"
 			Class	Soldier
@@ -4363,7 +4363,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Soldier_RocketPush_Crit_U
 		{
-			ClassIcon	soldier_libertylauncher_giant_crit
+			ClassIcon	soldier_libertylauncher_giant
 			Health	4000
 			Name	"Giant Blast Soldier"
 			Class	Soldier
@@ -4523,7 +4523,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Soldier_RocketShotgun_Crit_U
 		{
-			ClassIcon	soldier_blackbox_giant_crit
+			ClassIcon	soldier_blackbox_giant
 			Health	4200
 			Name	"Giant Black Box Soldier"
 			Class	Soldier
@@ -4815,7 +4815,7 @@ WaveSchedule
 		{
 			Class Pyro
 			Name "Giant Pyro"
-			ClassIcon pyro_giant_crit
+			ClassIcon pyro_giant
 			Health 3000
 			EventChangeAttributes
 			{
@@ -4922,7 +4922,7 @@ WaveSchedule
 		{
 			Class Pyro
 			Name "Giant Pyro"
-			ClassIcon pyro_giant_crit
+			ClassIcon pyro_giant
 			Health 3000
 			EventChangeAttributes
 			{
@@ -5036,7 +5036,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Demoman_Trash_Crit_U //Full stock, no stats
 		{
-			ClassIcon	demo_giant_crit
+			ClassIcon	demo_giant
 			Health	3300
 			Name	"Giant Demoman"
 			Class	Demoman
@@ -5160,7 +5160,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Demoman_Crit_U //0.5 Fire Rate
 		{
-			ClassIcon	demo_giant_crit
+			ClassIcon	demo_giant
 			Health	3300
 			Name	"Giant Demoman"
 			Class	Demoman
@@ -5289,7 +5289,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Demoman_Spammer_Crit_U //The best one
 		{
-			ClassIcon	demo_giant_crit
+			ClassIcon	demo_giant
 			Health	3300
 			Name	"Giant Rapid Fire Demoman"
 			Class	Demoman
@@ -5425,7 +5425,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Demo_Burst_Crit_U
 		{
-			ClassIcon	demo_burst_giant_crit
+			ClassIcon	demo_burst_giant
 			Health	3300
 			Name	"Giant Burst Fire Demo"
 			Class	Demoman
@@ -5562,7 +5562,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Boxing_Heavy_Crit_U
 		{
-			ClassIcon	heavy_champ_giant_crit
+			ClassIcon	heavy_champ_giant
 			Health	5000
 			Name	"Super Heavyweight Champ"
 			Class	HeavyWeapons
@@ -5691,7 +5691,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Heavyweapons_Crit_U
 		{
-			ClassIcon	heavy_giant_crit
+			ClassIcon	heavy_giant
 			Health	5000
 			Name	"Giant Heavy"
 			Class	HeavyWeapons
@@ -5819,7 +5819,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Heavyweapons_Heater_Crit_U
 		{
-			ClassIcon	heavy_heater_giant_crit
+			ClassIcon	heavy_heater_giant
 			Health	5000
 			Name	"Giant Heavy"
 			Class	HeavyWeapons
@@ -6314,7 +6314,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Heavyweapons_Shotgun_Crit_U
 		{
-			ClassIcon	heavy_shotgun_giant_crit
+			ClassIcon	heavy_shotgun_giant
 			Health	5000
 			Name	"Giant Shotgun Heavy"
 			Class	HeavyWeapons
@@ -6722,7 +6722,7 @@ WaveSchedule
 		
 		GateBot_Heavyweapons_Rifle_U
 		{
-			ClassIcon	heavy_rifle
+			ClassIcon	heavy
 			Health	300
 			Name	"Rifle Heavy"
 			Class	HeavyWeapons
@@ -7776,7 +7776,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Demo_Scatter_Clusterbomb_Crit_U
 		{
-			ClassIcon	demo_scatter_giant_crit
+			ClassIcon	demo_scatter_giant
 			Health	3300
 			Name	"Giant Scatter Bomb Demo"
 			Class	Demoman
@@ -7934,7 +7934,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Demo_Herp_SteelBomber_Crit_U //Boss from Ruins Rumble now as a big boy
 		{
-			ClassIcon	demo_scatter_giant_crit
+			ClassIcon	demo_scatter_giant
 			Health	4200
 			Name	"Corporal Bomber Crits"
 			Class	Demoman
@@ -8018,7 +8018,7 @@ WaveSchedule
 		
 		GateBot_Giant_Heavyweapons_Rifle_U
 		{
-			ClassIcon	heavy_rifle_giant
+			ClassIcon	heavy_giant
 			Health	5000
 			Name	"Giant Rifle Heavy"
 			Class	HeavyWeapons
@@ -8476,7 +8476,7 @@ WaveSchedule
 		}
 		GateBot_Giant_Heavyweapons_Herp_KritOnKill_U
 		{
-			ClassIcon	heavy_deflector_kritonkill
+			ClassIcon	heavy_deflector
 			Health	5500
 			Name	"Giant Kritz-on-Kill Heavy"
 			Class	HeavyWeapons

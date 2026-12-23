@@ -1,7 +1,8 @@
 // titan-quests — quests in game (docs/game/ARCHITECTURE.md §10.1 "titan-quests",
 // §13 "quests-law").
 //
-// Up to five quests per player, read from the `quests` snapshot section. The
+// Up to five quests per player, eight with Titan+ (#1548), read from the
+// `quests` snapshot section; `quests.max` is the player's own limit. The
 // law engine (Titan_OnLaw) progresses them locally against the compiled
 // LawFilter; progress goes to the server as `quest:<playerQuestId>` hot
 // counters. The SERVER completes quests, grants the rewards (XP, gems,
@@ -15,7 +16,12 @@
 // Modules (titan-quests/*.sp): globals, cache (snapshot → slots + compiled
 // filters), progress (Titan_OnLaw, hints, local completion), menu (!quests,
 // actions, replace), actions (pin / replace / report events and results),
-// notices (completion / drop broadcasts), timer (drop tick, round end).
+// notices (completion / drop broadcasts), timer (drop tick, round end), panel
+// (tracked daily contracts on the titan-hud side panel, #1269, and the blocks
+// of an Auto side panel, #1419).
+//
+// Players see these as "Daily contracts" (#62): !quest, !quests, !q and
+// !mycontracts open the Daily page of the one contracts menu (!contracts).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -27,12 +33,22 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/number>
-#include <titan/common/motd>
+#include <titan/site>
 #include <titan/common/chat>
 #include <titan/perf>
 #include <titan/events/quests-law>
+#include <titan/tracking>
 #include <titan/lawextra>
 #include <titan/modes>
+#include <titan/challenges>
+#include <titan/menu>
+#include <titan/common/wrap>
+#include <titan/common/utf8>
+#include <titan/common/contract-hint>
+
+#undef REQUIRE_PLUGIN
+#include <titan/hud>
+#define REQUIRE_PLUGIN
 
 #include "titan-quests-law/shared.sp"
 #include "titan-quests/globals.sp"
@@ -42,6 +58,7 @@
 #include "titan-quests/menu.sp"
 #include "titan-quests/notices.sp"
 #include "titan-quests/timer.sp"
+#include "titan-quests/panel.sp"
 
 public Plugin myinfo =
 {
@@ -58,7 +75,9 @@ public void OnPluginStart()
 	Menu_Init();
 	Actions_Init();
 	Timer_Init();
+	LogMessage("titan-quests: reads up to %d daily contracts (#1548)", QUESTS_MAX);
 
+	g_bHud = LibraryExists("titan-hud");
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Cache_Reset(client);
@@ -66,6 +85,22 @@ public void OnPluginStart()
 		{
 			Cache_Load(client);
 		}
+	}
+}
+
+public void OnLibraryAdded(const char[] name)
+{
+	if (StrEqual(name, "titan-hud"))
+	{
+		g_bHud = true;
+	}
+}
+
+public void OnLibraryRemoved(const char[] name)
+{
+	if (StrEqual(name, "titan-hud"))
+	{
+		g_bHud = false;
 	}
 }
 
@@ -88,6 +123,7 @@ public void OnClientDisconnect(int client)
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cache_Load(client);
+	Panel_Forget(client);
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
@@ -95,6 +131,12 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	if (StrEqual(section, "quests"))
 	{
 		Cache_Load(client);
+		Panel_Forget(client);
+	}
+	else if (StrEqual(section, "tracking"))
+	{
+		Cache_OnTrackingUpdated(client);
+		Panel_Refresh(client);
 	}
 	else if (StrEqual(section, "settings"))
 	{
@@ -122,4 +164,11 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, const char[] steamId64, TitanEventStatus status, const char[] code, JSONObject result)
 {
 	Actions_OnResult(type, steamId64, status, code);
+}
+
+/* --------------------------------- titan-hud --------------------------------- */
+
+public void TitanHud_OnPanelRefresh(int client)
+{
+	Panel_Refresh(client);
 }

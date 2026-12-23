@@ -1,54 +1,147 @@
 "use client";
 
-// The robot builder of a TFBot spawner (#919): class, skill, health, scale,
-// behaviour, the stock Attributes flags, items (typed, or picked from the TF2
-// item list) and their attributes. Keys without a field (rafmod's included)
-// are typed as KeyValues below them.
+// The robot builder of a TFBot (#919, #1303): skill, health and size, what it
+// may do, its weapons and hats as pictures, and their attributes. The class
+// comes from the robot grid. Keys without a control (rafmod's included) are
+// typed as KeyValues in the fold at the end.
 
 import { Button } from "@hype/ui/components/button";
-import type { PickOptions } from "@hype/ui/components/option-select";
-import { PlusIcon, Trash2Icon } from "lucide-react";
 
+import { hudIconLabel, hudIcons } from "@/lib/mvm/hud-icons";
 import {
 	BEHAVIORS,
-	BOT_ATTRIBUTES,
 	BOT_CLASSES,
 	type Bot,
-	type ItemAttributes,
-	newId,
 	SKILLS,
 	WEAPON_RESTRICTIONS,
 } from "@/lib/mvm/mission";
+import { FLAG_GROUPS } from "@/lib/mvm/robot-flags";
+import { CLASS_IDS, classLabel, classOf } from "@/lib/mvm/robots";
 
-import { AttributeRows, KvField, PickField, TextField } from "./fields";
-import { ItemNameField, ItemsField } from "./item-pick";
+import { AttributeRows } from "./attribute-rows";
+import { TypedName } from "./chip-field";
+import {
+	ChoiceField,
+	FIELD_GRID,
+	Fold,
+	KvField,
+	PickField,
+	TextField,
+	TOUCH_ROW,
+} from "./fields";
+import { ItemAttributesField } from "./item-attributes";
+import { ItemsField } from "./item-pick";
+import { useMissionScene } from "./mission-scene";
+import { NumberField } from "./number-field";
 
 const NONE = "none";
 
-/** Options with a first "none" entry that leaves the key out. */
-function withNone(
+/** Options with a first one that leaves the key out. */
+const withNone = (
 	none: string,
 	values: readonly string[],
 	label: (value: string) => string = (value) => value
-): PickOptions {
-	return [
-		{ label: none, value: NONE },
-		...values.map((value) => ({ label: label(value), value })),
-	];
-}
+) => [
+	{ label: none, value: NONE },
+	...values.map((value) => ({ label: label(value), value })),
+];
 
-const CLASS_OPTIONS = withNone("From the template", BOT_CLASSES, (value) =>
-	value === "Heavyweapons" ? "Heavy" : value
-);
-const SKILL_OPTIONS = withNone("From the template", SKILLS);
-const WEAPON_OPTIONS = withNone("Any weapon", WEAPON_RESTRICTIONS, (value) =>
+const SKILL_OPTIONS = withNone("Default", SKILLS);
+const WEAPON_OPTIONS = withNone("Any", WEAPON_RESTRICTIONS, (value) =>
 	value.replace("Only", " only")
 );
-const BEHAVIOR_OPTIONS = withNone("Default", BEHAVIORS);
+const BEHAVIOR_LABELS: Readonly<Record<string, string>> = {
+	Mobber: "Hunts players",
+	Push: "Pushes on",
+};
+const BEHAVIOR_OPTIONS = withNone(
+	"Default",
+	BEHAVIORS,
+	(value) => BEHAVIOR_LABELS[value] ?? value
+);
+const CLASS_OPTIONS = [
+	{ label: "From its template", value: NONE },
+	...BOT_CLASSES.map((value) => ({ label: classLabel(value), value })),
+];
 
 /** A picked option back to the field's value ("" for none). */
 function picked<T extends string>(list: readonly T[], value: string): T | "" {
 	return list.find((entry) => entry === value) ?? "";
+}
+
+type SetBot = (patch: Partial<Bot>) => void;
+
+/** What the robot can and cannot do: the stock Attributes flags. */
+function FlagsField({ bot, set }: { bot: Bot; set: SetBot }) {
+	const toggle = (flag: string) =>
+		set({
+			attributes: bot.attributes.includes(flag)
+				? bot.attributes.filter((other) => other !== flag)
+				: [...bot.attributes, flag],
+		});
+	return (
+		<div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+			{FLAG_GROUPS.map((group) => (
+				<fieldset className="grid min-w-0 content-start" key={group.title}>
+					<legend className="mb-1.5 font-medium text-sm">{group.title}</legend>
+					<div className="flex flex-wrap gap-1">
+						{group.flags.map(({ flag, hint, label }) => {
+							const on = bot.attributes.includes(flag);
+							return (
+								<Button
+									aria-pressed={on}
+									className={TOUCH_ROW}
+									key={flag}
+									onClick={() => toggle(flag)}
+									size="sm"
+									title={hint}
+									variant={on ? "default" : "outline"}
+								>
+									{label}
+								</Button>
+							);
+						})}
+					</div>
+				</fieldset>
+			))}
+		</div>
+	);
+}
+
+/** The icon the wave bar shows, among those TF2 has for the class. */
+function HudIconField({ bot, set }: { bot: Bot; set: SetBot }) {
+	const { templates } = useMissionScene();
+	const icons = [
+		...new Set([...hudIcons(classOf(bot, templates)), bot.classIcon]),
+	].filter(Boolean);
+	return (
+		<fieldset className="grid min-w-0">
+			<legend className="mb-1.5 font-medium text-sm">
+				Icon in the wave bar
+			</legend>
+			<div className="flex flex-wrap items-center gap-1">
+				{["", ...icons].map((icon) => {
+					const on = bot.classIcon === icon;
+					return (
+						<Button
+							aria-pressed={on}
+							className={TOUCH_ROW}
+							key={icon}
+							onClick={() => set({ classIcon: icon })}
+							size="sm"
+							variant={on ? "default" : "outline"}
+						>
+							{icon ? hudIconLabel(icon) : "Default"}
+						</Button>
+					);
+				})}
+				<TypedName
+					label="Another icon"
+					onAdd={(classIcon) => set({ classIcon })}
+				/>
+			</div>
+		</fieldset>
+	);
 }
 
 export function BotFields({
@@ -58,166 +151,99 @@ export function BotFields({
 	bot: Bot;
 	onChange: (bot: Bot) => void;
 }) {
-	const set = (patch: Partial<Bot>) => onChange({ ...bot, ...patch });
-	const toggle = (attribute: string) =>
-		set({
-			attributes: bot.attributes.includes(attribute)
-				? bot.attributes.filter((a) => a !== attribute)
-				: [...bot.attributes, attribute],
-		});
-	const setItemAttributes = (id: string, patch: Partial<ItemAttributes>) =>
-		set({
-			itemAttributes: bot.itemAttributes.map((entry) =>
-				entry.id === id ? { ...entry, ...patch } : entry
-			),
-		});
+	const { templates } = useMissionScene();
+	const set: SetBot = (patch) => onChange({ ...bot, ...patch });
+	const botClass = classOf(bot, templates);
+	const cls = botClass ? CLASS_IDS[botClass] : null;
 	return (
-		<div className="grid gap-4">
-			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-				<PickField
-					label="Class"
-					onChange={(value) => set({ botClass: picked(BOT_CLASSES, value) })}
-					options={CLASS_OPTIONS}
-					value={bot.botClass || NONE}
-				/>
+		<div className="grid gap-6">
+			<div className={FIELD_GRID}>
 				<TextField
-					label="Template"
-					onChange={(template) => set({ template })}
-					placeholder="T_TFBot_Giant_Soldier"
-					value={bot.template}
-				/>
-				<TextField
+					hint="Shown to players who aim at it."
 					label="Name"
 					onChange={(name) => set({ name })}
-					placeholder="Giant Soldier"
 					value={bot.name}
 				/>
-				<PickField
+				<NumberField
+					blank="Class default"
+					label="Health"
+					onChange={(health) => set({ health })}
+					range={{ min: 1, step: 25 }}
+					slider={{ max: 10_000, min: 100, step: 100 }}
+					start={200}
+					value={bot.health}
+				/>
+				<NumberField
+					blank="Default"
+					hint="Valve's giants are 1.75."
+					label="Size"
+					onChange={(scale) => set({ scale })}
+					range={{ min: 0.1, step: 0.05 }}
+					slider={{ max: 3, min: 0.5, step: 0.05 }}
+					start={1}
+					value={bot.scale}
+				/>
+				<ChoiceField
 					label="Skill"
 					onChange={(value) => set({ skill: picked(SKILLS, value) })}
 					options={SKILL_OPTIONS}
 					value={bot.skill || NONE}
 				/>
-				<TextField
-					label="Health"
-					numeric
-					onChange={(health) => set({ health })}
-					placeholder="Class default"
-					value={bot.health}
-				/>
-				<TextField
-					label="Scale"
-					numeric
-					onChange={(scale) => set({ scale })}
-					placeholder="1.75 for a giant"
-					value={bot.scale}
-				/>
-				<TextField
-					label="HUD icon"
-					onChange={(classIcon) => set({ classIcon })}
-					placeholder="soldier_giant"
-					value={bot.classIcon}
-				/>
-				<PickField
-					label="Weapons"
+				<ChoiceField
+					label="Weapons it uses"
 					onChange={(value) =>
 						set({ weaponRestrictions: picked(WEAPON_RESTRICTIONS, value) })
 					}
 					options={WEAPON_OPTIONS}
 					value={bot.weaponRestrictions || NONE}
 				/>
-				<PickField
+				<ChoiceField
 					label="Behaviour"
 					onChange={(value) => set({ behavior: picked(BEHAVIORS, value) })}
 					options={BEHAVIOR_OPTIONS}
 					value={bot.behavior || NONE}
 				/>
 			</div>
-			<fieldset className="grid gap-2">
-				<legend className="mb-1.5 font-medium text-sm">Attributes</legend>
-				<div className="flex flex-wrap gap-1.5">
-					{BOT_ATTRIBUTES.map((attribute) => {
-						const on = bot.attributes.includes(attribute);
-						return (
-							<Button
-								aria-pressed={on}
-								key={attribute}
-								onClick={() => toggle(attribute)}
-								size="xs"
-								variant={on ? "default" : "outline"}
-							>
-								{attribute}
-							</Button>
-						);
-					})}
-				</div>
-			</fieldset>
+			<FlagsField bot={bot} set={set} />
 			<ItemsField
-				botClass={bot.botClass}
+				cls={cls}
 				items={bot.items}
 				onChange={(items) => set({ items })}
 			/>
-			<div className="grid gap-3">
-				{bot.itemAttributes.map((entry) => (
-					<div className="grid gap-3 rounded-lg border p-3" key={entry.id}>
-						<div className="flex items-end gap-2">
-							<ItemNameField
-								botClass={bot.botClass}
-								onChange={(item) => setItemAttributes(entry.id, { item })}
-								value={entry.item}
-							/>
-							<Button
-								aria-label="Remove item attributes"
-								onClick={() =>
-									set({
-										itemAttributes: bot.itemAttributes.filter(
-											(other) => other.id !== entry.id
-										),
-									})
-								}
-								size="icon"
-								variant="ghost"
-							>
-								<Trash2Icon />
-							</Button>
-						</div>
-						<AttributeRows
-							label="Attributes"
-							onChange={(attributes) =>
-								setItemAttributes(entry.id, { attributes })
-							}
-							rows={entry.attributes}
-						/>
-					</div>
-				))}
-				<Button
-					className="justify-self-start"
-					onClick={() =>
-						set({
-							itemAttributes: [
-								...bot.itemAttributes,
-								{ attributes: [], id: newId(), item: "" },
-							],
-						})
-					}
-					size="sm"
-					variant="outline"
-				>
-					<PlusIcon data-icon="inline-start" />
-					Add item attributes
-				</Button>
-			</div>
+			<ItemAttributesField
+				cls={cls}
+				entries={bot.itemAttributes}
+				items={bot.items}
+				onChange={(itemAttributes) => set({ itemAttributes })}
+			/>
 			<AttributeRows
-				label="Character attributes"
+				label="Robot attributes"
 				onChange={(characterAttributes) => set({ characterAttributes })}
 				rows={bot.characterAttributes}
 			/>
-			<KvField
-				hint="Any other TFBot key, written as typed: rafmod keys such as UseHumanModel or AddCond, Tag, EventChangeAttributes."
-				label="Other keys"
-				nodes={bot.extra}
-				onChange={(extra) => set({ extra })}
-			/>
+			<Fold count={bot.extra.length} title="More about this robot">
+				<HudIconField bot={bot} set={set} />
+				<div className="grid gap-4 sm:grid-cols-2">
+					<PickField
+						label="Class"
+						onChange={(value) => set({ botClass: picked(BOT_CLASSES, value) })}
+						options={CLASS_OPTIONS}
+						value={bot.botClass || NONE}
+					/>
+					<TextField
+						hint="Set by the robot grid. A template from a file on the server can be named here."
+						label="Template"
+						onChange={(template) => set({ template })}
+						value={bot.template}
+					/>
+				</div>
+				<KvField
+					hint="Any other TFBot key, written as typed: rafmod keys such as UseHumanModel or AddCond, Tag, EventChangeAttributes."
+					label="Other keys"
+					nodes={bot.extra}
+					onChange={(extra) => set({ extra })}
+				/>
+			</Fold>
 		</div>
 	);
 }

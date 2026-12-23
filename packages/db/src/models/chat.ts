@@ -20,6 +20,20 @@ const CI_COLLATION = { locale: "en", strength: 2 } as const;
 /** Channel id of the cross-server global chat (legacy `chat.ip = 'global'`). */
 export const GLOBAL_CHAT_CHANNEL = "global";
 
+/** A player a line mentions (titantf/titan#1568): the server decided who. */
+const chatMentionSchema = new Schema(
+	{
+		/** Characters of `message` it takes, "@" included. */
+		length: { required: true, type: Number },
+		/** The player is told about this line (limits, blocks: once per line). */
+		notify: { default: false, type: Boolean },
+		/** Place of the "@" in `message`. */
+		start: { required: true, type: Number },
+		steamId: { required: true, type: String },
+	},
+	{ _id: false }
+);
+
 /* -------------------------------------------------------------------------- */
 /* ChatMessage — legacy `chat` (cross-server + web chat log).                  */
 /* Written by game servers (in-game chat) and by the website (web = true).     */
@@ -33,6 +47,11 @@ const chatMessageSchema = new Schema(
 		/** Sent to the global channel (legacy `global`). */
 		global: { default: false, type: Boolean },
 		map: { default: "", type: String }, // map
+		/**
+		 * The players the line mentions, set on every new line with an "@" (empty
+		 * when it names nobody). Missing on lines without one and on older lines.
+		 */
+		mentions: { default: undefined, type: [chatMentionSchema] },
 		/** Plain text; never HTML. `:emote:` tokens are resolved at render time. */
 		message: { default: "", type: String }, // message
 		/** Display name of the server at send time, "Global" or "Unknown" (legacy `server`). */
@@ -56,6 +75,8 @@ chatMessageSchema.index({ channel: 1, _id: -1 }); // per-channel history / polli
 chatMessageSchema.index({ steamId: 1, createdAt: -1 });
 // Retention sweep (apps/server services/retention): oldest first, up to its cutoff.
 chatMessageSchema.index({ createdAt: 1, _id: 1 });
+// Lines naming a player (account export and deletion); few lines have one.
+chatMessageSchema.index({ "mentions.steamId": 1 }, { sparse: true });
 
 export const ChatMessageModel = defineModel("ChatMessage", chatMessageSchema);
 export type ChatMessage = InferSchemaType<typeof chatMessageSchema>;
@@ -76,6 +97,12 @@ export const CHAT_SIGNAL_TTL_SECONDS = 60;
  */
 export const QUIET_DELETES_SIGNAL = "quietDeletes";
 
+/**
+ * Kind of the signal written when a player blocks or unblocks someone (#1313):
+ * `userId` is the blocker, whose open chat streams read their blocks again.
+ */
+export const BLOCKS_SIGNAL = "blocks";
+
 const isTyping = function (this: { kind?: string }) {
 	return this.kind === "typing";
 };
@@ -86,7 +113,7 @@ const chatSignalSchema = new Schema(
 		channel: { required: isTyping, trim: true, type: String },
 		createdAt: { default: Date.now, required: true, type: Date },
 		kind: {
-			enum: ["typing", QUIET_DELETES_SIGNAL],
+			enum: ["typing", QUIET_DELETES_SIGNAL, BLOCKS_SIGNAL],
 			required: true,
 			type: String,
 		},
@@ -140,6 +167,43 @@ export const ChatMapChangeModel = defineModel(
 	chatMapChangeSchema
 );
 export type ChatMapChange = InferSchemaType<typeof chatMapChangeSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* ChatMapLine: "is changing to" / "is now on" of a server, printed in the     */
+/* chat of the other game servers (titantf/titan#1513). Hidden rows are kept   */
+/* so the start of a map finds the change it belongs to. Not a chat message;   */
+/* rows delete themselves (TTL). New; no legacy table.                         */
+/* -------------------------------------------------------------------------- */
+/** Seconds a map line lives before MongoDB's TTL monitor removes it. */
+export const CHAT_MAP_LINE_TTL_SECONDS = 30 * 60;
+
+const chatMapLineSchema = new Schema(
+	{
+		/** When it happened on the server (the event's occurrence time). */
+		at: { required: true, type: Date },
+		/** Server "ip:port" (same ids as `ChatMessage.channel`). */
+		channel: { required: true, trim: true, type: String },
+		/** Nobody was playing when the change began. */
+		empty: { default: false, type: Boolean },
+		map: { required: true, trim: true, type: String },
+		/** The second line of a change that was shown: free of the limits. */
+		paired: { default: false, type: Boolean },
+		phase: { enum: ["changing", "started"], required: true, type: String },
+		/** Display name of the server at the time ("" when not public). */
+		serverName: { default: "", type: String },
+		/** Whether the other servers print it. */
+		shown: { default: false, type: Boolean },
+	},
+	{ collection: "chat_map_lines", versionKey: false }
+);
+chatMapLineSchema.index({ channel: 1, at: -1 });
+chatMapLineSchema.index(
+	{ at: 1 },
+	{ expireAfterSeconds: CHAT_MAP_LINE_TTL_SECONDS }
+);
+
+export const ChatMapLineModel = defineModel("ChatMapLine", chatMapLineSchema);
+export type ChatMapLine = InferSchemaType<typeof chatMapLineSchema>;
 
 /* -------------------------------------------------------------------------- */
 /* ChatQuotaLock — per-user lock document used to serialise quota-limited      */

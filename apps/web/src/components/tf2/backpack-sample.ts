@@ -7,7 +7,7 @@
 import type { CatalogEntry, ClassCatalog } from "@hype/tf-stage";
 
 const PER_KIND = 40;
-const KINDS = ["primary", "secondary", "melee", "cosmetic"] as const;
+const KINDS = ["primary", "secondary", "melee", "cosmetic", "taunt"] as const;
 
 function sampleItems(): Record<string, CatalogEntry> {
 	const items: Record<string, CatalogEntry> = {};

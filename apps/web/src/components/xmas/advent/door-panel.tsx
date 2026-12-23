@@ -14,7 +14,7 @@ import {
 import { Button } from "@hype/ui/components/button";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Credits } from "@/components/core/num";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { OpenSection } from "@/components/core/open-section";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
@@ -86,8 +86,8 @@ function FiveHourNote({ viewer }: { viewer: AdventViewer }) {
 		<p className="rounded-xl bg-warning/10 px-3 py-2 text-sm">
 			Your account has {hours} of the {TOTAL_HOURS} hours of play that unlock
 			full rewards. Until then a door pays its credits, plus{" "}
-			<Credits cents={ADVENT_CONSOLATION_CENTS} unit /> in place of anything
-			else.
+			<CurrencyAmount amount={ADVENT_CONSOLATION_CENTS} currency="credits" /> in
+			place of anything else.
 		</p>
 	);
 }

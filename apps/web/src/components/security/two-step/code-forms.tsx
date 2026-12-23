@@ -9,9 +9,9 @@ import { type RefObject, useState } from "react";
 
 import { useFormErrors } from "@/hooks/use-form-errors";
 
-import { formatBackupCode, isBackupCode } from "./backup-codes";
 import { CodeBoxes } from "./code-boxes";
 import { CODE_LENGTH, isCompleteCode } from "./code-input";
+import { formatRecoveryCode, isRecoveryCode } from "./recovery-codes";
 
 /**
  * The six boxes with their label and one line under them: the hint, "checking"
@@ -109,19 +109,36 @@ export function AppCodeForm({
 	);
 }
 
-/** One backup code: a plain field that puts the dash in, and a button. */
-export function BackupCodeForm({
+/**
+ * One code of ten letters and digits, a recovery code or the one by email: a
+ * plain field that puts the dash in, and a button.
+ */
+export function RecoveryCodeForm({
+	action = "Use this recovery code",
+	hint = "Each recovery code works once. Capital or small letters both work.",
 	id,
+	initial = "",
+	label = "One of your recovery codes",
+	missing = "Enter one full recovery code: 10 letters and digits.",
 	onSubmit,
 	pending,
 	error,
 }: {
+	/** The button. */
+	action?: string;
+	hint?: string;
 	id: string;
+	/** Filled in already, from the link in the email. */
+	initial?: string;
+	label?: string;
+	/** Said when the code is not complete. */
+	missing?: string;
 	onSubmit: (code: string) => void;
 	pending: boolean;
 	error: string | null;
 }) {
-	const [value, setValue] = useState("");
+	const [value, setValue] = useState(initial);
+	const buttonText = pending ? "Checking…" : action;
 	const form = useFormErrors();
 	const local = form.error(id);
 	return (
@@ -131,14 +148,12 @@ export function BackupCodeForm({
 			onSubmit={form.onSubmit(
 				() => onSubmit(value),
 				() => ({
-					[id]: isBackupCode(value)
-						? null
-						: "Enter one full backup code: 10 letters and digits.",
+					[id]: isRecoveryCode(value) ? null : missing,
 				})
 			)}
 		>
 			<label className="block font-medium text-sm" htmlFor={id}>
-				One of your backup codes
+				{label}
 			</label>
 			<Input
 				autoCapitalize="characters"
@@ -149,7 +164,7 @@ export function BackupCodeForm({
 				disabled={pending}
 				id={id}
 				onChange={(e) => {
-					setValue(formatBackupCode(e.target.value));
+					setValue(formatRecoveryCode(e.target.value));
 					form.clear(id);
 				}}
 				placeholder="XXXXX-XXXXX"
@@ -164,11 +179,9 @@ export function BackupCodeForm({
 			{error && !local && !pending ? (
 				<FieldError id={`${id}-server`}>{error}</FieldError>
 			) : null}
-			<p className="text-muted-foreground text-xs">
-				Each backup code works once. Capital or small letters both work.
-			</p>
+			<p className="text-muted-foreground text-xs">{hint}</p>
 			<Button className="w-full" disabled={pending} type="submit">
-				{pending ? "Checking…" : "Use this backup code"}
+				{buttonText}
 			</Button>
 		</form>
 	);

@@ -7,7 +7,6 @@ import {
 	CheckIcon,
 	ChevronsUpIcon,
 	ClockIcon,
-	CoinsIcon,
 	DicesIcon,
 	PackageIcon,
 	TicketIcon,
@@ -15,7 +14,8 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { type CSSProperties, useRef } from "react";
-import { GemsIcon } from "@/components/core/currency-icon";
+import { CurrencyAmount } from "@/components/core/currency-amount";
+import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 
 import { currencyRewards } from "./adapters/shared";
@@ -55,8 +55,9 @@ function CurrencyChip({ line }: { line: ContractRewardLine }) {
 		case "credits":
 			return (
 				<li className="ct-chip" data-kind="credits">
-					<CoinsIcon aria-hidden="true" />
-					{formatCount(line.amount)} credits
+					<CreditsIcon className="size-3.5" />
+					{formatCount(line.amount)}
+					<span className="sr-only"> credits</span>
 				</li>
 			);
 		case "xp":
@@ -76,10 +77,18 @@ function CurrencyChip({ line }: { line: ContractRewardLine }) {
 		default:
 			return (
 				<li className="ct-chip" data-kind="gems">
-					<GemsIcon className="size-3.5" />
-					{line.amount > 0
-						? `${formatCount(line.amount)} ${line.amount === 1 ? "gem" : "gems"}`
-						: (line.label ?? "Gems")}
+					{line.amount > 0 ? (
+						<CurrencyAmount
+							amount={line.amount}
+							currency="gems"
+							iconClassName="size-3.5"
+						/>
+					) : (
+						<>
+							<GemsIcon className="size-3.5" />
+							{line.label ?? "Gems"}
+						</>
+					)}
 				</li>
 			);
 	}

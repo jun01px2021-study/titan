@@ -307,7 +307,7 @@ describe("every reward kind, and the books", () => {
 			title: "Titan+ added",
 		}).lean();
 		expect(notes).toHaveLength(1);
-		expect(notes[0]?.message).toContain("Door 12 of the advent calendar");
+		expect(notes[0]?.message).toContain("Door 12 of the Advent Calendar");
 		const held = await holdings(player);
 		expect(held.balances.credits).toBe(100);
 	});

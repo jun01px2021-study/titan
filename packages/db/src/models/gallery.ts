@@ -52,6 +52,8 @@ const galleryImageSchema = new Schema(
 		 */
 		takenAt: { required: true, type: Date },
 		width: { min: 1, required: true, type: Number },
+		/** Only this year is known (its tag); `takenAt` is then the year's end. */
+		year: { type: Number },
 	},
 	{
 		collection: "gallery_images",

@@ -1,7 +1,7 @@
 // Live chat: the push side of the chat package.
 //
 //   GET  /stream?channel&live    Server-Sent Events: ready, message, delete,
-//                                typing, presence, members, reset
+//                                typing, presence, members, blocks, reset
 //                                (contracts/chat.ts)
 //   POST /typing {channel}       "I am typing" signal
 //
@@ -27,11 +27,14 @@ import {
 	chatHub,
 } from "../../services/chat/live/hub";
 import {
+	blocksOf,
 	type ChatStreamViewer,
+	followBlocks,
 	frameOf,
 	sendTyping,
 } from "../../services/chat/live/web";
-import { membersKey, sharedChannelMembers } from "../../services/chat/members";
+import { memberView, sharedChannelMembers } from "../../services/chat/members";
+import { isGlobal } from "../../services/chat/messages";
 import { actorOf, assertNotBanned, ok } from "./context";
 
 const tags = ["chat"];
@@ -112,31 +115,35 @@ interface StreamInput {
 /**
  * Who is in the channel (`members` event): once when the stream opens (it may
  * have changed since the channel was opened), then every
- * CHAT_MEMBERS_REFRESH_MS when it changed. Web visitors come and go without
- * a join/leave line, so this list is what keeps the count true. The event
- * carries no `id:`: a snapshot is not a place to resume the stream from.
+ * CHAT_MEMBERS_REFRESH_MS when it differs from what the client shows
+ * (`view`). Web visitors come and go without a join/leave line, and a player
+ * who crashes has no leave line, so this list is what keeps the count true.
+ * The event carries no `id:`: a snapshot is not a place to resume the stream
+ * from.
  */
 function sendMembers(
 	stream: SSEStreamingApi,
 	channel: string,
+	view: ReturnType<typeof memberView>,
 	enqueue: (write: () => Promise<unknown>) => void
 ): { stop: () => void } {
-	let sent: string | null = null;
 	let stopped = false;
 	const send = () => {
+		const readAt = Date.now();
 		sharedChannelMembers(channel)
 			.then((players) => {
-				const key = membersKey(players);
-				if (stopped || key === sent) {
+				if (stopped) {
 					return;
 				}
-				sent = key;
-				enqueue(() =>
-					stream.writeSSE({
-						data: JSON.stringify({ players }),
-						event: "members",
-					})
-				);
+				// Compared in its turn, after every line queued before it.
+				enqueue(async () => {
+					if (view.due(players, readAt)) {
+						await stream.writeSSE({
+							data: JSON.stringify({ players }),
+							event: "members",
+						});
+					}
+				});
 			})
 			.catch(() => undefined);
 	};
@@ -178,8 +185,16 @@ async function runStream(
 				backlog -= 1;
 			});
 	};
+	const view = memberView(isGlobal(viewer.channel));
+	// No `id:`: like `members`, it is not a place to resume from.
+	const sendBlocks = () =>
+		stream.writeSSE({
+			data: JSON.stringify(blocksOf(viewer)),
+			event: "blocks",
+		});
 	const deliver = (entry: ChatLiveEntry) =>
 		enqueue(async () => {
+			const blocksRead = await followBlocks(entry, viewer);
 			const frame = await frameOf(hub, entry, viewer);
 			if (frame) {
 				await stream.writeSSE({
@@ -187,6 +202,17 @@ async function runStream(
 					event: frame.event,
 					id: frame.id,
 				});
+				if (frame.event === "presence") {
+					const { author, count, kind } = frame.data.item;
+					// A hop or a line of several players changes no client's list:
+					// the next `members` read does.
+					if (kind !== "hop" && count === undefined) {
+						view.line(kind, author.steamId, Date.now());
+					}
+				}
+			}
+			if (blocksRead) {
+				await sendBlocks();
 			}
 		});
 
@@ -205,6 +231,10 @@ async function runStream(
 			retry: RECONNECT_MS,
 		})
 	);
+	if (missed === null) {
+		// A block made in the gap cannot be replayed either.
+		enqueue(sendBlocks);
+	}
 	for (const entry of missed ?? []) {
 		deliver(entry);
 	}
@@ -215,7 +245,7 @@ async function runStream(
 		const id = hub.cursor();
 		enqueue(() => stream.writeSSE({ data: "{}", event: "ping", id }));
 	}, CHAT_STREAM_HEARTBEAT_MS);
-	const members = sendMembers(stream, viewer.channel, enqueue);
+	const members = sendMembers(stream, viewer.channel, view, enqueue);
 	const maxAge = setTimeout(finish, CHAT_STREAM_MAX_AGE_MS);
 	try {
 		await finished;
@@ -256,7 +286,12 @@ export const streamRoutes = new Hono<AppEnv>()
 				hub: chatHub(),
 				resumeFrom: c.req.header("Last-Event-ID") ?? live,
 				slot,
-				viewer: { channel, hidden, steamId: actor.steamId },
+				viewer: {
+					channel,
+					hidden,
+					steamId: actor.steamId,
+					userId: actor.userId,
+				},
 			};
 			const response = streamSSE(
 				c,

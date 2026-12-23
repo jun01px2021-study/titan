@@ -14,6 +14,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Battle Call":
 		"Replaces your Battle Cry voice lines. Equip it to a battle cry slot, then pick it in game from the Battle Cry voice command or by typing bc in the console.",
 	"Battle Pass": "Unlocks the battle pass track for the season it belongs to.",
+	"Bounty Head":
+		"A trophy from a bounty you collected. It stays with you: it cannot be sold, traded, staked or given.",
 	"Building Title":
 		"Equip it to your Building Title slot to show its words in its colour above your Sentry Gun, Dispenser and Teleporters in game.",
 	"Charge Reaction": "Equip it to play its sound when you charge in game.",
@@ -31,11 +33,15 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Death Card":
 		"Equip it to show its quote to the player who kills you in game.",
 	"Death Cry": "Equip it to play its sound when you die in game.",
+	"Death Ragdoll":
+		"Equip it to your own body for when you die, to the players you kill, or to both. Their own Death Ragdoll goes first on their body.",
 	"Dispenser Theme":
 		"Equip it to loop its music from every dispenser you build, until the dispenser is gone.",
 	Emote:
 		"Express yourself on the battlefield. Equip it to an emote slot, then show it above your head in game by typing em in the console.",
 	"Event Coin": "A keepsake from a community event.",
+	"Gravestone Message":
+		"Equip it to leave a gravestone with its message where you die in game. Players who aim at the stone read it.",
 	"Hud Title":
 		"Equip it to show its title on the target HUD of teammates who aim at you in game.",
 	"Join Message":
@@ -55,10 +61,12 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Prefix Divider":
 		"Equip it to put its symbols between your name and your message in game chat.",
 	REM: "Equip it to a REM slot: when your team wins a round, it can play as the round end music for everyone.",
+	"Site Look":
+		"Wear it on the website: open your Loadout and pick it there. It stays yours to wear for as long as you hold a copy.",
 	"Spawn Music":
 		"Equip it to loop its music for you while you are in your team's spawn room in game. It stops when you leave.",
 	"Spectator Tag":
-		"Equip it to show its tag in front of your name in game chat while you spectate.",
+		"Equip it to show its tag instead of *SPEC* in front of your name in game chat while you spectate.",
 	"Taunt Reaction": "Equip it to play its sound when you taunt in game.",
 	"Trading Card":
 		"Collect every card of a series to craft the series reward on the Trading Cards page.",
@@ -66,6 +74,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	Trash: "This item has been burnt and has no use. You can delete it.",
 	"Ubercharge Reaction":
 		"Equip it to play its music clip when you deploy an ÜberCharge in game.",
+	"Upgrade Station Music":
+		"Equip it to loop its music for you while you are in an MvM upgrade station in game. It stops when you leave or the wave starts.",
 	Weapon: "Gives its weapon to the class it is made for in game.",
 };
 
@@ -87,6 +97,18 @@ export function itemTypeExplanation(
 	const key = EXPLANATION_KEYS_LONGEST_FIRST.find((k) => t.includes(k));
 	return key ? (ITEM_TYPE_EXPLANATIONS[key] ?? null) : null;
 }
+
+/* ------------------------------- keepsakes -------------------------------- */
+
+const KEEPSAKE_TYPE = /\b(badge|bounty head|medal)s?\b/i;
+
+/**
+ * Badges, medals and bounty heads (#52) are keepsakes: their owner can never
+ * delete one (#1469).
+ * It goes by the item type, so every new badge and medal is covered.
+ */
+export const isKeepsakeItemType = (type: string | null | undefined): boolean =>
+	KEEPSAKE_TYPE.test(type ?? "");
 
 /* --------------------------------- levels --------------------------------- */
 

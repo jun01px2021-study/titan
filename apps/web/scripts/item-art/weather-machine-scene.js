@@ -2,11 +2,9 @@
 // (item-art-stage.js).
 //
 //   base     a riveted brass-and-teal machine with a dial, two knobs, a red
-//            lever and a little antenna with a glowing bulb
+//            lever and a little antenna with a bulb
 //   dome     a glass dome on top with a white cloud inside and snow falling
 //            from it onto a little snow drift
-//
-// 2D touches: snowflakes drifting round the dome and a sparkle on the glass.
 import {
 	BoxGeometry,
 	CylinderGeometry,
@@ -16,9 +14,8 @@ import {
 	MeshPhysicalMaterial,
 	SphereGeometry,
 	TorusGeometry,
-	Vector3,
 } from "three";
-import { canvas2d, colorTexture, noise, sparkle } from "./item-art-stage.js";
+import { canvas2d, colorTexture, noise } from "./item-art-stage.js";
 
 /** The base box (centred on x/z) and the dome on top of it. */
 const BASE = { d: 0.8, h: 0.62, w: 1.15 };
@@ -160,12 +157,12 @@ function buildBase() {
 	const grip = new Mesh(new SphereGeometry(0.07, 24, 16), paint(0xc8_35_2e));
 	grip.position.set(BASE.w / 2 + 0.07, -0.24, 0.39);
 	base.add(pivot, arm, grip);
-	// The antenna with a glowing bulb, back left.
+	// The antenna with a bulb, back left.
 	const mast = new Mesh(new CylinderGeometry(0.018, 0.018, 0.5, 12), brass);
 	mast.position.set(-BASE.w / 2 + 0.12, BASE.h / 2 + 0.25, -BASE.d / 2 + 0.12);
 	const bulb = new Mesh(
 		new SphereGeometry(0.06, 24, 16),
-		paint(0x9a_e0_ff, { emissive: 0x4a_c8_ff, emissiveIntensity: 1.4 })
+		paint(0x9a_e0_ff, { roughness: 0.6 })
 	);
 	bulb.position.set(-BASE.w / 2 + 0.12, BASE.h / 2 + 0.52, -BASE.d / 2 + 0.12);
 	base.add(mast, bulb);
@@ -237,24 +234,6 @@ function buildDome() {
 	return dome;
 }
 
-/** A small six-armed snowflake. */
-function flake2d(ctx, x, y, r, s) {
-	ctx.save();
-	ctx.strokeStyle = "rgba(240, 250, 255, 0.95)";
-	ctx.shadowColor = "rgba(40, 110, 170, 0.7)";
-	ctx.shadowBlur = 5 * s;
-	ctx.lineWidth = Math.max(1.5, r * 0.2);
-	ctx.lineCap = "round";
-	ctx.beginPath();
-	for (let i = 0; i < 6; i += 1) {
-		const a = (i * Math.PI) / 3;
-		ctx.moveTo(x, y);
-		ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
-	}
-	ctx.stroke();
-	ctx.restore();
-}
-
 export const weatherMachine = {
 	build() {
 		const item = new Group();
@@ -262,23 +241,5 @@ export const weatherMachine = {
 		return item;
 	},
 	fit: 0.78,
-	glow: [120, 200, 255],
-	overlay(ctx, at, size) {
-		const s = size / 512;
-		const flakes = [
-			[-0.72, 0.95, 0, 16],
-			[0.7, 1.05, 0, 13],
-			[0.86, 0.6, 0, 10],
-			[-0.85, 0.5, 0, 11],
-			[-0.3, 1.2, 0, 9],
-			[0.32, 1.25, 0, 11],
-		];
-		for (const [x, y, z, r] of flakes) {
-			const [px, py] = at(new Vector3(x, y, z));
-			flake2d(ctx, px, py, r * s, s);
-		}
-		const [gx, gy] = at(new Vector3(-0.22, DOME.y + 0.4, DOME.r * 0.55));
-		sparkle(ctx, gx, gy, 24 * s, "235, 248, 255");
-	},
 	pose: { x: 0.32, y: -0.5, z: 0 },
 };

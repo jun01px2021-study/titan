@@ -4,10 +4,7 @@
 //   donkey   the classic donkey piñata in rows of paper fringe (pink, gold,
 //            teal, orange, purple), with ears, eyes and a paper tail,
 //            hanging from a rope
-//   loot     gems, gold coins and an XP badge spilling out under it, with
-//            confetti
-//
-// 2D touches: two sparkles.
+//   loot     gems, gold coins and an XP badge spilling out under it
 import {
 	CapsuleGeometry,
 	ConeGeometry,
@@ -27,14 +24,11 @@ import {
 	colorTexture,
 	noise,
 	normalFromHeight,
-	sparkle,
 } from "./item-art-stage.js";
 
 const ROWS = ["#e8508e", "#f2b83a", "#2fb5a8", "#f07a2a", "#8a4fc0"];
-const PALETTE = [0xd0_3a_32, 0xf2_b8_3a, 0x4f_86_c0, 0x6c_b8_4a, 0xe8_6a_b0];
-/** Top of the rope and the belly the loot falls from. */
+/** Top of the rope. */
 const ROPE_TOP = new Vector3(0.05, 1.05, 0);
-const BELLY = new Vector3(0, -0.3, 0);
 
 const paint = (color, extra = {}) =>
 	new MeshPhysicalMaterial({
@@ -173,8 +167,6 @@ function buildLoot() {
 	const gem = (color) =>
 		paint(color, {
 			clearcoat: 1,
-			emissive: color,
-			emissiveIntensity: 0.15,
 			metalness: 0.1,
 			roughness: 0.08,
 		});
@@ -204,24 +196,6 @@ function buildLoot() {
 		mesh.rotation.set(rand() * 6.3, rand() * 6.3, rand() * 6.3);
 		loot.add(mesh);
 	}
-	const strip = new CylinderGeometry(1, 1, 1, 4, 1);
-	for (let i = 0; i < 30; i += 1) {
-		const piece = new Mesh(
-			strip,
-			paint(PALETTE[Math.floor(rand() * PALETTE.length)], {
-				side: DoubleSide,
-			})
-		);
-		const size = 0.03 + rand() * 0.02;
-		piece.scale.set(size * 0.6, 0.008, size * 1.6);
-		piece.position.set(
-			(rand() - 0.5) * 1.1,
-			BELLY.y - 0.25 - rand() * 0.85,
-			(rand() - 0.5) * 0.5
-		);
-		piece.rotation.set(rand() * 6.3, rand() * 6.3, rand() * 6.3);
-		loot.add(piece);
-	}
 	return loot;
 }
 
@@ -232,13 +206,5 @@ export const pinata = {
 		return item;
 	},
 	fit: 0.84,
-	glow: [255, 150, 190],
-	overlay(ctx, at, size) {
-		const s = size / 512;
-		const [x, y] = at(new Vector3(-0.1, 0.18, 0.3));
-		sparkle(ctx, x, y, 22 * s);
-		const [x2, y2] = at(new Vector3(0.36, -0.86, 0.1));
-		sparkle(ctx, x2, y2, 14 * s);
-	},
 	pose: { x: 0.12, y: -0.45, z: 0.05 },
 };

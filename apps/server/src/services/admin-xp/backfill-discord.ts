@@ -1,5 +1,6 @@
 // Admin XP backfill sources for the community Discord server (#1202,
-// ./backfill.ts). Neither has a live hook yet, so only this job pays them.
+// ./backfill.ts). Neither has a live hook: moderation is also collected every
+// few hours (./sweep-discord-mod.ts), activity only by the backfill.
 //
 // - Moderation (`discord_mod`): the server's audit log, read with the bot's
 //   token: bans, kicks, timeouts and deleted messages (one entry each, however
@@ -24,6 +25,7 @@ const DISCORD_EPOCH_MS = 1_420_070_400_000;
 const SNOWFLAKE_TIME_SHIFT = BigInt(22);
 /** Audit log pages read per action type at most (100 entries each). */
 const MAX_PAGES = 50;
+const TIMEOUT_MS = 10_000;
 /** Five minute slots that make a day on Discord count (15 minutes). */
 export const DISCORD_ACTIVE_DAY_SLOTS = 3;
 const DAY_MS = 86_400_000;
@@ -37,6 +39,18 @@ export const DISCORD_MOD_ACTIONS = {
 	73: "bulk deleted messages",
 } as const;
 type ModAction = keyof typeof DISCORD_MOD_ACTIONS;
+const MOD_ACTION_TYPES = Object.keys(DISCORD_MOD_ACTIONS).map(
+	Number
+) as ModAction[];
+
+/** Discord refused an audit log read (403: no View Audit Log right). */
+export class DiscordAuditError extends Error {
+	readonly status: number;
+	constructor(status: number) {
+		super(`Discord audit log: HTTP ${status}`);
+		this.status = status;
+	}
+}
 
 export interface AuditEntry {
 	action_type: number;
@@ -72,8 +86,11 @@ async function auditPage(
 	}
 	const url = `${API}/guilds/${deps.guildId}/audit-logs?${query}`;
 	const get = deps.fetch ?? fetch;
-	const headers = { Authorization: `Bot ${deps.token}` };
-	let res = await get(url, { headers });
+	const init = (): RequestInit => ({
+		headers: { Authorization: `Bot ${deps.token}` },
+		signal: AbortSignal.timeout(TIMEOUT_MS),
+	});
+	let res = await get(url, init());
 	if (res.status === 429) {
 		// One wait as long as Discord asks (capped), then one retry.
 		const body = (await res.json().catch(() => ({}))) as {
@@ -81,10 +98,10 @@ async function auditPage(
 		};
 		const wait = Math.min(10, Math.max(0.5, body.retry_after ?? 1));
 		await new Promise((resolve) => setTimeout(resolve, wait * 1000));
-		res = await get(url, { headers });
+		res = await get(url, init());
 	}
 	if (!res.ok) {
-		throw new Error(`Discord audit log: HTTP ${res.status}`);
+		throw new DiscordAuditError(res.status);
 	}
 	const data = (await res.json()) as { audit_log_entries?: AuditEntry[] };
 	return data.audit_log_entries ?? [];
@@ -140,6 +157,34 @@ export function discordModStep(
 	});
 }
 
+/** The ledger steps of one action type's audit log entries. */
+async function moderationSteps(
+	ctx: BackfillCtx,
+	deps: DiscordAuditDeps,
+	type: ModAction
+): Promise<BackfillStep[]> {
+	const entries = await auditEntries(deps, type, ctx.since);
+	return entries.flatMap((e) => discordModStep(ctx, e) ?? []);
+}
+
+/**
+ * Discord moderation for the scheduled job: a failed read throws before
+ * anything is written, so the job reads the same entries again next time.
+ */
+export const collectDiscordModerationOrThrow: BackfillCollector = async (
+	ctx
+) => {
+	const steps: BackfillStep[] = [];
+	if (!ctx.discord) {
+		return steps;
+	}
+	for (const type of MOD_ACTION_TYPES) {
+		// biome-ignore lint/performance/noAwaitInLoops: one action type at a time (rate limits)
+		steps.push(...(await moderationSteps(ctx, ctx.discord, type)));
+	}
+	return steps;
+};
+
 /** Bans, kicks, timeouts and deleted messages from the Discord audit log. */
 export const collectDiscordModeration: BackfillCollector = async (ctx) => {
 	const deps = ctx.discord;
@@ -154,17 +199,10 @@ export const collectDiscordModeration: BackfillCollector = async (ctx) => {
 		return [];
 	}
 	const steps: BackfillStep[] = [];
-	const types = Object.keys(DISCORD_MOD_ACTIONS).map(Number) as ModAction[];
-	for (const type of types) {
+	for (const type of MOD_ACTION_TYPES) {
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: one action type at a time (rate limits)
-			const entries = await auditEntries(deps, type, ctx.since);
-			for (const e of entries) {
-				const step = discordModStep(ctx, e);
-				if (step) {
-					steps.push(step);
-				}
-			}
+			steps.push(...(await moderationSteps(ctx, deps, type)));
 		} catch (error) {
 			ctx.notes.push(
 				`Discord audit log (${DISCORD_MOD_ACTIONS[type]}) not read: ${error instanceof Error ? error.message : String(error)}`

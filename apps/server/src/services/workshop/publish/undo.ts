@@ -1,0 +1,68 @@
+// Taking a published item out again (#679), after its submission was closed
+// or deleted. Only what the row says this job made is removed: its own pack
+// entry, its own list entry, the files that carry its name. The store item
+// is retired, not deleted: copies players own stay theirs. Every step finds
+// nothing to do when it runs again.
+import { GameContentFileModel, StoreItemModel } from "@hype/db";
+
+import { packFiles, patchPack } from "../../content/patch";
+import { setStaffItemRetired } from "../../inventory/staff-items/lifecycle";
+import {
+	done,
+	ownerOf,
+	type PublishStep,
+	packTarget,
+	publishActor,
+} from "./steps";
+import { bucketFor, fastdlKey, LAUNCHER_PACK } from "./targets";
+
+const RETIRE_REASON = "Its Workshop submission was removed";
+
+export const undoShop: PublishStep = async (run) => {
+	const { itemId } = run.row;
+	const item = await StoreItemModel.findById(itemId, {
+		retiredAt: 1,
+	}).lean<{ retiredAt?: Date | null }>();
+	if (!item) {
+		return done("The store item is gone.");
+	}
+	if (!item.retiredAt) {
+		await run.save({ retired: true });
+		await setStaffItemRetired(
+			await publishActor(),
+			String(itemId),
+			true,
+			RETIRE_REASON
+		);
+	}
+	return done("Retired: not sold any more, copies players own stay.");
+};
+
+export const undoLauncher: PublishStep = async (run) => {
+	const { launcherAt, packOwned, path, sha256 } = run.row;
+	if (packOwned) {
+		await patchPack(LAUNCHER_PACK, { remove: { path, sha256 } });
+		await run.save({ packOwned: false });
+	}
+	if (launcherAt) {
+		const files = (await packFiles(LAUNCHER_PACK)) ?? [];
+		const { key } = packTarget(files, path, sha256);
+		await bucketFor("launcher").removeOwn(key, ownerOf(run.row));
+		await run.save({ launcherAt: null });
+	}
+	return done("Out of the launcher pack.");
+};
+
+export const undoServers: PublishStep = async ({ row }) => {
+	await GameContentFileModel.deleteOne({ _id: row._id });
+	return done("Out of the game servers' file list.");
+};
+
+export const undoFastdl: PublishStep = async (run) => {
+	const { fastdlAt, path } = run.row;
+	if (fastdlAt) {
+		await bucketFor("fastdl").removeOwn(fastdlKey(path), ownerOf(run.row));
+		await run.save({ fastdlAt: null });
+	}
+	return done("Removed. Caches can keep a copy for up to 7 days.");
+};

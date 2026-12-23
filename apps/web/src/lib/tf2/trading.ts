@@ -6,6 +6,7 @@
 // item or sends a trade offer.
 
 import type { CursorPage } from "@hype/contracts/pagination";
+import type { Wear } from "@hype/contracts/tf2-items/skin";
 import type {
 	Bookmark,
 	BookmarkIds,
@@ -26,11 +27,7 @@ import type {
 	ReportInput,
 	TradeComment,
 } from "@hype/contracts/tf2-trading";
-import {
-	TF2_TRADING_API_PATH,
-	TF2_TRADING_STATUS_PATH,
-	type TradingStatus,
-} from "@hype/contracts/tf2-trading/status";
+import { TF2_TRADING_API_PATH } from "@hype/contracts/tf2-trading/path";
 import type { CloseAnswer } from "@hype/contracts/trade-close";
 
 import { api } from "@/lib/api-client";
@@ -45,11 +42,6 @@ export const OWN_BACKPACK_API_PATH = `${TF2_TRADING_API_PATH}/backpack`;
 const listing = (id: string) => `${LISTINGS}/${encodeURIComponent(id)}`;
 const comment = (id: string) => `${COMMENTS}/${encodeURIComponent(id)}`;
 
-/** Whether the server has the board switched on; it answers also while off. */
-export function tradingStatus(): Promise<TradingStatus> {
-	return api.get<TradingStatus>(TF2_TRADING_STATUS_PATH);
-}
-
 export interface ListTradesQuery {
 	cursor?: string;
 	/** An unusual effect, by id. */
@@ -59,8 +51,12 @@ export interface ListTradesQuery {
 	quality?: Quality;
 	/** Which side the search looks at: have (default), want or any. */
 	side?: ListingSide;
+	/** A weapon skin or war paint, by paint kit id. */
+	skin?: number;
 	/** live (default) or closed. */
 	state?: PostState;
+	/** 1 (Factory New) to 5 (Battle Scarred). */
+	wear?: Wear;
 }
 
 /** The board: live trades, latest bump first, searched by what they have or want. */
@@ -73,7 +69,9 @@ export function listTrades(
 		q: query.q,
 		quality: query.quality,
 		side: query.side,
+		skin: query.skin,
 		state: query.state,
+		wear: query.wear,
 	});
 }
 

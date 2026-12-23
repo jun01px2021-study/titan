@@ -2,7 +2,7 @@
 //
 // GET  /wallets                     balances, 24 hour change, 30 day line
 // GET  /ledger?currency&kind&from&to&cursor&limit   the caller's own history
-// GET  /ledger/chart?currency&from&to   daily balance, in and out (own)
+// GET  /ledger/chart?currency&from&to&timezone   daily balance, in and out (own)
 // GET  /ledger/items?kind&from&to&cursor&limit   own item history entries
 // GET  /profit?range=7d|30d|all     the caller's own profit report
 // GET  /gift-setting                "let anyone send me gifts" (own)
@@ -211,11 +211,9 @@ export const hubRoutes = new Hono<AppEnv>()
 		readLimit,
 		validate("query", itemLedgerQuerySchema),
 		async (c) => {
-			// Not behind ITEMS_HISTORY_ENABLED: that switch holds the public
-			// look-up of any copy by serial (/api/items). This is the caller's
-			// own moves only, every counterpart masked as the caller may see
-			// them (a private player stays "A private player"), like the
-			// trade and market pages already show them.
+			// The caller's own moves only, every counterpart masked as the
+			// caller may see them (a private player stays "A private player"),
+			// like the trade and market pages already show them.
 			const user = currentUser(c);
 			const body: CursorPage<ItemLedgerRow> = await listItemLedger(
 				user.id,

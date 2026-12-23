@@ -72,6 +72,13 @@ describe("fixLegacyText (real titan.tf posts)", () => {
 });
 
 describe("legacyAwareText", () => {
+	test("a moved legacy comment or guestbook entry reads like it did", () => {
+		const before = legacyAwareText({ legacyId: 12, message: RAW.servers });
+		for (const id of [{ legacyCommentId: 12 }, { legacyWallId: 12 }]) {
+			expect(legacyAwareText({ ...id, message: RAW.servers })).toBe(before);
+		}
+	});
+
 	test("raw imported text is fixed on the fly", () => {
 		const doc = { legacyId: 5170, message: RAW.servers };
 		expect(hasRawLegacyText(doc)).toBe(true);

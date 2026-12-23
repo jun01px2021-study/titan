@@ -146,6 +146,14 @@ JSONObject Payload_Rate(int stars)
 	return payload;
 }
 
+JSONObject Payload_Feedback(const char[] text)
+{
+	JSONObject payload = new JSONObject();
+	payload.SetString("map", g_sMap);
+	payload.SetString("text", text);
+	return payload;
+}
+
 /** choice: "ask", "later" or "never". */
 JSONObject Payload_RatePrompt(const char[] choice)
 {
@@ -244,7 +252,7 @@ void Events_Objective(const char[] kind, int team, const int pos[3], const int[]
 	char steamId[24];
 	for (int i = 0; i < capperCount; i++)
 	{
-		if (Maps_IsTracked(cappers[i]) && TitanAPI_GetSteamId64(cappers[i], steamId, sizeof(steamId)))
+		if (Maps_Earns(cappers[i]) && TitanAPI_GetSteamId64(cappers[i], steamId, sizeof(steamId)))
 		{
 			ids.PushString(steamId);
 		}
@@ -273,7 +281,7 @@ void Events_RoundEnd(int winner, int seconds)
 		}
 		humans++;
 		int team = GetClientTeam(client);
-		if (Maps_IsPlayingTeam(team) && Maps_IsTracked(client) && TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
+		if (Maps_IsPlayingTeam(team) && Maps_Earns(client) && TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 		{
 			JSONObject row = Payload_RoundPlayer(steamId, team, Combat_RoundBestLife(client));
 			players.Push(row);

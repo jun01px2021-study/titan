@@ -13,6 +13,7 @@
 #define TITAN_FX_DEATH_QUOTE_MAX 80
 #define TITAN_FX_TAG_MAX 10
 #define TITAN_FX_BUBBLE_MAX 32
+#define TITAN_FX_GRAVESTONE_MAX 64
 
 // ---- timings and range ----
 #define TITAN_FX_TEAM_MESSAGE_COOLDOWN 30
@@ -21,6 +22,8 @@
 #define TITAN_FX_BUBBLE_SECONDS 4
 #define TITAN_FX_BUBBLE_COOLDOWN 5
 #define TITAN_FX_BUBBLE_RANGE 1200.0
+#define TITAN_FX_GRAVESTONE_SECONDS 20
+#define TITAN_FX_GRAVESTONE_CAP 12
 
 // ---- loadout slot keys (loadout.slots.<key>.function = "#RRGGBB|text") ----
 #define TITAN_FX_SLOT_PREFIXDIVIDER "prefixdivider"
@@ -39,6 +42,7 @@
 #define TITAN_FX_SLOT_CHATBUBBLE6 "chatbubble6"
 #define TITAN_FX_SLOT_CHATBUBBLE7 "chatbubble7"
 #define TITAN_FX_SLOT_CHATBUBBLE8 "chatbubble8"
+#define TITAN_FX_SLOT_GRAVESTONE "gravestone"
 
 // ---- colours a text may use (RRGGBB, upper case) ----
 stock const char g_sTitanFxPalette[][] =

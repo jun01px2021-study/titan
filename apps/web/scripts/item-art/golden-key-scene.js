@@ -7,7 +7,7 @@
 //          the tip
 //   bit    a toothed bit hanging under the tip
 //
-// Laid rising to the right like the tickets, with two sparkles on the gold.
+// Laid rising to the right like the tickets.
 import {
 	CylinderGeometry,
 	ExtrudeGeometry,
@@ -20,9 +20,7 @@ import {
 	SphereGeometry,
 	TorusGeometry,
 	Vector2,
-	Vector3,
 } from "three";
-import { sparkle } from "./item-art-stage.js";
 
 /** Key layout along +X, in model units. */
 const KEY = {
@@ -186,15 +184,5 @@ function buildKey() {
 export const goldenKey = {
 	build: buildKey,
 	fit: 0.8,
-	glow: [255, 196, 96],
-	overlay(ctx, at, size) {
-		const s = size / 512;
-		const [gx, gy] = at(new Vector3(KEY.bowX - 0.08, 0.1, 0.2));
-		sparkle(ctx, gx, gy, 34 * s);
-		const [tx, ty] = at(new Vector3(KEY.tip - 0.05, 0.08, 0.1));
-		sparkle(ctx, tx, ty, 26 * s);
-		const [bx, by] = at(new Vector3(KEY.bowX - KEY.bowR * 0.86, 0.02, 0.1));
-		sparkle(ctx, bx, by, 16 * s);
-	},
 	pose: { x: -0.5, y: -0.25, z: 0.55 },
 };

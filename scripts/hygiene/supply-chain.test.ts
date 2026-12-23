@@ -1,4 +1,4 @@
-// Supply-chain gate (`bun run check:hygiene`, CI job "Lint & types").
+// Supply-chain gate (`bun run check:hygiene`, CI job "Lint & audit").
 // Pins the r5 supply review fixes (docs/ops/ci.md "Supply chain"):
 // explicit lifecycle-script trust, release-age cooldowns, the desktop release
 // split (read-only build, write-only publish), cargo-deny, digest-pinned
@@ -252,8 +252,15 @@ describe("container images", () => {
 	test("CI builds every Dockerfile, keeps SBOMs and scans every image", () => {
 		const job = workflow("ci.yml").jobs["docker-images"];
 		const text = JSON.stringify(job?.steps);
+		// The web image is built from its Dockerfile without the font lines.
+		const web = "scripts/ci/web-dockerfile.sh";
+		expect(read(web)).toContain("apps/web/Dockerfile");
 		for (const path of dockerfiles) {
-			expect(text, path).toContain(`-f ${path}`);
+			expect(text, path).toContain(
+				path === "apps/web/Dockerfile"
+					? `${web} | docker build -f -`
+					: `-f ${path}`
+			);
 		}
 		const tags = [...text.matchAll(/-t (hype-[a-z-]+):ci/g)].map((m) => m[1]);
 		const sboms = (job?.steps ?? [])

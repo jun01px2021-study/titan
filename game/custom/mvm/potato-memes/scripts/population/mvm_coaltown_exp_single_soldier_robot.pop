@@ -89,7 +89,6 @@ WaveSchedule
 
 
 	//wave 7
-	PrecacheSound "fat_wind.mp3"
 	PrecacheSound "fat_w7_cipher.mp3"
 	PrecacheSound "fat_w7_war_intro.mp3"
 
@@ -887,7 +886,7 @@ WaveSchedule
 			ambient_generic
             {
                 "targetname" "w7_wind_sound"
-                "message" "fat_w7_wind.mp3"
+                "message" "ambient/wind/wind1.wav"
 				"health" "10"
                 "spawnflags" "17"
                 "origin" "0 0 0"
@@ -5920,7 +5919,7 @@ WaveSchedule
 			Skill Expert
 			ClassIcon boss_merasmus_strapped
 			Name "Merasmus"
-			UseCustomModel "models\bots\merasmus\merasmus.mdl"
+			UseCustomModel "models/bots/merasmus/merasmus.mdl"
 
 			UseHumanAnimations 1
 

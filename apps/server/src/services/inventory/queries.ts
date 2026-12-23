@@ -1,9 +1,6 @@
-// Read side of the inventory package (inventory grid, inspect, chests, cards).
-// Collection book: ./collection-book.ts; loadout view: ./loadout.ts.
-import {
-	itemTypeSearchTexts,
-	storedItemType,
-} from "@hype/contracts/item-type-names";
+// Read side of the inventory package (inventory grid, inspect).
+// Collection book: ./collection-book.ts; loadout view: ./loadout.ts; trading
+// cards: ./card-list.ts.
 import {
 	BankItemModel,
 	type CollectionSlotModel,
@@ -12,10 +9,8 @@ import {
 	mongoose,
 	StoreItemModel,
 } from "@hype/db";
-import { cardBases, cardDesigner, fullCardImage } from "./card-bases";
+import { staysWithOwner } from "../medals/locked";
 import {
-	CARD_SERIES,
-	type InventoryMode,
 	type ItemDefView,
 	isPreviewableType,
 	isSellable,
@@ -35,6 +30,7 @@ import {
 } from "./copy-marks";
 import type { HistoryViewer } from "./history-players";
 import { keptLevel } from "./levels";
+import { type PageFilters, pageDefs, pageFacets } from "./page-filters";
 import type { SortDir } from "./sort";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -53,15 +49,18 @@ export interface InventoryRow extends ItemDefView, CopyMarks {
 	id: string;
 	/** This copy's level (absent when grouped or the item has no level). */
 	level?: number | null;
+	/** Arrived since its owner last looked (#226); sent to the owner only. */
+	unseen?: boolean;
 }
 
-export interface ListInventoryInput {
-	category?: string;
+export interface ListInventoryInput extends PageFilters {
+	/** Also count what each filter would list (the first page asks). */
+	facets?: boolean;
 	limit: number;
-	mode: InventoryMode;
 	order: number;
 	page: number;
-	search?: string;
+	/** Only the copies their owner has not looked at yet (#226). */
+	unseen?: boolean;
 }
 
 export const RARITY_HIGH_FIRST = [...ITEM_QUALITIES].reverse();
@@ -122,18 +121,6 @@ const cmpId = (a: string, b: string): number => {
 	return a < b ? -1 : 1;
 };
 
-/**
- * In-memory legacy search (UPPER(quality name) LIKE / name ILIKE). A new type
- * name also finds the stored one (#846: "Battle Cry: X", "Battle Call: X").
- */
-function matchesSearch(item: CatalogItem, search: string): boolean {
-	return itemTypeSearchTexts(search).some(
-		(text) =>
-			item.searchName.includes(text.toUpperCase()) ||
-			item.name.toLowerCase().includes(text.toLowerCase())
-	);
-}
-
 interface OwnedDef {
 	count: number;
 	firstId: string; // Oldest copy (`_id` of the grouped row).
@@ -176,6 +163,7 @@ interface CopyRow extends MarkRead {
 	favourite?: boolean;
 	itemId: ObjectId;
 	level?: number | null;
+	unseen?: boolean;
 }
 
 /** `limit` copies of a tie class, skipping `skip`, newest (or oldest) first. */
@@ -195,12 +183,15 @@ function classCopies(
 	}
 	let query = InventoryItemModel.find(filter, {
 		_id: 1,
+		bountyHead: 1,
 		favourite: 1,
 		itemId: 1,
 		level: 1,
 		origin: 1,
 		paint: 1,
 		serial: 1,
+		unseen: 1,
+		unusual: 1,
 		wrap: 1,
 	})
 		.sort({ _id: dir })
@@ -211,13 +202,14 @@ function classCopies(
 	return query.lean<CopyRow[]>();
 }
 
-/** Level, gift origin, paint, serial and Gift Wrap: copies view only. */
+/** Level, gift origin, paint, serial, Unusual effect and Gift Wrap: copies view only. */
 interface PageRow extends MarkRead {
 	count: number;
 	favourite: boolean;
 	id: string;
 	item: CatalogItem;
 	level?: number | null;
+	unseen?: boolean;
 }
 
 interface PageQuery {
@@ -312,7 +304,15 @@ async function copiesPage(
 	if (whole.length > 0) {
 		reads.push(classCopies(q.match, whole, dir, 0, end - q.skip));
 	}
-	const copies = (await Promise.all(reads)).flat();
+	const rows = copyRows((await Promise.all(reads)).flat(), defs);
+	rows.sort(
+		(a, b) => compareDefs(q.order, a.item, b.item) || cmpId(a.id, b.id) * dir
+	);
+	return { rows, total: offset };
+}
+
+/** The copies as page rows, each with its definition. */
+function copyRows(copies: CopyRow[], defs: OwnedDef[]): PageRow[] {
 	const catalog = new Map(defs.map((d) => [d.item.id, d.item]));
 	const rows: PageRow[] = [];
 	for (const copy of copies) {
@@ -327,15 +327,24 @@ async function copiesPage(
 				origin: copy.origin ?? null,
 				paint: copy.paint ?? null,
 				serial: copy.serial ?? null,
+				unseen: copy.unseen === true,
+				unusual: copy.unusual ?? null,
 				wrap: copy.wrap ?? null,
 			});
 		}
 	}
-	rows.sort(
-		(a, b) => compareDefs(q.order, a.item, b.item) || cmpId(a.id, b.id) * dir
-	);
-	return { rows, total: offset };
+	return rows;
 }
+
+/** Only the owner is told which of their copies are new (#226). */
+const newMark = (
+	row: { unseen?: boolean | null },
+	ownerId: Id,
+	viewer: HistoryViewer | null
+) =>
+	row.unseen && viewer && String(viewer.id) === String(ownerId)
+		? { unseen: true }
+		: {};
 
 /** load_inventory_items.php as a paginated JSON list (`viewer`: gift givers). */
 export async function listInventory(
@@ -349,18 +358,11 @@ export async function listInventory(
 	if (sellOrDelete) {
 		match.favourite = false;
 	}
-	const category =
-		input.category && input.category !== "Any"
-			? storedItemType(input.category)
-			: null;
-	const search = input.search?.trim() ?? "";
+	if (input.unseen) {
+		match.unseen = true;
+	}
 	const { defs: owned, orphans } = await ownedDefs(match);
-	const defs = owned.filter(
-		({ item }) =>
-			(!category || item.type === category) &&
-			(!sellOrDelete || item.price > 0) &&
-			(!search || matchesSearch(item, search))
-	);
+	const defs = pageDefs(owned, input);
 	const q: PageQuery = {
 		match,
 		order: input.order,
@@ -382,8 +384,10 @@ export async function listInventory(
 		id: row.id,
 		...(row.level === undefined ? {} : { level: row.level }),
 		...shownMarks(marks[index]),
+		...newMark(row, userId, viewer),
 	}));
 	return {
+		...(input.facets ? { facets: pageFacets(owned, input) } : {}),
 		items,
 		limit: input.limit,
 		page: input.page,
@@ -421,6 +425,7 @@ export async function inspectItem(
 	return {
 		actions: {
 			equipSlots: slotsForType(view.type),
+			marketLocked: staysWithOwner(view),
 			preview: isPreviewableType(view.type),
 			primary: isGiftWrap(view) ? null : primaryAction(view),
 			sellable: isSellable(item),
@@ -431,24 +436,29 @@ export async function inspectItem(
 			count: 1,
 			favourite: row.favourite,
 			gift: marks?.gift ?? null,
+			head: marks?.head ?? null,
 			id: String(row._id),
 			level: keptLevel(row.level) ?? null,
 			paint: marks?.paint ?? null,
 			serial: marks?.serial ?? null,
+			unusual: marks?.unusual ?? null,
 			wrap: marks?.wrap ?? null,
+			...newMark(row, row.userId, viewer),
 		} satisfies InventoryRow,
 		ownerId: String(row.userId),
 	};
 }
 
-/* ------------------------------ trading cards ----------------------------- */
+/* ------------------------------ owned counts ------------------------------ */
 
 export async function ownedCounts(
 	model: typeof InventoryItemModel | typeof CollectionSlotModel,
 	userId: Id,
-	itemIds?: ObjectId[]
+	itemIds?: ObjectId[],
+	/** Counts only the copies that also match this. */
+	only: Record<string, unknown> = {}
 ): Promise<Map<string, number>> {
-	const match: Record<string, unknown> = { userId: oid(userId) };
+	const match: Record<string, unknown> = { ...only, userId: oid(userId) };
 	if (itemIds) {
 		match.itemId = { $in: itemIds };
 	}
@@ -457,43 +467,4 @@ export async function ownedCounts(
 		n: number;
 	}>([{ $match: match }, { $group: { _id: "$itemId", n: { $sum: 1 } } }]);
 	return new Map(rows.map((r) => [String(r._id), r.n]));
-}
-
-/** load_trading_cards.php */
-export function listCardSeries(userId: Id) {
-	return Promise.all(
-		CARD_SERIES.map(async (series) => {
-			const ranges = series.set.ranges ?? [];
-			const cards = await StoreItemModel.find({
-				$or: ranges.map(([lo, hi]) => ({ legacyId: { $gte: lo, $lte: hi } })),
-			})
-				.sort({ legacyId: 1 })
-				.lean();
-			const counts = await ownedCounts(
-				InventoryItemModel,
-				userId,
-				cards.map((c) => c._id)
-			);
-			const bases = await cardBases(cards);
-			const views = cards.map((card) => {
-				const view = toItemDefView(card as StoreItemLike);
-				return {
-					...view,
-					base: bases.get(card.legacyId ?? 0) ?? null,
-					count: counts.get(view.itemId) ?? 0,
-					designer: cardDesigner(card.legacyId),
-					fullImage: fullCardImage(view.image),
-				};
-			});
-			const owned = views.filter((v) => v.count > 0).length;
-			return {
-				cards: views,
-				craftable: views.length > 0 && owned === views.length,
-				id: series.id,
-				owned,
-				title: series.title,
-				total: views.length,
-			};
-		})
-	);
 }

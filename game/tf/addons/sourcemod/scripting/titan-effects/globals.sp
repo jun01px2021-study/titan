@@ -10,7 +10,6 @@
 #define EFFECT_NAME_LEN 128
 
 #define EMOTE_DUMMY_MODEL "models/empty.mdl"
-#define EMOTE_AFK_SPRITE "materials/Titan2/Content/Misc/AFK.vmt"
 #define EMOTE_SPRITE_DIR "materials/Titan2/Content/Items/emote/"
 #define SOUND_SPRAY "misc/hologram_start.wav"
 
@@ -23,7 +22,7 @@
 #define MSG_CONTENT_MISSING "You can't hear %s because Custom Item Sounds are off. Turn them on at titan.tf/settings/game."
 
 bool g_bApi;
-bool g_bIdleSystem;
+bool g_bIdleSystem;         // idlesystem is loaded
 
 /** Sound/visibility settings of a viewer (`settings` section, cached; read in hooks). */
 enum struct ViewerSettings
@@ -60,6 +59,10 @@ char g_sSpawnMusic[MAXPLAYERS + 1][EFFECT_FN_LEN];
 float g_fSpawnMusicLength[MAXPLAYERS + 1];
 char g_sSpawnMusicName[MAXPLAYERS + 1][EFFECT_NAME_LEN];
 char g_sSpawnMusicQuality[MAXPLAYERS + 1][32];
+char g_sUpgradeMusic[MAXPLAYERS + 1][EFFECT_FN_LEN];
+float g_fUpgradeMusicLength[MAXPLAYERS + 1];
+char g_sUpgradeMusicName[MAXPLAYERS + 1][EFFECT_NAME_LEN];
+char g_sUpgradeMusicQuality[MAXPLAYERS + 1][32];
 
 /** SF2 ghost check (optional native of the Slender Fortress plugin). */
 native bool SF2_IsClientInGhostMode(int client);
@@ -67,11 +70,6 @@ native bool SF2_IsClientInGhostMode(int client);
 stock bool Effects_IsHuman(int client)
 {
 	return Titan_IsValidClient(client, false);
-}
-
-stock bool Effects_IsCloakCondition(TFCond condition)
-{
-	return condition == TFCond_Cloaked || condition == TFCond_DeadRingered || condition == TFCond_Stealthed;
 }
 
 /** Legacy g_bIsSF2ClientGhost: ghosts get no emote/trail. */

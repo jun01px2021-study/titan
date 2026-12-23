@@ -15,6 +15,7 @@ import Link from "next/link";
 import { Num } from "@/components/core/num";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { TAP_AREA } from "@/lib/tap-area";
 import { AuthorAvatar, profileHref } from "./author-chip";
 import { EmoteImage } from "./emote-image";
 import type { ReactionGroup, ThreadDetail } from "./types";
@@ -34,7 +35,10 @@ export function Reactions({
 		return null;
 	}
 	return (
-		<fieldset className="flex flex-wrap gap-1.5" id={`reactions-${threadId}`}>
+		<fieldset
+			className="flex flex-wrap gap-1.5 max-md:gap-y-[16px]"
+			id={`reactions-${threadId}`}
+		>
 			<legend className="sr-only">Reactions</legend>
 			{reactions.map((r) => (
 				<Tooltip key={r.emote.id}>
@@ -44,6 +48,7 @@ export function Reactions({
 								aria-pressed={r.mine}
 								className={cn(
 									"inline-flex h-7 items-center gap-1 rounded-full px-2 text-xs tabular-nums transition-colors",
+									TAP_AREA,
 									r.mine
 										? "bg-foreground text-background"
 										: "bg-tint hover:bg-tint-strong",

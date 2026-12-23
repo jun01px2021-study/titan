@@ -13,9 +13,10 @@
 //
 // Modules (titan-supply/*.sp): globals, util, loot (emit + results), floor
 // (gems/badges/vials/crumpkins/gold + death drops), fragments (fragments and
-// item drops), supplydrop, supplychest, faucet, vault, oddity, runes,
-// looting ([RELOAD] looting, loot panel, M2+M3 camera), commands, panel
-// (titan-hud side panel: April Fools bomb, supply faucets).
+// item drops), outline (the coloured glow of loot), supplydrop, supplychest,
+// faucet, vault, oddity, runes, looting ([RELOAD] looting, loot panel, M2+M3
+// camera), commands, panel (titan-hud side panel: April Fools bomb, supply
+// faucets).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -29,12 +30,14 @@
 #include <tf2_stocks>
 #include <ripext>
 #include <titan/api>
+#include <titan/level>
 #include <titan/version>
 // Not <titan/common/stocks>: its handle.inc menu stock fails -E when unused (foundation include).
 #include <titan/common/entity>
 #include <titan/common/tf2>
 #include <titan/common/particle>
 #include <titan/common/number>
+#include <titan/common/plural>
 #include <titan/common/chat>
 #include <titan/common/utc>
 #include <titan/events/economy>
@@ -46,10 +49,12 @@
 #include <titan/law>
 #include <titan/spots>
 #include <titan/items>
+#include <titan/autoplay>
 #include <idlesystem>
 
 #include "titan-supply/globals.sp"
 #include "titan-supply/util.sp"
+#include "titan-supply/outline.sp"
 #include "titan-supply/physics.sp"
 #include "titan-supply/loot.sp"
 #include "titan-supply/floor.sp"
@@ -87,6 +92,7 @@ public void OnPluginStart()
 {
 	Globals_Init();
 	Util_Init();
+	Outline_Init();
 	SupplyDrop_Init();
 	Looting_Init();
 	Fragments_Init();
@@ -101,6 +107,8 @@ public void OnPluginStart()
 	g_bLaw = LibraryExists("titan-law");
 	g_bEconomy = LibraryExists("titan-economy");
 	g_bHud = LibraryExists("titan-hud");
+
+	AutoExecConfig(true, "titan-supply");
 
 	int entity = -1;
 	while ((entity = FindEntityByClassname(entity, "func_respawnroom")) != -1)
@@ -302,7 +310,7 @@ public void OnEntityDestroyed(int entity)
 	g_iOutline[entity] = 0;
 	if (g_iOwnOutline[entity] != INVALID_ENT_REFERENCE)
 	{
-		Util_RemoveOutlineOf(entity);
+		Outline_RemoveOf(entity);
 	}
 	Supply_ShotBoxDestroyed(entity);
 }

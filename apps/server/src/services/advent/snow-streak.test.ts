@@ -250,7 +250,7 @@ describe("the reminder before the last door", () => {
 		expect(sent[0]).toMatchObject({
 			message: "The last door opens at 00:00 UTC.",
 			payload: { href: "/advent" },
-			title: "Advent calendar",
+			title: "Advent Calendar",
 		});
 	});
 });

@@ -2,18 +2,21 @@
 // is new).
 
 import { hasRole } from "@hype/auth";
+import { plainItemMentions } from "@hype/contracts/item-mentions";
 import { PROFILE_COMMENT_MAX_LENGTH } from "@hype/contracts/social";
 import { DELETED, mongoose, ProfileCommentModel } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
+import { shownRole } from "../../lib/staff-buttons";
 import { withFolds } from "../support/reported-comments";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
 import { assertNotBlocked, blockedIdsOf, notByBlocked } from "./block-checks";
 import { loadContentRenderContext, renderContentHtml } from "./content-text";
 import { emptyContent, socialForbidden, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
+import { assertItemsShareable } from "./item-share";
 import { notify } from "./notify";
 import { canViewProfile, loadProfileDoc } from "./profiles";
 import {
@@ -53,7 +56,7 @@ async function serializeWall(docs: WallLean[], viewer: Viewer | null) {
 		loadAuthors(docs.map((d) => d.authorId)),
 		loadContentRenderContext(docs),
 	]);
-	const moderator = Boolean(viewer && hasRole(viewer.role, "mod"));
+	const moderator = Boolean(viewer && hasRole(shownRole(viewer.role), "mod"));
 	return docs.map((d) => {
 		const authorId = String(d.authorId);
 		return {
@@ -120,6 +123,7 @@ export async function addWallComment(
 	if (String(profile.userId) !== viewer.id) {
 		await assertNotBlocked(viewer.id, profile.userId);
 	}
+	await assertItemsShareable(viewer.id, content);
 	const authorId = new ObjectId(viewer.id);
 	const created = await ProfileCommentModel.create({
 		authorId,
@@ -131,7 +135,7 @@ export async function addWallComment(
 	if (String(profile.userId) !== viewer.id) {
 		await notify([
 			{
-				message: `${viewer.name} posted a comment on your profile: "${content.slice(0, 200)}"`,
+				message: `${viewer.name} posted a comment on your profile: "${plainItemMentions(content).slice(0, 200)}"`,
 				payload: {
 					commentId: String(created._id),
 					href: `/u/${profile.steamId}?tab=comments`,

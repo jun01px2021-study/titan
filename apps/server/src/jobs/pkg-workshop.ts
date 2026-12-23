@@ -1,6 +1,8 @@
 // Work package: workshop — extra scheduled jobs owned by this package (append here).
 import { listAcceptedWorkshopItems } from "../services/inventory/staff-items/workshop-backfill";
+import { checkCreatorCopies } from "../services/inventory/staff-items/workshop-creator-copy";
 import { regenerateWorkshopItemImages } from "../services/inventory/staff-items/workshop-item-images";
+import { runWorkshopPublishes } from "../services/workshop/publish/run";
 import { recountWorkshopSocial } from "../services/workshop/social-recount";
 import { sweepUploads } from "../services/workshop/uploads";
 import type { Job } from "./types";
@@ -93,9 +95,56 @@ const workshopItemImages = defineJob({
 	schedule: "41 * * * *", // hourly at :41 UTC
 });
 
+/**
+ * Did every creator get a copy of their accepted item (#473)? An accept gives
+ * it; this counts the accepted items whose creator has none, the ones from
+ * before that included (services/inventory/staff-items/workshop-creator-copy).
+ * Reads only: scripts/workshop-creator-copies.ts gives what is missing. On
+ * each deploy and daily.
+ */
+const workshopCreatorCopies = defineJob({
+	name: "workshop-creator-copies",
+	async run(ctx) {
+		const counts = await checkCreatorCopies({
+			apply: false,
+			signal: ctx.signal,
+		});
+		if (counts.missing.length || counts.unclear.length) {
+			ctx.log("accepted workshop items whose creator has no copy", {
+				...counts,
+			});
+		}
+		return counts;
+	},
+	runOnStart: true,
+	schedule: "53 5 * * *", // daily 05:53 UTC
+});
+
+/**
+ * Accepted items reach players, removed ones are taken out (#679): file
+ * check, FastDL, the game servers' file list, the launcher pack, the shop
+ * price (services/workshop/publish). An accept or a retry triggers it
+ * (stream/triggers); the schedule tries again what waits or failed. Every
+ * step finds what an earlier run did → idempotent.
+ */
+export const workshopPublish = defineJob({
+	name: "workshop-publish",
+	async run(ctx) {
+		const counts = await runWorkshopPublishes(ctx);
+		if (counts.finished > 0 || counts.reopened > 0) {
+			ctx.log("published or took out workshop items", counts);
+		}
+		return counts;
+	},
+	schedule: "*/10 * * * *", // every 10 minutes
+	timeoutMs: 20 * 60_000,
+});
+
 export const workshopJobs: Job[] = [
 	workshopRecount,
 	workshopUploadSweep,
 	workshopShopListing,
 	workshopItemImages,
+	workshopCreatorCopies,
+	workshopPublish,
 ];

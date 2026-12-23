@@ -4,8 +4,6 @@ import dynamic from "next/dynamic";
 
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 
-import { useOutpostOn } from "./use-outpost-on";
-
 /** The Outpost's frame while its chunk downloads: the title bar and three trades. */
 function OpeningOutpost() {
 	return (
@@ -32,16 +30,7 @@ const Outpost = dynamic(() => import("./outpost").then((m) => m.Outpost), {
 	ssr: false,
 });
 
-/**
- * The Outpost holds titan trade posts too (#1356), so it stays open while
- * the server holds TF2 trading off: then it shows titan items alone.
- */
-function OpenOutpost() {
-	const on = useOutpostOn();
-	return on === undefined ? <OpeningOutpost /> : <Outpost tf2={on} />;
-}
-
 /** The Marketplace's trading tab; nothing loads while another tab is open. */
 export function OutpostTab({ open }: { open: boolean }) {
-	return open ? <OpenOutpost /> : null;
+	return open ? <Outpost /> : null;
 }

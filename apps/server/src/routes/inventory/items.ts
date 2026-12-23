@@ -6,6 +6,7 @@ import {
 	craftBatchResultSchema,
 	fragmentOpenSchema,
 } from "@hype/contracts/inventory-schemas";
+import { INVENTORY_ITEM_TYPES } from "@hype/contracts/inventory-types";
 import { MAX_PAGE } from "@hype/contracts/pagination";
 import { ProfileModel, StoreItemModel } from "@hype/db";
 import { type Context, Hono } from "hono";
@@ -37,7 +38,6 @@ import {
 	INVENTORY_MODES,
 	INVENTORY_ORDERS,
 	InventoryError,
-	ITEM_CATEGORIES,
 	inspectItem,
 	inventorySummary,
 	LOADOUT_PRESETS,
@@ -45,6 +45,7 @@ import {
 	listCardSeries,
 	listChests,
 	listInventory,
+	markCopiesSeen,
 	nextChestIds,
 	openChest,
 	sellItem,
@@ -55,6 +56,7 @@ import {
 } from "../../services/inventory";
 import { craftBatch } from "../../services/inventory/craft-batch";
 import { refreshMedalItems } from "../../services/medals/items";
+import { updatedResponse } from "../core/schemas";
 import {
 	findProfile,
 	idParam,
@@ -70,6 +72,8 @@ const CHESTS_PER_OPEN = 100;
 const CRAFT_LIMIT = { key: "inventory.craft", max: 20, windowMs: 60_000 };
 /** Largest page of `GET /chests` (the web asks for CHEST_PAGE_SIZE). */
 const CHEST_LIST_MAX = 500;
+/** Copies one `POST /items/seen` names at most; without ids it clears all. */
+const SEEN_MAX = 200;
 
 /** Who is looking, for the giver of a gift (#1053): masked like the item history. */
 const viewerOf = (c: Context<AppEnv>) => {
@@ -82,7 +86,7 @@ export const itemRoutes = new Hono<AppEnv>()
 	.get("/meta", (c) =>
 		c.json({
 			cardSeries: CARD_SERIES.map(({ id, title }) => ({ id, title })),
-			categories: ITEM_CATEGORIES,
+			categories: INVENTORY_ITEM_TYPES,
 			loadoutPresets: LOADOUT_PRESETS,
 			loadoutSlots: LOADOUT_SLOTS,
 			modes: INVENTORY_MODES,
@@ -115,7 +119,12 @@ export const itemRoutes = new Hono<AppEnv>()
 				mode: z.enum(INVENTORY_MODES).default("inspect"),
 				order: z.coerce.number().int().min(1).max(8).default(1),
 				page: z.coerce.number().int().min(1).max(10_000).default(1),
+				quality: z.string().max(32).optional(),
 				search: z.string().max(100).optional(),
+				// Only what may be listed or traded.
+				tradable: z.enum(["1"]).optional(),
+				// Only the copies you have not looked at yet (#226).
+				unseen: z.enum(["1"]).optional(),
 			})
 		),
 		async (c) => {
@@ -132,7 +141,17 @@ export const itemRoutes = new Hono<AppEnv>()
 				await refreshMedalItems(profile.userId);
 			}
 			const [page, summary] = await Promise.all([
-				listInventory(profile.userId, { ...query, mode }, viewerOf(c)),
+				listInventory(
+					profile.userId,
+					{
+						...query,
+						facets: query.page === 1,
+						mode,
+						tradable: query.tradable === "1",
+						unseen: owner.isOwner && query.unseen === "1",
+					},
+					viewerOf(c)
+				),
 				inventorySummary(profile.userId),
 			]);
 			const body: InventoryPage = { ...page, mode, owner, summary };
@@ -218,6 +237,25 @@ export const itemRoutes = new Hono<AppEnv>()
 			const result = await setFavouriteForItem(owner, itemId, favourite);
 			await fillRandomSlotsFromWebsite(owner);
 			return c.json(result);
+		}
+	)
+
+	/** Clear the "new" marker (#226): of the named copies, or of every copy. */
+	.post(
+		"/items/seen",
+		describe({
+			response: updatedResponse,
+			summary: "Mark new items as seen",
+		}),
+		requireUser,
+		itemActionLimit,
+		validate(
+			"json",
+			z.object({ ids: z.array(objectId).min(1).max(SEEN_MAX).optional() })
+		),
+		async (c) => {
+			const { ids } = c.req.valid("json");
+			return c.json({ updated: await markCopiesSeen(me(c).userId, ids) });
 		}
 	)
 

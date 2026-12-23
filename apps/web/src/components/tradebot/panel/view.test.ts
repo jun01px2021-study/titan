@@ -81,18 +81,20 @@ describe("a new trade", () => {
 		expect(quote(config, { amount: 5, give: "refined", want: "gems" })).toEqual(
 			{
 				count: 5,
-				get: "4,500 gems",
 				give: "5 Refined Metal",
+				months: 0,
+				payout: 4500,
 				request: { amount: 5, give: "refined", want: "gems" },
 			}
 		);
-		expect(quote(config, { amount: 2, give: "keys", want: "gems" })?.get).toBe(
-			"90,000 gems"
-		);
+		expect(
+			quote(config, { amount: 2, give: "keys", want: "gems" })?.payout
+		).toBe(90_000);
 		expect(quote(config, { amount: 12, give: "keys", want: "plus" })).toEqual({
 			count: 10,
-			get: "12 months of Titan+",
 			give: "10 keys",
+			months: 12,
+			payout: 0,
 			request: { months: 12 },
 		});
 	});
@@ -100,7 +102,7 @@ describe("a new trade", () => {
 	test("credits come in the packages of the exchange only", () => {
 		const credits = (amount: number) =>
 			quote(config, { amount, give: "refined", want: "credits" });
-		expect(credits(3)?.get).toContain("810");
+		expect(credits(3)?.payout).toBe(81_000);
 		expect(credits(3)?.request).toEqual({
 			amount: 3,
 			give: "refined",

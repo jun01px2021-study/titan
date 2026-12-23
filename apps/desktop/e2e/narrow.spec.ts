@@ -6,7 +6,7 @@
 // screenshots for the issue.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { open, seriousViolations, watch } from "./helpers";
+import { open, seriousViolations, startTf2, watch } from "./helpers";
 
 const shots = process.env.PLAY_SHOTS;
 const THEMES = ["light", "dark"] as const;
@@ -147,14 +147,15 @@ test.describe("narrow window, 520 px", () => {
 			// Icons only: the name is for screen readers and the tooltip.
 			expect((await boxOf(item)).width).toBeLessThanOrEqual(48);
 		}
+		// No arrow beside an icon (#1545).
+		await expect(nav.locator(".rail-chevron")).toHaveCount(0);
 		await expect(
 			rail.getByRole("button", { name: "Play Team Fortress 2" })
 		).toBeVisible();
-		// Servers is the lightning under PLAY (#1266), a square like it.
-		const servers = rail.getByRole("button", { exact: true, name: "Servers" });
-		await expect(servers).toBeVisible();
-		await expect(servers).toHaveAttribute("title", "Servers");
-		expect((await boxOf(servers)).width).toBeLessThanOrEqual(48);
+		// Servers is in PLAY's menu (#1505), not a second square under it.
+		await expect(
+			rail.getByRole("button", { exact: true, name: "Servers" })
+		).toHaveCount(0);
 		await expect(
 			rail.getByRole("button", { name: /^Account menu for / })
 		).toBeVisible();
@@ -219,7 +220,7 @@ test.describe("narrow window, 520 px", () => {
 	}) => {
 		await open(page, "home", ["no-auto-update", "signed-in"]);
 		const rail = sidebar(page);
-		await rail.getByRole("button", { name: "Play Team Fortress 2" }).click();
+		await startTf2(page);
 		await expect(rail.getByRole("status")).toHaveText("Playing");
 		await expect(rail.getByRole("button", { name: "Stop" })).toBeVisible();
 		await expectHeroClear(page);
@@ -293,11 +294,11 @@ for (const theme of THEMES) {
 		await open(page, "home", ["no-auto-update", "signed-in"]);
 		await shot(page, `${theme}-520-signed-in`);
 		const rail = sidebar(page);
-		await rail.getByRole("button", { name: "Play Team Fortress 2" }).click();
+		await startTf2(page);
 		await expect(rail.getByRole("status")).toHaveText("Playing");
 		await shot(page, `${theme}-520-playing`);
-		await rail.getByRole("button", { exact: true, name: "Servers" }).hover();
-		await expect(page.getByRole("tooltip")).toHaveText("Servers");
+		await rail.getByRole("button", { name: /^Playing/u }).hover();
+		await expect(page.getByRole("tooltip")).toHaveText(/^TF2 · patch/u);
 		await shot(page, `${theme}-520-tooltip`);
 	});
 }

@@ -16,6 +16,11 @@ const LEADING_SLASHES_RE = /^\/+/;
 const ASSETS_PREFIX = "assets/";
 /** titan's own item art, served by the website from `public/art`. */
 const ART_PREFIX = "art/";
+/** The Wardrobe's pictures (./site-items), from `public/wardrobe`. */
+const WARDROBE_PREFIX = "wardrobe/";
+/** Names a look the website draws itself (./site-items). */
+const SITE_LOOK_PREFIX = "site-look/";
+const SITE_PREFIXES = [ART_PREFIX, WARDROBE_PREFIX, SITE_LOOK_PREFIX];
 
 /**
  * Legacy pictures that titan has redrawn, by legacy path (without
@@ -35,7 +40,7 @@ const REDRAWN_ITEM_ART: Readonly<Record<string, string>> = {
  *   protocol-relative `//host/x` can never escape the asset origin)
  * - an already-resolved `/assets/…` URL is returned unchanged
  * - a redrawn legacy picture (REDRAWN_ITEM_ART) gives its new `/art/…`
- *   URL, and `/art/…` URLs are returned unchanged
+ *   URL, and `/art/…`, `/wardrobe/…` and `/site-look/…` URLs stay
  */
 export function itemImageUrl(image: string | null | undefined): string {
 	if (!image) {
@@ -58,7 +63,7 @@ export function itemImageUrl(image: string | null | undefined): string {
 	if (redrawn) {
 		return redrawn;
 	}
-	if (path.startsWith(ART_PREFIX)) {
+	if (SITE_PREFIXES.some((prefix) => path.startsWith(prefix))) {
 		return `/${path}`;
 	}
 	return path.startsWith(ASSETS_PREFIX)

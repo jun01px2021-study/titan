@@ -18,13 +18,15 @@ import type {
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CircleAlertIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { toast } from "@/lib/toast";
 import {
+	type Draft,
 	draftProblems,
 	EMPTY_DRAFT,
 	fromContract,
@@ -36,7 +38,16 @@ import {
 import { DesignerFields } from "./fields";
 import { Preview } from "./preview";
 import { Receipt, ReceiptBar } from "./receipt";
+import { pickView } from "./reward-draft";
 import { Submitted } from "./submitted";
+import { TemplatePicker } from "./template-picker";
+import type { ContractTemplate } from "./templates";
+import { REWARD_ITEMS_KEY, useRewardItems } from "./use-reward-items";
+
+const failureText = (error: Error) =>
+	error instanceof ApiError
+		? error.message
+		: "Something went wrong. Try again.";
 
 export function ContractDesigner({
 	author,
@@ -44,11 +55,12 @@ export function ContractDesigner({
 	options,
 }: {
 	author: { avatar: string; name: string; steamId: string };
+
 	/** The contract to duplicate, or null for a blank draft. */
 	from: PlayerContractDetail | null;
 	options: PlayerContractOptions;
 }) {
-	const [draft, setDraft] = useState(() => {
+	const [draft, setDraft] = useState<Draft>(() => {
 		const copy = from ? fromContract(from, options) : null;
 		if (copy && copy.tasks.length > 0) {
 			return copy;
@@ -69,7 +81,27 @@ export function ContractDesigner({
 	});
 	const [view, setView] = useState<"design" | "preview">("design");
 	const attempt = useAttemptKey();
-	const money = receipt(draft, options.balanceCents, options.todayFundedCents);
+	// A template brings its text and tasks; the money and the days stay.
+	const startFrom = ({ draft: start, name }: ContractTemplate) => {
+		const before = draft;
+		setDraft({
+			...draft,
+			description: start.description,
+			name: start.name,
+			tasks: start.tasks,
+		});
+		toast.success(`Started from "${name}"`, {
+			action: { label: "Undo", onClick: () => setDraft(before) },
+		});
+	};
+	const queryClient = useQueryClient();
+	const stock = useRewardItems().data ?? null;
+	const money = receipt(
+		draft,
+		options.balanceCents,
+		options.todayFundedCents,
+		stock
+	);
 	const problems = draftProblems(draft);
 	if (draft.tasks.length === 0) {
 		problems.push("Add at least one task.");
@@ -86,7 +118,15 @@ export function ContractDesigner({
 				}
 			);
 		},
-		onSuccess: () => attempt.reset(),
+		onError: (error) => {
+			attempt.settle(error);
+			// The reason may be an item that is gone: count them again.
+			queryClient.invalidateQueries({ queryKey: REWARD_ITEMS_KEY });
+		},
+		onSuccess: () => {
+			attempt.reset();
+			queryClient.invalidateQueries({ queryKey: REWARD_ITEMS_KEY });
+		},
 	});
 	if (create.data) {
 		return <Submitted result={create.data} />;
@@ -98,6 +138,7 @@ export function ContractDesigner({
 				author,
 				description: input.description,
 				durationDays: draft.durationDays,
+				itemRewards: draft.items.map(pickView),
 				name: input.name,
 				rewardCents: money.rewardCents,
 				runLimitHours: draft.runLimitHours,
@@ -111,9 +152,7 @@ export function ContractDesigner({
 		<div className="space-y-2">
 			{create.error ? (
 				<p className="text-destructive text-sm" role="alert">
-					{create.error instanceof ApiError
-						? create.error.message
-						: "Something went wrong. Try again."}
+					{failureText(create.error)}
 				</p>
 			) : null}
 			{problems.length > 0 ? (
@@ -125,7 +164,7 @@ export function ContractDesigner({
 			) : null}
 			<Button
 				className="w-full"
-				disabled={blocked || create.isPending}
+				disabled={blocked || create.isPending || create.isSuccess}
 				onClick={() => create.mutate()}
 				size="lg"
 			>
@@ -179,6 +218,7 @@ export function ContractDesigner({
 				<div
 					className={cn("space-y-4", view === "preview" && "hidden lg:block")}
 				>
+					<TemplatePicker modules={options.modules} onPick={startFrom} />
 					<DesignerFields draft={draft} onChange={setDraft} options={options} />
 					<div className="space-y-4 lg:hidden">
 						<Receipt lines={money.lines} />

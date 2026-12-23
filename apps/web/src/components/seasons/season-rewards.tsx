@@ -6,15 +6,16 @@ import {
 	SEASON_REWARD_TOP,
 	type SeasonRankDto,
 	type SeasonRewardTier,
-	seasonRewardText,
 	seasonRewardTier,
 } from "@hype/contracts/season-rewards";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { ViewerDate } from "@/components/core/viewer-date";
+import { SeasonRewardWords } from "@/components/seasons/reward-words";
 import { SeasonRankBadge } from "@/components/seasons/season-rank-badge";
-import { formatDate, formatNumberFull } from "@/lib/format";
+import { formatNumberFull } from "@/lib/format";
 
 const places = (t: SeasonRewardTier) =>
 	t.from === t.to
@@ -26,7 +27,7 @@ function money(t: SeasonRewardTier): ReactNode {
 	return t.gems > 0 ? (
 		<CurrencyAmount amount={t.gems} currency="gems" />
 	) : (
-		`$${formatNumberFull(t.creditsCents / 100)}`
+		<CurrencyAmount amount={t.creditsCents} currency="credits" />
 	);
 }
 
@@ -43,7 +44,13 @@ function totals() {
 		xp += t.xp * n;
 		chests += t.chests.count * n;
 	}
-	return `${formatNumberFull(gems)} gems, $${formatNumberFull(cents / 100)}, ${formatNumberFull(xp)} XP and ${formatNumberFull(chests)} chests`;
+	return (
+		<>
+			<CurrencyAmount amount={gems} currency="gems" />,{" "}
+			<CurrencyAmount amount={cents} currency="credits" />,{" "}
+			{formatNumberFull(xp)} XP and {formatNumberFull(chests)} chests
+		</>
+	);
 }
 
 /** The viewer's place for the card, and what it earns (or earned). */
@@ -51,11 +58,16 @@ function placeLine(
 	mine: SeasonStandingDto | null,
 	paid: SeasonRankDto | null,
 	season: SeasonDto
-): { rank: number | null; text: string } {
+): { rank: number | null; text: ReactNode } {
 	if (paid) {
 		return {
 			rank: paid.rank,
-			text: `You finished ${placeText(paid.rank)} and were paid ${seasonRewardText(paid.reward)}.`,
+			text: (
+				<>
+					You finished {placeText(paid.rank)} and were paid{" "}
+					<SeasonRewardWords reward={paid.reward} />.
+				</>
+			),
 		};
 	}
 	if (mine && mine.rank < 1) {
@@ -84,7 +96,12 @@ function placeLine(
 	return tier
 		? {
 				rank: mine.rank,
-				text: `You are ${placeText(mine.rank)} right now. If the season ended now, you would get ${seasonRewardText(tier)}.`,
+				text: (
+					<>
+						You are {placeText(mine.rank)} right now. If the season ended now,
+						you would get <SeasonRewardWords reward={tier} />.
+					</>
+				),
 			}
 		: {
 				rank: null,
@@ -104,7 +121,7 @@ function YourPlace({
 }) {
 	const { rank, text } = placeLine(mine, paid, season);
 	return (
-		<div className="flex items-center gap-4 rounded-xl border bg-card p-4">
+		<div className="flex items-center gap-4 rounded-xl bg-card p-4">
 			{rank ? <SeasonRankBadge rank={rank} season={season} size="md" /> : null}
 			<p className="text-sm">
 				<span className="block font-semibold">Your place</span>
@@ -136,11 +153,17 @@ export function SeasonRewards({
 	const yours = paid ? seasonRewardTier(paid.rank) : null;
 	const live = !frozen && mine ? seasonRewardTier(mine.rank) : null;
 	const highlight = yours ?? live;
-	let intro = `When Season ${season.number} ends, the final top 100 of the global board are paid once, by place, and keep a rank badge with their exact place. Tied players share the place and its reward.`;
+	let intro: ReactNode = `When Season ${season.number} ends, the final top 100 of the global board are paid once, by place, and keep a rank badge with their exact place. Tied players share the place and its reward.`;
 	if (frozen) {
-		intro = season.rewardsPaidAt
-			? `Paid on ${formatDate(season.rewardsPaidAt)} to the final top 100 of Season ${season.number}. Each of them keeps a rank badge with their exact place.`
-			: `The final top 100 of Season ${season.number} are paid by place a few minutes after the end, and keep a rank badge with their exact place.`;
+		intro = season.rewardsPaidAt ? (
+			<>
+				Paid on <ViewerDate at={season.rewardsPaidAt} /> to the final top 100 of
+				Season {season.number}. Each of them keeps a rank badge with their exact
+				place.
+			</>
+		) : (
+			`The final top 100 of Season ${season.number} are paid by place a few minutes after the end, and keep a rank badge with their exact place.`
+		);
 	}
 	return (
 		<section aria-labelledby="season-rewards" className="space-y-4">
@@ -157,8 +180,8 @@ export function SeasonRewards({
 					return (
 						<li
 							className={cn(
-								"flex items-center gap-3 rounded-xl border bg-card p-3",
-								mineHere && "border-primary ring-1 ring-primary"
+								"flex items-center gap-3 rounded-xl bg-card p-3",
+								mineHere && "ring-1 ring-primary"
 							)}
 							key={t.from}
 						>

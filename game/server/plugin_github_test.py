@@ -10,30 +10,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
 import plugin_github as github  # noqa: E402
+from plugin_github_fake import FAKE_GH  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("plugin_pull", os.path.join(HERE, "plugin-pull.py"))
 pull = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pull)
 REPO, NAME = "Teleport-on-Kill", "teleport-on-kill.smx"
 BUNDLE = "manifest.sigstore.json"
-# In place of gh: the stub's bundle says what it signs, this answers as `gh attestation verify` does for it. The real
-# gh needs a real signature and the internet.
-FAKE_GH = f"""#!{sys.executable}
-import hashlib, json, os, sys
-a = sys.argv[1:]
-assert a[:2] == ["attestation", "verify"] and not [k for k in os.environ if "TOKEN" in k], "no token is passed on"
-o = {{k: a[a.index(k) + 1] for k in ("--bundle", "--repo", "--signer-workflow", "--source-ref", "--format")}}
-assert "--deny-self-hosted-runners" in a and o["--format"] == "json" and o["--bundle"].endswith(".json")
-b = json.load(open(o["--bundle"]))
-good = (b["sha"] == hashlib.sha256(open(a[2], "rb").read()).hexdigest() and b["repo"] == o["--repo"]
-        and b["signer"] == o["--signer-workflow"] and b["ref"] == o["--source-ref"] and b["runner"] == "github-hosted")
-if not good and not b.get("exit0"):
-    sys.exit("Error: policy not met")
-print(json.dumps([{{"verificationResult": {{"signature": {{"certificate": {{
-    "sourceRepositoryURI": "https://github.com/" + b["repo"], "sourceRepositoryRef": b["ref"],
-    "sourceRepositoryOwnerIdentifier": b["owner"], "runnerEnvironment": b["runner"],
-    "buildSignerURI": "https://github.com/" + b["signer"] + "@" + "a" * 40}}}}}}}}] if not b.get("empty") else []))
-"""
 
 
 def sha(data):
@@ -256,6 +239,113 @@ class GithubTest(unittest.TestCase):
         self.run_pull()
         self.assertEqual(self.read(), b"fixed")
 
+    def installed(self):
+        return pull.read_json(os.path.join(self.root, "sourcemod", "plugin-pull-backup", "installed.json"))
+
+    def test_older_compares_numbers(self):
+        for new, old, want in (("v1.0.99", "v1.0.100", True), ("v1.0.100", "v1.0.99", False), ("v1.0.2", "v1.0.2", False),
+                               ("plugins-v3.1.0.399", "plugins-v3.1.0.400", True), ("1.2", "v1.3.4", True),
+                               ("v1.2", "v1.2.0", False), ("v1.2", "v1.2.1", True), ("v2", "v1.9.9", False),
+                               ("plugins-v3.2.0.410", "plugins-v3.1.0.409", False), ("plugins-v3.1.0.409", "plugins-v3.2.0.410", True),
+                               ("plugins-v3.10.0.500", "plugins-v3.9.0.499", False), ("plugins-v3.9.0.499", "plugins-v3.10.0.500", True),
+                               ("nightly", "nightly", False)):
+            self.assertEqual(github.older(new, old), want, (new, old))
+        for new, old in (("nightly", "v1.0.2"), ("v1.0.2", "nightly"), ("plugins-v3.1.0.4", "v1.0.2"), ("v1.0.2-rc1", "v1.0.1")):
+            with self.assertRaises(ValueError, msg=(new, old)):
+                github.older(new, old)
+
+    def test_stable_never_goes_back_by_itself(self):
+        self.release(REPO, "v1.0.99", {NAME: b"99"})
+        self.assertEqual((self.run_pull()[0], self.read()), (0, b"99"))  # no record yet: taken as it is
+        self.release(REPO, "v1.0.100", {NAME: b"100"})
+        self.assertEqual((self.run_pull()[0], self.read()), (0, b"100"))  # newer
+        self.assertEqual(self.installed(), {f"github/{REPO}": "v1.0.100"})
+        runs = sorted(os.listdir(os.path.join(self.root, "sourcemod", "plugin-pull-backup")))
+        self.assertIn("0 changed", self.run_pull()[1])  # the same one
+        self.release(REPO, "v1.0.99", {NAME: b"99"})
+        code, out = self.run_pull()  # GitHub serves the old copy
+        self.assertEqual((code, self.read()), (0, b"100"), out)
+        self.assertIn("v1.0.99: older than v1.0.100 installed here, not taken", out)
+        self.assertEqual(sorted(os.listdir(os.path.join(self.root, "sourcemod", "plugin-pull-backup"))), runs, "no new pull")
+        self.release(REPO, "v1.0.101", {NAME: b"101"})
+        self.assertEqual((self.run_pull()[0], self.read()), (0, b"101"))
+
+    def test_an_older_release_of_one_source_does_not_stop_the_others(self):
+        self.write("titan-api.smx", b"old api")
+        both = f"updates on\ntitan stable\n{REPO} stable\n"
+        self.release("titan", "plugins-v3.1.0.400", {"titan-api.smx": b"400"})
+        self.release(REPO, "v1.0.2", {NAME: b"two"})
+        self.run_pull(both)
+        self.release("titan", "plugins-v3.1.0.399", {"titan-api.smx": b"399"})
+        self.release(REPO, "v1.0.3", {NAME: b"three"})
+        self.assertEqual((self.run_pull(both)[0], self.read("titan-api.smx"), self.read()), (0, b"400", b"three"))
+
+    def test_a_server_without_a_record_gets_one_from_the_files_it_has(self):
+        self.release(REPO, "v1.0.3", {NAME: b"old teleport"})
+        self.assertIn("0 changed", self.run_pull(f"updates on\n{REPO} stable\n", "--dry-run")[1])
+        self.assertEqual(self.installed(), {})
+        self.assertIn("0 changed", self.run_pull()[1])
+        self.assertEqual(self.installed(), {f"github/{REPO}": "v1.0.3"})
+        self.release(REPO, "v1.0.2", {NAME: b"two"})
+        self.assertEqual((self.run_pull()[0], self.read()), (0, b"old teleport"))
+        path = os.path.join(self.root, "sourcemod", "plugin-pull-backup", "installed.json")
+        for broken in ("", "[1]", '{"github/%s": 5}' % REPO):  # a broken record is no record
+            with open(path, "w") as f:
+                f.write(broken)
+            self.write(NAME, b"by hand")
+            self.assertEqual((self.run_pull()[0], self.read()), (0, b"two"), broken)
+
+    def test_a_release_without_a_good_attestation_is_not_recorded(self):
+        self.release(REPO, "v9.0.0", {NAME: b"old teleport"}, signed=False)
+        self.assertEqual((self.run_pull()[0], self.installed()), (1, {}))
+
+    def test_a_version_that_cannot_be_compared_is_not_taken(self):
+        self.release(REPO, "v1.0.2", {NAME: b"two"})
+        self.run_pull()
+        self.release(REPO, "nightly", {NAME: b"nightly"})
+        code, out = self.run_pull()
+        self.assertEqual((code, self.read()), (1, b"two"), out)
+        self.assertIn("cannot tell if nightly is older than v1.0.2", out)
+        self.assertEqual((self.run_pull(f"updates on\n{REPO} nightly\n")[0], self.read()), (0, b"nightly"))
+
+    def test_a_pinned_older_release_is_taken(self):
+        for pinned in (False, True):
+            with self.subTest(sha256=pinned):
+                self.release(REPO, "v1.0.3", {NAME: b"three"})
+                self.run_pull()
+                self.assertEqual(self.read(), b"three")
+                good = self.release(REPO, "v1.0.2", {NAME: b"two"}, stable=False)
+                line = f"{REPO} v1.0.2" + (f" sha256={good}" if pinned else "")
+                self.assertEqual((self.run_pull(f"updates on\n{line}\n")[0], self.read()), (0, b"two"))
+                self.assertEqual(self.installed(), {f"github/{REPO}": "v1.0.2"})
+                self.assertIn("0 changed", self.run_pull(f"updates on\n{line}\n")[1])
+        self.run_pull()  # back to stable: forward again
+        self.assertEqual(self.read(), b"three")
+
+    def test_rollback_goes_back_and_so_does_the_record(self):
+        for tag, data in (("v1.0.2", b"two"), ("v1.0.3", b"three")):
+            self.release(REPO, tag, {NAME: data})
+            self.run_pull()
+            time.sleep(1.1)  # a pull is named by its second
+        self.assertEqual(self.run_pull(f"updates on\n{REPO} stable\n", "--rollback")[0], 0)
+        self.assertEqual((self.read(), self.installed()), (b"two", {f"github/{REPO}": "v1.0.2"}))
+        self.assertIn("rolled back here before", self.run_pull()[1])
+        self.release(REPO, "v1.0.1", {NAME: b"one"})
+        self.assertIn("older than v1.0.2", self.run_pull()[1])
+        self.release(REPO, "v1.0.4", {NAME: b"four"})
+        self.assertEqual((self.run_pull()[0], self.read()), (0, b"four"))
+
+    def test_rollback_of_a_pull_from_before_the_record(self):
+        self.release(REPO, "v1.0.3", {NAME: b"three"})
+        self.run_pull()
+        backup = os.path.join(self.root, "sourcemod", "plugin-pull-backup")
+        path = os.path.join(pull.last_run(backup), "pull.json")
+        info = pull.read_json(path)
+        del info["previous"]
+        pull.write_json(path, info)
+        self.assertEqual(self.run_pull(f"updates on\n{REPO} stable\n", "--rollback")[0], 0)
+        self.assertEqual((self.read(), self.installed()), (b"old teleport", {}))
+
     def test_attestation(self):
         files = {NAME: b"new"}
         other = "titantf/.github/.github/workflows/other.yml"
@@ -352,6 +442,16 @@ class GithubTest(unittest.TestCase):
         self.assertIn("0 changed", self.run_pull("updates on\ntitan stable\n")[1])
         self.assertEqual(self.run_pull("updates on\ntitan stable\n", "--rollback")[0], 0)
         self.assertEqual((self.read("titan-server.smx"), self.sm("gamedata/tf2.titan.txt")), (b"old server", b"old offsets"))
+
+    def test_titan_brings_the_mvm_goal_files_where_the_folder_is(self):
+        one, two, other = "configs/mvm-challenges/mvm_ma_ep1.cfg", "configs/mvm-challenges/mvm_ma_ep2.cfg", "configs/other.cfg"
+        self.titan_with_zip("plugins-v3.1.0.2", {"titan-hop.smx": b"hop"}, {one: b"new", two: b"added", other: b"x"})
+        self.assertEqual((self.run_pull("updates on\ntitan stable\n")[0], self.sm(one)), (0, None), "not an MvM server")
+        self.sm(one, b"old goals")
+        self.assertEqual((self.run_pull("updates on\ntitan stable\n")[0], self.sm(one), self.sm(two), self.sm(other)),
+                         (0, b"new", b"added", None))
+        self.assertIn("0 changed", self.run_pull("updates on\ntitan stable\n")[1])
+        self.assertEqual((self.run_pull("updates on\ntitan stable\n", "--rollback")[0], self.sm(one)), (0, b"old goals"))
 
     def test_a_changed_zip_stages_nothing(self):
         self.write("titan-server.smx", b"old server")

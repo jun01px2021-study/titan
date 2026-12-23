@@ -18,7 +18,8 @@ bool Results_IsKnownFunction(const char[] fn)
 		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_LegendEgg1", "Item_LegendEgg2",
 		"Item_LegendEgg3", "Item_LegendEgg4", "Item_LegendEgg5", "Item_LegendEgg6", "Item_LegendEgg7",
 		"Item_MagicCircle", "Item_MapBallot",
-		"Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", CASHPACK_FUNCTION, TOURTICKET_FUNCTION, RTDALL_NECRO, "Item_Nuke", "Item_PandorasCamp", "Item_PartyPack",
+		"Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", CASHPACK_FUNCTION, CASHPACK_LARGE_FUNCTION,
+		CASHPACK_HUGE_FUNCTION, CASHPACK_JACKPOT_FUNCTION, TOURTICKET_FUNCTION, RTDALL_NECRO, "Item_Nuke", "Item_PandorasCamp", "Item_PartyPack",
 		"Item_PartyPopper", "Item_Pinata", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", WARP_FUNCTION, "Item_Reanimate",
 		RTDALL_SAME, "Item_Saxxy", "Item_SkeletonHordeEgg", "Item_Slender_SpecialRound", "Item_SpaceWarp", "Item_SSfSS",
 		"Item_StackOfChests", "Item_TheDesigner", "Item_ThanosSnap", "Item_WeatherMachine", GIFTAPULT_FUNCTION
@@ -42,9 +43,10 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return true; // server-side: the grants are in the result (never refunded)
 	}
-	if (StrEqual(fn, CASHPACK_FUNCTION))
+	int cashSize = CashPack_Size(fn);
+	if (cashSize != -1)
 	{
-		return CashPack_Apply(client); // its own window: MvM setup or a running wave
+		return CashPack_Apply(client, cashSize); // its own window: MvM setup or a running wave
 	}
 	if (!Gamemode_IsDodgeball() && !Gamemode_IsRoundActive())
 	{
@@ -124,7 +126,7 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	}
 	if (StrEqual(fn, "Item_WeatherMachine"))
 	{
-		return Weather_Apply(client);
+		return Weather_Apply(client, pending.choice);
 	}
 	if (StrEqual(fn, "Item_MedalShower"))
 	{
@@ -176,10 +178,10 @@ bool Results_IsServerSide(const char[] fn)
 		|| StrEqual(fn, "Item_GoldenKey") || StrEqual(fn, TOURTICKET_FUNCTION) || StrEqual(fn, GIFTAPULT_FUNCTION) || Results_IsApiOnly(fn);
 }
 
-/** Consumes that wait for the server's result: server-side ones, and the Cash Pack (refundable). */
+/** Consumes that wait for the server's result: server-side ones, and the Cash Packs (refundable). */
 bool Results_WaitsForResult(const char[] fn)
 {
-	return Results_IsServerSide(fn) || StrEqual(fn, CASHPACK_FUNCTION);
+	return Results_IsServerSide(fn) || CashPack_Size(fn) != -1;
 }
 
 /**
@@ -241,7 +243,7 @@ static void Results_FromResult(int client, JSONObject result, ConsumePending pen
 	pending.slot = result.GetInt("slot");
 	pending.target = 0;
 	pending.session[0] = '\0';
-	pending.choice[0] = '\0'; // a Map Ballot or Change Class lost its pick: refunded
+	pending.choice[0] = '\0'; // a Map Ballot, Change Class or Weather Machine lost its pick: refunded
 	JSONObject item = view_as<JSONObject>(result.Get("item"));
 	item.GetString("itemRef", pending.itemRef, sizeof(pending.itemRef));
 	item.GetString("function", pending.func, sizeof(pending.func));
@@ -374,7 +376,9 @@ static void Results_ShowFailure(int client, TitanEventStatus status, const char[
 	}
 	else if (StrEqual(code, "NOT_OWNED"))
 	{
-		Titan_PrintPlain(client, "\x07FF4040You do not have any %ss.", name[0] != '\0' ? name : "item");
+		char many[96];
+		Titan_Plural(name[0] != '\0' ? name : "item", many, sizeof(many));
+		Titan_PrintPlain(client, "\x07FF4040You do not have any %s.", many);
 		TitanAPI_RefreshPlayer(client, "inventory,loadout");
 	}
 	else if (StrEqual(code, "GOLDEN_KEY_ARMED"))

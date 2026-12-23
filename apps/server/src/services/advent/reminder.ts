@@ -15,7 +15,7 @@ import { addDays, calendarPhase, lastDate, utcDayKey } from "./rules";
 
 export const LAST_DOOR_NOTIFICATION = {
 	message: "The last door opens at 00:00 UTC.",
-	title: "Advent calendar",
+	title: "Advent Calendar",
 	type: "advent.last_door",
 } as const;
 

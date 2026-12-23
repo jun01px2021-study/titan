@@ -10,11 +10,11 @@ import {
 	staffContentSorts,
 } from "@hype/contracts/staff-content";
 import {
-	CommentModel,
 	type mongoose,
 	type PostKind,
 	PostModel,
 	ProfileCommentModel,
+	ReplyModel,
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
@@ -42,7 +42,7 @@ import { describeSystemPost } from "./system-posts";
 type ObjectIdT = mongoose.Types.ObjectId;
 type Filter = Record<string, unknown>;
 
-/** The fields the staff rows read, whichever of the three collections. */
+/** The fields the staff rows read, whichever of the three kinds. */
 export interface StaffContentDoc {
 	_id: ObjectIdT;
 	authorId?: ObjectIdT | null;
@@ -55,8 +55,11 @@ export interface StaffContentDoc {
 	deletedReason?: string | null;
 	editedAt?: Date | null;
 	homePinnedAt?: Date | null;
+	/** A reply: the comment or reply it answers (#1416). */
+	inReplyToId?: ObjectIdT | null;
 	kind?: PostKind;
 	/** Set on rows imported from the legacy site (raw text until fixed). */
+	legacyCommentId?: unknown;
 	legacyId?: number | string | null;
 	legacyTextFixedAt?: Date | null;
 	likeCount?: number;
@@ -97,16 +100,16 @@ interface Source {
 const SOURCES: Record<StaffContentKind, Source> = {
 	comment: {
 		count: (filter) =>
-			CommentModel.countDocuments(filter).maxTimeMS(STAFF_QUERY_MAX_MS).exec(),
+			ReplyModel.countDocuments(filter).maxTimeMS(STAFF_QUERY_MAX_MS).exec(),
 		find: (filter, slice) =>
-			CommentModel.find(filter)
+			ReplyModel.find(filter)
 				.sort(slice.sort)
 				.skip(slice.skip)
 				.limit(slice.limit)
 				.maxTimeMS(STAFF_QUERY_MAX_MS)
 				.lean<StaffContentDoc[]>()
 				.exec(),
-		one: (id) => CommentModel.findById(id).lean<StaffContentDoc>().exec(),
+		one: (id) => ReplyModel.findById(id).lean<StaffContentDoc>().exec(),
 	},
 	post: {
 		count: (filter) =>
@@ -249,7 +252,7 @@ export async function getStaffContentRow(
 
 export interface StaffContentQuery {
 	author?: string;
-	/** Written on or after this UTC date (YYYY-MM-DD). */
+	/** Written on or after this date in `timezone` (YYYY-MM-DD). */
 	from?: string;
 	kind: StaffContentKind;
 	limit: number;
@@ -257,7 +260,9 @@ export interface StaffContentQuery {
 	q?: string;
 	sort: StaffContentSort;
 	state: StateFilter;
-	/** Written on or before this UTC date (YYYY-MM-DD). */
+	/** Zone of the two dates; UTC without one. */
+	timezone?: string;
+	/** Written on or before this date in `timezone` (YYYY-MM-DD). */
 	to?: string;
 }
 
@@ -266,7 +271,7 @@ const EMPTY_COUNTS = { removed: 0, visible: 0 };
 /** What the list shows, without its page, order and state. */
 type MatchQuery = Pick<
 	StaffContentQuery,
-	"author" | "from" | "kind" | "q" | "to"
+	"author" | "from" | "kind" | "q" | "timezone" | "to"
 >;
 
 interface ContentMatch {
@@ -278,7 +283,7 @@ interface ContentMatch {
 /** The filter of a search, author and dates; null when nobody is the author. */
 async function contentMatch(query: MatchQuery): Promise<ContentMatch | null> {
 	const { kind } = query;
-	const bounds = createdBounds(query.from, query.to);
+	const bounds = createdBounds(query.from, query.to, query.timezone);
 	const base: Filter = {};
 	let filterAuthor: StaffPersonRef | null = null;
 	if (query.author) {

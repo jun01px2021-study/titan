@@ -2,8 +2,14 @@ import type { Metadata } from "next";
 
 import { FormattingPlayground } from "@/components/core/formatting-playground";
 import { LegalPage } from "@/components/core/legal-page";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Formatting Help" };
+export const metadata: Metadata = pageMetadata({
+	description:
+		"How to format posts, comments, forum threads, bios and articles on Titan, with a box to try it in.",
+	path: "/formatting",
+	title: "Formatting Help",
+});
 
 export default function FormattingPage() {
 	return (
@@ -19,7 +25,7 @@ export default function FormattingPage() {
 				},
 				{
 					anchor: "embedded-content",
-					summary: "Links, images, [video] embeds and !item cards.",
+					summary: "Links, images, [video] embeds and item cards.",
 					title: "Embedded content",
 				},
 				{

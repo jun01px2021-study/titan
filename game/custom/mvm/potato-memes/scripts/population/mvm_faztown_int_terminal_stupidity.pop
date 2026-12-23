@@ -49,15 +49,15 @@ WaveSchedule
 
 	WaveStartCountdown 8
 
-	PrecacheModel "models\player\heavy.mdl" [$SIGSEGV]
-	PrecacheModel "models\moai\moai_thumper.mdl" [$SIGSEGV]
-	PrecacheModel "models\props_spytech\rocket003.mdl"	 [$SIGSEGV]
+	PrecacheModel "models/player/heavy.mdl" [$SIGSEGV]
+	PrecacheModel "models/moai/moai_thumper.mdl" [$SIGSEGV]
+	PrecacheModel "models/props_spytech/rocket003.mdl"	 [$SIGSEGV]
 	PrecacheModel "models/props_wasteland/cargo_container01b.mdl" [$SIGSEGV]
-	PrecacheModel "models\weapons\w_models\w_bottle.mdl" [$SIGSEGV]
-	PrecacheModel "models\props_forest\rock001.mdl" [$SIGSEGV]
-	PrecacheModel "models\props_forest\rock002.mdl" [$SIGSEGV]
-	PrecacheModel "models\props_forest\rock003.mdl" [$SIGSEGV]
-	PrecacheModel "models\props_forest\rock004.mdl" [$SIGSEGV]	
+	PrecacheModel "models/weapons/w_models/w_bottle.mdl" [$SIGSEGV]
+	PrecacheModel "models/props_forest/rock001.mdl" [$SIGSEGV]
+	PrecacheModel "models/props_forest/rock002.mdl" [$SIGSEGV]
+	PrecacheModel "models/props_forest/rock003.mdl" [$SIGSEGV]
+	PrecacheModel "models/props_forest/rock004.mdl" [$SIGSEGV]	
 
 	// Download overlay.
 	PrecacheGeneric "materials/hud/fatty_intro_card.vmt" [$SIGSEGV]
@@ -1154,7 +1154,7 @@ WaveSchedule
 				"origin" "9.87 8488.17 200"
 				"angles" "0 -90 0"
 				"StartDisabled" "1"
-				"model" "models\moai\moai_thumper.mdl"
+				"model" "models/moai/moai_thumper.mdl"
 			}
 		}
 
@@ -1167,7 +1167,7 @@ WaveSchedule
 				"DisableBoneFollowers" "1"
 				"origin" "346 8229 450"
 				"angles" "0 180 0"
-				"model" "models\player\heavy.mdl"
+				"model" "models/player/heavy.mdl"
 				"parentname" "heavy_rotate1"
 			}	
 
@@ -1189,7 +1189,7 @@ WaveSchedule
 				"DisableBoneFollowers" "1"
 				"origin" "-295 8154 450"
 				"angles" "0 0 0"
-				"model" "models\player\heavy.mdl"
+				"model" "models/player/heavy.mdl"
 				"parentname" "heavy_rotate2"
 			}	
 
@@ -1211,7 +1211,7 @@ WaveSchedule
 				"DisableBoneFollowers" "1"
 				"origin" "3 7870 450"
 				"angles" "0 0 0"
-				"model" "models\player\heavy.mdl"
+				"model" "models/player/heavy.mdl"
 				"parentname" "heavy_rotate3"
 			}	
 
@@ -1271,7 +1271,7 @@ WaveSchedule
 				"origin" "5 8311 200"
 				"angles" "-110 -90 0"
 				"StartDisabled" "1" //1
-				"model" "models\player\heavy.mdl"
+				"model" "models/player/heavy.mdl"
 				"modelscale" "2"
 				"parentname" "heavy_rotate4"
 			}	
@@ -1424,7 +1424,7 @@ WaveSchedule
 			ambient_generic
             {
                 "targetname" "freddy_jumpscare"
-                "message" "#fatty_freddy.mp3"
+                "message" "#fatty_freddyfazbear.mp3"
 				"health" "10"
                 "spawnflags" "17"
                 "origin" "0 0 0"
@@ -2070,7 +2070,7 @@ WaveSchedule
 				"origin" "0 8666 -50"
 				"angles" "0 -90 0"
 				"StartDisabled" "1" //1
-				"model" "models\bots\heavy\bot_heavy.mdl"
+				"model" "models/bots/heavy/bot_heavy.mdl"
 				"modelscale" "4"
 			}
 
@@ -2093,7 +2093,7 @@ WaveSchedule
 				"origin" "100 8666 300"
 				"angles" "0 -75 0"
 				"StartDisabled" "1" //1
-				"model" "models\bots\heavy\bot_heavy.mdl"
+				"model" "models/bots/heavy/bot_heavy.mdl"
 				"modelscale" "4"
 				"parentname" "orbit_center"
 				"modelscale" "0.25"
@@ -2106,7 +2106,7 @@ WaveSchedule
 				"origin" "-100 8666 300"
 				"angles" "0 -90 0"
 				"StartDisabled" "1" //1
-				"model" "models\bots\heavy\bot_heavy.mdl"
+				"model" "models/bots/heavy/bot_heavy.mdl"
 				"modelscale" "4"
 				"parentname" "orbit_center"
 				"modelscale" "0.25"
@@ -2119,7 +2119,7 @@ WaveSchedule
 				"origin" "0 8766 300"
 				"angles" "22 11 0"
 				"StartDisabled" "1" //1
-				"model" "models\bots\heavy\bot_heavy.mdl"
+				"model" "models/bots/heavy/bot_heavy.mdl"
 				"modelscale" "4"
 				"parentname" "orbit_center"
 				"modelscale" "0.25"
@@ -2132,7 +2132,7 @@ WaveSchedule
 				"origin" "0 8566 300"
 				"angles" "66 78 0"
 				"StartDisabled" "1" //1
-				"model" "models\bots\heavy\bot_heavy.mdl"
+				"model" "models/bots/heavy/bot_heavy.mdl"
 				"modelscale" "4"
 				"parentname" "orbit_center"
 				"modelscale" "0.25"
@@ -2167,7 +2167,7 @@ WaveSchedule
 				"origin" "50 8666 300"
 				"angles" "-90 -90 0"
 				"StartDisabled" "1" //1
-				"model" "models\bots\heavy\bot_heavy.mdl"
+				"model" "models/bots/heavy/bot_heavy.mdl"
 				"modelscale" "4"
 				"parentname" "orbit_center_faster"
 				"modelscale" "0.25"
@@ -2180,7 +2180,7 @@ WaveSchedule
 				"origin" "-50 8666 300"
 				"angles" "45 -90 45"
 				"StartDisabled" "1" //1
-				"model" "models\bots\heavy\bot_heavy.mdl"
+				"model" "models/bots/heavy/bot_heavy.mdl"
 				"modelscale" "4"
 				"parentname" "orbit_center_faster"
 				"modelscale" "0.25"
@@ -2193,7 +2193,7 @@ WaveSchedule
 				"origin" "0 8716 300"
 				"angles" "56 -5 0"
 				"StartDisabled" "1" //1
-				"model" "models\bots\heavy\bot_heavy.mdl"
+				"model" "models/bots/heavy/bot_heavy.mdl"
 				"modelscale" "4"
 				"parentname" "orbit_center_faster"
 				"modelscale" "0.25"
@@ -2206,7 +2206,7 @@ WaveSchedule
 				"origin" "0 8616 300"
 				"angles" "22 53 0"
 				"StartDisabled" "1" //1
-				"model" "models\bots\heavy\bot_heavy.mdl"
+				"model" "models/bots/heavy/bot_heavy.mdl"
 				"modelscale" "4"
 				"parentname" "orbit_center_faster"
 				"modelscale" "0.25"
@@ -2266,7 +2266,7 @@ WaveSchedule
                 "SpeedMax" "550"
                 "SpeedMin" "550"
                 "ModelScale" "0.15"
-				"ModelOverride" "models\props_forest\rock001.mdl"
+				"ModelOverride" "models/props_forest/rock001.mdl"
             }
 
 			tf_point_weapon_mimic
@@ -2282,7 +2282,7 @@ WaveSchedule
                 "SpeedMax" "550"
                 "SpeedMin" "550"
                 "ModelScale" "0.15"
-				"ModelOverride" "models\props_forest\rock002.mdl"
+				"ModelOverride" "models/props_forest/rock002.mdl"
             }
 
 			tf_point_weapon_mimic
@@ -2298,7 +2298,7 @@ WaveSchedule
                 "SpeedMax" "550"
                 "SpeedMin" "550"
                 "ModelScale" "0.15"
-				"ModelOverride" "models\props_forest\rock003.mdl"
+				"ModelOverride" "models/props_forest/rock003.mdl"
             }
 
 			tf_point_weapon_mimic
@@ -2314,7 +2314,7 @@ WaveSchedule
                 "SpeedMax" "550"
                 "SpeedMin" "550"
                 "ModelScale" "0.15"
-				"ModelOverride" "models\props_forest\rock004.mdl"
+				"ModelOverride" "models/props_forest/rock004.mdl"
             }
 		}
 
@@ -3110,7 +3110,7 @@ WaveSchedule
 
 			UseHumanModel 1
 
-			ClassIcon if_u_see_this_u_stupid
+			ClassIcon soldier
 
 			Attributes SuppressFire
 
@@ -3318,7 +3318,7 @@ WaveSchedule
 
 			UseHumanModel 1
 
-			ClassIcon if_u_see_this_u_stupid
+			ClassIcon soldier
 
 			Attributes SuppressFire
 
@@ -3550,7 +3550,7 @@ WaveSchedule
 			Class Soldier
 			Action Mobber
 
-			ClassIcon if_u_see_this_u_stupid
+			ClassIcon soldier
 
 			AddCond [$SIGSEGV]
 			{
@@ -4052,7 +4052,7 @@ WaveSchedule
 			ItemModel [$SIGSEGV]
 			{
 				ItemName "tf_weapon_bottle"
-				Model "models\weapons\c_models\c_bat.mdl"
+				Model "models/weapons/c_models/c_bat.mdl"
 			}
 			
 			ItemAttributes 
@@ -4709,7 +4709,7 @@ WaveSchedule
 						"fire rate bonus" 0.1
 						"projectile speed increased" 0.01
 						"faster reload rate" -0.4
-						"custom projectile model" "models\weapons\w_models\w_bottle.mdl"
+						"custom projectile model" "models/weapons/w_models/w_bottle.mdl"
 					}
 
 					CharacterAttributes
@@ -5015,7 +5015,7 @@ WaveSchedule
 						"projectile spread angle penalty" 360
 						"faster reload rate" -0.4
 						"mult projectile count" 2
-						"custom projectile model" "models\weapons\w_models\w_bottle.mdl"
+						"custom projectile model" "models/weapons/w_models/w_bottle.mdl"
 					}
 
 					CharacterAttributes
@@ -5043,7 +5043,7 @@ WaveSchedule
 						"mod projectile heat seek power" 90
 						"mod projectile heat aim error" 360
 						"mod projectile heat aim time" 3
-						"custom projectile model" "models\props_halloween\eyeball_projectile.mdl"
+						"custom projectile model" "models/props_halloween/eyeball_projectile.mdl"
 					}
 
 					CharacterAttributes
@@ -6822,7 +6822,7 @@ WaveSchedule
 				MaxTurnRate 10 [$SIGSEGV]
 				Scale 2
 				ClassIcon soldier
-				Model "models\props_spytech\rocket003.mdl"	 [$SIGSEGV]
+				Model "models/props_spytech/rocket003.mdl"	 [$SIGSEGV]
 				Gravity 0 [$SIGSEGV]
 				DisableTracks 1 [$SIGSEGV]
 				DisableSmokestack 1 [$SIGSEGV]

@@ -1,10 +1,15 @@
 import { isValidChannel } from "@hype/contracts/chat";
+import type { SponsorSlot } from "@hype/contracts/sponsor-lines";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 
 import { chatHref } from "@/components/chat/channel-identity";
 import { ChatApp } from "@/components/chat/chat-app";
 import { PageContainer } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
+import { apiGet } from "@/lib/api";
+import { CHAT_LIST_COOKIE, parseChatListWidth } from "@/lib/chat-list-width";
+import { CHAT_SPONSOR_COOKIE, openSponsorLine } from "@/lib/chat-sponsor";
 import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
@@ -17,7 +22,11 @@ interface Props {
 }
 
 export default async function ChatPage({ searchParams }: Props) {
-	const [me, { channel }] = await Promise.all([getMe(), searchParams]);
+	const [me, { channel }, cookieStore] = await Promise.all([
+		getMe(),
+		searchParams,
+		cookies(),
+	]);
 	const picked =
 		typeof channel === "string" && isValidChannel(channel) ? channel : null;
 	if (!me) {
@@ -31,5 +40,19 @@ export default async function ChatPage({ searchParams }: Props) {
 			</PageContainer>
 		);
 	}
-	return <ChatApp initialChannel={picked} />;
+	const sponsor = await apiGet<SponsorSlot>("/api/chat/sponsor").catch(
+		() => null
+	);
+	return (
+		<ChatApp
+			initialChannel={picked}
+			initialListWidth={parseChatListWidth(
+				cookieStore.get(CHAT_LIST_COOKIE)?.value
+			)}
+			initialSponsor={openSponsorLine(
+				sponsor?.line,
+				cookieStore.get(CHAT_SPONSOR_COOKIE)?.value
+			)}
+		/>
+	);
 }

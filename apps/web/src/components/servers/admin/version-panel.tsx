@@ -1,5 +1,6 @@
 "use client";
 
+import { RELEASES_URL } from "@hype/contracts/release-notes";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -104,7 +105,7 @@ export function VersionPanel() {
 								{TAG_RE.test(data.buildName) ? (
 									<a
 										className="hover:underline"
-										href={`https://github.com/${REPO}/releases/tag/${data.buildName}`}
+										href={`${RELEASES_URL}/tag/${data.buildName}`}
 										rel="noopener"
 										target="_blank"
 									>

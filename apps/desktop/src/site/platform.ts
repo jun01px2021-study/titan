@@ -6,6 +6,7 @@
 import { setPlatform } from "@hype/site/lib/platform";
 import { toast } from "sonner";
 
+import { isBannedAnswer, noteBanned } from "../lib/ban";
 import { pushUrl } from "../lib/nav-history";
 import { call, errorMessage, isTauri } from "../lib/tauri";
 import {
@@ -52,6 +53,9 @@ export async function launcherFetch(
 		}
 		// What `fetch` throws when the network fails: the client retries it.
 		throw new TypeError(errorMessage(error), { cause: error });
+	}
+	if (isBannedAnswer(path, answer)) {
+		noteBanned();
 	}
 	return toResponse(answer);
 }

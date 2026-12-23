@@ -1,13 +1,14 @@
 // titan-mvm: the pure part of charged robots (#883, ported from Renown's charge.inc, chaos.inc
-// and surges.inc, AGPL-3.0), no game state: which tier a roll gives, the chance per wave, the
-// health, damage and size factors, the Chaos traits, the Volatile blast and the kill XP.
+// and surges.inc, AGPL-3.0; tier names #1461), no game state: which tier a roll gives, the chance
+// per wave, the health, damage and size factors, the Cursed traits, the Volatile blast, the kill
+// XP, the body fire of each tier and which robots get one of the few.
 // Included before charge.sp by titan-mvm.sp and by tests/test-titan-mvm-charge.sp on its own.
 // Needs <sourcemod>.
 //
-//   Overcharged  size 1.3x, health 2x, damage 1.3x, fires 10% faster (blue)
-//   Megacharged  size 1.65x, health 4.5x, damage 1.75x, fires 30% faster,
+//   Overclocked  size 1.3x, health 2x, damage 1.3x, fires 10% faster (blue)
+//   Australium   size 1.65x, health 4.5x, damage 1.75x, fires 30% faster,
 //                moves 15% faster (gold)
-//   Chaos        Megacharged, plus two different Chaos traits (purple)
+//   Cursed       Australium, plus two different Cursed traits (purple)
 //
 // The factors work on top of what the popfile, titan's defender scaling and the x1000 factor
 // already gave the robot, so they hold at x1000.
@@ -19,11 +20,13 @@
 #define CHARGE_TIERS 4
 
 // Caps on a charged robot's size, and on a giant's health and damage factor.
+// 1.9 is TF2's own biggest giant: maps are made for it. At 2.2 a giant stuck on Estate, too wide
+// to come within reach of its next path point (#1543).
 #define CHARGE_MAX_SCALE 1.9
-#define CHARGE_MAX_GIANT_SCALE 2.2
+#define CHARGE_MAX_GIANT_SCALE 1.9
 #define CHARGE_MAX_GIANT_HEALTH 3.0
 #define CHARGE_MAX_GIANT_DAMAGE 1.5
-// Of the charged robots, in percent: Overcharged, Megacharged; the rest Chaos.
+// Of the charged robots, in percent: Overclocked, Australium; the rest Cursed.
 #define CHARGE_OVER_SHARE 85
 #define CHARGE_MEGA_SHARE 12
 // An Overcharge Storm: 3x as many, at most 600 in 1000, tiers 70 / 22 / 8, kill XP half again.
@@ -32,11 +35,11 @@
 #define CHARGE_STORM_OVER_SHARE 70
 #define CHARGE_STORM_MEGA_SHARE 22
 #define CHARGE_STORM_XP_PERCENT 150
-// A kill's XP per tier, as a multiple of titan_mvm_charge_xp (the Overcharged kill).
+// A kill's XP per tier, as a multiple of titan_mvm_charge_xp (the Overclocked kill).
 #define CHARGE_MEGA_XP_TIMES 3
 #define CHARGE_CHAOS_XP_TIMES 6
 
-// Chaos traits (Renown chaos.inc): a Chaos robot rolls two different ones.
+// Cursed traits (Renown chaos.inc): a Cursed robot rolls two different ones.
 #define TRAIT_VAMPIRIC 0     // heals half the damage it deals to defenders
 #define TRAIT_REGENERATING 1 // heals 2% of its max health every second
 #define TRAIT_IRONCLAD 2     // takes 35% less damage, no knockback
@@ -60,13 +63,44 @@ stock const float g_fChargeDamage[CHARGE_TIERS] = { 1.0, 1.3, 1.75, 1.75 };
 stock const float g_fChargeFireRate[CHARGE_TIERS] = { 1.0, 1.1, 1.3, 1.3 };
 stock const float g_fChargeMoveSpeed[CHARGE_TIERS] = { 1.0, 1.0, 1.15, 1.15 };
 stock const int g_iChargeColor[CHARGE_TIERS][3] = { { 255, 255, 255 }, { 94, 152, 217 }, { 255, 215, 0 }, { 134, 80, 172 } };
-stock const char g_sChargeNames[CHARGE_TIERS][] = { "", "Overcharged", "Megacharged", "Chaos" };
+// The name above the head: the tier's colour, for Cursed a lighter purple that reads on its black outline.
+stock const int g_iChargeNameColor[CHARGE_TIERS][3] = { { 255, 255, 255 }, { 94, 152, 217 }, { 255, 215, 0 }, { 158, 108, 196 } };
+stock const char g_sChargeNames[CHARGE_TIERS][] = { "", "Overclocked", "Australium", "Cursed" };
+// "destroyed an Australium Heavy", "destroyed a Cursed Heavy".
+stock const char g_sChargeArticles[CHARGE_TIERS][] = { "a", "an", "an", "a" };
 stock const char g_sChargeChat[CHARGE_TIERS][] = { "\x07FFFFFF", "\x075E98D9", "\x07FFD700", "\x078650AC" };
-// Stock TF2 Unusual effects: yellow-white zaps, gold electricity, a purple spellbook circle.
-stock const char g_sChargeParticles[CHARGE_TIERS][] = { "", "unusual_zap_yellow", "unusual_electric_parent_gold", "unusual_spellbook_circle_purple" };
+// The fire over a charged robot's whole body (#1461): stock TF2 particle systems, a few per tier.
+// Each one starts its flames at random places on the hitboxes of the player it is attached to, so
+// it needs that player (charge-look.sp), not an info_particle_system. TF2 has no ready-made body
+// fire in these colours, so each tier combines the nearest ones:
+//   Overclocked  blue flames above, blue-green flames below
+//   Australium   orange-gold flames above, gold flames below, gold wisps all over
+//   Cursed       TF2's purple ghost fire all over, purple flames, glow and sparks above
+#define CHARGE_FIRES 9
+stock const char g_sChargeFires[CHARGE_FIRES][] =
+{
+	"utaunt_multicurse_blue_flamebot",
+	"utaunt_multicurse_blue_flametop",
+	"utaunt_multicurse_red_flamebot",
+	"utaunt_multicurse_red_flametop",
+	"utaunt_burningdesire_orange_flames",
+	"ghost_pumpkin",
+	"utaunt_multicurse_purple_flamebot",
+	"utaunt_multicurse_purple_glowbot",
+	"utaunt_multicurse_purple_sparklebot"
+};
+stock const int g_iChargeFireTier[CHARGE_FIRES] = { CHARGE_OVER, CHARGE_OVER, CHARGE_MEGA, CHARGE_MEGA, CHARGE_MEGA, CHARGE_CHAOS, CHARGE_CHAOS, CHARGE_CHAOS, CHARGE_CHAOS };
+// About how many particles each keeps alive in a player's game (rate x lifetime in its .pcf file).
+stock const int g_iChargeFireParticles[CHARGE_FIRES] = { 120, 120, 120, 120, 100, 199, 120, 120, 36 };
 stock const char g_sTraitNames[TRAIT_TRAITS][] = { "Vampiric", "Regenerating", "Ironclad", "Volatile", "Haste", "Uber Pulse", "Kritz Bursts", "Hexed" };
 // Indexed by TFClassType.
 stock const char g_sChargeClassNames[10][] = { "robot", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
+
+/** "Australium Soldier", "Cursed Giant Heavy": the name above a charged robot's head. */
+stock void Charge_NameText(int tier, const char[] label, char[] out, int maxlen)
+{
+	FormatEx(out, maxlen, "%s %s", g_sChargeNames[tier], label);
+}
 
 /**
  * Charged robots per thousand on `wave` (1 = the first): `startPct` on wave 1, `stepPct` more
@@ -100,7 +134,7 @@ stock int Charge_StormPerMille(int perMille)
 	return stormed > CHARGE_STORM_CAP ? CHARGE_STORM_CAP : stormed;
 }
 
-/** The tier of a charged robot; `roll` is 1 to 100. Without Chaos its share is Megacharged. */
+/** The tier of a charged robot; `roll` is 1 to 100. Without Cursed robots their share is Australium. */
 stock int Charge_ForRoll(int roll, bool storm, bool chaos)
 {
 	int over = storm ? CHARGE_STORM_OVER_SHARE : CHARGE_OVER_SHARE;
@@ -287,7 +321,7 @@ stock float Charge_CapBlast(float damage, int victimMax, float capPct)
 	return damage > cap ? cap : damage;
 }
 
-/** Base XP for destroying a robot of `tier` (`baseXp` for Overcharged); an assist gets half. */
+/** Base XP for destroying a robot of `tier` (`baseXp` for Overclocked); an assist gets half. */
 stock int Charge_KillXp(int baseXp, int tier, bool storm)
 {
 	if (!Charge_ValidTier(tier) || baseXp <= 0)
@@ -306,9 +340,83 @@ stock int Charge_KillXp(int baseXp, int tier, bool storm)
 	return storm ? xp * CHARGE_STORM_XP_PERCENT / 100 : xp;
 }
 
-/** Whether a Megacharged arrival line may show: one a `interval` seconds for the whole server. */
+/** Whether an Australium arrival line may show: one a `interval` seconds for the whole server. */
 stock bool Charge_NoticeDue(float now, float nextAt, float interval)
 {
 	// Further ahead than one interval is left over from an earlier map (game time restarts).
 	return now >= nextAt || nextAt - now > interval;
+}
+
+/** How many particle systems make the body fire of `tier`; 0 for no tier. */
+stock int Charge_FireSystems(int tier)
+{
+	int systems = 0;
+	for (int fire = 0; fire < CHARGE_FIRES; fire++)
+	{
+		if (g_iChargeFireTier[fire] == tier)
+		{
+			systems++;
+		}
+	}
+	return systems;
+}
+
+/** About how many particles the body fire of `tier` keeps alive; 0 for no tier. */
+stock int Charge_FireParticles(int tier)
+{
+	int particles = 0;
+	for (int fire = 0; fire < CHARGE_FIRES; fire++)
+	{
+		if (g_iChargeFireTier[fire] == tier)
+		{
+			particles += g_iChargeFireParticles[fire];
+		}
+	}
+	return particles;
+}
+
+/**
+ * Who gets one of the `max` body fires: the strongest tiers first, and within a tier the robots
+ * that already have one, so a fire does not hop between them. `tiers` is 0 for nobody.
+ */
+stock void Charge_PickEffects(const int[] tiers, const bool[] has, bool[] give, int count, int max)
+{
+	int given = 0;
+	for (int index = 0; index < count; index++)
+	{
+		give[index] = false;
+	}
+	for (int tier = CHARGE_TIERS - 1; tier > CHARGE_NONE; tier--)
+	{
+		for (int pass = 0; pass < 2; pass++)
+		{
+			for (int index = 0; index < count && given < max; index++)
+			{
+				if (tiers[index] == tier && has[index] == (pass == 0))
+				{
+					give[index] = true;
+					given++;
+				}
+			}
+		}
+	}
+}
+
+/** Base XP to pay now: `want`, but never past `cap` (`paid` so far); cap 0 is no cap. */
+stock int Charge_CapXp(int want, int paid, int cap)
+{
+	if (want <= 0)
+	{
+		return 0;
+	}
+	if (cap <= 0)
+	{
+		return want;
+	}
+	int left = cap - paid;
+	if (left <= 0)
+	{
+		return 0;
+	}
+	return want < left ? want : left;
 }

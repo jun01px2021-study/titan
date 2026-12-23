@@ -1,15 +1,15 @@
 "use client";
 
+import type { AppSetup } from "@hype/contracts/two-step";
 import { Button } from "@hype/ui/components/button";
 import { type ReactNode, useState } from "react";
 
 import { CopyButton } from "@/components/core/copy-button";
 
 import { AppCodeForm } from "./code-forms";
-import { failureMessage } from "./prompt-state";
-import { groupSetupKey, setupKeyFromUri } from "./qr";
 import { QrCode } from "./qr-code";
-import type { TwoStepSetup, VerifyFailure } from "./types";
+
+const SPACES = / /g;
 
 function Step({
 	n,
@@ -37,7 +37,7 @@ function Step({
 	);
 }
 
-/** The setup key in groups of four, large enough to copy by eye. */
+/** The setup key, which comes in groups of four, large enough to copy by eye. */
 function SetupKey({ value }: { value: string }) {
 	return (
 		<div className="flex items-start gap-2 rounded-lg bg-tint p-3">
@@ -45,20 +45,20 @@ function SetupKey({ value }: { value: string }) {
 				className="flex min-w-0 flex-1 select-all flex-wrap gap-x-2.5 gap-y-1 font-bold font-display text-lg tabular-nums leading-tight tracking-wide"
 				translate="no"
 			>
-				{groupSetupKey(value).map((group, i) => (
+				{value.split(" ").map((group, i) => (
 					// biome-ignore lint/suspicious/noArrayIndexKey: fixed groups of one key
 					<span key={i}>{group}</span>
 				))}
 			</p>
-			<CopyButton label="Copy setup key" value={value} />
+			<CopyButton label="Copy setup key" value={value.replace(SPACES, "")} />
 		</div>
 	);
 }
 
 /**
- * Turning it on, part one: install an app, scan the QR code (or type the
- * setup key, or open the app on this phone), then prove it with a first
- * code. Nothing is on until that code is accepted.
+ * Connecting an authenticator app: install one, scan the QR code (or type
+ * the setup key, or open the app on this phone), then prove it with a first
+ * code. Nothing changes until that code is accepted.
  */
 export function SetupCard({
 	setup,
@@ -66,17 +66,16 @@ export function SetupCard({
 	onVerify,
 	onCancel,
 }: {
-	setup: TwoStepSetup;
+	setup: AppSetup;
 	/** The name the app will show next to "titan.tf". */
 	accountName: string;
-	/** Resolves to null when the first code was right. */
-	onVerify: (code: string) => Promise<VerifyFailure | null>;
+	/** Resolves to null when the first code was right, else to the refusal. */
+	onVerify: (code: string) => Promise<string | null>;
 	onCancel: () => void;
 }) {
 	const [code, setCode] = useState("");
 	const [pending, setPending] = useState(false);
-	const [failure, setFailure] = useState<VerifyFailure | null>(null);
-	const key = setupKeyFromUri(setup.totpURI);
+	const [failure, setFailure] = useState<string | null>(null);
 	const verify = (value: string) => {
 		setPending(true);
 		onVerify(value)
@@ -94,15 +93,12 @@ export function SetupCard({
 			className="space-y-5 rounded-xl bg-card p-4 sm:p-5"
 		>
 			<div className="flex items-start justify-between gap-3">
-				<div className="space-y-1">
-					<p className="text-muted-foreground text-xs">Part 1 of 2</p>
-					<h2
-						className="font-display font-extrabold text-2xl uppercase leading-none"
-						id="two-step-setup-title"
-					>
-						Connect your authenticator app
-					</h2>
-				</div>
+				<h2
+					className="font-display font-extrabold text-2xl uppercase leading-none"
+					id="two-step-setup-title"
+				>
+					Connect your authenticator app
+				</h2>
 				<Button onClick={onCancel} size="sm" variant="ghost">
 					Cancel
 				</Button>
@@ -135,22 +131,20 @@ export function SetupCard({
 							<Button
 								className="w-full sm:hidden"
 								nativeButton={false}
-								render={<a href={setup.totpURI} />}
+								render={<a href={setup.uri} />}
 								variant="outline"
 							>
 								Open my authenticator app
 							</Button>
-							{key ? (
-								<div className="space-y-1.5">
-									<p className="font-medium text-sm">
-										Cannot scan? Type this setup key into the app
-									</p>
-									<SetupKey value={key} />
-									<p className="text-muted-foreground text-xs">
-										Keep the key to yourself. Whoever has it gets your codes.
-									</p>
-								</div>
-							) : null}
+							<div className="space-y-1.5">
+								<p className="font-medium text-sm">
+									Cannot scan? Type this setup key into the app
+								</p>
+								<SetupKey value={setup.key} />
+								<p className="text-muted-foreground text-xs">
+									Keep the key to yourself. Whoever has it gets your codes.
+								</p>
+							</div>
 						</div>
 					</div>
 				</Step>
@@ -158,7 +152,7 @@ export function SetupCard({
 					<AppCodeForm
 						align="start"
 						autoFocus={false}
-						error={failureMessage(failure)}
+						error={failure}
 						hideLabel
 						hint="This proves the app is connected. Nothing is on before it."
 						id="two-step-first-code"

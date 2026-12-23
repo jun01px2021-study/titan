@@ -200,10 +200,15 @@ export const CUSTOM_PAINT_CAN_NAME = "Custom Paint Can";
 /**
  * Can a Paint Can be used on an item of this stored type? Every name tag type
  * ("Name Tag", "Limited Name Tag", "Signature Name Tag") and the title type
- * ("Player Title", ./player-titles): PAINTABLE_TYPES and its variants.
+ * ("Player Title", ./player-titles): PAINTABLE_TYPES and its variants. Never
+ * a Passive Name Tag or a Building Title (the game's Paint_IsTarget agrees).
  */
-export const isPaintableItemType = (type: string | null | undefined): boolean =>
-	(type ?? "").includes("Name Tag") || isTitleItemType(type);
+export function isPaintableItemType(type: string | null | undefined): boolean {
+	const t = type ?? "";
+	return (
+		(t.includes("Name Tag") && !t.includes("Passive")) || isTitleItemType(t)
+	);
+}
 
 /**
  * The paint key of a Paint Can item (its `function`), or null when the item

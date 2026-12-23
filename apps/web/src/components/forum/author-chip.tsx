@@ -2,6 +2,7 @@ import { roleMarkOf } from "@hype/contracts/role-marks";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
@@ -34,6 +35,31 @@ export function AuthorAvatar({
 	return <PlayerPicture className={cn("size-5", className)} player={author} />;
 }
 
+/** The link to a player's profile, around their picture and name. */
+function AuthorLink({
+	author,
+	children,
+	className,
+}: {
+	author: ForumAuthor;
+	children: ReactNode;
+	className?: string;
+}) {
+	const linkClass = cn(
+		"inline-flex min-w-0 items-center gap-1.5 hover:underline",
+		className
+	);
+	return author.steamId ? (
+		<PlayerLink className={linkClass} steamId={author.steamId}>
+			{children}
+		</PlayerLink>
+	) : (
+		<Link className={linkClass} href={profileHref(author)} prefetch={false}>
+			{children}
+		</Link>
+	);
+}
+
 export function AuthorChip({
 	author,
 	size = "sm",
@@ -43,12 +69,8 @@ export function AuthorChip({
 	size?: "sm" | "md";
 	className?: string;
 }) {
-	const chipClass = cn(
-		"inline-flex min-w-0 items-center gap-1.5 hover:underline",
-		className
-	);
-	const face = (
-		<>
+	const chip = (
+		<AuthorLink author={author} className={className}>
 			<AuthorAvatar
 				author={author}
 				className={size === "md" ? "size-8" : "size-5"}
@@ -65,25 +87,17 @@ export function AuthorChip({
 				{author.name}
 			</PlayerName>
 			<RoleBadge badge={author.badge} />
-			<PlayerLevel steamId={author.steamId} />
-		</>
-	);
-	const chip = author.steamId ? (
-		<PlayerLink className={chipClass} steamId={author.steamId}>
-			{face}
-		</PlayerLink>
-	) : (
-		<Link className={chipClass} href={profileHref(author)} prefetch={false}>
-			{face}
-		</Link>
+			<PlayerLevel marks={false} steamId={author.steamId} symbol={false} />
+		</AuthorLink>
 	);
 	if (!(author.contributor || author.guild)) {
 		return chip;
 	}
 	// The Contributor mark and the guild tag (#766) sit after the chip, not in
-	// it: the guild tag is a link of its own.
+	// it: the guild tag is a link of its own. In a narrow column they go to the
+	// next line instead of covering the name.
 	return (
-		<span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+		<span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5">
 			{chip}
 			<PlayerMarks player={author} />
 		</span>

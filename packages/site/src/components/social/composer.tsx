@@ -6,18 +6,18 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import { COMPOSER_ID } from "@/components/site/anchors";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
-import { usePictureAttachments } from "@/hooks/use-picture-attachments";
 import { useStoredValue } from "@/hooks/use-stored-value";
 import { api, outcomeUncertain } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
-import { withPictures } from "@/lib/picture-attachments";
 import { toast } from "@/lib/toast";
-import { AuthorAvatar } from "./author";
+import {
+	ComposerCard,
+	PostOptionsButton,
+	SEND_LOOK,
+	usePostDraft,
+} from "./composer-card";
 import { errorToast, rewardToast } from "./feedback";
 import { useViewerGuild } from "./guild-feed";
-import { useDraftLinkCard } from "./link-card";
-import { MarkdownEditor } from "./markdown-editor";
-import type { PostOptionsButton as PostOptionsButtonType } from "./post-options";
 import {
 	type AudienceChoice,
 	DEFAULT_REPLY_SETTINGS,
@@ -26,8 +26,6 @@ import {
 import { rulesAgreementDue, rulesAgreementKey } from "./posting-rules-key";
 import { SignInPrompt } from "./sign-in-prompt";
 import type { DailyReward, FeedPost } from "./types";
-
-export const POST_MAX_LENGTH = 5000;
 
 /** Who reads a new post: everyone, or the writer's guild (#741). */
 export type PostAudience = "guild" | "guild-public" | "public";
@@ -38,38 +36,43 @@ const PostingRulesDialog = dynamic(
 	{ ssr: false }
 );
 
-/*
- * Post options (#788) show once the composer has the focus. The panel's
- * popover, drawer and switches load then, not with every page that has a
- * composer or reads POST_MAX_LENGTH from this file.
- */
-const PostOptionsButton = dynamic(
-	() => import("./post-options").then((m) => m.PostOptionsButton),
-	{ ssr: false }
-) as typeof PostOptionsButtonType;
-
-/* Shown once a picture is picked. */
-const PictureStrip = dynamic(
-	() => import("./picture-strip").then((m) => m.PictureStrip),
-	{ ssr: false }
-);
+/** The page's own composer is where "Post" links lead; a dialog's is not. */
+const anchorOf = (initialText: string, inDialog: boolean) =>
+	initialText || inDialog ? undefined : COMPOSER_ID;
 
 /**
  * Activity post composer. About once a week it shows the posting rules before
  * a post goes out: one "Agree and post" button, remembered in this browser.
  * A member of a guild may post to it instead (the guild page's endpoint).
  * Pictures upload while the player writes and go out below the text; one
- * alone is a post too.
+ * alone is a post too. `initialText` is what a "Share to feed" starts with
+ * (#1429); nothing goes out before the player presses Post. The plus button's
+ * dialog (#1552) follows the draft with `onText`.
  */
-export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
+export function Composer({
+	autoFocus,
+	className,
+	inDialog = false,
+	initialText = "",
+	onCancel,
+	onPosted,
+	onText,
+}: {
+	autoFocus?: boolean;
+	className?: string;
+	/** Opened over a page, which may have its own composer. */
+	inDialog?: boolean;
+	initialText?: string;
+	/** The player dropped the draft. */
+	onCancel?: () => void;
+	onPosted: (post: FeedPost) => void;
+	/** Each change of the draft's text. */
+	onText?: (text: string) => void;
+}) {
 	const me = useMe();
 	const invalidateMe = useInvalidateMe();
-	const [text, setText] = useState("");
-	const pictures = usePictureAttachments();
-	const content = withPictures(text, pictures.urls);
-	// The card of the draft's first link (#237), which the author may remove.
-	const linkCard = useDraftLinkCard(text);
-	const [editorKey, setEditorKey] = useState(0);
+	const draft = usePostDraft({ text: initialText });
+	const { content, linkCard, pictures, text } = draft;
 	const [rulesOpen, setRulesOpen] = useState(false);
 	const [rulesMounted, setRulesMounted] = useState(false);
 	const [agreedAt, setAgreedAt] = useStoredValue(
@@ -139,10 +142,8 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 		onSuccess: ({ post, reward }, _input, sent) => {
 			attempt.reset();
 			pictures.store.posted(sent);
-			setText("");
-			setEditorKey((k) => k + 1);
+			draft.empty();
 			setSettings(DEFAULT_REPLY_SETTINGS);
-			linkCard.reset();
 			onPosted(post);
 			toast.success("Posted");
 			if (guild && audience !== "public") {
@@ -178,82 +179,45 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 	};
 
 	return (
-		<div
-			// One seamless card: the text sits straight on the card colour with no
-			// box of its own, and the toolbar fades in only while it has focus.
-			className="mx-4 mt-1 mb-3 flex scroll-mt-28 gap-3 rounded-2xl bg-muted/60 p-3 md:scroll-mt-20"
-			data-quiet-flat=""
-			id={COMPOSER_ID}
-			{...pictures.dropZone}
+		<ComposerCard
+			actions={
+				<>
+					<PostOptionsButton
+						audience={audienceChoice}
+						onChange={setSettings}
+						onOpenChange={setOptionsOpen}
+						value={settings}
+					/>
+					{(text || pictures.has) && !create.isPending ? (
+						<Button
+							onClick={() => {
+								pictures.store.clear();
+								draft.empty();
+								onCancel?.();
+							}}
+							size="sm"
+							variant="ghost"
+						>
+							Cancel
+						</Button>
+					) : null}
+					<Button
+						className={SEND_LOOK}
+						disabled={!(content && pictures.ready) || create.isPending}
+						onClick={submit}
+					>
+						Post
+					</Button>
+				</>
+			}
+			autoFocus={autoFocus}
+			className={className}
+			draft={draft}
+			id={anchorOf(initialText, inDialog)}
+			keepOpen={optionsOpen}
+			locked={create.isPending}
+			onText={onText}
 		>
-			<AuthorAvatar
-				author={{
-					avatar: me.data.profile?.avatar || me.data.user.image || "",
-					name: me.data.user.name,
-					plus: false,
-				}}
-				size="lg"
-			/>
-			<div className="min-w-0 flex-1">
-				<MarkdownEditor
-					actions={
-						<>
-							<PostOptionsButton
-								audience={audienceChoice}
-								onChange={setSettings}
-								onOpenChange={setOptionsOpen}
-								value={settings}
-							/>
-							{(text || pictures.has) && !create.isPending ? (
-								<Button
-									onClick={() => {
-										pictures.store.clear();
-										setText("");
-										linkCard.reset();
-										setEditorKey((k) => k + 1);
-									}}
-									size="sm"
-									variant="ghost"
-								>
-									Cancel
-								</Button>
-							) : null}
-							{/* White words on a deeper cut of the accent (Jia Wei, 28 Nov 2026):
-							    40% darker keeps white at AA (about 6:1 on Titan blue). */}
-							<Button
-								className="rounded-full bg-[color-mix(in_oklch,var(--brand),black_40%)] px-5 font-bold text-white hover:bg-[color-mix(in_oklch,var(--brand),black_48%)]"
-								disabled={!(content && pictures.ready) || create.isPending}
-								onClick={submit}
-							>
-								Post
-							</Button>
-						</>
-					}
-					keepOpen={optionsOpen}
-					key={editorKey}
-					maxLength={POST_MAX_LENGTH - pictures.length}
-					minimal
-					onChange={setText}
-					onPictures={pictures.add}
-					pictures={
-						pictures.has || linkCard.preview ? (
-							<>
-								{pictures.has ? (
-									<PictureStrip
-										className="pt-1"
-										locked={create.isPending}
-										pictures={pictures}
-									/>
-								) : null}
-								{linkCard.preview}
-							</>
-						) : null
-					}
-					placeholder="What's happening? Type @ to mention a player"
-					rows={1}
-					value={text}
-				/>
-			</div>
 			{rulesMounted ? (
 				<PostingRulesDialog
 					onAccept={() => {
@@ -265,6 +229,6 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 					pending={create.isPending}
 				/>
 			) : null}
-		</div>
+		</ComposerCard>
 	);
 }

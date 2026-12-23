@@ -73,7 +73,7 @@ export function LegendsAdvent({ state }: { state: AdventState | null }) {
 						<mark className="rotl-tag">One a day.</mark>
 					</h2>
 					<p className="rotl-advent-lede">
-						The advent calendar runs{" "}
+						The Advent Calendar runs{" "}
 						{utcDayRange(calendar.firstDate, calendar.lastDate)}. Play{" "}
 						{PLAY_MINUTES} minutes on a Titan server and open the day's door for
 						its reward.
@@ -98,7 +98,7 @@ export function LegendsAdvent({ state }: { state: AdventState | null }) {
 							className="rotl-button rotl-button--gold"
 							href={"/advent" as Route}
 						>
-							Open the advent calendar
+							Open the Advent Calendar
 							<ArrowRightIcon aria-hidden="true" className="size-4" />
 						</Link>
 					</div>

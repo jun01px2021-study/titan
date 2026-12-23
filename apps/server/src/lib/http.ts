@@ -8,7 +8,6 @@ import {
 	highestRole,
 	type Role,
 } from "@hype/auth";
-import { findPublicRead, PUBLIC_READS } from "@hype/contracts/public-reads";
 import {
 	type mongoose,
 	type Profile,
@@ -23,10 +22,22 @@ import { type ZodType, z } from "zod";
 import { ENV } from "../env.server";
 import { auth } from "../services";
 import { staffGrantExpired } from "../services/core/roles";
+import {
+	gateClosed,
+	type StaffGate,
+	staffGateFor,
+} from "../services/two-step/policy";
 import { csrfOriginsFor, requestOrigin } from "./csrf-origins";
 import { forbidden, HttpError, unauthorized } from "./errors";
 import { tagRoute } from "./route-meta";
+import {
+	isGameServerRoute,
+	scopeAllows,
+	skipsWebSession,
+} from "./session-reads";
 import { markStaffAudited, staffAuditTrail } from "./staff-audit";
+import { withShownRole } from "./staff-buttons";
+import { closedGateError, confirmCritical } from "./staff-gate";
 
 /* --------------------------------- types ---------------------------------- */
 
@@ -36,6 +47,14 @@ export type AppVariables = EvlogVariables["Variables"] & {
 	user: AuthUser | null;
 	session: AuthSession | null;
 	profile: ProfileDoc | null;
+	/** This request passed the check of a critical action (lib/staff-gate.ts). */
+	staffConfirmed?: boolean;
+	/** Two-step standing of a staff account; null for players. */
+	staffGate?: StaffGate | null;
+	/** Refused by role: the account's real role is too low as well. */
+	staffRoleTooLow?: boolean;
+	/** Answered with a two-step refusal: the same request may come again. */
+	twoStepRefused?: boolean;
 };
 
 /** Hono env for every router: `new Hono<AppEnv>()`. */
@@ -124,6 +143,15 @@ export function motdSessionExpired(
 	);
 }
 
+/**
+ * The user of a scoped session: the account itself with player rights only,
+ * whatever its real role is (#1507). Nothing the session may call can change
+ * that; staff work needs the normal Steam sign-in.
+ */
+export const withPlayerRights = <T extends { role?: string | null }>(
+	user: T
+): T => ({ ...user, role: "user" });
+
 /** Better Auth would refresh this session now (`expiresAt - expiresIn + updateAge <= now`). */
 async function refreshDue(expiresAt: Date | string): Promise<boolean> {
 	const { sessionConfig } = await auth.$context;
@@ -142,111 +170,8 @@ async function revokeSession(token: string | undefined): Promise<void> {
 	}
 }
 
-const GAME_V1 = "/api/game/v1/";
-const GAME_V1_STAFF = `${GAME_V1}admin/`;
-const GAME_V1_PUBLIC = `${GAME_V1}public/`;
-
-/**
- * Game API v1 server-to-server routes: everything under `/api/game/v1/`
- * except the staff pages (`/admin/*`, cookie + role) and the MOTD browser
- * landing (`/public/*`). They authenticate with the game server's Bearer
- * token only (`routes/game/auth.ts`), never with cookies, so they skip the
- * web session, user CSRF, `idempotent()` and the generic ETag middleware
- * (snapshot ETags are part of the game contract).
- */
-export const isGameServerRoute = (path: string): boolean =>
-	path.startsWith(GAME_V1) &&
-	!path.startsWith(GAME_V1_STAFF) &&
-	!path.startsWith(GAME_V1_PUBLIC);
-
 /** `Authorization: Bearer gs_…` (game server token shape). */
 const GAME_TOKEN_RE = /^Bearer gs_/;
-
-/**
- * Viewer-independent reads that signed-in tabs poll but that are not in the
- * web's `PUBLIC_READS` registry (their responses are `no-store`): the server
- * browser payload (every 5 s) and the home activity feed (every 15 s).
- */
-const SESSION_FREE_EXTRA: readonly string[] = [
-	"/api/servers",
-	"/api/core/activities",
-];
-
-/**
- * Route patterns whose GET answers the same for every caller, so the session
- * middleware does not load a session for them: `PUBLIC_READS`
- * (`@hype/contracts/public-reads`) plus `SESSION_FREE_EXTRA`. A handler on
- * this list sees `user`, `session` and `profile` as null even when the
- * request carries a valid cookie, so it must never read them (also not
- * through `requireUser`, `requireRole` or a per-user `rateLimit`):
- * `lib/session-free-reads.test.ts` walks the list and fails when one does.
- */
-export const SESSION_FREE_READS: readonly string[] = [
-	...PUBLIC_READS.map((entry) => entry.path),
-	...SESSION_FREE_EXTRA,
-];
-
-/** True for a GET (or HEAD, which Hono routes as GET) of a `SESSION_FREE_READS` path. */
-export const isSessionFreeRead = (method: string, path: string): boolean =>
-	(method === "GET" || method === "HEAD") &&
-	(SESSION_FREE_EXTRA.includes(path) || findPublicRead(path) !== undefined);
-
-/**
- * Only the game API's staff pages use the web session. Loading one for the
- * server routes is wasted work, and the MOTD landing reads (and replaces) the
- * scoped cookie itself: a scoped MOTD cookie must not block the next MOTD
- * exchange (403 SCOPE). Viewer-independent public reads skip it too: two to
- * three MongoDB round trips per poll for an answer that ignores the viewer.
- */
-const skipsWebSession = (method: string, path: string): boolean =>
-	path.startsWith("/api/auth/") ||
-	isGameServerRoute(path) ||
-	path.startsWith(GAME_V1_PUBLIC) ||
-	isSessionFreeRead(method, path);
-
-/**
- * Routes a scoped (`game-motd`) session may use: read-only views plus marking
- * notifications read. Everything else answers 403 `SCOPE`.
- */
-const SCOPE_ALLOW: readonly { method: string; prefix: string }[] = [
-	{ method: "GET", prefix: "/api/core/me" },
-	// The web shell's "who is signed in" (same DTO as /me). Also matches
-	// /api/core/viewer/..., so keep that path free of other routes.
-	{ method: "GET", prefix: "/api/core/viewer" },
-	{ method: "GET", prefix: "/api/core/notifications" },
-	{ method: "POST", prefix: "/api/core/notifications/read" },
-	// The 16+ confirmation, so a player first seen in game can answer it there.
-	// "Under 16" is refused here (routes/core/age.ts): it needs a full sign-in.
-	{ method: "POST", prefix: "/api/core/age" },
-	{ method: "GET", prefix: "/api/social/profiles" },
-	{ method: "GET", prefix: "/api/stats" },
-	{ method: "GET", prefix: "/api/inventory" },
-	{ method: "GET", prefix: "/api/progression" },
-	{ method: "GET", prefix: "/api/challenges" },
-	{ method: "GET", prefix: "/api/support/help" },
-	// The live stream gives a scoped session public hints only (routes/live.ts).
-	{ method: "GET", prefix: "/api/live" },
-];
-
-/**
- * True when a scoped session may call `method path`. The session-free public
- * reads never load the session, so they answer a scoped cookie exactly like
- * a signed-out request.
- */
-export function scopeAllows(method: string, path: string): boolean {
-	const m = method === "HEAD" ? "GET" : method;
-	return (
-		isSessionFreeRead(m, path) ||
-		SCOPE_ALLOW.some(
-			(a) =>
-				a.method === m && (path === a.prefix || path.startsWith(`${a.prefix}/`))
-		)
-	);
-}
-
-/** Better Auth endpoints a scoped session may call (no linking, no account changes). */
-export const scopeAllowsAuth = (path: string): boolean =>
-	path === "/api/auth/sign-out" || path === "/api/auth/get-session";
 
 /**
  * Only the user id and role go on the wide event: no name, email, session IP
@@ -270,11 +195,41 @@ function identifyOnEvent(
 	});
 }
 
+export {
+	isGameServerRoute,
+	isSessionFreeRead,
+	SESSION_FREE_READS,
+	scopeAllows,
+	scopeAllowsAuth,
+} from "./session-reads";
+
+/**
+ * The user as this request may act. An expired staff grant loses every staff
+ * power on the next request (also the inline `hasRole(user.role, …)` checks
+ * behind requireUser), not at the next hourly sync: the check demotes
+ * User.role at once. A staff session that has not passed two-step sign-in
+ * (#484) is a player's session, here and in every `hasRole` check behind it.
+ */
+async function actingUser(
+	c: Context<AppEnv>,
+	signedIn: AuthUser,
+	sessionId: string
+): Promise<AuthUser> {
+	const expired =
+		hasRole(signedIn.role, "mod") &&
+		(await staffGrantExpired(signedIn.steamId as string | null | undefined));
+	const user = expired ? { ...signedIn, role: "user" } : signedIn;
+	const gate = await staffGateFor(user, sessionId);
+	c.set("staffGate", gate);
+	return gate && gateClosed(gate) ? { ...user, role: "user" } : user;
+}
+
 /** Loads `user`, `session` and `profile` (or nulls) for every request. */
 export const sessionMiddleware = createMiddleware<AppEnv>(async (c, next) => {
 	c.set("user", null);
 	c.set("session", null);
 	c.set("profile", null);
+	c.set("staffGate", null);
 	if (skipsWebSession(c.req.method, c.req.path)) {
 		return next();
 	}
@@ -296,34 +251,27 @@ export const sessionMiddleware = createMiddleware<AppEnv>(async (c, next) => {
 				await revokeSession(result.session.token);
 				return next();
 			}
+			// A scoped session never carries staff privileges.
+			result.user = withPlayerRights(result.user);
 			if (!scopeAllows(c.req.method, c.req.path)) {
+				identifyOnEvent(c, result, scope);
 				throw new HttpError(403, "SCOPE", "Sign in with Steam for full access");
 			}
-			// A scoped session never carries staff privileges.
-			result.user = { ...result.user, role: "user" };
 		}
-		// An expired staff grant loses every staff power on the next request —
-		// also the inline `hasRole(user.role, …)` checks behind requireUser —
-		// not at the next hourly sync (the check demotes User.role at once).
-		if (
-			hasRole(result.user.role, "mod") &&
-			(await staffGrantExpired(
-				(result.user as { steamId?: string | null }).steamId
-			))
-		) {
-			result.user = { ...result.user, role: "user" };
-		}
-		identifyOnEvent(c, result, scope);
-		c.set("user", result.user);
-		c.set("session", result.session);
+		const { session } = result;
+		const user = await actingUser(c, result.user, session.id);
+		identifyOnEvent(c, { session, user }, scope);
+		c.set("user", user);
+		c.set("session", session);
 		// Large per-campaign progress is never needed per request; routes that
 		// need it load it themselves.
-		const profile = await ProfileModel.findOne({ userId: result.user.id })
+		const profile = await ProfileModel.findOne({ userId: user.id })
 			.select({ campaignProgress: 0 })
 			.lean<ProfileDoc>();
 		c.set("profile", profile ?? null);
 	}
-	return next();
+	const gate = c.get("staffGate");
+	return withShownRole(gate && gateClosed(gate) ? gate.role : null, next);
 });
 
 /** 401 unless signed in. */
@@ -339,7 +287,9 @@ export const requireUser: MiddlewareHandler<AppEnv> = tagRoute(
 
 /**
  * 401 unless signed in, 403 unless `user.role` ≥ min (user < mod < admin < root).
- * Staff mutations behind it are written to the staff log (`lib/staff-audit.ts`).
+ * Staff need their second step, and confirm critical actions with it
+ * (`lib/staff-gate.ts`). Staff mutations are written to the staff log
+ * (`lib/staff-audit.ts`).
  */
 export const requireRole = (min: Role): MiddlewareHandler<AppEnv> =>
 	markStaffAudited(
@@ -350,7 +300,9 @@ export const requireRole = (min: Role): MiddlewareHandler<AppEnv> =>
 					throw unauthorized();
 				}
 				if (!hasRole(user.role, min)) {
-					throw forbidden();
+					const closed = closedGateError(c.get("staffGate") ?? null, min);
+					c.set("staffRoleTooLow", !closed);
+					throw closed ?? forbidden();
 				}
 				// The session middleware already demotes an expired grant
 				// (cached 60 s); re-checked here for routes that need staff.
@@ -360,6 +312,7 @@ export const requireRole = (min: Role): MiddlewareHandler<AppEnv> =>
 				) {
 					throw forbidden("Your staff role has expired");
 				}
+				await confirmCritical(c);
 				await staffAuditTrail(c, next);
 			},
 			{ kind: "auth", role: min }

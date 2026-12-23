@@ -67,7 +67,7 @@ WaveSchedule
 		{
 			Name "King Crimson'd"
 			Class Demoman
-			ClassIcon demoman //Change as fit ^u^
+			ClassIcon demo_loosecannon //Change as fit ^u^
 			Health 5 //so p3 doesn't yell at me
 			Scale 0.2
 			Skill Expert
@@ -480,7 +480,7 @@ WaveSchedule
 		//Modifying the base template is too fucky.
 		GateBot_Scout_Sandman_FastCharge_Crit_Batter
 		{
-			ClassIcon	scout_stun_crit
+			ClassIcon	scout_stun
 			Health	125
 			Name	"Hyper League Scout"
 			Class	Scout
@@ -3037,7 +3037,7 @@ WaveSchedule
 			TFBot
 			{
 				Class Pyro
-				ClassIcon not_to_worry
+				ClassIcon pyro
 			}
 		}
 		WaveSpawn
@@ -3050,7 +3050,7 @@ WaveSchedule
 			TFBot
 			{
 				Class Pyro
-				ClassIcon this_is_on_purpose
+				ClassIcon pyro
 			}
 		}
 		WaveSpawn
@@ -3060,7 +3060,7 @@ WaveSchedule
 			TFBot
 			{
 				Class Pyro
-				ClassIcon you_are_not_missing_files
+				ClassIcon pyro
 			}
 		}
 		WaveSpawn
@@ -3070,7 +3070,7 @@ WaveSchedule
 			TFBot
 			{
 				Class Pyro
-				ClassIcon buff_cdirk
+				ClassIcon pyro
 			}
 		}
 		WaveSpawn
@@ -3080,7 +3080,7 @@ WaveSchedule
 			TFBot
 			{
 				Class Pyro
-				ClassIcon maybe_install_css
+				ClassIcon pyro
 			}
 		}
 		WaveSpawn
@@ -3091,7 +3091,7 @@ WaveSchedule
 			TFBot
 			{
 				Class Pyro
-				ClassIcon hhhhhhhhhhhhhhhhhh
+				ClassIcon pyro
 			}
 		}
 		WaveSpawn
@@ -3112,7 +3112,7 @@ WaveSchedule
 			TFBot
 			{
 				Class Pyro
-				ClassIcon stop_looking_at_the_console
+				ClassIcon pyro_giant
 				Attributes MiniBoss
 			}
 		}
@@ -3123,7 +3123,7 @@ WaveSchedule
 			TFBot
 			{
 				Class Pyro
-				ClassIcon you_can_start_already
+				ClassIcon pyro_giant
 				Attributes MiniBoss
 			}
 		}
@@ -3134,7 +3134,7 @@ WaveSchedule
 			TFBot
 			{
 				Class Pyro
-				ClassIcon you_will_always_win_this_wave
+				ClassIcon pyro_giant
 				Attributes MiniBoss
 			}
 		}
@@ -3145,7 +3145,7 @@ WaveSchedule
 			TFBot
 			{
 				Class Pyro
-				ClassIcon herple_is_cute //and so are you seel .3.
+				ClassIcon pyro_giant //and so are you seel .3.
 				Attributes MiniBoss
 			}
 		}

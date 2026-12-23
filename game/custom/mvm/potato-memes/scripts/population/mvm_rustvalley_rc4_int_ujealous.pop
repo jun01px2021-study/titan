@@ -1203,7 +1203,7 @@ WaveSchedule
 			
 			RocketCustomParticle eyeboss_projectile [$SIGSEGV]
 			
-			RocketCustomModel "models\props_halloween\eyeball_projectile.mdl" [$SIGSEGV]
+			RocketCustomModel "models/props_halloween/eyeball_projectile.mdl" [$SIGSEGV]
 			
 			
 			Skill Expert
@@ -3172,7 +3172,7 @@ WaveSchedule
 			
 			RocketCustomParticle eyeboss_projectile [$SIGSEGV]
 			
-			RocketCustomModel "models\weapons\c_models\c_rocketlauncher\c_rocketlauncher.mdl" [$SIGSEGV]
+			RocketCustomModel "models/weapons/c_models/c_rocketlauncher/c_rocketlauncher.mdl" [$SIGSEGV]
 			
 			HomingRockets [$SIGSEGV] 
 			{

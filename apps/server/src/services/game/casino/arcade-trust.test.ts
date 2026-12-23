@@ -15,16 +15,10 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import {
-	FeatureFlagModel,
-	GameServerModel,
-	ProfileModel,
-	UserModel,
-} from "@hype/db";
+import { GameServerModel, ProfileModel, UserModel } from "@hype/db";
 import { DEV_RESTRICTED_ERROR } from "@hype/game-contract";
 
 import type { App } from "../../../app";
-import { clearFlagsCache } from "../../core/flags";
 import { forgetServerTokens } from "../../servers/tokens";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, type SimServer } from "../testing/sim";
@@ -42,13 +36,11 @@ let app: App;
 setDefaultTimeout(30_000);
 
 beforeAll(async () => {
-	app = await setupGameTests(["FeatureFlag", "GamePresence", "GamePlayerRev"]);
+	app = await setupGameTests(["GamePresence", "GamePlayerRev"]);
 }, 120_000);
 
 beforeEach(async () => {
 	await clearGameDb();
-	await FeatureFlagModel.deleteMany({});
-	clearFlagsCache();
 });
 
 /** A titan.tf account that signed in with Steam and answered (or not). */
@@ -102,6 +94,7 @@ describe("on a casino server (official)", () => {
 		await join(sim, [ADULT]);
 		expect(await arcadeOnConnect(sim, ADULT)).toEqual({
 			adult: true,
+			answer: "18plus",
 			enabled: true,
 		});
 	});
@@ -115,8 +108,8 @@ describe("on a casino server (official)", () => {
 			[MINOR, NO_ANSWER].map((id) => arcadeOnConnect(sim, id))
 		);
 		expect(bodies).toEqual([
-			{ adult: false, enabled: true },
-			{ adult: false, enabled: true },
+			{ adult: false, answer: "under18", enabled: true },
+			{ adult: false, answer: "none", enabled: true },
 		]);
 	});
 
@@ -127,10 +120,12 @@ describe("on a casino server (official)", () => {
 		await join(sim, [STAFF, NO_ANSWER]);
 		expect(await arcadeOnConnect(sim, STAFF)).toEqual({
 			adult: true,
+			answer: "18plus",
 			enabled: true,
 		});
 		expect(await arcadeOnConnect(sim, NO_ANSWER)).toEqual({
 			adult: false,
+			answer: "none",
 			enabled: true,
 		});
 	});
@@ -140,6 +135,7 @@ describe("on a casino server (official)", () => {
 		await join(sim, [NO_ANSWER]);
 		expect(await arcadeOnConnect(sim, NO_ANSWER)).toEqual({
 			adult: false,
+			answer: "none",
 			enabled: true,
 		});
 		const profile = await ProfileModel.findOne({ steamId: NO_ANSWER }).lean();
@@ -149,6 +145,7 @@ describe("on a casino server (official)", () => {
 		);
 		expect(await arcadeOnConnect(sim, NO_ANSWER)).toEqual({
 			adult: true,
+			answer: "18plus",
 			enabled: true,
 		});
 	});
@@ -187,6 +184,7 @@ describe("on a server that runs no casino", () => {
 		expect(res.status).toBe(200);
 		expect(arcadeOf(res)).toEqual({
 			adult: false,
+			answer: "none",
 			enabled: false,
 		});
 	});
@@ -203,6 +201,7 @@ describe("on a dev server (private address)", () => {
 		await join(sim, [STAFF]);
 		expect(await arcadeOnConnect(sim, STAFF)).toEqual({
 			adult: true,
+			answer: "18plus",
 			enabled: true,
 		});
 		const other = await sim.snapshot(ADULT, { sections: ["arcade"] });

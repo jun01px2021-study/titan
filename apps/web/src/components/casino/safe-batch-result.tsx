@@ -1,21 +1,25 @@
 "use client";
 
 import type { SafeBatchResult } from "@hype/contracts/casino";
-import { cn } from "@hype/ui/lib/utils";
 import { BombIcon, CheckIcon, XIcon } from "lucide-react";
 import { BatchSummary } from "@/components/core/batch-result";
-import { formatCredits } from "@/lib/format";
-import { countLabel, padCode } from "./format";
+import { CurrencyAmount } from "@/components/core/currency-amount";
+import { countLabel } from "./format";
+import { CodeDigits } from "./safe-code-digits";
 
 function headline(result: SafeBatchResult) {
 	if (result.winningCode !== null) {
 		return (
 			<>
 				Code{" "}
-				<strong className="rounded bg-success/15 px-1.5 py-0.5 font-mono text-success tabular-nums ring-1 ring-success/50">
-					{padCode(result.winningCode)}
-				</strong>{" "}
-				opened the safe! You won {formatCredits(result.pot)}.
+				<CodeDigits
+					className="align-middle"
+					code={result.winningCode}
+					size="sm"
+					tone="success"
+				/>{" "}
+				opened the safe! You won{" "}
+				<CurrencyAmount amount={result.pot} currency="credits" />.
 			</>
 		);
 	}
@@ -55,26 +59,27 @@ export function SafeBatchSummary({ result }: { result: SafeBatchResult }) {
 			note={stopNote(result)}
 			stats={[
 				`${countLabel(result.codes.length, "code", "codes")} tried`,
-				`${countLabel(result.spent, "lucky coin", "lucky coins")} spent`,
-				`${countLabel(result.luckycoins, "lucky coin", "lucky coins")} left`,
+				<span key="spent">
+					<CurrencyAmount amount={result.spent} currency="luckycoins" /> spent
+				</span>,
+				<span key="left">
+					<CurrencyAmount amount={result.luckycoins} currency="luckycoins" />{" "}
+					left
+				</span>,
 			]}
 			success={won}
 		>
 			<ul
 				aria-label="Codes tried"
-				className="flex max-h-28 flex-wrap gap-1 overflow-y-auto"
+				className="flex max-h-28 flex-wrap gap-x-3 gap-y-1.5 overflow-y-auto"
 			>
 				{result.codes.map((code) => (
-					<li
-						className={cn(
-							"rounded px-1.5 py-0.5 font-mono text-xs tabular-nums",
-							code === result.winningCode
-								? "bg-success/15 font-semibold text-success ring-1 ring-success/50"
-								: "bg-muted text-muted-foreground line-through"
-						)}
-						key={code}
-					>
-						{padCode(code)}
+					<li className="flex" key={code}>
+						<CodeDigits
+							code={code}
+							size="sm"
+							tone={code === result.winningCode ? "success" : "muted"}
+						/>
 					</li>
 				))}
 			</ul>

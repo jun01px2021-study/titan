@@ -8,8 +8,9 @@
 //                   and one "font:<id>" file per uploaded font; answers the
 //                   HUD as a zip for tf/custom
 //
-// Off (404) while an admin has the `hudBuilder` flag switched off; 503
-// HUD_BASE_MISSING while the server has no TF2 HUD files (TF2_HUD_BASE_DIR).
+// 503 HUD_BASE_MISSING while the server has no TF2 HUD files
+// (TF2_HUD_BASE_DIR); clients hide the builder then (`hud` in
+// GET /api/core/flags/switches).
 // Limits are in @hype/contracts/tf2-hud (TF2_HUD_LIMITS); the request body's
 // limit is set for this one path in app.ts (UPLOAD_BODY_LIMITS).
 import {
@@ -22,13 +23,11 @@ import {
 import { noQuerySchema } from "@hype/contracts/tf2-shared/query";
 import { HUD_LAYOUT_VERSION, hudLayoutSchema } from "@hype/tf-hud";
 import type { HudDefaults } from "@hype/tf-hud/server";
-import { Hono, type MiddlewareHandler } from "hono";
+import { Hono } from "hono";
 
-import { notFound } from "../lib/errors";
 import { type AppEnv, cacheFor, rateLimit, validate } from "../lib/http";
 import type { RateLimitOptions } from "../lib/rate-limit";
 import { describe, type RouteError } from "../lib/route-meta";
-import { isFlagSwitchedOn } from "../services/core/flags";
 import { type HudBaseSource, serverHudBase } from "../services/tf2/hud/base";
 import { buildHudDownload } from "../services/tf2/hud/compile";
 import { readCompileRequest } from "../services/tf2/hud/compile-request";
@@ -59,14 +58,6 @@ export const HUD_RATE_LIMITS = {
 const defaultsLimit = rateLimit(HUD_RATE_LIMITS.defaults);
 const compileLimit = rateLimit(HUD_RATE_LIMITS.compile);
 
-/** 404 while an admin has the HUD builder switched off. */
-const switchedOn: MiddlewareHandler<AppEnv> = async (_c, next) => {
-	if (!(await isFlagSwitchedOn("hudBuilder"))) {
-		throw notFound();
-	}
-	await next();
-};
-
 const BASE_MISSING: RouteError = {
 	code: TF2_HUD_ERROR_CODES.baseMissing,
 	description: "The server has no TF2 HUD files yet",
@@ -90,7 +81,6 @@ const COMPILE_ERRORS: RouteError[] = [
 export function createTf2HudRoutes(source: HudBaseSource) {
 	return (
 		new Hono<AppEnv>()
-			.use(switchedOn)
 			/** GET /api/hud/defaults → { defaults, patchVersion, schemaVersion }. */
 			.get(
 				"/defaults",

@@ -18,6 +18,16 @@
 //   global line when cross-chat.ts lets it through (flag, bans, network gags,
 //   cap), else as a local one. Relayed lines name their server
 //   "DE - Machine Attacks".
+// - The other servers also hear "is changing to" / "is now on" of a server that
+//   changes map (titantf/titan#1513, chat/map-lines.ts). Those are not chat
+//   messages: nothing is stored here and a server that was not listening
+//   misses them.
+// - Joins, leaves and hops of the public servers come the same way
+//   (titantf/titan#1569, chat/player-lines.ts), never to a server they are
+//   about: it shows its own.
+// - A public line that mentions a player ("@kiwi") is stored with who that is
+//   (titantf/titan#1568, chat/mention-people.ts); the relayed line lists in
+//   `mentions` whom the plugin tells "X has mentioned you.".
 import { ChatMessageModel, mongoose } from "@hype/db";
 import {
 	CHAT_RELAY_CURSOR_RE,
@@ -34,10 +44,21 @@ import {
 	chatHub,
 	memoOf,
 } from "../../chat/live/hub";
+import { type MapLineRow, mapLineText } from "../../chat/map-lines";
+import {
+	mentionsOf,
+	noticedPlayers,
+	sendMentionNotices,
+} from "../../chat/mention-people";
+import {
+	type PlayerLineRow,
+	playerLineText,
+} from "../../chat/player-line-reads";
 import {
 	chatServerNames,
 	gameServerTag,
 	globalLineServer,
+	serverLabel,
 	storedServerName,
 } from "../../chat/server-names";
 import { loadProfileCards } from "../../core/user-cards";
@@ -62,6 +83,16 @@ export function registerChat(): void {
 			occurredAt: ctx.occurredAt,
 			teamOnly: payload.teamOnly,
 		});
+		const { mentions, notices } = payload.teamOnly
+			? { mentions: [], notices: [] } // team chat reaches nobody else
+			: await mentionsOf({
+					channel: ctx.server.address,
+					global,
+					message: payload.message,
+					steamId,
+					userId: ctx.userId,
+					web: false,
+				});
 		const [doc] = await ChatMessageModel.create(
 			[
 				{
@@ -69,6 +100,7 @@ export function registerChat(): void {
 					createdAt: ctx.occurredAt,
 					global,
 					map: payload.map,
+					mentions,
 					message: payload.message,
 					serverName,
 					steamId,
@@ -82,6 +114,9 @@ export function registerChat(): void {
 		if (!doc) {
 			return ctx.retry("INTERNAL");
 		}
+		if (notices.length > 0) {
+			ctx.afterCommit(() => sendMentionNotices(notices));
+		}
 		ctx.audit({ crossChat: payload.crossChat, global });
 		return { id: String(doc._id) };
 	});
@@ -92,6 +127,8 @@ export interface GameChatLine {
 	global: boolean;
 	id: string;
 	map: string;
+	/** SteamID64s of the players to tell "<name> has mentioned you." (titantf/titan#1568). */
+	mentions: string[];
 	message: string;
 	name: string;
 	serverName: string;
@@ -128,6 +165,7 @@ async function toLines(rows: Row[]): Promise<GameChatLine[]> {
 		global: Boolean(r.global),
 		id: String(r._id),
 		map: stripGameMarkup(r.map ?? "", 64),
+		mentions: noticedPlayers(r),
 		message: stripGameMarkup(r.message ?? ""),
 		name: stripGameMarkup(cards.get(r.steamId)?.name || "Unknown", 64),
 		serverName: stripGameMarkup(
@@ -143,9 +181,66 @@ async function toLines(rows: Row[]): Promise<GameChatLine[]> {
 	}));
 }
 
+/** White, the colour of plain chat text (after the grey server tag). */
+const WHITE = "\u0007FFFFFF";
+
+/** A line without a sender: a grey "(tag)", then white text. */
+const systemLine = (
+	row: { _id: { toString: () => string }; at: Date },
+	line: { map?: string; message: string; tag: string }
+): GameChatLine => ({
+	createdAt: Math.floor(row.at.getTime() / 1000),
+	global: true,
+	id: String(row._id),
+	map: stripGameMarkup(line.map ?? "", 64),
+	mentions: [],
+	message: line.message,
+	name: "",
+	serverName: stripGameMarkup(line.tag, 64),
+	steamId: "",
+	styled: `${WHITE}${line.message}`,
+	web: false,
+});
+
+/** "(EU - MvM x1000) is changing to Upward". */
+async function toMapLine(row: MapLineRow): Promise<GameChatLine[]> {
+	const names = await chatServerNames();
+	return [
+		systemLine(row, {
+			map: row.map,
+			message: stripGameMarkup(mapLineText(row)),
+			tag: gameServerTag(serverLabel(names.get(row.channel), row.serverName)),
+		}),
+	];
+}
+
+/** "(Global) Kiwi moved from SG - x10 to HK - x1000". */
+async function toPlayerLine(row: PlayerLineRow): Promise<GameChatLine[]> {
+	const message = stripGameMarkup(await playerLineText(row));
+	return message ? [systemLine(row, { message, tag: "Global" })] : [];
+}
+
+/** Whether a live event is a line for `server`. */
+const hears = (server: GameServerCtx, { event }: ChatLiveEntry): boolean =>
+	(event.kind === "message" && relays(server, event.row)) ||
+	(event.kind === "mapLine" && event.row.channel !== server.address) ||
+	(event.kind === "presence" &&
+		event.row.relayed === true &&
+		event.row.channel !== server.address &&
+		event.row.fromChannel !== server.address);
+
 /** The line of a live event, built once for every listening server. */
-const lineOf = (entry: ChatLiveEntry, row: Row): Promise<GameChatLine[]> =>
-	memoOf(entry, "game", () => toLines([row]));
+const lineOf = (entry: ChatLiveEntry): Promise<GameChatLine[]> =>
+	memoOf(entry, "game", async () => {
+		const { event } = entry;
+		if (event.kind === "mapLine") {
+			return await toMapLine(event.row);
+		}
+		if (event.kind === "presence") {
+			return await toPlayerLine(event.row);
+		}
+		return event.kind === "message" ? await toLines([event.row]) : [];
+	});
 
 export interface ChatPollInput {
 	/** `<message id>` or `<message id>.<hub cursor>` (an earlier `nextCursor`). */
@@ -162,6 +257,10 @@ export interface ChatPollResult {
 
 /** Fixed-width hex ids: string order is id order. */
 const newest = (a: string, b: string): string => (a > b ? a : b);
+
+/** The catch-up read goes by message ids: a system line has another kind. */
+const newestMessage = (id: string, { event }: ChatLiveEntry): string =>
+	event.kind === "message" ? newest(id, String(event.row._id)) : id;
 
 /**
  * Lines to relay to `server` after the cursor. Without `after` it returns no
@@ -203,8 +302,7 @@ export async function pollGameChat(
 	let lastId = cursor[1] as string;
 	let seq = hub.parse(cursor[2]);
 	const deadline = Date.now() + input.wait * 1000;
-	const mine = (entry: ChatLiveEntry) =>
-		entry.event.kind === "message" && relays(server, entry.event.row);
+	const mine = (entry: ChatLiveEntry) => hears(server, entry);
 	for (;;) {
 		const got = seq === null ? null : hub.collect(seq, mine, input.limit);
 		if (got === null || got.gap) {
@@ -229,16 +327,12 @@ export async function pollGameChat(
 		}
 		({ seq } = got);
 		if (got.entries.length > 0) {
-			const lines = await Promise.all(
-				got.entries.map((entry) =>
-					lineOf(entry, (entry.event as { row: Row }).row)
-				)
-			);
-			const items = lines.flat();
-			for (const item of items) {
-				lastId = newest(lastId, item.id);
-			}
-			return { items, nextCursor: `${lastId}.${hub.cursor(seq)}` };
+			const lines = await Promise.all(got.entries.map(lineOf));
+			lastId = got.entries.reduce(newestMessage, lastId);
+			return {
+				items: lines.flat(),
+				nextCursor: `${lastId}.${hub.cursor(seq)}`,
+			};
 		}
 		const left = deadline - Date.now();
 		// On shutdown the call answers with what it has (lib/drain.ts).

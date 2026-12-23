@@ -1,7 +1,7 @@
 // Shared harness of the Outpost HTTP suites (*.routes.test.ts): the real app
-// with the board switched on, running on a test board (fixture catalog, fake
-// backpacks, a movable clock), signed-in users with a role, and a request
-// helper that sends Origin and Idempotency-Key like the web client.
+// running on a test board (fixture catalog, fake backpacks, a movable clock),
+// signed-in users with a role, and a request helper that sends Origin and
+// Idempotency-Key like the web client.
 // Test-only; never imported by the app.
 import { afterAll, beforeAll, beforeEach, expect } from "bun:test";
 import { randomUUID } from "node:crypto";
@@ -11,7 +11,7 @@ import type { TradeComment } from "@hype/contracts/tf2-trading/comments";
 import type { OwnedItem } from "@hype/contracts/tf2-trading/items";
 import type { Listing } from "@hype/contracts/tf2-trading/listing";
 import type { Report } from "@hype/contracts/tf2-trading/moderation";
-import { TF2_TRADING_API_PATH } from "@hype/contracts/tf2-trading/status";
+import { TF2_TRADING_API_PATH } from "@hype/contracts/tf2-trading/path";
 import type { ZodType } from "zod";
 
 import {
@@ -24,8 +24,6 @@ import { setTestEnv } from "../../../testing/test-env";
 setTestEnv({
 	DATABASE_URL: SERVER_TEST_DB_URL,
 	JOBS_ENABLED: "false",
-	// The board is held off by default (lib/feature-gate.ts); these suites test it on.
-	TF2_TRADING_API_ENABLED: "true",
 });
 
 export const db = await import("@hype/db");
@@ -42,7 +40,7 @@ const { createTestBoard } = await import(
 
 // What the suites use from the server, loaded here after the environment is
 // set: a suite imports server modules only through this kit, never directly,
-// or they would read the environment before the board is switched on.
+// or they would read the environment before it is set.
 export const {
 	key: keyItem,
 	offerLink,
@@ -50,7 +48,7 @@ export const {
 	scattergun,
 	unusualCaptain,
 } = await import("../../../services/tf2/trading/testing/board");
-export const { DEFINDEX, EFFECT } = await import(
+export const { DEFINDEX, EFFECT, SKIN } = await import(
 	"../../../services/tf2/trading/testing/fixture-catalog"
 );
 export const { TRADING_LIMITS } = await import("../shared");

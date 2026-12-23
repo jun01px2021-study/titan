@@ -11,7 +11,7 @@ export const SEARCH_MAX_TIME_MS = 250;
 /** How many letters of the term are expanded into case variants (≤ 2^n ranges). */
 const CASE_VARIANT_CHARS = 3;
 
-const escapeText = (text: string): string =>
+export const escapeText = (text: string): string =>
 	text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Next code point after `cp` that is not a surrogate (null at the end of Unicode). */
@@ -106,6 +106,24 @@ export function foldedPrefix(term: string): Record<string, unknown> {
 export function phraseSearch(term: string): { $search: string } {
 	const phrase = term.replaceAll('"', " ").replace(/\s+/g, " ").trim();
 	return { $search: `"${phrase}"` };
+}
+
+/** The MongoDB error code of a query that ran past its `maxTimeMS`. */
+const MAX_TIME_MS_EXPIRED = 50;
+
+/** Run `query`; when it hits its `maxTimeMS`, answer with `fallback` instead. */
+export async function orWhenSlow<T>(
+	query: () => Promise<T>,
+	fallback: () => T | Promise<T>
+): Promise<T> {
+	try {
+		return await query();
+	} catch (error) {
+		if ((error as { code?: number }).code === MAX_TIME_MS_EXPIRED) {
+			return fallback();
+		}
+		throw error;
+	}
 }
 
 /** Concurrent public searches per process; more get 503 SEARCH_BUSY. */

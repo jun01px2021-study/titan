@@ -15,6 +15,9 @@ The replaced files are kept in <backup-dir>/<UTC time>/ (newest --keep runs). Fi
 are never touched or deleted. Run it as the owner of the plugins folder (the tf2 user), never as root.
 With --target github (plugin_github.py) each repo is one source: a source that fails is left out, the others go on.
 A version that was rolled back is not taken again: its manifest sha256 is in <backup-dir>/held.json.
+A github line that follows `stable` never goes back to an older release by itself (GitHub serves old copies of a file
+that was just replaced): the release of each source is in <backup-dir>/installed.json. --rollback and a line with a
+release tag still go back.
 Exit: 0 ok (changed or not), 1 failed (nothing of that source swapped), 2 bad use or nothing published, 75 another pull runs.
 """
 import argparse, datetime, fcntl, hashlib, json, os, re, shutil, sys, time, urllib.error, urllib.request
@@ -28,7 +31,9 @@ TARGET_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 NAME_RE = re.compile(r"^[A-Za-z0-9._+-]{1,96}\.smx$")
 # Where a plugin may go: plugins/<name>.smx, or the copy in plugins/disabled/ that map configs load by hand (#1144)
 DEST_RE = re.compile(r"^(disabled/)?[A-Za-z0-9._+-]{1,96}\.smx$")
-EXTRA_RE = re.compile(r"^(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt$")  # next to plugins/ (github)
+# next to plugins/ (github): gamedata, translations and the goal files of the MvM challenges (#1551)
+EXTRA_RE = re.compile(r"^((gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt"
+                      r"|configs/mvm-challenges/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.cfg)$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 MAX_FILE = 32 * 1024 * 1024
 MAX_MANIFEST = 1024 * 1024
@@ -100,7 +105,7 @@ def prune(backup_dir, keep):
 
 
 def dest_of(a, name):
-    """plugins/<name>.smx, plugins/disabled/<name>.smx, or gamedata/... and translations/... next to plugins/."""
+    """plugins/<name>.smx, plugins/disabled/<name>.smx, or a file of EXTRA_RE next to plugins/."""
     if EXTRA_RE.match(name):
         return os.path.join(os.path.dirname(a.plugins_dir), name)
     if not DEST_RE.match(name):
@@ -144,7 +149,7 @@ def download(a, todo, fetch):
     return parts
 
 
-def swap(a, parts, manifests):
+def swap(a, parts, manifests, installed):
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     run = os.path.join(a.backup_dir, stamp)
     os.makedirs(run, mode=0o755, exist_ok=True)
@@ -154,8 +159,10 @@ def swap(a, parts, manifests):
         shutil.copy2(dest_of(a, name), os.path.join(run, name))
     write_json(os.path.join(run, "pull.json"), {
         "target": a.target, "version": ", ".join(f"{m['key']} {m['version']}" for m in manifests), "time": stamp,
-        "manifests": {m["key"]: m["sha"] for m in manifests}, "staged": [f["name"] for f, _ in parts], "replaced": replaced})
-    # gamedata and translations first: a plugin that loads at the map change finds them in place
+        "manifests": {m["key"]: m["sha"] for m in manifests}, "staged": [f["name"] for f, _ in parts], "replaced": replaced,
+        "previous": {m["key"]: installed.get(m["key"]) for m in manifests if "follows" in m}})  # for rollback()
+    record(a, installed, {m["key"]: m["version"] for m in manifests if "follows" in m})
+    # gamedata, translations and goal files first: a plugin that loads at the map change finds them in place
     for f, part in sorted(parts, key=lambda p: p[0]["name"].endswith(".smx")):
         os.replace(part, dest_of(a, f["name"]))
         log(f"  staged {f['name']} for the next map change")
@@ -165,18 +172,37 @@ def swap(a, parts, manifests):
     log(f"{len(parts)} staged, previous files in {run}")
 
 
+def record(a, installed, new):
+    """Writes the release tag per GitHub source into installed.json (None: forget it), only when something changes."""
+    after = {k: v for k, v in {**installed, **new}.items() if v}
+    if after != installed:
+        write_json(os.path.join(a.backup_dir, "installed.json"), after)
+        installed.clear()
+        installed.update(after)
+
+
+def read_installed(a):
+    """{source: release tag}. No file, or one that cannot be read: no record, so the next release is taken as it is."""
+    data = read_json(os.path.join(a.backup_dir, "installed.json"))
+    return {k: v for k, v in data.items() if isinstance(v, str) and v} if isinstance(data, dict) else {}
+
+
 def stage(a, sources, fetch, delay=0):
     """sources: (name, function that returns its manifest). Downloads and checks all of them, then swaps once."""
     held, seen_path = read_json(os.path.join(a.backup_dir, "held.json")), os.path.join(a.backup_dir, "seen.json")
-    seen, parts, manifests, code = read_json(seen_path), [], [], 0
+    seen, parts, manifests, code, installed = read_json(seen_path), [], [], 0, read_installed(a)
     for name, load in sources:
         try:
             m = load()
             if m["sha"] in held.get(m["key"], []):
                 log(f"{m['key']} {m['version']}: rolled back here before, not taken again (held.json)")
                 continue
+            had = installed.get(m["key"])
+            if had and m.get("follows") and github.older(m["version"], had):
+                log(f"{m['key']} {m['version']}: older than {had} installed here, not taken")
+                continue
             todo = changed(a, m)
-            if todo and "verify" in m:
+            if "verify" in m and (todo or had != m["version"]):  # before it is swapped in or recorded
                 m["verify"]()
                 log("  attestation ok" if not m["pinned"] else "  pinned sha256 ok")
             left = github.wait(seen, m["key"], m["sha"], delay) if todo and delay and not m["pinned"] else 0
@@ -190,6 +216,8 @@ def stage(a, sources, fetch, delay=0):
                 manifests.append(m)
                 if m.get("notes"):
                     log(f"  not updated by this, setup.sh does: {', '.join(m['notes'][:10])}")
+            elif "follows" in m:  # every file is there already
+                record(a, installed, {m["key"]: m["version"]})
         except urllib.error.HTTPError as e:
             log(f"{name}: HTTP {e.code}" + (" (nothing published)" if e.code == 404 else "") + ", nothing swapped")
             code = code or (2 if e.code == 404 else 1)
@@ -199,14 +227,14 @@ def stage(a, sources, fetch, delay=0):
     if delay and not a.dry_run:
         write_json(seen_path, seen)
     if parts:
-        swap(a, parts, manifests)
+        swap(a, parts, manifests, installed)
     return code
 
 
 def pull(a):
     sm = os.path.dirname(a.plugins_dir)
     for d in (a.plugins_dir, os.path.join(a.plugins_dir, "disabled"), os.path.join(sm, "gamedata"),
-              os.path.join(sm, "translations")):  # left by a killed run
+              os.path.join(sm, "translations"), os.path.join(sm, github.GOALS)):  # left by a killed run
         for name in os.listdir(d) if os.path.isdir(d) else []:
             if name.startswith(".plugin-pull.") and name.endswith(".part"):
                 os.unlink(os.path.join(d, name))
@@ -240,6 +268,8 @@ def rollback(a):
     for key, sha in info.get("manifests", {}).items():
         held[key] = [s for s in held.get(key, []) if s != sha][-19:] + [sha]
     write_json(held_path, held)  # first, or the timer would pull the same version again
+    # what was installed before that pull; a pull made before this record existed: forget it, the next release is taken
+    record(a, read_installed(a), info.get("previous") or dict.fromkeys(info.get("manifests", {})))
     for name in info.get("staged", []):
         if not (DEST_RE.match(name) or EXTRA_RE.match(name)):
             continue

@@ -8,7 +8,6 @@ import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { ApiError, apiGet } from "@/lib/api";
-import { getFeatureFlags } from "@/lib/feature-flags";
 import { pageMetadata } from "@/lib/seo";
 
 const PATH = "/arcade/fortune";
@@ -26,15 +25,10 @@ const fixtureAsked = async (searchParams: Search) =>
 	(await searchParams).fixture === "1";
 
 /**
- * The player's game, "signed-out" for a visitor, or the not-found page: while
- * the `fortune` flag is off the API answers 404 to everyone, signed in or not,
- * so the page does not exist.
+ * The player's game, "signed-out" for a visitor, or the not-found page when
+ * the API refuses it (403 or 404).
  */
 async function loadGame(): Promise<FortuneState | "signed-out"> {
-	// The flag first: a visitor must not get a sign-in prompt for a hidden game.
-	if (!(await getFeatureFlags()).fortune) {
-		notFound();
-	}
 	try {
 		return await apiGet<FortuneState>("/api/fortune");
 	} catch (error) {
@@ -51,7 +45,7 @@ async function loadGame(): Promise<FortuneState | "signed-out"> {
 	}
 }
 
-/** The title only when the page exists, so a hidden game names itself nowhere. */
+/** The title only when the page exists for this player. */
 export async function generateMetadata({
 	searchParams,
 }: {

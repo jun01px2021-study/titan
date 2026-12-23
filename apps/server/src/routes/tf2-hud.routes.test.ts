@@ -56,7 +56,6 @@ const { createApp } = await import("../app");
 const { auth } = await import("../services");
 const { ENV } = await import("../env.server");
 const { memoryRateLimits } = await import("../lib/rate-limit");
-const { clearFlagsCache, setFlag } = await import("../services/core/flags");
 const { sessionUserFactory } = await import("../testing/session-users");
 const { HUD_RATE_LIMITS } = await import("./tf2-hud");
 
@@ -428,27 +427,5 @@ describe("POST /api/hud/compile", () => {
 		expect((await compileJson(LAYOUT, { ip: "198.51.100.59" })).status).toBe(
 			200
 		);
-	});
-});
-
-describe("the hudBuilder flag", () => {
-	test("switched off, both routes answer 404 to everyone; on again, 200", async () => {
-		await setFlag("hudBuilder", false, user.id);
-		try {
-			const ip = "198.51.100.60";
-			await expectError(await defaults({ ip }), 404, "NOT_FOUND");
-			await expectError(await defaults({ ip, user }), 404, "NOT_FOUND");
-			await expectError(await compileJson(LAYOUT, { ip }), 404, "NOT_FOUND");
-			await expectError(
-				await compileJson(LAYOUT, { ip, user }),
-				404,
-				"NOT_FOUND"
-			);
-		} finally {
-			await db.FeatureFlagModel.deleteMany({ key: "hudBuilder" });
-			clearFlagsCache();
-		}
-		const back = await defaults({ ip: "198.51.100.61" });
-		expect(back.status).toBe(200);
 	});
 });

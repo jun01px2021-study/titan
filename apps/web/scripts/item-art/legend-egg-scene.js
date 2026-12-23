@@ -1,7 +1,7 @@
 // The seven Legend Eggs (titan#1075), one per legend of Defeat the 7
-// Legends, built in code on the shared item stage (item-art-stage.js) as
-// siblings of the Horsemann Egg (horsemann-egg-scene.js): the same glossy
-// egg, pose and lighting, painted in each legend's team colours.
+// Legends, built in code: glossy eggs painted in each legend's team colours.
+// They keep their own glow and shine (titan#1492), so they are drawn on
+// legend-egg-stage.js and not on the matte stage of the other items.
 //
 //   shell    a team-coloured egg (RED or BLU) with a painted zigzag band
 //            low down and a thin band near the top
@@ -24,11 +24,11 @@ import {
 	colorTexture,
 	noise,
 	normalFromHeight,
-	sparkle,
 } from "./item-art-stage.js";
 import { EMBLEMS, GOLD, TEAMS } from "./legend-egg-emblems.js";
+import { sparkle } from "./legend-egg-stage.js";
 
-/** Egg half height and widest radius, as the Horsemann Egg. */
+/** Egg half height and widest radius. */
 const H = 1;
 const R = 0.74;
 const MW = 2048;

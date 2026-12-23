@@ -21,8 +21,9 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryError } from "@/components/site/query-state";
 import { profileHref } from "@/components/site/user-chip";
@@ -47,7 +48,7 @@ const ACTIONS: Record<
 	SupplyOrderAction,
 	{
 		confirm: string;
-		description: (order: SupplyAdminOrder) => string;
+		description: (order: SupplyAdminOrder) => ReactNode;
 		from: SupplyOrderStatus[];
 		label: string;
 	}
@@ -61,15 +62,25 @@ const ACTIONS: Record<
 	},
 	fail: {
 		confirm: "Stop delivery",
-		description: (o) =>
-			`The delivery job leaves this order alone. ${chargeLabel(o.currency, o.price)} stays held until you deliver or refund it. ${o.buyer.name} is notified.`,
+		description: (o) => (
+			<>
+				The delivery job leaves this order alone.{" "}
+				<CurrencyAmount amount={o.price} currency={o.currency} /> stays held
+				until you deliver or refund it. {o.buyer.name} is notified.
+			</>
+		),
 		from: ["queued"],
 		label: "Fail",
 	},
 	refund: {
 		confirm: "Refund",
-		description: (o) =>
-			`${chargeLabel(o.currency, o.price)} goes back to ${o.buyer.name}, the stock unit returns to the offer and nothing is delivered.`,
+		description: (o) => (
+			<>
+				<CurrencyAmount amount={o.price} currency={o.currency} /> goes back to{" "}
+				{o.buyer.name}, the stock unit returns to the offer and nothing is
+				delivered.
+			</>
+		),
 		from: ["queued", "failed"],
 		label: "Refund",
 	},
@@ -233,7 +244,10 @@ export function OrdersQueue({
 										) : null}
 									</TableCell>
 									<TableCell className="text-right tabular-nums">
-										{chargeLabel(order.currency, order.price)}
+										<CurrencyAmount
+											amount={order.price}
+											currency={order.currency}
+										/>
 									</TableCell>
 									<TableCell>
 										<span

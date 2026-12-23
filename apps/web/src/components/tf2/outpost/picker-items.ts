@@ -17,7 +17,9 @@ const KIND_NAMES: Readonly<Record<CatalogKind, string>> = {
 	crate: "Crate",
 	key: "Key",
 	metal: "Metal",
+	taunt: "Taunt",
 	tool: "Tool",
+	warpaint: "War Paint",
 	weapon: "Weapon",
 };
 
@@ -39,6 +41,8 @@ export const backpackItem = (owned: OwnedItem): BackpackPickerItem => ({
 	owned,
 	quality: owned.spec.quality ? QUALITY_NAMES[owned.spec.quality] : "",
 	tradable: owned.tradable,
+	// Gems, not cents: one unit for the whole backpack is all a sort needs.
+	valueCents: owned.price?.gems ?? null,
 });
 
 export interface CatalogPickerItem extends PickerItem {

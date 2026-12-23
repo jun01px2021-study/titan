@@ -13,7 +13,13 @@ import {
 	QuoteIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import {
+	type CSSProperties,
+	type MouseEvent,
+	type ReactNode,
+	useEffect,
+	useState,
+} from "react";
 
 import {
 	RichEditor,
@@ -23,6 +29,8 @@ import { SkeletonOf } from "@/components/site/skullet";
 import { PostBody } from "@/components/social/photo-stack/post-body";
 import { api } from "@/lib/api-client";
 import { wantsPreview } from "@/lib/live-preview";
+
+import { ChatItemTool, RowItemTool } from "./item-tool";
 
 // The link and picture popovers (and their popover primitives) load as their
 // own chunks: the server renders them, so only client-side mounts show the
@@ -149,6 +157,18 @@ function LivePreview({
 	);
 }
 
+/**
+ * A press on Cancel or Post must not take the focus: that opened the tools
+ * row, which pushed the button from under the finger, and the tap was lost.
+ * Presses in a panel opened from the row bubble here too: leave those alone.
+ */
+const keepFocus = (e: MouseEvent<HTMLElement>) => {
+	const pressed = e.target as Element;
+	if (e.currentTarget.contains(pressed) && pressed.closest("button")) {
+		e.preventDefault();
+	}
+};
+
 /** The box is one line high when empty: a longer prompt never runs under the pictures. */
 const ONE_LINE_PROMPT = "data-prompt:[&>:first-child]:before:truncate";
 
@@ -176,6 +196,7 @@ export function MarkdownEditor({
 	trailing,
 	pictures,
 	onPictures,
+	items = false,
 	keepOpen = false,
 }: {
 	value: string;
@@ -213,6 +234,8 @@ export function MarkdownEditor({
 	 * are uploaded and put in the text.
 	 */
 	onPictures?: (files: File[]) => void;
+	/** Adds the item tool: this text shows items as cards (#1429). */
+	items?: boolean;
 	/**
 	 * Minimal mode only: a panel opened from `actions` (post options) has the
 	 * focus, so the row stays open though the editor lost it.
@@ -290,6 +313,18 @@ export function MarkdownEditor({
 		);
 	});
 
+	const tools = (
+		<>
+			{toolButtons}
+			<RowItemTool
+				className={TOOL_CLASS}
+				editor={editor}
+				onOpenChange={setAsking}
+				show={items}
+			/>
+		</>
+	);
+
 	const counter = (className_: string) => (
 		<span
 			className={cn(
@@ -325,6 +360,11 @@ export function MarkdownEditor({
 							<ImageIcon aria-hidden="true" className="size-5" />
 						</PicturePopover>
 					) : null}
+					<ChatItemTool
+						editor={editor}
+						second={Boolean(onPictures)}
+						show={items}
+					/>
 					<RichEditor
 						{...editorProps}
 						className="max-h-40 min-w-0 flex-1 overflow-y-auto py-1.5 text-base leading-6"
@@ -343,6 +383,20 @@ export function MarkdownEditor({
 		// The row stays open while there is text so Post is always reachable;
 		// the tools inside it only show while the editor has focus.
 		const rowOpen = value.length > 0 || asking || Boolean(pictures);
+		const actionRow = (
+			// biome-ignore lint/a11y/noNoninteractiveElementInteractions: it only keeps the focus where it is; the buttons inside do the work
+			// biome-ignore lint/a11y/noStaticElementInteractions: same
+			<div
+				className="ml-auto flex shrink-0 items-center gap-2"
+				onMouseDown={keepFocus}
+			>
+				{/* Only worth showing once the limit is in sight. */}
+				{maxLength && value.length >= maxLength * 0.8
+					? counter("text-[11px]")
+					: null}
+				{actions}
+			</div>
+		);
 		return (
 			<div className={cn("group/editor", className)}>
 				<RichEditor
@@ -372,16 +426,10 @@ export function MarkdownEditor({
 								)}
 							>
 								<div className="-ml-1.5 flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]">
-									{toolButtons}
+									{tools}
 								</div>
 							</div>
-							<div className="ml-auto flex shrink-0 items-center gap-2">
-								{/* Only worth showing once the limit is in sight. */}
-								{maxLength && value.length >= maxLength * 0.8
-									? counter("text-[11px]")
-									: null}
-								{actions}
-							</div>
+							{actionRow}
 						</div>
 					</div>
 				</div>
@@ -392,7 +440,7 @@ export function MarkdownEditor({
 	return (
 		<div className={cn("space-y-2", className)}>
 			<div className="-ml-1.5 flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]">
-				{toolButtons}
+				{tools}
 			</div>
 			<div
 				// The least height, in lines, as `rows` gave a textarea.

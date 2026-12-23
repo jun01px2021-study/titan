@@ -8,12 +8,14 @@ import { afterEach, describe, expect, test } from "bun:test";
 import {
 	LEGACY_BADGE_TITAN1,
 	LEGACY_BADGE_TITAN2,
+	LEGACY_BADGE_TITAN3,
 } from "@hype/contracts/flair-catalog";
 import {
 	FlairUnlockModel,
 	LegacyVeteranModel,
 	mongoose,
 	ProfileModel,
+	UserModel,
 } from "@hype/db";
 
 import { loadAuthors as loadChatAuthors } from "../chat/authors";
@@ -108,6 +110,40 @@ describe("ownership", () => {
 		]);
 	});
 
+	test("a Titan 3 number gives the Titan 3 medal, next to any older one (#1430)", async () => {
+		const [newcomer, veteran] = [await player(), await player(null)];
+		await UserModel.collection.insertMany([
+			{
+				_id: newcomer.userId,
+				email: "newcomer@steam.invalid",
+				name: "newcomer",
+				steamId: newcomer.steamId,
+				titan3Number: 1,
+			},
+			{
+				_id: veteran.userId,
+				email: "veteran@steam.invalid",
+				name: "veteran",
+				steamId: veteran.steamId,
+				titan3Number: 2,
+			},
+		]);
+		expect(await heldLegacyBadges(newcomer.steamId)).toEqual([
+			{ id: LEGACY_BADGE_TITAN3, year: null },
+		]);
+		expect(await ownsFlair(newcomer.steamId, LEGACY_BADGE_TITAN2)).toBe(false);
+		expect(
+			await equipFlair(newcomer.steamId, "badge", LEGACY_BADGE_TITAN3)
+		).toEqual({ equipped: { badge: LEGACY_BADGE_TITAN3 } });
+		const owned = await ownedFlairIds(veteran.steamId);
+		expect([...owned.ids].sort()).toEqual([
+			LEGACY_BADGE_TITAN1,
+			LEGACY_BADGE_TITAN2,
+			LEGACY_BADGE_TITAN3,
+		]);
+		expect(owned.badge?.id).toBe(LEGACY_BADGE_TITAN1);
+	});
+
 	test("a player who was not on Titan 2 owns none", async () => {
 		const { steamId } = await player();
 		expect(await ownsFlair(steamId, LEGACY_BADGE_TITAN1)).toBe(false);
@@ -148,7 +184,7 @@ describe("ownership", () => {
 		expect(mine.badgeYear).toBe(2020);
 	});
 
-	test("the owned list costs the same two queries with or without a medal", async () => {
+	test("the owned list costs the same queries with or without a medal", async () => {
 		const veteran = await player(JOINED_2020);
 		const newcomer = await player();
 		const queries: string[] = [];
@@ -161,7 +197,13 @@ describe("ownership", () => {
 		const without = queries.splice(0);
 		mongoose.set("debug", false);
 		expect(withMedal.sort()).toEqual(
-			["flair_unlocks.find", "legacy_veterans.findOne"].sort()
+			[
+				"flair_unlocks.find",
+				"legacy_veterans.findOne",
+				"profiles.findOne",
+				"store_items.find",
+				"user.findOne",
+			].sort()
 		);
 		expect(without.sort()).toEqual(withMedal);
 	});

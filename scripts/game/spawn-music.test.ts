@@ -78,6 +78,12 @@ describe("spawn music stops when its owner leaves spawn (#305)", () => {
 		);
 	});
 
+	test("it gives way to upgrade station music (#1448)", () => {
+		expect(body(MUSIC, "void SpawnMusic_Update(")).toContain(
+			"!UpgradeMusic_IsPlaying(client)"
+		);
+	});
+
 	test("rooms are hooked; disconnect and plugin end stop it", () => {
 		expect(body(PLUGIN, "void OnEntityCreated(")).toContain(
 			"SpawnMusic_OnEntityCreated(entity, classname);"

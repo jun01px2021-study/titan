@@ -3,102 +3,23 @@
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, SparklesIcon } from "lucide-react";
-
-import { CreditsIcon } from "@/components/core/currency-icon";
-import { Credits } from "@/components/core/num";
-import { FlairPicture } from "@/components/flair/flair-preview";
 import { itemFrame } from "@/components/items/item-image";
 import { CardArt } from "@/components/site/card-art";
 import { useMe } from "@/hooks/use-me";
+import { ITEM_TILES } from "./item-tiles";
 
-import type { SiteShopGroup, SiteShopItem } from "./site-shop";
-import { useSiteShopOwned } from "./use-site-shop";
-
-/** The tile's backing: Flair on a plate, Wardrobe stills on leather red. */
-const PLATE: Record<SiteShopItem["source"], string> = {
-	flair: "bg-muted/50 p-3",
-	plus: "bg-tint p-3",
-	wardrobe: "bg-[#4a1d19]",
-};
-
-/** Its picture: the Flair art in CSS, the Wardrobe still, or the perk's art. */
-export function SitePicture({
-	item,
-	owner,
-	large = false,
-}: {
-	item: SiteShopItem;
-	/** SteamID64 the Flair art is drawn for (the viewer's, or ""). */
-	owner: string;
-	large?: boolean;
-}) {
-	if (item.source === "flair") {
-		return (
-			<span className={cn("block w-full", large && "scale-150")}>
-				<FlairPicture item={item.flair} kind={item.flair.kind} owner={owner} />
-			</span>
-		);
-	}
-	if (item.source === "plus") {
-		return (
-			<CardArt
-				className={cn(
-					"bg-transparent",
-					large ? "size-40 sm:size-40" : "size-3/4 sm:size-3/4"
-				)}
-				src={item.perk.art}
-			/>
-		);
-	}
-	return (
-		// biome-ignore lint/performance/noImgElement: static stills from public/wardrobe
-		<img
-			alt=""
-			className="size-full object-cover"
-			height={large ? 400 : 160}
-			loading="lazy"
-			src={item.wardrobe.image}
-			width={large ? 300 : 120}
-		/>
-	);
-}
-
-/** Owned, comes with Titan+, or its price in credits. */
-function CardPrice({ item, owned }: { item: SiteShopItem; owned: boolean }) {
-	if (owned) {
-		return (
-			<>
-				<CheckIcon aria-hidden="true" />
-				Owned
-			</>
-		);
-	}
-	if (item.source === "plus") {
-		return (
-			<>
-				<SparklesIcon aria-hidden="true" />
-				With Titan+
-			</>
-		);
-	}
-	return (
-		<>
-			<CreditsIcon className="size-3.5" />
-			<Credits cents={item.priceCents} />
-			<span className="sr-only"> credits</span>
-		</>
-	);
-}
+import type { SitePerkItem, SiteShopGroup } from "./site-shop";
 
 /**
- * The shelf's kinds as a row of chips, "All" first: it scrolls sideways on
- * a phone and wraps from a tablet up.
+ * The Site Look category's kinds as a row of chips, "All" first: it scrolls
+ * sideways on a phone and wraps from a tablet up.
  */
-function GroupChips({
+export function SiteKindChips({
 	group,
 	groups,
 	onGroup,
 }: {
+	/** The kind chosen; null for all. */
 	group: string | null;
 	groups: readonly SiteShopGroup[];
 	onGroup: (group: string | null) => void;
@@ -107,7 +28,7 @@ function GroupChips({
 	return (
 		<fieldset
 			aria-label="Kind of item"
-			className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible"
+			className="max-sm:page-bleed flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
 		>
 			{chips.map((chip) => {
 				const on = group === chip.id;
@@ -128,21 +49,19 @@ function GroupChips({
 	);
 }
 
-function SiteCard({
+function PerkCard({
 	item,
 	owned,
-	owner,
 	onOpen,
 }: {
-	item: SiteShopItem;
+	item: SitePerkItem;
 	owned: boolean;
-	owner: string;
 	onOpen: () => void;
 }) {
 	return (
 		<div
 			className="item-frame group relative flex flex-col gap-2 rounded-lg bg-card p-2"
-			{...itemFrame(item.source === "flair" ? item.flair.quality : null)}
+			{...itemFrame(null)}
 		>
 			<button
 				aria-label={`${item.name}, ${item.kindLabel}`}
@@ -150,13 +69,11 @@ function SiteCard({
 				onClick={onOpen}
 				type="button"
 			>
-				<span
-					className={cn(
-						"grid aspect-square place-items-center overflow-hidden rounded-md",
-						PLATE[item.source]
-					)}
-				>
-					<SitePicture item={item} owner={owner} />
+				<span className="grid aspect-square place-items-center overflow-hidden rounded-md bg-tint p-3">
+					<CardArt
+						className="size-3/4 bg-transparent sm:size-3/4"
+						src={item.perk.art}
+					/>
 				</span>
 				<span className="block min-w-0 space-y-0.5 px-0.5">
 					<span className="block truncate font-medium text-sm">
@@ -167,63 +84,47 @@ function SiteCard({
 					</span>
 				</span>
 			</button>
-			<div className="mt-auto">
-				<Button
-					className="w-full"
-					onClick={onOpen}
-					size="sm"
-					variant={owned ? "outline" : "secondary"}
-				>
-					<CardPrice item={item} owned={owned} />
-				</Button>
-			</div>
+			<Button
+				className="mt-auto w-full"
+				onClick={onOpen}
+				size="sm"
+				variant={owned ? "outline" : "secondary"}
+			>
+				{owned ? (
+					<CheckIcon aria-hidden="true" />
+				) : (
+					<SparklesIcon aria-hidden="true" />
+				)}
+				{owned ? "Owned" : "With Titan+"}
+			</Button>
 		</div>
 	);
 }
 
 /**
- * Site look items as shop tiles: the whole Site look shelf, with a chip per
- * kind (`groups`), or the matches of a search above the catalogue's own
- * results (`heading` set).
+ * The Titan+ perks of the Loadout's Site part as shop tiles: in the Site Look
+ * category, or the matches of a search above the catalogue's own results.
  */
 export function SiteShopShelf({
 	items,
-	heading,
 	onOpen,
-	group = null,
-	groups = [],
-	onGroup,
 }: {
-	items: readonly SiteShopItem[];
-	heading?: string;
+	items: readonly SitePerkItem[];
 	onOpen: (ref: string) => void;
-	/** The kind chosen on the shelf; null for all. */
-	group?: string | null;
-	/** The kinds to choose from; with fewer than two, no chips. */
-	groups?: readonly SiteShopGroup[];
-	onGroup?: (group: string | null) => void;
 }) {
 	const { data: me } = useMe();
-	const { owns } = useSiteShopOwned();
-	const owner = me?.user.steamId ?? me?.profile?.steamId ?? "";
 	return (
-		<section aria-label={heading ?? "Site look"} className="space-y-2">
-			{heading ? (
-				<h2 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-					{heading}
-				</h2>
-			) : null}
-			{onGroup && groups.length > 1 ? (
-				<GroupChips group={group} groups={groups} onGroup={onGroup} />
-			) : null}
-			<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+		<section aria-label="Comes with Titan+" className="space-y-2">
+			<h2 className="font-medium text-muted-foreground text-xs">
+				Comes with Titan+
+			</h2>
+			<div className={ITEM_TILES}>
 				{items.map((item) => (
-					<SiteCard
+					<PerkCard
 						item={item}
 						key={item.ref}
 						onOpen={() => onOpen(item.ref)}
-						owned={owns(item)}
-						owner={owner}
+						owned={Boolean(me?.plus)}
 					/>
 				))}
 			</div>

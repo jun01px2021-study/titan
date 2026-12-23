@@ -43,10 +43,12 @@ if [ -f $ROOT/repo.tar ]; then  # launch.py's commit: its missions over the copi
 	mkdir -p $ROOT/repo && tar xf $ROOT/repo.tar -C $ROOT/repo
 	G=$ROOT/repo/game TF=$ROOT/base/tf P=$ROOT/repo/game/custom/mvm/potato-memes
 	say() { echo "$*"; }
+	as_tf2() { "$@"; }  # setup.sh's: here the files are root's until the chown below
 	. $G/server/setup-mission-renames.sh  # #1151: old names on the copy take the new name first
 	mkdir -p $TF/scripts/population $TF/scripts/ma_pu $TF/addons/sourcemod/configs $TF/custom/potato-memes
 	cp $G/custom/mvm/population/*.pop $G/custom/mvm/population-community/*.pop $TF/scripts/population/
 	cp $G/custom/mvm/missions-pulled.txt $TF/addons/sourcemod/configs/
+	cp $G/tf/addons/sourcemod/gamedata/tf2.titan.txt $TF/addons/sourcemod/gamedata/  # a newer titan-mvm.smx needs it to start
 	rm -rf $TF/custom/potato-memes/scripts && cp -r $P/scripts $TF/custom/potato-memes/  # #962: a popfile that left the repo leaves too
 	cp $G/custom/mvm/scripts/ma_pu/*.txt $TF/scripts/ma_pu/ && cp $G/custom/mvm/scripts/soundscapes_*.txt $TF/scripts/
 	# the missions' models, materials and sounds from the FastDL, as setup-potato-memes.sh gets them; a failed one is skipped

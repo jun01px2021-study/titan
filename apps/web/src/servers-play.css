@@ -95,6 +95,8 @@
 		--team-red: oklch(0.6 0.19 27);
 		--team-blu: oklch(0.62 0.11 240);
 		position: relative;
+		/* Its own width sets its layout: the sidebar takes a third of a tablet. */
+		container: play-stage / inline-size;
 		overflow: clip;
 		color: oklch(1 0 0 / 0.96);
 		background: oklch(0.16 0.01 250);
@@ -138,9 +140,9 @@
 			oklch(0.16 0.02 60 / 0.3);
 	}
 	/*
-	 * Phone: the title, the card (so PLAY is on the first screen), then YOU
-	 * with the squad's faces under your name. Wider: the title over the squad
-	 * and YOU, the card on the right.
+	 * Narrow: the title, the card (so PLAY is on the first screen), then YOU
+	 * with the squad's faces under your name. From 42rem: the card on the
+	 * right. From 64rem (squad-flanks.tsx WIDE): the squad stands beside YOU.
 	 */
 	.play-hero-grid {
 		display: grid;
@@ -166,18 +168,29 @@
 	.play-hero-card {
 		grid-area: card;
 	}
-	@media (min-width: 768px) {
+	@container play-stage (min-width: 42rem) {
+		.play-hero-grid {
+			grid-template-areas:
+				"title card"
+				"you card";
+			grid-template-rows: auto 1fr;
+			grid-template-columns: minmax(0, 1fr) clamp(17rem, 32%, 21rem);
+			gap: 1rem 1.5rem;
+			min-height: clamp(32rem, 64vh, 48rem);
+			padding: 1.75rem;
+		}
+		.play-hero-card {
+			align-self: end;
+		}
+	}
+	@container play-stage (min-width: 64rem) {
 		.play-hero-grid {
 			grid-template-areas:
 				"title title title card"
 				"left you right card";
-			grid-template-rows: auto 1fr;
 			grid-template-columns:
-				minmax(0, 1fr) minmax(14rem, 1.25fr) minmax(0, 1fr)
-				minmax(17rem, 21rem);
-			gap: 1rem 1.5rem;
-			min-height: max(32rem, 64vh);
-			padding: 1.75rem;
+				minmax(0, 1fr) minmax(18rem, 1.1fr) minmax(0, 1fr)
+				clamp(17rem, 32%, 21rem);
 		}
 		.play-hero-left,
 		.play-hero-right {
@@ -190,9 +203,6 @@
 		}
 		.play-hero-right {
 			grid-area: right;
-		}
-		.play-hero-card {
-			align-self: end;
 		}
 	}
 
@@ -211,7 +221,7 @@
 		width: min(100%, 24rem);
 		height: clamp(10rem, 26vh, 14rem);
 	}
-	@media (min-width: 768px) {
+	@container play-stage (min-width: 42rem) {
 		.lobby-you-figure {
 			height: clamp(14rem, 36vh, 26rem);
 		}
@@ -244,6 +254,8 @@
 		}
 	}
 	.lobby-you-model {
+		/* The model's view keeps room under the feet: down onto the disc. */
+		--figure-inset: 0 0 -10%;
 		position: absolute;
 		inset: 0 0 4%;
 		display: block;
@@ -278,6 +290,8 @@
 		}
 	}
 	.lobby-you-plate {
+		position: relative;
+		z-index: 1;
 		display: flex;
 		flex-direction: column;
 		gap: 0.625rem;
@@ -331,7 +345,8 @@
 		justify-content: center;
 	}
 	.lobby-flank-slot {
-		width: min(100%, 8.5rem);
+		flex: 0 1 8.5rem;
+		min-width: 0;
 		animation: flank-in 500ms ease-out both;
 	}
 	/* The outer slot stands a step back: smaller and a little higher. */
@@ -355,10 +370,12 @@
 		outline: none;
 		border-radius: 1rem;
 	}
-	.lobby-mate[data-team="red"] {
+	.lobby-mate[data-team="red"],
+	.lobby-squad-mate[data-team="red"] {
 		--team: var(--team-red);
 	}
-	.lobby-mate[data-team="blu"] {
+	.lobby-mate[data-team="blu"],
+	.lobby-squad-mate[data-team="blu"] {
 		--team: var(--team-blu);
 	}
 	.lobby-mate-figure {
@@ -426,12 +443,6 @@
 		outline: none;
 		border-radius: 0.75rem;
 	}
-	.lobby-squad-mate[data-team="red"] {
-		--team: var(--team-red);
-	}
-	.lobby-squad-mate[data-team="blu"] {
-		--team: var(--team-blu);
-	}
 	.lobby-squad-mate:focus-visible {
 		box-shadow: 0 0 0 3px var(--ring);
 	}
@@ -457,7 +468,7 @@
 		background: oklch(1 0 0 / 0.12);
 		border-radius: 9999px;
 	}
-	@media (min-width: 768px) {
+	@container play-stage (min-width: 64rem) {
 		.lobby-squad-faces {
 			display: none;
 		}

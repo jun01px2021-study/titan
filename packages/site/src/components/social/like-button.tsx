@@ -10,6 +10,7 @@ import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { formatCompact, formatNumberFull } from "@/lib/format";
 
+import { ROW_BUTTON, ROW_ICON, ROW_TEXT } from "./action-row";
 import { errorToast, rewardToast } from "./feedback";
 import { LikeHeart } from "./like-heart";
 import type { DailyReward } from "./types";
@@ -29,11 +30,12 @@ const likesText = (n: number) =>
 	`${formatNumberFull(n)} ${n === 1 ? "like" : "likes"}`;
 
 /**
- * The post action row's like (#800): a round 22px heart that toggles, then
- * the count as a button of its own that opens the Likes list. The count is
- * always mounted (hidden at zero), so the first like's count rolls in too.
+ * An action row's like (#800, #1415): a round 22px heart that toggles, then
+ * the count, on a post a button of its own that opens the Likes list. The
+ * count is always mounted (hidden at zero), so the first like's count rolls in
+ * too.
  */
-function RowLike({
+export function RowLike({
 	liked,
 	count,
 	disabled,
@@ -51,7 +53,7 @@ function RowLike({
 			<Button
 				aria-label={liked ? "Unlike" : "Like"}
 				aria-pressed={liked}
-				className="size-9 rounded-full hover:text-foreground"
+				className={ROW_BUTTON}
 				data-tap=""
 				disabled={disabled}
 				onClick={onToggle}
@@ -59,13 +61,20 @@ function RowLike({
 				title={liked ? "Unlike" : "Like"}
 				variant="ghost"
 			>
-				<LikeHeart className="size-[22px]" liked={liked} />
+				<LikeHeart className={ROW_ICON} liked={liked} />
 				{/* The quiet look writes the action as a word (site-looks.css). */}
 				<span data-quiet-word="">{liked ? "liked" : "like"}</span>
 			</Button>
 			<button
-				aria-label={`${likesText(count)}. Show who liked this`}
-				className="-ml-1.5 h-9 rounded-md px-1 font-semibold text-[15px] tabular-nums underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring disabled:no-underline"
+				aria-label={
+					onCountClick
+						? `${likesText(count)}. Show who liked this`
+						: likesText(count)
+				}
+				className={cn(
+					"-ml-1.5 h-9 rounded-md px-1 tabular-nums underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring disabled:no-underline",
+					ROW_TEXT
+				)}
 				data-like-count=""
 				data-tap=""
 				disabled={!onCountClick}
@@ -101,7 +110,7 @@ export function LikeButton({
 	initialLiked: boolean;
 	initialCount: number;
 	disabled?: boolean;
-	/** "row": the post action row's round heart and its own count button (#800). */
+	/** "row": an action row's round heart with its count beside it (#800). */
 	size?: "sm" | "lg" | "row";
 	/** Told at once (and again if the save fails) whether it is liked now. */
 	onLikedChange?: (liked: boolean) => void;
@@ -117,8 +126,10 @@ export function LikeButton({
 	const mutation = useMutation({
 		mutationFn: (liked: boolean) =>
 			api.put<{
-				likeCount: number;
+				likeCount?: number;
 				liked: boolean;
+				/** The forum's name for the count. */
+				likes?: number;
 				reward?: DailyReward | null;
 			}>(endpoint, { liked }),
 		onError: (error, _liked, previous) => {
@@ -135,7 +146,10 @@ export function LikeButton({
 			return previous;
 		},
 		onSuccess: (data) => {
-			setState({ count: data.likeCount, liked: data.liked });
+			setState({
+				count: data.likeCount ?? data.likes ?? state.count,
+				liked: data.liked,
+			});
 			if (data.reward) {
 				rewardToast(data.reward);
 				invalidateMe();

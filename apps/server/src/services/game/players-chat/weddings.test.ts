@@ -39,6 +39,8 @@ async function threePlayers() {
 	sim.connect(A, "Alice");
 	sim.connect(B, "Bob");
 	sim.connect(C, "Cara");
+	// Corroborates the third session.start (presence, §5.4).
+	await sim.heartbeat();
 	await sim.flush();
 	return sim;
 }
@@ -49,7 +51,11 @@ describe("built-in weddings", () => {
 		const p = sim.emit("social.propose", A, { partnerSteamId: B });
 		const other = sim.emit("social.propose", C, { partnerSteamId: B });
 		let flush = await sim.flush();
-		expect(resultOf(sim, flush, p).result).toEqual({ outcome: "ok" });
+		// The whole answer, so a refusal shows its code.
+		expect(resultOf(sim, flush, p)).toMatchObject({
+			result: { outcome: "ok" },
+			status: "applied",
+		});
 		expect(resultOf(sim, flush, other).result).toEqual({ outcome: "ok" });
 		const view = await playerCouple(B);
 		expect(view.couple).toBeNull();
@@ -60,9 +66,10 @@ describe("built-in weddings", () => {
 		});
 
 		const dup = sim.emit("social.propose", A, { partnerSteamId: B });
-		const accept = sim.emit("social.accept", B, { partnerSteamId: A });
 		flush = await sim.flush();
 		expect(resultOf(sim, flush, dup).result).toEqual({ outcome: "duplicate" });
+		const accept = sim.emit("social.accept", B, { partnerSteamId: A });
+		flush = await sim.flush();
 		expect(resultOf(sim, flush, accept).result).toEqual({ outcome: "ok" });
 		const rows = await MarriageModel.find({}).lean();
 		expect(rows).toHaveLength(1);
@@ -73,9 +80,9 @@ describe("built-in weddings", () => {
 			targetSteamId: B,
 		});
 		expect(await MarriageProposalModel.countDocuments({})).toBe(0);
-		expect(
-			await ActivityModel.countDocuments({ type: "social.wedding" })
-		).toBe(1);
+		expect(await ActivityModel.countDocuments({ type: "social.wedding" })).toBe(
+			1
+		);
 
 		// Married players can neither propose nor be proposed to.
 		const busy = sim.emit("social.propose", C, { partnerSteamId: A });
@@ -99,10 +106,7 @@ describe("built-in weddings", () => {
 		const back = sim.emit("social.propose", B, { partnerSteamId: A });
 		let flush = await sim.flush();
 		expect(resultOf(sim, flush, back).result).toEqual({ outcome: "accepted" });
-		expect((await coupleOf(A))?.partners.map((p) => p.steamId)).toEqual([
-			A,
-			B,
-		]);
+		expect((await coupleOf(A))?.partners.map((p) => p.steamId)).toEqual([A, B]);
 
 		const toB = sim.emit("social.propose", C, { partnerSteamId: B });
 		flush = await sim.flush();
@@ -133,6 +137,8 @@ describe("built-in weddings", () => {
 	test("counters add score and seconds; divorce removes the couple and posts one entry", async () => {
 		const sim = await threePlayers();
 		sim.emit("social.propose", A, { partnerSteamId: B });
+		// Players of one batch run side by side, so the answer goes in the next.
+		await sim.flush();
 		sim.emit("social.accept", B, { partnerSteamId: A });
 		await sim.flush();
 		sim.counter(A, "couple:score", 3);

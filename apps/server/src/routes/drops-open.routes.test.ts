@@ -1,10 +1,7 @@
-// The drops feed through the real app with ITEMS_HISTORY_ENABLED left unset,
-// as in production: GET /api/items/drops and /drops/summary answer 200 with
-// the rows players found (the /drops page reads exactly these two), filters
-// and the player filter work, a private player stays masked and a banned
-// player's rows stay out. One copy's history and a store item's recent moves
-// are still held off (404 FEATURE_OFF) and nothing in the feed links there
-// unless the items switch is on.
+// The drops feed through the real app: GET /api/items/drops and
+// /drops/summary answer 200 with the rows players found (the /drops page reads
+// exactly these two), filters and the player filter work, a private player
+// stays masked and a banned player's rows stay out.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import {
 	type DropsPage,
@@ -20,11 +17,9 @@ import {
 
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
-delete process.env.ITEMS_HISTORY_ENABLED;
 
 const { mongoose, ProfileModel, UserModel } = await import("@hype/db");
 const { routeHarness } = await import("../testing/route-harness");
-const { featureOn } = await import("../lib/feature-gate");
 const { clearDropsCache } = await import("../services/inventory/drops-views");
 const { makeStoreItem } = await import(
 	"../services/inventory/history-test-helpers"
@@ -89,11 +84,7 @@ afterAll(async () => {
 	await mongoose.disconnect();
 }, 60_000);
 
-describe("the drops feed with item history held off", () => {
-	test("the items switch reads off", () => {
-		expect(featureOn("ITEMS_HISTORY_ENABLED")).toBe(false);
-	});
-
+describe("the drops feed", () => {
 	test("GET /api/items/drops lists the finds, public and cacheable", async () => {
 		const res = await app.request("/api/items/drops?quality=Common", {
 			headers: { origin },
@@ -139,19 +130,5 @@ describe("the drops feed with item history held off", () => {
 		expect(body.today).toBeGreaterThanOrEqual(3);
 		expect(JSON.stringify(body)).not.toContain(banned.steamId);
 		expect(JSON.stringify(body)).not.toContain(shy.name);
-	});
-
-	test("one copy's history and a store item's recent moves stay off", async () => {
-		for (const path of [
-			"/api/items/history/1",
-			`/api/items/${itemId}/recent-history`,
-		]) {
-			// biome-ignore lint/performance/noAwaitInLoops: one route at a time
-			const res = await app.request(path, { headers: { origin } });
-			expect(res.status).toBe(404);
-			expect(await res.json()).toMatchObject({
-				error: { code: "FEATURE_OFF" },
-			});
-		}
 	});
 });

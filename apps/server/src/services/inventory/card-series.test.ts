@@ -10,6 +10,7 @@ import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { rollTradingCard } from "../game/economy/loot";
 import { ownCardFilter, resolveDrop } from "../legends/loot-items";
 import { rollDefeat, rollLife } from "../legends/loot-roll";
+import { listCardSeries } from "./card-list";
 import {
 	ensureCardSeries,
 	RELEASED_CARDS,
@@ -32,7 +33,6 @@ import {
 	setupInventoryDatabase,
 } from "./inventory.fixtures";
 import type { Owner } from "./items";
-import { listCardSeries } from "./queries";
 import { grantItems } from "./testing";
 
 const ART_URL = /^https:\/\/media\.titan\.tf\/cards\/series2\/[a-z0-9_]+\.png$/;

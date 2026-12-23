@@ -51,7 +51,7 @@ static void Counters_FreeInFlight(int client)
 
 void Counters_Add(int client, const char[] key, int delta)
 {
-	if (delta == 0 || g_Counters[client] == null)
+	if (delta == 0 || g_Counters[client] == null || (TitanAutoplay_Is(client) && !Autoplay_CounterCounts(key)))
 	{
 		return;
 	}
@@ -166,7 +166,7 @@ void Counters_Flush(int client, bool urgent = false)
 
 	Store_Begin();
 	int seq = Outbox_Insert(g_sSteamId[client], g_sSessionId[client], "counters.delta", "progress",
-		s_CounterPayload, 1, now, false);
+		s_CounterPayload, 1, now, urgent, 0);
 	if (seq <= 0)
 	{
 		Store_Rollback();

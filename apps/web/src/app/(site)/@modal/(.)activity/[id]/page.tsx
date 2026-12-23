@@ -1,9 +1,11 @@
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { hasInsights, PostView, postMode } from "@/components/social/post-view";
 import type { PostDetailResponse } from "@/components/social/types";
 import { apiGetOrNull } from "@/lib/api";
 import { redirectLegacyId } from "@/lib/legacy-links";
+import { redirectReply } from "@/lib/reply-page";
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
 
@@ -23,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	if (!data) {
 		return { title: "Post not found" };
 	}
-	const name = data.post.author?.name;
+	const name = plainPlayerName(data.post.author?.name);
 	return { title: name ? `${name}'s Post` : "Post" };
 }
 
@@ -37,8 +39,9 @@ export default async function PostModalPage({ params, searchParams }: Props) {
 	await redirectLegacyId("post", id, (to) => `/activity/${to}`);
 	const data = await load(id);
 	if (!data) {
+		await redirectReply(id);
 		return (
-			<p className="px-4 py-6 text-muted-foreground">
+			<p className="py-6 text-muted-foreground">
 				This post was deleted or never existed.
 			</p>
 		);

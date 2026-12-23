@@ -5,13 +5,14 @@ import { itemTypeName } from "@hype/contracts/item-type-names";
 import { cn } from "@hype/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import { type CSSProperties, type ReactNode, useRef } from "react";
+import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
-import { Credits, Num } from "@/components/core/num";
+import { Credits } from "@/components/core/num";
 import { QualityDot } from "@/components/items/item-image";
 import { ItemImage, ItemTooltip } from "@/components/market/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { moveFocus } from "@/lib/a11y";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { formatCredits } from "@/lib/format";
 
 import type { SideMarks } from "./table-view";
 import type { Offer, TradeItem } from "./types";
@@ -112,24 +113,27 @@ function TableTile({
 }
 
 function Amount({
+	amount,
+	currency,
 	fresh,
-	icon,
-	label,
 }: {
+	amount: number;
+	currency: "credits" | "gems";
 	fresh: boolean;
-	icon: ReactNode;
-	label: string;
 }) {
 	return (
 		<span
 			className={cn(
-				"relative inline-flex h-9 items-center gap-1.5 rounded-md bg-background/70 px-2.5 font-semibold text-sm tabular-nums",
+				"relative inline-flex h-9 items-center rounded-md bg-background/70 px-2.5 font-semibold text-sm",
 				fresh && "trade-fresh"
 			)}
 		>
 			{fresh ? <Mark tone="new">Changed</Mark> : null}
-			{icon}
-			{label}
+			<CurrencyAmount
+				amount={amount}
+				currency={currency}
+				iconClassName="size-4"
+			/>
 		</span>
 	);
 }
@@ -149,16 +153,16 @@ export function OfferAmounts({
 		<div className="flex flex-wrap gap-2">
 			{offer.credits > 0 ? (
 				<Amount
+					amount={offer.credits}
+					currency="credits"
 					fresh={Boolean(marks?.creditsFresh)}
-					icon={<CreditsIcon />}
-					label={formatCredits(offer.credits, { unit: true })}
 				/>
 			) : null}
 			{offer.gems > 0 ? (
 				<Amount
+					amount={offer.gems}
+					currency="gems"
 					fresh={Boolean(marks?.gemsFresh)}
-					icon={<GemsIcon />}
-					label={`${formatNumber(offer.gems)} Gems`}
 				/>
 			) : null}
 		</div>
@@ -268,9 +272,11 @@ export function OfferRows({
 						<CreditsIcon className="size-6" />
 					</span>
 					<span className="flex-1 font-medium text-sm">Credits</span>
-					<span className="text-sm tabular-nums">
-						<Credits cents={offer.credits} />
-					</span>
+					<CurrencyAmount
+						amount={offer.credits}
+						className="text-sm"
+						currency="credits"
+					/>
 				</li>
 			) : null}
 			{offer.gems > 0 ? (
@@ -278,9 +284,12 @@ export function OfferRows({
 					<span className="flex size-10 shrink-0 items-center justify-center">
 						<GemsIcon className="size-6" />
 					</span>
-					<span className="flex-1 font-medium text-sm">
-						<Num value={offer.gems} /> Gems
-					</span>
+					<span className="flex-1 font-medium text-sm">Gems</span>
+					<CurrencyAmount
+						amount={offer.gems}
+						className="text-sm"
+						currency="gems"
+					/>
 				</li>
 			) : null}
 		</ul>

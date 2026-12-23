@@ -11,10 +11,12 @@ const pendingReplySchema = new Schema(
 		authorId: { ref: "User", required: true, type: ObjectId },
 		authorSteamId: { type: String },
 		createdAt: { default: Date.now, type: Date },
+		/** (new, #1416) The comment or reply it answers, at any depth. */
+		inReplyToId: { ref: "Post", type: ObjectId },
 		message: { default: "", type: String },
 		postId: { ref: "Post", required: true, type: ObjectId },
 		/** A reply to a comment: the top-level comment it goes under. */
-		replyToId: { ref: "Comment", type: ObjectId },
+		replyToId: { ref: "Post", type: ObjectId },
 	},
 	{ collection: "social_pending_replies", versionKey: false }
 );

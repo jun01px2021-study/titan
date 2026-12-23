@@ -23,18 +23,10 @@ describe("blog and patch note wording", () => {
 		expect(postNoun("patches")).toBe("patch note");
 	});
 
-	test("links go to the existing editors and the staff state routes", () => {
+	test("links go to the blog editor and its staff state route", () => {
 		const id = "a".repeat(24);
-		expect(postEditHref("blog", { id })).toBe(`/blog/${id}/edit`);
-		expect(postEditHref("patches", { id, number: "2.5" })).toBe(
-			"/patches/2.5/edit"
-		);
-		expect(postStatePath("blog", { id })).toBe(
-			`/api/social/staff/blog/${id}/state`
-		);
-		expect(postStatePath("patches", { id, number: "2.5" })).toBe(
-			"/api/social/staff/patches/2.5/state"
-		);
+		expect(postEditHref({ id })).toBe(`/blog/${id}/edit`);
+		expect(postStatePath({ id })).toBe(`/api/social/staff/blog/${id}/state`);
 		expect(postsKey("blog")).not.toEqual(postsKey("patches"));
 	});
 

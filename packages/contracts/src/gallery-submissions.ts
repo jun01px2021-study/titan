@@ -11,7 +11,7 @@
  * `/api/gallery/submissions`:
  *   GET    /status                   open or closed, and the limits (public)
  *   GET    /mine                     the caller's submissions, limits, ban
- *   POST   /                         multipart: file, caption?, map?, own, showName?
+ *   POST   /                         multipart: file, year, caption?, map?, own, showName?
  *   GET    /:id/image                the picture (uploader or staff)
  *   DELETE /:id                      take back your own, pending or turned down
  *   GET    /admin                    staff queue (mod)
@@ -68,7 +68,19 @@ export const GALLERY_SUBMISSION_FIELDS = {
 	own: "own",
 	/** "false": the wall does not name the player. Left out: it does. */
 	showName: "showName",
+	/** The year it was taken: exactly one per post (`galleryYears`). */
+	year: "year",
 } as const;
+
+/** TF2 came out in 2007: no screenshot of it is older. */
+export const GALLERY_FIRST_YEAR = 2007;
+
+/** Every year a post can have, newest first. */
+export const galleryYears = (now = new Date()): number[] =>
+	Array.from(
+		{ length: now.getUTCFullYear() - GALLERY_FIRST_YEAR + 1 },
+		(_, i) => now.getUTCFullYear() - i
+	);
 
 /** What the player sees. "accepting" on the server reads as pending. */
 export const GALLERY_SUBMISSION_STATUSES = [

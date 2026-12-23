@@ -8,7 +8,8 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { DailyCoin } from "./art/coin";
 import { GameScene } from "./game-scene";
 import { GAMES, topGems } from "./games";
-import { describeRewards, tierFor } from "./rules/rewards";
+import { RewardWords } from "./reward-words";
+import { tierFor } from "./rules/rewards";
 import type { GameId, GameToday, PlayView } from "./types";
 
 /** Why the Play button of a card is off, in the player's words. */
@@ -74,7 +75,7 @@ function GameCard({
 								<span className="font-semibold">
 									{tierFor(game.id, played.outcome).label}:
 								</span>{" "}
-								{describeRewards(played.rewards)}. Again tomorrow.
+								<RewardWords rewards={played.rewards} />. Again tomorrow.
 							</p>
 						) : (
 							<div className="flex flex-wrap items-center gap-x-3 gap-y-2">

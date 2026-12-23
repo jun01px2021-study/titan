@@ -3,7 +3,8 @@
 import type { AdventRewardView } from "@hype/contracts/advent";
 import { ADVENT_TOTAL_PLAY_SECONDS } from "@hype/contracts/advent-rules";
 import { Button } from "@hype/ui/components/button";
-import { useEffect, useMemo, useRef } from "react";
+import { cn } from "@hype/ui/lib/utils";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Gift3D } from "../gift-3d/gift-3d";
 import { adventReward } from "../gift-3d/reward-kind";
@@ -29,7 +30,8 @@ const BOX = { d: 60, h: 80, w: 112, x: 112, y: 206 } as const;
  * The day's present, big, unwrapping once: it shakes, the bow pops off, the
  * ribbon lets go, the lid lifts and falls against the box, light comes up
  * inside, and the first reward rises out of it as its 3D model (#1261). Same
- * paper as in the room. The drawn present stands in while 3D loads.
+ * paper as in the room. The drawn present stands shut while 3D gets ready, so
+ * the unwrap plays once, and unwraps itself when 3D is late or missing.
  */
 function UnwrapStage({
 	day,
@@ -40,11 +42,21 @@ function UnwrapStage({
 }) {
 	const wrap = placedPresent(day)?.wrap ?? day;
 	const reward = useMemo(() => (first ? adventReward(first) : null), [first]);
+	const [hold, setHold] = useState(true);
+	useEffect(() => {
+		const timer = setTimeout(() => setHold(false), UNWRAP_HANDOVER_MS);
+		return () => clearTimeout(timer);
+	}, []);
 	return (
 		<Gift3D
 			className="w-full"
-			fallback={<DrawnUnwrap day={day} first={first} wrap={wrap} />}
+			fallback={<DrawnUnwrap day={day} first={first} hold={hold} wrap={wrap} />}
 			framing="stage"
+			onLive={(live) => {
+				if (!live) {
+					setHold(false);
+				}
+			}}
 			phase="unwrap"
 			readyWithin={UNWRAP_HANDOVER_MS}
 			reward={reward}
@@ -54,23 +66,31 @@ function UnwrapStage({
 }
 
 /**
- * Past this the drawn present is too far into its own unwrap for the 3D one
- * to start over in its place.
+ * How long the drawn present waits for the 3D one. Past this it starts its own
+ * unwrap, and the 3D one no longer takes over.
  */
-const UNWRAP_HANDOVER_MS = 700;
+const UNWRAP_HANDOVER_MS = 1000;
 
 /** The drawn unwrap: the stand-in until the 3D present is ready, and without WebGL. */
 function DrawnUnwrap({
 	day,
 	first,
+	hold,
 	wrap,
 }: {
 	day: number;
 	first: AdventRewardView | undefined;
+	/** Still shut: the 3D present may be ready in a moment. */
+	hold: boolean;
 	wrap: number;
 }) {
 	return (
-		<div className="adv-stage relative aspect-[300/220] w-full">
+		<div
+			className={cn(
+				"adv-stage relative aspect-[300/220] w-full",
+				hold && "adv-hold"
+			)}
+		>
 			<svg
 				aria-hidden="true"
 				className="absolute inset-0 size-full overflow-visible"

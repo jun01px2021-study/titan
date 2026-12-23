@@ -1,8 +1,12 @@
-// Patch notes (patch.php, rss_patches). Publishing creates a feed post
-// (kind "patch") that carries the likes.
+// Patch notes (patch.php, rss_patches): a read-only archive (#1421). Titan 3's
+// updates are GitHub releases, so nothing here writes a note. Each published
+// one has a feed post (kind "patch") that carries its likes and comments.
 
-import { BlogPostModel, mongoose, PatchModel } from "@hype/db";
-import { withTransaction } from "@hype/db/lib/tx";
+import {
+	PATCH_NOTES_ARCHIVED,
+	RELEASES_URL,
+} from "@hype/contracts/release-notes";
+import { BlogPostModel, PatchModel } from "@hype/db";
 import { excerpt } from "../../lib/sanitize";
 import { renderContentMarkdown } from "../core/format";
 import {
@@ -11,10 +15,8 @@ import {
 	underSearchCap,
 	wordsFilter,
 } from "../core/list-search";
-import { announcePublished } from "./announce";
 import { type AuthorSummary, loadAuthors } from "./authors";
 import {
-	createFeedPost,
 	isPublished,
 	likeState,
 	NOT_PUBLISHED,
@@ -22,15 +24,18 @@ import {
 	PUBLISHED,
 	recordView,
 	toPatchCard,
-	validId,
 } from "./content-common";
 import { patchLabel, searchCards } from "./content-search";
 import { SocialError, socialNotFound } from "./errors";
 import type { Viewer } from "./viewer";
 
-const { ObjectId } = mongoose.Types;
-
-/* --------------------------------- patches -------------------------------- */
+/** The answer to creating, editing, publishing or pinning a patch note. */
+export const patchNotesArchived = () =>
+	new SocialError(
+		403,
+		PATCH_NOTES_ARCHIVED,
+		`Patch notes are a read-only archive. New updates are at ${RELEASES_URL}`
+	);
 
 const PATCH_CARD_FIELDS = "number title banner publishedAt pinned visible";
 
@@ -134,128 +139,6 @@ export async function getPatch(
 			: null,
 		viewCount: patch.viewCount ?? 0,
 	};
-}
-
-export interface PatchInput {
-	banner: string;
-	/** Linked blog post id (legacy blog_id), empty for none. */
-	blogId?: string | null;
-	content: string;
-	number: string;
-	pinned: boolean;
-	title: string;
-	visible: boolean;
-}
-
-async function blogIdOrNull(id?: string | null) {
-	if (!id) {
-		return null;
-	}
-	if (!validId(id)) {
-		throw new SocialError(400, "BLOG_NOT_FOUND", "Blog post not found");
-	}
-	const blog = await BlogPostModel.exists({ _id: id });
-	if (!blog) {
-		throw new SocialError(400, "BLOG_NOT_FOUND", "Blog post not found");
-	}
-	return blog._id;
-}
-
-/** patch.php post_patch (editor-only — legacy had no auth check). */
-export async function createPatch(
-	viewer: Viewer & { steamId: string },
-	input: PatchInput
-) {
-	const blogId = await blogIdOrNull(input.blogId);
-	if (await PatchModel.exists({ number: input.number })) {
-		throw new SocialError(
-			409,
-			"PATCH_EXISTS",
-			`Patch ${input.number} already exists`
-		);
-	}
-	const created = await withTransaction(async (session) => {
-		const [patch] = await PatchModel.create(
-			[
-				{
-					authorId: new ObjectId(viewer.id),
-					authorSteamId: viewer.steamId,
-					banner: input.banner,
-					blogId: blogId ?? undefined,
-					content: input.content,
-					number: input.number,
-					pinned: input.pinned,
-					publishedAt: new Date(),
-					title: input.title,
-					visible: input.visible,
-				},
-			],
-			{ session }
-		);
-		if (!patch) {
-			throw new Error("Patch not created");
-		}
-		if (input.visible) {
-			const feedPostId = await createFeedPost("patch", patch._id, session);
-			await PatchModel.updateOne(
-				{ _id: patch._id },
-				{ $set: { feedPostId } },
-				{ session }
-			);
-		}
-		return { id: patch._id, number: patch.number };
-	});
-	if (input.visible) {
-		await announcePublished("patch", created.id);
-	}
-	return created.number;
-}
-
-/** patch.php update_patch: first publish resets date + feed announcement. */
-export async function updatePatch(currentNumber: string, input: PatchInput) {
-	const blogId = await blogIdOrNull(input.blogId);
-	const updated = await withTransaction(async (session) => {
-		const patch = await PatchModel.findOne({ number: currentNumber })
-			.session(session)
-			.lean();
-		if (!patch) {
-			throw socialNotFound("Patch not found");
-		}
-		if (
-			input.number !== patch.number &&
-			(await PatchModel.exists({ number: input.number }).session(session))
-		) {
-			throw new SocialError(
-				409,
-				"PATCH_EXISTS",
-				`Patch ${input.number} already exists`
-			);
-		}
-		const set: Record<string, unknown> = {
-			banner: input.banner,
-			blogId: blogId ?? null,
-			content: input.content,
-			number: input.number,
-			pinned: input.pinned,
-			title: input.title,
-			updatedAt: new Date(),
-			visible: input.visible,
-		};
-		const publishing = !patch.visible && input.visible;
-		if (publishing) {
-			set.publishedAt = new Date();
-			if (!patch.feedPostId) {
-				set.feedPostId = await createFeedPost("patch", patch._id, session);
-			}
-		}
-		await PatchModel.updateOne({ _id: patch._id }, { $set: set }, { session });
-		return { id: patch._id, number: input.number, publishing };
-	});
-	if (updated.publishing) {
-		// Draft → visible; no-op when it was announced before.
-		await announcePublished("patch", updated.id);
-	}
-	return updated.number;
 }
 
 /** POST /patches/:number/view (see recordBlogView). */

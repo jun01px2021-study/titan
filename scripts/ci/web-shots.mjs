@@ -13,7 +13,11 @@
 //   wait-for:<selector>  wait until it shows (30 s at most)
 //   scroll:<selector>    bring it to the top of the page
 //   shot:<name>          a shot now, as <prefix>-<width>-<theme>-<name>.png
+//   type:<text>          type into the field that was clicked last
+//   back                 the browser's Back, then log the address
+//   away                 move the mouse off the page, so no hover card shows
 //   measure:<selector>   log its box in px and as a share of the screen
+//   wide                 log what sticks out past the screen's right edge
 //   refetch              ask the API again for what the server rendered (its
 //                        data goes stale after 30 s, then a reconnect), so
 //                        test data replaces it
@@ -47,10 +51,7 @@ const selector = process.env.SHOT_SELECTOR ?? "";
 const steps = listOf(process.env.SHOT_CLICK, ";;");
 const options = new Set(listOf(process.env.SHOT_OPTIONS, WORDS));
 const fixtureNames = listOf(process.env.SHOT_FIXTURES, WORDS);
-const prefix = (process.env.SHOT_PREFIX || "shot").replace(
-	NOT_FILE_NAME,
-	"-"
-);
+const prefix = (process.env.SHOT_PREFIX || "shot").replace(NOT_FILE_NAME, "-");
 const out = process.env.SHOT_OUT || "shots";
 
 const OPTIONS = [
@@ -120,33 +121,66 @@ function setUpPage({ cutOff, saveData, theme }) {
 	}
 }
 
+/** Who is signed in; a set that answers it brings its own test player. */
+const VIEWER = "/api/core/viewer";
+
+/**
+ * A live read for the test player. The API does not know them, and one "sign
+ * in first" (401) makes the page sign them out, so that becomes "not found".
+ */
+async function readAsPlayer(route, name, pathname) {
+	const live = await route.fetch().catch(() => null);
+	if (!live) {
+		await route.abort().catch(() => undefined);
+		return;
+	}
+	if (live.status() !== 401) {
+		await route.fulfill({ response: live });
+		return;
+	}
+	await route.fulfill({
+		json: { error: { code: "NOT_FOUND", message: "Not in the test data." } },
+		status: 404,
+	});
+	console.log(`${name}: GET ${pathname} needs a real player, answered 404`);
+}
+
 /** Answers with test data, blocks every other write, lets reads through. */
 async function answerInBrowser(context, name) {
 	const { reads, writes } = fixturesFor(fixtureNames);
+	const signedIn = Object.hasOwn(reads, VIEWER);
 	await context.routeWebSocket(ANY_SOCKET, () => {
 		// Never connected: the page sees an open socket with nothing on it.
 	});
 	await context.route("**/*", async (route) => {
 		const request = route.request();
 		const method = request.method();
-		const { hostname, pathname } = new URL(request.url());
+		const { hostname, pathname, searchParams } = new URL(request.url());
 		const own = hostname === "titan.tf";
 		if (method === "GET" || method === "HEAD") {
 			const read =
 				own && Object.hasOwn(reads, pathname) ? reads[pathname] : null;
 			if (!read) {
-				await route.continue();
+				// A live stream (EventSource) never ends, so it goes straight on.
+				const stream = request.resourceType() === "eventsource";
+				if (own && signedIn && !stream && pathname.startsWith("/api/")) {
+					await readAsPlayer(route, name, pathname);
+				} else {
+					await route.continue();
+				}
 				return;
 			}
 			const live = await route.fetch();
-			await route.fulfill({ json: read(await live.json()) });
+			await route.fulfill({ json: read(await live.json(), searchParams) });
 			console.log(`${name}: ${method} ${pathname} answered with test data`);
 			return;
 		}
 		for (const write of own ? writes : []) {
 			const match = write.method === method && write.path.exec(pathname);
 			if (match) {
-				await route.fulfill({ json: write.answer(match) });
+				await route.fulfill({
+					json: write.answer(match, request.postDataJSON()),
+				});
 				console.log(`${name}: ${method} ${pathname} answered with test data`);
 				return;
 			}
@@ -214,7 +248,50 @@ async function measure(page, name, target) {
 	);
 }
 
+/** In the page: its real width, and every element no box around it clips. */
+function findWide() {
+	const root = document.documentElement;
+	const edge = root.clientWidth;
+	const clipped = (node) => {
+		let at = node;
+		while (at && getComputedStyle(at).position !== "fixed") {
+			at = at.parentElement;
+			if (
+				at &&
+				at !== document.body &&
+				at !== root &&
+				getComputedStyle(at).overflowX !== "visible"
+			) {
+				return true;
+			}
+		}
+		return false;
+	};
+	const found = [];
+	for (const node of document.body.querySelectorAll("*")) {
+		const box = node.getBoundingClientRect();
+		const right = Math.max(box.right, box.left + node.scrollWidth);
+		if (box.width > 0 && right > edge + 1 && !clipped(node)) {
+			const names = node.getAttribute("class") ?? "";
+			const { position } = getComputedStyle(node);
+			found.push(
+				`${node.localName}#${node.id} ${position} ${Math.round(box.left)}..${Math.round(right)} "${names.slice(0, 90)}"`
+			);
+		}
+	}
+	return {
+		found: found.slice(0, 25),
+		page: `${root.scrollWidth} wide on ${edge}, window ${window.innerWidth}, scale ${window.visualViewport?.scale}`,
+	};
+}
+
 const STEPS = {
+	away: (page) => page.mouse.move(0, page.viewportSize().height - 1),
+	back: async (page, name) => {
+		await page.goBack({ timeout: 30_000, waitUntil: "domcontentloaded" });
+		await page.waitForTimeout(3000);
+		console.log(`${name}: back on ${page.url()}`);
+	},
 	click: (page, _name, target) =>
 		page.locator(target).first().click({ timeout: 10_000 }),
 	measure,
@@ -238,12 +315,17 @@ const STEPS = {
 		page.screenshot({
 			path: join(out, `${name}-${label.replace(NOT_FILE_NAME, "-")}.png`),
 		}),
+	type: (page, _name, text) => page.keyboard.type(text, { delay: 40 }),
 	wait: (page, _name, ms) => page.waitForTimeout(Number(ms)),
 	"wait-for": (page, _name, target) =>
 		page.locator(target).first().waitFor({ timeout: 30_000 }),
+	wide: async (page, name) => {
+		const { found, page: width } = await page.evaluate(findWide);
+		console.log([`${name}: page ${width}`, ...found].join("\n  "));
+	},
 };
 const NAMED_STEP =
-	/^(click|measure|refetch|scroll|shot|wait|wait-for)(?::(.+))?$/;
+	/^(away|back|click|measure|refetch|scroll|shot|type|wait|wait-for|wide)(?::(.+))?$/;
 
 async function takeStep(page, name, step, loadedAt) {
 	const named = NAMED_STEP.exec(step);
@@ -291,10 +373,10 @@ function contextExtras(viewport) {
 	};
 }
 
-async function shoot(browser, theme, size) {
+async function shoot(chrome, theme, size) {
 	const name = `${prefix}-${size.width}-${theme}`;
 	const viewport = { height: size.height, width: size.width };
-	const context = await browser.newContext({
+	const context = await chrome.newContext({
 		colorScheme: theme,
 		deviceScaleFactor: size.phone ? 2 : 1,
 		hasTouch: size.phone,

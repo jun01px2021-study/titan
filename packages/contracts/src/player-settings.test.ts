@@ -68,6 +68,31 @@ describe("player settings list", () => {
 		}
 	});
 
+	test("a setting shown for another one's value names a real one", () => {
+		for (const setting of LIST) {
+			if (!setting.shownWhen) {
+				continue;
+			}
+			const { key, value } = setting.shownWhen;
+			const other = LIST.find((entry) => entry.key === key);
+			expect(other?.section).toBe(setting.section);
+			expect(
+				other?.type === "choice"
+					? other.options.some((option) => option.value === value)
+					: typeof other?.default === typeof value
+			).toBe(true);
+		}
+	});
+
+	test("the side panel rotates every 8 seconds unless a player chose (#1413)", () => {
+		expect(PLAYER_SETTING_DEFAULTS.panelMode).toBe(0);
+		expect(PLAYER_SETTING_DEFAULTS.panelInterval).toBe(8);
+		const interval = LIST.find(({ key }) => key === "panelInterval");
+		expect(
+			interval?.type === "choice" && interval.options.map(({ value }) => value)
+		).toEqual([5, 8, 10, 15, 30]);
+	});
+
 	test("each surface gets only its own settings", () => {
 		for (const surface of ["game", "launcher", "site"] as const) {
 			const rows = playerSettingsFor(surface);

@@ -5,7 +5,7 @@
 //   with title.color for the text over the head (#945, overhead.sp);
 // - season: the season level after the level (#914), live on every XP grant;
 // - settings: levelHud, levelHudAnimation, levelHudPercent, levelHudTitle,
-//   targetHud, targetHudSpawn, spectators;
+//   targetHud, targetHudSpawn, spectators, sidePanel, panelMode, panelInterval;
 // - plus: targetHudColor, RRGGBB or RRGGBBAA (legacy g_sCustomTargetHud,
 //   titan/hud.sp:362);
 // - loadout: the badge slot shown on the target HUD, the Hud Title and the
@@ -91,6 +91,7 @@ void Cache_Profile(int client, bool trackGain)
 	g_Cache[client].plus = plus;
 	Cache_Ranks(client);
 	Overhead_LoadColor(client);
+	Unusual_LoadTitle(client);
 	int rebirths, spentXp, boostPct;
 	TitanLevel_ReadRebirth(client, rebirths, spentXp, boostPct);
 	g_Cache[client].rebirths = rebirths;
@@ -142,6 +143,10 @@ void Cache_Settings(int client)
 	{
 		g_Cache[client].levelHudTitle = value != 0;
 	}
+	if (TitanAPI_GetSetting(client, "hideEffects", value))
+	{
+		g_Cache[client].hideEffects = value != 0;
+	}
 	if (TitanAPI_GetSetting(client, "targetHud", value))
 	{
 		g_Cache[client].targetHud = value != 0;
@@ -150,9 +155,21 @@ void Cache_Settings(int client)
 	{
 		g_Cache[client].targetHudSpawn = value != 0;
 	}
+	if (TitanAPI_GetSetting(client, "sidePanel", value))
+	{
+		g_Cache[client].panelAuto = value != 0;
+	}
 	if (TitanAPI_GetSetting(client, "spectators", value))
 	{
 		g_Cache[client].spectators = value;
+	}
+	if (TitanAPI_GetSetting(client, "panelMode", value))
+	{
+		g_Cache[client].panelMode = value;
+	}
+	if (TitanAPI_GetSetting(client, "panelInterval", value) && value >= 5)
+	{
+		g_Cache[client].panelInterval = value;
 	}
 }
 

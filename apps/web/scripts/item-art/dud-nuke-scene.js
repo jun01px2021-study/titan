@@ -3,10 +3,10 @@
 //
 //   bomb     a fat olive-drab bomb with a yellow-and-black hazard band, a
 //            radiation sign and four tail fins
-//   dud      the nose has popped open: a little party flag on a stick and
-//            confetti come out instead of a blast
+//   dud      the nose has popped open: a little party flag on a stick
+//            comes out instead of a blast
 //
-// Pointing up and to the right, with a soft flash behind the nose.
+// Pointing up and to the right.
 import {
 	BoxGeometry,
 	CylinderGeometry,
@@ -21,12 +21,11 @@ import {
 	Vector2,
 	Vector3,
 } from "three";
-import { canvas2d, colorTexture, noise, sparkle } from "./item-art-stage.js";
+import { canvas2d, colorTexture, noise } from "./item-art-stage.js";
 
 /** The bomb along +Y: body radius, nose top and tail bottom. */
 const BOMB = { nose: 0.62, r: 0.36, tail: -0.86 };
 const NOSE = new Vector3(0, BOMB.nose, 0);
-const PALETTE = [0xd0_3a_32, 0xf2_b8_3a, 0x4f_86_c0, 0x6c_b8_4a, 0xe8_6a_b0];
 
 const paint = (color, extra = {}) =>
 	new MeshPhysicalMaterial({
@@ -204,36 +203,6 @@ function buildDud(font) {
 	holder.add(stick, knob, flag);
 	holder.rotation.z = 0.12;
 	dud.add(holder);
-	// Confetti bursting out of the nose.
-	const rand = noise(1063);
-	const strip = new CylinderGeometry(1, 1, 1, 4, 1);
-	const dot = new CylinderGeometry(1, 1, 1, 20, 1);
-	for (let i = 0; i < 46; i += 1) {
-		const phi = rand() * Math.PI * 2;
-		const tilt = 0.25 + Math.sqrt(rand()) * 0.75;
-		const dist = 0.2 + rand() * 0.75;
-		const d = new Vector3(
-			Math.sin(tilt) * Math.cos(phi),
-			Math.cos(tilt),
-			Math.sin(tilt) * Math.sin(phi)
-		);
-		const isDot = rand() < 0.35;
-		const piece = new Mesh(
-			isDot ? dot : strip,
-			paint(PALETTE[Math.floor(rand() * PALETTE.length)], {
-				side: DoubleSide,
-			})
-		);
-		const size = 0.04 + rand() * 0.025;
-		if (isDot) {
-			piece.scale.set(size, 0.008, size);
-		} else {
-			piece.scale.set(size * 0.6, 0.008, size * 1.6);
-		}
-		piece.position.copy(NOSE).addScaledVector(d, dist);
-		piece.rotation.set(rand() * 6.3, rand() * 6.3, rand() * 6.3);
-		dud.add(piece);
-	}
 	return dud;
 }
 
@@ -244,32 +213,5 @@ export const dudNuke = {
 		return item;
 	},
 	fit: 0.82,
-	glow: [255, 200, 110],
-	overlay(ctx, at, size) {
-		const s = size / 512;
-		const [x, y] = at(new Vector3(-0.22, -0.05, BOMB.r));
-		sparkle(ctx, x, y, 22 * s);
-	},
 	pose: { x: 0.25, y: 0.2, z: -0.55 },
-	underlay(ctx, at, size) {
-		// A soft party flash where the blast should have been.
-		const [x, y] = at(NOSE.clone().add(new Vector3(0, 0.3, 0)));
-		const r = size * 0.24;
-		ctx.save();
-		ctx.filter = `blur(${size / 160}px)`;
-		const flash = ctx.createRadialGradient(x, y, 0, x, y, r);
-		flash.addColorStop(0, "rgba(255, 244, 196, 0.75)");
-		flash.addColorStop(0.4, "rgba(255, 210, 120, 0.3)");
-		flash.addColorStop(1, "rgba(255, 190, 100, 0)");
-		ctx.fillStyle = flash;
-		ctx.beginPath();
-		for (let i = 0; i < 24; i += 1) {
-			const a = (i / 24) * Math.PI * 2;
-			const d = i % 2 ? r * 0.45 : r;
-			ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
-		}
-		ctx.closePath();
-		ctx.fill();
-		ctx.restore();
-	},
 };

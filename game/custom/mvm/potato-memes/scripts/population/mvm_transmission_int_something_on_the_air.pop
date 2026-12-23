@@ -20,7 +20,6 @@ WaveSchedule
 	PrecacheModel "models/bots/boss_bot/boss_blimp_damage1.mdl"
 	PrecacheModel "models/bots/boss_bot/boss_blimp_damage2.mdl"
 	PrecacheModel "models/bots/boss_bot/boss_blimp_damage3.mdl"
-	PrecacheModel "models/bots/boss_bot/boss_blimp_damage_explode.mdl"
 	PrecacheModel "models/bots/boss_bot/boss_blimp_explode.mdl"
 	PrecacheModel "models/brewstersmodels/little_nightmares_ii/the_viewer(1).mdl"
 	PrecacheModel "models/brewstersmodels/little_nightmares_ii/the_viewer(2).mdl"
@@ -56,7 +55,6 @@ WaveSchedule
 	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/tvapartment_tex2n.vtf"
 	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/tv_flicker1.vmt"
 	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/tv_flicker1.vtf"
-	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/tv_flicker2.vmt"
 	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/tv_flicker2.vtf"
 	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/tv_screen1.vmt"
 	PrecacheGeneric "materials/models/brewstersmodels/littlenightmaresii/tv_screen1.vtf"
@@ -1811,7 +1809,7 @@ WaveSchedule
 			Name "Kritzkrieg Medic"
 			Class Medic
 			Skill Normal
-			ClassIcon medic_krits
+			ClassIcon medic_kritz
 			Item "The Kritzkrieg"
 			Item "Platinum Pickelhaube"
 			Attributes SpawnWithFullCharge
