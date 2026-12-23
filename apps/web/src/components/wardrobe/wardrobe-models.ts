@@ -1,26 +1,15 @@
-// Which TF2 animation or effect shows a Wardrobe item. Most stances and the
-// taunt are clips every class has (packages/tf-stage's clip library), so they
-// can be tried on all nine (./wardrobe-acts.ts). Three clips are only on the posing Soldier
-// (components/worn-look/sample-looks.ts), and the effects burn on his look.
+// Which TF2 animation or effect shows a Wardrobe item, on any of the nine
+// classes. Stances, the taunt and the animated avatar are clips every class has
+// (packages/tf-stage's clip library, ./wardrobe-acts.ts); the effects burn on a
+// dressed sample look (components/worn-look/sample-looks.ts).
 
 import type { WardrobeItemDto } from "@hype/contracts/wardrobe";
 import type { MercSpec } from "@hype/tf-stage";
 import type { WornModels } from "@/components/worn-look/look";
-import {
-	type SampleClip,
-	sampleLook,
-	samplePose,
-} from "@/components/worn-look/sample-looks";
+import { sampleLook } from "@/components/worn-look/sample-looks";
 import type { TfClass } from "@/lib/class-avatar";
 
-import { WARDROBE_ACTS, WARDROBE_EFFECTS } from "./wardrobe-acts";
-
-/** Clips only the posing Soldier has. */
-const POSES: Record<string, { clip: SampleClip; hold?: number }> = {
-	"avatar-laugh": { clip: "laugh" },
-	"stance-5": { clip: "clap", hold: 0.4 },
-	"stance-6": { clip: "salute", hold: 0.5 },
-};
+import { WARDROBE_EFFECTS, wardrobeAct } from "./wardrobe-acts";
 
 /** The merc in an item's animation, empty-handed; null for an item that is
  * drawn as a worn look (`wardrobeModels`). */
@@ -29,7 +18,7 @@ export function wardrobeMerc(
 	cls: TfClass,
 	team: "red" | "blu"
 ): MercSpec | null {
-	const act = WARDROBE_ACTS[item.id];
+	const act = wardrobeAct(item.id, cls);
 	return act ? { act, cls, team } : null;
 }
 
@@ -41,17 +30,13 @@ export function wardrobeMerc(
 export const wardrobeTurn = (item: WardrobeItemDto): "sway" | "none" =>
 	item.kind === "taunt" ? "none" : "sway";
 
-/** The worn look for an effect or a Soldier's clip, or null when an item has
- * none: `wardrobeMerc` draws it, or it keeps its picture. */
+/** The worn look for an effect, or null when an item is none: `wardrobeMerc`
+ * draws it. */
 export function wardrobeModels(
 	item: WardrobeItemDto,
 	tfClass: TfClass,
 	team: "red" | "blu"
 ): WornModels | null {
 	const effect = WARDROBE_EFFECTS[item.id];
-	if (effect !== undefined) {
-		return sampleLook(tfClass, team, true, effect);
-	}
-	const pose = POSES[item.id];
-	return pose ? samplePose(team, pose.clip, pose.hold) : null;
+	return effect === undefined ? null : sampleLook(tfClass, team, true, effect);
 }

@@ -55,7 +55,7 @@ export function wornSpec(
 	look: HeadLook,
 	wardrobe?: WardrobeLoadout
 ): MercSpec {
-	const { act, unusual } = wardrobeWorn(wardrobe);
+	const { act, unusual } = wardrobeWorn(wardrobe, look.class);
 	const items = look.items.flatMap((item) => {
 		const entry = wornEntry(catalog, item);
 		if (!entry) {

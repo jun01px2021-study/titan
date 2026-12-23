@@ -42,12 +42,9 @@ describe("locked tile notes", () => {
 	});
 	test("a Wardrobe item opens its shop item until owned", () => {
 		for (const item of WARDROBE) {
-			const locked = wardrobeNote(item, false);
+			const locked = wardrobeNote(item);
 			expect(locked.href).toBeUndefined();
 			expect(entryOf(locked)?.id).toBe(item.id);
-			const mine = wardrobeNote(item, true);
-			expect(mine.href).toBe("/loadout/cosmetics");
-			expect(mine.itemId).toBeUndefined();
 		}
 	});
 });

@@ -17,7 +17,6 @@ import { useStill3d } from "@/hooks/use-lite";
 import { useLook } from "@/hooks/use-look";
 import { accentTeam, type FigureTeam } from "@/lib/accent";
 import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
-import { wardrobeFitsEveryClass } from "./wardrobe-acts";
 import { wardrobeMerc, wardrobeModels, wardrobeTurn } from "./wardrobe-models";
 
 const MercStageView = dynamic(
@@ -66,7 +65,7 @@ function WardrobeMerc({
 /**
  * A Wardrobe item on a live 3D figure: a stance holds its pose, a taunt or
  * animated avatar plays, an unusual effect burns over the hat. It stands in
- * the team of the viewer's accent; RED and BLU switch it, and most items can
+ * the team of the viewer's accent; RED and BLU switch it, and every item can
  * be tried on every class. `picture` (the item's still or clip) shows while
  * the model loads and when it cannot.
  */
@@ -82,8 +81,6 @@ export function Wardrobe3D({
 	const [picked, setTeam] = useState<FigureTeam | null>(null);
 	const team = picked ?? accentTeam(look.accent);
 	const [tfClass, setTfClass] = useState<TfClass>("soldier");
-	const everyClass = wardrobeFitsEveryClass(item);
-	const shown = everyClass ? tfClass : "soldier";
 	const step = (by: number) => {
 		const at = TF_CLASSES.indexOf(tfClass);
 		const next = TF_CLASSES[(at + by + TF_CLASSES.length) % TF_CLASSES.length];
@@ -96,33 +93,31 @@ export function Wardrobe3D({
 			<span className="worn-stage-row">
 				<TeamToggle onChange={setTeam} team={team} />
 			</span>
-			{everyClass ? (
-				<span className="worn-stage-row worn-stage-stepper">
-					<button
-						aria-label="Previous class"
-						className="worn-chip worn-chip-icon"
-						onClick={() => step(-1)}
-						type="button"
-					>
-						<ChevronLeftIcon aria-hidden="true" className="size-4" />
-					</button>
-					<span aria-live="polite" className="worn-stage-class" role="status">
-						{CLASS_NAME[tfClass]}
-					</span>
-					<button
-						aria-label="Next class"
-						className="worn-chip worn-chip-icon"
-						onClick={() => step(1)}
-						type="button"
-					>
-						<ChevronRightIcon aria-hidden="true" className="size-4" />
-					</button>
+			<span className="worn-stage-row worn-stage-stepper">
+				<button
+					aria-label="Previous class"
+					className="worn-chip worn-chip-icon"
+					onClick={() => step(-1)}
+					type="button"
+				>
+					<ChevronLeftIcon aria-hidden="true" className="size-4" />
+				</button>
+				<span aria-live="polite" className="worn-stage-class" role="status">
+					{CLASS_NAME[tfClass]}
 				</span>
-			) : null}
+				<button
+					aria-label="Next class"
+					className="worn-chip worn-chip-icon"
+					onClick={() => step(1)}
+					type="button"
+				>
+					<ChevronRightIcon aria-hidden="true" className="size-4" />
+				</button>
+			</span>
 		</>
 	);
-	const label = `${item.name} on the ${CLASS_NAME[shown]}, ${team === "red" ? "RED" : "BLU"}, 3D model`;
-	const merc = wardrobeMerc(item, shown, team);
+	const label = `${item.name} on the ${CLASS_NAME[tfClass]}, ${team === "red" ? "RED" : "BLU"}, 3D model`;
+	const merc = wardrobeMerc(item, tfClass, team);
 	if (merc) {
 		return (
 			<WornStageRoom
@@ -134,7 +129,7 @@ export function Wardrobe3D({
 			/>
 		);
 	}
-	const models = wardrobeModels(item, shown, team);
+	const models = wardrobeModels(item, tfClass, team);
 	if (!models) {
 		return picture;
 	}

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { WARDROBE, type WardrobeItemDto } from "@hype/contracts/wardrobe";
 
 import { TF_CLASSES } from "@/lib/class-avatar";
-import { wardrobeFitsEveryClass, wardrobeWorn } from "./wardrobe-acts";
+import { wardrobeWorn } from "./wardrobe-acts";
 import { wardrobeMerc, wardrobeModels, wardrobeTurn } from "./wardrobe-models";
 
 const dto = (id: string): WardrobeItemDto => {
@@ -14,11 +14,13 @@ const dto = (id: string): WardrobeItemDto => {
 };
 
 describe("wardrobe 3D models", () => {
-	test("every catalogue item has a live figure", () => {
+	test("every catalogue item has a live figure on all nine classes", () => {
 		for (const item of WARDROBE) {
-			const merc = wardrobeMerc(dto(item.id), "soldier", "red");
-			const models = wardrobeModels(dto(item.id), "soldier", "red");
-			expect(Boolean(merc) !== Boolean(models)).toBe(true);
+			for (const cls of TF_CLASSES) {
+				const merc = wardrobeMerc(dto(item.id), cls, "red");
+				const models = wardrobeModels(dto(item.id), cls, "red");
+				expect(Boolean(merc) !== Boolean(models)).toBe(true);
+			}
 		}
 	});
 
@@ -30,9 +32,16 @@ describe("wardrobe 3D models", () => {
 				team: "blu",
 			});
 		}
-		expect(wardrobeFitsEveryClass(dto("stance-4"))).toBe(true);
-		// The clap is on the posing Soldier alone.
-		expect(wardrobeFitsEveryClass(dto("stance-5"))).toBe(false);
+	});
+
+	test("Open Arms holds each class where his own arms are open", () => {
+		const act = (cls: (typeof TF_CLASSES)[number]) =>
+			wardrobeMerc(dto("stance-6"), cls, "red")?.act;
+		expect(act("soldier")).toEqual({ clip: "bear_hug", hold: 0.11 });
+		expect(act("heavy")).toEqual({ clip: "bear_hug", hold: 0.82 });
+		expect(wardrobeWorn({ stance: "stance-6" }, "spy")).toEqual({
+			act: { clip: "bear_hug", hold: 0.55 },
+		});
 	});
 
 	test("no two items show the same moment of the same animation", () => {
@@ -56,12 +65,17 @@ describe("wardrobe 3D models", () => {
 	});
 
 	test("a figure does one thing, with a worn effect over it", () => {
-		expect(wardrobeWorn(undefined)).toEqual({});
+		expect(wardrobeWorn(undefined, "soldier")).toEqual({});
 		expect(
-			wardrobeWorn({ stance: "stance-2", unusual: "unusual-burning-flames" })
+			wardrobeWorn(
+				{ stance: "stance-2", unusual: "unusual-burning-flames" },
+				"soldier"
+			)
 		).toEqual({ act: { clip: "crouch_melee" }, unusual: 13 });
-		// An item without a clip on every class changes nothing on a figure.
-		expect(wardrobeWorn({ avatar: "avatar-laugh" })).toEqual({});
+		// The laughing avatar plays.
+		expect(wardrobeWorn({ avatar: "avatar-laugh" }, "medic")).toEqual({
+			act: { clip: "schadenfreude" },
+		});
 	});
 
 	test("the figure opens facing the viewer and a taunt does not turn", () => {

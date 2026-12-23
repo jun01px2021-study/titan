@@ -23,7 +23,6 @@ import { useLite } from "@/hooks/use-lite";
 
 import { unlockState } from "./state";
 import { Wardrobe3D } from "./wardrobe-3d";
-import { wardrobeFitsEveryClass } from "./wardrobe-acts";
 import { KindChip, Price, Progress } from "./wardrobe-parts";
 
 type Item = WardrobeItemDto;
@@ -31,25 +30,15 @@ type Item = WardrobeItemDto;
 /** Wears an owned item on the player's figure, or takes it off. */
 function WearAction({
 	className,
-	item,
 	onWear,
 	pending,
 	worn,
 }: {
 	className: string;
-	item: Item;
 	onWear: (on: boolean) => void;
 	pending: boolean;
 	worn: boolean;
 }) {
-	if (!wardrobeFitsEveryClass(item)) {
-		return (
-			<Button className={className} disabled variant="secondary">
-				<CheckIcon aria-hidden="true" />
-				Owned
-			</Button>
-		);
-	}
 	return (
 		<div className="space-y-2">
 			<Button
@@ -112,7 +101,6 @@ function UnlockAction({
 			return (
 				<WearAction
 					className={wide}
-					item={item}
 					onWear={onWear}
 					pending={pending}
 					worn={worn}

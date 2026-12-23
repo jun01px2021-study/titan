@@ -155,6 +155,11 @@ export const CLIP_WEAPONS: readonly ClipWeaponRule[] = [
 		source: `${MDL} taunt_aerobic_A and taunt_aerobic_B: AE_WPN_HIDE at 0 and again later, no AE_WPN_UNHIDE`,
 	},
 	{
+		clips: /^(schadenfreude|commending_clap|bear_hug)$/,
+		hold: null,
+		source: `${MDL} taunt_laugh, taunt_commending_clap_<class>, taunt_bear_hug_<class>: AE_WPN_HIDE in the first frame, an AE_WPN_UNHIDE only at 0.99 or later, if any`,
+	},
+	{
 		clips: /^replay$/,
 		hold: null,
 		source: `${MDL} spy_replay_taunt: AE_WPN_HIDE 0.01, AE_WPN_UNHIDE 1.00, hidden from the first frame to the end`,

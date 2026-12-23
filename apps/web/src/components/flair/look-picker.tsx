@@ -40,7 +40,6 @@ import {
 import { siteShopRef } from "@/components/commerce/site-shop";
 import { useItemDialog } from "@/components/commerce/use-item-dialog";
 import { tryOn } from "@/components/flair/flair-model";
-import { wardrobeFitsEveryClass } from "@/components/wardrobe/wardrobe-acts";
 import {
 	FlairPicture,
 	FlairPreview,
@@ -54,7 +53,7 @@ import { ChoiceTile } from "./look-tiles";
 import { WardrobePicture } from "./wardrobe-picture";
 
 /**
- * What a press on a locked (or not wearable) tile says: how to get the item
+ * What a press on a locked tile says: how to get the item
  * and, for one sold for credits, its shop item, bought here in the shop's own
  * window. An earned item has neither: its text says how to earn it.
  */
@@ -80,18 +79,11 @@ export const flairLockedNote = (item: FlairItem): LockedNote => ({
 		: saleOf(siteShopRef("flair", item.id))),
 });
 
-/** The note of a Wardrobe tile that cannot be put on: its shop item, or where an owned one is. */
-export const wardrobeNote = (item: WardrobeItem, owned: boolean): LockedNote =>
-	owned
-		? {
-				href: "/loadout/cosmetics",
-				label: "Open Cosmetics",
-				text: `You own ${plainText(item.name)}. It is kept with your Cosmetics in the Loadout.`,
-			}
-		: {
-				...saleOf(siteShopRef("wardrobe", item.id)),
-				text: `${plainText(item.name)} is sold in the Shop for ${formatFlairCredits(priceCents(item))}.`,
-			};
+/** The note of a locked Wardrobe tile: its shop item. */
+export const wardrobeNote = (item: WardrobeItem): LockedNote => ({
+	...saleOf(siteShopRef("wardrobe", item.id)),
+	text: `${plainText(item.name)} is sold in the Shop for ${formatFlairCredits(priceCents(item))}.`,
+});
 
 /** The Wardrobe picker's note before a tile is pressed. */
 const WARDROBE_HINT: LockedNote = {
@@ -267,9 +259,7 @@ function WardrobeChoices({
 						name={plainText(item.name)}
 						note={mine ? "Owned" : undefined}
 						onClick={() =>
-							mine && wardrobeFitsEveryClass(item)
-								? onPick(item.id)
-								: onLocked(wardrobeNote(item, mine))
+							mine ? onPick(item.id) : onLocked(wardrobeNote(item))
 						}
 						selected={equipped[kind] === item.id}
 					>

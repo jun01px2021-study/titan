@@ -53,7 +53,15 @@ describe("clipHold", () => {
 	});
 
 	test("taunts with no weapon hold none", () => {
-		for (const name of ["conga", "kazotsky_kick", "zoomin_broom", "box_trot"]) {
+		for (const name of [
+			"conga",
+			"kazotsky_kick",
+			"zoomin_broom",
+			"box_trot",
+			"schadenfreude",
+			"commending_clap",
+			"bear_hug",
+		]) {
 			expect(clipHold("spy", name).hold).toBeNull();
 		}
 	});

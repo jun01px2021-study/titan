@@ -77,6 +77,9 @@ describe("a worn look on the stage", () => {
 		});
 		expect(spec.yaw).toBeUndefined();
 		expect(wornSpec(CATALOG, worn, { stance: "stance-2" }).unusual).toBe(13);
+		expect(
+			wornSpec(CATALOG, { ...worn, class: "heavy" }, { stance: "stance-6" }).act
+		).toEqual({ clip: "bear_hug", hold: 0.82 });
 		expect(wornSpec(CATALOG, worn, {})).toEqual(wornSpec(CATALOG, worn));
 	});
 
