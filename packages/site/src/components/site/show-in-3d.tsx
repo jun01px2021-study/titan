@@ -22,7 +22,11 @@ export function ShowIn3dButton({
 	return (
 		<Button
 			aria-label={compact ? "Show in 3D" : undefined}
-			className={cn("absolute inset-0 z-10 m-auto shadow-sm", className)}
+			className={cn(
+				"absolute inset-0 z-10 m-auto shadow-sm",
+				!compact && "w-fit",
+				className
+			)}
 			data-show-3d=""
 			onClick={onClick}
 			size={compact ? "icon-sm" : "sm"}

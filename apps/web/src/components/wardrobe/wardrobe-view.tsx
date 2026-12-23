@@ -322,7 +322,7 @@ export function WardrobeView({
 					<p className="font-bold text-[13px] text-white/70 uppercase tracking-[0.18em]">
 						Earned by playing
 					</p>
-					<h2 className="font-display font-extrabold text-[clamp(2.75rem,11vw,4.5rem)] uppercase leading-[0.88]">
+					<h2 className="font-display font-extrabold text-[clamp(2rem,11vw,4rem)] uppercase leading-[0.88]">
 						Cosmetics
 					</h2>
 					<p className="text-[15px] text-white/80">
