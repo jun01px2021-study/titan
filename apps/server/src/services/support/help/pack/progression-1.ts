@@ -199,12 +199,13 @@ Related: [Leaderboards docs](https://titan.tf/docs/progression/leaderboards), [T
 	},
 	{
 		category: "progression",
-		content: `Daily contracts are small goals you receive while you play on a Titan server. You can hold up to 5 at a time, and each one pays XP and gems when you finish it.
+		content: `Daily contracts are small goals you receive while you play on a Titan server. You can hold up to 5 at a time, or 8 with [Titan+](/plus), and each one pays XP and gems when you finish it.
 
 ## Getting Daily contracts
 
-- You can have up to **5** Daily contracts at once.
-- While you have fewer than 5, a new one arrives every **3 hours**, with a **NEW DAILY CONTRACT!** message in game.
+- You can have up to **5** Daily contracts at once, or **8** with [Titan+](/plus).
+- If your Titan+ ends while you have more than 5, you keep them all and can still finish them.
+- While you have fewer than your limit, a new one arrives every **3 hours**, with a **NEW DAILY CONTRACT!** message in game.
 - The server completes a contract for you as soon as you reach its goal, and announces it in chat.
 
 ## Rewards
@@ -239,7 +240,7 @@ Related: [Daily contracts docs](https://titan.tf/docs/progression/quests), [Batt
 		featured: false,
 		legacy: false,
 		number: 125,
-		revised: "2026-12-12T15:30:00.000Z",
+		revised: "2026-12-23T07:40:00.000Z",
 		slug: "progression-how-do-quests-work",
 		title: "How do Daily contracts work?",
 	},

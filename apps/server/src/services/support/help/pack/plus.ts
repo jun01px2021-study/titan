@@ -173,6 +173,7 @@ Related: [Commands](https://titan.tf/docs/commands), [Titan+ docs](https://titan
 - Custom tag with \`!tag\` and \`!tcolor\`
 - Target HUD colour with \`!hudcolor\`
 - Trails+ with \`!ctrail\` and \`!ctc\`
+- Up to 8 Daily contracts at once instead of 5. If your Titan+ ends, you keep the ones you have
 - Player skins (\`!skins\`), lost trails (\`!lt\`) and respawn effects (\`!re\`)
 - 100 Titan+ pets with \`!pets\`. Another 41 pets are free for everyone. The **Pets** tab on the [Titan+](/plus) page lists both
 - Fake item messages with \`/fakeitem\`
@@ -205,7 +206,7 @@ Related: [Titan+ docs](https://titan.tf/docs/economy/titan-plus), [Can I refund 
 		featured: true,
 		legacy: true,
 		number: 19,
-		revised: "2026-12-22T18:13:00.000Z",
+		revised: "2026-12-23T07:40:00.000Z",
 		slug: "plus-what-is-titan-plus",
 		title: "What is Titan+?",
 	},

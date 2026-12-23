@@ -71,6 +71,14 @@ export const GAME_PERKS: Perk[] = [
 		title: "Trails+",
 	},
 	{
+		art: "/art/items-256/contract-booster.webp",
+		command: "!quests",
+		description:
+			"Hold up to 8 Daily contracts at once, instead of 5. If your Titan+ ends, you keep the ones you have.",
+		rarity: "epic",
+		title: "8 Daily contracts",
+	},
+	{
 		art: "/art/tf2/tour-of-duty-ticket.webp",
 		description:
 			"The last free slots of every server are kept for Titan+ members and staff, so you can join when it is full for everyone else.",

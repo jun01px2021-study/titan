@@ -30,7 +30,7 @@ export default async function DailyPoolAdminPage({
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Every daily contract that can drop while players play: one every 3 hours, up to 5 at a time. Reported and disabled contracts are listed here too."
+				description="Every daily contract that can drop while players play: one every 3 hours, up to 5 at a time (8 with Titan+). Reported and disabled contracts are listed here too."
 				title="Daily contract pool"
 			/>
 			<DailyPool query={searchQueryOf(params)} quests={quests} />
