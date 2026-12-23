@@ -258,7 +258,6 @@ export function SubmitStep({
 							<DrawnPicture
 								handle={drawn}
 								hasSound={hasSound}
-								itemName={itemName}
 								kind={kind}
 								sound={sound}
 								state={state}

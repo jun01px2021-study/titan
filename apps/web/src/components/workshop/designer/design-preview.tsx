@@ -1,8 +1,9 @@
 /**
  * The live preview of a designed item, per kind: chat lines in the shared
- * TF2 chat renderer, the target HUD for a Hud Title, the card for a Death
- * Card. The Item Designer feeds it the state being edited; the submission
- * page feeds it the stored design. No hooks: it renders on the server too.
+ * TF2 chat renderer, small pictures of the game for the rest
+ * (`game-scenes.tsx`, `chat-bubble-scene.tsx`). The Item Designer feeds it
+ * the state being edited; the submission page feeds it the stored design. No
+ * hooks: it renders on the server too.
  */
 
 import { renderEffectTemplate } from "@hype/contracts/item-effect-functions";
@@ -13,8 +14,10 @@ import type {
 import { decodeTagText } from "@hype/contracts/workshop-tags";
 import type { ReactNode } from "react";
 
+import { WornTitle } from "@/components/name-tags/worn-title";
 import { readableColor } from "@/lib/name-color";
 
+import { ChatBubbleScene } from "./chat-bubble-scene";
 import {
 	type ChatTeam,
 	cssHex,
@@ -24,7 +27,13 @@ import {
 	TF2_RED,
 	TF2_WHITE,
 } from "./chat-colors";
-import { DeathCard, TargetHud } from "./game-scenes";
+import {
+	DeathCard,
+	Gravestone,
+	TargetHud,
+	TitleOverBuilding,
+	TitleOverHead,
+} from "./game-scenes";
 import {
 	type ChatLook,
 	Ink,
@@ -39,8 +48,10 @@ export interface PreviewValues {
 	color: string;
 	dyeBlu: string;
 	dyeRed: string;
+	/** A Title's gradient spec, "" for one colour. */
+	gradient: string;
 	tagAfterName: boolean;
-	/** A Name Tag's text with its colour codes, or a text kind's line. */
+	/** A Name Tag's text with its colour codes, a text kind's line or a title. */
 	tagText: string;
 }
 
@@ -295,13 +306,57 @@ function DeathCardPreview({ name, v }: PreviewProps) {
 	);
 }
 
+function ChatBubblePreview({ name, v }: PreviewProps) {
+	return <ChatBubbleScene name={name} phrase={v.tagText} />;
+}
+
+function GravestonePreview({ name, v }: PreviewProps) {
+	return <Gravestone name={name} text={v.tagText.trim()} />;
+}
+
+function TitlePreview({ name, v }: PreviewProps) {
+	const words = v.tagText.trim();
+	return (
+		<>
+			<TitleOverHead
+				color={cssHex(v.color, TF2_WHITE)}
+				gradient={v.gradient}
+				words={words}
+			/>
+			<OnTheWebsite>
+				{name}
+				<WornTitle
+					title={{
+						color: v.color.toUpperCase(),
+						gradient: v.gradient || undefined,
+						id: "design",
+						name: words,
+					}}
+				/>
+			</OnTheWebsite>
+		</>
+	);
+}
+
+function BuildingTitlePreview({ v }: PreviewProps) {
+	return (
+		<TitleOverBuilding
+			color={cssHex(v.color, TF2_WHITE)}
+			words={v.tagText.trim()}
+		/>
+	);
+}
+
 /** One preview per kind. Sound kinds have none: their preview is the player. */
 const PREVIEWS: Partial<
 	Record<DesignerKindId, (props: PreviewProps) => ReactNode>
 > = {
+	"building-title": BuildingTitlePreview,
+	"chat-bubble": ChatBubblePreview,
 	"chat-dye": ChatDyePreview,
 	"dead-tag": StateTagPreview,
 	"death-card": DeathCardPreview,
+	"gravestone-message": GravestonePreview,
 	"hud-title": HudTitlePreview,
 	"join-message": JoinLeavePreview,
 	"join-team-message": JoinTeamPreview,
@@ -310,6 +365,7 @@ const PREVIEWS: Partial<
 	"name-tag": TagPreview,
 	"prefix-divider": DividerPreview,
 	"spectator-tag": StateTagPreview,
+	title: TitlePreview,
 };
 
 /** Everything a player sees of a designed item, for its kind. */

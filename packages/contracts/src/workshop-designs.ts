@@ -7,15 +7,18 @@ import type { DesignerKindId } from "./workshop-designer-kinds";
 
 /** `designer` part of `POST /api/workshop/submissions`. */
 export interface DesignInput {
-	/** The one colour of a Name Tag, a Chat Dye or a text kind. */
+	/** The one colour of a Name Tag, a Chat Dye, a text kind or a title. */
 	color?: string;
 	dyeBlu?: string;
 	dyeRed?: string;
+	/** Title: a gradient spec ("sweep 7 RRGGBB RRGGBB") instead of `color`. */
+	gradient?: string;
 	kind: DesignerKindId;
 	tagAfterName?: boolean;
 	/**
 	 * Name Tag: the text with `#rrggbb` codes, without the `*`. Text kinds
-	 * (Hud Title, Join Message…): their one line of plain text.
+	 * (Hud Title, Join Message…): their one line of plain text. Titles: their
+	 * words, without "Title: ".
 	 */
 	tagText?: string;
 	/** Sound kinds: the id `POST /uploads/audio` returned. */
@@ -54,10 +57,12 @@ export interface WorkshopDesignView {
 	color: string;
 	dyeBlu: string;
 	dyeRed: string;
+	/** A Title's gradient spec, "" for one colour. */
+	gradient: string;
 	kind: DesignerKindId;
 	soundName: string;
 	tagAfterName: boolean;
-	/** A Name Tag's text (with colour codes) or a text kind's line. */
+	/** A Name Tag's text (with colour codes), a text kind's line, a title's words. */
 	tagText: string;
 }
 

@@ -1,11 +1,11 @@
 ---
 title: Item Designer
-description: Make your own name tag, paint, chat line or sound on the site, see and hear it as the game will, then download it or submit it to the workshop.
+description: Make your own name tag, title, paint, chat line or sound on the site, see and hear it as the game will, then download it or submit it to the workshop.
 ---
 
 The <SiteLink href="/workshop/designer">Item Designer</SiteLink> is where you make a Titan
 item yourself. Pick a kind, make it, and a live preview shows it the way the game will: your
-chat lines on RED and BLU, the target HUD, or the sound itself. Anyone can design and
+chat lines on RED and BLU, a title over your head, the target HUD, or the sound itself. Anyone can design and
 download. To submit your item to the <SiteLink href="/workshop">Workshop</SiteLink> you need
 to be signed in and hold at least **10 gems** (they are not spent).
 
@@ -30,6 +30,10 @@ background, the designer tells you.
 | **Death Card** | A quote on the screen of the player who kills you. | **80** characters, one colour. |
 | **Spectator Tag** | Your own text instead of `*SPEC*` in front of your name while you spectate. | **10** characters, one colour. |
 | **\*DEAD\* Tag** | Your own text instead of `*DEAD*` in front of your name while you are dead. | **10** characters, one colour. |
+| **Chat Bubble** | A phrase for the `!cb` menu: a bubble above your head, and the same words in chat. | **32** characters. Always white on red. |
+| **Gravestone Message** | Words above the gravestone that stands where you die. | **64** characters. Always white on red. |
+| **Title** | Words above your head in the game, and after your name on the website. | **24** characters. One colour, or a gradient of 2 to 8 colours that flows or pulses. |
+| **Building Title** | Words above your sentry gun, dispenser and teleporters. | **24** characters, one colour. |
 
 The game draws both tags between stars: `GHOST` shows as `*GHOST*`. Leave the stars out, they
 don't count towards the 10 characters.
@@ -37,7 +41,7 @@ don't count towards the 10 characters.
 `{name}` becomes your name and `{team}` becomes RED or BLU, in the message's colour.
 `{team}` works only in a Join Team Message.
 
-The eight kinds from Prefix Divider to \*DEAD\* Tag are the game's text items. The designer
+The kinds from Prefix Divider to Building Title are the game's text items. The designer
 checks them with the same rules the game uses, so an item it accepts can be equipped.
 
 ### Rules for text
@@ -66,6 +70,8 @@ browser. Nothing is uploaded until you submit.
 | **Ubercharge Music** | From you and your patient when you pop an ÜberCharge. | **10** seconds |
 | **Round End Music** | For the whole server when a round is won. | **20** seconds |
 | **Dispenser Music** | Loops from your dispenser while it stands. | **30** seconds |
+| **Spawn Music** | Loops for you while you are in your spawn room. | **30** seconds |
+| **Upgrade Station Music** | Loops for you at an upgrade station in Mann vs. Machine. | **30** seconds |
 
 ### How auto cut picks the part
 
@@ -80,7 +86,7 @@ You can change what it picked:
 - With the waveform focused, the arrow keys move it **50 ms**, with Shift **500 ms**, and
   Space plays it.
 - Zoom in to place it exactly.
-- **Fade in** and **fade out** start at 10 ms and 150 ms. Dispenser Music has a
+- **Fade in** and **fade out** start at 10 ms and 150 ms. Music that loops has a
   **crossfade** instead, so the end of the loop runs into its start; turn on the loop while
   you listen to hear the loop point.
 - **Even volume** is on: it brings the loudest moment to just under full volume (-1 dBFS),
@@ -106,5 +112,5 @@ as you submitted it.
   after **24** hours.
 - Staff can remove a sound that breaks the rules, for example a copyrighted song. The
   submission stays; you are told why.
-- When staff accept your item, they add it to the game by hand. Accepting pays nothing by
-  itself: no credits, gems or items change hands in the workshop.
+- When staff accept your item, it becomes a real item with the words and colours you made. A
+  sound still needs its file added to the game by hand. Accepting pays nothing by itself: no credits, gems or items change hands in the workshop.

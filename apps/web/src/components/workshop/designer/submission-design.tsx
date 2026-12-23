@@ -9,6 +9,7 @@ import {
 	gameSoundFile,
 	isSoundKind,
 	isTextKind,
+	isTitleKind,
 	loopSeconds,
 } from "@hype/contracts/workshop-designer";
 import type { WorkshopDesignView } from "@hype/contracts/workshop-designs";
@@ -28,6 +29,7 @@ import { roleOf } from "@/lib/staff-role";
 import { placementQuery } from "../destination-picker";
 import type { WorkshopDetail } from "../types";
 import { DesignPreview } from "./design-preview";
+import { artColorOf } from "./designer-state";
 import { DesignItemCard } from "./item-card";
 
 // Only sound submissions play audio, so the player (waveform, WAV reading)
@@ -60,7 +62,7 @@ function Row({
 	);
 }
 
-/** The store item's name: a Name Tag is named by its text. */
+/** The store item's name: a Name Tag is named by its text (titles already are). */
 const storeItemName = (
 	design: WorkshopDesignView,
 	kind: DesignerKind,
@@ -95,6 +97,7 @@ function ForTheGame({
 		durationMs: design.audio?.durationMs,
 		dyeBlu: design.dyeBlu,
 		dyeRed: design.dyeRed,
+		gradient: design.gradient,
 		soundName: design.soundName,
 		text: design.tagText,
 	});
@@ -151,8 +154,8 @@ function ForTheGame({
 			) : null}
 			{isTextKind(kind) ? (
 				<p className="text-muted-foreground text-xs">
-					The function is in the game's format for a {kind.label}: one of its 16
-					colours, a |, then the text.
+					The function is in the game's format for a {kind.label}: the colour, a
+					|, then the text.
 				</p>
 			) : null}
 		</section>
@@ -179,22 +182,21 @@ export function SubmissionDesign({
 	const kind = designerKind(design.kind);
 	const sound = isSoundKind(kind);
 	const name =
-		kind.needs === "tag" ? tagPlainText(design.tagText) : submission.itemName;
+		kind.needs === "tag" || isTitleKind(kind)
+			? tagPlainText(design.tagText)
+			: submission.itemName;
 	const staff = hasRole(roleOf(me), "mod");
 	return (
 		<section className="space-y-4">
 			<h2 className={HEADING}>{sound ? "Listen" : "As the game shows it"}</h2>
 			<div className="grid items-start gap-4 sm:grid-cols-[auto_minmax(0,1fr)]">
 				<DesignItemCard
-					artColor={
-						kind.needs === "team-colors"
-							? `${design.dyeRed},${design.dyeBlu}`
-							: design.color
-					}
+					artColor={artColorOf(kind, design)}
 					className="max-w-44"
 					kind={kind}
 					name={name}
 					quality={submission.itemRarity || "Common"}
+					text={design.tagText}
 				/>
 				<div className="min-w-0 space-y-3">
 					{design.audio ? (

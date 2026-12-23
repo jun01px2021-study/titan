@@ -70,7 +70,7 @@ export type WorkshopUpload = InferSchemaType<typeof workshopUploadSchema>;
 /* -------------------------------------------------------------------------- */
 const workshopDesignSchema = new Schema(
 	{
-		/** The one colour of a Name Tag, a Chat Dye or a text kind. 6 hex digits. */
+		/** The one colour of a Name Tag, a Chat Dye, a text kind or a title. 6 hex digits. */
 		color: { default: "", type: String },
 		createdAt: { default: Date.now, type: Date },
 		/** Name Dye: the name's colour on BLU. */
@@ -79,6 +79,8 @@ const workshopDesignSchema = new Schema(
 		dyeRed: { default: "", type: String },
 		/** Length of the attached sound. */
 		durationMs: { default: 0, min: 0, type: Number },
+		/** Title: its gradient ("sweep 7 RRGGBB RRGGBB"), else empty. */
+		gradient: { default: "", type: String },
 		kind: { enum: DESIGNER_KIND_IDS, required: true, type: String },
 		/** File name of the sound in the game, without `.mp3`. */
 		soundName: { default: "", type: String },
@@ -86,7 +88,7 @@ const workshopDesignSchema = new Schema(
 		tagAfterName: { default: false, type: Boolean },
 		/**
 		 * Name Tag: the text with its `#rrggbb` codes, without the `*`. Text
-		 * kinds (Hud Title, Join Message…): their one line of plain text.
+		 * kinds (Hud Title, Join Message…) and titles: their plain text.
 		 */
 		tagText: { default: "", type: String },
 		/** The attached sound (`WorkshopUpload`). */

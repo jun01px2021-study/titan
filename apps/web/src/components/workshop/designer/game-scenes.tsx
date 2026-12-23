@@ -1,13 +1,21 @@
 /**
- * Two small pictures of the game for the kinds that do not live in chat:
- * the target HUD a teammate sees with a Hud Title, and the Death Card on the
- * killer's screen. Both are centred HUD text, as `titan-hud` draws them
- * (`target.sp`, `item-cards.sp`). Drawn once here; always dark, like the
- * game. No hooks: they render on the server too.
+ * Small pictures of the game for the kinds that do not live in chat: the
+ * target HUD a teammate sees with a Hud Title, the Death Card on the killer's
+ * screen, a Title over the head, a Building Title over a sentry gun and a
+ * Gravestone Message, as `titan-hud` draws them (`target.sp`,
+ * `item-cards.sp`, `overhead.sp`, `building-titles.sp`, `gravestones.sp`).
+ * Always dark, like the game. No hooks: they render on the server too.
  */
+import {
+	parseTitleGradient,
+	titleGradientStyle,
+} from "@hype/contracts/title-gradient";
 import { cn } from "@hype/ui/lib/utils";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
+import { GravestoneCallout } from "@/components/items/gravestone-callout";
+
+import { Bust } from "./chat-bubble-scene";
 import { GAME_BACKDROP, GAME_CAPTION, GAME_TEXT } from "./tf2-chat";
 
 function Scene({
@@ -95,6 +103,100 @@ export function DeathCard({
 					{quote ? `"${quote}"` : <Empty>{'"Your quote"'}</Empty>}
 				</p>
 			</div>
+		</Scene>
+	);
+}
+
+/** A title's words in its colour, or moving through its gradient. */
+function TitleWords({
+	color,
+	gradient,
+	words,
+}: {
+	/** CSS colour. */
+	color: string;
+	/** A gradient spec, "" for one colour. */
+	gradient: string;
+	words: string;
+}) {
+	const parsed = parseTitleGradient(gradient);
+	if (!(parsed && words)) {
+		return (
+			<p className="max-w-full break-words" style={{ color }}>
+				{words || <Empty>Your title</Empty>}
+			</p>
+		);
+	}
+	const look = titleGradientStyle(parsed);
+	return (
+		// The letters are cut out of the gradient, so TF2's text shadow would
+		// lie on top of them.
+		<p className="max-w-full break-words [text-shadow:none]">
+			<span
+				className={cn("flair-name--spectrum flair-anim", look.className)}
+				style={look.style as CSSProperties}
+			>
+				{words}
+			</span>
+		</p>
+	);
+}
+
+/** A Title over its owner's head. */
+export function TitleOverHead({
+	color,
+	gradient,
+	words,
+}: {
+	color: string;
+	gradient: string;
+	words: string;
+}) {
+	return (
+		<figure className={GAME_BACKDROP}>
+			<figcaption className={GAME_CAPTION}>
+				Above your head, for players near you
+			</figcaption>
+			<div
+				className={cn(
+					"flex flex-col items-center gap-2 pt-2 text-center",
+					GAME_TEXT
+				)}
+			>
+				<TitleWords color={color} gradient={gradient} words={words} />
+				<Bust team="red" />
+			</div>
+		</figure>
+	);
+}
+
+/** A Building Title over a sentry gun. */
+export function TitleOverBuilding({
+	color,
+	words,
+}: {
+	color: string;
+	words: string;
+}) {
+	return (
+		<Scene caption="Above your sentry gun, dispenser and teleporters">
+			<TitleWords color={color} gradient="" words={words} />
+			<span
+				aria-hidden
+				className="mt-2 block size-24 bg-[url(/hud/tf2/sentry-3.webp)] bg-center bg-contain bg-no-repeat"
+			/>
+		</Scene>
+	);
+}
+
+/** A Gravestone Message above the stone. */
+export function Gravestone({ name, text }: { name: string; text: string }) {
+	return (
+		<Scene caption="Where you died, for players near it">
+			<GravestoneCallout
+				name={name}
+				text={text || <Empty>Your message</Empty>}
+			/>
 		</Scene>
 	);
 }

@@ -6,11 +6,7 @@
 // ./workshop-accept.
 import { normalizeItemDescription } from "@hype/contracts/item-description";
 import { normalizeQuality } from "@hype/contracts/items";
-import {
-	ITEM_FUNCTION_FORMATS,
-	ITEM_KIND_BY_ID,
-	itemKindOf,
-} from "@hype/contracts/staff-item-kinds";
+import { ITEM_KIND_BY_ID, itemKindOf } from "@hype/contracts/staff-item-kinds";
 import {
 	STAFF_ITEM_DEFAULTS,
 	STAFF_ITEM_FIELD_BY_KEY,
@@ -23,6 +19,10 @@ import type {
 	StaffItemSaveResult,
 	StaffSubmissionPick,
 } from "@hype/contracts/staff-items";
+import {
+	formatTitleGradient,
+	parseTitleGradient,
+} from "@hype/contracts/title-gradient";
 import { isWorkshopItemCategory } from "@hype/contracts/workshop-destinations";
 import { workshopItemImage } from "@hype/contracts/workshop-item-image";
 import {
@@ -165,31 +165,34 @@ const hex = (value: string | undefined): string =>
 	(value ?? "").trim().replace(LEADING_HASH, "").toUpperCase();
 
 /**
- * The store function of a submission. The workshop designer stores a name
- * dye as "BLU,RED"; the game reads "RED,BLU", so the two are swapped here.
+ * The store function of a submission. The workshop designer writes the
+ * store's own format (../../workshop/submission-rules): Name Dyes RED first,
+ * a Title one colour or a gradient spec. Colours lose a "#" and are
+ * upper-cased. A function the kind registry cannot read becomes "".
  */
-export function functionFromSubmission(
+export function listingFunction(type: string, itemFunction: string): string {
+	const { input } = ITEM_KIND_BY_ID[itemKindOf(type, "")];
+	const text = itemFunction.trim();
+	const gradient = parseTitleGradient(text);
+	let fn = text;
+	if (gradient) {
+		fn = formatTitleGradient(gradient);
+	} else if (input === "color" || input === "twoColors") {
+		fn = text.split(",").map(hex).join(",");
+	}
+	return functionProblem(type, fn) === null ? fn : "";
+}
+
+/** The function of the editor's draft, with a note when it is unreadable. */
+function draftFunction(
 	type: string,
 	itemFunction: string,
 	notes: string[]
 ): string {
-	const kind = itemKindOf(type, "");
-	const { input } = ITEM_KIND_BY_ID[kind];
-	if (input !== "color" && input !== "twoColors") {
-		return "";
-	}
-	const parts = itemFunction.split(",").map(hex);
-	const fn =
-		input === "twoColors" ? `${parts[1] ?? ""},${parts[0] ?? ""}` : parts[0];
-	if (!(fn && ITEM_FUNCTION_FORMATS[input]?.test(fn))) {
+	const fn = listingFunction(type, itemFunction);
+	if (itemFunction.trim() && !fn) {
 		notes.push(
-			"The colours of the submission could not be read. Pick them again."
-		);
-		return "";
-	}
-	if (input === "twoColors") {
-		notes.push(
-			"Check the two name colours: the workshop stores BLU first and the game reads RED first, so they were swapped for you."
+			"The colour, sound or text of the submission could not be read. Set it again."
 		);
 	}
 	return fn;
@@ -232,7 +235,7 @@ export function draftValues(doc: SubmissionDoc): {
 			description: normalizeItemDescription(doc.itemDescription)
 				.slice(0, STAFF_ITEM_FIELD_BY_KEY.description.max)
 				.trim(),
-			function: functionFromSubmission(type, doc.itemFunction ?? "", notes),
+			function: draftFunction(type, doc.itemFunction ?? "", notes),
 			image: (picture.image ?? "").slice(0, STAFF_ITEM_FIELD_BY_KEY.image.max),
 			loadoutSlot: slotsForType(type)[0]?.slot ?? 0,
 			name: (doc.itemName || doc.title).slice(
@@ -342,21 +345,6 @@ const NEEDS_FUNCTION = new Set([
 
 /** Reason on the history row of an item listed by a workshop accept. */
 export const WORKSHOP_LISTING_REASON = "Accepted in the workshop";
-
-/**
- * The store function of an accepted submission. The workshop designer
- * writes the store's own format (../../workshop/submission-rules), Name
- * Dyes RED first since the name tag release; colours lose a "#" and are
- * upper-cased. A function the kind registry cannot read becomes "".
- */
-export function listingFunction(type: string, itemFunction: string): string {
-	const { input } = ITEM_KIND_BY_ID[itemKindOf(type, "")];
-	const fn =
-		input === "color" || input === "twoColors"
-			? itemFunction.split(",").map(hex).join(",")
-			: itemFunction.trim();
-	return functionProblem(type, fn) === null ? fn : "";
-}
 
 type WorkshopListing =
 	| { problem: null; values: StaffItemValues }

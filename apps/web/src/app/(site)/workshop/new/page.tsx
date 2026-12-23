@@ -38,9 +38,9 @@ export default async function NewSubmissionPage() {
 					<BrushIcon aria-hidden className="size-6 text-brand-text" />
 					<h2 className={HEADING}>Design it here</h2>
 					<p className="text-sm">
-						Name tags, dyes, chat lines and sounds are made in the Item
-						Designer. You see and hear them as the game will, and a song is cut
-						to the right length for you.
+						Name tags, titles, paints, chat lines and sounds are made in the
+						Item Designer. You see and hear them as the game will, and a song is
+						cut to the right length for you.
 					</p>
 					<p className="text-muted-foreground text-xs">
 						{DESIGNER_KINDS.map((kind) => kind.label).join(", ")}.

@@ -1,9 +1,9 @@
-// HTTP tests of the eight text kinds of the Item Designer (Prefix Divider,
-// Hud Title, Join / Leave / Join Team Message, Death Card, Spectator Tag,
-// *DEAD* Tag): the game's #RRGGBB|text function each one stores, its 16
-// colours, its rules per type (lengths, divider symbols, word filter, {name}
-// and {team}), and that they cannot be saved without their design. Also: the
-// default item types list.
+// HTTP tests of the text kinds of the Item Designer (Prefix Divider, Hud
+// Title, Join / Leave / Join Team Message, Death Card, Spectator Tag, *DEAD*
+// Tag, Chat Bubble, Gravestone Message) and of its titles: the function each
+// one stores, its colours, its rules per type (lengths, divider symbols, word
+// filter, {name} and {team}), and that they cannot be saved without their
+// design. Also: the default item types list.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { DESIGNER_KINDS } from "@hype/contracts/workshop-designer";
@@ -53,10 +53,10 @@ describe("workshop item types", () => {
 	});
 });
 
-describe("text kinds", () => {
-	const text = (kind: string, tagText: string, color = "ffd700") =>
-		submit(designed({ color, kind, tagText }));
+const text = (kind: string, tagText: string, color = "ffd700") =>
+	submit(designed({ color, kind, tagText }));
 
+describe("text kinds", () => {
 	test("each kind stores the game's #RRGGBB|<text> as its function", async () => {
 		const cases: [string, string, string][] = [
 			["prefix-divider", "»", "Prefix Divider"],
@@ -92,6 +92,25 @@ describe("text kinds", () => {
 		}
 	});
 
+	test("a chat bubble and a gravestone message are always white", async () => {
+		const cases: [string, string, string][] = [
+			["chat-bubble", "need a dispenser here", "Chat Bubble"],
+			["gravestone-message", "Lag. It was lag.", "Gravestone Message"],
+		];
+		for (const [kind, line, itemType] of cases) {
+			for (const color of ["ff4040", undefined]) {
+				// biome-ignore lint/performance/noAwaitInLoops: one author, sequential submissions
+				const created = await submit(designed({ color, kind, tagText: line }));
+				expect([kind, created.status]).toEqual([kind, 201]);
+				const detail = await detailOf(created.body.id);
+				expect(detail.submission).toMatchObject({
+					itemFunction: `#FFFFFF|${line}`,
+					itemType,
+				});
+			}
+		}
+	});
+
 	test("any colour that reads in game chat, none too dark", async () => {
 		expect((await text("hud-title", "Hi", "FF4040")).status).toBe(201);
 		expect((await text("hud-title", "Hi", "ffcc00")).status).toBe(201);
@@ -110,6 +129,8 @@ describe("text kinds", () => {
 			["death-card", 80, "x"],
 			["spectator-tag", 10, "x"],
 			["dead-tag", 10, "x"],
+			["chat-bubble", 32, "x"],
+			["gravestone-message", 64, "x"],
 		];
 		for (const [kind, max, ch] of limits) {
 			// biome-ignore lint/performance/noAwaitInLoops: one author, sequential submissions
@@ -187,5 +208,94 @@ describe("text kinds", () => {
 			formEdit({ itemType: "Hud Title" })
 		);
 		expect(changed.code).toBe("DESIGN_REQUIRED");
+	});
+});
+
+describe("titles", () => {
+	const GRADIENT = "sweep 7 9EFFEF D1FFD6";
+	const codeOf = async (designer: Record<string, unknown>) =>
+		(await submit(designed(designer))).code;
+
+	test("the item is named after the words; its function is the colour", async () => {
+		const cases = [
+			{
+				designer: { color: "4bdeff", kind: "title", tagText: " Rocket Man " },
+				fn: "4BDEFF",
+				itemType: "Title",
+				name: "Title: Rocket Man",
+			},
+			{
+				designer: { gradient: GRADIENT, kind: "title", tagText: "Rocket Man" },
+				fn: GRADIENT,
+				itemType: "Title",
+				name: "Title: Rocket Man",
+			},
+			{
+				designer: {
+					color: "ffd700",
+					kind: "building-title",
+					tagText: "Do Not Sap",
+				},
+				fn: "FFD700",
+				itemType: "Building Title",
+				name: "Building Title: Do Not Sap",
+			},
+		];
+		for (const { designer, fn, itemType, name } of cases) {
+			// biome-ignore lint/performance/noAwaitInLoops: one author, sequential submissions
+			const created = await submit(designed(designer));
+			expect([name, created.status]).toEqual([name, 201]);
+			const detail = await detailOf(created.body.id);
+			expect(detail.submission).toMatchObject({
+				itemFunction: fn,
+				itemName: name,
+				itemType,
+			});
+			expect(detail.design).toMatchObject({
+				gradient: designer.gradient ?? "",
+				kind: designer.kind,
+				tagText: designer.tagText.trim(),
+			});
+		}
+	});
+
+	test("the words follow the game's rules, 24 characters at most", async () => {
+		const words = (tagText: string) =>
+			codeOf({ color: "ffd700", kind: "title", tagText });
+		expect(await words("x".repeat(24))).toBe("");
+		expect(await words("x".repeat(25))).toBe("TEXT_TOO_LONG");
+		expect(await words("")).toBe("TEXT_EMPTY");
+		expect(await words("ADMIN")).toBe("TEXT_BLOCKED");
+	});
+
+	test("every colour reads, and a building title takes one", async () => {
+		const title = { kind: "title", tagText: "Rocket Man" };
+		expect(await codeOf(title)).toBe("DESIGN_COLOR_REQUIRED");
+		expect(await codeOf({ ...title, color: "123456" })).toBe(
+			"DESIGN_COLOR_TOO_DARK"
+		);
+		expect(await codeOf({ ...title, gradient: "sweep 7 9EFFEF 123456" })).toBe(
+			"DESIGN_COLOR_TOO_DARK"
+		);
+		expect(
+			(await submit(designed({ ...title, gradient: "rainbow" }))).status
+		).toBe(400);
+		expect(
+			await codeOf({
+				gradient: GRADIENT,
+				kind: "building-title",
+				tagText: "Do Not Sap",
+			})
+		).toBe("DESIGN_COLOR_REQUIRED");
+	});
+
+	test("the normal form cannot save one", async () => {
+		const res = await submit({
+			itemName: "Title: Typed",
+			itemType: "Title",
+			title: "Typed in the normal form",
+			type: "Item",
+		});
+		expect([res.status, res.code]).toEqual([422, "DESIGN_REQUIRED"]);
 	});
 });

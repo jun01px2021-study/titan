@@ -194,23 +194,25 @@ describe("attaching a sound to a submission", () => {
 		expect(String(record?.submissionId)).toBe(submissionId);
 	});
 
-	test("a Dispenser Theme's function ends with its loop seconds", async () => {
-		const author = await makeUser();
-		const up = await upload(author, tone(2.5), "dispenser-theme");
-		const created = await call<{ id: string }>(
-			"POST",
-			"/submissions",
-			author,
-			designed(
-				{ kind: "dispenser-theme", uploadId: up.body.id },
-				{ itemName: "Lo-fi Loop" }
-			)
-		);
-		const doc = await WorkshopSubmissionModel.findById(created.body.id).lean();
-		expect(doc?.itemFunction).toBe(
-			`ws_lo_fi_loop_${up.body.id.slice(-6)},2.50`
-		);
-	});
+	test.each(["dispenser-theme", "spawn-music", "upgrade-music"])(
+		"the function of looped music (%s) ends with its loop seconds",
+		async (kind) => {
+			const author = await makeUser();
+			const up = await upload(author, tone(2.5), kind);
+			const created = await call<{ id: string }>(
+				"POST",
+				"/submissions",
+				author,
+				designed({ kind, uploadId: up.body.id }, { itemName: "Lo-fi Loop" })
+			);
+			const doc = await WorkshopSubmissionModel.findById(
+				created.body.id
+			).lean();
+			expect(doc?.itemFunction).toBe(
+				`ws_lo_fi_loop_${up.body.id.slice(-6)},2.50`
+			);
+		}
+	);
 
 	test("only your own upload, only once, only for its kind", async () => {
 		const author = await makeUser();

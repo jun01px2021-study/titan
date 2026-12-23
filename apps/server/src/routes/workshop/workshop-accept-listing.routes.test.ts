@@ -130,6 +130,24 @@ describe("accepting an item submission lists it in the shop (#646)", () => {
 		expect(await itemsFrom(edited)).toHaveLength(1);
 	});
 
+	test("a designed title goes on sale with its gradient (#1630)", async () => {
+		const id = await submission({
+			itemFunction: "sweep 7 9EFFEF D1FFD6",
+			itemName: "Title: Quokka Whisperer",
+			itemType: "Title",
+		});
+		const res = await accept(id);
+		expect(res.status).toBe(200);
+		const { itemId } = (await res.json()) as { itemId: string | null };
+		const item = await db.StoreItemModel.findById(itemId).lean();
+		expect(item).toMatchObject({
+			function: "sweep 7 9EFFEF D1FFD6",
+			name: "Title: Quokka Whisperer",
+			type: "Title",
+		});
+		expect(await inShop(String(itemId))).toBe(1);
+	});
+
 	test("a submission with no price is listed at 420.00 credits (#1330)", async () => {
 		const id = await submission({ itemPrice: 0 });
 		const res = await accept(id);
@@ -299,6 +317,18 @@ describe("listingOf and listingFunction", () => {
 			"FF0000,0000FF"
 		);
 		expect(listingFunction("Name Tag", "not a colour")).toBe("");
+	});
+
+	test("a title keeps its gradient, a chat bubble its line (#1630)", () => {
+		expect(listingFunction("Title", "sweep 7 9effef d1ffd6")).toBe(
+			"sweep 7 9EFFEF D1FFD6"
+		);
+		expect(listingFunction("Title", "4bdeff")).toBe("4BDEFF");
+		// A building title is one colour in the game.
+		expect(listingFunction("Building Title", "sweep 7 9EFFEF D1FFD6")).toBe("");
+		expect(listingFunction("Chat Bubble", "#FFFFFF|need a dispenser")).toBe(
+			"#FFFFFF|need a dispenser"
+		);
 	});
 
 	test("no price is 420.00 credits (#1330)", () => {

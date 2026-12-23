@@ -1,7 +1,7 @@
 /**
  * The picture on a workshop card, drawn from the finished item: its quality
  * colour as the light, the item itself in the middle (a tag's coloured
- * letters, the two team colours of a Name Dye, a chat line on TF2's chat
+ * letters, a title in its gradient, the two team colours of a Name Dye, a chat line on TF2's chat
  * box, a sound's own waveform), then its name and kind underneath. Drawn on
  * a canvas in the player's browser, so it needs no image model; the PNG it
  * makes is uploaded like any other picture when the item is submitted.
@@ -10,9 +10,11 @@
  * waveform's bars) is a plain function so it can be tested.
  */
 import { QUALITY_RGB } from "@hype/contracts/items";
+import { parseTitleGradient } from "@hype/contracts/title-gradient";
 import type { DesignerKind } from "@hype/contracts/workshop-designer";
 import { decodeTagText, hex6 } from "@hype/contracts/workshop-tags";
 
+import { CALLOUT_EDGE, CALLOUT_RED } from "@/components/items/bubble-art";
 import { qualityColor } from "@/lib/items";
 
 import {
@@ -33,7 +35,7 @@ const SPACES = /\s+/;
 
 /** What the picture is drawn from. */
 export interface ThumbnailSpec {
-	/** One hex, or `red,blu` for a Name Dye (6 digits, no `#`). */
+	/** One hex (6 digits, no `#`), `red,blu` for a Name Dye, or a gradient spec. */
 	color: string;
 	kind: DesignerKind;
 	name: string;
@@ -41,7 +43,7 @@ export interface ThumbnailSpec {
 	quality: string;
 	/** A sound kind: the cut's samples (any rate), else nothing is drawn. */
 	samples?: Float32Array | null;
-	/** A text kind's line, or a Name Tag's text with its colour codes. */
+	/** A text kind's line, a title, or a Name Tag's text with its codes. */
 	text: string;
 }
 
@@ -70,6 +72,12 @@ export function sampleLine(kind: DesignerKind, text: string): string {
 		return `${SAMPLE_NAME} ${line} hello`.replace(/\s+/g, " ");
 	}
 	return line;
+}
+
+/** A title's colours across its words, first to last (`#rrggbb`). */
+export function titleColors(color: string): string[] {
+	const stops = parseTitleGradient(color)?.stops ?? [hex6(color) ?? TF2_WHITE];
+	return stops.map((stop) => `#${stop.toLowerCase()}`);
 }
 
 /** `bars` peaks (0..1) of a sound, each the loudest sample of its slice. */
@@ -217,6 +225,15 @@ function drawRuns(
 	}
 }
 
+/** The dark plate behind a Name Tag and a title. */
+const PLATE = { height: 112, middle: 170, textWidth: EDGE - 104, y: 112 };
+
+function drawPlate(ctx: Ctx) {
+	ctx.fillStyle = "rgb(8 10 15 / 0.62)";
+	roundRect(ctx, 28, PLATE.y, EDGE - 56, PLATE.height, 28);
+	ctx.fill();
+}
+
 function drawTag(ctx: Ctx, spec: ThumbnailSpec, family: string) {
 	const base = hex6(spec.color) ?? TF2_WHITE;
 	const runs = decodeTagText(spec.text, base);
@@ -224,13 +241,34 @@ function drawTag(ctx: Ctx, spec: ThumbnailSpec, family: string) {
 	if (!plain.trim()) {
 		return;
 	}
-	const plateW = EDGE - 56;
-	const plateH = 112;
-	const y = 112;
-	ctx.fillStyle = "rgb(8 10 15 / 0.62)";
-	roundRect(ctx, 28, y, plateW, plateH, 28);
-	ctx.fill();
-	drawRuns(ctx, runs, family, EDGE / 2, y + plateH / 2 + 2, plateW - 48);
+	drawPlate(ctx);
+	drawRuns(ctx, runs, family, EDGE / 2, PLATE.middle, PLATE.textWidth);
+}
+
+/** A Title or a Building Title: its words, painted across in its colours. */
+function drawTitle(ctx: Ctx, spec: ThumbnailSpec, family: string) {
+	const words = spec.text.trim();
+	if (!words) {
+		return;
+	}
+	drawPlate(ctx);
+	const face = (px: number) => `800 ${px}px ${family}`;
+	ctx.font = face(fitSize(ctx, face, words, PLATE.textWidth, 64, 22));
+	const half = ctx.measureText(words).width / 2;
+	const colors = titleColors(spec.color);
+	const paint = ctx.createLinearGradient(
+		EDGE / 2 - half,
+		0,
+		EDGE / 2 + half,
+		0
+	);
+	colors.forEach((color, i) => {
+		paint.addColorStop(colors.length > 1 ? i / (colors.length - 1) : 0, color);
+	});
+	ctx.fillStyle = paint;
+	ctx.textAlign = "center";
+	ctx.textBaseline = "middle";
+	ctx.fillText(words, EDGE / 2, PLATE.middle);
 }
 
 function drawNameDye(ctx: Ctx, spec: ThumbnailSpec, family: string) {
@@ -286,11 +324,18 @@ function drawTextKind(ctx: Ctx, spec: ThumbnailSpec, family: string) {
 	if (!line) {
 		return;
 	}
-	ctx.fillStyle = TF2_CHAT_BACKGROUND;
-	ctx.globalAlpha = 0.9;
+	// A chat line on TF2's chat box, a callout in the game's own red bubble.
+	const callout = Boolean(spec.kind.fixedColor);
+	ctx.fillStyle = callout ? CALLOUT_RED : TF2_CHAT_BACKGROUND;
+	ctx.globalAlpha = callout ? 1 : 0.9;
 	roundRect(ctx, 24, 104, EDGE - 48, 120, 24);
 	ctx.fill();
 	ctx.globalAlpha = 1;
+	if (callout) {
+		ctx.strokeStyle = CALLOUT_EDGE;
+		ctx.lineWidth = 5;
+		ctx.stroke();
+	}
 	const colour = hex6(spec.color) ?? TF2_WHITE;
 	const face = (px: number) => `700 ${px}px ${family}`;
 	ctx.fillStyle = `#${colour}`;
@@ -415,6 +460,9 @@ export function drawThumbnail(
 			break;
 		case "text":
 			drawTextKind(ctx, spec, family);
+			break;
+		case "title":
+			drawTitle(ctx, spec, family);
 			break;
 		default:
 			drawSound(ctx, spec, channels);

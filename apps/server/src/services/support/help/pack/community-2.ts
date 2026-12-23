@@ -164,7 +164,7 @@ Related: [How do Workshop voting and favourites work?](/help) · [Workshop docs]
 | **Mission** | A mission you saved in the [Mission Maker](/studio/missions) |
 | **Other** | Anything else |
 
-Name tags, paints, chat lines and sounds are made in the [Item Designer](/workshop/designer), which gives you a live preview.
+Name tags, titles, paints, chat lines and sounds are made in the [Item Designer](/workshop/designer), which gives you a live preview.
 
 A mission is not uploaded: choose **Mission**, pick one of your saved missions and fix what the checks call an error. You can also send it in from the Mission Maker with **Submit to Workshop**.
 

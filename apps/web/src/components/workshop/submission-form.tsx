@@ -5,6 +5,7 @@ import {
 	designerKindForItemType,
 	isSoundKind,
 	isTextKind,
+	isTitleKind,
 } from "@hype/contracts/workshop-designer";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import {
@@ -163,11 +164,13 @@ function DesignerSection({
 			<p className="text-sm">
 				A {kind.label} is made in the Item Designer, with a live preview
 				{isSoundKind(kind) ? " and the song cut to length for you" : ""}.
-				{isTextKind(kind) ? " It cannot be submitted from this form." : ""}
+				{isTextKind(kind) || isTitleKind(kind)
+					? " It cannot be submitted from this form."
+					: ""}
 			</p>
 			<Link
 				className={cn(buttonVariants({ variant: "outline" }), "w-fit")}
-				href="/workshop/designer"
+				href={`/workshop/designer?kind=${kind.id}`}
 			>
 				Open the Item Designer
 			</Link>

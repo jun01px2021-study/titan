@@ -32,11 +32,14 @@ describe("the kinds registry", () => {
 		expect(DESIGNER_KINDS.map((k) => k.itemType).sort()).toEqual(
 			[
 				"Battle Call",
+				"Building Title",
+				"Chat Bubble",
 				"Chat Dye",
 				"Dead Tag",
 				"Death Card",
 				"Death Cry",
 				"Dispenser Theme",
+				"Gravestone Message",
 				"Hud Title",
 				"Join Message",
 				"Join Team Message",
@@ -44,11 +47,14 @@ describe("the kinds registry", () => {
 				"Medic Cry",
 				"Name Dye",
 				"Name Tag",
+				"Player Title",
 				"Prefix Divider",
 				"REM",
+				"Spawn Music",
 				"Spectator Tag",
 				"Taunt Reaction",
 				"Ubercharge Reaction",
+				"Upgrade Station Music",
 			].sort()
 		);
 		expect(designerKindForItemType("Hud Title")?.id).toBe("hud-title");
@@ -65,6 +71,8 @@ describe("the kinds registry", () => {
 			["ubercharge-reaction", 10, 9],
 			["rem", 20, 24],
 			["dispenser-theme", 30, 22],
+			["spawn-music", 30, 78],
+			["upgrade-music", 30, 81],
 		]);
 		for (const kind of sounds) {
 			expect(kind.limitReason).toBeTruthy();
@@ -81,6 +89,8 @@ describe("the kinds registry", () => {
 			["Death Card", 80, 66],
 			["Spectator Tag", 10, 67],
 			["Dead Tag", 10, 68],
+			["Chat Bubble", 32, 69],
+			["Gravestone Message", 64, 80],
 		]);
 	});
 
@@ -119,7 +129,7 @@ describe("designFunction: one format per kind", () => {
 		).toBe("b8383b,5885a2");
 	});
 
-	test("the eight text kinds: the game's #RRGGBB|<text>", () => {
+	test("the text kinds: the game's #RRGGBB|<text>", () => {
 		const cases: [Parameters<typeof designerKind>[0], string][] = [
 			["prefix-divider", "»"],
 			["prefix-divider", "|"],
@@ -130,6 +140,8 @@ describe("designFunction: one format per kind", () => {
 			["death-card", "Nice shot."],
 			["spectator-tag", "GHOST"],
 			["dead-tag", "RIP"],
+			["chat-bubble", "Need a dispenser here!"],
+			["gravestone-message", "Worth it."],
 		];
 		for (const [id, text] of cases) {
 			const kind = designerKind(id);
@@ -143,7 +155,22 @@ describe("designFunction: one format per kind", () => {
 		}
 	});
 
-	test("sounds, and the loop seconds of a Dispenser Theme", () => {
+	test("titles: one colour in upper case, or the gradient spec", () => {
+		expect(designFunction(designerKind("title"), { color: "4bdeff" })).toBe(
+			"4BDEFF"
+		);
+		expect(
+			designFunction(designerKind("title"), {
+				color: "9effef",
+				gradient: "sweep 7 9EFFEF D1FFD6",
+			})
+		).toBe("sweep 7 9EFFEF D1FFD6");
+		expect(
+			designFunction(designerKind("building-title"), { color: "ffd700" })
+		).toBe("FFD700");
+	});
+
+	test("sounds, and the loop seconds of looped music", () => {
 		const name = soundFunctionName(
 			"Victory Fanfare!",
 			"65f0aa11bb22cc33dd44ee55"
@@ -156,6 +183,11 @@ describe("designFunction: one format per kind", () => {
 				soundName: name,
 			})
 		).toBe(`${name},12.48`);
+		for (const id of ["spawn-music", "upgrade-music"] as const) {
+			expect(
+				designFunction(designerKind(id), { durationMs: 8000, soundName: name })
+			).toBe(`${name},8.00`);
+		}
 		expect(designFunction(designerKind("battle-call"), {})).toBe("");
 		expect(gameSoundFile(designerKind("rem"), name)).toEqual({
 			fileName: `${name}.mp3`,

@@ -152200,6 +152200,7 @@
 											"color": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
 											"dyeBlu": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
 											"dyeRed": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
+											"gradient": {"type":"string","maxLength":100},
 											"kind": {
 												"type": "string",
 												"enum": [
@@ -152214,13 +152215,19 @@
 													"death-card",
 													"spectator-tag",
 													"dead-tag",
+													"chat-bubble",
+													"gravestone-message",
+													"title",
+													"building-title",
 													"battle-call",
 													"death-cry",
 													"medic-cry",
 													"taunt-reaction",
 													"ubercharge-reaction",
 													"rem",
-													"dispenser-theme"
+													"dispenser-theme",
+													"spawn-music",
+													"upgrade-music"
 												]
 											},
 											"tagAfterName": {"type":"boolean"},
@@ -152490,6 +152497,7 @@
 											"color": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
 											"dyeBlu": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
 											"dyeRed": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
+											"gradient": {"type":"string","maxLength":100},
 											"kind": {
 												"type": "string",
 												"enum": [
@@ -152504,13 +152512,19 @@
 													"death-card",
 													"spectator-tag",
 													"dead-tag",
+													"chat-bubble",
+													"gravestone-message",
+													"title",
+													"building-title",
 													"battle-call",
 													"death-cry",
 													"medic-cry",
 													"taunt-reaction",
 													"ubercharge-reaction",
 													"rem",
-													"dispenser-theme"
+													"dispenser-theme",
+													"spawn-music",
+													"upgrade-music"
 												]
 											},
 											"tagAfterName": {"type":"boolean"},
@@ -153625,13 +153639,19 @@
 												"death-card",
 												"spectator-tag",
 												"dead-tag",
+												"chat-bubble",
+												"gravestone-message",
+												"title",
+												"building-title",
 												"battle-call",
 												"death-cry",
 												"medic-cry",
 												"taunt-reaction",
 												"ubercharge-reaction",
 												"rem",
-												"dispenser-theme"
+												"dispenser-theme",
+												"spawn-music",
+												"upgrade-music"
 											]
 										},
 										"sampleRate": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -153746,13 +153766,19 @@
 											"death-card",
 											"spectator-tag",
 											"dead-tag",
+											"chat-bubble",
+											"gravestone-message",
+											"title",
+											"building-title",
 											"battle-call",
 											"death-cry",
 											"medic-cry",
 											"taunt-reaction",
 											"ubercharge-reaction",
 											"rem",
-											"dispenser-theme"
+											"dispenser-theme",
+											"spawn-music",
+											"upgrade-music"
 										]
 									}
 								},

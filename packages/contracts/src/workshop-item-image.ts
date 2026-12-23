@@ -17,6 +17,7 @@ import { itemEffectOf } from "./item-effects";
 /** The shared picture of each drawn type (the old site's generic pictures). */
 export const DRAWN_ITEM_IMAGES: Readonly<Record<string, string>> = {
 	"Battle Call": "images/items/battle_cry.png",
+	"Building Title": "images/items/name_tag.png",
 	"Chat Dye": "images/items/chat_paint.png",
 	"Death Cry": "images/items/death_sound.png",
 	"Dispenser Theme": "images/items/dispenser_music_2.png",

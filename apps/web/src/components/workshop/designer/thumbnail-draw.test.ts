@@ -4,6 +4,7 @@ import { designerKind } from "@hype/contracts/workshop-designer";
 import {
 	qualityChannels,
 	sampleLine,
+	titleColors,
 	WAVE_BARS,
 	waveBars,
 	wrapWords,
@@ -29,6 +30,17 @@ describe("waveBars", () => {
 		expect(waveBars(new Float32Array(100)).every((bar) => bar === 0)).toBe(
 			true
 		);
+	});
+});
+
+describe("titleColors", () => {
+	test("one colour, or every colour of a gradient in order", () => {
+		expect(titleColors("4BDEFF")).toEqual(["#4bdeff"]);
+		expect(titleColors("sweep 7 FF7A7A FFC36B 9BDD5C")).toEqual([
+			"#ff7a7a",
+			"#ffc36b",
+			"#9bdd5c",
+		]);
 	});
 });
 
