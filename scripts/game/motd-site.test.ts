@@ -13,6 +13,7 @@ import { SCRIPTING } from "./plugin-deps";
 const DIRECT = [
 	"include/titan/common/motd.inc", // the helper
 	"include/titan/site.inc", // signed out when no link can be made
+	"titan-items/outpost_details.sp", // the trader's Steam offer link and profile
 	"titan-items/trade.sp", // a Steam trade offer
 	"titan-players/ads.sp", // the ad window between rounds (#953)
 	"titan-players/motd.sp", // asks for the one-time link
