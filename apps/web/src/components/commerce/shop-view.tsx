@@ -6,12 +6,19 @@ import { SearchIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
 import { useSectionVisit } from "@/hooks/use-news";
 
 import { type InitialShelves, ShopShelves } from "./front/shop-shelves";
 import { ShopBrowse } from "./shop-browse";
 import { ShopDialogs } from "./shop-dialogs";
-import { DEFAULT_SHOP_FILTERS, type ShopFilters } from "./shop-filters";
+import {
+	DEFAULT_SHOP_FILTERS,
+	kindParam,
+	namesCategory,
+	parseShopFilters,
+	type ShopFilters,
+} from "./shop-filters";
 import { CartButton } from "./shop-grid";
 import {
 	type ShopGridView,
@@ -65,6 +72,20 @@ export function ShopView({
 		(patch: Partial<ShopGridView>) => setView((v) => ({ ...v, ...patch })),
 		[]
 	);
+	/** Shows the saved category and order, or the default ones (#1623). */
+	const open = (href: string) => {
+		const params = Object.fromEntries(
+			new URL(href, window.location.origin).searchParams
+		);
+		const { category, order } = parseShopFilters(params);
+		change({
+			category,
+			chosen: namesCategory(params),
+			kind: kindParam(params),
+			order,
+			page: 1,
+		});
+	};
 	useSettledSearch(text, view, change);
 	useShopUrl(view, look);
 	const newIds = useSectionVisit("shop");
@@ -95,15 +116,23 @@ export function ShopView({
 				{front ? (
 					<ShopShelves initial={front} newIds={newIds} onInspect={setInspect} />
 				) : null}
-				<ShopBrowse
-					initialData={isInitialView ? initialData : undefined}
-					newIds={newIds}
-					onChange={change}
-					onInspect={setInspect}
-					onLook={setLook}
-					titled={front !== undefined}
-					view={view}
-				/>
+				<RememberedList
+					choices="category order kind"
+					className="block"
+					go={open}
+					linkedBy="q look item"
+					name="shop"
+				>
+					<ShopBrowse
+						initialData={isInitialView ? initialData : undefined}
+						newIds={newIds}
+						onChange={change}
+						onInspect={setInspect}
+						onLook={setLook}
+						titled={front !== undefined}
+						view={view}
+					/>
+				</RememberedList>
 			</div>
 			<ShopDialogs
 				inspect={inspect}

@@ -36,13 +36,14 @@ export const flag = (fallback = false): Choice<boolean> => ({
 	write: (value) => (value ? "1" : "0"),
 });
 
-const WORD_MAX = 80;
+const WORD_MAX = 200;
 
 /** A word from a set only the server knows ("" for all), checked by `valid`. */
 export const word = (
-	valid: (text: string) => boolean = () => true
+	valid: (text: string) => boolean = () => true,
+	fallback = ""
 ): Choice<string> => ({
-	fallback: "",
+	fallback,
 	read: (text) =>
 		text === "" || (text.length <= WORD_MAX && valid(text)) ? text : undefined,
 	write: (value) => value,

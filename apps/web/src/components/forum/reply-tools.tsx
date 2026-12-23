@@ -7,6 +7,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ArrowDownToLineIcon } from "lucide-react";
 import Link from "next/link";
 import { useListUrl } from "@/components/site/list-url";
+import { RememberedReset } from "@/components/site/remembered-list";
 import { TAP_AREA } from "@/lib/tap-area";
 import { replyHref } from "./reply-href";
 import { DEFAULT_REPLY_SORT, REPLY_SORT_OPTIONS } from "./reply-sort";
@@ -69,6 +70,7 @@ export function ReplyTools({
 				options={REPLY_SORT_OPTIONS}
 				value={sort}
 			/>
+			<RememberedReset />
 		</>
 	);
 }

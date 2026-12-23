@@ -7,6 +7,8 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
+import { defineList, oneOf, word } from "@hype/ui/lib/list-memory";
 import type { Route } from "next";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Num } from "@/components/core/num";
@@ -20,6 +22,17 @@ import { Lightbox } from "./lightbox";
 import { PhotoWall } from "./photo-wall";
 import type { GalleryImage, GalleryOrder, GallerySet } from "./types";
 import { groupByMonth, orderImages, putFirst, yearOf } from "./wall-layout";
+
+const ORDERS: readonly GalleryOrder[] = ["newest", "oldest", "shuffle"];
+const YEAR = /^\d{4}$/;
+
+/** The year and order of one wall, as the viewer left them (#1623). */
+const wallList = (set: string, order: GalleryOrder) =>
+	defineList(
+		`gallery-${set}`,
+		{ order: oneOf(ORDERS, order), year: word((text) => YEAR.test(text)) },
+		{ linkedBy: ["photo"] }
+	);
 
 /** Tiles drawn at first and added by each "Show more". */
 const PAGE = 48;
@@ -99,8 +112,17 @@ export function GalleryView({
 	onLoadMore?: () => void;
 	reportHref?: (image: GalleryImage) => Route;
 }) {
-	const [year, setYear] = useState<string | null>(null);
-	const [order, setOrder] = useState<GalleryOrder>(defaultOrder);
+	const list = useMemo(
+		() => wallList(set.id, defaultOrder),
+		[set.id, defaultOrder]
+	);
+	// A link to a picture shows the wall it was copied from.
+	const [link] = useState(() =>
+		initialPhoto ? new URLSearchParams({ photo: initialPhoto }) : null
+	);
+	const memory = useListMemory(list, link);
+	const { order } = memory.values;
+	const year = memory.values.year in set.years ? memory.values.year : null;
 	const [shuffle, setShuffle] = useState(seed);
 	// A linked picture further down the wall needs its tiles drawn too.
 	const [visible, setVisible] = useState(() => {
@@ -197,64 +219,76 @@ export function GalleryView({
 			<GalleryHero montage={montage} tabs={tabs} title={title}>
 				{description}
 			</GalleryHero>
-			<GalleryToolbar
-				onOrderChange={(next) => {
-					setOrder(next);
-					restart();
-				}}
-				onReshuffle={() => {
-					setShuffle((value) => value + 1);
-					restart();
-				}}
-				onYearChange={(next) => {
-					setYear(next);
-					restart();
-				}}
-				order={order}
-				total={set.total}
-				year={year}
-				years={set.years}
-			/>
-			<Lightbox
-				base={base}
-				images={shown}
-				onOpenChange={setOpen}
-				onOpenIdChange={show}
-				open={isOpen}
-				openId={openId}
-				reportHref={reportHref}
-				set={set.id}
-				total={totalInView}
-			>
-				<div className="space-y-8 pt-5">
-					{ordered.length === 0 ? (
-						<Empty className="border border-dashed">
-							<EmptyHeader>
-								<EmptyTitle>
-									{loading ? "Loading pictures" : "No pictures here yet."}
-								</EmptyTitle>
-								<EmptyDescription>{emptyText(year, loading)}</EmptyDescription>
-							</EmptyHeader>
-						</Empty>
-					) : null}
-					{groups
-						? groups.map((group, index) => (
-								<section aria-labelledby={`month-${group.key}`} key={group.key}>
-									<h2
-										className="flex items-baseline gap-2 pb-2 font-display font-extrabold text-xl uppercase"
-										id={`month-${group.key}`}
+			<div className="contents" {...memory.pending}>
+				<GalleryToolbar
+					changed={memory.changed}
+					onOrderChange={(next) => {
+						memory.set({ order: next });
+						restart();
+					}}
+					onReset={() => {
+						memory.reset();
+						restart();
+					}}
+					onReshuffle={() => {
+						setShuffle((value) => value + 1);
+						restart();
+					}}
+					onYearChange={(next) => {
+						memory.set({ year: next ?? "" });
+						restart();
+					}}
+					order={order}
+					total={set.total}
+					year={year}
+					years={set.years}
+				/>
+				<Lightbox
+					base={base}
+					images={shown}
+					onOpenChange={setOpen}
+					onOpenIdChange={show}
+					open={isOpen}
+					openId={openId}
+					reportHref={reportHref}
+					set={set.id}
+					total={totalInView}
+				>
+					<div className="space-y-8 pt-5">
+						{ordered.length === 0 ? (
+							<Empty className="border border-dashed">
+								<EmptyHeader>
+									<EmptyTitle>
+										{loading ? "Loading pictures" : "No pictures here yet."}
+									</EmptyTitle>
+									<EmptyDescription>
+										{emptyText(year, loading)}
+									</EmptyDescription>
+								</EmptyHeader>
+							</Empty>
+						) : null}
+						{groups
+							? groups.map((group, index) => (
+									<section
+										aria-labelledby={`month-${group.key}`}
+										key={group.key}
 									>
-										{group.label}
-										<span className="font-medium font-sans text-muted-foreground text-xs normal-case tabular-nums">
-											{countLabel(group.images.length, "picture")}
-										</span>
-									</h2>
-									{wall(group.images, group.label, index === 0)}
-								</section>
-							))
-						: wall(shown, title, true)}
-				</div>
-			</Lightbox>
+										<h2
+											className="flex items-baseline gap-2 pb-2 font-display font-extrabold text-xl uppercase"
+											id={`month-${group.key}`}
+										>
+											{group.label}
+											<span className="font-medium font-sans text-muted-foreground text-xs normal-case tabular-nums">
+												{countLabel(group.images.length, "picture")}
+											</span>
+										</h2>
+										{wall(group.images, group.label, index === 0)}
+									</section>
+								))
+							: wall(shown, title, true)}
+					</div>
+				</Lightbox>
+			</div>
 			<div
 				className="flex flex-col items-center gap-3 py-10 text-center"
 				ref={sentinel}

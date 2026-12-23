@@ -17,6 +17,7 @@ import Link from "next/link";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
 import { COLLECTIONS_PAGES } from "@/config/workshop-pages";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
 import { countLabel } from "@/lib/format";
@@ -153,49 +154,55 @@ export async function CollectionsBrowser({
 				description={descriptionOf(mine, byName)}
 				title={mine ? COLLECTIONS_PAGES.mine.title : "Collections"}
 			/>
-			<div className="space-y-6">
-				<div className="space-y-3">
-					<nav aria-label="Whose collections" className="flex gap-1">
-						<PageTab active={!mine} page={COLLECTIONS_PAGES.all} />
-						<PageTab active={mine} page={COLLECTIONS_PAGES.mine} />
-					</nav>
-					<CollectionsToolbar query={new URLSearchParams(typed).toString()} />
+			<RememberedList
+				choices="sort"
+				linkedBy="search by scope"
+				name="collections"
+			>
+				<div className="space-y-6">
+					<div className="space-y-3">
+						<nav aria-label="Whose collections" className="flex gap-1">
+							<PageTab active={!mine} page={COLLECTIONS_PAGES.all} />
+							<PageTab active={mine} page={COLLECTIONS_PAGES.mine} />
+						</nav>
+						<CollectionsToolbar query={new URLSearchParams(typed).toString()} />
+					</div>
+					{featured?.items.length ? (
+						<FeaturedCollectionsRow collections={featured.items} />
+					) : null}
+					{list.items.length === 0 ? (
+						<Empty className="rounded-xl bg-tint">
+							<EmptyHeader>
+								<LibraryIcon className="mx-auto size-8 text-muted-foreground" />
+								<EmptyTitle>{empty.title}</EmptyTitle>
+								<EmptyDescription>{empty.description}</EmptyDescription>
+							</EmptyHeader>
+							{query.search || query.by ? null : (
+								<EmptyContent>
+									<Link
+										className={cn(buttonVariants({ size: "sm" }))}
+										href="/workshop/collections/new"
+									>
+										New collection
+									</Link>
+								</EmptyContent>
+							)}
+						</Empty>
+					) : (
+						<EndlessCollections
+							eager={!featured?.items.length}
+							first={list}
+							href={href}
+							noun="collections"
+							path="/api/workshop/collections"
+							query={filters}
+						/>
+					)}
+					<p className="text-muted-foreground text-xs tabular-nums">
+						{countLabel(list.total, "collection")}
+					</p>
 				</div>
-				{featured?.items.length ? (
-					<FeaturedCollectionsRow collections={featured.items} />
-				) : null}
-				{list.items.length === 0 ? (
-					<Empty className="rounded-xl bg-tint">
-						<EmptyHeader>
-							<LibraryIcon className="mx-auto size-8 text-muted-foreground" />
-							<EmptyTitle>{empty.title}</EmptyTitle>
-							<EmptyDescription>{empty.description}</EmptyDescription>
-						</EmptyHeader>
-						{query.search || query.by ? null : (
-							<EmptyContent>
-								<Link
-									className={cn(buttonVariants({ size: "sm" }))}
-									href="/workshop/collections/new"
-								>
-									New collection
-								</Link>
-							</EmptyContent>
-						)}
-					</Empty>
-				) : (
-					<EndlessCollections
-						eager={!featured?.items.length}
-						first={list}
-						href={href}
-						noun="collections"
-						path="/api/workshop/collections"
-						query={filters}
-					/>
-				)}
-				<p className="text-muted-foreground text-xs tabular-nums">
-					{countLabel(list.total, "collection")}
-				</p>
-			</div>
+			</RememberedList>
 		</PageContainer>
 	);
 }

@@ -21,6 +21,7 @@ import { SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { PhoneFilters } from "@/components/site/phone-filters";
+import { RememberedReset } from "@/components/site/remembered-list";
 import { countLabel } from "@/lib/format";
 import { normalizeQuality } from "@/lib/items";
 
@@ -305,6 +306,7 @@ export function CatalogToolbar({
 						options={CATALOG_ORDERS}
 						value={state.sort}
 					/>
+					<RememberedReset />
 				</div>
 			</div>
 			<div className="hidden md:block">

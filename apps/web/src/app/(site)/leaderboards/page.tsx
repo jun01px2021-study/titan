@@ -3,6 +3,7 @@ import type { ScopedLeaderboard } from "@hype/contracts/stats-regions";
 import type { Metadata } from "next";
 import { OverallPodium } from "@/components/leaderboards/podium/board-podiums";
 import { PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
 import { OverallAroundYou } from "@/components/stats/around-you";
 import { boardHref } from "@/components/stats/board-scope";
 import { BoardScopeBar } from "@/components/stats/board-scope-bar";
@@ -47,15 +48,17 @@ export default async function LeaderboardsPage({ searchParams }: Props) {
 				description={`Top ${ROWS} players by score (XP)${where}. Level, KDR and battle pass progress.`}
 				title="Leaderboards"
 			/>
-			<BoardScopeBar basePath={BASE} scope={data.scope} />
-			<OverallPodium rows={data.items} />
-			<YourStanding
-				basePath={BASE}
-				callbackURL={boardHref(BASE, query)}
-				scope={data.scope}
-			/>
-			<OverallAroundYou query={query} where={where} />
-			<OverallTable rows={data.items} where={where} />
+			<RememberedList choices="region country" name="board-overall">
+				<BoardScopeBar basePath={BASE} scope={data.scope} />
+				<OverallPodium rows={data.items} />
+				<YourStanding
+					basePath={BASE}
+					callbackURL={boardHref(BASE, query)}
+					scope={data.scope}
+				/>
+				<OverallAroundYou query={query} where={where} />
+				<OverallTable rows={data.items} where={where} />
+			</RememberedList>
 		</>
 	);
 }

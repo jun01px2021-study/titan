@@ -22,6 +22,7 @@ import { Highlight } from "@/components/site/highlight";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { useListUrl } from "@/components/site/list-url";
+import { RememberedReset } from "@/components/site/remembered-list";
 import { listHref } from "@/lib/search-query";
 
 import { CommandsTypeFilter } from "./commands-type-filter";
@@ -73,12 +74,17 @@ export function CommandsTable({
 				/>
 			</div>
 			{categories.length > 1 ? (
-				<CommandsTypeFilter
-					categories={categories}
-					category={category}
-					count={filtered.length}
-					onCategory={(next) => update({ type: next === "all" ? null : next })}
-				/>
+				<div className="flex flex-wrap items-center gap-2">
+					<CommandsTypeFilter
+						categories={categories}
+						category={category}
+						count={filtered.length}
+						onCategory={(next) =>
+							update({ type: next === "all" ? null : next })
+						}
+					/>
+					<RememberedReset />
+				</div>
 			) : null}
 			{filtered.length === 0 && words.length > 0 ? (
 				<NoMatches clearHref={clearHref} query={query} what="commands" />

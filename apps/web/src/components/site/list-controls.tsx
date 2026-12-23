@@ -8,6 +8,7 @@ import { XIcon } from "lucide-react";
 import { createContext, type ReactNode, useContext, useId } from "react";
 
 import { useListUrl } from "./list-url";
+import { RememberedReset, useIsRemembered } from "./remembered-list";
 
 /**
  * True inside a phone's filter sheet: each select puts its label above and
@@ -120,7 +121,10 @@ export function ListFilter<V extends string>({
 	);
 }
 
-/** Clears the search and the given filter params; hidden when none is set. */
+/**
+ * Clears the search and the given filter params; hidden when none is set, and
+ * in a RememberedList, whose Reset does it.
+ */
 export function ClearListFilters({
 	params: keys,
 	searchParam = "q",
@@ -129,8 +133,9 @@ export function ClearListFilters({
 	searchParam?: string;
 }) {
 	const { params, update } = useListUrl();
+	const remembered = useIsRemembered();
 	const all = [searchParam, ...keys];
-	if (!all.some((k) => params.get(k))) {
+	if (remembered || !all.some((k) => params.get(k))) {
 		return null;
 	}
 	return (
@@ -159,6 +164,7 @@ export function ListToolbar({
 	children?: ReactNode;
 	className?: string;
 }) {
+	const remembered = useIsRemembered();
 	return (
 		<div
 			className={cn(
@@ -169,8 +175,11 @@ export function ListToolbar({
 			{search ? (
 				<div className="min-w-0 md:max-w-xl md:flex-1">{search}</div>
 			) : null}
-			{children ? (
-				<div className="flex flex-wrap items-center gap-2">{children}</div>
+			{children || remembered ? (
+				<div className="flex flex-wrap items-center gap-2">
+					{children}
+					<RememberedReset />
+				</div>
 			) : null}
 		</div>
 	);

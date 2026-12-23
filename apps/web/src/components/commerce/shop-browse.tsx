@@ -7,6 +7,7 @@ import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { PhoneFilters } from "@/components/site/phone-filters";
+import { RememberedReset } from "@/components/site/remembered-list";
 import { SectionTitle } from "@/components/supply/section-title";
 import { useMe } from "@/hooks/use-me";
 
@@ -173,6 +174,7 @@ export function ShopBrowse({
 						total: perksOnly ? perks.length : (data?.total ?? null),
 					})}
 				</p>
+				<RememberedReset className="ml-auto" />
 				{perksOnly ? null : (
 					<OptionSelect
 						aria-label="Sort items"

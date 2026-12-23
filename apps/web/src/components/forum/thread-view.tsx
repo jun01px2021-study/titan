@@ -36,6 +36,7 @@ import { PopIcon } from "@/components/core/micro/pop-icon";
 import { Num } from "@/components/core/num";
 import { BackLink } from "@/components/site/back-link";
 import { RelativeTime } from "@/components/site/relative-time";
+import { RememberedList } from "@/components/site/remembered-list";
 import { EditedLabel } from "@/components/social/edit-history";
 import { api } from "@/lib/api-client";
 import { TAP_AREA } from "@/lib/tap-area";
@@ -356,17 +357,19 @@ export function ThreadView({
 			<ThreadInsightsSlot className="lg:hidden" detail={detail} />
 			<Stats detail={detail} />
 
-			<ThreadComments
-				archived={thread.archived}
-				canComment={viewer.canComment}
-				initial={initialComments}
-				locked={thread.locked}
-				marks={marks}
-				onChanged={actions.refresh}
-				signedIn={viewer.signedIn}
-				sort={replySort}
-				threadId={id}
-			/>
+			<RememberedList choices="sort" className="block" name="forum-replies">
+				<ThreadComments
+					archived={thread.archived}
+					canComment={viewer.canComment}
+					initial={initialComments}
+					locked={thread.locked}
+					marks={marks}
+					onChanged={actions.refresh}
+					signedIn={viewer.signedIn}
+					sort={replySort}
+					threadId={id}
+				/>
+			</RememberedList>
 		</div>
 	);
 }

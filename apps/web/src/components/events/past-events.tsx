@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { QueryState } from "@/components/site/query-state";
+import { RememberedList } from "@/components/site/remembered-list";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { eventsRangeKey } from "@/lib/live/query-keys";
@@ -56,40 +57,47 @@ export function PastEvents() {
 	const shown = applyFilters(ended, filters);
 	const filtered = filters.going || !!filters.type;
 	return (
-		<section className="space-y-4">
-			<div className="space-y-1">
-				<h2 className="font-display font-extrabold text-2xl uppercase leading-none">
-					Recently
-				</h2>
-				<p className="text-muted-foreground text-sm">
-					Community events from the last three months.
-				</p>
-			</div>
-			<EventFilters signedIn={!!me} types={types} />
-			<QueryState
-				empty={
-					<Empty className="rounded-2xl bg-muted/50 py-10">
-						<EmptyHeader>
-							<EmptyTitle>
-								{filtered ? "No events match" : "No recent events"}
-							</EmptyTitle>
-							<EmptyDescription>
-								{filtered
-									? "Try All types or turn off Going."
-									: "Events that ended in the last three months show here."}
-							</EmptyDescription>
-						</EmptyHeader>
-					</Empty>
-				}
-				error={error}
-				errorTitle="Couldn't load past events"
-				isEmpty={shown.length === 0}
-				loading={isPending}
-				onRetry={() => refetch()}
-				skeleton={<EventGridSkeleton />}
-			>
-				<EventGrid events={shown} />
-			</QueryState>
-		</section>
+		<RememberedList
+			choices="type going"
+			className="block"
+			linkedBy="range"
+			name="events-past"
+		>
+			<section className="space-y-4">
+				<div className="space-y-1">
+					<h2 className="font-display font-extrabold text-2xl uppercase leading-none">
+						Recently
+					</h2>
+					<p className="text-muted-foreground text-sm">
+						Community events from the last three months.
+					</p>
+				</div>
+				<EventFilters signedIn={!!me} types={types} />
+				<QueryState
+					empty={
+						<Empty className="rounded-2xl bg-muted/50 py-10">
+							<EmptyHeader>
+								<EmptyTitle>
+									{filtered ? "No events match" : "No recent events"}
+								</EmptyTitle>
+								<EmptyDescription>
+									{filtered
+										? "Try All types or turn off Going."
+										: "Events that ended in the last three months show here."}
+								</EmptyDescription>
+							</EmptyHeader>
+						</Empty>
+					}
+					error={error}
+					errorTitle="Couldn't load past events"
+					isEmpty={shown.length === 0}
+					loading={isPending}
+					onRetry={() => refetch()}
+					skeleton={<EventGridSkeleton />}
+				>
+					<EventGrid events={shown} />
+				</QueryState>
+			</section>
+		</RememberedList>
 	);
 }

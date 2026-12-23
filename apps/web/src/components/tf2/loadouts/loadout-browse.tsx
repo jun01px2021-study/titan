@@ -13,6 +13,10 @@ import { useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
+import {
+	RememberedList,
+	RememberedReset,
+} from "@/components/site/remembered-list";
 import { useMe } from "@/hooks/use-me";
 
 import { Choice } from "../choice";
@@ -111,6 +115,7 @@ function Filters({ cls, sort }: { cls: TfClass | null; sort: BrowseSort }) {
 						</Choice>
 					))}
 				</fieldset>
+				<RememberedReset />
 				<FiltersButton
 					active={cls ? 1 : 0}
 					className="ml-auto sm:hidden"
@@ -145,28 +150,30 @@ export function LoadoutBrowse() {
 	const backTo = withQuery(BROWSE_HREF, params);
 
 	return (
-		<div className="space-y-4">
-			<Filters cls={cls} sort={sort} />
-			<LoadoutGrid
-				card={(row) => (
-					<LoadoutCard
-						backTo={backTo}
-						row={row}
-						saved={savedSlugs.has(row.slug)}
-						viewerId={me?.user.id}
-					/>
-				)}
-				empty={
-					<NoLoadouts
-						title={
-							cls ? `No ${classTitle(cls)} loadouts yet` : "No loadouts yet"
-						}
-					/>
-				}
-				errorTitle="Couldn't load the loadouts"
-				query={query}
-				rows={rows}
-			/>
-		</div>
+		<RememberedList choices="sort cls" className="block" name="loadouts">
+			<div className="space-y-4">
+				<Filters cls={cls} sort={sort} />
+				<LoadoutGrid
+					card={(row) => (
+						<LoadoutCard
+							backTo={backTo}
+							row={row}
+							saved={savedSlugs.has(row.slug)}
+							viewerId={me?.user.id}
+						/>
+					)}
+					empty={
+						<NoLoadouts
+							title={
+								cls ? `No ${classTitle(cls)} loadouts yet` : "No loadouts yet"
+							}
+						/>
+					}
+					errorTitle="Couldn't load the loadouts"
+					query={query}
+					rows={rows}
+				/>
+			</div>
+		</RememberedList>
 	);
 }

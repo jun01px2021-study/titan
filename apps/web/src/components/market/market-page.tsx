@@ -2,6 +2,7 @@ import type { BrowsePage, MarketPulse } from "@hype/contracts/market-browse";
 import type { SupplyPage } from "@hype/contracts/supply";
 
 import { MarketMerchant } from "@/components/merchants/merchants";
+import { RememberedList } from "@/components/site/remembered-list";
 import type { MarketSection } from "@/config/market-sections";
 import { apiGet, apiGetOrNull, apiGetPublic } from "@/lib/api";
 import { getMe } from "@/lib/session";
@@ -72,13 +73,20 @@ export async function MarketPage({
 	return (
 		<>
 			<MarketMerchant />
-			<MarketBrowser
-				initialBoxes={boxes}
-				initialLimited={limited}
-				initialPage={page}
-				initialPulse={pulse}
-				initialView={view}
-			/>
+			<RememberedList
+				at="/market"
+				choices="type quality min max mode afford tradable sort"
+				linkedBy="q sell item"
+				name="market"
+			>
+				<MarketBrowser
+					initialBoxes={boxes}
+					initialLimited={limited}
+					initialPage={page}
+					initialPulse={pulse}
+					initialView={view}
+				/>
+			</RememberedList>
 		</>
 	);
 }

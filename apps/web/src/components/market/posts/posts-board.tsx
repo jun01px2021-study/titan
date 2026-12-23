@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { QueryState, SkeletonList } from "@/components/site/query-state";
+import { RememberedList } from "@/components/site/remembered-list";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useMe } from "@/hooks/use-me";
 
@@ -21,6 +22,7 @@ import {
 	type BoardFilters,
 	boardParams,
 	boardUrl,
+	filtersFromSearch,
 	hasFilters,
 	NO_FILTERS,
 } from "./board-query";
@@ -100,6 +102,12 @@ export function PostsBoard({
 		window.history.replaceState(null, "", boardUrl(applied));
 	}, [applied]);
 
+	/** Shows the saved filters and order, or the default ones (#1623). */
+	const open = (href: string) => {
+		const asked = new URL(href, window.location.origin).searchParams;
+		setFilters(filtersFromSearch(Object.fromEntries(asked), Boolean(me)));
+	};
+
 	const { items, query } = useCursorList<TradePost>({
 		initial: key === initialKey ? initial : undefined,
 		params,
@@ -108,43 +116,51 @@ export function PostsBoard({
 	});
 
 	return (
-		<div className="space-y-4">
-			<BoardFilterBar
-				filters={filters}
-				onChange={setFilters}
-				signedIn={Boolean(me)}
-			/>
-			<QueryState
-				empty={
-					<EmptyBoard
-						filtered={hasFilters(applied)}
-						fulfil={applied.fulfil}
-						onClear={() => setFilters({ ...NO_FILTERS, sort: filters.sort })}
-						signedIn={Boolean(me)}
-					/>
-				}
-				error={query.error}
-				errorTitle="Couldn't load the trade posts"
-				isEmpty={items.length === 0}
-				loading={query.isPending}
-				onRetry={() => query.refetch()}
-				skeleton={
-					<div className="space-y-3">
-						<SkeletonList className="h-44 rounded-xl" count={4} />
+		<RememberedList
+			choices="quality sort fulfil"
+			className="block"
+			go={open}
+			linkedBy="q has wants item user"
+			name="trade-posts"
+		>
+			<div className="space-y-4">
+				<BoardFilterBar
+					filters={filters}
+					onChange={setFilters}
+					signedIn={Boolean(me)}
+				/>
+				<QueryState
+					empty={
+						<EmptyBoard
+							filtered={hasFilters(applied)}
+							fulfil={applied.fulfil}
+							onClear={() => setFilters({ ...NO_FILTERS, sort: filters.sort })}
+							signedIn={Boolean(me)}
+						/>
+					}
+					error={query.error}
+					errorTitle="Couldn't load the trade posts"
+					isEmpty={items.length === 0}
+					loading={query.isPending}
+					onRetry={() => query.refetch()}
+					skeleton={
+						<div className="space-y-3">
+							<SkeletonList className="h-44 rounded-xl" count={4} />
+						</div>
+					}
+				>
+					<ul className="space-y-3">
+						{items.map((post) => (
+							<li key={post.id}>
+								<PostCard post={post} />
+							</li>
+						))}
+					</ul>
+					<div className="pt-1">
+						<LoadMore query={query} />
 					</div>
-				}
-			>
-				<ul className="space-y-3">
-					{items.map((post) => (
-						<li key={post.id}>
-							<PostCard post={post} />
-						</li>
-					))}
-				</ul>
-				<div className="pt-1">
-					<LoadMore query={query} />
-				</div>
-			</QueryState>
-		</div>
+				</QueryState>
+			</div>
+		</RememberedList>
 	);
 }

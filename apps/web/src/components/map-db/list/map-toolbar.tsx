@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Num } from "@/components/core/num";
 import { PhoneFilters } from "@/components/site/phone-filters";
+import { RememberedReset } from "@/components/site/remembered-list";
 import { countLabel } from "@/lib/format";
 
 import { MODE_LABEL } from "../mode-meta";
@@ -212,6 +213,7 @@ export function MapToolbar({
 						}))}
 						value={state.sort}
 					/>
+					<RememberedReset />
 				</div>
 			</div>
 			{hasChips ? <div className="hidden md:block">{modeChips}</div> : null}

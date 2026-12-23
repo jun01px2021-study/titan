@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
+import { ListReset } from "@hype/ui/components/list-reset";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { cn } from "@hype/ui/lib/utils";
 import { ShuffleIcon } from "lucide-react";
@@ -80,6 +81,8 @@ export function GalleryToolbar({
 	onYearChange,
 	onOrderChange,
 	onReshuffle,
+	changed,
+	onReset,
 }: {
 	/** Pictures per year, e.g. { "2021": 1574 }. One year or none hides the filter. */
 	years: Record<string, number>;
@@ -90,6 +93,9 @@ export function GalleryToolbar({
 	onYearChange: (year: string | null) => void;
 	onOrderChange: (order: GalleryOrder) => void;
 	onReshuffle: () => void;
+	/** The year or the order is not the wall's own. */
+	changed: boolean;
+	onReset: () => void;
 }) {
 	const list = Object.entries(years).sort(([a], [b]) => b.localeCompare(a));
 	return (
@@ -121,6 +127,7 @@ export function GalleryToolbar({
 				<span />
 			)}
 			<div className="flex items-center gap-1.5">
+				<ListReset changed={changed} onReset={onReset} />
 				<ToggleGroup
 					aria-label="Order"
 					onValueChange={(value) => {

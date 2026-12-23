@@ -23,6 +23,7 @@ import { JobBoard } from "@/components/player-contracts/job-board";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
 import { apiGet } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
 
@@ -100,27 +101,32 @@ export default async function PlayerJobsPage({
 				title="Workshop contracts"
 			/>
 			<HandlerFact fact={workshopFact(board, filtered)} topic="workshop" />
-			<div className="space-y-4">
-				<BoardControls query={query} />
-				{board.items.length === 0 ? (
-					<Empty className="rounded-xl bg-muted/40">
-						<EmptyHeader>
-							<BriefcaseIcon className="mx-auto size-8 text-muted-foreground" />
-							<EmptyTitle>No contracts</EmptyTitle>
-							<EmptyDescription>
-								Nothing matches right now. Design one and pay other players to
-								complete it.
-							</EmptyDescription>
-						</EmptyHeader>
-					</Empty>
-				) : (
-					<JobBoard first={board} query={filters} />
-				)}
-				<p className="text-muted-foreground text-xs">
-					<Num value={board.total} /> live contract
-					{board.total === 1 ? "" : "s"}
-				</p>
-			</div>
+			<RememberedList
+				choices="code class minRewardCents sort"
+				name="player-contracts"
+			>
+				<div className="space-y-4">
+					<BoardControls query={query} />
+					{board.items.length === 0 ? (
+						<Empty className="rounded-xl bg-muted/40">
+							<EmptyHeader>
+								<BriefcaseIcon className="mx-auto size-8 text-muted-foreground" />
+								<EmptyTitle>No contracts</EmptyTitle>
+								<EmptyDescription>
+									Nothing matches right now. Design one and pay other players to
+									complete it.
+								</EmptyDescription>
+							</EmptyHeader>
+						</Empty>
+					) : (
+						<JobBoard first={board} query={filters} />
+					)}
+					<p className="text-muted-foreground text-xs">
+						<Num value={board.total} /> live contract
+						{board.total === 1 ? "" : "s"}
+					</p>
+				</div>
+			</RememberedList>
 		</PageContainer>
 	);
 }

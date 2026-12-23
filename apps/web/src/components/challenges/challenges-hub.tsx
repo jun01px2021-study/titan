@@ -9,6 +9,10 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import {
+	RememberedList,
+	RememberedReset,
+} from "@/components/site/remembered-list";
 import { newFirst, useSectionVisit } from "@/hooks/use-news";
 import { api } from "@/lib/api-client";
 import { CHALLENGES_HUB_KEY } from "@/lib/live/query-keys";
@@ -131,35 +135,43 @@ export function ChallengesHub({
 
 	return (
 		<>
-			<div className="space-y-4">
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<ShowSwitch
-						onChange={(next) =>
-							replaceParams({
-								set: null,
-								show: next === "live" ? null : next,
-							})
-						}
-						value={show}
+			<RememberedList
+				choices="show"
+				className="block"
+				linkedBy="set code q"
+				name="campaign"
+			>
+				<div className="space-y-4">
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						<ShowSwitch
+							onChange={(next) =>
+								replaceParams({
+									set: null,
+									show: next === "live" ? null : next,
+								})
+							}
+							value={show}
+						/>
+						<RememberedReset className="mr-auto" />
+						<Button onClick={() => setCodeOpen(true)} size="sm" variant="ghost">
+							<TicketIcon aria-hidden="true" />
+							Redeem event code
+						</Button>
+					</div>
+					<CampaignView
+						campaign={campaign}
+						faq={<ChallengesFaq />}
+						groups={groups}
+						newIds={newIds}
+						nowMs={nowMs}
+						onLeaderboard={(type, id) => setLeaderboard({ id, type })}
+						onSelect={(id) => replaceParams({ set: id })}
+						query={query}
+						show={show}
+						words={words}
 					/>
-					<Button onClick={() => setCodeOpen(true)} size="sm" variant="ghost">
-						<TicketIcon aria-hidden="true" />
-						Redeem event code
-					</Button>
 				</div>
-				<CampaignView
-					campaign={campaign}
-					faq={<ChallengesFaq />}
-					groups={groups}
-					newIds={newIds}
-					nowMs={nowMs}
-					onLeaderboard={(type, id) => setLeaderboard({ id, type })}
-					onSelect={(id) => replaceParams({ set: id })}
-					query={query}
-					show={show}
-					words={words}
-				/>
-			</div>
+			</RememberedList>
 
 			{boardOpened ? (
 				<LeaderboardDialog

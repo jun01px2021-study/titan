@@ -11,6 +11,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { QueryState } from "@/components/site/query-state";
+import { RememberedList } from "@/components/site/remembered-list";
 import { useMe } from "@/hooks/use-me";
 import { scrollBehavior } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
@@ -111,103 +112,110 @@ export function Upcoming() {
 	const filtered = filters.going || !!filters.type;
 
 	return (
-		<section className="space-y-4">
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h2 className="font-display font-extrabold text-2xl uppercase leading-none">
-					Upcoming
-				</h2>
-				<Tabs
-					onValueChange={(v) =>
-						filters.set("range", v === "week" ? null : String(v))
-					}
-					value={range}
-				>
-					<TabsList>
-						<TabsTrigger value="week">This week</TabsTrigger>
-						{QUARTERS.map((q) => (
-							<TabsTrigger key={q.id} title={q.months} value={q.id}>
-								{q.label}
-								<span className="hidden text-muted-foreground md:inline">
-									{q.months}
+		<RememberedList
+			choices="type going"
+			className="block"
+			linkedBy="range"
+			name="events-upcoming"
+		>
+			<section className="space-y-4">
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<h2 className="font-display font-extrabold text-2xl uppercase leading-none">
+						Upcoming
+					</h2>
+					<Tabs
+						onValueChange={(v) =>
+							filters.set("range", v === "week" ? null : String(v))
+						}
+						value={range}
+					>
+						<TabsList>
+							<TabsTrigger value="week">This week</TabsTrigger>
+							{QUARTERS.map((q) => (
+								<TabsTrigger key={q.id} title={q.months} value={q.id}>
+									{q.label}
+									<span className="hidden text-muted-foreground md:inline">
+										{q.months}
+									</span>
+								</TabsTrigger>
+							))}
+						</TabsList>
+					</Tabs>
+				</div>
+
+				<EventFilters signedIn={!!me} types={types} />
+
+				{range === "week" ? (
+					<div className="grid grid-cols-7 gap-1">
+						{groups.map((g, i) => (
+							<button
+								className={cn(
+									"flex flex-col items-center rounded-xl py-2 text-xs transition-colors",
+									i === 0
+										? "bg-foreground text-background"
+										: "bg-muted hover:bg-tint",
+									i > 0 && g.events.length === 0 && "text-muted-foreground"
+								)}
+								key={g.key}
+								onClick={() => scrollToDay(g.key)}
+								type="button"
+							>
+								<span>{weekdayShort.format(g.day)}</span>
+								<span className="font-display font-extrabold text-lg tabular-nums leading-tight">
+									{g.day.getDate()}
 								</span>
-							</TabsTrigger>
+								<span className="flex h-1.5 items-center">
+									{g.events.length > 0 ? (
+										<span className="block size-1.5 rounded-full bg-red-600" />
+									) : null}
+								</span>
+							</button>
 						))}
-					</TabsList>
-				</Tabs>
-			</div>
+					</div>
+				) : null}
 
-			<EventFilters signedIn={!!me} types={types} />
-
-			{range === "week" ? (
-				<div className="grid grid-cols-7 gap-1">
-					{groups.map((g, i) => (
-						<button
-							className={cn(
-								"flex flex-col items-center rounded-xl py-2 text-xs transition-colors",
-								i === 0
-									? "bg-foreground text-background"
-									: "bg-muted hover:bg-tint",
-								i > 0 && g.events.length === 0 && "text-muted-foreground"
-							)}
+				<QueryState
+					empty={
+						<Empty className="rounded-2xl bg-muted/50 py-10">
+							<EmptyHeader>
+								<EmptyTitle>
+									{filtered ? "No events match" : "Nothing planned yet"}
+								</EmptyTitle>
+								<EmptyDescription>
+									{filtered
+										? "Try All types, turn off Going or pick a longer range."
+										: "Pick a longer range above, or host an event yourself."}
+								</EmptyDescription>
+							</EmptyHeader>
+						</Empty>
+					}
+					error={error}
+					errorTitle="Couldn't load upcoming events"
+					isEmpty={nonEmpty.length === 0}
+					loading={isPending}
+					onRetry={() => refetch()}
+					skeleton={<EventGridSkeleton />}
+				>
+					{null}
+				</QueryState>
+				<div className="space-y-8">
+					{nonEmpty.map((g) => (
+						<div
+							className="scroll-mt-16 space-y-3"
+							id={`day-${g.key}`}
 							key={g.key}
-							onClick={() => scrollToDay(g.key)}
-							type="button"
 						>
-							<span>{weekdayShort.format(g.day)}</span>
-							<span className="font-display font-extrabold text-lg tabular-nums leading-tight">
-								{g.day.getDate()}
-							</span>
-							<span className="flex h-1.5 items-center">
-								{g.events.length > 0 ? (
-									<span className="block size-1.5 rounded-full bg-red-600" />
-								) : null}
-							</span>
-						</button>
+							<h3 className="flex items-baseline gap-2">
+								<span className="font-semibold">{weekday.format(g.day)}</span>
+								<span className="text-muted-foreground text-sm">
+									{dayHeading.format(g.day)}
+								</span>
+							</h3>
+							<EventGrid events={g.events} />
+						</div>
 					))}
 				</div>
-			) : null}
-
-			<QueryState
-				empty={
-					<Empty className="rounded-2xl bg-muted/50 py-10">
-						<EmptyHeader>
-							<EmptyTitle>
-								{filtered ? "No events match" : "Nothing planned yet"}
-							</EmptyTitle>
-							<EmptyDescription>
-								{filtered
-									? "Try All types, turn off Going or pick a longer range."
-									: "Pick a longer range above, or host an event yourself."}
-							</EmptyDescription>
-						</EmptyHeader>
-					</Empty>
-				}
-				error={error}
-				errorTitle="Couldn't load upcoming events"
-				isEmpty={nonEmpty.length === 0}
-				loading={isPending}
-				onRetry={() => refetch()}
-				skeleton={<EventGridSkeleton />}
-			>
-				{null}
-			</QueryState>
-			<div className="space-y-8">
-				{nonEmpty.map((g) => (
-					<div
-						className="scroll-mt-16 space-y-3"
-						id={`day-${g.key}`}
-						key={g.key}
-					>
-						<h3 className="flex items-baseline gap-2">
-							<span className="font-semibold">{weekday.format(g.day)}</span>
-							<span className="text-muted-foreground text-sm">
-								{dayHeading.format(g.day)}
-							</span>
-						</h3>
-						<EventGrid events={g.events} />
-					</div>
-				))}
-			</div>
-		</section>
+			</section>
+		</RememberedList>
 	);
 }

@@ -14,6 +14,7 @@ import { useState, useTransition } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
 import { InlineSkeleton } from "@/components/site/load-more";
+import { RememberedReset } from "@/components/site/remembered-list";
 import { useMe } from "@/hooks/use-me";
 import { countLabel } from "@/lib/format";
 
@@ -308,6 +309,7 @@ export function WorkshopToolbar({
 					options={SORT_OPTIONS}
 					value={params.get("sort") ?? "new"}
 				/>
+				<RememberedReset />
 			</div>
 			{active.length > 0 || pending ? (
 				<div className="flex flex-wrap items-center gap-1">

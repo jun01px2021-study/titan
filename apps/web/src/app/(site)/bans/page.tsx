@@ -19,6 +19,7 @@ import { OwnStrikes } from "@/components/bans/own-strikes";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
 import { apiGetPublicForPage } from "@/lib/api";
 import {
 	BAN_BOARD_PATH,
@@ -111,21 +112,23 @@ export default async function BanBoardPage({
 				title="Ban Board"
 			/>
 			<OwnStrikes className="mb-4" />
-			<div className="mb-4 space-y-2">
-				<BanBoardToolbar view={view} />
-				<PlayerFilterChip name={banned?.player.name} view={view} />
-				<SearchSummary
-					clearHref={banBoardHref({ ...view, q: "" })}
-					count={data.total}
-					noun={["ban", "bans"]}
-					query={view.q}
-				/>
-			</div>
-			{data.items.length === 0 ? (
-				<NoBans total={data.total} view={view} />
-			) : (
-				<BanBoardList first={data} now={Date.now()} view={view} />
-			)}
+			<RememberedList choices="status" linkedBy="q steamId" name="bans">
+				<div className="mb-4 space-y-2">
+					<BanBoardToolbar view={view} />
+					<PlayerFilterChip name={banned?.player.name} view={view} />
+					<SearchSummary
+						clearHref={banBoardHref({ ...view, q: "" })}
+						count={data.total}
+						noun={["ban", "bans"]}
+						query={view.q}
+					/>
+				</div>
+				{data.items.length === 0 ? (
+					<NoBans total={data.total} view={view} />
+				) : (
+					<BanBoardList first={data} now={Date.now()} view={view} />
+				)}
+			</RememberedList>
 		</PageContainer>
 	);
 }

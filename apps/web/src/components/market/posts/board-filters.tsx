@@ -17,6 +17,7 @@ import { useId, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
+import { RememberedReset } from "@/components/site/remembered-list";
 import { ITEM_QUALITIES } from "@/lib/items";
 
 import { type BoardFilters, type ItemRef, NO_FILTERS } from "./board-query";
@@ -280,6 +281,7 @@ export function BoardFilterBar({
 							set={set}
 						/>
 					</div>
+					<RememberedReset />
 				</div>
 			</section>
 			<section
@@ -290,6 +292,7 @@ export function BoardFilterBar({
 					<SearchField filters={filters} id={id} set={set} />
 					<QualityField filters={filters} id={id} set={set} />
 					<SortField filters={filters} id={id} set={set} />
+					<RememberedReset />
 				</div>
 				<ItemFilters filters={filters} id={id} set={set} signedIn={signedIn} />
 			</section>

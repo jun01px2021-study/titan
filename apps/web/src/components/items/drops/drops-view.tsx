@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 
 import { MarketTabs } from "@/components/market/browse/market-tabs";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 
@@ -75,13 +76,19 @@ export function DropsView({
 				>
 					Latest finds
 				</h2>
-				<DropsFilters filters={filters} onFilters={setFilters} />
-				<DropsRiver
-					filters={filters}
-					initial={view === dropsHref(served) ? page : undefined}
-					key={view}
-					onFilters={setFilters}
-				/>
+				<RememberedList
+					choices="how quality"
+					className="space-y-3"
+					name="drops"
+				>
+					<DropsFilters filters={filters} onFilters={setFilters} />
+					<DropsRiver
+						filters={filters}
+						initial={view === dropsHref(served) ? page : undefined}
+						key={view}
+						onFilters={setFilters}
+					/>
+				</RememberedList>
 			</section>
 			<section className="rounded-3xl bg-card p-4 sm:p-6">
 				<SerialLookup />

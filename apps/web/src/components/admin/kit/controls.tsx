@@ -1,6 +1,7 @@
 "use client";
 
 import { Input } from "@hype/ui/components/input";
+import { ListReset } from "@hype/ui/components/list-reset";
 import { cn } from "@hype/ui/lib/utils";
 import { SearchIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -8,6 +9,7 @@ import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
 
 import { type SelectOption, SimpleSelect } from "../simple-select";
+import { useResets } from "./filter-resets";
 
 /** Search box with a clear button. The caller debounces. */
 export function SearchField({
@@ -119,7 +121,10 @@ export function FilterChips<T extends string>({
 	);
 }
 
-/** Filter row: search on the left, chips and buttons after it. */
+/**
+ * Filter row: search on the left, chips and buttons after it, and Reset while
+ * the page's filters differ from their defaults (#1623).
+ */
 export function FilterBar({
 	children,
 	className,
@@ -127,11 +132,20 @@ export function FilterBar({
 	children: ReactNode;
 	className?: string;
 }) {
+	const resets = useResets();
 	return (
 		<div
 			className={cn("flex flex-wrap items-center gap-x-3 gap-y-2", className)}
 		>
 			{children}
+			<ListReset
+				changed={resets.length > 0}
+				onReset={() => {
+					for (const reset of resets) {
+						reset();
+					}
+				}}
+			/>
 		</div>
 	);
 }
