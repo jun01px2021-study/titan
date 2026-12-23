@@ -6,6 +6,7 @@ import { EyeIcon, GiftIcon, RepeatIcon, ShieldAlertIcon } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 
+import { ZoneText } from "@/components/core/zone-text";
 import { BackLink } from "@/components/site/back-link";
 import { Prose } from "@/components/site/prose";
 import { SIDE_TITLE } from "@/components/site/section-title";
@@ -20,12 +21,13 @@ import { EventContracts } from "./event-contracts";
 import { EventCover } from "./event-cover";
 import { EventPack } from "./event-pack";
 import { EventPeople } from "./event-people";
+import { EventRange } from "./event-range";
 import { AddToCalendar, ShareEvent } from "./event-share";
 import { WhenRow, WhereRow } from "./event-when-where";
 import { ModerationToolbar } from "./moderation-toolbar";
 import { RsvpButtons } from "./rsvp-buttons";
 import type { EventDetail } from "./types";
-import { countdown, dateTile, formatDate, formatEventRange } from "./utils";
+import { countdown, dateTile } from "./utils";
 import { ViewTracker } from "./view-tracker";
 
 type Detail = EventDetail["event"];
@@ -35,7 +37,6 @@ const CHIP =
 
 /** The cover: the host's banner, or the server's map or a colour with the date. */
 function Cover({ event }: { event: Detail }) {
-	const { day, month } = dateTile(event.startAt);
 	return (
 		<EventCover
 			className="aspect-[16/10] w-full rounded-2xl"
@@ -45,18 +46,12 @@ function Cover({ event }: { event: Detail }) {
 		>
 			{event.banner ? null : (
 				<div className="absolute inset-x-5 bottom-4 text-white">
-					<p
-						className="font-semibold text-sm text-white/75 uppercase tracking-widest"
-						suppressHydrationWarning
-					>
-						{month}
-					</p>
-					<p
-						className="font-display font-extrabold text-7xl tabular-nums leading-none"
-						suppressHydrationWarning
-					>
-						{day}
-					</p>
+					<ZoneText className="block font-semibold text-sm text-white/75 uppercase tracking-widest">
+						{() => dateTile(event.startAt).month}
+					</ZoneText>
+					<ZoneText className="block font-display font-extrabold text-7xl tabular-nums leading-none">
+						{() => dateTile(event.startAt).day}
+					</ZoneText>
 				</div>
 			)}
 			{event.live ? (
@@ -179,11 +174,7 @@ function Extras({ detail }: { detail: EventDetail }) {
 									href={`/events/${s.id}`}
 								>
 									<RepeatIcon className="size-3.5 shrink-0 text-muted-foreground" />
-									<span suppressHydrationWarning>
-										{s.allDay
-											? formatDate(s.startAt)
-											: formatEventRange({ ...s, allDay: false })}
-									</span>
+									<EventRange event={s} />
 								</Link>
 							</li>
 						))}

@@ -3,8 +3,8 @@ import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { Credits } from "@/components/core/num";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { formatDate } from "@/lib/format";
 
 function Fact({ children, label }: { children: ReactNode; label: string }) {
 	return (
@@ -37,9 +37,7 @@ export function HeadFacts({
 				<Credits cents={head.amountCents} />
 			</Fact>
 			<Fact label="Taken on">
-				<time dateTime={head.claimedAt} suppressHydrationWarning>
-					{formatDate(head.claimedAt)}
-				</time>
+				<ViewerDate at={head.claimedAt} />
 			</Fact>
 			{head.server ? <Fact label="Server">{head.server.name}</Fact> : null}
 		</dl>

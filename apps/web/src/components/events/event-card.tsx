@@ -15,6 +15,7 @@ import {
 	XIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { ZoneText } from "@/components/core/zone-text";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { DateTile } from "./date-tile";
@@ -147,7 +148,7 @@ export function EventCard({
 			</Link>
 			<div className="flex flex-1 flex-col gap-2 p-4">
 				<p className="flex flex-wrap items-center gap-x-2 font-medium text-muted-foreground text-xs">
-					<span suppressHydrationWarning>{timeLine(event)}</span>
+					<ZoneText>{() => timeLine(event)}</ZoneText>
 					<span
 						className={cn(event.live && "text-red-600 dark:text-red-400")}
 						suppressHydrationWarning

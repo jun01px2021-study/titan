@@ -9,9 +9,10 @@ import { SwordsIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { OpenSection } from "@/components/core/open-section";
+import { EventRange } from "@/components/events/event-range";
 import { EventsNav } from "@/components/events/events-nav";
 import type { RaidsResponse } from "@/components/events/types";
-import { formatEventRange, steamConnectUrl } from "@/components/events/utils";
+import { steamConnectUrl } from "@/components/events/utils";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet } from "@/lib/api";
@@ -92,11 +93,13 @@ export default async function RaidsPage() {
 											</Link>
 											<p className="text-muted-foreground text-xs">
 												{r.server} ·{" "}
-												{formatEventRange({
-													allDay: false,
-													endAt: r.endsAt,
-													startAt: r.startsAt,
-												})}
+												<EventRange
+													event={{
+														allDay: false,
+														endAt: r.endsAt,
+														startAt: r.startsAt,
+													}}
+												/>
 											</p>
 										</div>
 										<div className="flex items-center gap-2">

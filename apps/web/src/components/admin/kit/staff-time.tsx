@@ -3,6 +3,7 @@
 import { cn } from "@hype/ui/lib/utils";
 
 import { RelativeTime } from "@/components/site/relative-time";
+import { useShownZone } from "@/hooks/use-viewer-zone";
 import {
 	formatUtcDate,
 	formatUtcDateTime,
@@ -31,6 +32,8 @@ export function StaffTime({
 	utcDay?: boolean;
 	className?: string;
 }) {
+	// A new zone draws the time anew: React keeps the server's UTC text (#1476).
+	const zone = useShownZone();
 	const viewer = dateOnly ? formatViewerDate : formatViewerDateTime;
 	const text = utcDay ? formatUtcDate(date) : viewer(date);
 	if (!(date && text)) {
@@ -41,6 +44,7 @@ export function StaffTime({
 			<time
 				className="block tabular-nums"
 				dateTime={new Date(date).toISOString()}
+				key={zone}
 				suppressHydrationWarning
 				title={formatUtcDateTime(date)}
 			>

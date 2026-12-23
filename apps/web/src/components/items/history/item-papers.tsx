@@ -13,12 +13,12 @@ import { HeadStage } from "@/components/bounty-heads/head-art";
 import { HeadFacts } from "@/components/bounty-heads/head-facts";
 import { headLabel } from "@/components/bounty-heads/head-text";
 import { Num } from "@/components/core/num";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { GiftGlyph } from "@/components/items/gift-badge";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { ItemSoundPlayer } from "@/components/items/preview/item-sound";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatDate } from "@/lib/format";
 
 import { HistoryPlayerChip, QualityChip, qualityVar } from "./history-parts";
 
@@ -61,11 +61,7 @@ const STATES: Record<
 
 /** An absolute date. The server and the browser may sit in different time zones. */
 export function DateText({ iso }: { iso: string }) {
-	return (
-		<time dateTime={iso} suppressHydrationWarning>
-			{formatDate(iso)}
-		</time>
-	);
+	return <ViewerDate at={iso} />;
 }
 
 /** One number of the papers. `wide` text (a time like "6 years ago") wraps
