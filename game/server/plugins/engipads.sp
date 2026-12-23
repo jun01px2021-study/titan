@@ -86,16 +86,16 @@ enum //Plugin Enabled states
 }
 
 /* Global vars */
-static int g_iPadType[2048];
-static int g_iObjectParticle[2048];
-static int g_iPlayerDamageTaken[MAXPLAYERS + 1];
-static float g_flPlayerBoostEndTime[MAXPLAYERS + 1];
-static int g_fPadCondFlags[MAXPLAYERS + 1];
+int g_iPadType[2048];
+int g_iObjectParticle[2048];
+int g_iPlayerDamageTaken[MAXPLAYERS + 1];
+float g_flPlayerBoostEndTime[MAXPLAYERS + 1];
+int g_fPadCondFlags[MAXPLAYERS + 1];
 
-static char g_szOffsetStartProp[64];
-static int g_iOffsetMatchingTeleporter = -1;
+char g_szOffsetStartProp[64];
+int g_iOffsetMatchingTeleporter = -1;
 
-static Handle g_hPadCookie;
+Handle g_hPadCookie;
 static Handle g_hPadTimerAnnounce;
 
 /* Convars */
