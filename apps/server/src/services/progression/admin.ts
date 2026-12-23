@@ -96,7 +96,6 @@ interface ContractDoc {
 	legacyId?: number | string | null;
 	maxQuantity?: number | null;
 	name?: string | null;
-	season?: string | null;
 }
 
 export function toContractDto(
@@ -115,7 +114,6 @@ export function toContractDto(
 		legacyId: c.legacyId ?? null,
 		maxQuantity: c.maxQuantity ?? 0,
 		name: c.name ?? "",
-		season: c.season || null,
 		...(taskCount === undefined ? {} : { taskCount }),
 	};
 }

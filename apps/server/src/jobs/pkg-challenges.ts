@@ -13,14 +13,12 @@ import { ensureModeModules } from "../services/challenges/mode-modules";
 import { carryOverMvmChallenges } from "../services/challenges/mvm-carry-over";
 import { ensureMvmPacks } from "../services/challenges/mvm-packs";
 import { priceBattlePassOnce } from "../services/challenges/price-battle-pass";
-import { SANTA_HAT_PACK } from "../services/challenges/santa-hat-pack";
-import { ensureSeasonContracts } from "../services/challenges/season-contracts";
+import { santaHatToPack } from "../services/challenges/santa-hat-to-pack";
 import {
 	ensureSeasonPack,
 	SEASON_PACKS,
 } from "../services/challenges/season-pack";
 import { ensureTitlePacks } from "../services/challenges/title-packs";
-import { syncTurnInGoals } from "../services/challenges/turn-in-goals";
 import { unlockPastPacksOnce } from "../services/challenges/unlock-past";
 import { resetSidePanelsOnce } from "../services/game/challenges-contracts/side-panel-backfill";
 import { defineJob, type Job } from "./types";
@@ -94,12 +92,12 @@ const communityChallengePool = defineJob({
 });
 
 /** The code-defined packs `challenges-ensure-season-pack` puts in place. */
-export const CODE_PACKS = [...SEASON_PACKS, ARCADE_PACK, SANTA_HAT_PACK];
+export const CODE_PACKS = [...SEASON_PACKS, ARCADE_PACK];
 
 /**
  * Puts the code-defined challenge packs in place (Smissmas: all five pay a
- * year of Titan Plus; Slender Fortress, #361; the Arcade Campaign, #989;
- * Santa Hat 2026, #1628) once each one is on. A no-op for a pack that exists.
+ * year of Titan Plus and Santa Hat 2026; Slender Fortress, #361; the Arcade
+ * Campaign, #989) once each one is on. A no-op for a pack that exists.
  */
 const ensureSeasonPackJob = defineJob({
 	name: "challenges-ensure-season-pack",
@@ -195,48 +193,21 @@ const ensureAotPacksJob = defineJob({
 });
 
 /**
- * Tags the daily contracts as the season's festive contracts (Christmas:
- * five turned in earn Santa Hat 2026) while no contract carries the season.
- * A no-op after that, so staff edits in the contract editor stay. Alerts
- * when there is no daily contract to tag: then nobody can earn the reward.
+ * Santa Hat 2026 is a reward of the Smissmas 2026 pack (#1751): puts it there,
+ * gives it once to everyone who had finished the pack, and ends the campaign
+ * that counted contracts turned in. A single marker read once it is done.
  */
-const ensureSeasonContractsJob = defineJob({
-	name: "contracts-ensure-season-tag",
+const santaHatToPackJob = defineJob({
+	name: "challenges-santa-hat-to-pack",
 	async run(ctx) {
-		const result = await ensureSeasonContracts();
-		if (result.tagged > 0) {
-			ctx.log("season contracts tagged", { ...result });
-		}
-		if (result.reason === "none") {
-			await ctx.alert(
-				"no-season-contracts",
-				`No enabled daily contract to tag for ${result.season}: nobody can earn its reward.`,
-				{ ...result }
-			);
+		const result = await santaHatToPack(new Date(), ctx.signal);
+		if (result) {
+			ctx.log("santa hat to the pack", { ...result });
 		}
 		return result;
 	},
 	runOnStart: true,
 	schedule: "*/10 * * * *",
-});
-
-/**
- * Campaign goals that count contracts turned in (#1628): players whose
- * turn-ins are not on their goal yet, like the ones from before the campaign
- * was made. Every turn-in counts at once by itself. A no-op when all are up
- * to date.
- */
-const syncTurnInGoalsJob = defineJob({
-	name: "challenges-sync-turn-in-goals",
-	async run(ctx) {
-		const result = await syncTurnInGoals(new Date(), ctx.signal);
-		if (result.players + result.failed > 0) {
-			ctx.log("turn-in goals", { ...result });
-		}
-		return result;
-	},
-	runOnStart: true,
-	schedule: "3-59/10 * * * *",
 });
 
 /** Rows in law_modules for the objectives of one game mode. A no-op once they exist. */
@@ -334,9 +305,8 @@ export const challengesJobs: Job[] = [
 	ensureMvmPacksJob,
 	ensureTitlePacksJob,
 	ensureAotPacksJob,
-	ensureSeasonContractsJob,
+	santaHatToPackJob,
 	ensureModeModulesJob,
-	syncTurnInGoalsJob,
 	unlockPastPacksJob,
 	priceBattlePassJob,
 	autoSidePanelsJob,

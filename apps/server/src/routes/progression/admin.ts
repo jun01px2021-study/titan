@@ -12,7 +12,6 @@ import {
 	contractsSettingsSchema,
 } from "@hype/contracts/contracts-hub";
 import { isoDateTimeSchema } from "@hype/contracts/dates";
-import { SEASON_IDS } from "@hype/contracts/flair-catalog";
 import { BattlepassRewardModel, CampaignModel, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { ContractAcceptSoundSchema } from "@hype/game-contract";
@@ -146,15 +145,6 @@ const contractInput = z.object({
 		.max(60 * 60 * 24 * 365),
 	maxQuantity: z.number().int().min(0).max(100),
 	name: z.string().trim().max(120),
-	/**
-	 * Season this contract belongs to (a FlairSeason id), or null for none.
-	 * Turning in a season contract counts toward that season's Flair reward.
-	 */
-	season: z
-		.string()
-		.refine((id) => SEASON_IDS.includes(id), "Unknown season")
-		.nullable()
-		.optional(),
 });
 
 const seasonRewardSchema = z.object({

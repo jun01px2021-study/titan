@@ -205,7 +205,6 @@ describe("job convert-ended-themes", () => {
 			name: "Naughty List",
 			origin: "theme",
 		});
-		expect(job?.season).toBeUndefined();
 		const task = await ContractTaskModel.findOne({
 			contractId: job?._id,
 		}).lean();

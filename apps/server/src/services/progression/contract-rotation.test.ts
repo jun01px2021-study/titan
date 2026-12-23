@@ -11,7 +11,6 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import { CHRISTMAS_2026 } from "@hype/contracts/flair-catalog";
 import {
 	ContractModel,
 	ContractOfferModel,
@@ -224,9 +223,8 @@ describe("restock with turns", () => {
 		expect((await onBoard(later)).sort()).toEqual(first.sort());
 	});
 
-	test("event, season, rare and class contracts take no turn", async () => {
+	test("event, rare and class contracts take no turn", async () => {
 		const always = [
-			...(await makeContracts(2, "Festive", { season: CHRISTMAS_2026.id })),
 			...(await makeContracts(2, "Snow", { event: "christmas" })),
 			...(await makeContracts(2, "Rank", {}, "class")),
 		];

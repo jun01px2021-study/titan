@@ -277,7 +277,6 @@ interface ContractRow {
 	name?: string | null;
 	origin?: "campaign" | "guild" | "pool" | "theme" | null;
 	parkedAt?: Date | null;
-	season?: string | null;
 }
 
 const CONTRACT_FIELDS = {
@@ -291,15 +290,14 @@ const CONTRACT_FIELDS = {
 	name: 1,
 	origin: 1,
 	parkedAt: 1,
-	season: 1,
 } as const;
 
-/** A holiday or season contract is only given while it is on the board. */
+/** A holiday contract is only given while it is on the board. */
 function contractStand(
 	contract: ContractRow,
 	offered: ReadonlySet<string>
 ): Stand {
-	const timed = Boolean(contract.event || contract.season);
+	const timed = Boolean(contract.event);
 	const on = contract.enabled && !contract.parkedAt;
 	if (on && (!timed || offered.has(String(contract._id)))) {
 		return "now";

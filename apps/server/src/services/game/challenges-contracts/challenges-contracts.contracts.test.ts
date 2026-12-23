@@ -4,20 +4,17 @@
 //
 // Run: TEST_DATABASE_URL=mongodb://127.0.0.1:27017/hype_test_game_challenges-contracts?replicaSet=rs0 \
 //      bun test src/services/game/challenges-contracts
-import { describe, expect, setSystemTime, spyOn, test } from "bun:test";
-import { CHRISTMAS_2026 } from "@hype/contracts/flair-catalog";
+import { describe, expect, spyOn, test } from "bun:test";
 
 import {
 	ContractModel,
 	ContractOfferModel,
 	ContractRunModel,
 	ContractTaskModel,
-	FlairUnlockModel,
 	GameContractMetaModel,
 	GameContractRewardModel,
 	NotificationModel,
 	ProfileModel,
-	UserChallengeModel,
 } from "@hype/db";
 import {
 	ContractOfferDetailSchema,
@@ -27,10 +24,6 @@ import {
 	contractOverdueFeeCents,
 } from "@hype/game-contract";
 
-import { ensureModeModules } from "../../challenges/mode-modules";
-import { SANTA_HAT_PACK } from "../../challenges/santa-hat-pack";
-import { ensureSeasonPack } from "../../challenges/season-pack";
-import { ensureSiteItems } from "../../inventory/site-items";
 import { takeContract } from "../../progression/hub/hub-actions";
 import { createSimServer } from "../testing/sim";
 import {
@@ -296,66 +289,6 @@ describe("contracts", () => {
 		const after = await activeSection(A);
 		expect(after?.status).toBe("active");
 		expect(after?.tasks.map((t) => t.progress)).toEqual([300, 2]);
-	});
-
-	test("turning in contracts gives the season Flair item at the campaign's goal, through the game event", async () => {
-		// The middle of the season, with a sim server started at that time.
-		setSystemTime(new Date((CHRISTMAS_2026.from + CHRISTMAS_2026.until) / 2));
-		try {
-			suite.sim = await createSimServer(suite.app);
-			const userId = await join(A);
-			const { contractId, offerIds } = await seedContract({ scoreGoal: 20 });
-			await ensureSiteItems();
-			await ensureModeModules();
-			expect((await ensureSeasonPack(SANTA_HAT_PACK)).created).toBe(true);
-			// Two short of the goal before the two turn-ins below.
-			await ContractRunModel.insertMany(
-				Array.from({ length: 3 }, () => ({
-					contractId,
-					rewardedAt: new Date(),
-					status: "rewarded",
-					steamId: A,
-					userId,
-				}))
-			);
-			const owned = () => FlairUnlockModel.find({ steamId: A }).lean();
-			const goal = () => UserChallengeModel.findOne({ userId }).lean();
-			const finishAndTurnIn = async (offerId: string) => {
-				await accept(A, offerId);
-				const active = await activeSection(A);
-				const kills = active?.tasks.find(
-					(t) => t.name === "Kills (real players)"
-				);
-				counters(A, { [`contract:${active?.runId}:${kills?.id}`]: 11 });
-				await suite.sim.flush();
-				// A finished contract that is not turned in gives nothing.
-				const before = (await owned()).length;
-				const turnIn = await emit(
-					"contracts.turnIn",
-					A,
-					{ runId: active?.runId },
-					true
-				);
-				expect(turnIn.result?.status).toBe("applied");
-				return before;
-			};
-			expect(await finishAndTurnIn(offerIds[0] as string)).toBe(0);
-			expect(await owned()).toHaveLength(0);
-			expect(await goal()).toMatchObject({ progress: 4, status: "active" });
-			expect(await finishAndTurnIn(offerIds[1] as string)).toBe(0);
-			const rows = await owned();
-			expect(rows).toHaveLength(1);
-			expect(rows[0]).toMatchObject({
-				itemId: "hat-santa-2026",
-				source: "contract",
-			});
-			expect(await goal()).toMatchObject({
-				progress: 5,
-				status: "completed",
-			});
-		} finally {
-			setSystemTime();
-		}
 	});
 
 	test("score contracts: each hit adds the task CP", async () => {

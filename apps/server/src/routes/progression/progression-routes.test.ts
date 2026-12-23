@@ -1,9 +1,9 @@
 // HTTP-level checks of the progression mutations: the daily claim (gem
 // payout) and the admin tooling require an Idempotency-Key, an exact replay
 // returns the stored response without paying twice, and concurrent claims with
-// distinct keys pay at most once per cooldown window. Contract season tags,
-// templates and ranks are in progression-contracts-admin.test.ts; the shared
-// harness in progression-routes.fixtures.ts.
+// distinct keys pay at most once per cooldown window. Contract templates
+// and ranks are in progression-contracts-admin.test.ts; the shared harness in
+// progression-routes.fixtures.ts.
 import { describe, expect, test } from "bun:test";
 
 import { IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts/idempotency";

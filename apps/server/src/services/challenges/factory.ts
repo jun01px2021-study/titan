@@ -31,6 +31,7 @@ import {
 	NON_ROOT_MAX_USES,
 	type RewardInput,
 } from "./factory-rewards";
+import { RETIRED_MODULES } from "./mode-modules";
 import { normalizeEventCode } from "./rules";
 
 type Id = mongoose.Types.ObjectId;
@@ -110,7 +111,10 @@ export async function factoryOptions(staff: Staff) {
 			.sort({ createdAt: -1 })
 			.limit(500)
 			.lean<FactorySetRow[]>(),
-		LawModuleModel.find({}, { code: 1, description: 1 })
+		LawModuleModel.find(
+			{ code: { $nin: [...RETIRED_MODULES] } },
+			{ code: 1, description: 1 }
+		)
 			.sort({ code: 1 })
 			.lean(),
 	]);
@@ -339,7 +343,10 @@ export async function createChallenge(
 			message: "You can only add goals to campaign contracts you created.",
 		});
 	}
-	const module = await LawModuleModel.exists({ _id: input.lawModuleId });
+	const module = await LawModuleModel.exists({
+		_id: input.lawModuleId,
+		code: { $nin: [...RETIRED_MODULES] },
+	});
 	if (!module) {
 		throw new ChallengeError("INVALID_INPUT", {
 			message: "Unknown goal module.",

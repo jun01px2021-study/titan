@@ -55,6 +55,7 @@ import {
 	LEADERBOARD_MAX_ROWS,
 	setLeaderboard,
 } from "../services/challenges/leaderboards";
+import { RETIRED_MODULES } from "../services/challenges/mode-modules";
 import { factoryRoutes } from "./challenges/factory";
 
 const TAGS = ["challenges"];
@@ -183,7 +184,11 @@ export const challengesRoutes = new Hono<AppEnv>()
 		}
 	)
 	.get("/law-modules", async (c) => {
-		const modules = await LawModuleModel.find({}).sort({ code: 1 }).lean();
+		const modules = await LawModuleModel.find({
+			code: { $nin: [...RETIRED_MODULES] },
+		})
+			.sort({ code: 1 })
+			.lean();
 		cacheFor(c, 300);
 		return c.json({
 			items: modules.map((m) => ({

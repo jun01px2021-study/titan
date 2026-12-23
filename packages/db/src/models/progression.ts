@@ -91,12 +91,6 @@ const contractSchema = new Schema(
 		 * It comes back with the pack; one staff switched off has no date.
 		 */
 		parkedAt: { type: Date },
-		/**
-		 * Season id (FlairSeason.id, for example "christmas-2026") when this is a
-		 * season contract: turning it in during that season counts toward the
-		 * season's Flair reward (apps/server/src/services/flair/season.ts).
-		 */
-		season: { type: String },
 		/** `theme` contracts: the challenge it was made from. One contract each. */
 		sourceChallengeId: { ref: "Challenge", type: ObjectId },
 	},
@@ -104,7 +98,6 @@ const contractSchema = new Schema(
 );
 contractSchema.plugin(legacyPlugin);
 contractSchema.index({ enabled: 1 });
-contractSchema.index({ season: 1 }, { sparse: true });
 contractSchema.index(
 	{ sourceChallengeId: 1 },
 	{
@@ -236,8 +229,6 @@ contractRunSchema.index({ userId: 1, status: 1 });
 contractRunSchema.index({ userId: 1, category: 1, acceptedAt: -1 });
 contractRunSchema.index({ status: 1, acceptedAt: 1, _id: 1 });
 contractRunSchema.index({ category: 1, status: 1, acceptedAt: 1, _id: 1 });
-// Contracts turned in during a campaign (#1628).
-contractRunSchema.index({ status: 1, rewardedAt: 1 });
 
 export const ContractRunModel = defineModel("ContractRun", contractRunSchema);
 export type ContractRun = InferSchemaType<typeof contractRunSchema>;

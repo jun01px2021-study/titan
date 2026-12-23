@@ -175,7 +175,6 @@ function fromInfo(
 	| "reports"
 	| "rewards"
 	| "scoreGoal"
-	| "season"
 	| "tasks"
 	| "tier"
 > {
@@ -193,7 +192,6 @@ function fromInfo(
 		reports: 0,
 		rewards: hubRewardsOf(look.rewards.get(String(info.id)) ?? [], look.images),
 		scoreGoal: info.scoreGoal,
-		...(info.season ? { season: info.season } : {}),
 		tasks: tasks.map((t) => taskOf(t, look)),
 		tier: info.tier,
 	};

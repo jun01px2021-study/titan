@@ -26,7 +26,6 @@ import {
 } from "@hype/game-contract";
 import type { z } from "zod";
 
-import { countTurnIn } from "../../challenges/turn-in-goals";
 import { guildPicksOf } from "../../guilds/guild-picks";
 import { releasePlayerSlots } from "../../player-contracts/slots";
 import { taskCountsOn } from "../../player-contracts/targets";
@@ -316,8 +315,6 @@ export async function applyTurnIn(
 		reason: "contracts.turnIn",
 		xpReason: XP_REASON,
 	});
-	// Campaigns that count contracts turned in, like the Santa Hat's (#1628).
-	await countTurnIn(ctx, userId);
 	if (info?.category === "class") {
 		const { session } = ctx;
 		await shareThings("contract_done", userId, [{ name: info.name }], {

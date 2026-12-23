@@ -60,8 +60,6 @@ export interface UnifiedContract {
 	difficulty: "easy" | "medium" | "hard" | "elite" | null;
 	/** Drives "time left" and "ending soon". */
 	expiresAt: string | null;
-	/** Christmas pool. */
-	festive?: boolean;
 	goal: number;
 	/** "<source>:<native id>" */
 	id: string;

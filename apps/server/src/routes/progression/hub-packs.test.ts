@@ -39,6 +39,7 @@ const { card, codeOf, hubOf, send } = await hubHarness();
 const { ensureSeasonPack, SMISSMAS_2026 } = await import(
 	"../../services/challenges/season-pack"
 );
+const { ensureSiteItems } = await import("../../services/inventory/site-items");
 
 setDefaultTimeout(60_000);
 
@@ -67,13 +68,15 @@ describe("challenge packs", () => {
 		expiresAt: new Date(Date.now() + until),
 		unlockAt: new Date(Date.now() + from),
 	});
-	const seedLaw = () =>
-		LawModuleModel.insertMany(
+	const seedLaw = async () => {
+		await ensureSiteItems();
+		await LawModuleModel.insertMany(
 			["kill", "heal", "play_time", "win_round", "assist"].map((code) => ({
 				code,
 				description: `Counts ${code}`,
 			}))
 		);
+	};
 
 	test("the season pack is made once, only in season, only with its modules", async () => {
 		expect(await ensureSeasonPack(pack(-DAY, 30 * DAY))).toMatchObject({
@@ -124,10 +127,15 @@ describe("challenge packs", () => {
 			offerEndsAt: null,
 			pack: {
 				after: [],
-				// The bonus stands apart: a year of Titan+ for all five.
+				// The bonus stands apart: a year of Titan+ and the hat for all five.
 				bonus: {
 					completed: 0,
-					rewards: [{ amount: 12, kind: "plus" }],
+					rewards: expect.arrayContaining([
+						{ amount: 12, kind: "plus" },
+						expect.objectContaining({
+							item: expect.objectContaining({ name: "Santa Hat 2026" }),
+						}),
+					]),
 					target: 5,
 				},
 				event: false,

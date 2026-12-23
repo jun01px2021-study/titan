@@ -2,8 +2,6 @@
 // templates and rewards, all in one transaction. Shared by the pool seed
 // (./seed.ts), the ended themes (services/challenges/theme-jobs.ts) and the
 // contracts of the campaign (services/challenges/campaign-contracts.ts).
-// A job written here never carries a season: the season's Flair reward counts
-// only the contracts staff tag for it (services/challenges/season-contracts.ts).
 import {
 	ContractModel,
 	ContractTaskModel,

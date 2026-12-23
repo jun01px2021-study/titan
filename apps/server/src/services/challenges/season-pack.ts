@@ -1,12 +1,15 @@
 // Challenge packs the server keeps in place: the Smissmas pack goes live with
-// the Christmas season and pays a year of Titan Plus once every challenge in
-// it is done (the set bonus: game/challenges-contracts); the Slender Fortress
+// the Christmas season and pays a year of Titan Plus and Santa Hat 2026 (#1751)
+// once every challenge in it is done (the set bonus: game/challenges-contracts;
+// a season's look is its pack's reward, never a count of contracts turned in);
+// the Slender Fortress
 // (#361), Ghost Town MvM (#363) and Halloween spell (#364, spell-packs.ts)
 // packs stay for good; New Year 2027 (#1684, new-year-pack.ts) runs for three
 // days; the weekly packs from Week 11 on (#751, weekly-packs.ts) stay for good.
 // The `challenges-ensure-season-pack` job creates each one once; after that
 // staff own it (edits in the Challenge Factory stay).
 import { CHRISTMAS_2026 } from "@hype/contracts/flair-catalog";
+import { siteItemLegacyId } from "@hype/contracts/site-items";
 import {
 	ChallengeCategoryModel,
 	ChallengeModel,
@@ -72,11 +75,6 @@ export interface SeasonPack {
 	gemPrice?: number;
 	/** Its own picture (a site path or https URL). Unset: the category's banner. */
 	image?: string;
-	/**
-	 * Keeps `unlockAt` when it is past, for a goal that counts from the
-	 * season's first day. Default: the pack starts when it is made.
-	 */
-	keepUnlockAt?: boolean;
 	key: string;
 	name: string;
 	plusMonths: number;
@@ -90,10 +88,13 @@ export interface SeasonPack {
 	unlockAt: Date;
 }
 
+const SANTA_HAT = siteItemLegacyId({ id: "hat-santa-2026", source: "flair" });
+
 /**
  * Smissmas 2026: five challenges for the whole season, on any Titan server
  * and against any enemy (most servers run MvM). All five pay a year of
- * Titan Plus.
+ * Titan Plus and Santa Hat 2026, which a player owns once
+ * (game/challenges-contracts/payout.ts).
  */
 export const SMISSMAS_2026: SeasonPack = {
 	category: "Winter Brawl",
@@ -130,11 +131,12 @@ export const SMISSMAS_2026: SeasonPack = {
 		},
 	],
 	description:
-		"Finish all five goals before the Smissmas season ends to get 1 year of Titan+.",
+		"Finish all five goals before the Smissmas season ends to get 1 year of Titan+ and Santa Hat 2026.",
 	expiresAt: new Date(CHRISTMAS_2026.until),
 	key: "smissmas-2026",
 	name: "Smissmas 2026",
 	plusMonths: 12,
+	rewards: SANTA_HAT === null ? [] : [{ itemLegacyId: SANTA_HAT, quantity: 1 }],
 	unlockAt: new Date(CHRISTMAS_2026.from),
 };
 
@@ -403,9 +405,7 @@ export async function ensureSeasonPack(
 	}
 	const category = await categoryId(pack.category, await bannerOf(pack));
 	const unlockAt =
-		pack.keepUnlockAt || pack.unlockAt.getTime() > now.getTime()
-			? pack.unlockAt
-			: now;
+		pack.unlockAt.getTime() > now.getTime() ? pack.unlockAt : now;
 	try {
 		const setId = await withTransaction(async (session) => {
 			const [set] = await ChallengeSetModel.create(

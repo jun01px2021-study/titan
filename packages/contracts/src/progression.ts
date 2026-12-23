@@ -230,8 +230,6 @@ export interface AdminContractDto {
 	legacyId: number | string | null;
 	maxQuantity: number;
 	name: string;
-	/** Season id when this is a season contract (counts toward that season's Flair reward). */
-	season: string | null;
 	/** Task templates (overview only); a contract with none is never offered. */
 	taskCount?: number;
 }

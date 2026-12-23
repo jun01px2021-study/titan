@@ -14,8 +14,9 @@
 // legacy roster.
 //
 // A season item is not sold or given away: it is the reward of that season's
-// campaign contract (#1628, apps/server/src/services/challenges/payout.ts),
-// earned while the season is open, and it is kept afterwards.
+// challenge pack (#1751, apps/server/src/services/challenges/season-pack.ts),
+// never of a count of contracts turned in. It is earned while the season is
+// open, and it is kept afterwards.
 //
 // A medal (kind `badge`) is not sold either: it is a legacy medal of a Titan 2
 // player, read from the legacy roster (./flair-legacy). Birthday hats:
@@ -76,17 +77,12 @@ export const findFlairItem = (id: string): FlairItem | undefined =>
 export const flairOfKind = (kind: FlairKind): FlairItem[] =>
 	FLAIR.filter((i) => i.kind === kind);
 
-/** True for a season item: earned with its season's contracts, never sold. */
+/** True for a season item: earned with its season's challenge pack, never sold. */
 export const isSeasonFlair = (i: Pick<FlairItem, "season">): boolean =>
 	i.season !== undefined;
 
 /** Season items, in catalogue order. */
 export const SEASON_FLAIR: readonly FlairItem[] = FLAIR.filter(isSeasonFlair);
-
-/** Ids of the seasons that have a Flair reward; a contract may name one. */
-export const SEASON_IDS: readonly string[] = [
-	...new Set(FLAIR.flatMap((i) => (i.season ? [i.season.id] : []))),
-];
 
 /** True while the item's season is open at `now` (UTC milliseconds). */
 export const seasonOpen = (

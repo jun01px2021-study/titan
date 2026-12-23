@@ -1,7 +1,7 @@
 // A season item is a real inventory item (#1506): once earned, one copy,
 // marked New, is in the inventory with one notification; players who earned it
 // before get it once; it stays with its player. Who earns it is the campaign's
-// rule (../challenges/turn-in-goals.test.ts).
+// rule (../challenges/santa-hat-to-pack.test.ts).
 import { beforeEach, describe, expect, test } from "bun:test";
 import { siteItemFunction, siteItemLegacyId } from "@hype/contracts/site-items";
 import {

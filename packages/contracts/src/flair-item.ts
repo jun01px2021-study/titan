@@ -69,12 +69,8 @@ export const FLAIR_KIND_PLURAL: Record<FlairKind, string> = {
  * milliseconds.
  */
 export interface FlairSeason {
-	/** How many of the season's contracts a player turns in to earn its items. */
-	contracts: number;
-	/** What the season's contracts are called, for example "festive contracts". */
-	contractsName: string;
 	from: number;
-	/** Stable id, for example "christmas-2026"; contracts name it to count. */
+	/** Stable id, for example "christmas-2026". */
 	id: string;
 	/** Shown in place of a price, for example "Christmas 2026". */
 	label: string;
@@ -162,8 +158,6 @@ export const flairItem = (
  * on /admin/event-dates; this one is the catalogue's own window.
  */
 export const CHRISTMAS_2026: FlairSeason = {
-	contracts: 5,
-	contractsName: "festive contracts",
 	from: Date.UTC(2026, 11, 1),
 	id: "christmas-2026",
 	label: "Christmas 2026",

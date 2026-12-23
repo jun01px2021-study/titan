@@ -6,9 +6,8 @@
 // ./unlock-past.ts, which kept the old dates) are added by the first run.
 //
 // A job pays normal job rewards: the theme's own items, Flair and set bonus
-// stay with the theme, and nothing here sets a season. One contract per
-// challenge (`Contract.sourceChallengeId`, unique): a second run writes
-// nothing, and a job staff switch off or edit stays the way they left it.
+// stay with the theme. One contract per challenge
+// (`Contract.sourceChallengeId`, unique): a second run writes nothing, and a job staff switch off or edit stays the way they left it.
 // Left out: packs with an event code, packs of an event (./event-packs.ts),
 // packs made by players, battle pass packs, and packs staff switched off.
 import {

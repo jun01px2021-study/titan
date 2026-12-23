@@ -16,8 +16,7 @@ import { ActiveContract } from "./active-contract";
 import { BoardBanner } from "./board-banner";
 import { BoardTabs } from "./board-tabs";
 import { ContractCards } from "./contract-cards";
-import { EventMessage } from "./event-message";
-import { boardParts, eventProgress, limitWords } from "./hub-board";
+import { boardParts, limitWords } from "./hub-board";
 import { LocalTime } from "./hub-clock";
 import { HubFilters } from "./hub-filters";
 import { ms } from "./hub-model";
@@ -124,11 +123,11 @@ function Completed({
 }
 
 /**
- * The board page (#1667): the event message, the contract the player holds,
- * the three big tabs, and under them the open tab: its banner with the
- * Handler, what there is to take, what is finished and, on the Market, when
- * new ones come. A visitor is asked to sign in where the held contract would
- * be, and sees the same contracts.
+ * The board page (#1667): the contract the player holds, the three big tabs,
+ * and under them the open tab: its banner with the Handler, what there is to
+ * take, what is finished and, on the Market, when new ones come. A visitor is
+ * asked to sign in where the held contract would be, and sees the same
+ * contracts.
  */
 export function BoardView({
 	actions,
@@ -163,7 +162,6 @@ export function BoardView({
 		(contract) => newIds?.has(contract.id) ?? false
 	);
 	const holding = heldContract(fullHub.contracts);
-	const event = eventProgress(fullHub.contracts, nowMs);
 	const filtered = activeFilterCount(view) > 0;
 	const cards = (list: HubContract[], label: string, done = false) => (
 		<ContractCards
@@ -199,7 +197,6 @@ export function BoardView({
 	}
 	return (
 		<div className="space-y-6 sm:space-y-8">
-			{event ? <EventMessage event={event} /> : null}
 			{hub.viewer ? (
 				<ActiveContract actions={actions} hub={fullHub} nowMs={nowMs} />
 			) : (

@@ -1,6 +1,6 @@
-// HTTP-level checks of the contract admin tooling: the season tag, the
-// templates (tasks and rewards) a contract is offered with, and the contract
-// rank ladder. Shared harness in progression-routes.fixtures.ts.
+// HTTP-level checks of the contract admin tooling: who may make a contract,
+// the templates (tasks and rewards) a contract is offered with, and the
+// contract rank ladder. Shared harness in progression-routes.fixtures.ts.
 import { describe, expect, test } from "bun:test";
 
 import { RANK_DEFAULTS } from "@hype/contracts/contract-ranks";
@@ -24,57 +24,16 @@ import {
 
 setupProgressionRoutes();
 
-describe("season tag on a contract", () => {
-	const body = {
-		chance: 100,
-		description: "Melee kills",
-		enabled: true,
-		expireSeconds: 86_400,
-		maxQuantity: 1,
-		name: "Naughty List",
-	};
-
-	test("an admin tags and untags a contract with a known season; an unknown one is refused", async () => {
-		const admin = await makeUser();
-		const as = { role: "admin" };
-		const created = await send(
-			"POST",
-			"/admin/contracts",
-			admin,
-			{ ...body, season: "christmas-2026" },
-			as
-		);
-		expect(created.status).toBe(201);
-		const dto = (await created.json()) as { id: string; season: string | null };
-		expect(dto.season).toBe("christmas-2026");
-
-		const unknown = await send(
-			"PATCH",
-			`/admin/contracts/${dto.id}`,
-			admin,
-			{ season: "free-hats" },
-			as
-		);
-		expect(unknown.status).toBe(400);
-
-		const cleared = await send(
-			"PATCH",
-			`/admin/contracts/${dto.id}`,
-			admin,
-			{ season: null },
-			as
-		);
-		expect(cleared.status).toBe(200);
-		expect(((await cleared.json()) as { season: string | null }).season).toBe(
-			null
-		);
-	});
-
-	test("a player cannot tag a contract", async () => {
+describe("making a contract", () => {
+	test("a player cannot", async () => {
 		const player = await makeUser();
 		const res = await send("POST", "/admin/contracts", player, {
-			...body,
-			season: "christmas-2026",
+			chance: 100,
+			description: "Melee kills",
+			enabled: true,
+			expireSeconds: 86_400,
+			maxQuantity: 1,
+			name: "Naughty List",
 		});
 		expect(res.status).toBe(403);
 	});

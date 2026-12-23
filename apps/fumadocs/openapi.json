@@ -65344,8 +65344,7 @@
 									"enabled": {"type":"boolean"},
 									"expireSeconds": {"type":"integer","minimum":0,"maximum":31536000},
 									"maxQuantity": {"type":"integer","minimum":0,"maximum":100},
-									"name": {"type":"string","maxLength":120},
-									"season": {"type":["string","null"]}
+									"name": {"type":"string","maxLength":120}
 								},
 								"required": ["chance","description","enabled","expireSeconds","maxQuantity","name"]
 							}
@@ -65384,8 +65383,7 @@
 									"enabled": {"type":"boolean"},
 									"expireSeconds": {"type":"integer","minimum":0,"maximum":31536000},
 									"maxQuantity": {"type":"integer","minimum":0,"maximum":100},
-									"name": {"type":"string","maxLength":120},
-									"season": {"type":["string","null"]}
+									"name": {"type":"string","maxLength":120}
 								}
 							}
 						}
@@ -66165,7 +66163,6 @@
 													},
 													"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 													"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
-													"season": {"type":"string"},
 													"startedAt": {"type":["string","null"]},
 													"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 													"tasks": {
@@ -66443,7 +66440,6 @@
 															},
 															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
-															"season": {"type":"string"},
 															"startedAt": {"type":["string","null"]},
 															"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 															"tasks": {
@@ -66737,7 +66733,6 @@
 															},
 															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
-															"season": {"type":"string"},
 															"startedAt": {"type":["string","null"]},
 															"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 															"tasks": {
@@ -67041,7 +67036,6 @@
 															},
 															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
-															"season": {"type":"string"},
 															"startedAt": {"type":["string","null"]},
 															"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 															"tasks": {
@@ -67353,7 +67347,6 @@
 															},
 															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
-															"season": {"type":"string"},
 															"startedAt": {"type":["string","null"]},
 															"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 															"tasks": {
@@ -67651,7 +67644,6 @@
 															},
 															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
-															"season": {"type":"string"},
 															"startedAt": {"type":["string","null"]},
 															"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 															"tasks": {
@@ -67946,7 +67938,6 @@
 															},
 															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
-															"season": {"type":"string"},
 															"startedAt": {"type":["string","null"]},
 															"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 															"tasks": {
@@ -68368,7 +68359,6 @@
 															},
 															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
-															"season": {"type":"string"},
 															"startedAt": {"type":["string","null"]},
 															"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 															"tasks": {
@@ -68661,7 +68651,6 @@
 															},
 															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
-															"season": {"type":"string"},
 															"startedAt": {"type":["string","null"]},
 															"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 															"tasks": {

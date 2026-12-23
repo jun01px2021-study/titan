@@ -6,7 +6,6 @@ const MODULES: Record<string, { amount?: boolean; text: string }> = {
 	capture_block: { text: "Block a capture" },
 	capture_flag: { text: "Capture the intelligence" },
 	capture_point: { text: "Capture a control point" },
-	contract_turnin: { text: "Finish a contract" },
 	damage: { amount: true, text: "Deal damage" },
 	deflect: { text: "Reflect a projectile" },
 	deploy_ubercharge: { text: "Use an ÜberCharge" },

@@ -329,12 +329,6 @@ export const HubContractSchema = z.object({
 	rewards: z.array(HubRewardSchema),
 	score: z.number().int().min(0),
 	scoreGoal: z.number().int().min(0),
-	/**
-	 * Season id (`FlairSeason.id`, for example "christmas-2026") of a season
-	 * contract: turning it in during the season counts toward the season's
-	 * Flair reward. Absent on every other card.
-	 */
-	season: z.string().optional(),
 	startedAt: iso.nullable(),
 	status: ContractStatusSchema,
 	tasks: z.array(HubTaskSchema),

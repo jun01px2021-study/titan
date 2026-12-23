@@ -4,8 +4,7 @@
 // the board does not come back while others wait.
 //
 // These stay on the board as before and take no turn: class contracts, event
-// contracts (their holiday decides), contracts of a running season (players
-// need them for the season's Flair), contracts of the campaign (#1627: every
+// contracts (their holiday decides), contracts of the campaign (#1627: every
 // pack in play always has its own) and rare ones (`chance` under 100 is their
 // own odds).
 //
@@ -13,7 +12,6 @@
 // picked at random and never the day before's, so the board always has some. A
 // contract for an episode that is out of play, or with a task that is on hold
 // and so can't be finished, is not offered at all.
-import { SEASON_FLAIR, seasonOpen } from "@hype/contracts/flair-catalog";
 import {
 	ContractModel,
 	ContractTaskModel,
@@ -46,7 +44,6 @@ export interface TurnContract {
 	event?: string | null;
 	lastOfferedAt?: Date | null;
 	origin?: string | null;
-	season?: string | null;
 }
 
 const dayStart = (now: Date) =>
@@ -114,11 +111,6 @@ export async function contractsOfTheDay<T extends TurnContract>(
 	contracts: readonly T[],
 	now: Date
 ): Promise<T[]> {
-	const running = new Set(
-		SEASON_FLAIR.filter((item) => seasonOpen(item, now.getTime())).map(
-			(item) => item.season?.id
-		)
-	);
 	const ids = contracts.map((c) => c._id);
 	const [metas, templates] = await Promise.all([
 		GameContractMetaModel.find(
@@ -152,7 +144,6 @@ export async function contractsOfTheDay<T extends TurnContract>(
 			(category === "job" || category === "side") &&
 			!contract.event &&
 			contract.origin !== "campaign" &&
-			!(contract.season && running.has(contract.season)) &&
 			(contract.chance ?? 100) >= 100 &&
 			tasks.length > 0;
 		if (takesTurns && category === "job" && tasks.some(isEpisodeRule)) {

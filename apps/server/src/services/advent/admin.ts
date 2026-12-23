@@ -7,7 +7,7 @@
 // A reward may hold: credits, gems, lucky coins (each once, within
 // `ADVENT_REWARD_CAPS`), store items that exist (never the ones a chest can
 // never drop either: gift cards, EXP packs, fragments, Titanium), and flair
-// items of the catalogue (never a season item earned with contracts).
+// items of the catalogue (never a season's item: its challenge pack pays it).
 import type {
 	AdventAdminCalendar,
 	AdventRewardPart,
@@ -125,9 +125,9 @@ function storedFlair(flairId: string): PartLike {
 	if (!flair) {
 		throw rewardInvalid(`No flair item ${flairId}`);
 	}
-	if (flair.season && flair.season.contracts > 0) {
+	if (flair.season) {
 		throw rewardInvalid(
-			`${flair.name} is earned with ${flair.season.contractsName} and cannot be in a door`
+			`${flair.name} is the reward of a season's Campaign contract and cannot be in a door`
 		);
 	}
 	return { flairId: flair.id, kind: "flair" };

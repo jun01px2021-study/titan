@@ -22,6 +22,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { ensureSiteItems } from "../inventory/site-items";
 import { ensureSeasonPack, SMISSMAS_2026 } from "./season-pack";
 import { creditSeasonPlayTime } from "./season-play-time";
 
@@ -42,6 +43,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
 	await clearTestDatabase();
+	await ensureSiteItems();
 	await LawModuleModel.insertMany(
 		PACK.challenges.map((c) => ({ code: c.module, name: c.module }))
 	);

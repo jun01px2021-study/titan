@@ -1,5 +1,5 @@
 // The job pool seed (#853): written once, every rule readable, a day's worth of
-// jobs on the board at once, no season tag, and staff edits left alone.
+// jobs on the board at once, and staff edits left alone.
 import {
 	afterAll,
 	beforeAll,
@@ -89,7 +89,7 @@ test("no job shares its name with a contract the board already has", () => {
 	expect(ALL.filter((job) => names.has(job.name))).toEqual([]);
 });
 
-test("writes every job once, shows a day's worth, and tags none for a season", async () => {
+test("writes every job once and shows a day's worth", async () => {
 	await needs();
 	const first = await run();
 	expect(first).toMatchObject({ created: ALL.length, done: true, skipped: [] });
@@ -99,9 +99,6 @@ test("writes every job once, shows a day's worth, and tags none for a season", a
 	);
 	const guild = await ContractModel.find({ origin: "guild" }).lean();
 	expect(guild).toHaveLength(GUILD_JOBS.length);
-	expect(
-		await ContractModel.countDocuments({ season: { $nin: [null, ""] } })
-	).toBe(0);
 	expect(await GameContractMetaModel.countDocuments({})).toBe(ALL.length);
 	expect(await GameContractRewardModel.countDocuments({})).toBe(ALL.length * 2);
 

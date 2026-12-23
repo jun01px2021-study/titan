@@ -1,7 +1,6 @@
 // The board of the sample player for each state of the page (#1667): what is
-// on offer, the contract they hold, what they finished and an event that
-// counts finished contracts.
-import { DAY, HOUR, MINUTE } from "@hype/contracts/contract-time";
+// on offer, the contract they hold and what they finished.
+import { HOUR, MINUTE } from "@hype/contracts/contract-time";
 
 import { finished, jobs, sideAndClass } from "./sample-contracts";
 import { BLANK, credits, task, xp } from "./sample-parts";
@@ -57,20 +56,6 @@ function sides(at: At): HubContract[] {
 	];
 }
 
-/** "2 of 5": an event whose contract counts the contracts a player finishes. */
-function turnIn(at: At): HubContract {
-	return {
-		...BLANK,
-		deadline: at(9 * DAY),
-		description: "Finish five contracts while the event runs.",
-		id: "pack-turn-in",
-		kind: "challenge",
-		name: "Smissmas Turn-In",
-		rewards: [xp(5000)],
-		tasks: [task("contract_turnin", 2, 5)],
-	};
-}
-
 const DONE_JOBS = [
 	{ hours: 28, id: "done-lines", name: "Behind Enemy Lines" },
 	{ hours: 52, id: "done-bridge", name: "Bridge Toll" },
@@ -105,7 +90,6 @@ export function sampleBoard(at: At, state: BoardState): HubContract[] {
 		...sides(at),
 		...(giant ? [offer(giant, at, 30 * 24)] : []),
 		...(decade ? [decade] : []),
-		turnIn(at),
 		...done(at),
 	];
 }

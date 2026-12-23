@@ -1,13 +1,15 @@
 // The Smissmas season pack from the game server's side (#726): the section
 // hands "Home for the Holidays" to the plugins with the law code `play_time`,
 // the API takes the points titan-law sends for it (one per full minute
-// played), and the rest of the pack keeps its progress.
+// played), and the rest of the pack keeps its progress. The fifth goal pays
+// Santa Hat 2026 with the year of Titan Plus, once (#1751).
 import { expect, test } from "bun:test";
 
 import {
 	ChallengeModel,
 	ChallengeSetModel,
 	ChallengeSetRewardModel,
+	InventoryItemModel,
 	LawModuleModel,
 	StoreItemModel,
 	UserChallengeModel,
@@ -21,6 +23,7 @@ import {
 	SLENDER_FORTRESS,
 	SMISSMAS_2026,
 } from "../../challenges/season-pack";
+import { ensureSiteItems } from "../../inventory/site-items";
 import {
 	A,
 	counters,
@@ -34,12 +37,14 @@ import {
 
 setupSuite();
 
-test("a minute played moves Home for the Holidays by one and nothing else", async () => {
+/** The Smissmas pack, open since yesterday, and a player who has it. */
+async function smissmasPlayer() {
+	await ensureSiteItems();
 	await LawModuleModel.insertMany(
 		SMISSMAS_2026.challenges.map((c) => ({ code: c.module }))
 	);
 	const yesterday = new Date(Date.now() - DAY);
-	await ensureSeasonPack(
+	const made = await ensureSeasonPack(
 		{
 			...SMISSMAS_2026,
 			expiresAt: new Date(Date.now() + DAY),
@@ -47,8 +52,47 @@ test("a minute played moves Home for the Holidays by one and nothing else", asyn
 		},
 		yesterday
 	);
-	await join(A);
+	expect(made.created).toBe(true);
+	const userId = await join(A);
 	await startLiveSets();
+	return userId;
+}
+
+test("the fifth goal of the Smissmas pack pays Santa Hat 2026 once (#1751)", async () => {
+	const userId = await smissmasPlayer();
+	const hat = await StoreItemModel.findOne({ name: "Santa Hat 2026" }).lean();
+	const hats = () =>
+		InventoryItemModel.countDocuments({ itemId: hat?._id, userId });
+	const rows = await UserChallengeModel.find({ userId }).lean();
+	expect(rows).toHaveLength(5);
+	const [last, ...others] = rows;
+	const goal = await ChallengeModel.findById(last?.challengeId).lean();
+	await UserChallengeModel.updateMany(
+		{ _id: { $in: others.map((row) => row._id) } },
+		{ $set: { completedAt: new Date(), status: "completed" } }
+	);
+	await UserChallengeModel.updateOne(
+		{ _id: last?._id },
+		{ $set: { progress: (goal?.points ?? 0) - 1 } }
+	);
+	expect(await hats()).toBe(0);
+
+	const key = `challenge:${String(last?._id)}`;
+	counters(A, { [key]: 1 });
+	// The answer is lost and sent again: still one hat.
+	await suite.sim.flush({ dropResponse: true });
+	await suite.sim.flush();
+	expect(await UserChallengeModel.findById(last?._id).lean()).toMatchObject({
+		status: "completed",
+	});
+	expect(await hats()).toBe(1);
+	counters(A, { [key]: 1 });
+	await suite.sim.flush();
+	expect(await hats()).toBe(1);
+});
+
+test("a minute played moves Home for the Holidays by one and nothing else", async () => {
+	await smissmasPlayer();
 	const items = async () => {
 		const snap = await suite.sim.snapshot(A, { sections: ["challenges"] });
 		return ChallengesSectionSchema.parse(sectionOf(snap, "challenges")).items;

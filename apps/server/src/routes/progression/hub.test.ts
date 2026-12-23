@@ -18,7 +18,6 @@ import {
 	HubDropResultSchema,
 } from "@hype/contracts/contracts-hub";
 import {
-	ContractModel,
 	ContractRunModel,
 	InventoryItemModel,
 	LedgerEntryModel,
@@ -148,27 +147,6 @@ describe("GET /hub", () => {
 		const locked = hub.contracts.find((c) => c.status === "locked");
 		expect(locked?.lockedReason).toBe("Needs level 50. You are level 1.");
 		expect(locked?.tier).toBe("s");
-	});
-
-	test("a season contract carries its season on the board and on the run (#482)", async () => {
-		const me = await player(0);
-		const festive = await seedContract("Snow Patrol", { category: "job" });
-		await seedContract("Street Sweeper", { category: "job" });
-		await ContractModel.updateOne(
-			{ _id: festive.contractId },
-			{ $set: { season: "christmas-2026" } }
-		);
-		const board = await hubOf(await send("GET", "/hub", null));
-		const seasons = Object.fromEntries(
-			board.contracts.map((c) => [c.name, c.season ?? null])
-		);
-		expect(seasons).toEqual({
-			"Snow Patrol": "christmas-2026",
-			"Street Sweeper": null,
-		});
-		const runId = await runOf(me, festive, "active");
-		const mine = await hubOf(await send("GET", "/hub", me.userId));
-		expect(card(mine.contracts, runId)?.season).toBe("christmas-2026");
 	});
 });
 

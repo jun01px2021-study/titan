@@ -1,14 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
-import { DAY, HOUR } from "@hype/contracts/contract-time";
+import { HOUR } from "@hype/contracts/contract-time";
 import { DEFAULT_VIEW } from "@hype/contracts/contracts-hub-view";
 
-import {
-	boardParts,
-	eventProgress,
-	heldContracts,
-	limitWords,
-} from "./hub-board";
+import { boardParts, heldContracts, limitWords } from "./hub-board";
 import { scopeHub } from "./hub-tabs";
 import { sampleHub } from "./sample-hub";
 import type { HubContract } from "./types";
@@ -108,22 +103,5 @@ describe("limitWords", () => {
 		expect(limitWords(limited(72, null, 1))).toBe("1 hour to 3 days");
 		expect(limitWords(limited(null))).toBeNull();
 		expect(limitWords([])).toBeNull();
-	});
-});
-
-describe("eventProgress", () => {
-	const { contracts } = sampleHub(NOW, "none");
-
-	test("counts the event that wants finished contracts", () => {
-		expect(eventProgress(contracts, NOW)).toMatchObject({
-			done: 2,
-			goal: 5,
-			reward: "Smissmas Turn-In",
-		});
-	});
-
-	test("nothing once it is over, or without one", () => {
-		expect(eventProgress(contracts, NOW + 10 * DAY)).toBeNull();
-		expect(eventProgress(sampleHub(NOW, "busy").contracts, NOW)).toBeNull();
 	});
 });

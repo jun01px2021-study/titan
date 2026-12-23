@@ -1,7 +1,7 @@
 // How a player gets a flair item (`source` on a catalogue entry): bought in
 // the shop for credits, earned by play time, battle pass levels, achievements
-// and contracts, earned with a season's contracts, given on a birthday, or a
-// legacy medal from the Titan 2 roster. Shop prices, the earned table and the
+// and contracts, the reward of a season's challenge pack, given on a birthday,
+// or a legacy medal from the Titan 2 roster. Shop prices, the earned table and the
 // plain-words text for each source live here and nowhere else.
 
 import { birthdayHatText } from "./flair-birthday";
@@ -65,8 +65,9 @@ export type FlairStat = (typeof FLAIR_STATS)[number];
  * - `battlepass`: reach `level` in a battle pass that is running.
  * - `achievement`: reach `goal` in a lifetime number (kills, level, ...).
  * - `contract`: finish `count` contracts, in total.
- * - `season`: earned by turning in the season's contracts while it is open
- *   (see `season` on the item and apps/server/src/services/flair/season.ts).
+ * - `season`: earned by finishing the season's challenge pack while it is open
+ *   (see `season` on the item and the pack's set bonus,
+ *   apps/server/src/services/challenges/season-pack.ts).
  * - `birthday`: the birthday hat of `year`, given on the player's birthday.
  * - `event`: earned in a site event (`label`, for example "Defeat the 7
  *   Legends"), given by that event's server code only and never sold. Listed
