@@ -183,7 +183,7 @@ function stilled(view: LoadoutSlotView): LoadoutSlotView {
  */
 interface CopyMarks {
 	paint?: ItemPaint | null;
-	styles?: string[] | null;
+	styles?: readonly string[] | null;
 	unusual?: number | null;
 }
 
@@ -221,7 +221,7 @@ type HeldCopy = WornCandidate & { _id: ObjectId; itemId: ObjectId };
 async function copiesByDef(
 	userId: ObjectId,
 	defs: { _id: ObjectId; type?: string | null }[],
-	picked: unknown[]
+	picked: ObjectId[]
 ): Promise<Map<string, HeldCopy[]>> {
 	const ids = defs
 		.filter((d) => isPaintableItemType(d.type) || canBeUnusual(d.type))
@@ -305,7 +305,7 @@ export async function loadLoadoutSection(
 	const copiesOf = await copiesByDef(
 		userId,
 		defs,
-		rows.map((r) => r.inventoryId).filter(Boolean)
+		rows.flatMap((r) => (r.inventoryId ? [r.inventoryId] : []))
 	);
 	const rollBySlot = new Map(rolls.map((r) => [r.slot, r]));
 	const bySlot = new Map<string, LoadoutSlotView>();
