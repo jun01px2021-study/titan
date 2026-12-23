@@ -167,7 +167,8 @@ public void RobotLoot_OnResult(TitanEventStatus status, const char[] eventId, co
 		if (client > 0 && text[0] != '\0')
 		{
 			TitanAPI_SanitizeRemoteText(text, sizeof(text));
-			PrintToChat(client, "\x07FFD700[Legends]\x01 %s", text);
+			PrintToChat(client, TITAN_LEGENDS_TAG ... "%s", text);
+			LogMessage("legend loot told \"%L\": " ... TITAN_LEGENDS_TAG_PLAIN ... "%s", client, text);
 		}
 	}
 	delete players;

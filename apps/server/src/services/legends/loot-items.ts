@@ -19,6 +19,7 @@ import { cleanItemName, type mongoose, StoreItemModel } from "@hype/db";
 import { series3CardId, series5LegendCardId } from "../inventory/card-series";
 import { DROP_EXCLUDED_FUNCTION_RE } from "../inventory/catalog";
 import { droppableFilter } from "../inventory/variants";
+import { dollars } from "../market/common";
 import {
 	type CrateQuality,
 	LOOT_CRATES,
@@ -114,11 +115,9 @@ async function found(
 		: null;
 }
 
-const dollars = (cents: number) => (cents / 100).toFixed(2);
-
-/** Name of a currency drop ("2.50 credits", "45 gems"). */
+/** Name of a currency drop ("$2.50", "45 gems"). */
 export const currencyName = (kind: "credits" | "gems", amount: number) =>
-	kind === "credits" ? `${dollars(amount)} credits` : `${amount} gems`;
+	kind === "credits" ? dollars(amount) : `${amount} gems`;
 
 /**
  * The catalogue item of an item, card or crate drop (one pick by the seeded
@@ -191,6 +190,16 @@ const CURRENCY_QUALITY: Record<"credits" | "gems", ItemQuality> = {
 	gems: "Lost",
 };
 
+/** The name of a stored drop. Credits come from the amount: rows from before #1717 say "2.50 credits". */
+export const dropName = (drop: {
+	amount?: number | null;
+	kind: string;
+	name: string;
+}): string =>
+	drop.kind === "credits" && drop.amount
+		? currencyName("credits", drop.amount)
+		: drop.name;
+
 /** What chat and the site show for a stored drop. */
 export function dropView(drop: {
 	amount?: number | null;
@@ -219,7 +228,7 @@ export function dropView(drop: {
 		hex: qualityHex(quality),
 		itemId: drop.itemId ? String(drop.itemId) : null,
 		kind,
-		name: drop.name,
+		name: dropName(drop),
 		quality: currency ? null : quality,
 	};
 }

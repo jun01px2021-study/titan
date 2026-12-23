@@ -31,7 +31,7 @@ key, in one transaction:
   buster, bomb carrier or engineer) becomes a Medic robot by the escort's name with 1,500
   health. It follows the legend and holds its medigun on it, healing the robot 0.5% of its
   health a second (TF2's own heals stay blocked on legends). Chat: a line when it joins and
-  "[Legends] <name> is down!" when its robot is killed or its hp reaches 0. It goes when its
+  "Legends | <name> is down!" when its robot is killed or its hp reaches 0. It goes when its
   hp reaches 0 or the legend falls, one escort robot per legend life. Normal servers get the
   chat lines only. The SourceMod log has `escort spawned <legend> (<name>)` and
   `escort killed <legend> (<name>): <why>` (`escort joined` on normal servers).

@@ -273,7 +273,7 @@ async function applyRedPacket(ctx: UseContext): Promise<UseResult> {
 	});
 	return {
 		consumed: true,
-		message: `Your red packet held ${formatCredits(cents)} of credits. Happy Lunar New Year!`,
+		message: `Your red packet held ${formatCredits(cents)}. Happy Lunar New Year!`,
 	};
 }
 

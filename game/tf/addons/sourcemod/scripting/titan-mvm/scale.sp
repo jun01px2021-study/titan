@@ -449,7 +449,7 @@ static void Scale_ProgressForget()
 
 /**
  * At a wave start: log the progress factor (every scaled wave, also when off for the map) and, when
- * it adds health, say it: "Robots +15% health as the mission goes on (3000 credits spent per defender)."
+ * it adds health, say it: "Robots +15% health as the mission goes on ($3000 spent per defender)."
  */
 static void Scale_ProgressWave()
 {
@@ -463,6 +463,6 @@ static void Scale_ProgressWave()
 	int percent = RoundToNearest((g_fScaleProgress - 1.0) * 100.0);
 	if (percent > 0)
 	{
-		Titan_PrintPlainAll("\x07ADFF2FRobots +%d%% health as the mission goes on (%d credits spent per defender).", percent, spent);
+		Titan_PrintPlainAll("\x07ADFF2FRobots +%d%% health as the mission goes on ($%d spent per defender).", percent, spent);
 	}
 }

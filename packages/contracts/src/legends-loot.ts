@@ -55,7 +55,7 @@ export const legendLootDropSchema = z.object({
 	/** StoreItem id of an item, a card or a crate; null for currency. */
 	itemId: z.string().nullable(),
 	kind: z.enum(LEGEND_LOOT_KINDS),
-	/** Plain name ("2.50 credits", "Rare Crate"). */
+	/** Plain name ("$2.50", "Rare Crate"). */
 	name: z.string(),
 	/** Item rarity; null for currency. */
 	quality: z.string().nullable(),

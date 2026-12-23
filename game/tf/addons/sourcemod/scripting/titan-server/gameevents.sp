@@ -7,7 +7,7 @@
 //   arena_match_maxstreak and player_disconnect;
 // - player_disconnect: "<name> <reason>" unless the reason is a plain
 //   "Disconnect…" (kicks, bans, timeouts stay visible);
-// - player_buyback: "<name> has bought back to life for N credits!" + sound;
+// - player_buyback: "<name> has bought back to life for $N!" + sound;
 // - player_used_powerup_bottle: "<name> has used their CRITS Power Up Canteen!"
 //   + sound;
 // - teamplay_teambalanced_player: "<name> was moved to the other team for
@@ -109,7 +109,7 @@ public Action Event_BuybackBroadcast(Event event, const char[] name, bool dontBr
 	{
 		char playerName[TITAN_CHAT_NAME_BYTES];
 		TitanChat_StyledName(client, playerName, sizeof(playerName));
-		Titan_PrintNamed(0, "%s has bought back to life for \x074BDEFF%d\x07FFFFFF credits!", playerName, event.GetInt("cost"));
+		Titan_PrintNamed(0, "%s has bought back to life for \x074BDEFF$%d\x07FFFFFF!", playerName, event.GetInt("cost"));
 		EmitSoundToAll(SOUND_BUYBACK);
 	}
 	return Plugin_Continue;

@@ -235,6 +235,52 @@ function sources(dir: string): string[] {
 		.map((file) => `${dir}/${file.replaceAll("\\", "/")}`);
 }
 
+/** The Legends event has its own tag in the same colours (#1717). */
+const OLD_LEGENDS_TAG = /\[Legends\]/u;
+/** A credit or cash amount with the word instead of the sign: "+$5 credits!", "for %d credits". "Wave 3 credits" is no amount. */
+const AMOUNT_WITH_WORD =
+	/(?<!Wave )%(?:d|s)(?:\\x01|\\x07[0-9A-F]{6})? credits\b/u;
+const CHAT_CALL =
+	/\b(?:PrintToChat|PrintToChatAll|Titan_Print\w+|Casino_Chat\w*|Casino_Reply|ReplyToCommand)\(/u;
+
+describe("the Legends tag and credit amounts (#1717)", () => {
+	test("the tag is defined once, in the colours of the titan.tf tag", () => {
+		const tag = read(
+			"tf/addons/sourcemod/scripting/include/titan/common/tag.inc"
+		);
+		expect(tag).toContain('#define TITAN_LEGENDS_TAG_PLAIN "Legends | "');
+		expect(tag).toContain(
+			'#define TITAN_LEGENDS_TAG "\\x01" ... TITAN_TAG_COLOR ... TITAN_LEGENDS_TAG_PLAIN ... TITAN_TAG_TEXT_COLOR'
+		);
+	});
+
+	test("no Legends line writes a tag of its own", () => {
+		const files = sources("tf/addons/sourcemod/scripting/titan-legends");
+		const found = files.flatMap((file) =>
+			read(file)
+				.split("\n")
+				.filter((line) => OLD_LEGENDS_TAG.test(line))
+				.map((line) => `${file}: ${line.trim()}`)
+		);
+		expect(found).toEqual([]);
+		const text = files.map(read).join("\n");
+		expect(text.split("TITAN_LEGENDS_TAG ...").length - 1).toBe(9);
+		expect(text.split("TITAN_LEGENDS_TAG_PLAIN ...").length - 1).toBe(18);
+	});
+
+	test("chat writes an amount as $N, without the word credits", () => {
+		const found = sources("tf/addons/sourcemod/scripting")
+			.filter((file) => !file.includes("/tests/"))
+			.flatMap((file) =>
+				read(file)
+					.split("\n")
+					.filter((line) => CHAT_CALL.test(line) && AMOUNT_WITH_WORD.test(line))
+					.map((line) => `${file}: ${line.trim()}`)
+			);
+		expect(found).toEqual([]);
+	});
+});
+
 describe("no old tag", () => {
 	test("titan-chattag swaps Ultimate Mapchooser's [UMC] too, also in centre text", () => {
 		expect(plugin).toMatch(UMC_TAG);

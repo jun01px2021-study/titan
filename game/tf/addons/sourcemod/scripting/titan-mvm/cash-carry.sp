@@ -176,6 +176,6 @@ bool CashCarry_Tick(int client)
 	Mvm_Popfile(mission, sizeof(mission));
 	LogMessage("cash: carry gave %d to %L, mission %s -> %s, cash %d -> %d", waiting, client, old, mission,
 		before, GetEntProp(client, Prop_Send, "m_nCurrency"));
-	Titan_PrintToChat(client, "Your unused MvM Cash Pack carried over: +$%d credits.", waiting);
+	Titan_PrintToChat(client, "Your unused MvM Cash Pack carried over: +$%d.", waiting);
 	return false;
 }

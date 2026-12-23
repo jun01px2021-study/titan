@@ -245,7 +245,7 @@ bool CashPack_Apply(int client, int size)
 	EmitGameSoundToClient(client, CASHPACK_SOUND);
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name));
-	Titan_PrintPlainAll("%s opened %s\x01: +$%d credits!", name, s_Names[size], amount);
+	Titan_PrintPlainAll("%s opened %s\x01: +$%d!", name, s_Names[size], amount);
 	char what[128];
 	Format(what, sizeof(what), "applied credits=%d before=%d after=%d wave=%d wave_cash=%d", amount, before, before + amount, wave, waveCash);
 	Cons_Log(client, s_Functions[size], what);

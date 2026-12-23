@@ -11,6 +11,7 @@
 #include <titan/api>
 #include <titan/common/tag>
 #include <titan/common/chat>
+#include <titan/common/format>
 #undef REQUIRE_PLUGIN
 #include <titan/chat>
 #define REQUIRE_PLUGIN
@@ -117,11 +118,11 @@ stock bool Casino_ParseCents(const char[] text, int &cents)
 	return true;
 }
 
-/** "12.34" from cents (no currency sign, no grouping: legacy "$%.2f"). */
+/** "1,250.50" from cents: Titan_FormatCredits without its currency sign, which the texts here write themselves. */
 stock void Casino_Money(int cents, char[] out, int maxlen)
 {
-	int abs = cents < 0 ? -cents : cents;
-	Format(out, maxlen, "%s%d.%02d", cents < 0 ? "-" : "", abs / 100, abs % 100);
+	Titan_FormatCredits(cents, out, maxlen);
+	ReplaceStringEx(out, maxlen, "$", "");
 }
 
 /** Credits balance from the snapshot (wallet.credits, cents); 0 when unknown. */

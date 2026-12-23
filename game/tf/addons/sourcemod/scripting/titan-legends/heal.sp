@@ -72,7 +72,7 @@ void Heal_Read(JSONObject root)
 		if (s_bHealPrimed)
 		{
 			TitanAPI_SanitizeRemoteText(text, sizeof(text));
-			PrintToChatAll("\x07FFD700[Legends]\x01 %s", text);
+			PrintToChatAll(TITAN_LEGENDS_TAG ... "%s", text);
 		}
 	}
 	delete list;

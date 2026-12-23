@@ -100,11 +100,6 @@ void Store_FormatWallet(int cents, char[] out, int maxlen)
 	}
 }
 
-void Store_FormatCents(int cents, char[] out, int maxlen)
-{
-	Format(out, maxlen, "$%d.%02d", cents / 100, cents % 100);
-}
-
 /** Sale price of one unit (commerce `salePrice`: round(price × (1 − sale))). */
 int Store_UnitPrice(const CatalogItem item)
 {

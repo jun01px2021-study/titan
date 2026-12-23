@@ -16,3 +16,7 @@
 
 /** The tag with its colours, for PrintToChat; the text after it is titanwhite. */
 #define TITAN_TAG "\x01" ... TITAN_TAG_COLOR ... TITAN_TAG_PLAIN ... TITAN_TAG_TEXT_COLOR
+
+/** The tag of the Legends event (#1717), the same pair: for ReplyToCommand, and for PrintToChat in the same colours. */
+#define TITAN_LEGENDS_TAG_PLAIN "Legends | "
+#define TITAN_LEGENDS_TAG "\x01" ... TITAN_TAG_COLOR ... TITAN_LEGENDS_TAG_PLAIN ... TITAN_TAG_TEXT_COLOR

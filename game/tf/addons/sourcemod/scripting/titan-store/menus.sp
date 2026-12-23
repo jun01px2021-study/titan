@@ -386,7 +386,7 @@ void Menus_ShowCategory(int client, const char[] key)
 	{
 		Catalog_GetAt(list.Get(i), item);
 		Store_DisplayName(item.quality, item.name, display, sizeof(display));
-		Store_FormatCents(Store_UnitPrice(item), price, sizeof(price));
+		Titan_FormatCredits(Store_UnitPrice(item), price, sizeof(price));
 		if (item.sale > 0.0)
 		{
 			Format(line, sizeof(line), FIT_NAME ... " [%s] (-%.0f%%)", display, price, item.sale * 100.0);

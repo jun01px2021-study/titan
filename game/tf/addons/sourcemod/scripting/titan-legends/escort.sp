@@ -11,7 +11,7 @@
 //   ESCORT_HEAL_SHARE of its robot health a second (TF2's own heals are
 //   blocked on legends, fight-rules.sp). One escort robot per legend life.
 // - Normal servers: no robot, the chat lines only.
-// Chat: a line when it joins, "[Legends] <name> is down!" when its robot is
+// Chat: a line when it joins, "Legends | <name> is down!" when its robot is
 // killed or its hp reaches 0. It goes when its hp reaches 0 or the legend
 // falls (beaten, killed, gone). The SourceMod log has
 //   escort spawned Legend I · Name (Field Medic)
@@ -366,7 +366,7 @@ public void Escort_OnPlayerDeath(Event event, const char[] name, bool dontBroadc
 	{
 		return;
 	}
-	PrintToChatAll("\x07FFD700[Legends]\x01 %s is down!", s_sName[slot]);
+	PrintToChatAll(TITAN_LEGENDS_TAG ... "%s is down!", s_sName[slot]);
 	Escort_Log(slot, "killed", ": its robot was killed");
 	Escort_Release(slot, client);
 	s_bSpent[slot] = true;
@@ -382,7 +382,7 @@ static void Escort_Despawn(int slot, const char[] why, bool down)
 	bool hadRobot = s_iEscortUserId[slot] != 0;
 	if (down && s_bJoined[slot])
 	{
-		PrintToChatAll("\x07FFD700[Legends]\x01 %s is down!", s_sName[slot]);
+		PrintToChatAll(TITAN_LEGENDS_TAG ... "%s is down!", s_sName[slot]);
 	}
 	if (hadRobot || down)
 	{
@@ -424,7 +424,7 @@ static void Escort_Release(int slot, int bot)
 	s_sOriginalName[slot][0] = '\0';
 }
 
-/** "[Legends] Field Medic, the healer escort of Legend I · Name, has joined ..." */
+/** "Legends | Field Medic, the healer escort of Legend I · Name, has joined ..." */
 static void Escort_ChatJoined(int slot, int hp, int maxHp, bool robot)
 {
 	char color[8], title[128], health[16], maxText[16];
@@ -434,12 +434,12 @@ static void Escort_ChatJoined(int slot, int hp, int maxHp, bool robot)
 	Titan_FormatNumber(maxHp, maxText, sizeof(maxText));
 	if (robot)
 	{
-		PrintToChatAll("\x07FFD700[Legends]\x01 \x07%s%s\x01, the healer escort of \x07%s%s\x01, has joined the wave! Kill the Medic to stop its heals (%s / %s HP across the servers).",
+		PrintToChatAll(TITAN_LEGENDS_TAG ... "\x07%s%s" ... TITAN_TAG_TEXT_COLOR ... ", the healer escort of \x07%s%s" ... TITAN_TAG_TEXT_COLOR ... ", has joined the wave! Kill the Medic to stop its heals (%s / %s HP across the servers).",
 			color, s_sName[slot], color, title, health, maxText);
 	}
 	else
 	{
-		PrintToChatAll("\x07FFD700[Legends]\x01 \x07%s%s\x01, the healer escort of \x07%s%s\x01, heals it from afar (%s / %s HP across the servers).",
+		PrintToChatAll(TITAN_LEGENDS_TAG ... "\x07%s%s" ... TITAN_TAG_TEXT_COLOR ... ", the healer escort of \x07%s%s" ... TITAN_TAG_TEXT_COLOR ... ", heals it from afar (%s / %s HP across the servers).",
 			color, s_sName[slot], color, title, health, maxText);
 	}
 }

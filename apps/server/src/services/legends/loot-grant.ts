@@ -28,7 +28,7 @@ import { notify } from "../core/notifications";
 import { logGameError } from "../game/core/log";
 import { itemRefs, recordFound } from "../inventory/found";
 import { grantItems } from "../inventory/items";
-import { type LootDrop, resolveDrop } from "./loot-items";
+import { dropName, type LootDrop, resolveDrop } from "./loot-items";
 import { lootShares, rollDefeat, type Share, seededRng } from "./loot-roll";
 import { LEGENDS_PAGE, legendTitle } from "./news";
 
@@ -48,9 +48,10 @@ const LOOT_BOSS = { maxHealth: 1, name: 1, season: 1, slot: 1 } as const;
 /** Ledger reason of credits and gems paid outside a game event. */
 export const LEGEND_LOOT_REASON = "legends.loot";
 
-/** The plain list of drops for a notification ("Rare Crate, 2.00 credits"). */
-export const dropsText = (drops: readonly { name: string }[]): string =>
-	drops.map((d) => d.name).join(", ");
+/** The plain list of drops for a notification ("Rare Crate, $2.00"). */
+export const dropsText = (
+	drops: readonly Parameters<typeof dropName>[0][]
+): string => drops.map(dropName).join(", ");
 
 /**
  * Give one player their drops, in the caller's transaction: items, cards and

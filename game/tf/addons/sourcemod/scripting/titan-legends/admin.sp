@@ -255,23 +255,23 @@ public Action Command_SpawnLegend(int client, int args)
 {
 	if (client == 0)
 	{
-		ReplyToCommand(client, "[Legends] Use sm_spawnlegend in game: it spawns where you aim.");
+		ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "Use sm_spawnlegend in game: it spawns where you aim.");
 		return Plugin_Handled;
 	}
 	if (!g_bAttrib)
 	{
-		ReplyToCommand(client, "[Legends] tf2attributes is not loaded: a legend cannot be built.");
+		ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "tf2attributes is not loaded: a legend cannot be built.");
 		return Plugin_Handled;
 	}
 	char reason[128];
 	if (Legends_CapReached(reason, sizeof(reason)))
 	{
-		ReplyToCommand(client, "[Legends] Cannot bring another legend: %s. Use sm_despawnlegend first.", reason);
+		ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "Cannot bring another legend: %s. Use sm_despawnlegend first.", reason);
 		return Plugin_Handled;
 	}
 	if (!Poll_IsLive())
 	{
-		ReplyToCommand(client, "[Legends] No legend is awake in the last poll (event off or the API did not answer): nothing to spawn.");
+		ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "No legend is awake in the last poll (event off or the API did not answer): nothing to spawn.");
 		return Plugin_Handled;
 	}
 
@@ -301,7 +301,7 @@ public Action Command_SpawnLegend(int client, int args)
 			}
 			if (health < 0 || scale < 0.0)
 			{
-				ReplyToCommand(client, "[Legends] %s must be %s (0 or - for the default).", numbers == 0 ? "Health" : "Size",
+				ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "%s must be %s (0 or - for the default).", numbers == 0 ? "Health" : "Size",
 					numbers == 0 ? "a whole number up to 10000000" : "a model scale from 0.5 to 3.0");
 				return Plugin_Handled;
 			}
@@ -319,19 +319,19 @@ public Action Command_SpawnLegend(int client, int args)
 		int index = Admin_Find(query);
 		if (index == -1)
 		{
-			ReplyToCommand(client, "[Legends] No awake legend matches \"%s\". See sm_legends.", query);
+			ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "No awake legend matches \"%s\". See sm_legends.", query);
 			return Plugin_Handled;
 		}
 		legend = g_Legends[index];
 		if (legend.classType == 0 || legend.health <= 0 || legend.robotHealth <= 0)
 		{
-			ReplyToCommand(client, "[Legends] %s cannot fight (no pool health left, or no class or robot health).", legend.name);
+			ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "%s cannot fight (no pool health left, or no class or robot health).", legend.name);
 			return Plugin_Handled;
 		}
 	}
 	else if (!Poll_Pick(legend))
 	{
-		ReplyToCommand(client, "[Legends] No awake legend can fight right now.");
+		ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "No awake legend can fight right now.");
 		return Plugin_Handled;
 	}
 
@@ -352,16 +352,16 @@ public Action Command_SpawnLegend(int client, int args)
 	if (result != TitanLegendsEgg_Ok)
 	{
 		SpawnOpts_Reset();
-		ReplyToCommand(client, "[Legends] Cannot bring %s: %s.", title, reason);
+		ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "Cannot bring %s: %s.", title, reason);
 		return Plugin_Handled;
 	}
 	if (!g_bRobotServer)
 	{
-		ReplyToCommand(client, "[Legends] Bringing %s%s: a bot joins and becomes the neutral legend where you aimed%s.", title, opts, test ? " (test: nothing is reported to the pool)" : "");
+		ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "Bringing %s%s: a bot joins and becomes the neutral legend where you aimed%s.", title, opts, test ? " (test: nothing is reported to the pool)" : "");
 		LogAction(client, -1, "\"%L\" spawned neutral legend %s (%s)%s%s", client, title, legend.id, opts, test ? " in test mode" : "");
 		return Plugin_Handled;
 	}
-	ReplyToCommand(client, "[Legends] Spawned %s%s%s.", title, opts, test ? " (test: nothing is reported to the pool)" : "");
+	ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "Spawned %s%s%s.", title, opts, test ? " (test: nothing is reported to the pool)" : "");
 	LogAction(client, -1, "\"%L\" spawned legend %s (%s)%s%s", client, title, legend.id, opts, test ? " in test mode" : "");
 	return Plugin_Handled;
 }
@@ -397,14 +397,14 @@ static void Admin_Despawn(int client, int slot)
 	Legends_Title(g_Boss[slot], title, sizeof(title));
 	LogAction(client, -1, "\"%L\" removed legend %s (%s)", client, title, g_Boss[slot].id);
 	Fight_Despawn(slot, "was removed by an admin");
-	ReplyToCommand(client, "[Legends] Removed %s.", title);
+	ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "Removed %s.", title);
 }
 
 public Action Command_DespawnLegend(int client, int args)
 {
 	if (Legends_ActiveCount() == 0)
 	{
-		ReplyToCommand(client, "[Legends] No legend is on this server.");
+		ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "No legend is on this server.");
 		return Plugin_Handled;
 	}
 	if (args == 0)
@@ -425,7 +425,7 @@ public Action Command_DespawnLegend(int client, int args)
 	int slot = Admin_FindSlot(query);
 	if (slot == -1)
 	{
-		ReplyToCommand(client, "[Legends] No legend out on this server matches \"%s\". See sm_legends.", query);
+		ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "No legend out on this server matches \"%s\". See sm_legends.", query);
 		return Plugin_Handled;
 	}
 	Admin_Despawn(client, slot);
@@ -448,7 +448,7 @@ static bool Admin_IsOut(const char[] id)
 /** Every legend out on this server: title, id, userid and its robot's health. */
 static void Admin_ListOut(int client)
 {
-	ReplyToCommand(client, "[Legends] %d out on this server (titan_legends_max_active %d, %d joining as bots):",
+	ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "%d out on this server (titan_legends_max_active %d, %d joining as bots):",
 		Legends_ActiveCount(), Legends_MaxActive(), Neutral_ComingCount());
 	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
 	{
@@ -469,11 +469,11 @@ public Action Command_Legends(int client, int args)
 {
 	if (g_iLegendCount == 0)
 	{
-		ReplyToCommand(client, "[Legends] None awake in the last poll (event off, or the API has not answered yet).");
+		ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "None awake in the last poll (event off, or the API has not answered yet).");
 		Admin_ListOut(client);
 		return Plugin_Handled;
 	}
-	ReplyToCommand(client, "[Legends] %d awake%s:", g_iLegendCount, Poll_IsLive() ? "" : " (the poll is stale)");
+	ReplyToCommand(client, TITAN_LEGENDS_TAG_PLAIN ... "%d awake%s:", g_iLegendCount, Poll_IsLive() ? "" : " (the poll is stale)");
 	for (int i = 0; i < g_iLegendCount; i++)
 	{
 		char title[128], pool[16], poolMax[16];

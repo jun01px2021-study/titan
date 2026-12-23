@@ -191,7 +191,7 @@ static void Inspect_CostLine(Panel panel, const CatalogItem item, int quantity, 
 	int unit = Store_UnitPrice(item);
 	int total = Store_BulkTotal(unit, quantity);
 	char cost[24], line[96];
-	Store_FormatCents(total, cost, sizeof(cost));
+	Titan_FormatCredits(total, cost, sizeof(cost));
 	int bulk = quantity == 10 ? STORE_BULK_10 : (quantity == 5 ? STORE_BULK_5 : 0);
 	if (item.sale > 0.0 && bulk > 0)
 	{
