@@ -14,6 +14,7 @@ const DIRECT = [
 	"include/titan/common/motd.inc", // the helper
 	"include/titan/site.inc", // signed out when no link can be made
 	"titan-items/trade.sp", // a Steam trade offer
+	"titan-players/ads.sp", // the ad window between rounds (#953)
 	"titan-players/motd.sp", // asks for the one-time link
 	"titan-seasonal/fools.sp", // the April Fools' video
 	"titan-server/join.sp", // the welcome page, with its own one-time link

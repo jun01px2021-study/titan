@@ -325,6 +325,11 @@ export const ProfileSectionSchema = z.object({
 	}),
 	/** Lifetime XP. A rebirth never lowers it. */
 	score: z.number(),
+	/**
+	 * True when the plugin may show this player ads (#953): false with an active
+	 * Titan+ and for players under 18. It never says which of the two.
+	 */
+	showAds: z.boolean(),
 	siteRole: z.string(),
 	steamId: SteamId64,
 	/**

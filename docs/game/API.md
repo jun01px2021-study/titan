@@ -1534,6 +1534,9 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
     "score": {
       "type": "number"
     },
+    "showAds": {
+      "type": "boolean"
+    },
     "siteRole": {
       "type": "string"
     },
@@ -1614,6 +1617,7 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
     "plus",
     "rebirth",
     "score",
+    "showAds",
     "siteRole",
     "steamId",
     "title",
