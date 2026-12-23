@@ -10,10 +10,12 @@
 //   team yet. TF2 lists such a player by name under "Spectators".
 // - The player number of a team, autobalance, the join and class limits read
 //   the team's own player list. The bot is on that list only while the game
-//   thinks, as sentries look for their targets there: OnGameFrame puts it on,
-//   CTFGameRules::Think (which runs after them, and balances the teams) takes
-//   it off. A bot that has not spawned yet comes off after that function, as
-//   the respawn waves read the list too.
+//   thinks, as sentries look for their targets there. CTFGameRules::Think,
+//   which balances the teams, runs twice a frame: before everything else
+//   thinks (GameStartFrame) and after it (FrameUpdatePostEntityThink). The bot
+//   is off during both, back on after the first and off after the second.
+//   A bot that has not spawned yet stays on during both, as the respawn waves
+//   read the list too: OnGameFrame puts it on.
 //   CTeam's own functions do it: those of CTFTeam send every client an event.
 // Taking it off always means both lists, and putting it on means its real
 // team's only, so no list can keep a bot twice or one that left (#1079).
@@ -34,6 +36,8 @@ static bool s_bBoardLists;
 static bool s_bBoardOff[MAXPLAYERS + 1];
 /** The bot has its log line, or it is on its way. */
 static bool s_bBoardTold[MAXPLAYERS + 1];
+/** How often the game's rules have run in this frame. */
+static int s_iBoardThinks;
 
 void NeutralBoard_Init()
 {
@@ -108,9 +112,10 @@ public void NeutralBoard_OnResource(int resource)
 
 /* --------------------------- the teams' player lists --------------------------- */
 
-/** Before the game thinks: the bots are on their team's list, so all that fights finds them. */
+/** A frame starts: every bot is on its team's list, also one that waits for its respawn wave. */
 public void OnGameFrame()
 {
+	s_iBoardThinks = 0;
 	NeutralBoard_PutBack();
 }
 
@@ -143,7 +148,7 @@ static void NeutralBoard_TakeOff(int client)
 	SDKCall(s_hBoardRemove, GetTeamEntity(3), client);
 }
 
-/** The fight of this frame is over; now the game balances the teams. */
+/** The game balances the teams now, before and after the fight of this frame. */
 public MRESReturn NeutralBoard_OnThink(Address rules)
 {
 	NeutralBoard_Hide(false);
@@ -152,7 +157,14 @@ public MRESReturn NeutralBoard_OnThink(Address rules)
 
 public MRESReturn NeutralBoard_OnThinkPost(Address rules)
 {
-	NeutralBoard_Hide(true);
+	if (++s_iBoardThinks == 1)
+	{
+		NeutralBoard_PutBack(); // the fight comes now: the sentries have to find them
+	}
+	else
+	{
+		NeutralBoard_Hide(true);
+	}
 	return MRES_Ignored;
 }
 
