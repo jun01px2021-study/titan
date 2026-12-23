@@ -63,7 +63,7 @@ reason for each, and the plugin `ma-weapon-bans` live in the public repo
 [titantf/Machine-Attacks](https://github.com/titantf/Machine-Attacks); change the list there. The map
 configs (`game/custom/mvm/map-cfg`) load it from `plugins/disabled/`, `setup-addons.sh` installs its first
 release, and `plugin-pull` keeps it on the newest one: every Machine Attacks server's sources file has
-the line `Machine-Attacks stable`. Players see the list with `!weaponbans`, in `!help`, More help, and on
+the line `Machine-Attacks stable`. Players see the list with `!weaponbans`, in `!help`, This server, and on
 titan.tf (rules page and the server's page), which reads `weapon-bans.json` from the repo.
 
 On titan.tf the two servers have an empty registry `alias` and the tag `mvm` (admin servers page). The
