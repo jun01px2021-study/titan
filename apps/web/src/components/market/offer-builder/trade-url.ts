@@ -38,6 +38,8 @@ export function partnerProblem(check: {
 			return "This is your own trade URL. You cannot trade with yourself.";
 		case "mismatch":
 			return "This trade URL no longer works. Ask the player for their current one.";
+		case "closed":
+			return `${check.partner.name} isn't taking trade offers from you.`;
 		case "private":
 			return `${check.partner.name}'s inventory is set to private.`;
 		default:

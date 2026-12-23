@@ -40,6 +40,9 @@ describe("a trade partner", () => {
 		expect(partnerProblem({ partner, status: "mismatch" })).toContain(
 			"current one"
 		);
+		expect(partnerProblem({ partner, status: "closed" })).toBe(
+			"Heavy isn't taking trade offers from you."
+		);
 		expect(partnerProblem({ partner, status: "private" })).toBe(
 			"Heavy's inventory is set to private."
 		);

@@ -2,9 +2,9 @@
 
 // The menu of the "…" button in a profile header (profile-more-menu.tsx), a
 // chunk of its own: the links that used to sit in the sidebar's status card
-// and Featured Items card, copying the profile link, party and guild invites
-// and Block / Unblock (#216). A drop menu, on phones a bottom sheet. It mounts
-// open.
+// and Featured Items card, copying the profile link, party and guild invites,
+// Send trade offer (#1738) and Block / Unblock (#216). A drop menu, on phones a
+// bottom sheet. It mounts open.
 import {
 	BackpackIcon,
 	FlagIcon,
@@ -30,6 +30,7 @@ import { toast } from "@/lib/toast";
 
 import { BlockConfirmDialog, useBlockAction } from "./block-menu";
 import { steamProfileUrl } from "./profile-links";
+import { useTradeOfferActions } from "./trade-offer-menu";
 
 const when = (ok: boolean, action: MenuAction): MenuAction[] =>
 	ok ? [action] : [];
@@ -51,6 +52,7 @@ export function ProfileMorePopup({
 	const party = useMyParty();
 	const partyInvite = useSendPartyInvite();
 	const block = useBlockAction(steamId, name, () => setConfirmBlock(true));
+	const tradeOffer = useTradeOfferActions(steamId);
 	const copyLink = async () => {
 		try {
 			await navigator.clipboard.writeText(
@@ -111,6 +113,7 @@ export function ProfileMorePopup({
 			label: "Invite to guild",
 			onSelect: () => invite.mutate({ name, steamId }),
 		}),
+		...tradeOffer,
 		...(block ? [block] : []),
 	];
 	return (

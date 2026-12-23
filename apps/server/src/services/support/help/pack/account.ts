@@ -97,9 +97,23 @@ The **Sessions** row has a **Manage** button that opens your signed-in devices.
 The **Trading** card holds the links other players and the site use to trade with you.
 
 - **Steam trade URL**: paste your link from Steam and click **Save**. Use **Find my trade URL** to open the right Steam page. It is required for the Bank.
-- **Titan trade URL**: anyone with this link can send you Titan trade offers. Use the copy button to share it.
+- **Titan trade URL**: players with this link can send you Titan trade offers. Use the copy button to share it.
 - **Regenerate**: makes a new Titan trade URL. The old link stops working at once, and this cannot be undone. Use it if your link was shared somewhere you did not want.
+- **Who can send me offers on Titan** and **on Steam**: two choices of their own, see below.
 - **Let anyone send me gifts**: off by default. When on, players can send you credits, gems or items without your trade link. A gift asks for nothing back, and you accept or decline each one.
+
+## Who can send you trade offers
+
+You choose this for Titan and for Steam separately. Both start on **Unlisted**.
+
+| Choice | On your profile | With your link |
+| --- | --- | --- |
+| **Everyone** | Signed-in players see **Send trade offer** | Works |
+| **Friends only** | Only friends see it (you follow each other) | Works for friends |
+| **Unlisted** | Not shown | Works for anyone who has the link |
+| **Private** | Not shown | Titan refuses it. We show your Steam link to nobody |
+
+A Steam link that someone already has keeps working until you make a new one on Steam. Players you blocked and trade-banned players never see **Send trade offer**.
 
 ## What staff can still see
 
@@ -110,7 +124,7 @@ Related: [Privacy Policy](/privacy) · [Sessions](/settings/sessions) · [Invent
 		featured: false,
 		legacy: false,
 		number: 106,
-		revised: "2026-12-12T15:30:00.000Z",
+		revised: "2026-12-23T17:30:00.000Z",
 		slug: "account-privacy-and-trading-settings",
 		title: "How do I make my profile or inventory private?",
 	},

@@ -107,6 +107,14 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 		"gameSettingsUpdatedAt.targetHudColor",
 		"plusUpdatedAt.targetHudColor"
 	),
+	tradeOffersSteam: at(
+		"settings.tradeOffersSteam",
+		"settingsUpdatedAt.tradeOffersSteam"
+	),
+	tradeOffersTitan: at(
+		"settings.tradeOffersTitan",
+		"settingsUpdatedAt.tradeOffersTitan"
+	),
 	trailColor: at("trailColor", "plusUpdatedAt.trailColor"),
 	trailType: at("trailType", "plusUpdatedAt.trailType"),
 	undercover: at("settings.undercover", "settingsUpdatedAt.undercover"),

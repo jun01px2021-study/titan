@@ -2,9 +2,10 @@
 
 // The menu on a right-click on any player (avatar or name): their profile,
 // its link, their inventory, an invite to your open party (#494), for guild
-// officers a guild invite, and Block / Unblock (#216), so the author of a
-// comment or chat line can be blocked where they are. One menu is mounted for
-// the whole site (in the providers); every `PlayerLink` opens it.
+// officers a guild invite, Send trade offer (#1738), and Block / Unblock
+// (#216), so the author of a comment or chat line can be blocked where they
+// are. One menu is mounted for the whole site (in the providers); every
+// `PlayerLink` opens it.
 // Shift and right-click keeps the browser's own menu.
 import {
 	DropdownMenu,
@@ -30,6 +31,7 @@ import {
 import { toast } from "@/lib/toast";
 
 import { BlockConfirmDialog, BlockMenuItem } from "./block-menu";
+import { TradeOfferMenuItems } from "./trade-offer-menu";
 
 async function copyProfileLink(steamId: string) {
 	try {
@@ -98,6 +100,7 @@ export function PlayerMenu() {
 					</DropdownMenuItem>
 					<PartyInviteMenuItem steamId={steamId} />
 					<InviteMenuItem steamId={steamId} />
+					<TradeOfferMenuItems steamId={steamId} />
 					<BlockMenuItem
 						onBlock={() => {
 							setBlocking(steamId);

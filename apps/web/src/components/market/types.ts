@@ -27,7 +27,9 @@ export type {
 	RemoveListingResult,
 	SendOfferBody,
 	StakeItem,
+	SteamTradeLink,
 	TradeOffer,
+	TradeOfferOptions,
 	TradeStatus,
 	TradeUrl,
 } from "@hype/contracts/market";

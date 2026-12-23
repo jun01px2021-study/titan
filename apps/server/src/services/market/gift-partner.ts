@@ -1,10 +1,10 @@
 // "Send" (the exchange page) is a trade offer that asks for nothing. Normally
-// an offer needs the partner's trade URL secret. A player may switch on "Let
+// an offer needs the partner's trade URL secret, or their choice of who can
+// send offers lets the sender in (./offer-rules.ts). A player may switch on "Let
 // anyone send me gifts" (`Profile.settings.openGifts`, off by default): then
-// an offer whose other side is EMPTY may be opened without the secret. An
-// offer that requests anything (items, credits or gems) always needs the
-// secret, whatever the setting says. Either way the receiver must still
-// accept before anything moves.
+// an offer whose other side is EMPTY may be opened by anyone. An offer that
+// requests anything (items, credits or gems) never gets in by this setting.
+// Either way the receiver must still accept before anything moves.
 import type { GiftSetting } from "@hype/contracts/exchange-hub";
 import { ProfileModel } from "@hype/db";
 

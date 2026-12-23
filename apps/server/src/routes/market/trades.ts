@@ -11,11 +11,14 @@ import {
 	partnerCheckSchema,
 	partnerInventorySchema,
 	sendOfferSchema,
+	steamTradeLinkSchema,
 	TRADE_MESSAGE_MAX,
+	tradeOfferOptionsSchema,
 	tradeOfferSchema,
 	tradePartnerQuerySchema,
 	tradeUrlSchema,
 } from "@hype/contracts/market";
+import { steamId64Schema } from "@hype/contracts/tf2-shared/ids";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -34,6 +37,10 @@ import { listSearchQ } from "../../lib/list-search-query";
 import { describe } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
 import { parseDollars } from "../../services/market/common";
+import {
+	steamTradeLink,
+	tradeOfferOptions,
+} from "../../services/market/offer-options";
 import {
 	checkPartnerEffect,
 	getOrCreateSecretEffect,
@@ -60,6 +67,8 @@ import {
 	searchQuery,
 	writeLimit,
 } from "./shared";
+
+const playerParam = z.object({ steamId: steamId64Schema });
 
 export const marketTradeRoutes = new Hono<AppEnv>()
 	.get(
@@ -95,6 +104,32 @@ export const marketTradeRoutes = new Hono<AppEnv>()
 		requireUser,
 		async (c) =>
 			c.json(await runEffect(c, offerCountsEffect(currentUser(c).id)))
+	)
+	.get(
+		"/trades/options/:steamId",
+		describe({
+			response: tradeOfferOptionsSchema,
+			summary:
+				"Where the caller may send a player a trade offer from their profile (never a link)",
+		}),
+		requireUser,
+		rateLimit({ key: "market.trade-options", max: 120, windowMs: 60_000 }),
+		validate("param", playerParam),
+		async (c) =>
+			c.json(await tradeOfferOptions(actorOf(c), c.req.valid("param").steamId))
+	)
+	.get(
+		"/trades/steam/:steamId",
+		describe({
+			errors: [{ code: "OFFERS_CLOSED", status: 403 }],
+			response: steamTradeLinkSchema,
+			summary: "A player's Steam trade link, when they let the caller use it",
+		}),
+		requireUser,
+		rateLimit({ key: "market.steam-trade-link", max: 20, windowMs: 60_000 }),
+		validate("param", playerParam),
+		async (c) =>
+			c.json(await steamTradeLink(actorOf(c), c.req.valid("param").steamId))
 	)
 	.get(
 		"/trades/url",
@@ -149,7 +184,7 @@ export const marketTradeRoutes = new Hono<AppEnv>()
 		"/trades/partner/inventory",
 		describe({
 			response: partnerInventorySchema,
-			summary: "A trade partner's inventory (valid trade URL required)",
+			summary: "A trade partner's inventory (for who may send them an offer)",
 		}),
 		requireUser,
 		partnerLimit,

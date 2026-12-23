@@ -21,8 +21,9 @@ const VIEWS = [
 
 /**
  * "Let anyone send me gifts" (off by default). On: a player may open a trade
- * offer that asks for nothing without having the trade link. Offers that ask
- * for anything still need the link, and every offer still has to be accepted.
+ * offer that asks for nothing without having the trade link. Who can send an
+ * offer that asks for something is a choice of its own (#1738), and every offer
+ * still has to be accepted.
  */
 export function OpenGiftsSetting() {
 	const queryClient = useQueryClient();
@@ -36,7 +37,7 @@ export function OpenGiftsSetting() {
 			toast.success(
 				res.openGifts
 					? "Anyone can now send you gifts. You still choose whether to accept each one."
-					: "Only players with your trade link can send you offers now."
+					: "Gifts now follow your choice of who can send you offers on Titan."
 			);
 		},
 		refresh: () => {
@@ -52,7 +53,7 @@ export function OpenGiftsSetting() {
 			description={
 				error
 					? "Couldn't load this setting. Reload the page to try again."
-					: "Players can send you credits, gems or items without your trade link. A gift asks for nothing in return and you accept or decline each one. Offers that ask for something still need your link."
+					: "Players can send you credits, gems or items without your trade link. A gift asks for nothing in return and you accept or decline each one. Offers that ask for something follow your choice for Titan above."
 			}
 			label="Let anyone send me gifts"
 		>

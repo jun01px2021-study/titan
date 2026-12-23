@@ -71,7 +71,8 @@ export type CreateMysteryboxBody = z.input<typeof createMysteryboxSchema>;
 
 export const tradePartnerQuerySchema = z.object({
 	partner: z.string().trim().min(1).max(32),
-	secret: z.string().trim().min(1).max(64),
+	/** Empty without the player's trade URL: their setting decides (#1738). */
+	secret: z.string().trim().max(64).default(""),
 });
 
 export const sendOfferSchema = tradePartnerQuerySchema.extend({
@@ -331,7 +332,13 @@ export const tradeOfferSchema = z.object({
 });
 export type TradeOffer = z.infer<typeof tradeOfferSchema>;
 
-export const PARTNER_STATUSES = ["ok", "private", "self", "mismatch"] as const;
+export const PARTNER_STATUSES = [
+	"ok",
+	"private",
+	"self",
+	"mismatch",
+	"closed",
+] as const;
 export type PartnerStatus = (typeof PARTNER_STATUSES)[number];
 
 export const partnerCheckSchema = z.object({
@@ -339,6 +346,19 @@ export const partnerCheckSchema = z.object({
 	status: z.enum(PARTNER_STATUSES),
 });
 export type PartnerCheck = z.infer<typeof partnerCheckSchema>;
+
+/** Where the viewer may send a player a trade offer from their profile (#1738). */
+export const tradeOfferOptionsSchema = z.object({
+	/** The partner of `/trading/new`; null while Titan is not offered. */
+	partner: z.string().nullable(),
+	steam: z.boolean(),
+	titan: z.boolean(),
+});
+export type TradeOfferOptions = z.infer<typeof tradeOfferOptionsSchema>;
+
+/** A player's Steam trade link, for a viewer their setting allows. */
+export const steamTradeLinkSchema = z.object({ url: z.string() });
+export type SteamTradeLink = z.infer<typeof steamTradeLinkSchema>;
 
 export const partnerInventorySchema = z.object({
 	canRequestCredits: z.boolean(),

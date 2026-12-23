@@ -261,8 +261,12 @@ export function TradeUrlCard() {
 			<div>
 				<h2 className="font-medium">Trade URL</h2>
 				<p className="text-muted-foreground text-sm">
-					Anyone with this link can send you trade offers. Regenerate it to
-					invalidate the old one.
+					Players with this link can send you trade offers. Choose who may in
+					your{" "}
+					<Link className="underline" href="/settings/privacy#trading">
+						privacy settings
+					</Link>
+					, or regenerate it to invalidate the old one.
 				</p>
 			</div>
 			{isPending ? <Skeleton className="h-8" /> : null}
@@ -328,7 +332,9 @@ export function TradeFaq() {
 					How do I send a trade offer to someone?
 				</AccordionTrigger>
 				<AccordionContent>
-					You need their trade url. Ask them for it (they can find it on their{" "}
+					Some players show Send trade offer in the menu of their profile. For
+					others you need their trade url. Ask them for it (they can find it on
+					their{" "}
 					<Link className="underline" href={TRADING_PAGES.url.path}>
 						Trade URL
 					</Link>{" "}

@@ -88,6 +88,8 @@ import type {
 	CreateListingResult,
 	OfferCounts,
 	PartnerInventory,
+	SteamTradeLink,
+	TradeOfferOptions,
 	TradeUrl,
 } from "@hype/contracts/market";
 import type { PageResult } from "@hype/contracts/pagination";
@@ -285,8 +287,12 @@ export type ContractConformance = [
 	Expect<Check<Json<"/market/listings", "$post">, CreateListingResult>>,
 	Expect<Check<Json<"/market/trades/counts", "$get">, OfferCounts>>,
 	Expect<
+		Check<Json<"/market/trades/options/:steamId", "$get">, TradeOfferOptions>
+	>,
+	Expect<
 		Check<Json<"/market/trades/partner/inventory", "$get">, PartnerInventory>
 	>,
+	Expect<Check<Json<"/market/trades/steam/:steamId", "$get">, SteamTradeLink>>,
 	Expect<Check<Json<"/market/trades/url", "$get">, TradeUrl>>,
 	// maps
 	Expect<Check<Json<"/maps", "$get">, MapList>>,

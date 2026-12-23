@@ -225,6 +225,7 @@ function build(): SettingsEntry[] {
 			},
 			{ label: "Let anyone send me gifts" },
 		]),
+		...listed("privacy", "Trading", "trading", settingsIn("trading")),
 		...listed(
 			"privacy",
 			"Website",

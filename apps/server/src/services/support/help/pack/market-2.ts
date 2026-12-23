@@ -91,15 +91,15 @@ Related: [Trading docs](https://titan.tf/docs/economy/trading), [Bank](/bank). S
 	},
 	{
 		category: "market",
-		content: `Send a trade offer on the [Trading](/trading) page. A trade offer can swap items, credits and gems between two players in one step. To send someone an offer you need their **trade URL**.
+		content: `Send a trade offer on the [Trading](/trading) page. A trade offer can swap items, credits and gems between two players in one step. If a player allows it, choose **Send trade offer** in the menu of their profile. Otherwise you need their **trade URL**.
 
 ## Your trade URL
 
-Find it in the **Trade URL** view on the [Trading](/trading) page. It contains a secret key, so only people with the link can ask for your things. Press **Regenerate** to make the old link stop working at once.
+Find it in the **Trade URL** view on the [Trading](/trading) page. It contains a secret key, so only people you give the link to can use it. Press **Regenerate** to make the old link stop working at once.
 
 ## Sending an offer
 
-1. Open the other player's trade URL.
+1. Open the other player's profile, press the **…** button and choose **On Titan** under **Send trade offer**. If it is not there, open their trade URL.
 2. Add items from your inventory and items you want from theirs.
 3. Add credits or gems on either side if you like, plus an optional message.
 4. Send it. They get a notification.
@@ -110,7 +110,7 @@ Find it in the **Trade URL** view on the [Trading](/trading) page. It contains a
 | Message | Up to 1,000 characters (longer messages are cut off) |
 | Offer lifetime | 14 days |
 
-You cannot trade with yourself, with a wrong secret key, or with a player whose inventory is private. Nothing is held while an offer is pending: both players must still own every item and have the credits and gems when the offer is accepted.
+You cannot trade with yourself, with a wrong secret key, with a player who does not take offers from you, or with a player whose inventory is private. Nothing is held while an offer is pending: both players must still own every item and have the credits and gems when the offer is accepted.
 
 ## What happens to an offer
 
@@ -125,16 +125,20 @@ You cannot trade with yourself, with a wrong secret key, or with a player whose 
 
 The **Received**, **Sent** and **History** views list your offers. Traded items arrive unfavourited and leave the old owner's loadout. Items that are in an arcade game cannot be traded until they are back in your inventory.
 
+## Who can send you offers
+
+By default, only players with your trade URL can send you offers. In your [privacy settings](/settings/privacy), under **Trading**, choose **Everyone**, **Friends only**, **Unlisted** (the default) or **Private**, for Titan and for Steam separately. **On Steam** opens Steam's own trade offer page.
+
 ## Gifts from anyone
 
-By default, only players with your trade URL can send you offers. Switch on **Let anyone send me gifts** in your [privacy settings](/settings/privacy) to let anyone send offers that ask for nothing, even when your inventory is private. An offer that asks for anything still needs your trade URL, and you still accept or decline every offer.
+Switch on **Let anyone send me gifts** in your [privacy settings](/settings/privacy) to let anyone send offers that ask for nothing, even when your inventory is private. An offer that asks for anything follows your choice above, and you still accept or decline every offer.
 
 Related: [Trade posts](/market/posts), [Trading docs](https://titan.tf/docs/economy/trading). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 159,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T17:30:00.000Z",
 		slug: "market-trade-offers",
 		title: "How do I trade with another player?",
 	},

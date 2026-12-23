@@ -24,6 +24,7 @@ import {
 	pick,
 	rows,
 	type SettingSurface,
+	TRADE_OFFER_SETTINGS,
 } from "./player-setting-types";
 
 export {
@@ -395,6 +396,7 @@ export const PLAYER_SETTINGS = [
 		flag("privateProfile", "Private Profile", false),
 		flag("privateInventory", "Private Inventory", false),
 	]),
+	...rows("trading", SITE, TRADE_OFFER_SETTINGS),
 	...rows("feed", SITE, FEED_SETTINGS),
 	// What others see of a staff or contributor role (#1242): site profiles, hover cards and
 	// names, the target panel's rank, and the game chat icons (#1342; never a level, #1308).

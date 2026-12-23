@@ -47,6 +47,7 @@ describe("every setting of the list is on a page", () => {
 			...settingsIn("plus"),
 			...settingsIn("look"),
 			...settingsIn("privacy"),
+			...settingsIn("trading"),
 			...settingsIn("feed"),
 			...settingsIn("badges"),
 		].map(({ key }) => key);

@@ -33,6 +33,7 @@ import {
 	type UserSummary,
 } from "./common";
 import { shareByKind } from "./kind-share";
+import { titanOfferAccess } from "./offer-rules";
 
 export type TradeInventoryItem = InventoryEntry;
 
@@ -115,7 +116,11 @@ interface PartnerProfile {
 	name?: string;
 	nameColor?: string;
 	secretKey?: string;
-	settings?: { openGifts?: boolean; privateInventory?: boolean };
+	settings?: {
+		openGifts?: boolean;
+		privateInventory?: boolean;
+		tradeOffersTitan?: string;
+	};
 	steamId: string;
 	userId: ObjectId;
 }
@@ -129,7 +134,8 @@ function secretsMatch(a: string, b: string): boolean {
 
 /**
  * trade.php?partner=&secret= — resolve the trade partner (user id, or the
- * legacy numeric user.id) and check the trade URL secret, privacy and self.
+ * legacy numeric user.id) and check self, who the partner takes offers from
+ * (with the trade URL secret or without one, ./offer-rules.ts) and privacy.
  * Returns null when the user does not exist.
  */
 export const checkPartnerEffect = Effect.fn("market.checkPartner")(function* (
@@ -157,10 +163,22 @@ export const checkPartnerEffect = Effect.fn("market.checkPartner")(function* (
 	let status: PartnerStatus = "ok";
 	if (String(profile.userId) === String(viewerId)) {
 		status = "self";
-	} else if (!(profile.secretKey && secretsMatch(profile.secretKey, secret))) {
-		status = "mismatch";
-	} else if (profile.settings?.privateInventory) {
-		status = "private";
+	} else {
+		const withLink = Boolean(
+			profile.secretKey && secretsMatch(profile.secretKey, secret)
+		);
+		const access = yield* fromPromise(() =>
+			titanOfferAccess(
+				profile.settings?.tradeOffersTitan,
+				withLink,
+				viewerId,
+				profile.userId
+			)
+		);
+		status =
+			access === "ok" && profile.settings?.privateInventory
+				? "private"
+				: access;
 	}
 	const check: PartnerCheck & { profile: PartnerProfile } = {
 		partner,
@@ -199,6 +217,13 @@ export const requireTradablePartnerEffect = Effect.fn(
 			403,
 			"SECRET_MISMATCH",
 			"The secret key provided does not match."
+		);
+	}
+	if (check.status === "closed") {
+		return yield* marketFail(
+			403,
+			"OFFERS_CLOSED",
+			`${check.partner.name} does not take trade offers from you.`
 		);
 	}
 	if (check.status === "private") {
@@ -286,7 +311,7 @@ export const tradeInventory = (
 ): Promise<TradeInventoryItem[]> =>
 	runPromise(tradeInventoryEffect(userId, search));
 
-/** Partner inventory for the offer builder (requires a valid trade URL). */
+/** Partner inventory for the offer builder, for who may send them an offer. */
 export const partnerInventoryEffect = Effect.fn("market.partnerInventory")(
 	function* (
 		viewerId: Id,

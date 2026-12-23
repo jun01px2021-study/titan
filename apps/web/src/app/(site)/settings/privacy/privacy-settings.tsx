@@ -23,6 +23,7 @@ import {
 	titanTradeUrl,
 	useTradeUrl,
 } from "@/components/core/titan-trade-url";
+import { TradeOfferChoice } from "@/components/core/trade-offer-choice";
 import type { SettingsResponse } from "@/components/core/types";
 import {
 	usePlayerSettings,
@@ -48,6 +49,13 @@ import { FeedCard } from "./feed-settings";
 
 const PRIVACY_SETTINGS = settingsIn("privacy");
 const PRIVACY_KEYS = PRIVACY_SETTINGS.map(({ key }) => key);
+const TRADING_KEYS = settingsIn("trading").map(({ key }) => key);
+
+/** Who the Titan trade URL works for, by the player's choice (#1738). */
+const TITAN_LINK_NOTES: Record<string, string> = {
+	friends: "Only your friends can use this link.",
+	private: "Nobody can use this link while your choice for Titan is Private.",
+};
 
 export function PrivacySettings() {
 	return (
@@ -108,16 +116,21 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 	// Both links are secrets: in game they need the normal sign-in (#1561),
 	// with one button for the two.
 	const inGame = useInGame();
+	const choice = usePlayerSettings().data?.values.tradeOffersTitan ?? "";
 	const fullSignIn = inGame || needsFullSignIn(link.error);
 	return (
 		<SettingsCard
+			action={<SaveNote keys={TRADING_KEYS} />}
 			description="Used for trade offers on the site and the gems exchange."
 			id="trading"
 			title="Trading"
 		>
-			{fullSignIn ? null : <SteamTradeUrlForm saved={data.privacy.tradeUrl} />}
+			{fullSignIn ? null : (
+				<SteamTradeUrlForm asks={false} saved={data.privacy.tradeUrl} />
+			)}
+			<TradeOfferChoice name="tradeOffersSteam" />
 			<SettingRow
-				description="Anyone with this link can send you Titan trade offers. Regenerating invalidates the previous link."
+				description={`${TITAN_LINK_NOTES[choice] ?? "Anyone with this link can send you Titan trade offers."} Regenerating invalidates the previous link.`}
 				id="setting-titan-trade-url"
 				label={fullSignIn ? "Titan and Steam trade URL" : "Titan trade URL"}
 			>
@@ -153,6 +166,7 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 					</ConfirmButton>
 				)}
 			</SettingRow>
+			<TradeOfferChoice name="tradeOffersTitan" />
 			<OpenGiftsSetting />
 		</SettingsCard>
 	);

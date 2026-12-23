@@ -26,7 +26,8 @@ export type SettingSectionId =
 	| "plus"
 	| "privacy"
 	| "right"
-	| "sounds";
+	| "sounds"
+	| "trading";
 
 /**
  * What a chat prefix shows of the player, by its name in the game's
@@ -126,9 +127,39 @@ export const PLAYER_SETTING_SECTIONS: readonly {
 	{ id: "plus", title: "Titan+" },
 	{ id: "look", title: "Look and Feel" },
 	{ id: "privacy", title: "Privacy" },
+	{ id: "trading", title: "Trading" },
 	{ id: "feed", title: "Activity Feed" },
 	{ id: "badges", title: "Badges" },
 	{ id: "launcher", title: "Launcher" },
+];
+
+const OFFER_CHOICES: readonly SettingOption<string>[] = [
+	{ label: "Everyone", value: "everyone" },
+	{ label: "Friends only", value: "friends" },
+	{ label: "Unlisted", value: "unlisted" },
+	{ label: "Private", value: "private" },
+];
+
+/** Who can send the player trade offers, on Titan and on Steam (#1738). */
+export const TRADE_OFFER_SETTINGS = [
+	{
+		default: "unlisted",
+		description:
+			"Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody.",
+		key: "tradeOffersTitan" as const,
+		label: "Who can send me offers on Titan",
+		options: OFFER_CHOICES,
+		type: "choice" as const,
+	},
+	{
+		default: "unlisted",
+		description:
+			"Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam.",
+		key: "tradeOffersSteam" as const,
+		label: "Who can send me offers on Steam",
+		options: OFFER_CHOICES,
+		type: "choice" as const,
+	},
 ];
 
 /** What a player may show in front of their name in game chat, from -1. */

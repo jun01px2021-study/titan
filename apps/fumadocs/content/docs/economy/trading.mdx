@@ -9,22 +9,29 @@ the <SiteLink href="/trading">trading</SiteLink> page, which has the views **Rec
 
 ## Trade URLs and secret keys
 
-To send someone a trade offer you need their **trade URL**. It contains your user id and a
+If a player allows it, their profile menu has **Send trade offer**, with **On Titan** and
+**On Steam**. Otherwise you need their **trade URL**. It contains your user id and a
 **secret key**, a random 8-character alphanumeric string that restricts who can send you
 offers.
 
 - Find and copy your trade URL in the **Trade URL** view.
-- You can share it with anyone you want to trade with. Anyone holding it can send you offers.
+- You can share it with anyone you want to trade with.
 - **Regenerate** the secret key at any time to invalidate your old URL.
 
 ## Who can send you offers
 
-| Offer | Who can send it to you |
-| --- | --- |
-| Asks for anything of yours (items, credits or gems) | Only a player who has your trade URL |
-| Asks for nothing (a gift) | A player who has your trade URL, or **anyone** if you switched on **Let anyone send me gifts** |
+Choose it in your privacy settings under **Trading**, for Titan and for Steam separately:
 
-**Let anyone send me gifts** is in your privacy settings and is **off** by default. It
+| Choice | On your profile | With your trade URL |
+| --- | --- | --- |
+| **Everyone** | Signed-in players see **Send trade offer** | Works |
+| **Friends only** | Friends see it (you follow each other) | Works for friends |
+| **Unlisted** (default) | Not shown | Works for anyone who has it |
+| **Private** | Not shown | Titan refuses it; your Steam link is shown to nobody |
+
+A Steam trade URL that someone already has keeps working until you make a new one on Steam.
+
+**Let anyone send me gifts** is in the same place and is **off** by default. It
 only lets players open offers that ask for nothing. It never lets anyone request your
 items, credits or gems, and you still accept or decline every offer yourself. The
 [Send](/docs/economy/gems#send-credits-gems-or-items-to-a-player) button on the exchange
@@ -35,8 +42,9 @@ uses it.
 <Steps>
 <Step>
 
-Open the other player's trade URL. You cannot trade with yourself, with a mismatched
-secret key, or with a player whose inventory is private.
+Choose **On Titan** under **Send trade offer** in the player's profile menu, or open their
+trade URL. You cannot trade with yourself, with a mismatched secret key, with a player who
+does not take offers from you, or with a player whose inventory is private.
 
 </Step>
 <Step>

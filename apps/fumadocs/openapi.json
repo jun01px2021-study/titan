@@ -24172,6 +24172,16 @@
 												"walletLeather": {"type":"number","enum":[0,1,2,3],"description":"Wallet Leather. Used by: site."},
 												"privateProfile": {"type":"boolean","description":"Private Profile. Used by: site."},
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
+												"tradeOffersTitan": {
+													"type": "string",
+													"enum": ["everyone","friends","unlisted","private"],
+													"description": "Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."
+												},
+												"tradeOffersSteam": {
+													"type": "string",
+													"enum": ["everyone","friends","unlisted","private"],
+													"description": "Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."
+												},
 												"feedRebirths": {"type":"boolean","description":"Rebirths. Post when you are reborn. Used by: site."},
 												"feedLevels": {"type":"boolean","description":"Level Milestones. Post when you reach level 10, level 25 or any 25 levels after that. Used by: site."},
 												"feedBattlepass": {"type":"boolean","description":"Finished Battle Passes. Post when you reach the last level of a battle pass. Used by: site."},
@@ -24299,6 +24309,8 @@
 												"walletLeather",
 												"privateProfile",
 												"privateInventory",
+												"tradeOffersTitan",
+												"tradeOffersSteam",
 												"feedRebirths",
 												"feedLevels",
 												"feedBattlepass",
@@ -24478,6 +24490,16 @@
 												"walletLeather": {"type":"number","enum":[0,1,2,3],"description":"Wallet Leather. Used by: site."},
 												"privateProfile": {"type":"boolean","description":"Private Profile. Used by: site."},
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
+												"tradeOffersTitan": {
+													"type": "string",
+													"enum": ["everyone","friends","unlisted","private"],
+													"description": "Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."
+												},
+												"tradeOffersSteam": {
+													"type": "string",
+													"enum": ["everyone","friends","unlisted","private"],
+													"description": "Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."
+												},
 												"feedRebirths": {"type":"boolean","description":"Rebirths. Post when you are reborn. Used by: site."},
 												"feedLevels": {"type":"boolean","description":"Level Milestones. Post when you reach level 10, level 25 or any 25 levels after that. Used by: site."},
 												"feedBattlepass": {"type":"boolean","description":"Finished Battle Passes. Post when you reach the last level of a battle pass. Used by: site."},
@@ -24605,6 +24627,8 @@
 												"walletLeather",
 												"privateProfile",
 												"privateInventory",
+												"tradeOffersTitan",
+												"tradeOffersSteam",
 												"feedRebirths",
 												"feedLevels",
 												"feedBattlepass",
@@ -24767,6 +24791,16 @@
 									"walletLeather": {"type":"number","enum":[0,1,2,3],"description":"Wallet Leather. Used by: site."},
 									"privateProfile": {"type":"boolean","description":"Private Profile. Used by: site."},
 									"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
+									"tradeOffersTitan": {
+										"type": "string",
+										"enum": ["everyone","friends","unlisted","private"],
+										"description": "Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."
+									},
+									"tradeOffersSteam": {
+										"type": "string",
+										"enum": ["everyone","friends","unlisted","private"],
+										"description": "Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."
+									},
 									"feedRebirths": {"type":"boolean","description":"Rebirths. Post when you are reborn. Used by: site."},
 									"feedLevels": {"type":"boolean","description":"Level Milestones. Post when you reach level 10, level 25 or any 25 levels after that. Used by: site."},
 									"feedBattlepass": {"type":"boolean","description":"Finished Battle Passes. Post when you reach the last level of a battle pass. Used by: site."},
@@ -59880,6 +59914,26 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/market/trades/options/{steamId}": {
+			"get": {
+				"operationId": "get_api_market_trades_options_steamId",
+				"responses": {
+					"200": {
+						"content": {"application/json":{"schema":{"type":"object","properties":{"partner":{"type":["string","null"]},"steam":{"type":"boolean"},"titan":{"type":"boolean"}},"required":["partner","steam","titan"],"additionalProperties":false}}},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["market"],
+				"summary": "Where the caller may send a player a trade offer from their profile (never a link)",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^7656119\\d{10}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/market/trades/partner": {
 			"get": {
 				"operationId": "get_api_market_trades_partner",
@@ -59896,7 +59950,7 @@
 											"required": ["avatar","legacyId","name","nameColor","steamId","userId"],
 											"additionalProperties": false
 										},
-										"status": {"type":"string","enum":["ok","private","self","mismatch"]}
+										"status": {"type":"string","enum":["ok","private","self","mismatch","closed"]}
 									},
 									"required": ["partner","status"],
 									"additionalProperties": false
@@ -59912,7 +59966,7 @@
 				},
 				"tags": ["market"],
 				"summary": "Resolve a trade URL partner",
-				"parameters": [{"in":"query","name":"partner","required":true,"schema":{"type":"string","minLength":1,"maxLength":32}},{"in":"query","name":"secret","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}}],
+				"parameters": [{"in":"query","name":"partner","required":true,"schema":{"type":"string","minLength":1,"maxLength":32}},{"in":"query","name":"secret","required":false,"schema":{"default":"","type":"string","maxLength":64}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -60091,12 +60145,34 @@
 					}
 				},
 				"tags": ["market"],
-				"summary": "A trade partner's inventory (valid trade URL required)",
+				"summary": "A trade partner's inventory (for who may send them an offer)",
 				"parameters": [
 					{"in":"query","name":"partner","required":true,"schema":{"type":"string","minLength":1,"maxLength":32}},
-					{"in":"query","name":"secret","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}},
+					{"in":"query","name":"secret","required":false,"schema":{"default":"","type":"string","maxLength":64}},
 					{"in":"query","name":"search","required":false,"schema":{"type":"string","maxLength":100}}
 				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/market/trades/steam/{steamId}": {
+			"get": {
+				"operationId": "get_api_market_trades_steam_steamId",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"url":{"type":"string"}},"required":["url"],"additionalProperties":false}}},"description":"Success"},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`OFFERS_CLOSED`",
+						"x-error-codes": ["OFFERS_CLOSED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["market"],
+				"summary": "A player's Steam trade link, when they let the caller use it",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^7656119\\d{10}$"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

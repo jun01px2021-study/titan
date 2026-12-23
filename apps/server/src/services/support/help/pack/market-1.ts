@@ -393,7 +393,7 @@ Accepted trades can't be reversed, so take your time. Offers stay open for 14 da
 
 ## Keep your trade URL private
 
-Your trade URL lets people send you offers. Only share it with players you want to trade with. If too many people have it, press **Regenerate** in the **Trade URL** view. The old link stops working at once.
+Your trade URL lets people send you offers. Only share it with players you want to trade with. If too many people have it, press **Regenerate** in the **Trade URL** view. The old link stops working at once. You can also choose who may send you offers in your [privacy settings](/settings/privacy).
 
 ## Common scams
 
@@ -412,7 +412,7 @@ Related: [Trading docs](https://titan.tf/docs/economy/trading), [Rules](/rules).
 		featured: false,
 		legacy: false,
 		number: 156,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T17:30:00.000Z",
 		slug: "market-safe-trading",
 		title: "How do I trade safely and avoid scams?",
 	},

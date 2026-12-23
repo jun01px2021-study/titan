@@ -52,29 +52,40 @@ const checkPartner = (partner: string, secret: string) =>
 		secret,
 	});
 
-/** Legacy trade?partner=<id>&secret=<key> (trade URL). */
+/** This page's own address, to come back to after signing in. */
+function newTradePath(partner: string | undefined, secret: string) {
+	if (!partner) {
+		return "/trading/new";
+	}
+	const query = new URLSearchParams({ partner });
+	if (secret) {
+		query.set("secret", secret);
+	}
+	return `/trading/new?${query}`;
+}
+
+/**
+ * Legacy trade?partner=<id>&secret=<key> (trade URL). Without the secret it is
+ * the link of "Send trade offer" on a profile (#1738): the partner's setting
+ * decides.
+ */
 export default async function NewTradePage({
 	searchParams,
 }: {
 	searchParams: Promise<{ partner?: string; secret?: string }>;
 }) {
-	const { partner, secret } = await searchParams;
+	const { partner, secret = "" } = await searchParams;
 	const me = await getMe();
 	let body: React.ReactNode;
 	if (!me) {
-		const query = new URLSearchParams();
-		if (partner && secret) {
-			query.set("partner", partner);
-			query.set("secret", secret);
-		}
 		body = (
 			<SignInRequired
-				callbackURL={`/trading/new${query.size > 0 ? `?${query}` : ""}`}
+				callbackURL={newTradePath(partner, secret)}
 				description="Trade offers are tied to your Steam account."
 				title="Sign in to send a trade offer"
 			/>
 		);
-	} else if (partner && secret) {
+	} else if (partner) {
 		const check = await checkPartner(partner, secret);
 		if (!check) {
 			body = <Message icon={<UserXIcon />} title="This user does not exist." />;
@@ -84,7 +95,18 @@ export default async function NewTradePage({
 			body = (
 				<Message
 					description="Ask your partner for their current trade URL."
-					title="The secret key provided does not match."
+					title={
+						secret
+							? "The secret key provided does not match."
+							: `You need ${check.partner.name}'s trade URL.`
+					}
+				/>
+			);
+		} else if (check.status === "closed") {
+			body = (
+				<Message
+					icon={<LockIcon />}
+					title={`${check.partner.name} isn't taking trade offers from you.`}
 				/>
 			);
 		} else if (check.status === "private") {

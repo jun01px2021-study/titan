@@ -111,6 +111,7 @@ describe("settings index", () => {
 				({ key }) => !LOADOUT_LOOK.includes(key)
 			),
 			...settingsIn("privacy"),
+			...settingsIn("trading"),
 		];
 		const anchors = new Set(settingsEntries().map(({ anchor }) => anchor));
 		for (const { key } of shown) {
