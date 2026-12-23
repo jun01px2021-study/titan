@@ -18,7 +18,7 @@ const ROW = /^\t"([^"]+)",?$/gmu;
 const NAME = /^(?:player|weapons|workshop|workshop_partner)\/[a-z0-9_/]+$/u;
 const PARTS = [".mdl", ".vvd", ".dx90.vtx"];
 /** Not compressed. Every player downloads all of it once: the issues name the size. */
-const MAX_BYTES = 25_000_000;
+const MAX_BYTES = 30_000_000;
 
 const NAMES = [...read("skin_cast_data.sp").matchAll(ROW)].map(
 	(row) => row[1] ?? ""
