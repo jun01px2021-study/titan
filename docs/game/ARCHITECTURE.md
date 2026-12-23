@@ -1659,7 +1659,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 | `stats` | economy | public | `kills, assists, deaths, robotKills, robotAssists, robotDeaths, roundsWon, questsCompleted` |
 | `inventory` | items | private | `used, maxSlots, byType{…}, consumables{itemRef: count}, perks{spoiler…}, hasSteamTradeUrl` (the URL itself only via `items.tradeLink`) |
 | `loadout` | items | public | `preset, slots{<slotKey>: {itemRef, name, quality, function, random}}` (slot keys = `LOADOUT_SLOTS` in contract; random slots read from `GameLoadoutRoll`) |
-| `quests` | quests-law | private | `items[{id, questId, description, goal, progress, reward, pinned, filter, hard}], nextDropAt, replaceAvailableAt, lastCompletedAt, milestone` |
+| `quests` | quests-law | private | `items[{id, questId, description, goal, progress, reward, pinned, filter, hard}], max, nextDropAt, replaceAvailableAt, lastCompletedAt, milestone` (`max`: 5 slots, 8 with Titan+) |
 | `battlepass` | quests-law | public | `campaign{slug, name, endsAt}, level, xp, xpPerLevel, maxLevel` |
 | `challenges` | challenges-contracts | private | `items[{id, challengeId, name, setId, setName, categoryId, goal, progress, pinned, expiresAt, filter}]` |
 | `contracts` | challenges-contracts | private | `active{runId, name, author, level, kind:"score"\|"tasks", goal, score, tasks[{id, name, goal, progress, filter}], acceptedAt, deadline, status, rewards[]}` |

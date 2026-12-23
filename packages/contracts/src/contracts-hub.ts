@@ -346,6 +346,10 @@ export const ContractsHubSchema = z.object({
 	/** The server clock when this was built. Countdowns start from it. */
 	now: iso,
 	quests: z.object({
+		/**
+		 * Daily contract slots of the viewer: 5, or 8 with Titan+ (#1548). More can
+		 * be held after Titan+ ends; nothing new drops until below it.
+		 */
 		max: z.number().int().min(0),
 		/** Null: no drop is pending (all slots full, or the next check drops at once). */
 		nextDropAt: iso.nullable(),

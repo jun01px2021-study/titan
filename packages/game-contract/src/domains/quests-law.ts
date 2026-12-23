@@ -43,6 +43,8 @@ export const questsLawDomain = "quests-law" as const;
 export const QUESTS = {
 	/** Active quests per player (legacy MAX_QUESTS). */
 	maxActive: 5,
+	/** The same while the player has Titan+ (#1548). */
+	maxActivePlus: 8,
 	/** A new quest drops every 3 h (legacy `Timer_DropQuests`, 10 800 s). */
 	dropIntervalSeconds: 10_800,
 	/** One self-service replace every 6 h (legacy 21 600 s; a Quest Alter resets it). */
@@ -109,7 +111,7 @@ export const QUEST_DROP_KEY = "quest:drop";
 
 export const questCounterPrefix = defineCounterPrefix({
 	description:
-		"Quest progress (`quest:<playerQuestId>`, the PlayerQuest id from the `quests` section). Progress `+= delta`, capped at the goal and by the module class (§9.3: amount modules 50 000/min, count modules 120/min, clamped per key). Reaching the goal completes the quest once: `stats.questsCompleted += 1`, rewards through the kernel (250 XP + battle-pass XP while an active campaign is below its max level, else 2 000/4 000 XP + 100/200 gems), notice `quests.completed`. Keys of quests that are not the player's active quests are ignored. `quest:drop` (delta ignored) is the 5-minute drop-check tick; every `quest:` batch also runs the drop check (one quest every 3 h while < 5 are active; retired quests are replaced).",
+		"Quest progress (`quest:<playerQuestId>`, the PlayerQuest id from the `quests` section). Progress `+= delta`, capped at the goal and by the module class (§9.3: amount modules 50 000/min, count modules 120/min, clamped per key). Reaching the goal completes the quest once: `stats.questsCompleted += 1`, rewards through the kernel (250 XP + battle-pass XP while an active campaign is below its max level, else 2 000/4 000 XP + 100/200 gems), notice `quests.completed`. Keys of quests that are not the player's active quests are ignored. `quest:drop` (delta ignored) is the 5-minute drop-check tick; every `quest:` batch also runs the drop check (one quest every 3 h while < 5 are active, < 8 with Titan+; retired quests are replaced).",
 	domain: "quests-law",
 	examples: ["quest:6717a1b2c3d4e5f601234567", "quest:drop"],
 	ownedId: true,
@@ -296,8 +298,10 @@ export type QuestItem = z.infer<typeof QuestItemSchema>;
 export const QuestsSectionSchema = z.object({
 	/** Career completed quests (`Profile.stats.questsCompleted`). */
 	completed: z.number().int().min(0),
-	items: z.array(QuestItemSchema).max(QUESTS.maxActive),
+	items: z.array(QuestItemSchema).max(QUESTS.maxActivePlus),
 	lastCompletedAt: UnixSeconds.nullable(),
+	/** Slots of this player: 5, or 8 with Titan+. More may be held after it ended. */
+	max: z.number().int().min(0),
 	/** Completions in the current milestone track (0..milestoneSize-1). */
 	milestone: z.number().int().min(0),
 	/** When the next quest drops (null: at the next check). */
@@ -309,7 +313,7 @@ export type QuestsSection = z.infer<typeof QuestsSectionSchema>;
 
 export const questsSection = defineSection({
 	description:
-		"Active quests (≤ 5, oldest first) with goal, progress, pin, HARD flag, reward preview and the normalised law filter; drop/replace timers, last completion and milestone.",
+		"Active quests (≤ 8, oldest first; `max` is the player's own limit for new drops: 5, or 8 with Titan+) with goal, progress, pin, HARD flag, reward preview and the normalised law filter; drop/replace timers, last completion and milestone.",
 	domain: "quests-law",
 	name: "quests",
 	schema: QuestsSectionSchema,

@@ -44,6 +44,7 @@ import {
 	ownerFilter,
 	QUEST_STATUS,
 	type QuestOwner,
+	questLimit,
 	questReward,
 	visible,
 } from "./quest-rows";
@@ -66,10 +67,16 @@ const parseFilter = (raw: unknown) => {
 	return parsed.success ? parsed.data : null;
 };
 
+/** What the section reads from the player's profile. */
+export interface QuestProfile {
+	plusUntil?: Date | null;
+	stats?: { questsCompleted?: number | null } | null;
+}
+
 /** `quests` snapshot section (deterministic for a given stored state). */
 export async function loadQuestsSection(
 	owner: QuestOwner,
-	profileStats: { questsCompleted?: number | null } | null | undefined,
+	profile: QuestProfile | null,
 	now = new Date()
 ): Promise<QuestsSection> {
 	const [active, state, bp] = await Promise.all([
@@ -96,9 +103,10 @@ export async function loadQuestsSection(
 	const lastDrop = state?.lastDropAt ?? null;
 	const lastReplace = state?.lastReplaceAt ?? null;
 	return QuestsSectionSchema.parse({
-		completed: Math.max(0, Math.trunc(profileStats?.questsCompleted ?? 0)),
+		completed: Math.max(0, Math.trunc(profile?.stats?.questsCompleted ?? 0)),
 		items,
 		lastCompletedAt: unix(state?.lastCompletedAt),
+		max: questLimit(profile?.plusUntil, now),
 		milestone: state?.milestone ?? 0,
 		nextDropAt: lastDrop
 			? Math.floor(lastDrop.getTime() / MS) + QUESTS.dropIntervalSeconds
@@ -202,6 +210,20 @@ async function insertQuest(
 
 /* ------------------------------- drop check -------------------------------- */
 
+/** The player's limit when the drop is checked, read in its transaction. */
+async function dropLimit(
+	owner: QuestOwner,
+	at: Date,
+	session: ClientSession
+): Promise<number> {
+	const profile = await ProfileModel.findOne(
+		{ userId: owner.userId },
+		{ plusUntil: 1 },
+		{ session }
+	).lean<{ plusUntil?: Date | null }>();
+	return questLimit(profile?.plusUntil, at);
+}
+
 export interface DropResult {
 	dropped: number;
 	replaced: number;
@@ -209,7 +231,8 @@ export interface DropResult {
 
 /**
  * Legacy `Timer_DropQuests` + `T_CheckQuests`: one new quest every 3 h while
- * fewer than 5 are active (`lastDropAt` only moves when a quest dropped, so a
+ * fewer than the player's limit are active (5, or 8 with Titan+: `questLimit`;
+ * `lastDropAt` only moves when a quest dropped, so a
  * completion frees a slot at the next check), and every active quest of a
  * retired definition is replaced. Idempotent: guarded by `lastDropAt`.
  * Quests already at their goal complete first (`settleFull`), so a full one is
@@ -255,7 +278,7 @@ export async function dropCheck(
 	const due =
 		!lastDropAt ||
 		at.getTime() - lastDropAt.getTime() >= QUESTS.dropIntervalSeconds * MS;
-	if (due && activeCount < QUESTS.maxActive) {
+	if (due && activeCount < (await dropLimit(owner, at, session))) {
 		const next = await pickQuest(ctx, held, null);
 		if (next) {
 			const claimed = await GameQuestStateModel.updateOne(

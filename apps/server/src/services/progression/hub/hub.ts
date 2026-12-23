@@ -17,6 +17,7 @@ import { boardContracts, heldContracts } from "./hub-runs";
 interface ViewerProfile {
 	credits?: number | null;
 	name?: string | null;
+	plusUntil?: Date | null;
 	score?: number | null;
 	steamId?: string | null;
 }
@@ -29,7 +30,7 @@ export async function buildHub(
 	const profile = id
 		? await ProfileModel.findOne(
 				{ userId: id },
-				{ credits: 1, name: 1, score: 1, steamId: 1 }
+				{ credits: 1, name: 1, plusUntil: 1, score: 1, steamId: 1 }
 			).lean<ViewerProfile>()
 		: null;
 	const viewer =
@@ -43,7 +44,11 @@ export async function buildHub(
 		boardContracts(viewer, now),
 		id ? heldContracts(id, now) : Promise.resolve(null),
 		id && profile?.steamId
-			? heldQuests({ steamId: profile.steamId, userId: id }, now)
+			? heldQuests(
+					{ steamId: profile.steamId, userId: id },
+					{ plusUntil: profile.plusUntil },
+					now
+				)
 			: Promise.resolve(null),
 		id ? heldChallenges(id, now) : Promise.resolve([]),
 	]);

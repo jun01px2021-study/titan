@@ -9,10 +9,13 @@ import type {
 } from "@hype/contracts/contracts-hub";
 import { mongoose, QuestReportModel } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
-import { QUESTS, type QuestItem } from "@hype/game-contract";
+import type { QuestItem } from "@hype/game-contract";
 
 import type { QuestOwner } from "../../game/quests-law/quest-rows";
-import { loadQuestsSection } from "../../game/quests-law/quests";
+import {
+	loadQuestsSection,
+	type QuestProfile,
+} from "../../game/quests-law/quests";
 import { moduleDescriptions, ruleOf } from "./hub-parts";
 
 const fromUnix = (s: number | null) => (s === null ? null : new Date(s * 1000));
@@ -59,10 +62,11 @@ async function reportCounts(questIds: string[], owner: QuestOwner) {
 /** When the next quest drops (null: every slot is full, or it drops at the next check). */
 function nextDrop(
 	held: number,
+	max: number,
 	nextDropAt: number | null,
 	now: Date
 ): string | null {
-	if (held >= QUESTS.maxActive || nextDropAt === null) {
+	if (held >= max || nextDropAt === null) {
 		return null;
 	}
 	const at = fromUnix(nextDropAt);
@@ -71,9 +75,10 @@ function nextDrop(
 
 export async function heldQuests(
 	owner: QuestOwner,
+	profile: QuestProfile,
 	now: Date
 ): Promise<{ cards: HubContract[]; quests: ContractsHub["quests"] }> {
-	const section = await loadQuestsSection(owner, null, now);
+	const section = await loadQuestsSection(owner, profile, now);
 	const [descriptions, reports] = await Promise.all([
 		moduleDescriptions(section.items.map((q) => q.code)),
 		reportCounts(
@@ -125,8 +130,8 @@ export async function heldQuests(
 	return {
 		cards,
 		quests: {
-			max: QUESTS.maxActive,
-			nextDropAt: nextDrop(cards.length, section.nextDropAt, now),
+			max: section.max,
+			nextDropAt: nextDrop(cards.length, section.max, section.nextDropAt, now),
 		},
 	};
 }
