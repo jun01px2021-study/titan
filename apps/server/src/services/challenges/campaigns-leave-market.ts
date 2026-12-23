@@ -84,9 +84,12 @@ function switchOff(): Promise<Pick<CampaignsLeaveMarket, "copies" | "offers">> {
 
 /** What a copy's run cost its player, as the ledger has it. */
 async function feesPaid() {
-	const copies = await ContractModel.distinct("_id", { origin: "campaign" });
+	const copies = await ContractModel.find(
+		{ origin: "campaign" },
+		{ _id: 1 }
+	).lean();
 	const runs = await ContractRunModel.find(
-		{ contractId: { $in: copies } },
+		{ contractId: { $in: copies.map((copy) => copy._id) } },
 		{ userId: 1 }
 	).lean();
 	if (runs.length === 0) {
