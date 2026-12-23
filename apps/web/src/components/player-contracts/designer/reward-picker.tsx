@@ -8,7 +8,6 @@ import {
 	ITEM_REWARD_LIMITS as I,
 	playersPaidBy,
 } from "@hype/contracts/item-reward-limits";
-import type { RewardItemChoice } from "@hype/contracts/item-rewards";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { GiftIcon } from "lucide-react";
@@ -20,6 +19,7 @@ import { formatNumber } from "@/lib/format";
 
 import {
 	availableOf,
+	type HeldCopies,
 	isHeld,
 	itemsLabel,
 	itemsProblem,
@@ -27,18 +27,29 @@ import {
 	playersPaid,
 	type RewardPick,
 	type RewardStock,
+	withHeld,
 } from "./reward-draft";
 import { useRewardItems } from "./use-reward-items";
 
 /** The store search of staff answers from this many letters on. */
 const MIN_SEARCH = 3;
 
+const NONE_HELD: readonly HeldCopies[] = [];
+
 /** Under an item: how many the author has and how many players that pays. */
-function stockNote(pick: RewardPick, stock: RewardStock): string | null {
+function stockNote(
+	pick: RewardPick,
+	stock: RewardStock,
+	shared: boolean
+): string | null {
 	const available = availableOf(pick, stock);
-	return available === null
-		? null
-		: `You have ${formatNumber(available)}, enough for ${playersLabel(playersPaidBy(available, pick.quantity))}`;
+	if (available === null) {
+		return null;
+	}
+	const has = `You have ${formatNumber(available)}`;
+	return shared
+		? has
+		: `${has}, enough for ${playersLabel(playersPaidBy(available, pick.quantity))}`;
 }
 
 /** What is being offered, said before and after items are picked. */
@@ -60,26 +71,54 @@ function summary(
 	return `Your items can pay ${playersLabel(paid)}; this contract pays ${formatNumber(slots)}. They leave your inventory when you post, and what is left comes back when the contract ends.`;
 }
 
+/** How many players the items pay, or why they do not pay enough. */
+function PayLine({
+	slots,
+	stock,
+	value,
+}: {
+	slots: number;
+	stock: RewardStock;
+	value: RewardPick[];
+}) {
+	const problem = itemsProblem(value, slots, stock);
+	return (
+		<p
+			className={cn(
+				"text-xs",
+				problem ? "text-warning" : "text-muted-foreground"
+			)}
+			role="status"
+		>
+			{problem ? `${problem}.` : summary(value, slots, stock)}
+		</p>
+	);
+}
+
 export function RewardPicker({
+	held = NONE_HELD,
 	onChange,
 	slots,
 	value,
 }: {
+	/** Copies already held for what is being edited. */
+	held?: readonly HeldCopies[];
 	onChange: (value: RewardPick[]) => void;
-	slots: number;
+	/** null: one of several rewards that share the items (an event campaign). */
+	slots: number | null;
 	value: RewardPick[];
 }) {
 	const [open, setOpen] = useState(false);
 	const [q, setQ] = useState("");
 	const base = useRewardItems();
 	const search = useRewardItems(q);
-	const stock = base.data ?? null;
-	const held = isHeld(stock);
+	const stock = withHeld(base.data ?? null, held);
+	const own = isHeld(stock);
 	const maxQuantity = stock?.maxQuantity ?? I.quantityMax;
 	const picked = useMemo(() => value.map((pick) => pick.item.id), [value]);
-	const found = search.data?.items;
 	// Picked items stay listed (to take them out again) next to the results.
 	const items = useMemo(() => {
+		const found = withHeld(search.data ?? null, held)?.items;
 		if (!found) {
 			return;
 		}
@@ -88,18 +127,17 @@ export function RewardPicker({
 			...value.map((pick) => pick.item).filter((item) => !ids.has(item.id)),
 			...found,
 		].map((item) => ({ ...item, count: item.available }));
-	}, [found, value]);
+	}, [held, search.data, value]);
 	const full = value.length >= I.kindsMax;
-	const toggle = (item: RewardItemChoice) => {
+	const toggle = (item: RewardPick["item"]) => {
 		if (picked.includes(item.id)) {
 			onChange(value.filter((pick) => pick.item.id !== item.id));
 		} else if (!full) {
 			onChange([...value, { item, quantity: 1 }]);
 		}
 	};
-	const problem = itemsProblem(value, slots, stock);
 	const searchHint =
-		stock && !held && q.length < MIN_SEARCH
+		stock && !own && q.length < MIN_SEARCH
 			? `Type at least ${MIN_SEARCH} letters to search the reward items.`
 			: null;
 	return (
@@ -110,7 +148,7 @@ export function RewardPicker({
 						<RewardRow
 							key={pick.item.id}
 							maxQuantity={maxQuantity}
-							note={stockNote(pick, stock)}
+							note={stockNote(pick, stock, slots === null)}
 							onQuantity={(quantity) =>
 								onChange(
 									value.map((p) =>
@@ -135,19 +173,13 @@ export function RewardPicker({
 				<GiftIcon aria-hidden="true" />
 				{value.length > 0 ? "Change items" : "Add items to the reward"}
 			</Button>
-			<p
-				className={cn(
-					"text-xs",
-					problem ? "text-warning" : "text-muted-foreground"
-				)}
-				role="status"
-			>
-				{problem ? `${problem}.` : summary(value, slots, stock)}
-			</p>
+			{slots === null ? null : (
+				<PayLine slots={slots} stock={stock} value={value} />
+			)}
 			<ItemPickerDialog
 				defaultSort="name"
 				description={
-					held
+					own
 						? "Items from your inventory that can be given away. Equipped and favourited copies stay with you. Tap an item to add it or take it out."
 						: "Search the reward items by name. Tap an item to add it or take it out."
 				}
@@ -160,7 +192,7 @@ export function RewardPicker({
 				error={search.error}
 				footer={
 					full
-						? `${itemsLabel(I.kindsMax)} picked, the most for one contract`
+						? `${itemsLabel(I.kindsMax)} picked, the most for one reward`
 						: `${value.length} of ${I.kindsMax} picked`
 				}
 				items={items}

@@ -16,8 +16,15 @@ import { formatNumber } from "@/lib/format";
 
 /** An item of the reward and how many of it each player gets. */
 export interface RewardPick {
-	item: RewardItemChoice;
+	item: Omit<RewardItemChoice, "available"> &
+		Partial<Pick<RewardItemChoice, "available">>;
 	quantity: number;
+}
+
+/** Copies of the author's own that are already held for what is edited. */
+export interface HeldCopies {
+	copies: number;
+	itemId: string;
 }
 
 /** What the author may offer (null: not loaded yet). */
@@ -36,6 +43,23 @@ export const playersLabel = (n: number): string => countLabel(n, "player");
 /** The author's own copies are held (staff items are not). */
 export const isHeld = (stock: RewardStock): boolean =>
 	stock?.source === "inventory";
+
+/** The stock with the copies that saving again would free. */
+export const withHeld = (
+	stock: RewardStock,
+	held: readonly HeldCopies[]
+): RewardStock =>
+	stock && isHeld(stock) && held.length > 0
+		? {
+				...stock,
+				items: stock.items.map((item) => ({
+					...item,
+					available:
+						(item.available ?? 0) +
+						(held.find((h) => h.itemId === item.id)?.copies ?? 0),
+				})),
+			}
+		: stock;
 
 /** Copies of a picked item the author can give; null when there is no limit. */
 export function availableOf(
@@ -77,7 +101,7 @@ export function itemsProblem(
 			: `Your items pay ${playersLabel(paid)}, not ${formatNumber(slots)}`;
 	}
 	return copiesPerPlayer(picks) * slots > I.heldMax
-		? `At most ${itemsLabel(I.heldMax)} can be held for one contract`
+		? `At most ${itemsLabel(I.heldMax)} can be held at once`
 		: null;
 }
 

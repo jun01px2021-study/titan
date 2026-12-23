@@ -7,6 +7,10 @@
 // A pack belongs to an event when its `eventId` is the series root and the
 // root's `challengeSetId` is the pack. A pack staff linked by hand has no
 // `eventId`: nothing here touches it.
+//
+// Staff give rewards from the catalogue. Any other host gives their own items
+// (#1496): held here, paid by the game, returned when the event is over
+// (services/item-rewards/campaign.ts).
 import type {
 	EventCampaignForEdit,
 	EventCampaignInput,
@@ -30,6 +34,16 @@ import {
 import { eventCategoryId } from "../challenges/factory";
 import { assertRewardItems } from "../challenges/factory-rewards";
 import { challengeRewards, setRewards } from "../challenges/views";
+import {
+	closeCampaign,
+	finishPot,
+	type Giver,
+	heldByCampaign,
+	holdCampaign,
+	prepareGiver,
+	returnCampaign,
+	taskPot,
+} from "../item-rewards/campaign";
 import { type BuiltTask, buildTasks } from "../player-contracts/law";
 import { type Actor, EventError, isRootActor, isStaff } from "./access";
 import { refreshPlayers } from "./campaign-dates";
@@ -49,7 +63,13 @@ export const taskWords = (task: PlayerContractTaskShape): string =>
 
 interface Prepared {
 	/** undefined: the contracts and rewards stay as they are. */
-	built?: { plan: EventCampaignPlan; tasks: BuiltTask[] };
+	built?: {
+		by: Actor;
+		/** Set when the rewards are the host's own items. */
+		giver: Giver | null;
+		plan: EventCampaignPlan;
+		tasks: BuiltTask[];
+	};
 	campaign: EventCampaignInput;
 }
 
@@ -75,13 +95,6 @@ export async function prepareCampaign(
 	if (!plan) {
 		return { campaign };
 	}
-	const rewards = allRewards(plan);
-	if (rewards.length > 0 && !isStaff(actor)) {
-		throw new EventError(
-			"FORBIDDEN",
-			"Only staff can add rewards to an event campaign"
-		);
-	}
 	const hours = Math.max(
 		1,
 		(effectiveEnd(times).getTime() - times.startAt.getTime()) / HOUR_MS
@@ -92,8 +105,11 @@ export async function prepareCampaign(
 		hours,
 		"Contract"
 	);
-	await assertRewardItems(rewards, { isRoot: isRootActor(actor) });
-	return { built: { plan, tasks }, campaign };
+	if (isStaff(actor)) {
+		await assertRewardItems(allRewards(plan), { isRoot: isRootActor(actor) });
+	}
+	const giver = isStaff(actor) ? null : await prepareGiver(actor, plan);
+	return { built: { by: actor, giver, plan, tasks }, campaign };
 }
 
 /** The Titan server at an event's address: a campaign cannot do without one. */
@@ -118,6 +134,7 @@ const isStarted = async (setId: ObjectIdT, session?: Session) =>
 	null;
 
 async function deletePlan(setId: ObjectIdT, session: Session) {
+	await returnCampaign(setId, session);
 	const challenges = await ChallengeModel.find(
 		{ setId },
 		{ _id: 1 },
@@ -138,7 +155,7 @@ interface Host {
 
 async function insertPlan(
 	setId: ObjectIdT,
-	{ plan, tasks }: NonNullable<Prepared["built"]>,
+	{ giver, plan, tasks }: NonNullable<Prepared["built"]>,
 	host: Host,
 	now: Date,
 	session: Session
@@ -175,6 +192,23 @@ async function insertPlan(
 			{ session }
 		);
 	}
+	if (giver) {
+		const lines = (list: EventCampaignPlan["finish"]["rewards"]) =>
+			list.map((r) => ({ ...r, itemId: new ObjectId(r.itemId) }));
+		const pots = [
+			...rows.map((row, i) => ({
+				lines: lines(plan.contracts[i]?.rewards ?? []),
+				ref: taskPot(row._id),
+			})),
+			{ lines: lines(plan.finish.rewards), ref: finishPot(setId) },
+		];
+		await holdCampaign(
+			giver,
+			pots.filter((pot) => pot.lines.length > 0),
+			now,
+			session
+		);
+	}
 }
 
 /** -1: finishing it pays nothing. 0: all contracts. Else how many. */
@@ -202,6 +236,7 @@ export async function ownPackId(
 
 /** Take the campaign off its event: gone, or closed when players have it. */
 async function removePack(setId: ObjectIdT, now: Date, session: Session) {
+	await closeCampaign(setId, now, session);
 	if (await isStarted(setId, session)) {
 		const pack = await ChallengeSetModel.findById(
 			setId,
@@ -239,9 +274,49 @@ const packFields = (
 			}
 		: {}),
 	...(prepared?.built
-		? { rewardRequirement: rewardRequirement(prepared.built.plan) }
+		? {
+				rewardPlayers: prepared.built.giver?.players ?? 0,
+				rewardRequirement: rewardRequirement(prepared.built.plan),
+				rewardsFrom: prepared.built.giver?.userId ?? null,
+				rewardsReturnedAt: null,
+			}
 		: {}),
 });
+
+/**
+ * Whether the rewards of a pack are someone else's: a player's items are for
+ * that player to change, staff rewards for staff. Items that went back lock
+ * nothing.
+ */
+async function isLocked(
+	setId: ObjectIdT,
+	actor: Actor | null,
+	session?: Session
+): Promise<boolean> {
+	const opts = session ? { session } : {};
+	const set = await ChallengeSetModel.findById(
+		setId,
+		{ rewardsFrom: 1, rewardsReturnedAt: 1 },
+		opts
+	).lean();
+	if (set?.rewardsFrom) {
+		return !set.rewardsReturnedAt && String(set.rewardsFrom) !== actor?.userId;
+	}
+	if (isStaff(actor)) {
+		return false;
+	}
+	const challenges = await ChallengeModel.find(
+		{ setId },
+		{ _id: 1 },
+		opts
+	).lean();
+	const challengeId = { $in: challenges.map((c) => c._id) };
+	const paid = [
+		await ChallengeSetRewardModel.countDocuments({ setId }, opts),
+		await ChallengeRewardModel.countDocuments({ challengeId }, opts),
+	];
+	return paid.some((n) => n > 0);
+}
 
 /** Change the pack an event has: its contracts only while no player has it. */
 async function updatePack(
@@ -263,6 +338,12 @@ async function updatePack(
 			throw new EventError(
 				"INVALID_STATE",
 				"Players already have these contracts: they and their rewards cannot change any more"
+			);
+		}
+		if (await isLocked(packId, prepared.built.by, session)) {
+			throw new EventError(
+				"FORBIDDEN",
+				"Someone else gives the rewards of this campaign: only they can change its contracts"
 			);
 		}
 		await deletePlan(packId, session);
@@ -354,17 +435,19 @@ export async function saveCampaign(
 /* ---------------------------------- read ---------------------------------- */
 
 /** The campaign of an event for its form; null when it has none of its own. */
-export async function campaignForEdit(root: {
-	_id: ObjectIdT;
-	challengeSetId?: ObjectIdT | null;
-}): Promise<EventCampaignForEdit | null> {
+export async function campaignForEdit(
+	root: { _id: ObjectIdT; challengeSetId?: ObjectIdT | null },
+	viewer: Actor | null
+): Promise<EventCampaignForEdit | null> {
 	const packId = await ownPackId(root);
 	const set = packId
 		? await ChallengeSetModel.findById(packId, {
 				description: 1,
 				image: 1,
 				name: 1,
+				rewardPlayers: 1,
 				rewardRequirement: 1,
+				rewardsFrom: 1,
 			}).lean()
 		: null;
 	if (!set) {
@@ -376,11 +459,15 @@ export async function campaignForEdit(root: {
 	)
 		.sort({ position: 1, _id: 1 })
 		.lean();
-	const [taskRewards, packRewards, started] = await Promise.all([
-		challengeRewards(challenges.map((c) => c._id)),
-		setRewards([set._id]),
-		isStarted(set._id),
-	]);
+	const own = !!viewer && String(set.rewardsFrom) === viewer.userId;
+	const [taskRewards, packRewards, started, rewardsLocked, held] =
+		await Promise.all([
+			challengeRewards(challenges.map((c) => c._id)),
+			setRewards([set._id]),
+			isStarted(set._id),
+			isLocked(set._id, viewer),
+			own ? heldByCampaign(set._id) : [],
+		]);
 	return {
 		contracts: challenges.map((c) => {
 			const task = playerContractTaskInputSchema.safeParse(c.task);
@@ -397,8 +484,11 @@ export async function campaignForEdit(root: {
 			count: Math.max(0, set.rewardRequirement ?? 0),
 			rewards: packRewards.get(String(set._id)) ?? [],
 		},
+		held,
 		image: set.image ?? "",
 		name: set.name,
+		players: set.rewardPlayers ?? 0,
+		rewardsLocked,
 		started,
 	};
 }

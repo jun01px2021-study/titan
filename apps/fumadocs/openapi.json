@@ -45508,7 +45508,8 @@
 																		}
 																	}
 																}
-															}
+															},
+															"players": {"default":0,"type":"integer","minimum":0,"maximum":250}
 														},
 														"required": ["contracts"]
 													}
@@ -45933,7 +45934,8 @@
 																		}
 																	}
 																}
-															}
+															},
+															"players": {"default":0,"type":"integer","minimum":0,"maximum":250}
 														},
 														"required": ["contracts"]
 													}
@@ -47278,11 +47280,32 @@
 																		"required": ["count","rewards"],
 																		"additionalProperties": false
 																	},
+																	"held": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {"copies":{"type":"number"},"itemId":{"type":"string"}},
+																			"required": ["copies","itemId"],
+																			"additionalProperties": false
+																		}
+																	},
 																	"image": {"type":"string"},
 																	"name": {"type":"string"},
+																	"players": {"type":"number"},
+																	"rewardsLocked": {"type":"boolean"},
 																	"started": {"type":"boolean"}
 																},
-																"required": ["contracts","description","finish","image","name","started"],
+																"required": [
+																	"contracts",
+																	"description",
+																	"finish",
+																	"held",
+																	"image",
+																	"name",
+																	"players",
+																	"rewardsLocked",
+																	"started"
+																],
 																"additionalProperties": false
 															},
 															{"type":"null"}

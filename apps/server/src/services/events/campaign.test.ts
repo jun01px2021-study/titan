@@ -1,7 +1,7 @@
 // The contracts of an event (#1495), from the event form to the game: one pack
 // that a player gets on the event's server while the event runs, that counts
 // there only, moves with the event and closes with it. Abuse cases: a player
-// who adds rewards, an event off Titan's servers, contracts changed under a
+// who adds credits, an event off Titan's servers, contracts changed under a
 // player who has them, a start by hand.
 import {
 	afterAll,
@@ -317,17 +317,20 @@ describe("the campaign of an event", () => {
 		expect(await ChallengeModel.countDocuments({})).toBe(0);
 	});
 
-	test("rewards are for staff to give, and the server must be a Titan one", async () => {
+	test("catalogue rewards are for staff to give, and the server must be a Titan one", async () => {
 		const rewards = [{ itemId: creditsId, quantity: 5 }];
 		const paid = campaign({
 			plan: {
 				contracts: [{ rewards, task: kills(20) }],
 				finish: { count: 0, rewards },
+				players: 5,
 			},
 		});
-		await expect(
-			createEvent(actor(), input({ campaign: paid }))
-		).rejects.toThrow("Only staff");
+		// A player gives items of their own only, and credits are not one.
+		const host = { ...actor(), steamId: player.steamId };
+		await expect(createEvent(host, input({ campaign: paid }))).rejects.toThrow(
+			"Credits cannot be a reward"
+		);
 		await createEvent(admin, input({ campaign: paid }));
 		expect(await ChallengeRewardModel.countDocuments({})).toBe(1);
 		expect(await ChallengeSetModel.findOne({}).lean()).toMatchObject({

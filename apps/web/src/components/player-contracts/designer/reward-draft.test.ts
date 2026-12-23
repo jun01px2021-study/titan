@@ -12,6 +12,7 @@ import {
 	pickView,
 	playersPaid,
 	type RewardStock,
+	withHeld,
 } from "./reward-draft";
 import { CONTRACT_TEMPLATES } from "./templates";
 
@@ -53,8 +54,16 @@ describe("how many players the items pay", () => {
 	test("one contract holds a limited number of items", () => {
 		const hat = item(HAT, 1000);
 		expect(itemsProblem([{ item: hat, quantity: 100 }], 3, own(hat))).toBe(
-			"At most 250 items can be held for one contract"
+			"At most 250 items can be held at once"
 		);
+	});
+
+	test("copies that are already held count when it is saved again", () => {
+		const hat = item(HAT, 1);
+		const stock = withHeld(own(hat), [{ copies: 4, itemId: HAT }]);
+		expect(playersPaid([{ item: hat, quantity: 1 }], stock)).toBe(5);
+		const staff: RewardStock = { items: [], source: "catalogue" };
+		expect(withHeld(staff, [{ copies: 4, itemId: HAT }])).toBe(staff);
 	});
 
 	test("staff items have no limit", () => {

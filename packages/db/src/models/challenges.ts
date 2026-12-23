@@ -98,8 +98,17 @@ const challengeSetSchema = new Schema(
 		 */
 		plusMonths: { default: 0, min: 0, type: Number },
 		publishedAt: { default: Date.now, type: Date }, // set_date
+		/** How many players the held items pay (#1496). 0: no limit. */
+		rewardPlayers: { default: 0, min: 0, type: Number },
 		/** 0 = all challenges, -1 = no set reward, N = any N (1 hides the bonus row, legacy quirk). */
 		rewardRequirement: { default: 0, type: Number }, // set_reward_requirements
+		/**
+		 * The host whose own items an event campaign gives away (#1496): they
+		 * are held until a player earns them. null: staff rewards, or none.
+		 */
+		rewardsFrom: { default: null, ref: "User", type: ObjectId },
+		/** When the items nobody earned went back to `rewardsFrom`. */
+		rewardsReturnedAt: { default: null, type: Date },
 		/**
 		 * A seasonal pack the server keeps in place (e.g. "smissmas-2026"):
 		 * services/challenges/season-pack.ts. Unset: a set staff made.

@@ -8,7 +8,11 @@ import type { RewardItemChoice } from "@hype/contracts/item-rewards";
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 
 import { cleanItemText } from "../challenges/rules";
-import { giftBlockReason, PLAIN_COPY_FILTER } from "../market/tradable";
+import {
+	giftBlockReason,
+	PLAIN_COPY_FILTER,
+	type TradableDef,
+} from "../market/tradable";
 import { ItemRewardError } from "./errors";
 
 type Id = mongoose.Types.ObjectId;
@@ -22,6 +26,15 @@ export const STACK_UNITS_MAX = 20;
 
 const LIST_MAX = 100;
 const SPACES = /\s+/;
+
+/**
+ * Why an item cannot be offered, or null. The gift rules, and the items that
+ * only stand for credits, gems or XP in a reward (type "Display").
+ */
+const blockReason = (def: TradableDef): string | null =>
+	def.type === "Display"
+		? "Credits, gems and XP are not items."
+		: giftBlockReason(def);
 
 const oid = (id: Id | string) => new mongoose.Types.ObjectId(String(id));
 
@@ -74,7 +87,7 @@ export async function searchOwnItems(
 	).lean();
 	const words = q.toLowerCase().split(SPACES).filter(Boolean);
 	return defs
-		.filter((def) => giftBlockReason(def) === null)
+		.filter((def) => blockReason(def) === null)
 		.map((def) => ({
 			available: counts.get(String(def._id)) ?? 0,
 			id: String(def._id),
@@ -112,7 +125,7 @@ export async function assertGivable(
 			);
 		}
 		const name = cleanItemText(def.name);
-		const blocked = giftBlockReason(def);
+		const blocked = blockReason(def);
 		if (blocked) {
 			throw new ItemRewardError(
 				409,

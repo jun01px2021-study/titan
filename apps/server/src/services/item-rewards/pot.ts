@@ -36,7 +36,8 @@ const potRows = (ref: HoldRef) => ({
 	"lockRef.refType": ref.refType,
 });
 
-const shortError = (name: string, has: number, needs: number) =>
+/** The author has too few copies to give. */
+export const shortError = (name: string, has: number, needs: number) =>
 	new ItemRewardError(
 		409,
 		"REWARD_ITEMS_SHORT",
@@ -111,7 +112,7 @@ export async function holdPot(
 export async function payFromPot(
 	ref: HoldRef,
 	lines: readonly PotLine[],
-	winner: { steamId: string; userId: Id },
+	winner: { steamId?: string | null; userId: Id },
 	session: Session
 ): Promise<number | null> {
 	const ids: Id[] = [];

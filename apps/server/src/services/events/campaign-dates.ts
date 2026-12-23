@@ -1,10 +1,12 @@
 // When the campaign of an event is open (#1495): its pack has the dates of the
 // event and moves with it. An event that is cancelled or put back in review
-// closes it. ./campaign.ts makes the pack.
+// closes it, and the items its host gave that nobody earned go back (#1496).
+// ./campaign.ts makes the pack.
 import { ChallengeSetModel, EventModel, UserChallengeModel } from "@hype/db";
 
+import { closeCampaign } from "../item-rewards/campaign";
 import { VISIBLE } from "./access";
-import { DAY_MS, type EventTimes, effectiveEnd } from "./schedule";
+import { DAY_MS, type EventTimes, effectiveEnd, HOUR_MS } from "./schedule";
 import type { ObjectIdT, Session } from "./types";
 
 export interface PackWindow {
@@ -30,6 +32,41 @@ export function packWindow(
 		: null;
 }
 
+/** A game server may report what was done before the end a little later. */
+const RETURN_AFTER_MS = HOUR_MS;
+
+interface HeldPack {
+	_id: ObjectIdT;
+	rewardsFrom?: ObjectIdT | null;
+	rewardsReturnedAt?: Date | null;
+}
+
+/**
+ * Return the host's items when no date of the event is left: an hour after the
+ * last one ended, at once when the event is cancelled. An event in review
+ * keeps them held.
+ */
+async function returnWhenOver(
+	rootId: ObjectIdT,
+	pack: HeldPack,
+	now: Date,
+	session?: Session
+) {
+	if (!pack.rewardsFrom || pack.rewardsReturnedAt) {
+		return;
+	}
+	const dates = await EventModel.find(
+		{ $or: [{ _id: rootId }, { parentId: rootId }], deleted: false },
+		{ endAt: 1, startAt: 1 },
+		session ? { session } : {}
+	).lean<EventTimes[]>();
+	const over = (date: EventTimes) =>
+		effectiveEnd(date).getTime() + RETURN_AFTER_MS <= now.getTime();
+	if (dates.every(over)) {
+		await closeCampaign(pack._id, now, session);
+	}
+}
+
 /**
  * Put the campaign of an event on the event's dates. Call it in the
  * transaction of every change to those dates; the `challenges-auto-start`
@@ -49,17 +86,14 @@ export async function syncEventPack(
 	const pack = root?.challengeSetId
 		? await ChallengeSetModel.findOne(
 				{ _id: root.challengeSetId, eventId: rootId },
-				{ expiresAt: 1, unlockAt: 1 },
+				{ expiresAt: 1, rewardsFrom: 1, rewardsReturnedAt: 1, unlockAt: 1 },
 				opts
-			).lean<{
-				_id: ObjectIdT;
-				expiresAt?: Date | null;
-				unlockAt?: Date | null;
-			}>()
+			).lean<HeldPack & { expiresAt?: Date | null; unlockAt?: Date | null }>()
 		: null;
 	if (!pack) {
 		return false;
 	}
+	await returnWhenOver(rootId, pack, now, session);
 	const dates = await EventModel.find(
 		{ $or: [{ _id: rootId }, { parentId: rootId }], ...VISIBLE },
 		{ endAt: 1, startAt: 1 },
@@ -95,12 +129,13 @@ export async function refreshPlayers(
 }
 
 /**
- * Campaigns whose event started a new date in the last day, or that are still
- * open (an event changed by other code than the event form): put them on
- * their event's dates. Part of the `challenges-auto-start` job, every minute.
+ * Campaigns whose event started a new date in the last day, that are still
+ * open (an event changed by other code than the event form), or that hold
+ * items after they closed: put them on their event's dates. Part of the
+ * `challenges-auto-start` job, every minute.
  */
 export async function syncRunningCampaigns(now = new Date()): Promise<number> {
-	const [started, open] = await Promise.all([
+	const [started, packs] = await Promise.all([
 		EventModel.find(
 			{
 				...VISIBLE,
@@ -110,14 +145,20 @@ export async function syncRunningCampaigns(now = new Date()): Promise<number> {
 			{ parentId: 1 }
 		).lean<{ _id: ObjectIdT; parentId?: ObjectIdT | null }[]>(),
 		ChallengeSetModel.find(
-			{ eventId: { $type: "objectId" }, expiresAt: { $gt: now } },
+			{
+				$or: [
+					{ expiresAt: { $gt: now } },
+					{ rewardsFrom: { $type: "objectId" }, rewardsReturnedAt: null },
+				],
+				eventId: { $type: "objectId" },
+			},
 			{ eventId: 1 }
 		).lean<{ eventId: ObjectIdT }[]>(),
 	]);
 	const roots = new Map(
 		[
 			...started.map((e) => e.parentId ?? e._id),
-			...open.map((p) => p.eventId),
+			...packs.map((p) => p.eventId),
 		].map((id) => [String(id), id])
 	);
 	let moved = 0;

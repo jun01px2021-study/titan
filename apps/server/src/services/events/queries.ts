@@ -359,7 +359,7 @@ export async function eventDetail(
 export async function eventForEdit(root: EventLean, editor: Actor) {
 	const [boosts, campaign, profiles, contracts, coHosts] = await Promise.all([
 		EventBoostModel.find({ eventId: root._id }).sort({ _id: 1 }).lean(),
-		campaignForEdit(root),
+		campaignForEdit(root, editor),
 		profilesFor([root.hostId]),
 		eventContracts(root.contractIds, editor, true),
 		coHostProfiles(root),

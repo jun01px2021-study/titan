@@ -20,6 +20,7 @@ import { type CampaignTimes, campaignState } from "./event-pack-state";
 import type { EventChallenge } from "./types";
 
 type Task = EventChallenge["tasks"][number];
+type RewardsLeft = EventChallenge["rewardsLeft"];
 
 const STATE_ICONS = { locked: LockIcon, open: ClockIcon, over: CheckIcon };
 
@@ -67,6 +68,21 @@ function TaskProgress({ task }: { task: Task }) {
 	return (
 		<p className="text-muted-foreground text-xs tabular-nums">
 			{formatNumber(task.progress ?? 0)} of {formatNumber(task.goal)}
+		</p>
+	);
+}
+
+/** Items the host gives go to the first players who finish (#1496). */
+function LeftLine({ rewards }: { rewards: RewardsLeft }) {
+	if (!rewards) {
+		return null;
+	}
+	const { left, players } = rewards;
+	return (
+		<p className="text-muted-foreground text-xs">
+			{left > 0
+				? `For the first ${formatNumber(players)} to finish, ${formatNumber(left)} left`
+				: "None of these rewards are left"}
 		</p>
 	);
 }
@@ -135,6 +151,7 @@ export function EventPack({
 							Finish {needed(pack)} to earn
 						</p>
 						<RewardList rewards={pack.rewards} />
+						<LeftLine rewards={pack.rewardsLeft} />
 					</div>
 				) : null}
 				{pack.tasks.length > 0 ? (
@@ -154,8 +171,9 @@ export function EventPack({
 								</div>
 								{joined ? <TaskProgress task={t} /> : null}
 								{t.rewards.length > 0 ? (
-									<div className="mt-auto">
+									<div className="mt-auto space-y-1.5">
 										<RewardList rewards={t.rewards} />
+										<LeftLine rewards={t.rewardsLeft} />
 									</div>
 								) : null}
 							</li>

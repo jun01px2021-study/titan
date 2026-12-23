@@ -18,6 +18,7 @@ import {
 } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
+import { dropSpent } from "../item-rewards/campaign";
 import { countActiveChallenges } from "./activation";
 import { packArt } from "./mvm-pack-art";
 import {
@@ -218,6 +219,8 @@ interface SetDoc {
 	name: string;
 	plusMonths?: number | null;
 	rewardRequirement: number;
+	/** The host who gives their own items as the rewards (#1496). */
+	rewardsFrom?: Id | null;
 	seasonKey?: string | null;
 	unlockAt?: Date | null;
 }
@@ -351,6 +354,19 @@ export async function buildHub(
 		// A pack without its picture still shows, with its group's.
 		packArt().catch(() => new Map<string, string>()),
 	]);
+	// Items a host gave run out: a reward nobody can earn any more is not shown.
+	const held = new Set(
+		sets.filter((s) => s.rewardsFrom).map((s) => String(s._id))
+	);
+	await dropSpent(
+		[rewardMap, setRewardMap],
+		[
+			...held,
+			...challenges
+				.filter((c) => held.has(String(c.setId)))
+				.map((c) => String(c._id)),
+		]
+	);
 	const ctx: HubContext = {
 		challengesBySet: groupBy(challenges, (c) => String(c.setId)),
 		events: new Map(events.map((e) => [String(e._id), e])),

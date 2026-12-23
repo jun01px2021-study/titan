@@ -23,6 +23,7 @@ import type { z } from "zod";
 
 import { isLive, plusMonthsLabel, unlockTime } from "../../challenges/rules";
 import { extendPlus, notifyPlusGift } from "../../commerce/plus";
+import { finishPot, taskPot } from "../../item-rewards/campaign";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -32,18 +33,12 @@ import type {
 import { clampDelta, goalCap, isObjectId, moduleCodes, unix } from "./caps";
 import { type GameServerAt, keepForServer } from "./game-fit";
 import { filterOf } from "./law";
+import { payRewards } from "./payout";
 import { setTracked } from "./player-tracking";
-import {
-	grantResolved,
-	type NoticeReward,
-	noticeReward,
-	resolveRewards,
-} from "./rewards";
+import type { NoticeReward } from "./rewards";
 import { counterMap, snapshotMap } from "./session-map";
 
 type Id = mongoose.Types.ObjectId;
-
-const XP_REASON = "challenge";
 
 /* --------------------------------- section --------------------------------- */
 
@@ -308,25 +303,26 @@ export async function completeChallenge(
 		{ itemId: 1, quantity: 1 },
 		{ session: ctx.session }
 	).lean();
-	const rewards = await resolveRewards(rewardRows, ctx.session);
-	const granted = await grantResolved(ctx, userId, rewards, {
+	const setDoc = await ChallengeSetModel.findById(
+		set._id,
+		{ plusMonths: 1, rewardRequirement: 1, rewardsFrom: 1 },
+		{ session: ctx.session }
+	).lean();
+	const player = { steamId, userId };
+	// Items a host gave are in a pot of their own, one per reward (#1496).
+	const held = Boolean(setDoc?.rewardsFrom);
+	const rewards = await payRewards(ctx, player, rewardRows, {
+		name: challenge.name,
+		pot: held ? taskPot(challenge._id) : null,
 		reason: "challenges.completed",
-		xpReason: XP_REASON,
 	});
 
-	const [completed, total, setDoc] = await Promise.all([
+	const [completed, total] = await Promise.all([
 		UserChallengeModel.countDocuments(
 			{ setId: set._id, status: "completed", userId },
 			{ session: ctx.session }
 		),
 		ChallengeModel.countDocuments({ setId: set._id }, { session: ctx.session }),
-		ChallengeSetModel.findById(
-			set._id,
-			{ plusMonths: 1, rewardRequirement: 1 },
-			{
-				session: ctx.session,
-			}
-		).lean(),
 	]);
 	let bonus: {
 		name: string;
@@ -338,27 +334,20 @@ export async function completeChallenge(
 			{ itemId: 1, quantity: 1 },
 			{ session: ctx.session }
 		).lean();
-		const setRewards = await resolveRewards(setRows, ctx.session);
-		const setGranted = await grantResolved(ctx, userId, setRewards, {
+		const setRewards = await payRewards(ctx, player, setRows, {
+			name: set.name,
+			pot: held ? finishPot(set._id) : null,
 			reason: "challenges.setCompleted",
-			xpReason: XP_REASON,
 		});
 		const plus = await payPlusBonus(ctx, userId, set, setDoc?.plusMonths ?? 0);
 		bonus = {
 			name: set.name,
-			rewards: [
-				...setRewards
-					.filter((r) => !setGranted.skipped.includes(r.view.label))
-					.map(noticeReward),
-				...(plus ? [plus] : []),
-			],
+			rewards: [...setRewards, ...(plus ? [plus] : [])],
 		};
 	}
 	ctx.notice(steamId, "challenges.completed", {
 		name: challenge.name,
-		rewards: rewards
-			.filter((r) => !granted.skipped.includes(r.view.label))
-			.map(noticeReward),
+		rewards,
 		set: bonus,
 		setName: set.name,
 		userChallengeId: String(row._id),

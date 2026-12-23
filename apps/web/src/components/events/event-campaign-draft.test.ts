@@ -11,6 +11,7 @@ import type { PastEventContracts } from "@hype/contracts/events";
 import type { PlayerContractOptions } from "@hype/contracts/player-contracts";
 import type { PickedReward } from "@/components/challenges/factory/reward-items";
 import { newTask } from "@/components/player-contracts/designer/draft";
+import { playersPaid } from "@/components/player-contracts/designer/reward-draft";
 import { CONTRACT_TEMPLATES } from "@/components/player-contracts/designer/templates";
 
 import {
@@ -19,6 +20,7 @@ import {
 	campaignDraft,
 	campaignHours,
 	campaignInput,
+	campaignPicks,
 	campaignProblem,
 	contractTitle,
 	movedContract,
@@ -62,8 +64,11 @@ const SAVED: EventCampaignForEdit = {
 	contracts: [{ id: "c1", name: "", rewards: [REWARD], task: KILLS }],
 	description: "Win it",
 	finish: { count: 0, rewards: [] },
+	held: [],
 	image: "",
 	name: "The Gathering",
+	players: 0,
+	rewardsLocked: false,
 	started: false,
 };
 
@@ -138,6 +143,21 @@ describe("campaignInput", () => {
 		expect(body?.plan).toBeUndefined();
 	});
 
+	test("sends for how many players the rewards are", () => {
+		const saved = load({ ...SAVED, players: 4 });
+		const body = campaignInput({ ...saved, players: 6 }, saved, "Event");
+		expect(body?.plan?.players).toBe(6);
+		const free = withContracts(null, [newContract(newTask())]);
+		expect(campaignInput(free, null, "Event")?.plan?.players).toBe(0);
+	});
+
+	test("the items of someone else keep the contracts as they are", () => {
+		const saved = load({ ...SAVED, rewardsLocked: true });
+		expect([saved.fixed, saved.locked]).toEqual([true, true]);
+		const body = campaignInput({ ...saved, players: 9 }, saved, "Event");
+		expect(body?.plan).toBeUndefined();
+	});
+
 	test("is named after the event without a name of its own", () => {
 		const draft = withContracts(null, [newContract(newTask())]);
 		expect(campaignInput(draft, null, " My event ")?.name).toBe("My event");
@@ -157,6 +177,18 @@ describe("campaignInput", () => {
 		expect(count(1)).toBe(1);
 		expect(count(2)).toBe(0);
 	});
+});
+
+test("all rewards of a campaign share the items the host has", () => {
+	const saved = load({
+		...SAVED,
+		finish: { count: 0, rewards: [{ ...REWARD, quantity: 1 }] },
+		held: [{ copies: 12, itemId: ITEM }],
+		players: 3,
+	});
+	const picks = campaignPicks(saved);
+	expect(picks.map((p) => p.quantity)).toEqual([4]);
+	expect(playersPaid(picks, { items: [], source: "inventory" })).toBe(3);
 });
 
 describe("campaignProblem", () => {
