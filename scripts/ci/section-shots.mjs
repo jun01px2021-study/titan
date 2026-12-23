@@ -25,7 +25,7 @@ const SPACES = /\s+/;
 /** Pictures lower down a list come in a little after the page. */
 const pause = (page) => page.waitForTimeout(4000);
 
-/** "5 servers, 3 playing" would be old news on a picture. */
+/** "5 servers, 3 playing" and who sponsors a server would be old news. */
 const hidePlayersNow = async (page) => {
 	await pause(page);
 	await page.evaluate(() => {
@@ -33,6 +33,11 @@ const hidePlayersNow = async (page) => {
 		for (const line of list?.querySelectorAll("p") ?? []) {
 			if (line.textContent.includes(" playing")) {
 				line.style.display = "none";
+			}
+		}
+		for (const chip of list?.querySelectorAll("a, div, span, button") ?? []) {
+			if (chip.textContent.trim().startsWith("Sponsored by")) {
+				chip.style.display = "none";
 			}
 		}
 	});

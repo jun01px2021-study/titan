@@ -10,6 +10,7 @@ import { age } from "./web-shots-age.mjs";
 import { safeTry, wallet } from "./web-shots-balances.mjs";
 import { CHEST_PULLS, chestOpen } from "./web-shots-chest.mjs";
 import { coinflipSettles } from "./web-shots-coinflip.mjs";
+import { contractsEmpty } from "./web-shots-contracts.mjs";
 import { equip } from "./web-shots-equip.mjs";
 import { unusualGravestone } from "./web-shots-gravestone.mjs";
 import { CARD_ITEM, contractItem } from "./web-shots-item-card.mjs";
@@ -376,6 +377,7 @@ export const FIXTURES = {
 	"chest-open": chestOpen,
 	"coinflip-settles": coinflipSettles,
 	"contract-item": contractItem,
+	"contracts-empty": contractsEmpty(TEST_VIEWER),
 	equip: equip(TEST_VIEWER),
 	inventory: () => inventory(),
 	"legends-place": legendsPlace,
