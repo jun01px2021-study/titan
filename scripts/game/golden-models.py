@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Class models of ours: the statue skins Golden (titantf/titan#1346) and Ice (#1487), and the
 Civilian and the Yeti fitted to each class (#1591, fitted_models.py), and the most worn cosmetics and
-most used weapons in the same gold and ice (cast_models.py).
+most used weapons in the same gold and ice (cast_models.py). And six of TF2's MvM robots in the gold for
+titan-mvm's Australium robots (#1711): "models/titan/goldbots/bot_<class>.mdl", with the game's own
+Saxxy gold (materials/models/titan/golden/gold.vmt, on the FastDL already).
 
 Makes "models/titan/gold/<class>.mdl" and "models/titan/ice2/<class>.mdl" from the nine stock class
 models in a TF2 install's tf2_misc VPK: the stock .vvd, .dx90.vtx and .phy unchanged, and an .mdl
@@ -38,6 +40,9 @@ import fitted_models
 
 CLASSES = ("scout", "soldier", "pyro", "demo", "medic", "heavy", "sniper", "spy", "engineer")
 PARTS = (".mdl", ".vvd", ".dx90.vtx", ".phy")
+# The robots with a gold body (#1711), the ones that turn Australium most often: all of them is 4.5 MB to
+# download, these are 2 MB. The same list as include/titan/gold-robot.inc.
+ROBOTS = ("scout", "soldier", "pyro", "demo", "heavy", "sniper")
 GOLD_VMT = """"VertexlitGeneric"
 {
 	"$basetexture" "models/player/shared/gold_player"
@@ -124,6 +129,10 @@ def stock_paths():
     return [f"models/player/{c}{p}" for c in CLASSES for p in PARTS]
 
 
+def robot_stock_paths():
+    return [f"models/bots/{r}/bot_{r}{p}" for r in ROBOTS for p in PARTS]
+
+
 def fitted_stock_paths():
     """The fitted characters' source meshes that are in the game itself (the Yeti)."""
     return [f"models/{s}{e}" for s in fitted_models.STOCK_SOURCES for e in fitted_models.SOURCE_PARTS]
@@ -131,27 +140,44 @@ def fitted_stock_paths():
 
 def statue_mdl(mdl, cls, statue):
     """The stock class .mdl with every texture name `statue` and every $cdmaterials its folder."""
+    return repoint(mdl, f"titan/{statue}/{cls}.mdl", statue, f"models\\titan\\{statue}\\")
+
+
+def robot_mdl(mdl, robot):
+    """The stock robot .mdl in the gold of materials/models/titan/golden. Its UberCharge textures and their folder stay."""
+    return repoint(mdl, f"titan/goldbots/bot_{robot}.mdl", "gold", "models\\titan\\golden\\", keep_tex="effects invulnfx", only_cd="\\bots\\")
+
+
+def repoint(mdl, header, texture, folder, keep_tex="", only_cd=""):
+    """`mdl` with the name `header`, every texture `texture` but those with a word of `keep_tex` in their
+    name, and every $cdmaterials (that has `only_cd` in it) `folder`."""
     b = bytearray(mdl)
     ident, version = struct.unpack_from("<4si", b, 0)
     if ident != b"IDST" or not 44 <= version <= 49:
-        sys.exit(f"{cls}.mdl: not a studio model ({ident!r} v{version})")
+        sys.exit(f"{header}: not a studio model ({ident!r} v{version})")
     if struct.unpack_from("<i", b, 76)[0] != len(b):
-        sys.exit(f"{cls}.mdl: header length does not match the file")
+        sys.exit(f"{header}: header length does not match the file")
     num_tex, tex_index, num_cd, cd_index = struct.unpack_from("<4i", b, 204)
-    name = f"titan/{statue}/{cls}.mdl".encode()
-    b[12:76] = name.ljust(64, b"\0")
+    b[12:76] = header.encode().ljust(64, b"\0")
+
+    def text(at):
+        return mdl[at : mdl.index(b"\0", at)].decode("latin-1").lower()
+
     while len(b) % 4:
         b.append(0)
     cd_at = len(b)
-    b += f"models\\titan\\{statue}\\\0".encode()
+    b += f"{folder}\0".encode()
     tex_at = len(b)
-    b += f"{statue}\0".encode()
+    b += f"{texture}\0".encode()
     while len(b) % 4:
         b.append(0)
     for i in range(num_cd):
-        struct.pack_into("<i", b, cd_index + 4 * i, cd_at)
+        if only_cd in text(struct.unpack_from("<i", b, cd_index + 4 * i)[0]):
+            struct.pack_into("<i", b, cd_index + 4 * i, cd_at)
     for i in range(num_tex):
         at = tex_index + 64 * i
+        if any(word in text(at + struct.unpack_from("<i", b, at)[0]) for word in keep_tex.split()):
+            continue
         struct.pack_into("<i", b, at, tex_at - at)
     struct.pack_into("<i", b, 76, len(b))
     return bytes(b), num_tex, num_cd
@@ -159,7 +185,7 @@ def statue_mdl(mdl, cls, statue):
 
 def build(vpk, own, out):
     tree = vpk_tree(vpk)
-    for path in stock_paths() + cast_models.stock_paths():
+    for path in stock_paths() + robot_stock_paths() + cast_models.stock_paths():
         if path not in tree:
             sys.exit(f"{path} is not in {vpk}")
     for path in stock_paths():
@@ -171,6 +197,13 @@ def build(vpk, own, out):
                 data, nt, ncd = statue_mdl(stock, cls, statue)
                 print(f"{cls}.mdl: {nt} textures, {ncd} $cdmaterials -> {statue}")
             write(os.path.join(out, "models/titan", statue, f"{cls}.{part}"), data)
+    for path in robot_stock_paths():
+        data = vpk_read(vpk, tree[path])
+        robot, part = path[len("models/bots/") :].split("/", 1)[0], path.split(".", 1)[1]
+        if part == "mdl":
+            data, nt, ncd = robot_mdl(data, robot)
+            print(f"bot_{robot}.mdl: {nt} textures, {ncd} $cdmaterials -> goldbots")
+        write(os.path.join(out, "models/titan/goldbots", f"bot_{robot}.{part}"), data)
     for statue, vmt in STATUES.items():
         write(os.path.join(out, "materials/models/titan", statue, f"{statue}.vmt"), vmt.encode())
 
@@ -205,7 +238,7 @@ if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "archives" and len(sys.argv) == 3:
         t = vpk_tree(sys.argv[2])
-        print(" ".join(sorted({f"{t[p][0]:03d}" for p in stock_paths() + fitted_stock_paths() + cast_models.stock_paths() if p in t and t[p][0] != 0x7FFF})))
+        print(" ".join(sorted({f"{t[p][0]:03d}" for p in stock_paths() + robot_stock_paths() + fitted_stock_paths() + cast_models.stock_paths() if p in t and t[p][0] != 0x7FFF})))
     elif cmd == "build" and len(sys.argv) == 5:
         build(sys.argv[2], sys.argv[3], sys.argv[4])
     elif cmd == "list" and len(sys.argv) == 3:

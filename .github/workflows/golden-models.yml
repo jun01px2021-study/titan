@@ -5,7 +5,8 @@ name: Skin models (Golden, Ice, Civilian, Yeti)
 # uploaded to the FastDL (models/titan/{gold,ice2}, materials/models/titan/{gold,ice2}). Also the Civilian and the Yeti
 # fitted to each class (#1591, fitted_models.py: models/player/civilian/civilian_<class>, models/titan/yeti), and the
 # most worn cosmetics and most used weapons in gold and ice (#1487, #1549, cast_models.py: models/titan/cast; the list
-# is titan-cosmetics/skin_cast_data.sp). Made from Valve's files, so they never go into
+# is titan-cosmetics/skin_cast_data.sp), and six MvM robots in gold for Australium robots (#1711,
+# models/titan/goldbots, include/titan/gold-robot.inc). Made from Valve's files, so they never go into
 # git or a release asset; only their hashes do (game/server/golden-files.txt, golden-files-cast.txt), which this run
 # checks.
 # Run it on a content-* tag (the `fastdl` environment accepts only those) after a TF2 update changes the class
