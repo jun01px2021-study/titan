@@ -105,7 +105,12 @@ describe("a copy counts once and stays counted", () => {
 		const player = await makePlayer("Crafter");
 		const cards = await Promise.all(
 			Array.from({ length: CARDS }, (_, i) =>
-				makeStoreItem({ legacyId: FIRST_CARD + i, type: "Trading Card" })
+				// No price: the crate must not hand a card back.
+				makeStoreItem({
+					legacyId: FIRST_CARD + i,
+					price: 0,
+					type: "Trading Card",
+				})
 			)
 		);
 		await Promise.all(
