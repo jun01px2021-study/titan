@@ -12,7 +12,8 @@ key, in one transaction:
 - Regen: 0.2% of the bar an hour (I and II), 0.22% (III), 0.24% (IV), 0.26% (V), 0.28% (VI),
   0.3% (VII), with a named source (Repair crew, Field medics, Scrap furnace, Nanite swarm,
   Overclocked core, Backup generator, Supply drop). It runs only while the legend is the
-  rotation's target (about 3 h 26 min a day, so about 0.7% to 1% a day at full speed), times
+  rotation's target (about 3 h 26 min a day while all seven stand, longer once some are
+  defeated, so about 0.7% to 1% a day at full speed with seven), times
   1 in armour, 0.75 in the weak point phase and 0.5 in the last stand. The `legends-fold`
   job (every 10 min) counts it from the boss's `regenAt` clock and lands it at most once an
   hour (and at the end of the turn): one heal line per legend and hour at most.

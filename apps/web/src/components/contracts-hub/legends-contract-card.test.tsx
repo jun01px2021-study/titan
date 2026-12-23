@@ -1,8 +1,8 @@
 /// <reference types="bun" />
 // The legend hunt's community contract card on the contracts page: the
-// rotation's target with its bar and today's orders, a defeated target's
-// mark, the next one before any wakes, nothing once all are done. Every name
-// here is made up.
+// rotation's target with its bar and today's orders, never a defeated one,
+// the next one before any wakes, nothing once all are done. Every name here
+// is made up.
 import { describe, expect, test } from "bun:test";
 import type { Legend, LegendsHunt } from "@hype/contracts/legends-hunt";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -40,8 +40,8 @@ const hunt = (legends: Legend[]): LegendsHunt => ({
 	season: 1,
 });
 
-const render = (legends: Legend[]) =>
-	renderToStaticMarkup(<LegendsContractCard hunt={hunt(legends)} now={NOW} />);
+const render = (legends: Legend[], now = NOW) =>
+	renderToStaticMarkup(<LegendsContractCard hunt={hunt(legends)} now={now} />);
 
 describe("LegendsContractCard", () => {
 	test("the awake legend: bar, phase, orders, vote and the fight link", () => {
@@ -107,14 +107,21 @@ describe("LegendsContractCard", () => {
 		expect(html).not.toContain('role="progressbar"');
 	});
 
-	test("a defeated target keeps its turn with its mark, no bar", () => {
-		const html = render([
-			legend(3, { name: "Gone Three", status: "beaten" }),
-			legend(4, { status: "awake" }),
-		]);
-		expect(html).toContain("Gone Three is defeated");
-		expect(html).toContain("no hits to land");
-		expect(html).not.toContain('role="progressbar"');
+	test("a defeated legend has no turn: the next one standing (#1614)", () => {
+		const html = render(
+			[
+				legend(3, {
+					beatenAt: "2026-12-22T20:54:58.000Z",
+					name: "Gone Three",
+					status: "beaten",
+				}),
+				legend(4, { name: "Next Four", status: "awake" }),
+			],
+			new Date("2026-12-25T09:50:00.000Z")
+		);
+		expect(html).toContain("Defeat Next Four");
+		expect(html).toContain('role="progressbar"');
+		expect(html).not.toContain("Gone Three");
 	});
 
 	test("nothing once every legend is beaten or got away", () => {

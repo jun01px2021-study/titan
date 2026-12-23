@@ -15,6 +15,7 @@ import {
 	legendFightSchema,
 } from "./legends-fight";
 import {
+	type LegendFall,
 	type RotationTurn,
 	rotationNextTurn,
 	rotationSchedule,
@@ -321,25 +322,28 @@ export const legendRotationSchema = z.object({
 	next: legendRotationTurnSchema,
 	/** True on the days that run VII to I. */
 	reversed: z.boolean(),
-	/** Every turn of today (UTC), in order. */
+	/** Today's turns (UTC) of the legends still standing, in order. */
 	today: z.array(legendRotationTurnSchema),
 });
 export type LegendRotation = z.infer<typeof legendRotationSchema>;
 
 /** The rotation at `now`, as the API sends it. */
-export function legendRotationAt(now: Date): LegendRotation {
+export function legendRotationAt(
+	now: Date,
+	legends: readonly LegendFall[]
+): LegendRotation {
 	const view = (turn: RotationTurn): LegendRotationTurn => ({
 		endsAt: turn.endsAt.toISOString(),
 		numeral: LEGEND_NUMERALS[turn.slot - 1] ?? "I",
 		slot: turn.slot,
 		startsAt: turn.startsAt.toISOString(),
 	});
-	const current = rotationTurnAt(now, LEGEND_COUNT);
+	const current = rotationTurnAt(now, legends);
 	return {
 		current: view(current),
-		next: view(rotationNextTurn(current, LEGEND_COUNT)),
+		next: view(rotationNextTurn(current, legends)),
 		reversed: current.reversed,
-		today: rotationSchedule(now, LEGEND_COUNT).map(view),
+		today: rotationSchedule(now, legends).map(view),
 	};
 }
 
@@ -355,11 +359,7 @@ export const legendsHuntSchema = z.object({
 	 * of this shape.
 	 */
 	open: z.boolean(),
-	/**
-	 * The community fight's rotation now (#871): today's turns, the one
-	 * running and the next. Optional for readers of an older API; the same
-	 * comes from `rotationTurnAt` and `rotationSchedule` on any clock.
-	 */
+	/** The rotation now (#871), from legends-rotation.ts; not on an older API. */
 	rotation: legendRotationSchema.optional(),
 	season: z.number().int(),
 });

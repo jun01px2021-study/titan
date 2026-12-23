@@ -79,8 +79,8 @@ const PHASE_REGEN: Record<LegendPhase, number> = {
 
 /**
  * One legend's config from its own numbers. Regen runs only during the
- * legend's rotation turn (about 3 h 26 min a day), so 0.2% an hour is about
- * 0.7% of the bar a day at full speed.
+ * legend's rotation turn (about 3 h 26 min a day while all seven stand, longer
+ * with fewer), so 0.2% an hour is about 0.7% of the bar a day at full speed.
  */
 function healConfig(
 	label: string,

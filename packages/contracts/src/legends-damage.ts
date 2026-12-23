@@ -10,7 +10,7 @@
 // default 20,000 health is still the biggest hit, so the boss waves on Mann vs.
 // Machine and Attack on Teufort stay the heart of the fight.
 import type { LegendClass } from "./legends-hunt";
-import { rotationTurnAt } from "./legends-rotation";
+import { type LegendFall, rotationTurnAt } from "./legends-rotation";
 
 /** Where a line of the table comes from: the game plugin or the site. */
 export type LegendDamageOrigin = "game" | "site";
@@ -239,15 +239,15 @@ export function frontLegend<T extends FrontCandidate>(
 
 /**
  * The target of the community fight at `at` (#871): the legend whose turn of
- * the rotation runs then (legends-rotation.ts), while it is awake. Null during
- * the turn of a defeated legend: the rotation keeps its clock and moves on.
+ * the rotation runs then (legends-rotation.ts), while it is awake. A defeated
+ * legend has no turn (#1614), so this is null only once none is awake.
  * A hit on a legend's own giant robot still hits that legend.
  */
-export function targetLegend<T extends FrontCandidate>(
+export function targetLegend<T extends FrontCandidate & LegendFall>(
 	legends: readonly T[],
 	at: Date
 ): T | null {
-	const { slot } = rotationTurnAt(at);
+	const { slot } = rotationTurnAt(at, legends);
 	const legend = legends.find((l) => l.slot === slot);
 	return legend?.status === "awake" ? legend : null;
 }

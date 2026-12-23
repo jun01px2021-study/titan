@@ -97,11 +97,17 @@ describe("huntStripWords", () => {
 		expect(words.name).toBe("Legend 1 is the target");
 	});
 
-	test("the turn's legend beaten: no target, who is awake", () => {
-		const legends = seven((s) => ({ status: s === 6 ? "beaten" : "awake" }));
-		expect(huntTargetSlot(hunt(legends), NOW)).toBeNull();
-		expect(huntStripWords(hunt(legends), NOW).name).toBe(
-			"Legend 1 and 5 more are awake"
+	test("a beaten legend has no turn: the next one standing is the target (#1614)", () => {
+		// 25 Dec runs I to VII: with III beaten, IV has 08:00 to 12:00 UTC.
+		const at4 = Date.parse("2026-12-25T09:50:00.000Z");
+		const legends = seven((s) =>
+			s === 3
+				? { beatenAt: "2026-12-22T20:54:58.000Z", status: "beaten" }
+				: { status: "awake" }
+		);
+		expect(huntTargetSlot(hunt(legends), at4)).toBe(4);
+		expect(huntStripWords(hunt(legends), at4).name).toBe(
+			"Legend 4 is the target"
 		);
 	});
 

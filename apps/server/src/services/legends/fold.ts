@@ -21,6 +21,7 @@
 // applies it) and the heal it stopped to the ledger (./heal-prevented.ts).
 import {
 	deeperLegendPhase,
+	type LegendFall,
 	type LegendPhase,
 	legendEscortSplit,
 	legendHealConfig,
@@ -139,6 +140,7 @@ interface EscortBoss {
 	_id: Id;
 	beatenAt: Date | null;
 	escortHp?: number | null;
+	hunt: Id;
 	maxHealth: number;
 	name: string;
 	slot: number;
@@ -170,11 +172,17 @@ async function foldEscortShare(
 	const bonus = Math.round(boss.maxHealth * escort.killBonus);
 	const now = new Date();
 	set.escortDeadAt = now;
+	const legends = await LegendBossModel.find(
+		{ hunt: boss.hunt },
+		{ beatenAt: 1, slot: 1 }
+	)
+		.session(session)
+		.lean<LegendFall[]>();
 	// What it would still have healed (#1002): a healPrevented ledger row.
 	await writeHealPrevented(
 		boss._id,
 		{
-			amount: escortPrevented(boss, now),
+			amount: escortPrevented(boss, now, legends),
 			at: now,
 			code: "escort_kill",
 			key: `${String(boss._id)}:escort:prevented`,
@@ -217,6 +225,7 @@ export async function foldLegend(
 			beatenAt: 1,
 			damage: 1,
 			escortHp: 1,
+			hunt: 1,
 			maxHealth: 1,
 			name: 1,
 			phase: 1,
@@ -227,6 +236,7 @@ export async function foldLegend(
 				LegendFoldStart & {
 					_id: Id;
 					escortHp?: number | null;
+					hunt: Id;
 					name: string;
 					phase?: string;
 					slot: number;

@@ -41,9 +41,6 @@ function headline(legend: Legend, state: StageState, nowMs: number) {
 	if (state === "target") {
 		return { go: "Join the fight", name: `${legend.name} is the target` };
 	}
-	if (state === "defeated") {
-		return { go: "See the hunt", name: `${legend.name} is beaten` };
-	}
 	return {
 		go: "See the hunt",
 		name: `${legend.name} wakes ${wakesIn(legend.wakesAt, nowMs)}`,

@@ -98,18 +98,16 @@ export const BOSS_LITE = {
 	wakesAt: 1,
 } as const;
 
-/**
- * The target of the rotation's turn now (#871, legends-rotation.ts) while it
- * is awake, or null (a defeated target's turn has none).
- */
+/** The rotation's target now (#871, legends-rotation.ts) if awake, or null. */
 async function frontNow(hunt: HuntLite, now: Date): Promise<BossLite | null> {
 	if (hunt.endsAt <= now) {
 		return null;
 	}
-	const boss = await LegendBossModel.findOne(
-		{ beatenAt: null, hunt: hunt._id, slot: rotationTurnAt(now).slot },
-		BOSS_LITE
-	).lean<BossLite>();
+	const bosses = await LegendBossModel.find({ hunt: hunt._id }, BOSS_LITE).lean<
+		BossLite[]
+	>();
+	const { slot } = rotationTurnAt(now, bosses);
+	const boss = bosses.find((b) => b.slot === slot && !b.beatenAt);
 	return boss && legendAwakeFrom(boss.wakesAt) <= now ? boss : null;
 }
 

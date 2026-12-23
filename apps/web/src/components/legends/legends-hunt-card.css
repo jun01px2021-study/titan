@@ -145,12 +145,4 @@
 	.rotl-hc-marks > li[data-state="stage"][data-team="blu"] {
 		background: var(--tf2-blu);
 	}
-	.rotl-hc[data-state="defeated"] .rotl-hc-marks > li[data-state="stage"] {
-		text-decoration: line-through;
-		text-decoration-thickness: 2px;
-	}
-	.rotl-hc[data-state="defeated"] .rotl-hc-still,
-	.rotl-hc[data-state="defeated"] .rotl-hc-canvas {
-		filter: grayscale(0.85) brightness(0.8);
-	}
 }

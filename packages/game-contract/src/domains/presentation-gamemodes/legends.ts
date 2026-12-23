@@ -180,16 +180,16 @@ const LegendTurnGameSchema = z.object({
 });
 
 /**
- * The community fight's target (#871): the rotation gives each legend a turn
- * of 24/7 hours a day, I to VII on even UTC days and VII to I on odd ones.
+ * The community fight's target (#871): the legends still standing share the
+ * day equally, I to VII on even UTC days and VII to I on odd ones.
  */
 export const LegendTargetGameSchema = LegendTurnGameSchema.extend({
-	/** The target is beaten: its turn runs on with no hits to land. */
+	/** The target is beaten: only once all seven are (#1614). */
 	defeated: z.boolean(),
 	/** Unix seconds the turn ends (the next one starts). */
 	endsAt: z.number().int(),
 	next: LegendTurnGameSchema,
-	/** Today's turns (UTC), in order. */
+	/** Today's turns (UTC) of the legends still standing, in order. */
 	today: z.array(
 		z.object({
 			numeral: z.string(),

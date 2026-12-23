@@ -68,7 +68,7 @@ async function seedBoss(maxHealth = 1_000_000): Promise<Id> {
 		name: "Legend 1",
 		robotHealth: 40_000,
 		season: 1,
-		slot: rotationTurnAt(new Date(now)).slot,
+		slot: rotationTurnAt(new Date(now), []).slot,
 		steamId: "76561198000000101",
 		team: "blu",
 		wakesAt: new Date(now - DAY),

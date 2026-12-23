@@ -90,7 +90,7 @@ async function seed(
 		team: "blu",
 		wakesAt: new Date(wakesAt),
 	});
-	const target = rotationTurnAt(new Date(now)).slot;
+	const target = rotationTurnAt(new Date(now), []).slot;
 	const [front] = await LegendBossModel.insertMany([
 		boss(target, now - HOUR),
 		boss((target % 7) + 1, now + DAY),

@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 // The boss fight stage of the hunt: the target of the rotation's turn (#871)
-// with the shared bar and the damage table; a defeated target with its mark;
+// with the shared bar and the damage table; a defeated one leaves the stage;
 // the next one before any wakes; nothing once all are done; its heals
 // (#1002) as a green tick-up, the escort, the sabotage line and green news
 // lines, and none of them on an older API. Every name here is made up.
@@ -102,9 +102,9 @@ const heal = (patch: Partial<LegendHealEvent> = {}): LegendHealEvent => ({
 	...patch,
 });
 
-const render = (legends: Legend[]) =>
+const render = (legends: Legend[], now = NOW) =>
 	renderWithSwitches(
-		<LegendsFight legends={legends} now={NOW} />,
+		<LegendsFight legends={legends} now={now} />,
 		allSwitches(true)
 	);
 
@@ -175,15 +175,24 @@ describe("LegendsFight", () => {
 		expect(html).not.toContain("Weak point");
 	});
 
-	test("a defeated target keeps its turn with its mark, no bar", () => {
-		const html = render([
-			legend(1, { name: "Awake One", status: "awake" }),
-			legend(3, { name: "Fallen One", status: "beaten" }),
-		]);
-		expect(html).toContain("Fallen One");
-		expect(html).toContain("Defeated");
+	test("a defeated legend has no turn: the next one standing is on the stage (#1614)", () => {
+		const html = render(
+			[
+				legend(1, { name: "Awake One", status: "awake" }),
+				legend(3, {
+					beatenAt: "2026-12-22T20:54:58.000Z",
+					name: "Fallen One",
+					status: "beaten",
+				}),
+				legend(4, { name: "Next Four", status: "awake" }),
+			],
+			new Date("2026-12-25T09:50:00.000Z")
+		);
+		expect(html).toContain("Next Four");
+		expect(html).toContain("Target now");
+		expect(html).toContain('role="progressbar"');
 		expect(html).not.toContain("Awake One");
-		expect(html).not.toContain('role="progressbar"');
+		expect(html).not.toContain("Fallen One");
 	});
 
 	test("before any wakes, the next one waits without a bar", () => {

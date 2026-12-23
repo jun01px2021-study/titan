@@ -223,7 +223,7 @@ async function fightsOf(
 		// The target of the rotation's turn (#871) gets its orders first.
 		ordersOf(
 			awake,
-			awake.find((b) => b.slot === rotationTurnAt(now).slot),
+			awake.find((b) => b.slot === rotationTurnAt(now, bosses).slot),
 			hunt,
 			now
 		),
@@ -322,7 +322,7 @@ export async function publicHunt(
 		endsAt: hunt.endsAt.toISOString(),
 		legends,
 		open: true,
-		rotation: legendRotationAt(now),
+		rotation: legendRotationAt(now, bosses),
 		season: hunt.season,
 	};
 }

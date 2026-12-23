@@ -2,9 +2,10 @@
 
 // The rotation of the community fight (#871) on the boss page, the home boss
 // card and the contracts card: the legend whose turn runs now, a countdown to
-// the next and today's order. Everything comes from the clock
-// (@hype/contracts/legends-rotation), the same as the API and the game
-// servers; at the end of a turn the page reads again so its stage moves on.
+// the next and today's order. Everything comes from the clock and the legends
+// still standing (@hype/contracts/legends-rotation), the same as the API and
+// the game servers; at the end of a turn the page reads again so its stage
+// moves on.
 import {
 	type Legend,
 	type RotationTurn,
@@ -20,7 +21,10 @@ import { zonedFormat } from "@/lib/zone";
 
 import { timeLeftText } from "./legends-fight-text";
 
-type RotationLegend = Pick<Legend, "name" | "numeral" | "slot" | "status">;
+type RotationLegend = Pick<
+	Legend,
+	"beatenAt" | "name" | "numeral" | "slot" | "status"
+>;
 
 const tick = (onChange: () => void) => {
 	const id = setInterval(onChange, 1000);
@@ -98,17 +102,18 @@ function Lines({
 	next: RotationTurn;
 	now: number;
 }) {
-	const target = nameOf(legends, current.slot);
 	const left = timeLeftText(next.startsAt.getTime(), now) ?? "under a minute";
+	const nextChange =
+		next.slot === current.slot
+			? "Its next turn starts"
+			: `${label(legends, next.slot)} takes over`;
 	return (
 		<>
 			<p className="font-semibold">
-				{target?.status === "beaten"
-					? `${label(legends, current.slot)} is defeated: no hits land this turn`
-					: `Target now: ${label(legends, current.slot)}`}
+				Target now: {label(legends, current.slot)}
 			</p>
 			<p className="text-muted-foreground">
-				{label(legends, next.slot)} takes over in{" "}
+				{nextChange} in{" "}
 				<time dateTime={next.startsAt.toISOString()}>{left}</time>
 			</p>
 		</>
@@ -117,8 +122,9 @@ function Lines({
 
 /**
  * The rotation in full (boss page, contracts card): the target, the
- * countdown, then today's seven turns with their times in the viewer's zone.
- * Compact (home card): the two lines and the seven numerals in today's order.
+ * countdown, then today's turns with their times in the viewer's zone and who
+ * is defeated. Compact (home card): the two lines and the numerals of the
+ * legends still standing in today's order.
  */
 export function LegendsRotation({
 	className,
@@ -133,10 +139,13 @@ export function LegendsRotation({
 	if (now === null || legends.length === 0) {
 		return null;
 	}
-	const current = rotationTurnAt(new Date(now));
+	const current = rotationTurnAt(new Date(now), legends);
 	const refresh = <TurnRefresh ends={current.endsAt.getTime()} now={now} />;
-	const next = rotationNextTurn(current);
-	const today = rotationSchedule(new Date(now));
+	const next = rotationNextTurn(current, legends);
+	const today = rotationSchedule(new Date(now), legends);
+	const defeated = legends.filter(
+		(l) => l.status === "beaten" && !today.some((turn) => turn.slot === l.slot)
+	);
 	const order = current.reversed ? "VII to I" : "I to VII";
 	const tomorrow = current.reversed ? "I to VII" : "VII to I";
 	if (compact) {
@@ -215,9 +224,15 @@ export function LegendsRotation({
 					);
 				})}
 			</ol>
+			{defeated.length > 0 ? (
+				<p className="mt-2 text-muted-foreground text-xs">
+					Defeated: {defeated.map((l) => `${l.numeral} ${l.name}`).join(", ")}
+				</p>
+			) : null}
 			<p className="mt-2 text-muted-foreground text-xs">
-				Today runs {order}, tomorrow {tomorrow}. The target changes every 3 h 26
-				min from 00:00 UTC, and each legend keeps its health between turns.
+				Today runs {order}, tomorrow {tomorrow}. The legends still standing
+				share the day equally from 00:00 UTC. When one falls, the next takes
+				over at once. Each keeps its health between turns.
 			</p>
 		</section>
 	);
