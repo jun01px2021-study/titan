@@ -14,6 +14,7 @@ import { LegendBossModel, LegendLedgerModel, LegendLootModel } from "@hype/db";
 
 import { hidesItems } from "../inventory/history-players";
 import { legendBadgesOf } from "./badges";
+import { LEGEND_LOOT_TOPUP } from "./loot-grant";
 import { latestHunt } from "./roster";
 import {
 	type BreakdownGroup,
@@ -181,7 +182,11 @@ const LOOT_FACET = {
 			},
 		},
 	],
-	moments: [{ $group: { _id: "$moment", n: { $sum: 1 } } }],
+	moments: [
+		// The one-time top-up is no second defeat.
+		{ $match: { life: { $ne: LEGEND_LOOT_TOPUP } } },
+		{ $group: { _id: "$moment", n: { $sum: 1 } } },
+	],
 };
 
 type BossRow = PlayerFacet["byBoss"][number];

@@ -6,6 +6,7 @@ import type {
 	CoreNotification,
 	MeProfile,
 	NotificationActor,
+	NotificationRewards,
 	UserHit,
 } from "@hype/contracts/core";
 import type { mongoose } from "@hype/db";
@@ -29,7 +30,8 @@ interface NotificationRow {
 export const toNotificationDto = (
 	n: NotificationRow,
 	href: string | null,
-	actor: NotificationActor | null = null
+	actor: NotificationActor | null = null,
+	rewards?: NotificationRewards
 ): CoreNotification => ({
 	actor,
 	category: n.category ?? "system",
@@ -38,6 +40,7 @@ export const toNotificationDto = (
 	id: String(n._id),
 	message: n.message ?? "",
 	read: Boolean(n.read),
+	...(rewards ? { rewards } : {}),
 	title: n.title ?? "",
 	type: n.type ?? "",
 	viewed: Boolean(n.viewed),

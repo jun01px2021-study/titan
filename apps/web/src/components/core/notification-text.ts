@@ -108,10 +108,10 @@ export function notificationText(entry: NotificationEntry): NotificationText {
 		}
 	}
 	// No player, or a message that does not say who: the title leads and
-	// the message is the second line.
+	// the message is the second line, without the rewards the row draws below.
 	return {
 		action: "",
-		detail: message || null,
+		detail: (n.rewards?.text ?? message) || null,
 		lead: { kind: "title", title },
 	};
 }

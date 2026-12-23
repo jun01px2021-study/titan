@@ -241,6 +241,14 @@ const worthOf = (drop: LootDrop): number => {
 export const bestFirst = (drops: readonly LootDrop[]): LootDrop[] =>
 	[...drops].sort((a, b) => worthOf(b) - worthOf(a));
 
+/** A drop as a notification stores it (core/notification-rewards.ts). */
+export const dropReward = (drop: LootDrop) => ({
+	amount: drop.amount,
+	currency: drop.kind === "credits" || drop.kind === "gems" ? drop.kind : null,
+	itemId: drop.itemId ? String(drop.itemId) : null,
+	name: dropName(drop),
+});
+
 /** What chat and the site show for a stored drop. */
 export function dropView(drop: {
 	amount?: number | null;

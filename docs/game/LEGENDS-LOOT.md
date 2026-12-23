@@ -22,7 +22,9 @@ and the roll's seed, so an audit can replay it. Only damage counts, never the te
   Each player is paid once per legend, in their own transaction. A unique index on
   (boss, `defeat`, player) enforces this. The final blow starts the payout in the background
   (`payBossBanners`), and the `legends-loot` job retries anything left. That job also covers
-  legends beaten before loot shipped. Each paid player gets a site notification.
+  legends beaten before loot shipped. Each paid player gets a site notification,
+  with the drops as pictures (`services/core/notification-rewards.ts`). The Legends page shows the
+  same table before the legend falls (`legends-fight-loot.tsx`).
 - **Robot.** When a robot dies, `legend.loot` gives one roll at half luck to each present
   player with at least `max(150, 5% of the robot's health)` damage on that robot. The limits:
   - one drop per player per robot (unique boss + `life` + player);
@@ -50,6 +52,10 @@ and the roll's seed, so an audit can replay it. Only damage counts, never the te
   Each later legend raises the rarer tiers by 5% per tier step and currency by 25% (legend VII
   pays 2.5× currency). Items are a random droppable Titan item of that rarity. Crates are the
   Stack of Chests chests. An empty pool pays 2.50 × (tier + 1) credits instead.
+
+- **The one-time top-up** (`loot-topup.ts`) pays the players of legends that fell on the old, small
+  amounts the difference, once: a `defeat-topup` row per player and legend, then a marker
+  (`legend-loot-topup-1779`) in `data_migrations` that stops the job.
 
 | Route | Who | What |
 |---|---|---|

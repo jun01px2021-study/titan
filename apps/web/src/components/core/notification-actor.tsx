@@ -16,6 +16,7 @@ import { PlayerLink } from "@/components/social/profile-hover";
 // shared profile hover card; a gone player gets a plain face and no link.
 import { formatNumber } from "@/lib/format";
 import type { KnownActor, NotificationEntry } from "./notification-groups";
+import { NotificationRewards } from "./notification-rewards";
 import type { NotificationText } from "./notification-text";
 
 /** Links inside a row sit above the row's own full-size link. */
@@ -301,6 +302,9 @@ export function NotificationBody({
 				>
 					{text(sentence.detail)}
 				</span>
+			) : null}
+			{entry.item.rewards && !entry.bundle ? (
+				<NotificationRewards rewards={entry.item.rewards.items} />
 			) : null}
 		</span>
 	);

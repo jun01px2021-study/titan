@@ -429,6 +429,25 @@ const inventory = (owned = OWNED) => ({
 	writes: [],
 });
 
+/** A test player at place 12 on every legend, for the Legends page (#1779). */
+const legendsPlace = () => ({
+	reads: {
+		"/api/core/viewer": () => TEST_VIEWER,
+		"/api/legends/me": () => ({
+			isLegend: false,
+			legends: [1, 2, 3, 4, 5, 6, 7].map((slot) => ({
+				bannerEarned: false,
+				damage: 45_000,
+				finalBlow: false,
+				rank: 12,
+				slot,
+			})),
+			slayer: false,
+		}),
+	},
+	writes: [],
+});
+
 export const FIXTURES = {
 	"advent-card": advent([adventItem("card")]),
 	"advent-opened": advent([adventItem("unusual")], true),
@@ -442,6 +461,7 @@ export const FIXTURES = {
 	"contract-item": contractItem,
 	equip: equip(TEST_VIEWER),
 	inventory: () => inventory(),
+	"legends-place": legendsPlace,
 	"market-buy": marketBuy,
 	notifications: notifications(TEST_VIEWER),
 	"one-copy": oneCopy(TEST_VIEWER, inventory, chestOpen),

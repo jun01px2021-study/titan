@@ -248,6 +248,10 @@ export function sureCrate(rank: number): RolledDrop[] {
 		: [];
 }
 
+/** The own card of the legend in `slot`. */
+export const ownCard = (slot: number): RolledDrop =>
+	withSlot({ kind: "card", tier: 1 }, slot);
+
 /** Sure credits (cents) of a place, with the final blow on top. */
 export const defeatCredits = (slot: number, share: DefeatShare): number =>
 	legendLootCredits(slot, share.rank, share.damage) +
@@ -265,7 +269,7 @@ export function rollDefeat(
 	return [
 		{ amount: defeatCredits(slot, share), kind: "credits", tier: 0 },
 		...sureCrate(share.rank),
-		withSlot({ kind: "card", tier: 1 }, slot),
+		ownCard(slot),
 		...rollExtras(slot, share, rng),
 	];
 }

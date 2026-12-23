@@ -26,6 +26,7 @@ import {
 	healTick,
 } from "./legends-fight-heal";
 import { FightEscort, FightSabotage } from "./legends-fight-heal-parts";
+import { FightLoot } from "./legends-fight-loot";
 import { FightNews } from "./legends-fight-news";
 import { FightOrders } from "./legends-fight-orders";
 import { FightPhase, PHASE_MARKS } from "./legends-fight-phase";
@@ -323,6 +324,7 @@ export function LegendsFight({
 			<div className="rotl-fight-board">
 				<FightOrders legend={legend} />
 				<FightTiers legend={legend} />
+				<FightLoot legend={legend} />
 				{awake && legend.fight ? (
 					<FightVote
 						legendName={legend.name}

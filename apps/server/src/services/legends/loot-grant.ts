@@ -28,6 +28,7 @@ import { randomHex } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 
+import { rewardPayload } from "../core/notification-rewards";
 import { notify } from "../core/notifications";
 import { logGameError } from "../game/core/log";
 import { itemRefs, recordFound } from "../inventory/found";
@@ -36,6 +37,7 @@ import {
 	bestFirst,
 	currencyName,
 	dropName,
+	dropReward,
 	type LootDrop,
 	resolveDrop,
 } from "./loot-items";
@@ -45,7 +47,7 @@ import { LEGENDS_PAGE, legendTitle } from "./news";
 type Id = mongoose.Types.ObjectId;
 
 /** The boss fields a payout reads. */
-interface LootBoss {
+export interface LootBoss {
 	_id: Id;
 	finalBlow?: { steamId?: string | null } | null;
 	maxHealth: number;
@@ -54,7 +56,7 @@ interface LootBoss {
 	slot: number;
 }
 
-const LOOT_BOSS = {
+export const LOOT_BOSS = {
 	finalBlow: 1,
 	maxHealth: 1,
 	name: 1,
@@ -64,6 +66,15 @@ const LOOT_BOSS = {
 
 /** Ledger reason of credits and gems paid outside a game event. */
 export const LEGEND_LOOT_REASON = "legends.loot";
+
+/** `life` and `capKey` of the one-time top-up's rows (loot-topup.ts). */
+export const LEGEND_LOOT_TOPUP = "defeat-topup";
+
+/** What the final blow paid, for the end of a notification. */
+export const finalBlowText = (finalBlow: boolean): string =>
+	finalBlow
+		? ` Your final blow paid ${currencyName("credits", LEGEND_LOOT_FINAL_BLOW)} of it.`
+		: "";
 
 /** The plain list of drops for a notification ("Rare Crate, $2.00"). */
 export const dropsText = (
@@ -166,13 +177,13 @@ async function payOne(
 			],
 			{ session }
 		);
-		const blow = finalBlow
-			? ` Your final blow paid ${currencyName("credits", LEGEND_LOOT_FINAL_BLOW)} of it.`
-			: "";
+		const blow = finalBlowText(finalBlow);
+		const place = `${legendTitle(boss)} fell. You were #${share.rank} with ${Math.floor(share.damage).toLocaleString("en-US")} damage`;
 		await notify(
 			{
 				href: LEGENDS_PAGE,
-				message: `${legendTitle(boss)} fell. You were #${share.rank} with ${Math.floor(share.damage).toLocaleString("en-US")} damage and got: ${dropsText(drops)}.${blow}`,
+				message: `${place} and got: ${dropsText(drops)}.${blow}`,
+				payload: rewardPayload(drops.map(dropReward), `${place}.${blow}`),
 				recipientId: userId,
 				title: "Legend loot",
 				type: "legends.loot",

@@ -153,6 +153,27 @@ export const notificationPage = z.object({
 			id: z.string(),
 			message: z.string(),
 			read: z.boolean(),
+			rewards: z
+				.object({
+					items: z.array(
+						z.object({
+							amount: z
+								.number()
+								.int()
+								.nullable()
+								.describe("Cents of credits, or gems; null for an item"),
+							currency: z.enum(["credits", "gems"]).nullable(),
+							image: z.string().nullable(),
+							itemId: z.string().nullable(),
+							name: z.string(),
+							quality: z.string().nullable(),
+							type: z.string().nullable(),
+						})
+					),
+					text: z.string().describe("The message without the list of rewards"),
+				})
+				.optional()
+				.describe("What the notification paid, best first"),
 			title: z.string(),
 			type: z.string(),
 			viewed: z.boolean(),

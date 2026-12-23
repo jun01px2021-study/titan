@@ -80,6 +80,50 @@ const READ = [
 	],
 ];
 
+/** A notification that paid something draws it (#1779); newest of all. */
+const LOOT_TEXT =
+	"Legend IV: TEST DATA Legend fell. You were #1 with 775,292 damage.";
+const LOOT_ITEMS = [
+	["Legendary Chest", "Legendary", "images/items/miscellaneous/chest.png"],
+	["TEST DATA Golden Key", "Epic", "/art/items/golden-key.webp"],
+	["Rare Chest", "Rare", "images/items/miscellaneous/chest.png"],
+];
+const loot = () => ({
+	actor: null,
+	category: "system",
+	createdAt: new Date(Date.now() - MINUTE).toISOString(),
+	href: "/return-of-the-legends",
+	id: "test-note-loot",
+	message: LOOT_TEXT,
+	read: false,
+	rewards: {
+		items: [
+			{
+				amount: 87_500,
+				currency: "credits",
+				image: null,
+				itemId: null,
+				name: "$875.00",
+				quality: null,
+				type: null,
+			},
+			...LOOT_ITEMS.map(([name, quality, image]) => ({
+				amount: null,
+				currency: null,
+				image,
+				itemId: null,
+				name,
+				quality,
+				type: null,
+			})),
+		],
+		text: LOOT_TEXT,
+	},
+	title: "Legend loot",
+	type: "legends.loot",
+	viewed: true,
+});
+
 const notesOf = (rows, read, from) =>
 	rows.map(([actor, did, href, type, title], index) => ({
 		actor,
@@ -106,8 +150,8 @@ const EVERY_BADGE = {
 export const notifications = (viewer) => () => {
 	const seen = new Set();
 	const all = () =>
-		[...notesOf(UNREAD, false, 2), ...notesOf(READ, true, 90)].map((n) =>
-			seen.has(n.id) ? { ...n, read: true } : n
+		[loot(), ...notesOf(UNREAD, false, 2), ...notesOf(READ, true, 90)].map(
+			(n) => (seen.has(n.id) ? { ...n, read: true } : n)
 		);
 	return {
 		reads: {

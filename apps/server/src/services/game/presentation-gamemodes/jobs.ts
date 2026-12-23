@@ -5,6 +5,7 @@ import { runLegendFight } from "../../legends/fight";
 import { foldPendingLegends } from "../../legends/fold";
 import { runLegendHeals } from "../../legends/heal-tick";
 import { payPendingDefeatLoot } from "../../legends/loot-grant";
+import { topUpDefeatLootOnce } from "../../legends/loot-topup";
 import { settleLegends } from "../../legends/rewards";
 import { payLegendTiers } from "../../legends/tiers";
 import { nameOldRuns } from "../../stats/old-runs";
@@ -62,6 +63,7 @@ export const legendsSettleJob = defineJob({
  * `legends-loot` (every 5 min): the defeat loot of every beaten legend not
  * fully paid (services/legends/loot-grant.ts). The final blow starts it at
  * once; this is the retry, and the catch-up for legends beaten before loot.
+ * Then the one-time top-up of the old, small payouts (loot-topup.ts, #1779).
  */
 export const legendsLootJob = defineJob({
 	name: "legends-loot",
@@ -70,7 +72,11 @@ export const legendsLootJob = defineJob({
 		if (result.paid + result.failed > 0) {
 			ctx.log("legends loot", { ...result });
 		}
-		return result;
+		const topup = await topUpDefeatLootOnce(new Date());
+		if (topup) {
+			ctx.log("legends loot top-up", { ...topup });
+		}
+		return { ...result, toppedUp: topup?.paid ?? 0 };
 	},
 	schedule: "*/5 * * * *",
 });

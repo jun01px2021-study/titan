@@ -1,0 +1,77 @@
+/*
+ * The loot by damage place on the fight board (legends-fight-loot.tsx, #1779):
+ * one row per place, the viewer's own lit. The card itself is .rotl-board-card
+ * (legends-fight-board.css).
+ */
+@layer components {
+	.rotl-fight-board > .rotl-loot {
+		grid-column: 1 / -1;
+	}
+	.rotl-loot-you {
+		font-size: 1rem;
+		font-weight: 700;
+		color: #fff;
+	}
+	.rotl-loot-places {
+		display: grid;
+		gap: 0.4rem;
+	}
+	.rotl-loot-places > li {
+		display: grid;
+		grid-template-columns: 8rem 10rem 11rem minmax(0, 1fr);
+		gap: 0.35rem 1rem;
+		align-items: center;
+		min-height: 3.25rem;
+		padding: 0.6rem 0.85rem;
+		font-size: 0.92rem;
+		line-height: 1.4;
+		color: rgb(246 234 208 / 0.85);
+		background: rgb(235 226 202 / 0.06);
+		border-radius: 0.6rem;
+	}
+	.rotl-loot-places > li[aria-current] {
+		color: #fff;
+		background: var(--hunt-titan-deep);
+	}
+	.rotl-loot-places b {
+		font-family: var(--font-display);
+		font-size: 1.15rem;
+		font-weight: 400;
+		line-height: 1.1;
+		color: var(--tf2-tan);
+		text-transform: uppercase;
+	}
+	.rotl-loot-credits,
+	.rotl-loot-chest {
+		display: flex;
+		gap: 0.4rem;
+		align-items: center;
+		white-space: nowrap;
+	}
+	.rotl-loot-credits {
+		font-size: 1.05rem;
+		font-weight: 700;
+		color: #fff;
+	}
+	.rotl-loot-credits > span:not([title]) {
+		font-size: 0.85rem;
+		font-weight: 400;
+	}
+	.rotl-loot-rolls[data-wide] {
+		grid-column: 3 / -1;
+	}
+
+	@media (max-width: 56rem) {
+		.rotl-loot-places > li {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+		.rotl-loot-credits {
+			justify-content: flex-end;
+		}
+		.rotl-loot-chest,
+		.rotl-loot-rolls,
+		.rotl-loot-rolls[data-wide] {
+			grid-column: 1 / -1;
+		}
+	}
+}

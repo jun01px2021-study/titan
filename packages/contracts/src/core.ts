@@ -204,6 +204,26 @@ export interface NotificationActor {
 	steamId: string | null;
 }
 
+/** One thing a notification paid: credits or gems, or an item. */
+export interface NotificationReward {
+	/** Cents of credits, or gems; null for an item. */
+	amount: number | null;
+	currency: "credits" | "gems" | null;
+	image: string | null;
+	itemId: string | null;
+	name: string;
+	quality: string | null;
+	type: string | null;
+}
+
+/** What a notification paid (#1779), so it shows as pictures. */
+export interface NotificationRewards {
+	/** Best first. */
+	items: NotificationReward[];
+	/** The message without its list of rewards. */
+	text: string;
+}
+
 export interface CoreNotification {
 	/** Who acted; null for system notifications with no sender. */
 	actor?: NotificationActor | null;
@@ -213,6 +233,8 @@ export interface CoreNotification {
 	id: string;
 	message: string;
 	read: boolean;
+	/** Only on a notification that paid something. */
+	rewards?: NotificationRewards;
 	title: string;
 	type: string;
 	viewed: boolean;

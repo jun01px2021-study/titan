@@ -142,4 +142,19 @@ describe("notification sentences", () => {
 			lead: { kind: "title", title: "Scheduled maintenance" },
 		});
 	});
+
+	test("a row that draws its rewards does not list them in words too", () => {
+		expect(
+			textOf({
+				message: "It fell. You were #1 and got: $500.00.",
+				rewards: { items: [], text: "It fell. You were #1." },
+				title: "Legend loot",
+				type: "legends.loot",
+			})
+		).toEqual({
+			action: "",
+			detail: "It fell. You were #1.",
+			lead: { kind: "title", title: "Legend loot" },
+		});
+	});
 });

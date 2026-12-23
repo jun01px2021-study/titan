@@ -20,6 +20,7 @@ import {
 import { logEvent } from "../../lib/request-log";
 import { describe } from "../../lib/route-meta";
 import { toNotificationDto } from "../../services/core/dto";
+import { loadNotificationRewards } from "../../services/core/notification-rewards";
 import {
 	linkFor,
 	notificationActor,
@@ -114,16 +115,18 @@ export const notificationsRoutes = new Hono<AppEnv>()
 				v: d.createdAt,
 			}));
 			// One batched profile read puts a face and a name on each sender.
-			const [cards, quoted] = await Promise.all([
+			const [cards, quoted, rewards] = await Promise.all([
 				loadProfileCards(page.items.map((n) => n.senderId)),
 				quoteLikedPosts(page.items, user.id),
+				loadNotificationRewards(page.items),
 			]);
 			return c.json({
 				items: page.items.map((n) =>
 					toNotificationDto(
 						{ ...n, message: quoted.get(String(n._id)) ?? n.message },
 						linkFor(n, steamId),
-						notificationActor(n.senderId, cards)
+						notificationActor(n.senderId, cards),
+						rewards.get(String(n._id))
 					)
 				),
 				nextCursor: page.nextCursor,
