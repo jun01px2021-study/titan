@@ -5,7 +5,9 @@
 //     a bot's sentry does not aim at one (CObjectSentrygun::ValidTargetPlayer), and a stray hit does nothing.
 //     Players can still fight AFK players. A player who comes back is an enemy again at once.
 //   - they get out of a closed spawn room: on achievement_engineer the only way out is a teleport at the
-//     spawn point, which a navigation mesh cannot show, so a new bot goes through it by itself.
+//     spawn point, which a navigation mesh cannot show, so a new bot goes through it by itself;
+//   - they do not stay stuck: a mesh is made as if every door is open, so a bot can run into the door of a room
+//     that a player locked from the inside. A bot that gets nowhere spawns again.
 // The log says how many players and bots there are each time that changes.
 // Bots need maps/<map>.nav, and a map without it gets no bots: .github/workflows/nav-mesh.yml makes one and tries these rules on it.
 
@@ -17,11 +19,17 @@
 /** Seconds between two looks at the number of players and bots. */
 #define IDLE_BOTS_COUNT_EVERY 5.0
 
+/** A bot that stays this close to one place for this many looks is stuck (30 seconds). */
+#define IDLE_BOTS_STUCK_UNITS 250.0
+#define IDLE_BOTS_STUCK_LOOKS 6
+
 static DynamicDetour s_hBotIgnores;
 static DynamicDetour s_hSentryTarget;
 static Handle s_hBotsCount;
 static bool s_bIdleBotsOn;
 static int s_IdleBotsSeen;   // the last count in the log, packed
+static float s_IdleBotPlace[MAXPLAYERS + 1][3];   // where the bot was when it last got somewhere
+static int s_IdleBotLooks[MAXPLAYERS + 1];        // looks since then
 
 void IdleBots_Init()
 {
@@ -176,6 +184,7 @@ public void Event_IdleBotSpawn(Event event, const char[] name, bool dontBroadcas
 {
 	if (s_bIdleBotsOn)
 	{
+		s_IdleBotLooks[GetClientOfUserId(event.GetInt("userid"))] = 0;
 		RequestFrame(IdleBots_LeaveSpawn, event.GetInt("userid"));
 	}
 }
@@ -226,6 +235,30 @@ public void IdleBots_LeaveSpawn(any userid)
 	}
 }
 
+/** Engineers and Snipers stay in one place on purpose. */
+static void IdleBots_Unstick(int bot)
+{
+	TFClassType class = TF2_GetPlayerClass(bot);
+	if (!IsPlayerAlive(bot) || class == TFClass_Engineer || class == TFClass_Sniper || IdleBots_Spares(bot))
+	{
+		s_IdleBotLooks[bot] = 0;
+		return;
+	}
+	float pos[3];
+	GetClientAbsOrigin(bot, pos);
+	if (s_IdleBotLooks[bot] == 0 || GetVectorDistance(pos, s_IdleBotPlace[bot]) > IDLE_BOTS_STUCK_UNITS)
+	{
+		s_IdleBotPlace[bot] = pos;
+		s_IdleBotLooks[bot] = 1;
+		return;
+	}
+	if (++s_IdleBotLooks[bot] > IDLE_BOTS_STUCK_LOOKS)
+	{
+		LogMessage("Idle bots: %N got nowhere at %.0f %.0f %.0f and spawns again", bot, pos[0], pos[1], pos[2]);
+		TF2_RespawnPlayer(bot);
+	}
+}
+
 public Action Timer_IdleBotsCount(Handle timer)
 {
 	int players, bots, red, blue;
@@ -249,6 +282,10 @@ public Action Timer_IdleBotsCount(Handle timer)
 		{
 			bots++;
 			blue++;
+		}
+		if (IsFakeClient(client) && (team == TFTeam_Red || team == TFTeam_Blue))
+		{
+			IdleBots_Unstick(client);
 		}
 	}
 	int seen = players << 16 | red << 8 | blue;

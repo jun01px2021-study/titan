@@ -6,7 +6,6 @@
 #
 # The mesh covers what can be walked to from the first spawn point. Where the only way out of the spawn room is a teleport
 # (achievement_engineer), it starts at the other end of that teleport instead: a mesh of the spawn room alone is no use.
-# nav-doors.py then takes out the way into rooms that players can lock.
 #
 # The second part runs titan-server with `titan_idle 1`, built with TITAN_LIVETEST: a bot named "AFK dummy" that does not
 # count toward the quota stands in for a player who is AFK. It passes when the match fills to 8 over both teams, a bot
@@ -95,7 +94,6 @@ end=$((SECONDS + 1500))
 while [[ ! -s $TF/maps/$MAP.nav ]] && ((SECONDS < end)); do alive || die "the server stopped while it made the mesh"; sleep 3; done
 [[ -s $TF/maps/$MAP.nav ]] || die "no mesh after 25 minutes"
 sleep 5
-python3 "$ROOT/game/tests/nav-doors.py" "$TF/maps/$MAP.bsp" "$TF/maps/$MAP.nav" || die "the doors of the mesh"
 mkdir -p "$OUT"; cp "$TF/maps/$MAP.nav" "$OUT/"
 ls -l "$OUT/$MAP.nav"; sha256sum "$OUT/$MAP.nav"
 grep -aiE 'nav|areas|sampl|mesh start|error' $LOG | tail -n 15 || true
@@ -158,9 +156,35 @@ echo "kills: RED $RED, BLU $BLU; of the dummies: $DUMMY; bots stuck: $STUCK line
 grep -aE '<BOT><(Red|Blue)>" stuck ' /tmp/play.log | sed -E 's/.*position "(-?[0-9]+)\.[0-9]+ (-?[0-9]+)\.[0-9]+ (-?[0-9]+).*/\1 \2 \3/' | sort | uniq -c | sort -rn | head -n 12 || true
 sed -nE 's/^.*" killed "(.*)<[0-9]+><BOT>.*/\1/p' <<<"$KILLS" | sort | uniq -c | sort -rn
 echo "plugin errors:"; cat $SM/logs/errors_*.log 2>/dev/null | cut -c1-200 | sort | uniq -c | sort -rn | head -n 20 || true
-smlog | grep -aE 'Idle |detour' | tail -n 12 || true
+smlog | grep -aE 'Idle |detour' | tail -n 30 || true
+AGAIN=$(smlog | grep -acE 'Idle bots: .* spawns again' || true)
+# No bot stays stuck: the longest run of stuck lines of one bot with no spawn in between, in seconds.
+LONGEST=$(python3 - /tmp/play.log <<'END'
+import re, sys
+first, last, worst = {}, {}, 0
+for line in open(sys.argv[1], errors="replace"):
+	when = re.search(r" - (\d+):(\d+):(\d+): ", line)
+	if not when:
+		continue
+	now = int(when[1]) * 3600 + int(when[2]) * 60 + int(when[3])
+	bot = re.search(r'"([^"]*)<\d+><BOT><(?:Red|Blue)>" stuck ', line)
+	again = re.search(r"Idle bots: (.*) got nowhere ", line)
+	dead = re.search(r'" killed "([^"]*)<\d+><', line)
+	if again or dead:
+		first.pop((again or dead)[1], None)
+	elif bot and "AFK dummy" not in bot[1]:
+		name = bot[1]
+		if name not in first or now - last[name] > 10:
+			first[name] = now
+		last[name] = now
+		worst = max(worst, now - first[name])
+print(worst)
+END
+)
+echo "bots that spawned again: $AGAIN; longest time stuck: $LONGEST seconds"
 keep
 [[ $DUMMY == 0 ]] || die "bots killed the AFK dummies $DUMMY times"
+((LONGEST <= 45)) || die "a bot was stuck for $LONGEST seconds"
 ((RED >= 5 && BLU >= 5)) || die "too few kills: the bots do not reach each other"
 
 say "PASSED"
@@ -173,7 +197,7 @@ cat >>"$GITHUB_STEP_SUMMARY" <<END
 | After one more AFK stand-in joined | $N in the match, so one bot left |
 | Kills in $FIGHT seconds | RED $RED, BLU $BLU |
 | Bots killed an AFK stand-in | $DUMMY times |
-| Bots stuck | $STUCK log lines |
+| Bots stuck | $STUCK log lines, $LONGEST seconds at most; $AGAIN spawned again |
 | $MAP.nav | $(stat -c %s "$OUT/$MAP.nav") bytes, sha256 \`$(sha256sum "$OUT/$MAP.nav" | cut -d' ' -f1)\` |
 END
 send quit
