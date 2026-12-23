@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
+import { FORUM_FEEDS, feedHref, type NavFeed } from "@/config/forum-pages";
 import { ApiError, apiGet, apiGetPublicForPage } from "@/lib/api";
 
 import { hexColor } from "./author-chip";
@@ -18,11 +19,9 @@ import { PinnedThreadCard } from "./thread-card";
 import { ThreadFeed } from "./thread-feed";
 import {
 	type Category,
-	FEED_LABELS,
 	type ThreadFeed as Feed,
 	type FeedPage,
 	SEARCH_MIN_LENGTH,
-	THREAD_FEEDS,
 	type ThreadListItem,
 } from "./types";
 
@@ -43,14 +42,10 @@ async function loadPinned(enabled: boolean): Promise<ThreadListItem[]> {
 	return items;
 }
 
-function parseView(params: Record<string, string | string[] | undefined>) {
-	const rawFeed = first(params.feed);
-	const isOverview = !(THREAD_FEEDS as readonly string[]).includes(rawFeed);
-	const feed: Feed = isOverview ? "new" : (rawFeed as Feed);
+/** What the Search page looks for; the other feeds take no filters. */
+function parseSearch(params: Record<string, string | string[] | undefined>) {
 	return {
-		feed,
 		filters: parseSearchFilters(first(params.date), first(params.sort)),
-		isOverview,
 		q: first(params.q).slice(0, 100),
 	};
 }
@@ -131,17 +126,21 @@ function ArchiveNote({ feed }: { feed: Feed }) {
 	);
 }
 
-/** Legacy forum.php list view (overview / feeds / tag pages / search). */
+/** Legacy forum.php list view: a page per feed, on the forum or on one tag. */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one view holding its filters, paging and row actions; splitting it is follow-up work
 export async function ForumListPage({
+	feed: activeFeed,
 	searchParams,
 	categoryId = null,
 }: {
-	searchParams: ForumSearchParams;
+	feed: NavFeed;
+	/** Search only: its term, date and order. */
+	searchParams?: ForumSearchParams;
 	categoryId?: string | null;
 }) {
-	const params = await searchParams;
-	const { feed, filters, isOverview, q } = parseView(params);
+	const { filters, q } = parseSearch((await searchParams) ?? {});
+	const isOverview = activeFeed === "overview";
+	const feed: Feed = activeFeed === "overview" ? "new" : activeFeed;
 	const needsSearch = feed === "search" && q.trim().length < SEARCH_MIN_LENGTH;
 	const search = searchQuery(filters);
 	const showPinned = isOverview || feed === "new";
@@ -165,7 +164,6 @@ export async function ForumListPage({
 		notFound();
 	}
 	const activeCategory = category?.id ?? null;
-	const activeFeed = isOverview ? "overview" : feed;
 	const [{ initial, signInRequired }, pinned] =
 		overviewThreads ?? (await loadThreads(category?.id));
 
@@ -210,7 +208,9 @@ export async function ForumListPage({
 						</div>
 					) : null}
 					<div className="flex items-center justify-between">
-						<h2 className="font-medium text-sm">{FEED_LABELS[activeFeed]}</h2>
+						<h2 className="font-medium text-sm">
+							{FORUM_FEEDS[activeFeed].label}
+						</h2>
 						{live ? <LiveBadge /> : null}
 					</div>
 					<ArchiveNote feed={feed} />
@@ -226,11 +226,7 @@ export async function ForumListPage({
 					) : null}
 					{signInRequired ? (
 						<SignInRequired
-							callbackURL={
-								activeCategory
-									? `/forum/category/${activeCategory}?feed=subscribed`
-									: "/forum?feed=subscribed"
-							}
+							callbackURL={feedHref(feed, activeCategory)}
 							description="Sign in to see the threads you are subscribed to."
 							title="You must be logged in to do this."
 						/>

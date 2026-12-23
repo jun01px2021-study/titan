@@ -1,5 +1,9 @@
 import { UPDATE_TYPE_PATHS } from "@hype/contracts/updates-limits";
 
+import { REGION_SLUGS } from "@/components/servers/utils";
+import { EVENTS_PAGES } from "@/config/events-pages";
+import { FORUM_FEEDS, type NavFeed } from "@/config/forum-pages";
+import { TITLES_PAGES } from "@/config/titles-pages";
 import {
 	COLLECTIONS_PAGES,
 	FAVOURITES_PAGES,
@@ -9,7 +13,22 @@ import {
 
 import { type AddressRule, pageByKey } from "./rule";
 
-/** Old addresses (#1637) of news, votes, the workshop, events and titles. */
+/** The forum, or one of its tags. */
+const FORUM = /^\/forum(?:\/category\/[^/]+)?$/;
+
+/** `?feed=top` of the forum or a tag; a feed it never had opens the overview. */
+function forumFeed(query: URLSearchParams, pathname: string): string | null {
+	const feed = query.get("feed");
+	if (feed === null) {
+		return null;
+	}
+	const slug = Object.hasOwn(FORUM_FEEDS, feed)
+		? FORUM_FEEDS[feed as NavFeed].slug
+		: null;
+	return slug ? `${pathname}/${slug}` : pathname;
+}
+
+/** Old addresses (#1637) of news, votes, the workshop, events, titles, the forum and servers. */
 export const COMMUNITY_ADDRESSES: readonly AddressRule[] = [
 	pageByKey("/updates", "type", UPDATE_TYPE_PATHS),
 	pageByKey(VOTES_PAGES.all.path, "scope", { mine: VOTES_PAGES.mine.path }),
@@ -26,4 +45,16 @@ export const COMMUNITY_ADDRESSES: readonly AddressRule[] = [
 	pageByKey(FAVOURITES_PAGES.submissions.path, "tab", {
 		collections: FAVOURITES_PAGES.collections.path,
 	}),
+	pageByKey(EVENTS_PAGES.upcoming.path, "view", {
+		past: EVENTS_PAGES.past.path,
+	}),
+	pageByKey(TITLES_PAGES.daily.path, "tab", {
+		weekly: TITLES_PAGES.weekly.path,
+	}),
+	{ from: FORUM, keys: ["feed"], to: forumFeed },
+	pageByKey(
+		"/servers",
+		"region",
+		Object.fromEntries([...REGION_SLUGS].map((r) => [r, `/servers/${r}`]))
+	),
 ];

@@ -13,6 +13,7 @@ import { PlayerName } from "@/components/flair/player-name";
 import { PlayerRole } from "@/components/player/player-level";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { TITLES_PAGES } from "@/config/titles-pages";
 
 import { TitleGlyph, titleFillStyle, titleToneClass } from "./title-chip";
 
@@ -41,14 +42,15 @@ export function sinceDay(iso: string): string {
 
 /**
  * The title's own page: a title of the day or a region owner is a plaque on
- * its tab of /titles, an earned title is its store item. Null when it has none.
+ * its page of the titles, an earned title is its store item. Null when it has
+ * none.
  */
 export function titleHref(row: TitleHoldersRow): Route | null {
 	if (row.kind === "daily") {
-		return `/titles#${row.id}` as Route;
+		return `${TITLES_PAGES.daily.path}#${row.id}` as Route;
 	}
 	if (row.kind === "region") {
-		return `/titles?tab=weekly#${row.id}` as Route;
+		return `${TITLES_PAGES.weekly.path}#${row.id}` as Route;
 	}
 	if (!row.itemId) {
 		return null;

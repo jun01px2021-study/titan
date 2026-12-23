@@ -15,6 +15,7 @@ import { docsUrl } from "@/components/core/docs-link";
 import { ResetClock } from "@/components/core/reset-clock";
 import { QueryView } from "@/components/site/query-state";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { TITLES_PAGES, type TitlesTab } from "@/config/titles-pages";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
@@ -24,9 +25,6 @@ import { TITLES_PATH, TITLES_QUERY_KEY } from "./query";
 import { RevokeTitle } from "./revoke-title";
 import { TitlePlaque } from "./title-plaque";
 import { SAMPLE_TITLES } from "./titles-sample";
-
-/** The two tabs of the page: the titles of the day, the owners of the week. */
-export type TitlesTab = "daily" | "weekly";
 
 /** The races are shared for a minute on the server: no point asking sooner. */
 const STALE_MS = 60_000;
@@ -177,10 +175,7 @@ function TitlesContent({
 					<p className="text-sm">
 						Sign in to see your own number and place in every race.
 					</p>
-					<SteamSignInButton
-						callbackURL={tab === "weekly" ? "/titles?tab=weekly" : "/titles"}
-						size="sm"
-					/>
+					<SteamSignInButton callbackURL={TITLES_PAGES[tab].path} size="sm" />
 				</div>
 			)}
 			<Tab onDue={onDue} page={page} />

@@ -134,6 +134,7 @@ export async function collectSeedIds(s: Seeder): Promise<SeedIds> {
 			"collection/[user]": other.steamId,
 			"events/[id]": str(anyEvent?._id),
 			"forum/category/[id]": str(forumCategory?._id),
+			"forum/category/[id]/[feed]": "trending",
 			"forum/thread/[id]": str(thread?._id),
 			"guilds/[tag]": DEMO_GUILD_TAG,
 			"help/article/[number]": field(article, "number"),

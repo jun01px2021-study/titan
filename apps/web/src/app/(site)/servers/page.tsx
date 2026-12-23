@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { ServersPage } from "@/components/servers/servers-page";
-import { REGION_SLUGS } from "@/components/servers/utils";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -15,19 +14,13 @@ export const metadata: Metadata = pageMetadata({
 export default async function Page({
 	searchParams,
 }: {
-	searchParams: Promise<{
-		connect?: string;
-		region?: string;
-	}>;
+	searchParams: Promise<{ connect?: string }>;
 }) {
-	const { connect, region } = await searchParams;
+	const { connect } = await searchParams;
 	return (
 		<>
 			<JsonLd data={breadcrumbList([{ name: "Play", path: "/servers" }])} />
-			<ServersPage
-				connect={connect}
-				region={region && REGION_SLUGS.has(region) ? region : ""}
-			/>
+			<ServersPage connect={connect} region="" />
 		</>
 	);
 }

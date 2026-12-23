@@ -16,11 +16,11 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ComponentType } from "react";
 
+import { FORUM_FEEDS, feedHref, type NavFeed } from "@/config/forum-pages";
+
 import { hexColor } from "./author-chip";
 import { categoryHref } from "./tag-pill";
-import { type Category, FEED_LABELS, type ThreadFeed } from "./types";
-
-export type NavFeed = ThreadFeed | "overview";
+import type { Category } from "./types";
 
 export const FEED_ITEMS: {
 	feed: NavFeed;
@@ -36,11 +36,6 @@ export const FEED_ITEMS: {
 	{ feed: "solved", icon: CircleCheckIcon },
 	{ feed: "archive", icon: ArchiveIcon },
 ];
-
-export const feedHref = (feed: NavFeed, categoryId?: string | null) => {
-	const base = categoryId ? `/forum/category/${categoryId}` : "/forum";
-	return (feed === "overview" ? base : `${base}?feed=${feed}`) as Route;
-};
 
 const itemClass = (active: boolean) =>
 	cn(
@@ -83,7 +78,7 @@ export function ForumNav({
 						key={feed}
 					>
 						<Icon className="size-4" />
-						{FEED_LABELS[feed]}
+						{FORUM_FEEDS[feed].label}
 					</Link>
 				))}
 			</div>

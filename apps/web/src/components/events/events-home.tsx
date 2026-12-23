@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 
 import { QueryError } from "@/components/site/query-state";
 import { SectionVisit } from "@/components/site/section-visit";
+import { EVENTS_PAGES, type EventsView } from "@/config/events-pages";
 import { api } from "@/lib/api-client";
 import { EVENTS_LIVE_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
@@ -18,36 +19,27 @@ import { PastEvents } from "./past-events";
 import type { LiveAndSoon } from "./types";
 import { Upcoming } from "./upcoming";
 
-export type EventsView = "upcoming" | "past";
+const VIEWS: readonly EventsView[] = ["upcoming", "past"];
 
-const VIEWS: {
-	href: "/events" | "/events?view=past";
-	id: EventsView;
-	label: string;
-}[] = [
-	{ href: "/events", id: "upcoming", label: "Upcoming" },
-	{ href: "/events?view=past", id: "past", label: "Past" },
-];
-
-/** Upcoming or Past, as links so Back and Forward and shared links keep the view. */
+/** Upcoming or Past, a page each. */
 function ViewTabs({ view }: { view: EventsView }) {
 	return (
 		<nav aria-label="Upcoming or past" className="flex">
 			<div className="inline-flex rounded-full bg-muted p-1">
 				{VIEWS.map((v) => (
 					<Link
-						aria-current={v.id === view ? "page" : undefined}
+						aria-current={v === view ? "page" : undefined}
 						className={cn(
 							"inline-flex h-9 items-center rounded-full px-5 font-semibold text-sm transition-colors",
-							v.id === view
+							v === view
 								? "bg-background text-foreground shadow-sm"
 								: "text-muted-foreground hover:text-foreground"
 						)}
-						href={v.href}
-						key={v.id}
+						href={EVENTS_PAGES[v].path}
+						key={v}
 						scroll={false}
 					>
-						{v.label}
+						{EVENTS_PAGES[v].tab}
 					</Link>
 				))}
 			</div>
@@ -111,16 +103,17 @@ function UpcomingView({ initial }: { initial: LiveAndSoon | null }) {
  * grids with type and Going filters.
  */
 export function EventsHome({
-	initial,
+	initial = null,
 	view,
-	history,
-	years,
+	history = null,
+	years = [],
 }: {
-	initial: LiveAndSoon | null;
+	/** What is live and next (Upcoming only). */
+	initial?: LiveAndSoon | null;
 	view: EventsView;
 	/** The first page of the official history (Past only). */
-	history: UpdatesPage | null;
-	years: readonly { count: number; year: number }[];
+	history?: UpdatesPage | null;
+	years?: readonly { count: number; year: number }[];
 }) {
 	return (
 		<div className="space-y-8">

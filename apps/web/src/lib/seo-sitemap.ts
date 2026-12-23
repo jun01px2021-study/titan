@@ -11,6 +11,10 @@ import {
 } from "@hype/contracts/seo-sitemap";
 import { UPDATE_TYPE_PATHS } from "@hype/contracts/updates-limits";
 
+import { EVENTS_PAGES } from "@/config/events-pages";
+import { LISTED_FEED_PATHS } from "@/config/forum-pages";
+import { TITLES_PAGES } from "@/config/titles-pages";
+
 import { isDisallowed } from "./seo-robots";
 
 /** Files built on the web side: nav sections, docs, the updates hub. */
@@ -84,7 +88,10 @@ export const SECTION_EXTRAS: Readonly<Record<string, readonly string[]>> = {
 	"/arcade/coinflips": ["/arcade/coinflips/fair"],
 	"/arcade/jackpot": ["/arcade/jackpot/fair"],
 	"/arcade/lottery": ["/arcade/lottery/fair"],
+	"/events": [EVENTS_PAGES.past.path],
+	"/forum": LISTED_FEED_PATHS,
 	"/leaderboards": ["/leaderboards/bounties"],
+	"/titles": [TITLES_PAGES.weekly.path],
 	"/market": ["/market/mystery-boxes"],
 	"/supply": ["/supply/exclusives", "/supply/stock"],
 	"/updates": [
@@ -134,7 +141,11 @@ const SECTION_COLLECTIONS: Readonly<
 	"/battlepass": ["battlepasses"],
 	"/calendar": ["calendar"],
 	"/events": ["events"],
+	[EVENTS_PAGES.past.path]: ["events"],
 	"/forum": ["forum-threads"],
+	...Object.fromEntries(
+		LISTED_FEED_PATHS.map((path) => [path, ["forum-threads"] as const])
+	),
 	"/guilds": ["guilds"],
 	"/help": ["help-articles"],
 	"/maps": ["maps"],

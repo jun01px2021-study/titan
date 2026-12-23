@@ -23,7 +23,7 @@ export interface SubNavItem {
 	exact?: boolean;
 	/**
 	 * A path, or a path with a query for a tab inside a page
-	 * (`/titles?tab=weekly`): that tab is current while the URL has
+	 * (`/page?period=week`): that tab is current while the URL has
 	 * those params, and the page's plain tab is not.
 	 */
 	href: string;
