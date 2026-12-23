@@ -30,7 +30,7 @@ export const replyChoices = (
 	guild: string | null,
 	picked: ReplyAudience
 ): { label: string; value: ReplyAudience }[] =>
-	REPLY_AUDIENCES.flatMap((value) => {
+	REPLY_AUDIENCES.flatMap<{ label: string; value: ReplyAudience }>((value) => {
 		if (value !== "guild") {
 			return [{ label: REPLY_CHOICE[value], value }];
 		}

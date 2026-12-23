@@ -48,7 +48,10 @@ const NOT_LEDGER = new Set<string>([
 ]);
 
 /** Files outside services/game that pay through the game reward kernel. */
-const KERNEL_CALLERS = new Set<string>(["services/player-contracts/items.ts"]);
+const KERNEL_CALLERS = new Set<string>([
+	"services/challenges/santa-hat-to-pack.ts",
+	"services/player-contracts/items.ts",
+]);
 
 function walk(dir: string, out: string[] = []): string[] {
 	for (const name of readdirSync(dir)) {

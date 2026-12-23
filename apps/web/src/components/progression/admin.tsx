@@ -318,11 +318,6 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 									<TableRow key={c.id}>
 										<TableCell>
 											{c.name || `#${c.legacyId ?? c.id.slice(-6)}`}
-											{c.season ? (
-												<Badge className="ml-2" variant="secondary">
-													{c.season}
-												</Badge>
-											) : null}
 										</TableCell>
 										<TableCell className="text-right font-mono">
 											{c.maxQuantity}
