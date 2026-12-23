@@ -17,21 +17,23 @@ FIFO=/run/ragdoll-console LOG=/var/log/srcds.log
 say() { echo; echo "=== $*"; }
 die() { echo "FAILED: $*"; tail -n 80 "$LOG" 2>/dev/null || true; exit 1; }
 . "$ROOT/game/tests/tf2-server.sh"
-tf2_server
-SM=$TF/addons/sourcemod
 mkdir -p "$OUT"
 
-say "Metamod, SourceMod and the test plugin, with the old fault and without"
+say "the test plugin, with the old fault and without" # first, as TF2 takes minutes to download
 export VENDOR_CACHE=/var/cache/titan-vendor
-for a in metamod sourcemod; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
-rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
-mkdir -p /tmp/fault/titan-cosmetics
+mkdir -p /tmp/sm /tmp/fault/titan-cosmetics
+bash "$ROOT/game/scripts/vendor.sh" fetch sourcemod /tmp/sm
 sed 's/^\tTitan_StyleRagdoll(ragdoll, look);$/&\n\tSetEntProp(victim, Prop_Send, "m_nRenderFX", 0);/' "$SCRIPTING/titan-cosmetics/ragdolls.sp" >/tmp/fault/titan-cosmetics/ragdolls.sp
 ! cmp -s /tmp/fault/titan-cosmetics/ragdolls.sp "$SCRIPTING/titan-cosmetics/ragdolls.sp" || die "the old fault did not go in"
 build() { # name, first include dir
-	(cd /tmp && $SM/scripting/spcomp64 "$ROOT/game/tests/ragdolls-test.sp" -i"$2" -i"$SCRIPTING" -i$SM/scripting/include -i"$SCRIPTING/include" -o"/tmp/$1.smx") || die "$1 does not compile"
+	(cd /tmp && /tmp/sm/addons/sourcemod/scripting/spcomp64 "$ROOT/game/tests/ragdolls-test.sp" -i"$2" -i"$SCRIPTING" -i/tmp/sm/addons/sourcemod/scripting/include -i"$SCRIPTING/include" -o"/tmp/$1.smx") || die "$1 does not compile"
 }
 build fault /tmp/fault; build fixed "$SCRIPTING"
+
+tf2_server
+SM=$TF/addons/sourcemod
+for a in metamod sourcemod; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
+rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
 cp /tmp/fault.smx $SM/plugins/ragdolls-test.smx
 mkdir -p $SM/logs; chown -R tf2:tf2 $TF/addons
 

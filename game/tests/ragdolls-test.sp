@@ -67,7 +67,8 @@ public void OnClientDisconnect(int client) { Ragdolls_Reset(client); }
 
 void Model(int robot, char path[PLATFORM_MAX_PATH])
 {
-	FormatEx(path, sizeof(path), "models/bots/%s/%s.mdl", StrEqual(s_Robots[robot], TITAN_BUSTER_MODEL) ? "demo" : s_Robots[robot][4], s_Robots[robot]);
+	bool buster = StrEqual(s_Robots[robot], TITAN_BUSTER_MODEL); // it lies in the Demoman's folder
+	FormatEx(path, sizeof(path), "models/bots/%s/%s.mdl", s_Robots[buster ? 3 : robot][4], s_Robots[robot]);
 }
 
 public void Event_Death(Event event, const char[] name, bool dontBroadcast)
