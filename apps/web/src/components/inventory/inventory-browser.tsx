@@ -31,6 +31,7 @@ import {
 } from "@/components/items/item-tile";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryState } from "@/components/site/query-state";
+import { RememberedList } from "@/components/site/remembered-list";
 import { useFlags } from "@/hooks/use-flags";
 import { ApiError } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
@@ -40,6 +41,7 @@ import {
 	filtersFromParams,
 	type GridFilters,
 	inventoryCategories,
+	rememberedFilters,
 	SITE_LOOK,
 	withCategory,
 	withFilters,
@@ -207,36 +209,48 @@ export function InventoryBrowser({
 
 			{owner?.isOwner ? <ModeAlert mode={mode} /> : null}
 
-			<InventoryFilters
-				categories={inventoryCategories(isMine, owned)}
-				category={category}
-				facets={facets}
-				filters={filters}
-				found={first?.total}
-				groups={mode === "inspect" && !chests}
-				onCategory={setCategory}
-				onChange={(change) => setFilters((now) => ({ ...now, ...change }))}
-				view={chests ? "chests" : "grid"}
-			/>
-
-			{chests ? (
-				<ArcadeAgeGate stay>
-					<ChestOpener onInspect={(id) => fresh.inspect(id, fresh.count > 0)} />
-				</ArcadeAgeGate>
-			) : (
-				<ItemsView
-					isMine={isMine}
-					looks={looks}
-					news={<NewItemsBar items={fresh} />}
-					onEveryItem={() => setFilters((now) => ({ ...now, item: "" }))}
-					onPick={(row) =>
-						inspects ? openItem(row, grouped, copies, fresh) : quick.mutate(row)
-					}
-					pendingId={quick.isPending ? quick.variables?.id : undefined}
-					query={query}
-					view={view}
+			<RememberedList
+				choices="sort rarity book tradable unusual"
+				className="block"
+				go={(href) => setFilters((now) => rememberedFilters(href, now))}
+				linkedBy="q category item new inspect"
+				name="inventory"
+			>
+				<InventoryFilters
+					categories={inventoryCategories(isMine, owned)}
+					category={category}
+					facets={facets}
+					filters={filters}
+					found={first?.total}
+					groups={mode === "inspect" && !chests}
+					onCategory={setCategory}
+					onChange={(change) => setFilters((now) => ({ ...now, ...change }))}
+					view={chests ? "chests" : "grid"}
 				/>
-			)}
+
+				{chests ? (
+					<ArcadeAgeGate stay>
+						<ChestOpener
+							onInspect={(id) => fresh.inspect(id, fresh.count > 0)}
+						/>
+					</ArcadeAgeGate>
+				) : (
+					<ItemsView
+						isMine={isMine}
+						looks={looks}
+						news={<NewItemsBar items={fresh} />}
+						onEveryItem={() => setFilters((now) => ({ ...now, item: "" }))}
+						onPick={(row) =>
+							inspects
+								? openItem(row, grouped, copies, fresh)
+								: quick.mutate(row)
+						}
+						pendingId={quick.isPending ? quick.variables?.id : undefined}
+						query={query}
+						view={view}
+					/>
+				)}
+			</RememberedList>
 
 			<ItemWindows
 				copies={copies}

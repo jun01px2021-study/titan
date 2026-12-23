@@ -30,6 +30,8 @@ export interface ListSearch {
 	label?: string;
 	/** The longest search the server takes. */
 	max?: number;
+	/** The shortest search the server takes; a shorter one asks for all. */
+	min?: number;
 	onChange: (search: string) => void;
 	placeholder: string;
 	/** The server searches: ask it after a short pause, not on every key. */
@@ -44,27 +46,38 @@ export interface ListSearch {
 function RemoteSearch({
 	label,
 	max,
+	min = 1,
 	onChange,
 	placeholder,
 	value,
 }: Omit<ListSearch, "remote">) {
 	const [text, setText] = useState(value);
 	const [seen, setSeen] = useState(value);
+	// The last search asked for: its late answer must not undo newer typing.
+	const [asked, setAsked] = useState(value);
 	if (seen !== value) {
 		setSeen(value);
-		if (text.trim() !== value) {
+		if (value !== asked) {
+			setAsked(value);
 			setText(value);
 		}
 	}
 	useEffect(() => {
-		const next = text.trim();
-		if (next === value) {
+		const typed = text.trim();
+		const next = typed.length < min ? "" : typed;
+		if (next === asked) {
 			return;
 		}
 		// Emptied: every item again, at once.
-		const timer = setTimeout(() => onChange(next), next ? SEARCH_DELAY_MS : 0);
+		const timer = setTimeout(
+			() => {
+				setAsked(next);
+				onChange(next);
+			},
+			next ? SEARCH_DELAY_MS : 0
+		);
 		return () => clearTimeout(timer);
-	}, [text, value, onChange]);
+	}, [text, asked, min, onChange]);
 	return (
 		<PickerSearch
 			label={label}
@@ -79,9 +92,9 @@ function RemoteSearch({
  * The bar's search by itself, for a page that has it at the top and its list
  * further down, under a `ListBar` without a search.
  */
-export function ListSearchBox({ max, remote, ...search }: ListSearch) {
+export function ListSearchBox({ max, min, remote, ...search }: ListSearch) {
 	return remote ? (
-		<RemoteSearch max={max} {...search} />
+		<RemoteSearch max={max} min={min} {...search} />
 	) : (
 		<PickerSearch {...search} />
 	);
@@ -94,14 +107,20 @@ export function ListSearchBox({ max, remote, ...search }: ListSearch) {
 export function ListBar({
 	action,
 	className,
+	noun = "items",
 	onClear,
 	search,
 	shown,
 	...choices
 }: ListChoices & {
-	/** Beside the search: `ListReset` on a page that keeps its choices. */
+	/**
+	 * Beside the search: `ListReset` on a page that keeps its choices. Without
+	 * a search in the bar it shows on a phone only, beside the Filters button.
+	 */
 	action?: ReactNode;
 	className?: string;
+	/** What the list holds, on the drawer's button until `shown` is known. */
+	noun?: string;
 	/** Every filter and switch off again. */
 	onClear: () => void;
 	search?: ListSearch;
@@ -119,7 +138,7 @@ export function ListBar({
 	const any = Boolean(extra || filters.length || pills.length || sort);
 	return (
 		<div className={cn("flex flex-col gap-2", className)}>
-			<div className="flex items-center gap-2">
+			<div className={cn("flex items-center gap-2", !search && "md:hidden")}>
 				{search ? <ListSearchBox {...search} /> : null}
 				{any ? (
 					<Button
@@ -150,6 +169,7 @@ export function ListBar({
 				<ListDrawer
 					{...choices}
 					canClear={active > 0}
+					noun={noun}
 					onClear={onClear}
 					onOpenChange={setOpen}
 					open={open}

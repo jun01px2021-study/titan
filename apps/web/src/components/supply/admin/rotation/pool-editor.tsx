@@ -8,27 +8,27 @@ import {
 	type SupplyDropPoolEntry,
 } from "@hype/contracts/supply-drop";
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
-import { Label } from "@hype/ui/components/label";
-import { useId, useState } from "react";
+import { useState } from "react";
+
+import { ListBar } from "@/components/items/picker/list-bar";
 import { formatNumber } from "@/lib/format";
 
 import { PoolAddDialog } from "./pool-add-dialog";
 import { PoolRow } from "./pool-row";
 
-type Show = "all" | "ready" | "blocked";
+/** "" shows every item. */
+type Show = "" | "ready" | "blocked";
 
-const SHOWS: { label: string; value: Show }[] = [
-	{ label: "All", value: "all" },
-	{ label: "Can be picked", value: "ready" },
-	{ label: "Blocked", value: "blocked" },
-];
+const SHOWS = [{ value: "ready" }, { value: "blocked" }];
+
+const showName = (show: string) =>
+	show === "ready" ? "Can be picked" : "Blocked";
 
 /** Rows shown at first, and added by "Show more". */
 const PAGE = 40;
 
 const isShown = (entry: SupplyDropPoolEntry, show: Show) =>
-	show === "all" || (show === "blocked") === (entry.blocked !== null);
+	show === "" || (show === "blocked") === (entry.blocked !== null);
 
 /** What the filter looks through, the type included. */
 const searchText = (entry: SupplyDropPoolEntry) =>
@@ -36,9 +36,8 @@ const searchText = (entry: SupplyDropPoolEntry) =>
 
 /** The items the daily drop picks from: filter, weights, add and remove. */
 export function PoolEditor({ view }: { view: SupplyDropAdmin }) {
-	const filterId = useId();
 	const [query, setQuery] = useState("");
-	const [show, setShow] = useState<Show>("all");
+	const [show, setShow] = useState<Show>("");
 	const [limit, setLimit] = useState(PAGE);
 	const [adding, setAdding] = useState(false);
 	const found = itemSearchMatcher(query);
@@ -63,38 +62,35 @@ export function PoolEditor({ view }: { view: SupplyDropAdmin }) {
 				</div>
 				<Button onClick={() => setAdding(true)}>Add items</Button>
 			</div>
-			<div className="flex flex-wrap items-end justify-between gap-3">
-				<fieldset className="flex flex-wrap gap-1.5">
-					<legend className="sr-only">Show pool items</legend>
-					{SHOWS.map((s) => (
-						<Button
-							aria-pressed={show === s.value}
-							key={s.value}
-							onClick={() => {
-								setShow(s.value);
-								setLimit(PAGE);
-							}}
-							size="sm"
-							variant={show === s.value ? "default" : "outline"}
-						>
-							{s.label}
-						</Button>
-					))}
-				</fieldset>
-				<div className="w-full space-y-1 sm:w-72">
-					<Label htmlFor={filterId}>Filter</Label>
-					<Input
-						autoComplete="off"
-						id={filterId}
-						onChange={(e) => {
-							setQuery(e.target.value);
+			<ListBar
+				filters={[
+					{
+						anyLabel: "All items",
+						display: showName,
+						facets: SHOWS,
+						label: "Show",
+						onChange: (next) => {
+							setShow(next as Show);
 							setLimit(PAGE);
-						}}
-						placeholder="Name, rarity or type"
-						value={query}
-					/>
-				</div>
-			</div>
+						},
+						value: show,
+					},
+				]}
+				onClear={() => {
+					setShow("");
+					setLimit(PAGE);
+				}}
+				search={{
+					label: "Search the drop pool",
+					onChange: (next) => {
+						setQuery(next);
+						setLimit(PAGE);
+					},
+					placeholder: "Name, rarity or type",
+					value: query,
+				}}
+				shown={rows.length}
+			/>
 			{rows.length === 0 ? (
 				<p className="rounded-lg bg-tint p-3 text-muted-foreground text-sm">
 					{view.pool.length === 0

@@ -1,12 +1,12 @@
 "use client";
 
-import { OptionSelect } from "@hype/ui/components/option-select";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
+import { ListBar, ListLine } from "@/components/items/picker/list-bar";
+import { sortList } from "@/components/items/picker/list-sort";
 import { InfiniteEnd } from "@/components/site/infinite-list";
-import { PhoneFilters } from "@/components/site/phone-filters";
 import { RememberedReset } from "@/components/site/remembered-list";
 import { SectionTitle } from "@/components/supply/section-title";
 import { useMe } from "@/hooks/use-me";
@@ -24,6 +24,8 @@ import { ShopGrid } from "./shop-grid";
 import { type ShopGridView, shownPerks, useShopList } from "./shop-list-hooks";
 import { pickSiteShopGroup, SITE_SHOP_ITEMS } from "./site-shop";
 import type { Paged, ShopItem } from "./types";
+
+const SORTS = sortList(SHOP_ORDERS);
 
 // The Site Look category's kind chips, and the Titan+ perks listed with it:
 // chunks of their own, loaded there or by a search that finds a perk.
@@ -149,42 +151,41 @@ export function ShopBrowse({
 			<div className="hidden md:block">
 				<ShopChips {...chipProps} />
 			</div>
-			<div className="flex flex-wrap items-center justify-between gap-2">
-				<PhoneFilters
-					active={Number(
-						favouritesOnly || category !== DEFAULT_SHOP_FILTERS.category
-					)}
-					onClear={() => {
-						onChange({
-							category: DEFAULT_SHOP_FILTERS.category,
-							chosen: false,
-							page: 1,
-						});
-						setFavouritesOnly(false);
-					}}
-					showLabel="Show items"
-				>
-					<ShopChips {...chipProps} wrap />
-				</PhoneFilters>
-				<p className="text-muted-foreground text-sm max-md:order-last max-md:w-full">
-					{shopSummary({
-						category,
-						favouritesOnly,
-						search,
-						total: perksOnly ? perks.length : (data?.total ?? null),
-					})}
-				</p>
-				<RememberedReset className="ml-auto" />
-				{perksOnly ? null : (
-					<OptionSelect
-						aria-label="Sort items"
-						className="h-7 w-44"
-						onValueChange={(v) => onChange({ order: v, page: 1 })}
-						options={SHOP_ORDERS}
-						value={order}
-					/>
+			<ListBar
+				extra={(inDrawer) =>
+					inDrawer ? <ShopChips {...chipProps} wrap /> : null
+				}
+				extraOn={Number(
+					favouritesOnly || category !== DEFAULT_SHOP_FILTERS.category
 				)}
-			</div>
+				filters={[]}
+				onClear={() => {
+					onChange({
+						category: DEFAULT_SHOP_FILTERS.category,
+						chosen: false,
+						page: 1,
+					});
+					setFavouritesOnly(false);
+				}}
+				sort={
+					perksOnly
+						? undefined
+						: {
+								...SORTS,
+								onChange: (next) => onChange({ order: next, page: 1 }),
+								value: order,
+							}
+				}
+			/>
+			<ListLine
+				action={<RememberedReset />}
+				status={shopSummary({
+					category,
+					favouritesOnly,
+					search,
+					total: perksOnly ? perks.length : (data?.total ?? null),
+				})}
+			/>
 			{groups.length > 1 ? (
 				<SiteKindChips
 					group={group}

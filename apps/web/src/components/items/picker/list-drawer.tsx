@@ -14,6 +14,7 @@ import { type ListChoices, ListControls } from "./list-controls";
 /** The sort and filters of `ListBar` on a phone. Every change counts at once. */
 export function ListDrawer({
 	canClear,
+	noun,
 	onClear,
 	onOpenChange,
 	open,
@@ -22,6 +23,7 @@ export function ListDrawer({
 	...choices
 }: ListChoices & {
 	canClear: boolean;
+	noun: string;
 	onClear: () => void;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
@@ -48,7 +50,7 @@ export function ListDrawer({
 					onClick={() => onOpenChange(false)}
 					type="button"
 				>
-					{shown === undefined ? "Show items" : `Show ${formatNumber(shown)}`}
+					{`Show ${shown === undefined ? noun : formatNumber(shown)}`}
 				</Button>
 			</SheetFooter>
 		</BottomSheet>

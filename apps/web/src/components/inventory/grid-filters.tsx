@@ -6,28 +6,30 @@ import {
 	kindOfFilter,
 } from "@hype/contracts/item-type-filter";
 import { SITE_LOOK_KINDS } from "@hype/contracts/site-look-kinds";
-import { Input } from "@hype/ui/components/input";
-import { OptionSelect } from "@hype/ui/components/option-select";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
-import { SearchIcon } from "lucide-react";
 import { useId } from "react";
 
 import { SiteKindChips } from "@/components/commerce/site-shop-shelf";
+import { FilterField } from "@/components/items/picker/facet-select";
 import {
-	FacetSelect,
-	FilterField,
-	FilterPill,
-} from "@/components/items/picker/facet-select";
+	ListBar,
+	type ListFilter,
+	type ListPill,
+} from "@/components/items/picker/list-bar";
+import { sortList } from "@/components/items/picker/list-sort";
 import { CategoryChips } from "@/components/site/category-chips";
-import { formatNumber } from "@/lib/format";
+import { RememberedReset } from "@/components/site/remembered-list";
 
-import { FilterSheetButton } from "./category-filter";
 import { ANY, type GridFilters, SITE_LOOK } from "./category-url";
 import { INVENTORY_ORDERS } from "./constants";
 import { useGroupItems, writeGroupItems } from "./group-items";
 import { countedCategories } from "./type-counts";
 import type { InventoryFacets } from "./types";
+
+const SORTS = sortList(
+	INVENTORY_ORDERS.map(([value, label]) => ({ label, value: String(value) }))
+);
 
 const BOOK_NAMES: Record<string, string> = {
 	in: "In your book",
@@ -50,80 +52,75 @@ interface ItemFiltersProps {
 	onChange: (change: Partial<GridFilters>) => void;
 }
 
-/** Rarity, collection book, "Tradable only" and "Unusual only", as in the item picker. */
-function ItemFilters({
+/** Rarity, and the collection book where the server counted it. */
+function itemFilters({
 	facets,
 	filters,
-	inSheet = false,
 	onChange,
-}: ItemFiltersProps & { inSheet?: boolean }) {
+}: ItemFiltersProps): ListFilter[] {
+	const rarity: ListFilter = {
+		anyLabel: "All rarities",
+		facets: facets?.qualities ?? [],
+		label: "Rarity",
+		onChange: (quality) => onChange({ quality }),
+		value: filters.quality,
+	};
+	if (!(facets?.book || filters.book)) {
+		return [rarity];
+	}
+	return [
+		rarity,
+		{
+			anyLabel: "In the book or not",
+			display: bookName,
+			facets: bookFacets(facets?.book),
+			label: "Collection book",
+			onChange: (book) => onChange({ book: book as GridFilters["book"] }),
+			value: filters.book,
+		},
+	];
+}
+
+/** "Tradable only" and "Unusual only", where they would change the list. */
+function itemPills({
+	facets,
+	filters,
+	onChange,
+}: ItemFiltersProps): ListPill[] {
 	const mixed = facets && facets.locked > 0 && facets.tradable > 0;
-	return (
-		<>
-			<FilterField label="Rarity" show={inSheet}>
-				<div className={inSheet ? undefined : "w-40"}>
-					<FacetSelect
-						anyLabel="All rarities"
-						facets={facets?.qualities ?? []}
-						label="Rarity"
-						onChange={(quality) => onChange({ quality })}
-						value={filters.quality}
-					/>
-				</div>
-			</FilterField>
-			{facets?.book || filters.book ? (
-				<FilterField label="Collection book" show={inSheet}>
-					<div className={inSheet ? undefined : "w-48"}>
-						<FacetSelect
-							anyLabel="In the book or not"
-							display={bookName}
-							facets={bookFacets(facets?.book)}
-							label="Collection book"
-							onChange={(book) =>
-								onChange({ book: book as GridFilters["book"] })
-							}
-							value={filters.book}
-						/>
-					</div>
-				</FilterField>
-			) : null}
-			{mixed || filters.tradable ? (
-				<FilterPill
-					className={cn("shrink-0 text-xs", inSheet && "h-10 self-start px-4")}
-					on={filters.tradable}
-					onChange={(tradable) => onChange({ tradable })}
-				>
-					Tradable only
-				</FilterPill>
-			) : null}
-			{facets?.unusual || filters.unusual ? (
-				<FilterPill
-					className={cn("shrink-0 text-xs", inSheet && "h-10 self-start px-4")}
-					on={filters.unusual}
-					onChange={(unusual) => onChange({ unusual })}
-				>
-					Unusual only
-				</FilterPill>
-			) : null}
-		</>
-	);
+	const pills: ListPill[] = [];
+	if (mixed || filters.tradable) {
+		pills.push({
+			label: "Tradable only",
+			on: filters.tradable,
+			onChange: (tradable) => onChange({ tradable }),
+		});
+	}
+	if (facets?.unusual || filters.unusual) {
+		pills.push({
+			label: "Unusual only",
+			on: filters.unusual,
+			onChange: (unusual) => onChange({ unusual }),
+		});
+	}
+	return pills;
 }
 
 /** One tile per item, with how many (#1624); this browser remembers it. */
-function GroupSwitch({ inSheet = false }: { inSheet?: boolean }) {
+function GroupSwitch({ inDrawer }: { inDrawer: boolean }) {
 	const id = useId();
 	const on = useGroupItems();
 	return (
 		<div
 			className={cn(
 				"flex shrink-0 items-center gap-2",
-				inSheet && "h-10 justify-between"
+				inDrawer && "h-10 justify-between"
 			)}
 		>
 			<label
 				className={cn(
 					"cursor-pointer font-medium text-xs",
-					inSheet && "text-sm"
+					inDrawer && "text-sm"
 				)}
 				htmlFor={id}
 			>
@@ -160,10 +157,9 @@ function LookKinds({
 }
 
 /**
- * Everything that narrows the inventory's grid: search, sort, rarity,
- * "Tradable only" and the item types with how many of each there are, for
- * site looks their kinds too. On a phone all but search and sort open in the
- * filter drawer.
+ * Everything that narrows the inventory's grid: the shared bar (#1771) and
+ * under it the item types with how many of each there are, for site looks
+ * their kinds too. On a phone the types are in the bar's drawer.
  */
 export function InventoryFilters({
 	categories,
@@ -187,7 +183,7 @@ export function InventoryFilters({
 	/** Chests are a list of their own, without these filters. */
 	view: "chests" | "grid";
 }) {
-	const chests = view === "chests";
+	const grid = view === "grid";
 	const types = {
 		...countedCategories(categories, facets),
 		category: filterBaseType(category),
@@ -195,74 +191,55 @@ export function InventoryFilters({
 	const kinds = (
 		<LookKinds category={category} facets={facets} onCategory={onCategory} />
 	);
-	const itemFilters = { facets, filters, onChange };
-	const active = [
-		category !== ANY,
-		view === "grid" && filters.quality,
-		view === "grid" && filters.book,
-		view === "grid" && filters.tradable,
-		view === "grid" && filters.unusual,
-	].filter(Boolean).length;
+	const item = { facets, filters, onChange };
 	return (
 		<>
-			<div className="mb-3 flex flex-wrap items-center gap-2">
-				<div className={cn("relative min-w-56 flex-1", chests && "hidden")}>
-					<SearchIcon className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
-					<Input
-						aria-label="Search items"
-						className="pl-8"
-						onChange={(e) => onChange({ search: e.target.value })}
-						placeholder="Search items…"
-						value={filters.search}
-					/>
-				</div>
-				<OptionSelect
-					aria-label="Sort items"
-					className={cn("w-48", chests && "hidden")}
-					onValueChange={(v) => onChange({ order: Number(v) })}
-					options={INVENTORY_ORDERS.map(([value, label]) => ({
-						label,
-						value: String(value),
-					}))}
-					placeholder="Sort"
-					value={String(filters.order)}
-				/>
-				{view === "grid" ? (
-					<div className="hidden items-center gap-2 md:flex">
-						<ItemFilters {...itemFilters} />
-						{groups ? <GroupSwitch /> : null}
-					</div>
-				) : null}
-				<FilterSheetButton
-					active={active}
-					onClear={() => {
-						onCategory(ANY);
-						onChange({
-							book: "",
-							quality: "",
-							tradable: false,
-							unusual: false,
-						});
-					}}
-					showLabel={
-						view === "grid" && found !== undefined
-							? `Show ${formatNumber(found)} ${found === 1 ? "item" : "items"}`
-							: "Show items"
-					}
-				>
-					{groups ? <GroupSwitch inSheet /> : null}
-					{view === "grid" ? <ItemFilters {...itemFilters} inSheet /> : null}
-					<FilterField label="Type" show>
-						<CategoryChips
-							{...types}
-							className="flex"
-							fold={false}
-							onChange={onCategory}
-						/>
-						{kinds}
-					</FilterField>
-				</FilterSheetButton>
-			</div>
+			<ListBar
+				action={<RememberedReset />}
+				className={cn("mb-3", !grid && "md:hidden")}
+				extra={(inDrawer) => (
+					<>
+						{groups ? <GroupSwitch inDrawer={inDrawer} /> : null}
+						{inDrawer ? (
+							<FilterField label="Type" show>
+								<CategoryChips
+									{...types}
+									className="flex"
+									fold={false}
+									onChange={onCategory}
+								/>
+								{kinds}
+							</FilterField>
+						) : null}
+					</>
+				)}
+				extraOn={category === ANY ? 0 : 1}
+				filters={grid ? itemFilters(item) : []}
+				onClear={() => {
+					onCategory(ANY);
+					onChange({ book: "", quality: "", tradable: false, unusual: false });
+				}}
+				pills={grid ? itemPills(item) : []}
+				search={
+					grid
+						? {
+								onChange: (search) => onChange({ search }),
+								placeholder: "Search name or type",
+								value: filters.search,
+							}
+						: undefined
+				}
+				shown={grid ? found : undefined}
+				sort={
+					grid
+						? {
+								...SORTS,
+								onChange: (order) => onChange({ order: Number(order) }),
+								value: String(filters.order),
+							}
+						: undefined
+				}
+			/>
 			<div className="mb-5 hidden gap-3 md:grid">
 				<CategoryChips {...types} className="flex" onChange={onCategory} />
 				{kinds}

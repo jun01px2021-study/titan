@@ -7,11 +7,11 @@
 
 import type { ClassCatalog, TeamId } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
-import { SearchIcon, UserIcon } from "lucide-react";
+import { UserIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { ListSearchBox } from "@/components/items/picker/list-bar";
 import {
 	Tf2EmptyTile,
 	Tf2ItemTile,
@@ -71,20 +71,14 @@ export function Backpack({
 						{found.length} {found.length === 1 ? "item" : "items"}
 					</span>
 				</h2>
-				<div className="relative w-full sm:w-64">
-					<SearchIcon
-						aria-hidden
-						className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-					/>
-					<Input
-						aria-label={`Search ${slotName}`}
-						className="pl-9"
-						onChange={(event) => {
-							setSearch(event.target.value);
+				<div className="flex w-full sm:w-64">
+					<ListSearchBox
+						label={`Search ${slotName}`}
+						onChange={(next) => {
+							setSearch(next);
 							setShown(PAGE);
 						}}
 						placeholder="Search by name"
-						type="search"
 						value={search}
 					/>
 				</div>

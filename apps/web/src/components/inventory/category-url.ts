@@ -119,6 +119,14 @@ export function filtersFromParams(
 	};
 }
 
+/** `now` with the sort and filters of a remembered address (#1623). */
+export function rememberedFilters(href: string, now: GridFilters): GridFilters {
+	const { book, order, quality, tradable, unusual } = filtersFromParams(
+		new URLSearchParams(href.split("?")[1])
+	);
+	return { ...now, book, order, quality, tradable, unusual };
+}
+
 /** `query` with the filters set, the defaults left out; the rest stays. */
 export function withFilters(query: string, filters: GridFilters): string {
 	return withParams(query, {

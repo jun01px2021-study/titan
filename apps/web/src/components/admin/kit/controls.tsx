@@ -121,10 +121,22 @@ export function FilterChips<T extends string>({
 	);
 }
 
-/**
- * Filter row: search on the left, chips and buttons after it, and Reset while
- * the page's filters differ from their defaults (#1623).
- */
+/** Reset, while the page's filters differ from their defaults (#1623). */
+export function FilterReset() {
+	const resets = useResets();
+	return (
+		<ListReset
+			changed={resets.length > 0}
+			onReset={() => {
+				for (const reset of resets) {
+					reset();
+				}
+			}}
+		/>
+	);
+}
+
+/** Filter row: search on the left, chips and buttons after it, and Reset. */
 export function FilterBar({
 	children,
 	className,
@@ -132,20 +144,12 @@ export function FilterBar({
 	children: ReactNode;
 	className?: string;
 }) {
-	const resets = useResets();
 	return (
 		<div
 			className={cn("flex flex-wrap items-center gap-x-3 gap-y-2", className)}
 		>
 			{children}
-			<ListReset
-				changed={resets.length > 0}
-				onReset={() => {
-					for (const reset of resets) {
-						reset();
-					}
-				}}
-			/>
+			<FilterReset />
 		</div>
 	);
 }

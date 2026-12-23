@@ -1,4 +1,5 @@
 import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
+import { defineList, oneOf, word } from "@hype/ui/lib/list-memory";
 // Pure helpers of the auction lists: filter, sort, the viewer's own rows and
 // the one-line note of a row. No clock of their own: `now` comes in.
 import { formatCredits } from "@/lib/format";
@@ -31,6 +32,23 @@ export const AUCTION_SORTS = [
 	{ label: "Most bids", value: "bids" },
 ] as const;
 export type AuctionSort = (typeof AUCTION_SORTS)[number]["value"];
+
+/** What the auction house keeps for the next visit (#1623). */
+export const AUCTION_LIST = defineList<{
+	quality: string;
+	show: AuctionFilter;
+	sort: AuctionSort;
+}>("auctions", {
+	quality: word(),
+	show: oneOf(
+		AUCTION_FILTERS.map(({ value }) => value),
+		"all"
+	),
+	sort: oneOf(
+		AUCTION_SORTS.map(({ value }) => value),
+		"ending"
+	),
+});
 
 /** "Ending soon" is the last hour. */
 export const ENDING_SOON_MS = HOUR_MS;

@@ -4,85 +4,11 @@ import type { MarketPulse } from "@hype/contracts/market-browse";
 import { BROWSE_SEARCH_MAX } from "@hype/contracts/market-browse-limits";
 import { Button } from "@hype/ui/components/button";
 import { Card } from "@hype/ui/components/card";
-import { Input } from "@hype/ui/components/input";
-import { PlusIcon, SearchIcon, TagIcon, XIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { PlusIcon, TagIcon } from "lucide-react";
 import { Num } from "@/components/core/num";
+import { ListSearchBox } from "@/components/items/picker/list-bar";
 import { PageHeader } from "@/components/site/page-header";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-
-/** Wait this long after the last key before the list is asked again. */
-const SEARCH_DELAY_MS = 300;
-
-/**
- * The search field of the market. Typing asks the list after a short pause;
- * Enter asks at once. When the search changes from outside (Back, a cleared
- * filter) the field follows, unless it already says the same.
- */
-function SearchField({
-	value,
-	onSearch,
-}: {
-	value: string;
-	onSearch: (q: string) => void;
-}) {
-	const [text, setText] = useState(value);
-	const [seen, setSeen] = useState(value);
-	if (seen !== value) {
-		setSeen(value);
-		if (text.trim() !== value) {
-			setText(value);
-		}
-	}
-	useEffect(() => {
-		const next = text.trim();
-		if (next === value) {
-			return;
-		}
-		const timer = setTimeout(() => onSearch(next), SEARCH_DELAY_MS);
-		return () => clearTimeout(timer);
-	}, [text, value, onSearch]);
-	return (
-		<search>
-			<form
-				className="relative"
-				onSubmit={(event) => {
-					event.preventDefault();
-					onSearch(text.trim());
-				}}
-			>
-				<SearchIcon
-					aria-hidden="true"
-					className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-				/>
-				<Input
-					aria-label="Search the Market"
-					className="h-11 rounded-full pr-10 pl-10 text-base sm:text-sm"
-					enterKeyHint="search"
-					maxLength={BROWSE_SEARCH_MAX}
-					onChange={(event) => setText(event.target.value)}
-					placeholder="Search by item name or quality"
-					value={text}
-				/>
-				{text ? (
-					<Button
-						aria-label="Clear the search"
-						className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full"
-						onClick={() => {
-							setText("");
-							onSearch("");
-						}}
-						size="icon-sm"
-						type="button"
-						variant="ghost"
-					>
-						<XIcon />
-					</Button>
-				) : null}
-			</form>
-		</search>
-	);
-}
 
 function Fact({ value, label }: { value: number; label: string }) {
 	return (
@@ -189,7 +115,16 @@ export function MarketHeader({
 				description="Buy from other players, sell what you do not use, or trade item for item."
 				title="Market"
 			/>
-			<SearchField onSearch={onSearch} value={q} />
+			<search className="flex">
+				<ListSearchBox
+					label="Search the Market"
+					max={BROWSE_SEARCH_MAX}
+					onChange={onSearch}
+					placeholder="Search by item name or quality"
+					remote
+					value={q}
+				/>
+			</search>
 			<Facts facts={facts} limited={limited} />
 		</div>
 	);

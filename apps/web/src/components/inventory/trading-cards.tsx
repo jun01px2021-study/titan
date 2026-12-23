@@ -1,7 +1,11 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import { filterByWords, searchWords } from "@hype/contracts/search-words";
+import {
+	filterByWords,
+	SEARCH_QUERY_MAX,
+	searchWords,
+} from "@hype/contracts/search-words";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -34,10 +38,11 @@ import {
 	ItemGridSkeleton,
 	ItemTile,
 } from "@/components/items/item-tile";
+import { ListSearchBox } from "@/components/items/picker/list-bar";
 import { CollectorPanel } from "@/components/progression/collector-panel";
 import { Highlight } from "@/components/site/highlight";
-import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
+import { useListUrl } from "@/components/site/list-url";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { AutoCraftButton, useAutoCraft } from "./auto-craft";
@@ -80,6 +85,7 @@ function SfmBaseChip({ base }: { base: CardBaseView }) {
  */
 export function TradingCards({ query }: { query: string }) {
 	const invalidate = useInvalidateInventory();
+	const { update } = useListUrl();
 	const [rewards, setRewards] = useState<CraftReward[] | null>(null);
 	const [revealed, setRevealed] = useState<Set<number>>(new Set());
 
@@ -137,9 +143,13 @@ export function TradingCards({ query }: { query: string }) {
 				sets={series.map((s) => ({ owned: s.owned, total: s.total }))}
 			/>
 			<div className="max-w-xl space-y-2">
-				<ListSearch
+				<ListSearchBox
 					label="Search trading cards"
+					max={SEARCH_QUERY_MAX}
+					onChange={(q) => update({ q: q || null })}
 					placeholder="Search by set or card name"
+					remote
+					value={query}
 				/>
 				<SearchSummary
 					clearHref="/inventory/cards"

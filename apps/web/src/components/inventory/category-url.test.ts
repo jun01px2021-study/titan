@@ -7,6 +7,7 @@ import {
 	filtersFromParams,
 	type GridFilters,
 	inventoryCategories,
+	rememberedFilters,
 	withCategory,
 	withFilters,
 } from "./category-url";
@@ -152,5 +153,12 @@ describe("the inventory's search and filters in the address", () => {
 		for (const sort of ["", "0", "9", "1.5", "name"]) {
 			expect(filtersFromParams(new URLSearchParams({ sort })).order).toBe(1);
 		}
+	});
+
+	test("remembered choices leave the search and the item alone (#1771)", () => {
+		const now = { ...DEFAULTS, quality: "Rare", search: "hat" };
+		expect(
+			rememberedFilters("/inventory/me?sort=2&unusual=1&q=old", now)
+		).toEqual({ ...DEFAULTS, order: 2, search: "hat", unusual: true });
 	});
 });

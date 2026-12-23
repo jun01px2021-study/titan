@@ -16,7 +16,7 @@ test("shop: buy an item, and an exact replay is not charged twice", async ({
 	const before = await me(api);
 
 	await page.goto("/shop");
-	await page.getByRole("textbox", { name: "Search items" }).fill("Sandvich");
+	await page.getByRole("searchbox", { name: "Search items" }).fill("Sandvich");
 	await page
 		.getByRole("button", { name: /Sandvich/ })
 		.first()

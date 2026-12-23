@@ -9,11 +9,11 @@
 // in Steam; a titan one through a titan.tf trade offer.
 
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
-import { PlusIcon, SearchIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 
+import { ListSearchBox } from "@/components/items/picker/list-bar";
 import { MyPosts } from "@/components/market/posts/my-posts";
 import { PageHeader } from "@/components/site/page-header";
 import { SectionCount } from "@/components/site/section-count";
@@ -49,8 +49,6 @@ import { TradeList } from "./trade-list";
 import { type Bookmarks, useBookmarks } from "./use-bookmarks";
 import { useMyTrades, useOpenTrades } from "./use-trades";
 
-const TYPING_PAUSE_MS = 300;
-
 function Nothing({
 	action,
 	children,
@@ -85,34 +83,10 @@ function OpenTrades({
 	/** The Post a trade action, for a board with no trade on it. */
 	post: ReactNode;
 }) {
-	const [typed, setTyped] = useState(address.item);
-	// Back, Forward or a cleared search changed the link: the field follows.
-	const [linked, setLinked] = useState(address.item);
-	if (address.item !== linked) {
-		setLinked(address.item);
-		if (address.item !== typed.trim()) {
-			setTyped(address.item);
-		}
-	}
-	// The link follows the field once typing pauses.
-	const pause = useRef<number | undefined>(undefined);
-	useEffect(() => () => window.clearTimeout(pause.current), []);
-	const type = (value: string) => {
-		setTyped(value);
-		window.clearTimeout(pause.current);
-		pause.current = window.setTimeout(
-			() => goTo({ item: value.trim() }, "replace"),
-			TYPING_PAUSE_MS
-		);
-	};
 	const searching = address.item !== "" || (kind === "tf2" && hasLook(address));
 	const clear = (
 		<Button
-			onClick={() => {
-				window.clearTimeout(pause.current);
-				setTyped("");
-				goTo({ ...ANY_LOOK, item: "", side: "any" }, "replace");
-			}}
+			onClick={() => goTo({ ...ANY_LOOK, item: "", side: "any" }, "replace")}
 			size="sm"
 			variant="secondary"
 		>
@@ -127,23 +101,18 @@ function OpenTrades({
 	return (
 		<div className="space-y-4">
 			<div className="flex flex-wrap items-center gap-2">
-				<div className="relative min-w-0 flex-1 basis-56">
-					<SearchIcon
-						aria-hidden
-						className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-					/>
-					<Input
-						aria-label="Search trades by item"
-						className="h-9 pl-8"
-						maxLength={MAX_ITEM_SEARCH}
-						onChange={(event) => type(event.target.value)}
+				<div className="flex min-w-0 flex-1 basis-56">
+					<ListSearchBox
+						label="Search trades by item"
+						max={MAX_ITEM_SEARCH}
+						onChange={(item) => goTo({ item }, "replace")}
 						placeholder={
 							kind === "tf2"
 								? "Search items, skins and effects"
 								: "Search items"
 						}
-						type="search"
-						value={typed}
+						remote
+						value={address.item}
 					/>
 				</div>
 				{kind === "tf2" ? (

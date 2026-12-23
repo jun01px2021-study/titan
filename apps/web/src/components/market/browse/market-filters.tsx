@@ -5,19 +5,16 @@ import type { BrowsePage } from "@hype/contracts/market-browse";
 import {
 	BROWSE_MODES,
 	BROWSE_SORTS,
+	type BrowseMode,
 	type BrowseSort,
 } from "@hype/contracts/market-browse-limits";
 import { Input } from "@hype/ui/components/input";
-import { useId, useState } from "react";
+import { cn } from "@hype/ui/lib/utils";
+import { type ReactNode, useId, useState } from "react";
 
-import {
-	FacetSelect,
-	FilterChip,
-	FilterField,
-	SortSelect as SharedSortSelect,
-} from "@/components/site/filter-controls";
+import { FilterField } from "@/components/items/picker/facet-select";
+import { ListBar } from "@/components/items/picker/list-bar";
 import { isSubmitEnter } from "@/lib/keys";
-import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import {
 	type MarketFilters,
@@ -26,14 +23,15 @@ import {
 	SORT_LABELS,
 } from "./filters";
 
-export interface FilterControlsProps {
-	/** Types and qualities on the market now; undefined while the list loads. */
-	facets: BrowsePage["facets"] | undefined;
-	filters: MarketFilters;
-	/** A filter changed. The caller goes back to page 1. */
-	onChange: (patch: Partial<MarketFilters>) => void;
-	signedIn: boolean;
-}
+const ANY_MODE: BrowseMode = "any";
+
+/** "Any" is the menu's own first choice. */
+const MODE_FACETS = BROWSE_MODES.filter((mode) => mode !== ANY_MODE).map(
+	(value) => ({ value })
+);
+
+const modeName = (mode: string): string =>
+	MODE_LABELS[mode as BrowseMode] ?? mode;
 
 /**
  * One end of the price range, in dollars. It is applied when the field is
@@ -85,137 +83,122 @@ function PriceField({
 	);
 }
 
-/**
- * Every filter of the grid. `stack` lays the fields under each other (the
- * phone sheet); otherwise they sit in a row that wraps. Each change is applied
- * at once and written to the page link by the caller.
- */
-export function FilterControls({
+/** From and to, in dollars. */
+function PriceRange({
 	filters,
-	facets,
-	signedIn,
+	inDrawer,
 	onChange,
-	stack = false,
-}: FilterControlsProps & { stack?: boolean }) {
+}: {
+	filters: MarketFilters;
+	inDrawer: boolean;
+	onChange: (patch: Partial<MarketFilters>) => void;
+}) {
 	const id = useId();
 	return (
-		<div
-			className={
-				stack ? "grid gap-4" : "flex flex-wrap items-end gap-x-3 gap-y-3"
-			}
-		>
-			<FilterField
-				className={stack ? undefined : "w-44"}
-				htmlFor={`${id}-type`}
-				label="Type"
-			>
-				<FacetSelect
-					all="All types"
-					facets={facets?.types}
-					id={`${id}-type`}
-					name={typeFilterName}
-					onChange={(type) => onChange({ type })}
-					value={filters.type}
+		<FilterField label="Lowest price, $" show={inDrawer}>
+			<div className={cn("flex items-center gap-1.5", !inDrawer && "w-52")}>
+				<PriceField
+					id={`${id}-min`}
+					label="From, $"
+					onCommit={(min) => onChange({ min })}
+					value={filters.min}
 				/>
-			</FilterField>
-			<FilterField
-				className={stack ? undefined : "w-40"}
-				htmlFor={`${id}-quality`}
-				label="Quality"
-			>
-				<FacetSelect
-					all="All qualities"
-					facets={facets?.qualities}
-					id={`${id}-quality`}
-					onChange={(quality) => onChange({ quality })}
-					value={filters.quality}
+				<span aria-hidden="true" className="text-muted-foreground text-xs">
+					to
+				</span>
+				<PriceField
+					id={`${id}-max`}
+					label="To, $"
+					onCommit={(max) => onChange({ max })}
+					value={filters.max}
 				/>
-			</FilterField>
-			<FilterField
-				className={stack ? undefined : "w-48"}
-				label="Lowest price, $"
-			>
-				<div className="flex items-center gap-1.5">
-					<PriceField
-						id={`${id}-min`}
-						label="From"
-						onCommit={(min) => onChange({ min })}
-						value={filters.min}
-					/>
-					<span aria-hidden="true" className="text-muted-foreground text-xs">
-						to
-					</span>
-					<PriceField
-						id={`${id}-max`}
-						label="To"
-						onCommit={(max) => onChange({ max })}
-						value={filters.max}
-					/>
-				</div>
-			</FilterField>
-			<FilterField label="Sold for">
-				<div className="flex flex-wrap gap-1.5">
-					{BROWSE_MODES.map((mode) => (
-						<FilterChip
-							key={mode}
-							onClick={() => onChange({ mode })}
-							pressed={filters.mode === mode}
-						>
-							{MODE_LABELS[mode]}
-						</FilterChip>
-					))}
-				</div>
-			</FilterField>
-			<FilterField label="For me">
-				{signedIn ? (
-					<div className="flex flex-wrap gap-1.5">
-						<FilterChip
-							onClick={() => onChange({ afford: !filters.afford })}
-							pressed={filters.afford}
-						>
-							I can afford
-						</FilterChip>
-						<FilterChip
-							onClick={() => onChange({ tradable: !filters.tradable })}
-							pressed={filters.tradable}
-						>
-							I can trade for it
-						</FilterChip>
-					</div>
-				) : (
-					<p className="flex h-8 items-center text-muted-foreground text-sm">
-						<a
-							className="font-medium text-foreground underline-offset-4 hover:underline"
-							href={steamSignInUrl("/market")}
-						>
-							Sign in
-						</a>
-						<span className="pl-1">to filter by your credits and items.</span>
-					</p>
-				)}
-			</FilterField>
-		</div>
+			</div>
+		</FilterField>
 	);
 }
 
-/** The order of the grid. */
-export function SortSelect({
-	sort,
+/**
+ * The shared bar over the market's grid (the search is at the top of the
+ * page). Each change is applied at once and written to the page link by the
+ * caller. "I can afford" and "I can trade for it" need a signed-in viewer.
+ */
+export function MarketBar({
+	action,
+	facets,
+	filters,
 	onChange,
-	className,
+	onClear,
+	shown,
+	signedIn,
 }: {
-	sort: BrowseSort;
-	onChange: (sort: BrowseSort) => void;
-	className?: string;
+	action?: ReactNode;
+	/** Types and qualities on the market now; undefined while the list loads. */
+	facets: BrowsePage["facets"] | undefined;
+	filters: MarketFilters;
+	/** A filter changed. The caller goes back to page 1. */
+	onChange: (patch: Partial<MarketFilters>) => void;
+	onClear: () => void;
+	/** Items that match now; undefined while the answer is on the way. */
+	shown: number | undefined;
+	signedIn: boolean;
 }) {
 	return (
-		<SharedSortSelect
-			className={className}
-			label="Sort the items"
-			labels={SORT_LABELS}
-			onChange={onChange}
-			sort={sort}
-			sorts={BROWSE_SORTS}
+		<ListBar
+			action={action}
+			extra={(inDrawer) => (
+				<PriceRange filters={filters} inDrawer={inDrawer} onChange={onChange} />
+			)}
+			extraOn={filters.min || filters.max ? 1 : 0}
+			filters={[
+				{
+					anyLabel: "All types",
+					display: typeFilterName,
+					facets: facets?.types ?? [],
+					label: "Type",
+					onChange: (type) => onChange({ type }),
+					value: filters.type,
+				},
+				{
+					anyLabel: "All rarities",
+					facets: facets?.qualities ?? [],
+					label: "Rarity",
+					onChange: (quality) => onChange({ quality }),
+					value: filters.quality,
+				},
+				{
+					anyLabel: "Credits or items",
+					display: modeName,
+					facets: MODE_FACETS,
+					label: "Sold for",
+					onChange: (mode) =>
+						onChange({ mode: (mode || ANY_MODE) as BrowseMode }),
+					value: filters.mode === ANY_MODE ? "" : filters.mode,
+				},
+			]}
+			onClear={onClear}
+			pills={
+				signedIn
+					? [
+							{
+								label: "I can afford",
+								on: filters.afford,
+								onChange: (afford) => onChange({ afford }),
+							},
+							{
+								label: "I can trade for it",
+								on: filters.tradable,
+								onChange: (tradable) => onChange({ tradable }),
+							},
+						]
+					: undefined
+			}
+			shown={shown}
+			sort={{
+				labels: SORT_LABELS,
+				onChange: (sort) => onChange({ sort: sort as BrowseSort }),
+				options: BROWSE_SORTS,
+				value: filters.sort,
+			}}
 		/>
 	);
 }

@@ -15,14 +15,9 @@ import {
 } from "@tanstack/react-query";
 import { LayoutGridIcon, PackageIcon, PlusIcon, TableIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
-import {
-	FilterBar,
-	FilterChips,
-	SearchField,
-	SortSelect,
-} from "@/components/admin/kit/controls";
+import { FilterReset } from "@/components/admin/kit/controls";
 import {
 	EmptyState,
 	Panel,
@@ -30,14 +25,13 @@ import {
 	StatTile,
 } from "@/components/admin/kit/surface";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
-import { SimpleSelect } from "@/components/admin/simple-select";
 import { Num } from "@/components/core/num";
+import { ListBar } from "@/components/items/picker/list-bar";
 import {
 	InfiniteEnd,
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 import { BulkBar, BulkDialog } from "./bulk-actions";
 import { NEW_ITEM_HREF } from "./item-pages";
@@ -45,17 +39,15 @@ import { fetchItemsMeta, ITEMS_API, ITEMS_KEY, META_KEY } from "./items-api";
 import {
 	ANY,
 	ITEM_FILTER_DEFAULTS,
+	ITEM_SORTS,
+	type ItemFilters,
 	isNarrowed,
-	KIND_OPTIONS,
+	itemFilters,
 	kindOf,
 	MIN_QUERY_LENGTH,
 	PAGE_SIZE,
-	qualityChips,
-	SORT_OPTIONS,
-	STATE_OPTIONS,
 	sortOf,
 	stateOf,
-	typeOptions,
 	viewOf,
 } from "./items-filters";
 import { ItemsGrid } from "./items-grid";
@@ -68,7 +60,6 @@ const VIEWS = [
 	{ icon: LayoutGridIcon, label: "Cards", value: "grid" },
 ] as const;
 
-type ItemFilters = Record<keyof typeof ITEM_FILTER_DEFAULTS, string>;
 type SetItemFilters = (patch: Partial<ItemFilters>) => void;
 
 /** The rows ticked for a bulk action, kept across pages by id. */
@@ -246,53 +237,40 @@ function ItemRows({
 	);
 }
 
-/** The search box, the three selects and the sort. */
-function ItemFilterBar({
+/** The shared bar: search, sort, type, rarity, kind and state. */
+function ItemListBar({
+	data,
 	filters,
+	onClear,
 	setFilters,
-	text,
-	setText,
 	types,
 }: {
+	data: StaffItemPage | undefined;
 	filters: ItemFilters;
+	onClear: () => void;
 	setFilters: SetItemFilters;
-	text: string;
-	setText: (text: string) => void;
-	types: Parameters<typeof typeOptions>[0];
+	types: readonly string[];
 }) {
-	const anyToEmpty = (next: string) => (next === ANY ? "" : next);
 	return (
-		<FilterBar>
-			<SearchField
-				label="Search items"
-				onChange={setText}
-				placeholder="Name, or an item id"
-				value={text}
-			/>
-			<SimpleSelect
-				aria-label="Type"
-				onChange={(next) => setFilters({ type: anyToEmpty(next) })}
-				options={typeOptions(types)}
-				value={filters.type || ANY}
-			/>
-			<SimpleSelect
-				aria-label="Kind"
-				onChange={(next) => setFilters({ kind: anyToEmpty(next) })}
-				options={KIND_OPTIONS}
-				value={kindOf(filters.kind)}
-			/>
-			<SimpleSelect
-				aria-label="State"
-				onChange={(next) => setFilters({ state: anyToEmpty(next) })}
-				options={STATE_OPTIONS}
-				value={stateOf(filters.state)}
-			/>
-			<SortSelect
-				onChange={(next) => setFilters({ sort: next })}
-				options={SORT_OPTIONS}
-				value={sortOf(filters.sort)}
-			/>
-		</FilterBar>
+		<ListBar
+			action={<FilterReset />}
+			filters={itemFilters(filters, types, data?.counts.quality, setFilters)}
+			onClear={onClear}
+			search={{
+				label: "Search items",
+				min: MIN_QUERY_LENGTH,
+				onChange: (q) => setFilters({ q }),
+				placeholder: "Name, or an item id",
+				remote: true,
+				value: filters.q,
+			}}
+			shown={data?.total}
+			sort={{
+				...ITEM_SORTS,
+				onChange: (sort) => setFilters({ sort }),
+				value: sortOf(filters.sort),
+			}}
+		/>
 	);
 }
 
@@ -329,18 +307,7 @@ export function ItemsManager({ viewerRole }: { viewerRole: string }) {
 	const isRoot = hasRole(viewerRole, "root");
 	const queryClient = useQueryClient();
 	const [filters, setFilters] = useUrlFilters(ITEM_FILTER_DEFAULTS);
-	const [text, setText] = useState(filters.q);
 	const [bulk, setBulk] = useState<StaffItemBulkAction | null>(null);
-	const typed = useDebouncedValue(text.trim(), 300);
-	const q = typed.length >= MIN_QUERY_LENGTH ? typed : "";
-	// Only a settled keystroke writes the address; the filters change
-	// identity on every navigation and must not re-run this.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: see above
-	useEffect(() => {
-		if (q !== filters.q) {
-			setFilters({ q });
-		}
-	}, [q]);
 
 	const meta = useQuery({
 		queryFn: fetchItemsMeta,
@@ -356,10 +323,8 @@ export function ItemsManager({ viewerRole }: { viewerRole: string }) {
 	);
 	const selection = useItemSelection(items);
 	const { selected } = selection;
-	const clearFilters = () => {
-		setText("");
+	const clearFilters = () =>
 		setFilters({ kind: "", q: "", quality: "", state: "", type: "" });
-	};
 
 	return (
 		<StaffPage
@@ -368,20 +333,14 @@ export function ItemsManager({ viewerRole }: { viewerRole: string }) {
 			title="Items"
 		>
 			{data ? <ItemStats stats={data.stats} /> : null}
-			<ItemFilterBar
+			<ItemListBar
+				data={data}
 				filters={filters}
+				onClear={clearFilters}
 				setFilters={setFilters}
-				setText={setText}
-				text={text}
 				types={meta.data?.types ?? []}
 			/>
-			<div className="flex flex-wrap items-center justify-between gap-2">
-				<FilterChips
-					label="Quality"
-					onChange={(next) => setFilters({ quality: next })}
-					options={qualityChips(data?.counts.quality, filters.quality)}
-					value={filters.quality}
-				/>
+			<div className="flex justify-end">
 				<ViewSwitch
 					onView={(next) => setFilters({ view: next })}
 					view={viewOf(filters.view)}

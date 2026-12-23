@@ -13,8 +13,8 @@ import {
 	type StaffItemState,
 } from "@hype/contracts/staff-items";
 
-import type { FilterOption } from "@/components/admin/kit/controls";
-import type { SelectOption } from "@/components/admin/simple-select";
+import type { ListFilter } from "@/components/items/picker/list-bar";
+import type { FilterValue } from "@/components/items/picker/model";
 
 export const ITEM_FILTER_DEFAULTS = {
 	kind: "",
@@ -40,9 +40,8 @@ const SORT_LABEL: Record<StaffItemSort, string> = {
 	sold: "Most sold",
 };
 
-export const SORT_OPTIONS: SelectOption<StaffItemSort>[] = STAFF_ITEM_SORTS.map(
-	(value) => ({ label: SORT_LABEL[value], value })
-);
+/** The sorts as `ListBar` takes them. */
+export const ITEM_SORTS = { labels: SORT_LABEL, options: STAFF_ITEM_SORTS };
 
 const STATE_LABEL: Record<StaffItemState, string> = {
 	discounted: "On sale",
@@ -56,45 +55,61 @@ const STATE_LABEL: Record<StaffItemState, string> = {
 	tradable: "Tradable",
 };
 
-export const STATE_OPTIONS: SelectOption<StaffItemState | typeof ANY>[] = [
-	{ label: "Any state", value: ANY },
-	...STAFF_ITEM_STATES.map((value) => ({ label: STATE_LABEL[value], value })),
-];
+const facet = (value: string): FilterValue => ({ value });
 
-export const KIND_OPTIONS: SelectOption<ItemKindGroup | typeof ANY>[] = [
-	{ label: "Any kind", value: ANY },
-	...ITEM_KIND_GROUPS.map((value) => ({
-		label: ITEM_KIND_GROUP_LABEL[value],
-		value,
-	})),
-];
+const stateName = (state: string): string =>
+	STATE_LABEL[state as StaffItemState] ?? state;
 
-export const typeOptions = (
-	types: readonly string[]
-): SelectOption<string>[] => [
-	{ label: "Any type", value: ANY },
-	...types.map((value) => ({ label: itemTypeName(value), value })),
-];
+const kindName = (kind: string): string =>
+	ITEM_KIND_GROUP_LABEL[kind as ItemKindGroup] ?? kind;
 
-/** Quality chips, lowest rarity first, with the counts of the current search. */
-export function qualityChips(
+/** Rarities, lowest first, with the counts of the current search. */
+export const qualityFacets = (
+	counts: Record<string, number> | undefined
+): FilterValue[] =>
+	ITEM_QUALITIES.filter((quality) => !counts || (counts[quality] ?? 0) > 0).map(
+		(quality) => ({ count: counts?.[quality], value: quality })
+	);
+
+/** The filters of the list as `ListBar` takes them. */
+export const itemFilters = (
+	filters: ItemFilters,
+	types: readonly string[],
 	counts: Record<string, number> | undefined,
-	selected: string
-): FilterOption<string>[] {
-	const total = counts
-		? Object.values(counts).reduce((sum, n) => sum + n, 0)
-		: undefined;
-	return [
-		{ count: total, label: "All", value: "" },
-		...ITEM_QUALITIES.filter(
-			(quality) => !counts || quality === selected || (counts[quality] ?? 0) > 0
-		).map((quality) => ({
-			count: counts?.[quality],
-			label: quality,
-			value: quality as string,
-		})),
-	];
-}
+	set: (patch: Partial<ItemFilters>) => void
+): ListFilter[] => [
+	{
+		anyLabel: "All types",
+		display: itemTypeName,
+		facets: types.map(facet),
+		label: "Type",
+		onChange: (type) => set({ type }),
+		value: filters.type,
+	},
+	{
+		anyLabel: "All rarities",
+		facets: qualityFacets(counts),
+		label: "Rarity",
+		onChange: (quality) => set({ quality }),
+		value: filters.quality,
+	},
+	{
+		anyLabel: "Any kind",
+		display: kindName,
+		facets: ITEM_KIND_GROUPS.map(facet),
+		label: "Kind",
+		onChange: (kind) => set({ kind }),
+		value: chosen(kindOf(filters.kind)),
+	},
+	{
+		anyLabel: "Any state",
+		display: stateName,
+		facets: STAFF_ITEM_STATES.map(facet),
+		label: "State",
+		onChange: (state) => set({ state }),
+		value: chosen(stateOf(filters.state)),
+	},
+];
 
 const oneOf = <T extends string>(
 	values: readonly T[],
@@ -110,6 +125,9 @@ export const stateOf = (value: string): StaffItemState | typeof ANY =>
 
 export const kindOf = (value: string): ItemKindGroup | typeof ANY =>
 	oneOf([...ITEM_KIND_GROUPS, ANY], value, ANY);
+
+/** `ListBar` has "" for no filter. */
+const chosen = (value: string): string => (value === ANY ? "" : value);
 
 export const viewOf = (value: string): "table" | "grid" =>
 	value === "grid" ? "grid" : "table";

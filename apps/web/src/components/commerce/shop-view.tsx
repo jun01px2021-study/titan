@@ -1,10 +1,9 @@
 "use client";
 
-import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
-import { SearchIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 
+import { ListSearchBox } from "@/components/items/picker/list-bar";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { RememberedList } from "@/components/site/remembered-list";
 import { useSectionVisit } from "@/hooks/use-news";
@@ -103,16 +102,13 @@ export function ShopView({
 				title="Shop"
 			/>
 			<div className={cn(front ? "space-y-8 md:space-y-9" : "space-y-3")}>
-				<div className="relative">
-					<SearchIcon className="absolute top-2.5 left-3 size-4 text-muted-foreground" />
-					<Input
-						aria-label="Search items"
-						className="h-10 pl-9"
-						onChange={(e) => setText(e.target.value)}
-						placeholder="Search items…"
+				<search className="flex">
+					<ListSearchBox
+						onChange={setText}
+						placeholder="Search name or type"
 						value={text}
 					/>
-				</div>
+				</search>
 				{front ? (
 					<ShopShelves initial={front} newIds={newIds} onInspect={setInspect} />
 				) : null}

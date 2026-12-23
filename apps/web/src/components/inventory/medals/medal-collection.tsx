@@ -1,16 +1,20 @@
 "use client";
 
 import { MEDAL_RARITIES, medalRarity } from "@hype/contracts/medal-rarity";
-import { OptionSelect } from "@hype/ui/components/option-select";
-import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, LockIcon } from "lucide-react";
 import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useRef } from "react";
 
+import { ListBar, ListLine } from "@/components/items/picker/list-bar";
+import { sortList } from "@/components/items/picker/list-sort";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { formatNumber } from "@/lib/format";
+import {
+	RememberedList,
+	RememberedReset,
+} from "@/components/site/remembered-list";
+import { countLabel, formatNumber } from "@/lib/format";
 
 import {
 	type Medal,
@@ -29,24 +33,19 @@ import {
 import { MedalRarityMark } from "./medal-rarity-mark";
 import { MedalViewer } from "./medal-viewer";
 
-type Show = "all" | "earned" | "locked";
+/** "" shows every medal. */
+type Show = "" | "earned" | "locked";
 
-const SHOWS: { label: string; value: Show }[] = [
-	{ label: "All", value: "all" },
-	{ label: "Earned", value: "earned" },
-	{ label: "Not earned", value: "locked" },
-];
+const SHOWS = [{ value: "earned" }, { value: "locked" }];
+
+const showName = (show: string) =>
+	show === "earned" ? "Earned" : "Not earned";
 
 const isShow = (value: unknown): value is Show =>
-	value === "all" || value === "earned" || value === "locked";
+	value === "earned" || value === "locked";
 
-const RARITY_OPTIONS = [
-	{ label: "Any rarity", value: "" },
-	...MEDAL_RARITIES.map((quality) => ({
-		label: quality as string,
-		value: quality as string,
-	})),
-];
+const RARITIES = MEDAL_RARITIES.map((value) => ({ value }));
+const ORDERS = sortList(MEDAL_ORDERS);
 
 /** Why the page shows no medal. */
 function emptyText(show: Show, rarity: string): string {
@@ -68,12 +67,24 @@ const TILE = 96;
  * them.
  */
 export function MedalCollection({ sources }: { sources: MedalSources }) {
+	return (
+		<RememberedList
+			choices="show rarity sort"
+			linkedBy="medal"
+			name="medal-collection"
+		>
+			<Medals sources={sources} />
+		</RememberedList>
+	);
+}
+
+function Medals({ sources }: { sources: MedalSources }) {
 	const families = useMemo(() => medalCollection(sources), [sources]);
 	const params = useSearchParams();
 	const router = useRouter();
 	const pathname = usePathname();
 	const showParam = params.get("show");
-	const show: Show = isShow(showParam) ? showParam : "all";
+	const show: Show = isShow(showParam) ? showParam : "";
 	const rarityParam = params.get("rarity");
 	const rarity = isMedalRarity(rarityParam) ? rarityParam : "";
 	const orderParam = params.get("sort");
@@ -87,13 +98,16 @@ export function MedalCollection({ sources }: { sources: MedalSources }) {
 	const all = useMemo(() => groups.flatMap((g) => g.medals), [groups]);
 	const earned = all.filter((m) => m.earned).length;
 
-	const setParam = useCallback(
-		(name: string, value: string | null, push = false) => {
+	/** Write params to the address; "" takes one out. */
+	const setParams = useCallback(
+		(patch: Record<string, string>, push = false) => {
 			const next = new URLSearchParams(params.toString());
-			if (value === null) {
-				next.delete(name);
-			} else {
-				next.set(name, value);
+			for (const [name, value] of Object.entries(patch)) {
+				if (value) {
+					next.set(name, value);
+				} else {
+					next.delete(name);
+				}
 			}
 			const query = next.toString();
 			const href = (query ? `${pathname}?${query}` : pathname) as Route;
@@ -107,7 +121,7 @@ export function MedalCollection({ sources }: { sources: MedalSources }) {
 	);
 
 	const visible = (m: Medal) =>
-		(show === "all" || (show === "earned" ? m.earned : !m.earned)) &&
+		(show === "" || (show === "earned" ? m.earned : !m.earned)) &&
 		(rarity === "" || medalRarity(m.id) === rarity);
 	const shown = groups
 		.map((g) => ({ ...g, medals: g.medals.filter(visible) }))
@@ -121,43 +135,39 @@ export function MedalCollection({ sources }: { sources: MedalSources }) {
 				description={`${formatNumber(earned)} of ${formatNumber(all.length)} earned. Every badge and medal Titan gives, in 3D.`}
 				title="Medals"
 			/>
-			<div className="mb-6 flex flex-wrap items-center gap-2">
-				<ToggleGroup
-					aria-label="Show"
-					onValueChange={(value) => {
-						if (isShow(value[0])) {
-							setParam("show", value[0] === "all" ? null : value[0]);
-						}
-					}}
-					size="sm"
-					value={[show]}
-					variant="outline"
-				>
-					{SHOWS.map((s) => (
-						<ToggleGroupItem
-							className="aria-pressed:bg-brand aria-pressed:text-brand-foreground aria-pressed:hover:bg-brand"
-							key={s.value}
-							value={s.value}
-						>
-							{s.label}
-						</ToggleGroupItem>
-					))}
-				</ToggleGroup>
-				<OptionSelect
-					aria-label="Rarity"
-					className="w-36"
-					onValueChange={(value) => setParam("rarity", value || null)}
-					options={RARITY_OPTIONS}
-					value={rarity}
-				/>
-				<OptionSelect
-					aria-label="Sort medals"
-					className="w-36"
-					onValueChange={(value) =>
-						setParam("sort", value === "family" ? null : value)
-					}
-					options={MEDAL_ORDERS}
-					value={order}
+			<ListBar
+				className="mb-2"
+				filters={[
+					{
+						anyLabel: "All medals",
+						display: showName,
+						facets: SHOWS,
+						label: "Show",
+						onChange: (next) => setParams({ show: next }),
+						value: show,
+					},
+					{
+						anyLabel: "All rarities",
+						facets: RARITIES,
+						label: "Rarity",
+						onChange: (next) => setParams({ rarity: next }),
+						value: rarity,
+					},
+				]}
+				noun="medals"
+				onClear={() => setParams({ rarity: "", show: "" })}
+				shown={viewable.length}
+				sort={{
+					...ORDERS,
+					onChange: (next) =>
+						setParams({ sort: next === "family" ? "" : next }),
+					value: order,
+				}}
+			/>
+			<div className="mb-4">
+				<ListLine
+					action={<RememberedReset />}
+					status={countLabel(viewable.length, "medal")}
 				/>
 			</div>
 
@@ -173,7 +183,7 @@ export function MedalCollection({ sources }: { sources: MedalSources }) {
 							key={`${g.family}-${g.title}`}
 							onOpen={(m) => {
 								pushed.current = true;
-								setParam("medal", m.id, true);
+								setParams({ medal: m.id }, true);
 							}}
 							total={groups.find((x) => x.title === g.title)}
 						/>
@@ -189,10 +199,10 @@ export function MedalCollection({ sources }: { sources: MedalSources }) {
 						pushed.current = false;
 						router.back();
 					} else {
-						setParam("medal", null);
+						setParams({ medal: "" });
 					}
 				}}
-				onSelect={(m) => setParam("medal", m.id)}
+				onSelect={(m) => setParams({ medal: m.id })}
 			/>
 		</PageContainer>
 	);

@@ -172,7 +172,7 @@ test("shop: a final 409 retires the attempt key, so the next Buy now is a new pu
 	// frontend-attempt-key-not-retired-after-terminal-409
 	const { page } = await openSession(browser, "admin");
 	await page.goto("/shop");
-	await page.getByRole("textbox", { name: "Search items" }).fill("Sandvich");
+	await page.getByRole("searchbox", { name: "Search items" }).fill("Sandvich");
 	await page
 		.getByRole("button", { name: /Sandvich/ })
 		.first()
@@ -218,7 +218,7 @@ test("an ended session shows one sign-in toast and the shell signs out", async (
 	await expect(
 		page.getByRole("link", { name: "Sign in with Steam" })
 	).toHaveCount(0);
-	await page.getByRole("textbox", { name: "Search items" }).fill("Sandvich");
+	await page.getByRole("searchbox", { name: "Search items" }).fill("Sandvich");
 	await page
 		.getByRole("button", { name: /Sandvich/ })
 		.first()

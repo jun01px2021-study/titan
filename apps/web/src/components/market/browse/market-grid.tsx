@@ -7,12 +7,10 @@ import {
 	type UseInfiniteQueryResult,
 	useInfiniteQuery,
 } from "@tanstack/react-query";
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useRef } from "react";
 
-import { useOpenedOnce } from "@/components/core/lazy-dialog";
-import { FiltersButton } from "@/components/site/filters-button";
+import { ListLine } from "@/components/items/picker/list-bar";
 import {
 	InfiniteEnd,
 	nextPageParam,
@@ -24,34 +22,32 @@ import { countLabel } from "@/lib/format";
 
 import { MARKET_KEY } from "../use-market-action";
 import {
-	activeFilterCount,
 	browseApiQuery,
 	type MarketFilters,
 	marketFiltersQuery,
 } from "./filters";
 import { fetchBrowse } from "./market-api";
-import { FilterControls, SortSelect } from "./market-filters";
+import { MarketBar } from "./market-filters";
 import { GridBody } from "./market-grid-parts";
-import { PhoneBar } from "./phone-bar";
-
-/* The phone's filter sheet is a chunk of its own, loaded on first open. */
-const FilterSheet = dynamic(
-	() => import("./filter-sheet").then((m) => m.FilterSheet),
-	{ ssr: false }
-);
 
 /** "128 items", or 'for "hat"' behind it while a search is on. */
-function resultWords(total: number, q: string): string {
+function resultWords(
+	total: number | undefined,
+	q: string,
+	loading: boolean
+): string {
+	if (total === undefined) {
+		return loading ? "Loading the market" : "";
+	}
 	const count = countLabel(total, "item");
 	return q ? `${count} for "${q}"` : count;
 }
 
 /**
  * The grid of the market: one card per item with active listings, with the
- * filters and the sort above it. Everything is asked from
- * GET /api/market/browse; nothing is filtered in the browser. On a phone the
- * filters open in a sheet from the bar that stays on screen, next to
- * `phoneAction` (the Sell button).
+ * shared bar above it. Everything is asked from GET /api/market/browse;
+ * nothing is filtered in the browser. On a phone the bar stays on screen,
+ * with `phoneAction` (the Sell button) in it.
  */
 export function MarketGrid({
 	filters,
@@ -73,8 +69,6 @@ export function MarketGrid({
 	onSell: () => void;
 	phoneAction: ReactNode;
 }) {
-	const [sheetOpen, setSheetOpen] = useState(false);
-	const sheetMounted = useOpenedOnce(sheetOpen);
 	const top = useRef<HTMLElement>(null);
 	const query = browseApiQuery(filters, { signedIn });
 	const seeded =
@@ -115,43 +109,26 @@ export function MarketGrid({
 		onChange({ page });
 		top.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
 	};
-	const active = activeFilterCount(filters);
-	const controls = {
-		facets: data?.facets,
-		filters,
-		onChange: change,
-		signedIn,
-	};
 	const total = data?.total;
 
 	return (
 		<section aria-label="Items for sale" className="scroll-mt-16" ref={top}>
-			<PhoneBar action={phoneAction}>
-				<FiltersButton active={active} onClick={() => setSheetOpen(true)} />
-				<div className="min-w-0 flex-1">
-					<SortSelect
-						onChange={(sort) => change({ sort })}
-						sort={filters.sort}
-					/>
-				</div>
-			</PhoneBar>
-			<div className="hidden rounded-2xl bg-card p-3 md:block">
-				<FilterControls {...controls} />
+			<div className="max-md:page-bleed max-md:sticky max-md:top-[env(safe-area-inset-top)] max-md:z-10 max-md:bg-background max-md:py-2">
+				<MarketBar
+					action={phoneAction}
+					facets={data?.facets}
+					filters={filters}
+					onChange={change}
+					onClear={onClear}
+					shown={total}
+					signedIn={signedIn}
+				/>
 			</div>
-			<div className="flex min-h-10 flex-wrap items-center justify-between gap-2 py-3">
-				<p className="text-muted-foreground text-sm" role="status">
-					{isPending ? "Loading the market" : null}
-					{total === undefined ? null : resultWords(total, filters.q)}
-				</p>
-				<div className="flex items-center gap-2">
-					<RememberedReset />
-					<div className="hidden w-48 md:block">
-						<SortSelect
-							onChange={(sort) => change({ sort })}
-							sort={filters.sort}
-						/>
-					</div>
-				</div>
+			<div className="py-2">
+				<ListLine
+					action={<RememberedReset />}
+					status={resultWords(total, filters.q, isPending)}
+				/>
 			</div>
 			<GridBody
 				data={data}
@@ -172,15 +149,6 @@ export function MarketGrid({
 					noun="items"
 					query={list}
 					skeletonClassName="h-48 rounded-2xl"
-				/>
-			) : null}
-			{sheetMounted ? (
-				<FilterSheet
-					controls={controls}
-					onClear={onClear}
-					onOpenChange={setSheetOpen}
-					open={sheetOpen}
-					total={total}
 				/>
 			) : null}
 		</section>
