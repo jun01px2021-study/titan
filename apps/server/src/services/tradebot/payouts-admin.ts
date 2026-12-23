@@ -166,7 +166,7 @@ export async function adminListPayouts(
 				r.status === "pending" && isApprovable(r.payout) && !isOwn(r, viewerId),
 			date: orderDate(r).toISOString(),
 			id: String(r._id),
-			missing: missingOf(r._id),
+			...missingOf(r._id),
 			offerIds: payoutOfferIds(r.payout),
 			reason: r.payout?.reason ?? null,
 			refined: Math.floor(r.amount / SCRAP_PER_REFINED),

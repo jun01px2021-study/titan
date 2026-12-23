@@ -146,10 +146,6 @@ const changes: [name: string, change: (o: Order) => Promise<unknown>][] = [
 			}),
 	],
 	[
-		"no answer from Steam",
-		({ steamId }) => steamSays(steamId, new Error("down")),
-	],
-	[
 		"a lower daily limit",
 		() =>
 			WithdrawalSettingsModel.create({
@@ -190,6 +186,30 @@ describe("when the bot takes a withdrawal", () => {
 		});
 	}
 
+	test("no answer from Steam: it keeps its place and goes out once Steam answers", async () => {
+		const o = await approved();
+		await steamSays(o.steamId, new Error("down"));
+		for (const _ of [1, 2, 3]) {
+			// biome-ignore lint/performance/noAwaitInLoops: the bot asks again and again
+			expect(await claimPayout(config, NOW)).toBeNull();
+		}
+		expect((await orderOf(o.id))?.payout).toMatchObject({ state: "approved" });
+		expect((await orderOf(o.id))?.payout?.claimedAt).toBeUndefined();
+		steam.clear();
+		expect((await claimPayout(config, NOW))?.orderId).toBe(o.id);
+	});
+
+	test("no answer from Steam and a missing level: it goes to staff", async () => {
+		const o = await approved();
+		await steamSays(o.steamId, new Error("down"));
+		await ProfileModel.updateOne({ userId: o.userId }, { $set: { score: 0 } });
+		expect(await claimPayout(config, NOW)).toBeNull();
+		expect((await orderOf(o.id))?.payout).toMatchObject({
+			reason: "REQUIREMENTS",
+			state: "review",
+		});
+	});
+
 	test("the next order in line is not held up, and staff can hand it over again", async () => {
 		const first = await approved();
 		const second = await approved();
@@ -209,8 +229,13 @@ describe("when the bot takes a withdrawal", () => {
 	});
 });
 
+const noAnswer: (typeof changes)[number] = [
+	"no answer from Steam",
+	({ steamId }) => steamSays(steamId, new Error("down")),
+];
+
 describe("right before the offer", () => {
-	for (const [name, change] of changes) {
+	for (const [name, change] of [...changes, noAnswer]) {
 		test(`${name}: not ready, and the answer changes nothing`, async () => {
 			const o = await approved();
 			await claimPayout(config, NOW);
@@ -238,24 +263,38 @@ describe("the staff list", () => {
 	test("names what is missing on open orders only, without asking Steam", async () => {
 		const o = await approved();
 		const fine = await approved();
+		const longAgo = new Date(NOW.getTime() - 30 * DAY_MS);
 		await ProfileModel.updateOne({ userId: o.userId }, { $set: { score: 0 } });
 		await SteamBanCheckModel.updateOne(
 			{ steamId: o.steamId },
-			{ $set: { banned: true, checkedAt: new Date(0) } }
+			{ $set: { banned: true, checkedAt: longAgo } }
 		);
-		const missingOf = async (id: string) => {
+		const rowOf = async (id: string) => {
 			const { items } = await adminListPayouts(config, NOW, staff.id);
-			return items.find((i) => i.id === id)?.missing.map((r) => r.key);
+			return items.find((i) => i.id === id);
 		};
+		const missingOf = async (id: string) =>
+			(await rowOf(id))?.missing.map((r) => r.key);
 		steam.set(o.steamId, new Error("asked"));
 		// The limit is counted at the player's level: below the minimum it is the
 		// lowest one, and this order still fits.
 		expect(await missingOf(o.id)).toEqual(["level", "steamBan"]);
+		expect((await rowOf(o.id))?.steamCheckedAt).toBe(longAgo.toISOString());
 		expect(await missingOf(fine.id)).toEqual([]);
+		// Never asked: shown as not checked, not as fine.
+		await SteamBanCheckModel.deleteOne({ steamId: fine.steamId });
+		const unasked = await rowOf(fine.id);
+		expect(unasked?.missing).toMatchObject([
+			{ key: "steamBan", state: "unknown" },
+		]);
+		expect(unasked?.steamCheckedAt).toBeNull();
 		await ExchangeOrderModel.updateOne(
 			{ _id: o.id },
 			{ $set: { status: "delivered" } }
 		);
-		expect(await missingOf(o.id)).toEqual([]);
+		expect(await rowOf(o.id)).toMatchObject({
+			missing: [],
+			steamCheckedAt: null,
+		});
 	});
 });

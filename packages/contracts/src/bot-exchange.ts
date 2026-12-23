@@ -137,7 +137,7 @@ export const botPayoutRowSchema = z.object({
 	canApprove: z.boolean(),
 	date: z.iso.datetime(),
 	id: z.string(),
-	/** Withdrawal requirements the player does not meet now (open orders only). */
+	/** Withdrawal requirements not met or not checked now (open orders only). */
 	missing: z.array(withdrawalRequirementSchema),
 	name: z.string(),
 	/** Every Steam offer known for it. */
@@ -154,6 +154,8 @@ export const botPayoutRowSchema = z.object({
 	state: z.enum(BOT_PAYOUT_STATES).nullable(),
 	/** Staff must look at the bot's offers on Steam before they close it. */
 	steamCheck: z.boolean(),
+	/** When Steam last answered about bans of the account (open orders only). */
+	steamCheckedAt: z.iso.datetime().nullable(),
 	steamId: z.string(),
 	tradeOfferId: z.string().nullable(),
 });

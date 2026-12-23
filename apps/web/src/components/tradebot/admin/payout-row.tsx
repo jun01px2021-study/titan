@@ -4,7 +4,7 @@ import type {
 	BotPayoutRow,
 	BotPayoutState,
 } from "@hype/contracts/bot-exchange";
-import { withdrawalRequirementText } from "@hype/contracts/withdrawal-limits";
+import { unmetRequirementsText } from "@hype/contracts/withdrawal-limits";
 import { Badge } from "@hype/ui/components/badge";
 import { TableCell, TableRow } from "@hype/ui/components/table";
 import type { ReactNode } from "react";
@@ -41,11 +41,13 @@ function owedAmounts({ credits, gems }: BotPayoutRow["owed"]): ReactNode {
 	);
 }
 
-/** The requirements the player does not meet now, as one line, or null. */
+/** The requirements that are not met or not checked, as one line, or null. */
 const missingText = (row: BotPayoutRow): string | null =>
-	row.missing.length > 0
-		? row.missing.map((r) => withdrawalRequirementText(r).title).join("; ")
-		: null;
+	row.missing.length > 0 ? unmetRequirementsText(row.missing) : null;
+
+/** Only Steam's answer is open: the bot asks again before it sends. */
+const onlyUnchecked = (row: BotPayoutRow): boolean =>
+	row.missing.every((r) => r.state === "unknown");
 
 function PlayerFlags({ row }: { row: BotPayoutRow }) {
 	const owed = owedAmounts(row.owed);
@@ -59,6 +61,11 @@ function PlayerFlags({ row }: { row: BotPayoutRow }) {
 			{missing ? (
 				<div className="max-w-60 whitespace-normal text-destructive text-xs">
 					not met: {missing}
+				</div>
+			) : null}
+			{row.steamCheckedAt ? (
+				<div className="text-muted-foreground text-xs">
+					Steam bans checked <RelativeTime date={row.steamCheckedAt} />
 				</div>
 			) : null}
 		</>
@@ -101,7 +108,7 @@ function approveText(row: BotPayoutRow): ReactNode {
 		<>
 			{row.banned ? "This player is banned. " : null}
 			{missing
-				? `Not met: ${missing}. The bot will not send it and it comes back to staff. `
+				? `Not met: ${missing}. ${onlyUnchecked(row) ? "The bot asks Steam again and waits until it answers. " : "The bot will not send it and it comes back to staff. "}`
 				: null}
 			{owed ? <>This player owes {owed}. </> : null}
 			The bot sends this metal to the player's trade link. Staff still confirm

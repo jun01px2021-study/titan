@@ -3,35 +3,26 @@
 // before it makes the offer, and listed for staff. An order that no longer
 // meets them is never refunded or closed here; it waits for staff.
 //
-// Steam is asked before any transaction. When it does not answer, the order
-// counts as not allowed.
+// Steam is asked before any transaction. When it does not answer, nothing is
+// sent: an order that lacks only that answer keeps its place in the line.
 import type { WithdrawalRequirement } from "@hype/contracts/withdrawal-requirements";
 import { ExchangeOrderModel } from "@hype/db";
+import { isoOrNull } from "@hype/db/lib/created-at";
 
-import { SCRAP_PER_REFINED } from "../commerce/constants";
-import { orderDate } from "../commerce/exchange";
 import {
 	type SteamBanState,
 	steamBanState,
-	storedSteamBans,
+	storedSteamChecks,
 } from "../commerce/steam-bans";
 import type { ClientSession } from "../commerce/types";
-import {
-	checkWithdrawals,
-	type WithdrawalCheck,
-} from "../commerce/withdrawal-rules";
+import { checkOf } from "../commerce/withdrawal-delivery";
+import { checkWithdrawals } from "../commerce/withdrawal-rules";
 import { conflict, type PayoutOrderLean, WITHDRAWAL } from "./payout-order";
 
 /** Metal is about to leave: a Steam answer from the order page is too old. */
 const SEND_MAX_AGE_MS = 60_000;
 
 type SteamBans = ReadonlyMap<string, SteamBanState>;
-
-const checkOf = (order: PayoutOrderLean): WithdrawalCheck => ({
-	order: { id: order._id, placedAt: orderDate(order) },
-	refined: order.amount / SCRAP_PER_REFINED,
-	userId: order.userId,
-});
 
 /** The approved withdrawal that is next in line. */
 export const nextApproved = (
@@ -51,29 +42,50 @@ export async function steamBansOf(order: PayoutOrderLean): Promise<SteamBans> {
 	return new Map([[steamId, await steamBanState(steamId, SEND_MAX_AGE_MS)]]);
 }
 
-async function meetsRequirements(
+/**
+ * met: every requirement. waiting: nothing is missing, but Steam gave no
+ * answer about this account just now. Anything else is missing.
+ */
+async function requirementsNow(
 	order: PayoutOrderLean,
 	steam: SteamBans,
 	now: Date,
 	session?: ClientSession
-): Promise<boolean> {
+): Promise<"met" | "missing" | "waiting"> {
 	const [list] = await checkWithdrawals([checkOf(order)], steam, now, session);
-	return list?.every((r) => r.state === "met") ?? false;
+	const open = list?.filter((r) => r.state !== "met");
+	if (!(list?.length && open)) {
+		return "missing";
+	}
+	if (open.length === 0) {
+		return "met";
+	}
+	const noAnswer =
+		steam.get(order.steamId ?? "") === "unknown" &&
+		open.every((r) => r.key === "steamBan" && r.state === "unknown");
+	return noAnswer ? "waiting" : "missing";
 }
 
-/** At the claim: 409 sends the order to staff like a changed trade link does. */
+/**
+ * At the claim: may the bot take the order now? False while only Steam's
+ * answer is missing: the order stays approved and the bot's next question
+ * tries again, so an outage at Steam does not empty the line. 409 sends an
+ * order that lacks a requirement to staff, like a changed trade link does.
+ */
 export async function assertRequirements(
 	order: PayoutOrderLean,
 	steam: SteamBans,
 	now: Date,
 	session: ClientSession
-): Promise<void> {
-	if (!(await meetsRequirements(order, steam, now, session))) {
+): Promise<boolean> {
+	const state = await requirementsNow(order, steam, now, session);
+	if (state === "missing") {
 		throw conflict(
 			"REQUIREMENTS",
 			"The player does not meet the withdrawal requirements"
 		);
 	}
+	return state === "met";
 }
 
 /** Right before the offer. Only answers: the bot's release moves the order. */
@@ -81,26 +93,38 @@ export const stillAllowed = async (
 	order: PayoutOrderLean,
 	now: Date
 ): Promise<boolean> =>
-	await meetsRequirements(order, await steamBansOf(order), now);
+	(await requirementsNow(order, await steamBansOf(order), now)) === "met";
+
+/** One order of the staff list: what is not met, by which answer of Steam. */
+interface ListedRequirements {
+	/** Not met, or not checked (`unknown`). Empty on a closed order. */
+	missing: WithdrawalRequirement[];
+	/** When Steam last answered about the account. */
+	steamCheckedAt: string | null;
+}
 
 /**
- * What the player of each open order is missing right now, for the staff list.
- * Reads the last stored Steam answer and never asks Steam.
+ * What the player of each open order does not meet right now, for the staff
+ * list. Reads the last stored Steam answer and never asks Steam.
  */
 export async function missingRequirements(
 	orders: PayoutOrderLean[],
 	now: Date
-): Promise<(orderId: unknown) => WithdrawalRequirement[]> {
+): Promise<(orderId: unknown) => ListedRequirements> {
 	const open = orders.filter((o) => o.status === WITHDRAWAL.status);
-	const steam = await storedSteamBans(
+	const { bans, checkedAt } = await storedSteamChecks(
 		open.flatMap((o) => (o.steamId ? [o.steamId] : []))
 	);
-	const lists = await checkWithdrawals(open.map(checkOf), steam, now);
-	const missing = new Map(
+	const lists = await checkWithdrawals(open.map(checkOf), bans, now);
+	const listed = new Map(
 		open.map((o, i) => [
 			String(o._id),
-			(lists[i] ?? []).filter((r) => r.state === "missing"),
+			{
+				missing: (lists[i] ?? []).filter((r) => r.state !== "met"),
+				steamCheckedAt: isoOrNull(checkedAt.get(o.steamId ?? "")),
+			},
 		])
 	);
-	return (orderId) => missing.get(String(orderId)) ?? [];
+	return (orderId) =>
+		listed.get(String(orderId)) ?? { missing: [], steamCheckedAt: null };
 }

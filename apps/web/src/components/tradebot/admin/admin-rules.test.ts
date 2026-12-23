@@ -190,6 +190,7 @@ describe("trade bot admin rules", () => {
 			refined: 5,
 			state: null,
 			steamCheck: false,
+			steamCheckedAt: null,
 			steamId: "76561198000000001",
 			tradeOfferId: null,
 			...r,

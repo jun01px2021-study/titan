@@ -61,14 +61,34 @@ function readAnswer(body: unknown, steamId: string): boolean | null {
 const stateOf = (banned: boolean): SteamBanState =>
 	banned ? "banned" : "clean";
 
+interface StoredAnswer {
+	banned: boolean;
+	checkedAt: Date;
+	steamId: string;
+}
+
+const storedAnswers = (steamIds: string[]): Promise<StoredAnswer[]> =>
+	SteamBanCheckModel.find({ steamId: { $in: steamIds } }).lean<
+		StoredAnswer[]
+	>();
+
 /** The last stored answers, of any age, by SteamID64. Never asks Steam. */
-export async function storedSteamBans(
+export const storedSteamBans = async (
 	steamIds: string[]
-): Promise<Map<string, SteamBanState>> {
-	const rows = await SteamBanCheckModel.find({
-		steamId: { $in: steamIds },
-	}).lean<{ banned: boolean; steamId: string }[]>();
-	return new Map(rows.map((r) => [r.steamId, stateOf(r.banned)]));
+): Promise<Map<string, SteamBanState>> =>
+	new Map(
+		(await storedAnswers(steamIds)).map((r) => [r.steamId, stateOf(r.banned)])
+	);
+
+/** The same with the time of each answer, for lists that show its age. */
+export async function storedSteamChecks(
+	steamIds: string[]
+): Promise<{ bans: Map<string, SteamBanState>; checkedAt: Map<string, Date> }> {
+	const rows = await storedAnswers(steamIds);
+	return {
+		bans: new Map(rows.map((r) => [r.steamId, stateOf(r.banned)])),
+		checkedAt: new Map(rows.map((r) => [r.steamId, r.checkedAt])),
+	};
 }
 
 /** An account's Steam bans, at most `maxAgeMs` old. */

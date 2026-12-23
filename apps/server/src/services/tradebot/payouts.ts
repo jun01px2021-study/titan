@@ -108,7 +108,9 @@ export async function claimPayout(
 			let target: BotPayoutOrder;
 			try {
 				target = await payoutTarget(order, config, session);
-				await assertRequirements(order, steam, now, session);
+				if (!(await assertRequirements(order, steam, now, session))) {
+					return null; // stays approved; Steam did not answer just now
+				}
 			} catch (error) {
 				if (!(error instanceof TradebotError)) {
 					throw error;
