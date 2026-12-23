@@ -61290,7 +61290,7 @@
 											"required": ["steamId","typed"]
 										}
 									},
-									"styled": {"default":"","type":"string","maxLength":2048},
+									"styled": {"type":"string","maxLength":2048},
 									"teamOnly": {"default":false,"type":"boolean"}
 								},
 								"required": ["message"]
