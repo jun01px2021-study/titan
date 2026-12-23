@@ -9,6 +9,7 @@ import {
 	themeShopCents,
 } from "./flair-source";
 import type { ItemQuality } from "./items";
+import { siteKindWords } from "./site-look-kinds";
 
 export const FLAIR_KINDS = [
 	"hat",
@@ -39,28 +40,14 @@ export const SOLD_FLAIR_KINDS: readonly SoldFlairKind[] =
 
 /** One item of a kind, in plain words. */
 export const FLAIR_KIND_LABEL: Record<FlairKind, string> = {
-	backdrop: "Avatar backdrop",
+	...siteKindWords(SOLD_FLAIR_KINDS, "label"),
 	badge: "Medal",
-	banner: "Profile banner",
-	effect: "Profile effect",
-	frame: "Avatar frame",
-	hat: "Avatar hat",
-	nameStyle: "Name style",
-	nameplate: "Nameplate",
-	theme: "Profile theme",
 };
 
 /** A whole kind, for filters and section titles. */
 export const FLAIR_KIND_PLURAL: Record<FlairKind, string> = {
-	backdrop: "Backdrops",
+	...siteKindWords(SOLD_FLAIR_KINDS, "plural"),
 	badge: "Medals",
-	banner: "Banners",
-	effect: "Effects",
-	frame: "Frames",
-	hat: "Hats",
-	nameStyle: "Name styles",
-	nameplate: "Nameplates",
-	theme: "Profile themes",
 };
 
 /**

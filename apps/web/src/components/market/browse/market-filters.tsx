@@ -1,6 +1,6 @@
 "use client";
 
-import { itemTypeName } from "@hype/contracts/item-type-names";
+import { typeFilterName } from "@hype/contracts/item-type-filter";
 import type { BrowsePage } from "@hype/contracts/market-browse";
 import {
 	BROWSE_MODES,
@@ -113,7 +113,7 @@ export function FilterControls({
 					all="All types"
 					facets={facets?.types}
 					id={`${id}-type`}
-					name={itemTypeName}
+					name={typeFilterName}
 					onChange={(type) => onChange({ type })}
 					value={filters.type}
 				/>

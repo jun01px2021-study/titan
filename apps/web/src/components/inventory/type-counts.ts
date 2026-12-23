@@ -1,12 +1,14 @@
 // How many items each type chip of the inventory would list (#1547). Pure
 // (bun-tested).
-import { ANY, COSMETICS } from "./category-url";
+import { kindOfFilter } from "@hype/contracts/item-type-filter";
+
+import { ANY } from "./category-url";
 import type { InventoryFacets } from "./types";
 
 /**
  * The categories with their counts, the types with nothing to list last so
- * the row folds them away. Cosmetics is a list of its own and has no count.
- * Without `facets` (still loading) the categories stay as they are.
+ * the row folds them away. Without `facets` (still loading) the categories
+ * stay as they are.
  */
 export function countedCategories(
 	categories: readonly string[],
@@ -18,11 +20,13 @@ export function countedCategories(
 	const found = new Map(facets.types.map(({ count, value }) => [value, count]));
 	const counts: Record<string, number> = {};
 	for (const name of categories) {
-		if (name !== COSMETICS) {
-			counts[name] = found.get(name) ?? 0;
-		}
+		counts[name] = found.get(name) ?? 0;
 	}
-	counts[ANY] = facets.types.reduce((sum, { count }) => sum + count, 0);
+	// A kind of site look is counted under its type already.
+	counts[ANY] = facets.types.reduce(
+		(sum, { count, value }) => (kindOfFilter(value) ? sum : sum + count),
+		0
+	);
 	const empty = (name: string) => name !== ANY && counts[name] === 0;
 	return {
 		categories: [

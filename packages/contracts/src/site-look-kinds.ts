@@ -1,0 +1,177 @@
+// The kinds of everything a player wears on the website (#1781): the one list
+// the Shop, the Loadout, the inventory, the item catalog and the Marketplace
+// take their names, their order and their filters from.
+//
+// A new kind is one entry in SITE_ITEM_KINDS (./site-items) and one here, in
+// its place in the row; a new stored type is one entry in SITE_LOOK_TYPES, and
+// one in KIND_OF_TYPE when all its items are of one kind. Until then
+// site-look-kinds.test.ts and the server's site-items.test.ts fail.
+import {
+	SITE_THEME_TYPE,
+	SITE_WARDROBE_IDS,
+	type SiteItemKind,
+	siteFlairOfImage,
+	siteItemOfFunction,
+	siteItemOfLegacyId,
+} from "./site-items";
+
+export interface SiteLookKind {
+	id: SiteItemKind;
+	/** One of them, in a few words: "Avatar hat". */
+	label: string;
+	/** All of them, for chips, filters and titles: "Hats". */
+	plural: string;
+	/** What the ids of its looks start with: "hat-party". */
+	prefix: string;
+	/** Its place in the Loadout: "Hat". */
+	slot: string;
+}
+
+/** Every kind, in the order the site lists them. */
+export const SITE_LOOK_KINDS: readonly SiteLookKind[] = [
+	{
+		id: "theme",
+		label: "Profile theme",
+		plural: "Profile themes",
+		prefix: "theme-",
+		slot: "Profile theme",
+	},
+	{
+		id: "hat",
+		label: "Avatar hat",
+		plural: "Hats",
+		prefix: "hat-",
+		slot: "Hat",
+	},
+	{
+		id: "frame",
+		label: "Avatar frame",
+		plural: "Frames",
+		prefix: "frame-",
+		slot: "Frame",
+	},
+	{
+		id: "backdrop",
+		label: "Avatar backdrop",
+		plural: "Backdrops",
+		prefix: "backdrop-",
+		slot: "Backdrop",
+	},
+	{
+		id: "nameplate",
+		label: "Nameplate",
+		plural: "Nameplates",
+		prefix: "plate-",
+		slot: "Nameplate",
+	},
+	{
+		id: "effect",
+		label: "Profile effect",
+		plural: "Effects",
+		prefix: "effect-",
+		slot: "Profile effect",
+	},
+	{
+		id: "banner",
+		label: "Profile banner",
+		plural: "Banners",
+		prefix: "banner-",
+		slot: "Banner",
+	},
+	{
+		id: "nameStyle",
+		label: "Name style",
+		plural: "Name styles",
+		prefix: "name-",
+		slot: "Name style",
+	},
+	{
+		id: "stance",
+		label: "Stance",
+		plural: "Stances",
+		prefix: "stance-",
+		slot: "Stance",
+	},
+	{
+		id: "taunt",
+		label: "Taunt loop",
+		plural: "Taunts",
+		prefix: "taunt-",
+		slot: "Taunt",
+	},
+	{
+		id: "avatar",
+		label: "Animated avatar",
+		plural: "Animated avatars",
+		prefix: "avatar-",
+		slot: "Animated avatar",
+	},
+	{
+		id: "unusual",
+		label: "Unusual effect",
+		plural: "Unusual effects",
+		prefix: "unusual-",
+		slot: "Unusual effect",
+	},
+];
+
+/** The entry of a kind; undefined for a word that is no kind. */
+export const siteLookKind = (id: string): SiteLookKind | undefined =>
+	SITE_LOOK_KINDS.find((kind) => kind.id === id);
+
+/** One word of each of these kinds: `siteKindWords(KINDS, "plural")`. */
+export const siteKindWords = <K extends string>(
+	kinds: readonly K[],
+	word: "label" | "plural" | "slot"
+): Record<K, string> =>
+	Object.fromEntries(
+		kinds.map((id) => [id, siteLookKind(id)?.[word] ?? id])
+	) as Record<K, string>;
+
+/** The kind of a look, by its id in its own catalogue ("hat-party"). */
+export const siteKindOfId = (
+	id: string | null | undefined
+): SiteItemKind | null =>
+	SITE_LOOK_KINDS.find(({ prefix }) => id?.startsWith(prefix))?.id ?? null;
+
+/** Stored types whose items are all of one kind. */
+const KIND_OF_TYPE: Readonly<Record<string, SiteItemKind>> = {
+	[SITE_THEME_TYPE]: "theme",
+};
+
+const WARDROBE_PICTURE = /\/wardrobe\/([a-z0-9-]+)\.\w+$/;
+
+/** The Wardrobe look a stored picture shows: a stance's is "pose-1". */
+function wardrobeOfImage(image: string | null | undefined): string | null {
+	const file = WARDROBE_PICTURE.exec(image ?? "")?.[1];
+	const id = file?.replace("pose-", "stance-");
+	return id && SITE_WARDROBE_IDS.includes(id) ? id : null;
+}
+
+/** What any item of the site says about itself; every field may be missing. */
+export interface SiteLookFields {
+	/** `function` of the items whose function is public, as lists send it. */
+	effect?: string | null;
+	function?: string | null;
+	image?: string | null;
+	legacyId?: number | string | null;
+	type?: string | null;
+}
+
+/**
+ * The kind of a store item or a copy of one, or null for anything that is not
+ * worn on the site. Lists send different fields, so any one of them is enough:
+ * the type, the number, the function or the picture.
+ */
+export function siteKindOf(item: SiteLookFields): SiteItemKind | null {
+	const { legacyId, type } = item;
+	if (type && Object.hasOwn(KIND_OF_TYPE, type)) {
+		return KIND_OF_TYPE[type] ?? null;
+	}
+	const look =
+		(legacyId ? siteItemOfLegacyId(Number(legacyId)) : null) ??
+		siteItemOfFunction(item.function ?? item.effect);
+	return siteKindOfId(
+		look?.id ?? siteFlairOfImage(item.image) ?? wardrobeOfImage(item.image)
+	);
+}

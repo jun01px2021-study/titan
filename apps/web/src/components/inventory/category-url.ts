@@ -1,7 +1,13 @@
 // The inventory's view in the address bar (/inventory?category=Chest&q=hat), so
 // it can be linked, and survives a reload and Back. Pure (bun-tested).
 import { INVENTORY_ITEM_TYPES } from "@hype/contracts/inventory-types";
+import {
+	filterBaseType,
+	kindOfFilter,
+	typeFilterOf,
+} from "@hype/contracts/item-type-filter";
 import { itemFilterType } from "@hype/contracts/item-type-names";
+import { SITE_ITEM_TYPE } from "@hype/contracts/site-items";
 
 import { qualityKey } from "@/components/items/picker/model";
 
@@ -10,8 +16,8 @@ import { INVENTORY_FIRST_PAGE, INVENTORY_ORDERS } from "./constants";
 /** Every item, the default view: no `category` in the address. */
 export const ANY = "Any";
 
-/** Profile cosmetics (Flair and the Wardrobe kinds); own backpack only. */
-export const COSMETICS = "Cosmetics";
+/** Everything worn on the site, right after "Any" (#1781). */
+export const SITE_LOOK: string = SITE_ITEM_TYPE;
 
 /**
  * Chests. On your own backpack this is where they are opened (#1335; until
@@ -20,34 +26,44 @@ export const COSMETICS = "Cosmetics";
 export const CHESTS = "Chest";
 
 /**
- * The category chips: on your own backpack Cosmetics and Chests come first.
- * `owned` are the types the server counted: one the list does not know yet
+ * The category chips: Site Look first, and on your own backpack Chests after
+ * it. `owned` are the types the server counted: one the list does not know yet
  * still gets its chip, so no item is ever without a filter.
  */
 export function inventoryCategories(
 	isMine: boolean,
 	owned: readonly string[] = []
 ): string[] {
-	const types = [
-		...new Set([...INVENTORY_ITEM_TYPES, ...owned.map(itemFilterType)]),
-	];
-	return isMine
-		? [ANY, COSMETICS, CHESTS, ...types.filter((name) => name !== CHESTS)]
-		: [ANY, ...types];
+	const first = isMine ? [ANY, SITE_LOOK, CHESTS] : [ANY, SITE_LOOK];
+	const types = owned.map((value) => itemFilterType(filterBaseType(value)));
+	return [...new Set([...first, ...INVENTORY_ITEM_TYPES, ...types])];
 }
 
-/** The category an address asks for ("Any" for none or one it cannot show). */
+/** Names old links still use: Cosmetics was the looks' own list (#1781). */
+const OLD_NAMES: Readonly<Record<string, string>> = {
+	chests: CHESTS,
+	cosmetics: SITE_LOOK,
+};
+
+/**
+ * The category an address asks for ("Any" for none or one it cannot show):
+ * a type, or one kind of site look ("Site Look.hat").
+ */
 export function categoryFromParam(
 	param: string | null | undefined,
 	isMine: boolean,
 	owned?: readonly string[]
 ): string {
-	// A link may use the name players read ("Title") or the stored one.
-	const wanted = param && itemFilterType(param).trim().toLowerCase();
-	if (!wanted) {
+	const asked = param?.trim().toLowerCase();
+	if (!(param && asked)) {
 		return ANY;
 	}
-	const name = wanted === "chests" ? "chest" : wanted;
+	// A link may use the name players read ("Title") or the stored one.
+	const wanted = typeFilterOf(OLD_NAMES[asked] ?? param);
+	if (kindOfFilter(wanted)) {
+		return wanted;
+	}
+	const name = wanted.toLowerCase();
 	return (
 		inventoryCategories(isMine, owned).find((c) => c.toLowerCase() === name) ??
 		ANY

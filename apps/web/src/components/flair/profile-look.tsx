@@ -35,7 +35,7 @@ import { WardrobePicture } from "./wardrobe-picture";
  * effect, stance, animated avatar, taunt) as loadout slots. One look for the whole
  * site, the same whatever in-game preset is current. The item picker is a
  * dialog, loaded as a chunk of its own when a slot is first pressed.
- * The inventory's Cosmetics show it as one panel beside the items (#1525).
+ * The inventory's Site Look shows it as one panel beside the items (#1525).
  */
 const LookPicker = dynamic(
 	() => import("./look-picker").then((m) => m.LookPicker),
@@ -47,10 +47,8 @@ const NO_WARDROBE_OWNED: ReadonlySet<string> = new Set<string>();
 const NO_WARDROBE_WORN: WardrobeLoadout = {};
 const noWardrobe = () => undefined;
 
-/** The slots of the panel: the kinds the inventory's Cosmetics hold. */
-const PANEL_SLOTS = LOOK_GROUPS.flatMap(({ slots }) =>
-	slots.filter((slot) => slot.source === "flair")
-);
+/** The slots of the panel: every kind the inventory's Site Look holds. */
+const PANEL_SLOTS = LOOK_GROUPS.flatMap(({ slots }) => slots);
 
 /** A Wardrobe slot with what is worn in it; a press opens the picker. */
 function WardrobeSlotTile({
@@ -163,7 +161,7 @@ export function ProfileLookView({
 	wardrobeOwned?: ReadonlySet<string>;
 	/** The Avatar slot (avatar-slot.tsx), first in the Avatar group. */
 	avatarSlot?: ReactNode;
-	/** One card with the preview and the Flair slots, to stand beside items. */
+	/** One card with the preview and the slots, to stand beside items. */
 	panel?: boolean;
 }) {
 	const [picking, setPicking] = useState<LookSlot | null>(null);

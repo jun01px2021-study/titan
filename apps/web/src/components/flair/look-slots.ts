@@ -1,4 +1,5 @@
 import type { FlairKind } from "@hype/contracts/flair-catalog";
+import { siteLookKind } from "@hype/contracts/site-look-kinds";
 import type { WardrobeKind } from "@hype/contracts/wardrobe-catalog";
 
 export type LookSlot =
@@ -32,23 +33,9 @@ export const LOOK_GROUPS: { slots: LookSlot[]; title: string }[] = [
 	},
 ];
 
-const SLOT_LABEL: Record<FlairKind | WardrobeKind, string> = {
-	avatar: "Animated avatar",
-	backdrop: "Backdrop",
-	badge: "Medal",
-	banner: "Banner",
-	effect: "Profile effect",
-	frame: "Frame",
-	hat: "Hat",
-	nameStyle: "Name style",
-	nameplate: "Nameplate",
-	stance: "Stance",
-	taunt: "Taunt",
-	theme: "Profile theme",
-	unusual: "Unusual effect",
-};
-
-export const slotLabel = (slot: LookSlot): string => SLOT_LABEL[slot.kind];
+/** What a slot holds, in the site's own words; a medal has no shop kind. */
+export const slotLabel = ({ kind }: LookSlot): string =>
+	siteLookKind(kind)?.slot ?? "Medal";
 
 /** The avatar picker of a page (./avatar-change.tsx) is open while the address has `?avatar=choose`. */
 export const AVATAR_PICKER_PARAM = "avatar";

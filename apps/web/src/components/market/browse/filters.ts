@@ -1,7 +1,7 @@
 // Marketplace filters <-> the page link (shared by the server page and the
 // client view, so a filtered view can be shared and survives Back) and the
 // query of GET /api/market/browse. Pure.
-import { storedItemType } from "@hype/contracts/item-type-names";
+import { typeFilterOf } from "@hype/contracts/item-type-filter";
 import {
 	BROWSE_DEFAULT_SORT,
 	BROWSE_MAX_PRICE,
@@ -110,8 +110,9 @@ export function parseMarketFilters(params: SearchParams): MarketFilters {
 			? (sort as BrowseSort)
 			: DEFAULT_MARKET_FILTERS.sort,
 		tradable: first(params.tradable) === "1",
-		// "?type=Battle Cry" (the name players see) means "Battle Call".
-		type: storedItemType(first(params.type).trim().slice(0, 48)),
+		// "?type=Battle Cry" (the name players see) means "Battle Call", and
+		// the old "?type=Profile Theme" that kind of Site Look (#1781).
+		type: typeFilterOf(first(params.type).trim().slice(0, 48)),
 	};
 }
 

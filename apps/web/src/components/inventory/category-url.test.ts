@@ -15,7 +15,8 @@ describe("the inventory's category in the address", () => {
 	test("reads a category whatever its case, and the old links' names", () => {
 		expect(categoryFromParam("Chest", true)).toBe("Chest");
 		expect(categoryFromParam("chests", true)).toBe("Chest");
-		expect(categoryFromParam("cosmetics", true)).toBe("Cosmetics");
+		expect(categoryFromParam("cosmetics", true)).toBe("Site Look");
+		expect(categoryFromParam("Profile Theme", true)).toBe("Site Look.theme");
 		expect(categoryFromParam("name tag", true)).toBe("Name Tag");
 		expect(categoryFromParam("Medal", true)).toBe("Medal");
 		expect(categoryFromParam("medal", false)).toBe("Medal");
@@ -47,14 +48,24 @@ describe("the inventory's category in the address", () => {
 		}
 	});
 
-	test("Cosmetics is on your own backpack only", () => {
-		expect(categoryFromParam("cosmetics", false)).toBe("Any");
-		expect(inventoryCategories(false)).not.toContain("Cosmetics");
+	test("site looks come first, in every inventory (#1781)", () => {
+		expect(inventoryCategories(false).slice(0, 2)).toEqual([
+			"Any",
+			"Site Look",
+		]);
 		expect(inventoryCategories(true).slice(0, 3)).toEqual([
 			"Any",
-			"Cosmetics",
+			"Site Look",
 			"Chest",
 		]);
+	});
+
+	test("a kind of site look is a category without a chip of its own", () => {
+		expect(categoryFromParam("site look.HAT", false)).toBe("Site Look.hat");
+		expect(categoryFromParam("Site Look.nonsense", false)).toBe("Any");
+		expect(inventoryCategories(false, ["Site Look", "Site Look.hat"])).toEqual(
+			inventoryCategories(false)
+		);
 	});
 
 	test("every category is listed once", () => {

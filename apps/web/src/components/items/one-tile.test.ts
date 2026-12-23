@@ -21,7 +21,6 @@ const OWN_TILE =
 const STILL_OWN = [
 	"apps/web/src/components/commerce/item-card.tsx",
 	"apps/web/src/components/commerce/site-shop-shelf.tsx",
-	"apps/web/src/components/flair/backpack-cosmetics.tsx",
 	"apps/web/src/components/flair/look-tiles.tsx",
 	"apps/web/src/components/inventory/inspect-picture.tsx",
 	"apps/web/src/components/market/browse/market-card.tsx",

@@ -6,7 +6,12 @@ import type {
 	CatalogQuery,
 } from "@hype/contracts/item-catalog-schemas";
 import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
-import { itemFilterType, itemTypeName } from "@hype/contracts/item-type-names";
+import {
+	compareTypeFilters,
+	itemFilterKeys,
+	typeFilterTest,
+} from "@hype/contracts/item-type-filter";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 
 /** A catalog item with the keys the list sorts and searches by. */
@@ -108,9 +113,9 @@ export function filterCatalog(
 	query: Omit<CatalogQuery, "limit" | "page">
 ): CatalogEntry[] {
 	const found = itemSearchMatcher(query.search);
-	const type = query.type ? itemFilterType(query.type) : "";
+	const fitsType = typeFilterTest(query.type);
 	const out = entries.filter(({ item, text }) => {
-		if (type && itemFilterType(item.type) !== type) {
+		if (!fitsType(item)) {
 			return false;
 		}
 		if (query.quality && item.quality !== query.quality) {
@@ -139,8 +144,8 @@ export function catalogFacets(entries: readonly CatalogEntry[]): CatalogFacets {
 	const qualities = new Set<string>();
 	const seasons = new Set<string>();
 	for (const { item } of entries) {
-		if (item.type) {
-			types.add(itemFilterType(item.type));
+		for (const key of itemFilterKeys(item)) {
+			types.add(key);
 		}
 		qualities.add(item.quality);
 		if (item.season) {
@@ -152,8 +157,6 @@ export function catalogFacets(entries: readonly CatalogEntry[]): CatalogFacets {
 			(a, b) => rank(a) - rank(b) || a.localeCompare(b)
 		),
 		seasons: [...seasons].sort(),
-		types: [...types].sort((a, b) =>
-			itemTypeName(a).localeCompare(itemTypeName(b))
-		),
+		types: [...types].sort(compareTypeFilters),
 	};
 }

@@ -11,6 +11,11 @@
 //   rule, `viewerCanFulfil`), looking at the newest TRADE_SCAN such listings.
 // - The numbers of a card (top buy order, 24 hour median and volume, the
 //   small price line) are read for the page's items only.
+import {
+	compareTypeFilters,
+	itemFilterKeys,
+	typeFilterTest,
+} from "@hype/contracts/item-type-filter";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 import type {
 	BrowseFacet,
@@ -101,10 +106,11 @@ export function filterEntries(
 	const only = filters.items
 		? new Set(filters.items.toLowerCase().split(","))
 		: null;
+	const fitsType = typeFilterTest(filters.type);
 	return entries.filter(
 		(entry) =>
 			(!only || only.has(entry.item.id)) &&
-			(!filters.type || same(entry.item.type, filters.type)) &&
+			fitsType(entry.item) &&
 			(!filters.quality || same(entry.item.quality, filters.quality)) &&
 			matchesSearch(entry.item, filters.q) &&
 			matchesMode(entry, filters.mode) &&
@@ -164,7 +170,8 @@ const toFacets = (counts: Map<string, number>): BrowseFacet[] =>
 
 /**
  * The types and qualities that exist on the market right now (before any
- * filter): types by name, qualities from Common up. Pure.
+ * filter): types by name, the kinds of site look after theirs, qualities from
+ * Common up. Pure.
  */
 export function facetsOf(
 	entries: readonly BrowseEntry[]
@@ -178,8 +185,8 @@ export function facetsOf(
 			(a, b) =>
 				rank(a.value) - rank(b.value) || a.value.localeCompare(b.value, "en")
 		),
-		types: toFacets(tally(entries.map((e) => e.item.type))).sort((a, b) =>
-			a.value.localeCompare(b.value, "en")
+		types: toFacets(tally(entries.flatMap((e) => itemFilterKeys(e.item)))).sort(
+			(a, b) => compareTypeFilters(a.value, b.value)
 		),
 	};
 }

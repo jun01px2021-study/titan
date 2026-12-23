@@ -27,7 +27,10 @@ export const SITE_LOOK_TYPES: readonly string[] = [
 export const isSiteLookType = (type: string | null | undefined): boolean =>
 	typeof type === "string" && SITE_LOOK_TYPES.includes(type);
 
-/** The kinds of both catalogues: the shop's chips (their order: site-shop.ts). */
+/**
+ * The kinds of both catalogues, as the shop's API takes them. Their names and
+ * the order the site lists them in: ./site-look-kinds.
+ */
 export const SITE_ITEM_KINDS = [
 	"hat",
 	"frame",

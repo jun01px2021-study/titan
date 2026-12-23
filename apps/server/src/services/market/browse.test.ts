@@ -225,6 +225,23 @@ describe("facetsOf", () => {
 		]);
 	});
 
+	test("profile themes are a kind of site look (#1781)", () => {
+		const sold = [
+			entry("Blueprint", { type: "Profile Theme" }),
+			entry("Sparkles", { type: "Trail" }),
+		];
+		expect(facetsOf(sold).types).toEqual([
+			{ count: 1, value: "Site Look" },
+			{ count: 1, value: "Site Look.theme" },
+			{ count: 1, value: "Trail" },
+		]);
+		for (const type of ["Site Look", "Site Look.theme", "Profile Theme"]) {
+			expect(namesOf(filterEntries(sold, { ...NONE, type }, null))).toEqual([
+				"Blueprint",
+			]);
+		}
+	});
+
 	test("an empty market has no facets", () => {
 		expect(facetsOf([])).toEqual({ qualities: [], types: [] });
 	});

@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 // Profile items are worn where the player sees them (#1525): "Wear it" is a
-// button that says when the item is on, and the inventory's Cosmetics show the
+// button that says when the item is on, and the inventory's Site Look shows the
 // player's look with its slots beside the items.
 import { describe, expect, test } from "bun:test";
 import type { FlairMine } from "@hype/contracts/flair";
@@ -16,6 +16,8 @@ import { FLAIR_QUERY_KEY } from "./use-my-flair";
 import { WearButton } from "./wear-button";
 
 const HAT = "hat-party";
+/** Earned by playing: never an item, so it is not in the inventory's grid. */
+const EARNED = "hat-crown";
 const OWNER = "76561198000000001";
 const OWNED = new Set([HAT]);
 const SELF = { avatar: "", name: "Kettle Drum", steamId: OWNER };
@@ -60,23 +62,27 @@ describe("the Wear it button", () => {
 	});
 });
 
-describe("the look beside the inventory's Cosmetics", () => {
+describe("the look beside the inventory's Site Look", () => {
 	test("has a slot to change for each kind the category holds", () => {
 		const html = render(
 			<BackpackCosmeticsView
-				equipped={{ hat: HAT }}
+				equipped={{ hat: EARNED }}
 				look={look(true)}
 				onWear={noop}
-				owned={OWNED}
+				owned={new Set([HAT, EARNED])}
 				owner={OWNER}
-			/>
+			>
+				The grid
+			</BackpackCosmeticsView>
 		);
 		expect(html).toContain("Preview of your profile card");
 		expect(html).toContain('aria-label="Hat: Party hat"');
 		expect(html).toContain('aria-label="Nameplate (empty)"');
-		expect(html).toContain("1 worn");
-		// Wardrobe kinds are not in this category.
-		expect(html).not.toContain("Unusual effect");
+		// Every kind of site look is in this category (#1781).
+		expect(html).toContain('aria-label="Unusual effect (empty)"');
+		expect(html).toContain("The grid");
+		// The hat that is an item is in the grid; the earned one is under it.
+		expect(html).toContain("1 earned by playing · 1 worn");
 	});
 
 	test("a worn Wardrobe item stands in its slot", () => {

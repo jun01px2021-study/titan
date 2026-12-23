@@ -112,6 +112,22 @@ describe("item picker", () => {
 		expect(run({ sort: "rarity" })).toEqual(["d", "b", "a", "c"]);
 	});
 
+	test("site looks are one type, with their kinds under it (#1781)", () => {
+		const looks = [
+			item("trail", { type: "Trail" }),
+			item("theme", { type: "Profile Theme" }),
+		];
+		expect(pickerFacets(looks).types.map((f) => f.value)).toEqual([
+			"Site Look",
+			"Site Look.theme",
+			"Trail",
+		]);
+		const find = (type: string) =>
+			ids(pickerResults(looks, { ...EMPTY_QUERY, type }, new Set()));
+		expect(find("Site Look")).toEqual(["theme"]);
+		expect(find("Site Look.theme")).toEqual(["theme"]);
+	});
+
 	test("filter options and sorts come from the data", () => {
 		const facets = pickerFacets(ITEMS);
 		expect(facets.types.map((f) => f.value)).toEqual([

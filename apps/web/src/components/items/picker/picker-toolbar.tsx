@@ -1,6 +1,6 @@
 "use client";
 
-import { itemTypeName } from "@hype/contracts/item-type-names";
+import { typeFilterName } from "@hype/contracts/item-type-filter";
 import {
 	BottomSheet,
 	SheetBody,
@@ -73,7 +73,7 @@ function PickerFilters<T extends PickerItem>({
 				<FilterField label="Type" show={labelled}>
 					<FacetSelect
 						anyLabel="All types"
-						display={itemTypeName}
+						display={typeFilterName}
 						facets={facets.types}
 						label="Item type"
 						onChange={(type) => set({ type })}

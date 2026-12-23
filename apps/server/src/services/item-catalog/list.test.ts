@@ -203,6 +203,24 @@ describe("a weapon kept from MvM (#1598)", () => {
 	});
 });
 
+test("the kinds of site look come after their type (#1781)", () => {
+	const theme = catalogEntry(
+		item({ id: "t", name: "Blueprint", type: "Profile Theme" }),
+		new Date("2024-01-01")
+	);
+	const all = [...entries, theme];
+	expect(catalogFacets(all).types).toEqual([
+		"Battle Call",
+		"Miscellaneous",
+		"Site Look",
+		"Site Look.theme",
+		"Trading Card",
+	]);
+	for (const type of ["Site Look", "Site Look.theme", "Profile Theme"]) {
+		expect(filterCatalog(all, { ...query, type })).toEqual([theme]);
+	}
+});
+
 describe("isCatalogItem", () => {
 	test("lists an item with a name", () => {
 		expect(isCatalogItem({ name: "Hat", type: "Badge" })).toBe(true);

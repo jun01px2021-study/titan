@@ -8,34 +8,20 @@ import {
 	type FlairLoadout,
 	shownFlair,
 } from "@hype/contracts/flair-catalog";
-import { qualityColor } from "@hype/contracts/items";
-import { Button } from "@hype/ui/components/button";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@hype/ui/components/empty";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@hype/ui/components/tooltip";
-import { cn } from "@hype/ui/lib/utils";
-import type { Route } from "next";
+import { siteItemLegacyId } from "@hype/contracts/site-items";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { SITE_SHELF_HREF } from "@/components/commerce/shop-filters";
-import { itemFrame } from "@/components/items/item-image";
-import { ItemGridSkeleton } from "@/components/items/item-tile";
-import { ColouredText } from "@/components/name-tags/coloured-text";
+import { useMe } from "@/hooks/use-me";
 
 import { Swatch } from "./flair-preview";
+import { ChoiceTile } from "./look-tiles";
 import { ProfileLook } from "./profile-look";
 import { useMyFlair } from "./use-my-flair";
 
-interface CosmeticItemsProps {
+interface EarnedLooksProps {
 	equipped: FlairLoadout;
+	/** Only this kind of look; all of them without one. */
+	kind?: string;
 	onWear: (kind: FlairKind, itemId: string | null) => void;
 	owned: ReadonlySet<string>;
 	/** The viewer's SteamID64 (draws their own flair even with others off). */
@@ -44,49 +30,51 @@ interface CosmeticItemsProps {
 	search?: string;
 }
 
-/** Every profile cosmetic the player owns; a click wears it or takes it off. */
-function CosmeticItems({
+/** Earned by playing and never an item: no copy of it is in the inventory. */
+const isEarnedOnly = (id: string): boolean =>
+	siteItemLegacyId({ id, source: "flair" }) === null;
+
+/**
+ * The looks the player owns that are no items, so the grid cannot list them;
+ * a click wears one or takes it off. Nothing when there are none.
+ */
+function EarnedLooks({
 	equipped,
+	kind,
 	onWear,
 	owned,
 	owner,
 	pending = false,
 	search = "",
-}: CosmeticItemsProps) {
+}: EarnedLooksProps) {
 	const needle = search.trim().toLowerCase();
 	const items = FLAIR.filter(
-		(i) => owned.has(i.id) && (!needle || i.name.toLowerCase().includes(needle))
+		(item) =>
+			owned.has(item.id) &&
+			isEarnedOnly(item.id) &&
+			(!kind || item.kind === kind) &&
+			plainText(item.name).toLowerCase().includes(needle)
 	);
-	const shown = shownFlair(equipped);
-	const worn = items.filter((i) => shown[i.kind] === i.id).length;
-	if (owned.size === 0) {
-		return (
-			<Empty className="border border-dashed">
-				<EmptyHeader>
-					<EmptyTitle>No cosmetics yet</EmptyTitle>
-					<EmptyDescription>
-						Profile themes, hats, frames, backdrops, name styles, banners and
-						effects land here when you get them from a season, a contract, the
-						battle pass or the Shop.
-					</EmptyDescription>
-				</EmptyHeader>
-				<Button
-					nativeButton={false}
-					render={<Link href={SITE_SHELF_HREF as Route} />}
-					variant="outline"
-				>
-					Browse them in the Shop
-				</Button>
-			</Empty>
-		);
+	if (items.length === 0) {
+		return null;
 	}
+	const shown = shownFlair(equipped);
+	const worn = items.filter((item) => shown[item.kind] === item.id).length;
 	return (
-		<div className="space-y-3">
-			<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
-				<span>
-					{items.length} cosmetics · {worn} worn. Click one to wear it or take
-					it off.
-				</span>
+		<section aria-labelledby="earned-looks" className="mt-6 space-y-3">
+			<div className="flex flex-wrap items-end justify-between gap-2 text-muted-foreground text-xs">
+				<div className="space-y-1">
+					<h2
+						className="font-semibold text-base text-foreground"
+						id="earned-looks"
+					>
+						Earned looks
+					</h2>
+					<p>
+						{items.length} earned by playing · {worn} worn. Click one to wear it
+						or take it off.
+					</p>
+				</div>
 				<Link
 					className="font-medium text-foreground underline-offset-4 hover:underline"
 					href="/loadout/site#look"
@@ -94,116 +82,80 @@ function CosmeticItems({
 					Open the Loadout
 				</Link>
 			</div>
-			{items.length === 0 ? (
-				<p className="text-muted-foreground text-sm">
-					No cosmetics match "{search}".
-				</p>
-			) : (
-				<div className="flex flex-wrap gap-2">
-					{items.map((item) => {
-						const on = shown[item.kind] === item.id;
-						const color = qualityColor(item.quality);
-						return (
-							<div
-								className="flex w-20 flex-col items-center gap-1"
-								key={item.id}
-							>
-								<Tooltip>
-									<TooltipTrigger
-										render={
-											<button
-												aria-label={`${item.quality} ${plainText(item.name)}, ${FLAIR_KIND_LABEL[item.kind]}. ${on ? "Worn: click to take it off." : "Click to wear it."}`}
-												aria-pressed={on}
-												className={cn(
-													"item-frame relative flex size-20 items-center justify-center overflow-hidden p-1.5 disabled:cursor-not-allowed disabled:opacity-50",
-													on &&
-														"ring-2 ring-foreground ring-offset-2 ring-offset-background"
-												)}
-												disabled={pending}
-												onClick={() => onWear(item.kind, on ? null : item.id)}
-												type="button"
-												{...itemFrame(item.quality)}
-											/>
-										}
-									>
-										<span className="block w-full">
-											<Swatch item={item} kind={item.kind} owner={owner} />
-										</span>
-										{on ? (
-											<span className="absolute top-1 left-1 rounded bg-foreground px-1 font-semibold text-[9px] text-background uppercase">
-												Worn
-											</span>
-										) : null}
-									</TooltipTrigger>
-									<TooltipContent className="max-w-64">
-										<p className="font-medium" style={{ color }}>
-											{item.quality} <ColouredText text={item.name} />
-										</p>
-										<p className="mt-1 text-muted-foreground text-xs">
-											{FLAIR_KIND_LABEL[item.kind]}. {item.blurb}
-										</p>
-									</TooltipContent>
-								</Tooltip>
-								<span className="w-full truncate text-center text-[11px] text-muted-foreground">
-									<ColouredText text={item.name} />
-								</span>
-							</div>
-						);
-					})}
-				</div>
-			)}
-		</div>
+			<div className="flex flex-wrap gap-2">
+				{items.map((item) => {
+					const on = shown[item.kind] === item.id;
+					return (
+						<ChoiceTile
+							disabled={pending}
+							key={item.id}
+							name={plainText(item.name)}
+							note={on ? "Worn" : FLAIR_KIND_LABEL[item.kind]}
+							onClick={() => onWear(item.kind, on ? null : item.id)}
+							quality={item.quality}
+							selected={on}
+						>
+							<span className="block w-full">
+								<Swatch item={item} kind={item.kind} owner={owner} />
+							</span>
+						</ChoiceTile>
+					);
+				})}
+			</div>
+		</section>
 	);
 }
 
 /**
- * The backpack's "Cosmetics" category: the player's items, and beside them
+ * The inventory's Site Look category: the player's items (`children`, the same
+ * grid as every category), the looks they earned under it, and beside them
  * `look`, the player as others see them with the slots to change (#1525). On
  * phones the look comes first.
  */
 export function BackpackCosmeticsView({
+	children,
 	look,
-	...items
-}: CosmeticItemsProps & { look: ReactNode }) {
+	...earned
+}: EarnedLooksProps & { children?: ReactNode; look: ReactNode }) {
 	return (
 		<div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-			<aside className="lg:sticky lg:top-20 lg:order-last lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
+			<aside className="min-w-0 lg:sticky lg:top-20 lg:order-last lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
 				{look}
 			</aside>
 			<div className="min-w-0">
-				<CosmeticItems {...items} />
+				{children}
+				<EarnedLooks {...earned} />
 			</div>
 		</div>
 	);
 }
 
-/** The backpack's Cosmetics category for the signed-in player. */
+const NONE: ReadonlySet<string> = new Set();
+
+/** The Site Look category of the signed-in player's own inventory. */
 export function BackpackCosmetics({
-	owner,
-	search,
+	children,
+	earned,
+	...view
 }: {
-	owner: string;
+	children: ReactNode;
+	/** Off while a filter is on that only items have, such as the rarity. */
+	earned: boolean;
+	kind?: string;
 	search?: string;
 }) {
+	const { data: me } = useMe();
 	const { equip, mine } = useMyFlair();
-	if (mine.isPending) {
-		return <ItemGridSkeleton count={12} />;
-	}
-	if (mine.isError) {
-		return (
-			<p className="text-muted-foreground text-sm">
-				Your cosmetics could not be loaded. Try again in a moment.
-			</p>
-		);
-	}
 	return (
 		<BackpackCosmeticsView
-			equipped={mine.data.equipped}
+			{...view}
+			equipped={mine.data?.equipped ?? {}}
 			look={<ProfileLook panel />}
 			onWear={(kind, itemId) => equip.mutate({ itemId, kind })}
-			owned={new Set(mine.data.owned)}
-			owner={owner}
-			search={search}
-		/>
+			owned={earned && mine.data ? new Set(mine.data.owned) : NONE}
+			owner={me?.profile?.steamId ?? ""}
+		>
+			{children}
+		</BackpackCosmeticsView>
 	);
 }

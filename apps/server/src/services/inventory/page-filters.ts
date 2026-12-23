@@ -7,7 +7,10 @@ import type {
 } from "@hype/contracts/inventory";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
 import { itemSearchMatcher } from "@hype/contracts/item-search";
-import { itemFilterType } from "@hype/contracts/item-type-names";
+import {
+	itemFilterKeys,
+	typeFilterTest,
+} from "@hype/contracts/item-type-filter";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 
 import { moveBlockReason } from "../market/tradable";
@@ -25,7 +28,10 @@ export interface OwnBook {
 export interface PageFilters {
 	/** In the collection book, or fit for it and not in it yet (`ownBook`). */
 	book?: "in" | "missing";
-	/** An item type, by its stored or its player-facing name; "Any" for all. */
+	/**
+	 * An item type, by its stored or its player-facing name, or one kind of site
+	 * look (@hype/contracts/item-type-filter); "Any" for all.
+	 */
 	category?: string;
 	/** Copies of one item only: its id or its legacy number. */
 	item?: string;
@@ -79,10 +85,8 @@ function bookSide(
 
 /** One test per filter, and `base` for the mode, the search and one item. */
 function filterTests(filters: PageFilters) {
-	const type =
-		filters.category && filters.category !== "Any"
-			? itemFilterType(filters.category)
-			: null;
+	const { category } = filters;
+	const type = typeFilterTest(category === "Any" ? null : category);
 	const quality = filters.quality ? qualityOf(filters.quality) : null;
 	const found = itemSearchMatcher(filters.search);
 	const deleting = filters.mode === "delete";
@@ -100,8 +104,7 @@ function filterTests(filters: PageFilters) {
 		quality: (item: CatalogItem) =>
 			quality === null || qualityOf(item.quality) === quality,
 		tradable: (item: CatalogItem) => !filters.tradable || isTradable(item),
-		type: (item: CatalogItem) =>
-			type === null || itemFilterType(item.type) === type,
+		type,
 		unusual: ({ effect }: Owned) => fitsUnusual(effect, filters.unusual),
 	};
 }
@@ -164,7 +167,9 @@ function tallyDef(
 	fits: (filter: string) => boolean
 ): void {
 	if (fits("type")) {
-		add(tally.types, itemFilterType(item.type), rows);
+		for (const key of itemFilterKeys(item)) {
+			add(tally.types, key, rows);
+		}
 	}
 	if (fits("quality")) {
 		add(tally.qualities, qualityOf(item.quality), rows);

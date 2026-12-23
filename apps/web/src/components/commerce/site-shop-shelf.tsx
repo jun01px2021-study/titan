@@ -12,23 +12,31 @@ import type { SitePerkItem, SiteShopGroup } from "./site-shop";
 
 /**
  * The Site Look category's kinds as a row of chips, "All" first: it scrolls
- * sideways on a phone and wraps from a tablet up.
+ * sideways on a phone (unless it may `wrap`) and wraps from a tablet up.
  */
 export function SiteKindChips({
 	group,
 	groups,
 	onGroup,
+	wrap = false,
 }: {
 	/** The kind chosen; null for all. */
 	group: string | null;
 	groups: readonly SiteShopGroup[];
 	onGroup: (group: string | null) => void;
+	/** On several rows on a phone too: in a drawer there is room below. */
+	wrap?: boolean;
 }) {
 	const chips = [{ id: null, label: "All" }, ...groups];
 	return (
 		<fieldset
 			aria-label="Kind of item"
-			className="max-sm:page-bleed relative flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
+			className={cn(
+				"relative flex gap-1.5",
+				wrap
+					? "flex-wrap"
+					: "max-sm:page-bleed overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
+			)}
 		>
 			{chips.map((chip) => {
 				const on = group === chip.id;

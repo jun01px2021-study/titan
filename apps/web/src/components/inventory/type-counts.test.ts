@@ -26,13 +26,22 @@ describe("the counts on the inventory's type chips", () => {
 		expect(counts).toMatchObject({ Any: 5, Badge: 0, Medal: 2, Trail: 3 });
 	});
 
-	test("Cosmetics stays in front, without a count", () => {
+	test("site looks come first, and a kind of them counts once", () => {
+		const types = [
+			...facets.types,
+			{ count: 4, value: "Site Look" },
+			{ count: 4, value: "Site Look.hat" },
+		];
 		const { categories, counts } = countedCategories(
-			inventoryCategories(true),
-			facets
+			inventoryCategories(
+				true,
+				types.map(({ value }) => value)
+			),
+			{ ...facets, types }
 		);
-		expect(categories.slice(0, 3)).toEqual(["Any", "Cosmetics", "Trail"]);
-		expect(counts).not.toHaveProperty("Cosmetics");
+		expect(categories.slice(0, 3)).toEqual(["Any", "Site Look", "Trail"]);
+		expect(categories).not.toContain("Site Look.hat");
+		expect(counts).toMatchObject({ Any: 9, "Site Look": 4 });
 	});
 
 	test("nothing moves while the counts are loading", () => {

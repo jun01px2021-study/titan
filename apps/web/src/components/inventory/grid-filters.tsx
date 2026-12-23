@@ -1,5 +1,11 @@
 "use client";
 
+import {
+	filterBaseType,
+	kindFilter,
+	kindOfFilter,
+} from "@hype/contracts/item-type-filter";
+import { SITE_LOOK_KINDS } from "@hype/contracts/site-look-kinds";
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { Switch } from "@hype/ui/components/switch";
@@ -7,6 +13,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { SearchIcon } from "lucide-react";
 import { useId } from "react";
 
+import { SiteKindChips } from "@/components/commerce/site-shop-shelf";
 import {
 	FacetSelect,
 	FilterField,
@@ -16,7 +23,7 @@ import { CategoryChips } from "@/components/site/category-chips";
 import { formatNumber } from "@/lib/format";
 
 import { FilterSheetButton } from "./category-filter";
-import { ANY, type GridFilters } from "./category-url";
+import { ANY, type GridFilters, SITE_LOOK } from "./category-url";
 import { INVENTORY_ORDERS } from "./constants";
 import { useGroupItems, writeGroupItems } from "./group-items";
 import { countedCategories } from "./type-counts";
@@ -127,10 +134,36 @@ function GroupSwitch({ inSheet = false }: { inSheet?: boolean }) {
 	);
 }
 
+/** The kinds of site look there are items of, and the chosen one. */
+function LookKinds({
+	category,
+	facets,
+	onCategory,
+}: {
+	category: string;
+	facets: InventoryFacets | undefined;
+	onCategory: (category: string) => void;
+}) {
+	const chosen = kindOfFilter(category)?.id ?? null;
+	const found = new Set(facets?.types.map(({ value }) => value));
+	const groups = SITE_LOOK_KINDS.filter(
+		({ id }) => id === chosen || found.has(kindFilter(id))
+	).map(({ id, plural }) => ({ id, label: plural }));
+	return filterBaseType(category) === SITE_LOOK && groups.length > 0 ? (
+		<SiteKindChips
+			group={chosen}
+			groups={groups}
+			onGroup={(kind) => onCategory(kind ? kindFilter(kind) : SITE_LOOK)}
+			wrap
+		/>
+	) : null;
+}
+
 /**
  * Everything that narrows the inventory's grid: search, sort, rarity,
- * "Tradable only" and the item types with how many of each there are. On a
- * phone all but search and sort open in the filter drawer.
+ * "Tradable only" and the item types with how many of each there are, for
+ * site looks their kinds too. On a phone all but search and sort open in the
+ * filter drawer.
  */
 export function InventoryFilters({
 	categories,
@@ -151,11 +184,17 @@ export function InventoryFilters({
 	/** The grid can show one tile per item: "Group same items". */
 	groups: boolean;
 	onCategory: (category: string) => void;
-	/** Chests and Cosmetics are lists of their own, without these filters. */
-	view: "chests" | "cosmetics" | "grid";
+	/** Chests are a list of their own, without these filters. */
+	view: "chests" | "grid";
 }) {
 	const chests = view === "chests";
-	const types = { ...countedCategories(categories, facets), category };
+	const types = {
+		...countedCategories(categories, facets),
+		category: filterBaseType(category),
+	};
+	const kinds = (
+		<LookKinds category={category} facets={facets} onCategory={onCategory} />
+	);
 	const itemFilters = { facets, filters, onChange };
 	const active = [
 		category !== ANY,
@@ -220,14 +259,14 @@ export function InventoryFilters({
 							fold={false}
 							onChange={onCategory}
 						/>
+						{kinds}
 					</FilterField>
 				</FilterSheetButton>
 			</div>
-			<CategoryChips
-				{...types}
-				className="mb-5 hidden md:flex"
-				onChange={onCategory}
-			/>
+			<div className="mb-5 hidden gap-3 md:grid">
+				<CategoryChips {...types} className="flex" onChange={onCategory} />
+				{kinds}
+			</div>
 		</>
 	);
 }

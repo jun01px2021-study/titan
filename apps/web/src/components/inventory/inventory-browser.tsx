@@ -1,7 +1,11 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import { itemTypeName } from "@hype/contracts/item-type-names";
+import {
+	filterBaseType,
+	kindOfFilter,
+	typeFilterName,
+} from "@hype/contracts/item-type-filter";
 import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -11,12 +15,14 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { LockIcon, PackageIcon, XIcon } from "lucide-react";
+import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { ArcadeAgeGate } from "@/components/age/arcade-age-gate";
 import { PlayRewardPop } from "@/components/arcade/play-reward";
+import { SITE_SHELF_HREF } from "@/components/commerce/shop-filters";
 import { BackpackCosmetics } from "@/components/flair/backpack-cosmetics";
 import {
 	ItemGrid,
@@ -26,16 +32,15 @@ import {
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryState } from "@/components/site/query-state";
 import { useFlags } from "@/hooks/use-flags";
-import { useMe } from "@/hooks/use-me";
 import { ApiError } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import {
 	CHESTS,
-	COSMETICS,
 	categoryFromParam,
 	filtersFromParams,
 	type GridFilters,
 	inventoryCategories,
+	SITE_LOOK,
 	withCategory,
 	withFilters,
 } from "./category-url";
@@ -125,7 +130,6 @@ export function InventoryBrowser({
 	initialPage?: InventoryPage;
 }) {
 	const isMine = user === "me";
-	const { data: me } = useMe();
 	const { minor } = useFlags();
 	// The address holds the category (?category=Chest) and the filters:
 	// linkable, and they survive a reload and Back. Next passes replaceState
@@ -145,7 +149,9 @@ export function InventoryBrowser({
 			"",
 			`${pathname}${withCategory(params.toString(), name)}`
 		);
-	const cosmetics = category === COSMETICS;
+	// Your own looks stand beside how you look on the site (#1525).
+	const looks =
+		isMine && mode === "inspect" && filterBaseType(category) === SITE_LOOK;
 	// Your own chests open right here (18+).
 	const chests = isMine && mode === "inspect" && !minor && category === CHESTS;
 	const [inspecting, setInspecting] = useState<string | null>(null);
@@ -169,8 +175,8 @@ export function InventoryBrowser({
 		search: debouncedSearch,
 	};
 	useFiltersInAddress(view);
-	// Cosmetics come from the Flair API, chests from their own list.
-	const query = useItemPages(user, view, !(cosmetics || chests), {
+	// Chests come from their own list.
+	const query = useItemPages(user, view, !chests, {
 		mode,
 		page: initialPage,
 	});
@@ -181,11 +187,10 @@ export function InventoryBrowser({
 
 	const quick = useQuickAction(mode);
 
-	// The views without this query still know whose inventory it is.
+	// The chests, without this query, still know whose inventory it is.
 	const head = first ?? initialPage;
 	const owner = head?.owner;
 	const error = query.error instanceof ApiError ? query.error : null;
-	const kind = gridKind(chests, cosmetics);
 	const inspects = mode === "inspect" || !owner?.isOwner;
 
 	if (error?.status === 403 || error?.status === 404) {
@@ -208,26 +213,20 @@ export function InventoryBrowser({
 				facets={facets}
 				filters={filters}
 				found={first?.total}
-				groups={mode === "inspect" && kind === "grid"}
+				groups={mode === "inspect" && !chests}
 				onCategory={setCategory}
 				onChange={(change) => setFilters((now) => ({ ...now, ...change }))}
-				view={kind}
+				view={chests ? "chests" : "grid"}
 			/>
 
-			{cosmetics ? (
-				<BackpackCosmetics
-					owner={me?.profile?.steamId ?? ""}
-					search={debouncedSearch}
-				/>
-			) : null}
 			{chests ? (
 				<ArcadeAgeGate stay>
 					<ChestOpener onInspect={(id) => fresh.inspect(id, fresh.count > 0)} />
 				</ArcadeAgeGate>
-			) : null}
-			{kind === "grid" ? (
+			) : (
 				<ItemsView
 					isMine={isMine}
+					looks={looks}
 					news={<NewItemsBar items={fresh} />}
 					onEveryItem={() => setFilters((now) => ({ ...now, item: "" }))}
 					onPick={(row) =>
@@ -237,7 +236,7 @@ export function InventoryBrowser({
 					query={query}
 					view={view}
 				/>
-			) : null}
+			)}
 
 			<ItemWindows
 				copies={copies}
@@ -256,6 +255,7 @@ export function InventoryBrowser({
 /** The grid itself, with what it lists above it. */
 function ItemsView({
 	isMine,
+	looks,
 	news,
 	onEveryItem,
 	onPick,
@@ -264,6 +264,8 @@ function ItemsView({
 	view,
 }: {
 	isMine: boolean;
+	/** The player's own site looks: how they look goes beside the grid. */
+	looks: boolean;
 	/** The "new items" bar. */
 	news: ReactNode;
 	onEveryItem: () => void;
@@ -276,12 +278,12 @@ function ItemsView({
 	const pages = query.data?.pages;
 	const items = pages?.flatMap((page) => page.items) ?? [];
 	const grouped = view.mode === "group";
-	return (
+	const list = (
 		<>
 			<div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
 				<span className="text-muted-foreground text-xs">
 					{resultText(
-						itemTypeName(view.category),
+						typeFilterName(view.category),
 						view.search,
 						pages?.[0]?.total,
 						grouped
@@ -295,7 +297,12 @@ function ItemsView({
 				{news}
 			</div>
 			<QueryState
-				empty={<NoItems narrowed={isNarrowed(view)} />}
+				empty={
+					<NoItems
+						looks={filterBaseType(view.category) === SITE_LOOK}
+						narrowed={isNarrowed(view)}
+					/>
+				}
 				error={query.error}
 				errorTitle="Couldn't load this inventory"
 				isEmpty={items.length === 0}
@@ -322,19 +329,22 @@ function ItemsView({
 			<LoadMoreItems query={query} />
 		</>
 	);
+	return looks ? (
+		<BackpackCosmetics
+			earned={!isNarrowed({ ...view, search: "" })}
+			kind={kindOfFilter(view.category)?.id}
+			search={view.search}
+		>
+			{list}
+		</BackpackCosmetics>
+	) : (
+		list
+	);
 }
 
 /** One tile per item (#1624), but not where a single item is asked for. */
 function useListMode(mode: InventoryMode, item: string): GridView["mode"] {
 	return useGroupItems() && mode === "inspect" && !item ? "group" : mode;
-}
-
-/** Chests and Cosmetics are lists of their own; the rest is the grid. */
-function gridKind(chests: boolean, cosmetics: boolean) {
-	if (chests) {
-		return "chests";
-	}
-	return cosmetics ? "cosmetics" : "grid";
 }
 
 /** "120 items · 3 in games" under the title. */
@@ -396,7 +406,7 @@ function OneItemChip({
 	) : null;
 }
 
-function NoItems({ narrowed }: { narrowed: boolean }) {
+function NoItems({ looks, narrowed }: { looks: boolean; narrowed: boolean }) {
 	return (
 		<Empty className="border border-dashed">
 			<EmptyHeader>
@@ -406,6 +416,15 @@ function NoItems({ narrowed }: { narrowed: boolean }) {
 						: "No items found of this item type."}
 				</EmptyTitle>
 			</EmptyHeader>
+			{looks && !narrowed ? (
+				<Button
+					nativeButton={false}
+					render={<Link href={SITE_SHELF_HREF as Route} />}
+					variant="outline"
+				>
+					Browse them in the Shop
+				</Button>
+			) : null}
 		</Empty>
 	);
 }

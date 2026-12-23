@@ -10,7 +10,7 @@ import {
 	type CatalogTradable,
 } from "@hype/contracts/item-catalog";
 import type { CatalogFacets } from "@hype/contracts/item-catalog-schemas";
-import { itemTypeName } from "@hype/contracts/item-type-names";
+import { typeFilterName } from "@hype/contracts/item-type-filter";
 import {
 	InputGroup,
 	InputGroupAddon,
@@ -193,7 +193,7 @@ function CatalogFilters({
 				label="Type"
 				onChange={(type) => navigate({ type })}
 				options={withPicked(facets.types, state.type).map((type) => ({
-					label: itemTypeName(type),
+					label: typeFilterName(type),
 					value: type,
 				}))}
 				stack={stack}

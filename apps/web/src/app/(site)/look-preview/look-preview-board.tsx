@@ -127,7 +127,7 @@ export function LookPreviewBoard() {
 				<LoadoutManager />
 			</section>
 			<section className="space-y-3" data-shot="backpack">
-				<h2 className="font-semibold text-lg">Backpack, Cosmetics</h2>
+				<h2 className="font-semibold text-lg">Inventory, Site Look</h2>
 				<BackpackCosmeticsView
 					equipped={equipped}
 					look={

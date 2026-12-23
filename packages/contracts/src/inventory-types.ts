@@ -6,6 +6,7 @@
 // A new item type is one new entry: in SHOP_CATEGORIES when it can be sold,
 // otherwise here. inventory-types.test.ts fails until it is in one of them.
 import { BOUNTY_HEAD_ITEM_TYPE } from "./bounty-head-item";
+import { itemFilterType } from "./item-type-names";
 import { SHOP_ITEM_CATEGORIES } from "./shop-categories";
 
 /** Types that are earned, crafted or granted, never sold. */
@@ -22,7 +23,10 @@ const MEDAL = "Medal";
 
 export const INVENTORY_ITEM_TYPES: readonly string[] = [
 	// Medals and bounty heads are trophies like badges and sit right after them.
-	...SHOP_ITEM_CATEGORIES.flatMap((type) =>
+	// A category listed under another type has no filter of its own (#1781).
+	...SHOP_ITEM_CATEGORIES.filter(
+		(type) => itemFilterType(type) === type
+	).flatMap((type) =>
 		type === "Badge" ? [type, MEDAL, BOUNTY_HEAD_ITEM_TYPE] : [type]
 	),
 	...UNSOLD_TYPES,

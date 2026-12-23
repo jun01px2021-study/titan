@@ -4,7 +4,12 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemSearchMatcher, itemSearchText } from "@hype/contracts/item-search";
-import { itemFilterType, itemTypeName } from "@hype/contracts/item-type-names";
+import {
+	compareTypeFilters,
+	itemFilterKeys,
+	typeFilterTest,
+} from "@hype/contracts/item-type-filter";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 
 import { asPresent } from "../present";
@@ -271,6 +276,7 @@ export function pickerResults<T extends PickerItem>(
 	picked: ReadonlySet<string>
 ): T[] {
 	const found = itemSearch(query.search);
+	const fitsType = typeFilterTest(query.type);
 	const out = items
 		.map((item) => ({ item, seen: asPresent(item) }))
 		.filter(
@@ -278,7 +284,7 @@ export function pickerResults<T extends PickerItem>(
 				(!query.pickedOnly || picked.has(item.id)) &&
 				(!query.tradableOnly || item.tradable !== false) &&
 				(!query.unusualOnly || Boolean(seen.unusual)) &&
-				(!query.type || itemFilterType(seen.type ?? "") === query.type) &&
+				fitsType(seen) &&
 				(!query.quality || sameQuality(seen.quality, query.quality)) &&
 				(!query.cls || (item.classes ?? []).includes(query.cls)) &&
 				found(seen)
@@ -337,8 +343,8 @@ export function pickerFacets(given: readonly PickerItem[]): {
 				rarityRank(b.value) - rarityRank(a.value) ||
 				a.value.localeCompare(b.value)
 		),
-		types: facet(items.map((i) => itemFilterType(i.type ?? ""))).sort((a, b) =>
-			a.value.localeCompare(b.value)
+		types: facet(items.flatMap(itemFilterKeys)).sort((a, b) =>
+			compareTypeFilters(a.value, b.value)
 		),
 	};
 }

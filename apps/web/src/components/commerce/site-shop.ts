@@ -21,20 +21,19 @@ import { plainText } from "@hype/contracts/colour-codes";
 import {
 	FLAIR,
 	FLAIR_KIND_LABEL,
-	FLAIR_KIND_PLURAL,
 	type FlairItem,
 	flairPriceCents,
 } from "@hype/contracts/flair-catalog";
+import { SITE_LOOK_KINDS, siteLookKind } from "@hype/contracts/site-look-kinds";
 import {
 	KIND_LABEL,
 	priceCents,
 	WARDROBE,
 	type WardrobeItem,
-	type WardrobeKind,
 } from "@hype/contracts/wardrobe-catalog";
 
 import { GAME_PERKS, type Perk, WEBSITE_PERKS } from "./plus-perks";
-import { PLUS_KIND, THEME_KIND } from "./shop-filters";
+import { PLUS_KIND } from "./shop-filters";
 
 interface SiteShopBase {
 	blurb: string;
@@ -144,36 +143,27 @@ export const SITE_SHOP_ITEMS: readonly SiteShopItem[] = [
 	...SITE_PERK_ITEMS,
 ];
 
-const WARDROBE_PLURAL: Record<WardrobeKind, string> = {
-	avatar: "Animated avatars",
-	stance: "Stances",
-	taunt: "Taunts",
-	unusual: "Unusual effects",
-};
-
 /** A kind chip of the Site Look category. */
 export interface SiteShopGroup {
 	id: string;
 	label: string;
 }
 
-const groupOf = (item: SiteShopItem): SiteShopGroup => {
-	if (item.source === "flair") {
-		return { id: item.group, label: FLAIR_KIND_PLURAL[item.flair.kind] };
-	}
-	if (item.source === "wardrobe") {
-		return { id: item.group, label: WARDROBE_PLURAL[item.wardrobe.kind] };
-	}
-	return { id: PLUS_KIND, label: "Titan+" };
+const groupOf = ({ group, kindLabel }: SiteShopItem): SiteShopGroup => ({
+	id: group,
+	label:
+		group === PLUS_KIND ? "Titan+" : (siteLookKind(group)?.plural ?? kindLabel),
+});
+
+/** The order of the site's one list of kinds; the Titan+ perks come last. */
+const groupRank = ({ id }: SiteShopGroup): number => {
+	const index = SITE_LOOK_KINDS.findIndex((kind) => kind.id === id);
+	return index === -1 ? SITE_LOOK_KINDS.length : index;
 };
 
-/** Whole looks lead the chips; the Titan+ perks, not sold here, end them. */
-const groupRank = ({ id }: SiteShopGroup): number =>
-	Number(id === PLUS_KIND) - Number(id === THEME_KIND);
-
 /**
- * The kinds among `items`: profile themes first (#1781), then in the order
- * they first appear, Titan+ last.
+ * The kinds among `items`, in the order every list of the site has them
+ * (@hype/contracts/site-look-kinds, #1781), Titan+ last.
  */
 export function siteShopGroups(
 	items: readonly SiteShopItem[]

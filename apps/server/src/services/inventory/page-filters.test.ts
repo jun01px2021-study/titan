@@ -2,6 +2,7 @@
 // stored as its own type and listed with the weapons (#1598); one item, and
 // what is in the owner's collection book (#1619).
 import { describe, expect, test } from "bun:test";
+import { siteItemLegacyId } from "@hype/contracts/site-items";
 import { itemSearchName } from "@hype/db";
 import { KEPT_WEAPON_ITEM_TYPE } from "@hype/game-contract";
 
@@ -44,6 +45,26 @@ describe("a weapon kept from MvM", () => {
 			{ count: 4, value: "Trail" },
 		]);
 	});
+});
+
+test("site looks are one category, with a filter for each kind (#1781)", () => {
+	const look = (type: string, legacyId: number | null) =>
+		({ ...item("Look", type), legacyId }) as CatalogItem;
+	const hat = siteItemLegacyId({ id: "hat-party", source: "flair" });
+	const looks = [
+		{ count: 2, item: look("Site Look", hat) },
+		{ count: 1, item: look("Profile Theme", null) },
+	];
+	expect(pageFacets(looks, filters).types).toEqual([
+		{ count: 3, value: "Site Look" },
+		{ count: 2, value: "Site Look.hat" },
+		{ count: 1, value: "Site Look.theme" },
+	]);
+	const found = (category: string) =>
+		pageDefs(looks, { ...filters, category }).map((def) => def.item.type);
+	expect(found("Site Look")).toEqual(["Site Look", "Profile Theme"]);
+	expect(found("Site Look.hat")).toEqual(["Site Look"]);
+	expect(found("Profile Theme")).toEqual(["Profile Theme"]);
 });
 
 test("a search finds a multi-colour name tag by its words (#1744)", () => {

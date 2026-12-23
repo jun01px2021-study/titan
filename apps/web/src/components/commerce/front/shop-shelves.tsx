@@ -18,6 +18,7 @@ import { DropShelf } from "./drop-shelf";
 import { NewShelf } from "./new-shelf";
 import { PopularShelf } from "./popular-shelf";
 import { ShelvesSkeleton } from "./shelves-skeleton";
+import { ThemesShelf } from "./themes-shelf";
 
 /** What the server page fetched; a part that failed is left out. */
 export interface InitialShelves {
@@ -61,8 +62,9 @@ function useShopFront(initial: ShopFront | undefined) {
 
 /**
  * The shelves over the catalogue: today's deals, the Supply Store's daily
- * drop, new and popular items. A shelf without items is not drawn, and none
- * is when their data cannot be loaded: the catalogue below still works.
+ * drop, new items, profile themes and popular items. A shelf without items is
+ * not drawn, and none is when their data cannot be loaded: the catalogue below
+ * still works.
  */
 export function ShopShelves({
 	initial,
@@ -119,6 +121,7 @@ export function ShopShelves({
 				/>
 			) : null}
 			{newOnTop === false ? newShelf : null}
+			<ThemesShelf onInspect={onInspect} />
 			{front && front.popular.length > 0 ? (
 				<PopularShelf items={front.popular} onInspect={onInspect} />
 			) : null}

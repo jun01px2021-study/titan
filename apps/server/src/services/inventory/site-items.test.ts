@@ -7,10 +7,12 @@ import { SEASON_FLAIR, THEME_FLAIR } from "@hype/contracts/flair-catalog";
 import {
 	SITE_FLAIR_IDS,
 	SITE_ITEM_TYPE,
+	SITE_LOOK_TYPES,
 	SITE_THEME_TYPE,
 	SITE_WARDROBE_IDS,
 	siteItemLegacyId,
 } from "@hype/contracts/site-items";
+import { siteKindOf } from "@hype/contracts/site-look-kinds";
 import {
 	FlairUnlockModel,
 	InventoryItemModel,
@@ -86,6 +88,17 @@ describe("the catalogue", () => {
 			expect(def.locked ?? false).toBe(EARNED.has(def.legacyId));
 			expect(def.name.length).toBeGreaterThan(0);
 			expect(def.description.length).toBeGreaterThan(0);
+		}
+	});
+
+	// Without this a new kind of look is in no filter of the site (#1781).
+	test("every look's type and kind is in the site's one shared list", () => {
+		for (const def of siteItemDefs()) {
+			expect(SITE_LOOK_TYPES).toContain(def.type);
+			expect({ kind: siteKindOf(def), name: def.name }).not.toEqual({
+				kind: null,
+				name: def.name,
+			});
 		}
 	});
 

@@ -62,9 +62,12 @@ export function storedItemType(value: string): string {
  * Stored types without a filter of their own -> the filter they are listed
  * under. A weapon kept from MvM is stored as "Custom Weapon" (game-contract
  * KEPT_WEAPON_ITEM_TYPE) and is a weapon like any other to its owner (#1598).
+ * A profile theme is worn on the site like every other site look (#1781); the
+ * kinds among those are filters of ./item-type-filter.
  */
 const FILTER_OF_TYPE: Readonly<Record<string, string>> = {
 	"Custom Weapon": "Weapon",
+	"Profile Theme": "Site Look",
 };
 
 /**

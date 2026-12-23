@@ -83,6 +83,9 @@ describe("parseMarketFilters", () => {
 	test("a type's new name filters by its stored type", () => {
 		expect(parseMarketFilters({ type: "Battle Cry" }).type).toBe("Battle Call");
 		expect(parseMarketFilters({ type: "Chat Dye" }).type).toBe("Chat Dye");
+		expect(parseMarketFilters({ type: "Profile Theme" }).type).toBe(
+			"Site Look.theme"
+		);
 	});
 
 	test("a minimum above the maximum drops the maximum", () => {

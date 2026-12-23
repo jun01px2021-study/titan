@@ -8,6 +8,7 @@
 // `GET /api/wardrobe`.
 
 import { compactNumber, fullNumber, isCompact } from "./number-format";
+import { siteKindWords } from "./site-look-kinds";
 
 /** Base earn rate: 1 gem per 3 active minutes at $0.30 a gem. Credits are cents. */
 export const CREDIT_CENTS_PER_HOUR = 600;
@@ -23,12 +24,10 @@ export const HOURS: Record<WardrobeKind, number> = {
 	unusual: 60,
 };
 
-export const KIND_LABEL: Record<WardrobeKind, string> = {
-	avatar: "Animated avatar",
-	stance: "Stance",
-	taunt: "Taunt loop",
-	unusual: "Unusual effect",
-};
+export const KIND_LABEL: Record<WardrobeKind, string> = siteKindWords(
+	WARDROBE_KINDS,
+	"label"
+);
 
 export interface WardrobeItem {
 	blurb: string;
