@@ -260,9 +260,10 @@ public Action Timer_ChatFlush(Handle timer)
  * offered to every server (`crossChat`; it keeps its normal lifetime, so an API outage
  * does not cost the chat history), a little later for the others. Lines for other
  * servers carry `styled` (Say_FormatStyled), which those print as it is after the grey
- * server tag (titantf/titan#813).
+ * server tag (titantf/titan#813). `bubble`: a chat bubble's phrase, kept for moderation
+ * and shown in no chat (titantf/titan#1776).
  */
-void Say_Log(int client, const char[] message, bool global, bool teamOnly, const char[] styled = "", bool crossChat = false)
+void Say_Log(int client, const char[] message, bool global, bool teamOnly, const char[] styled = "", bool crossChat = false, bool bubble = false)
 {
 	if (!g_bApi)
 	{
@@ -273,6 +274,7 @@ void Say_Log(int client, const char[] message, bool global, bool teamOnly, const
 	JSONObject payload = new JSONObject();
 	payload.SetString("message", message);
 	payload.SetBool("global", global);
+	payload.SetBool("bubble", bubble);
 	payload.SetBool("crossChat", crossChat);
 	payload.SetBool("teamOnly", teamOnly);
 	payload.SetInt("team", GetClientTeam(client));
@@ -288,7 +290,7 @@ void Say_Log(int client, const char[] message, bool global, bool teamOnly, const
 		g_fLastChatFlush = GetEngineTime();
 		TitanAPI_RequestFlush();
 	}
-	else if (!global)
+	else if (!global && !bubble)
 	{
 		Say_RequestFlush();
 	}
@@ -360,7 +362,7 @@ void Say_FormatStyled(int client, const char[] original, bool teamOnly, bool spo
 }
 
 /**
- * Format and deliver one chat line of `client` (also used by chat bubbles, bubbles.sp).
+ * Format and deliver one chat line of `client`.
  * A line that mentions players waits a moment for the API to draw their names (mentions.sp).
  */
 void Say_Broadcast(int client, const char[] original, bool teamOnly, bool spoiler)

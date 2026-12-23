@@ -18,6 +18,8 @@
 //   global line when cross-chat.ts lets it through (flag, bans, network gags,
 //   cap), else as a local one. Relayed lines name their server
 //   "DE - Machine Attacks".
+// - The phrase of a chat bubble (`bubble`, titantf/titan#1776) is stored for
+//   moderation only: never global, no mentions, and no chat reads it.
 // - The other servers also hear "is changing to" / "is now on" of a server that
 //   changes map (titantf/titan#1513, chat/map-lines.ts). Those are not chat
 //   messages: nothing is stored here and a server that was not listening
@@ -86,26 +88,31 @@ export function registerChat(): void {
 			ctx.server.name
 		);
 		const steamId = ctx.steamId as string;
-		const global = await relaysEverywhere(steamId, {
-			crossChat: payload.crossChat,
-			global: payload.global,
-			message: payload.message,
-			occurredAt: ctx.occurredAt,
-			teamOnly: payload.teamOnly,
-		});
-		const { mentions, notices } = payload.teamOnly
-			? { mentions: [], notices: [] } // team chat reaches nobody else
-			: await mentionsOf({
-					channel: ctx.server.address,
-					global,
-					message: payload.message,
-					steamId,
-					userId: ctx.userId,
-					web: false,
-				});
+		const { bubble } = payload;
+		const global =
+			!bubble &&
+			(await relaysEverywhere(steamId, {
+				crossChat: payload.crossChat,
+				global: payload.global,
+				message: payload.message,
+				occurredAt: ctx.occurredAt,
+				teamOnly: payload.teamOnly,
+			}));
+		const { mentions, notices } =
+			payload.teamOnly || bubble
+				? { mentions: [], notices: [] } // reaches nobody else
+				: await mentionsOf({
+						channel: ctx.server.address,
+						global,
+						message: payload.message,
+						steamId,
+						userId: ctx.userId,
+						web: false,
+					});
 		const [doc] = await ChatMessageModel.create(
 			[
 				{
+					bubble: bubble || undefined,
 					channel: ctx.server.address,
 					createdAt: ctx.occurredAt,
 					global,

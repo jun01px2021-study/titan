@@ -4,7 +4,7 @@
 // the viewer's own name: the Hud Title over the target HUD, the Death
 // Card on the killer's screen and the Gravestone Message above its stone, as
 // titan-hud draws them (item-cards.sp, gravestones.sp), and the Chat Bubble
-// with its chat line. On the game's dark panel in both site themes. Chat items
+// alone (it is never in chat). On the game's dark panel in both site themes. Chat items
 // are chat-preview.tsx. Display only: the server and the plugins decide what is
 // really shown.
 import dynamic from "next/dynamic";
@@ -13,8 +13,7 @@ import type { ReactNode } from "react";
 import { BubbleArt } from "./bubble-art";
 import { type EffectItem, effectItemOf } from "./effect-art";
 import { GravestoneCallout } from "./gravestone-callout";
-import { CHAT_WHITE, TEAM_RED } from "./preview/chat-lines";
-import { ChatLine } from "./preview/chat-preview";
+import { CHAT_WHITE } from "./preview/chat-lines";
 import { useViewerName } from "./preview/viewer-name";
 
 const UnusualBackdrop = dynamic(() =>
@@ -77,18 +76,10 @@ export function EffectPreview({
 			);
 			break;
 		default:
-			// Chat Bubble: over the head, and the same words in chat.
+			// Chat Bubble: over the head, nowhere else.
 			scene = (
-				<div className="grid justify-items-center gap-2">
-					<div className="w-32">
-						<BubbleArt phrase={text} />
-					</div>
-					<ChatLine
-						runs={[
-							{ color: TEAM_RED, text: name },
-							{ color: CHAT_WHITE, text: ` : ${text}` },
-						]}
-					/>
+				<div className="mx-auto w-32">
+					<BubbleArt phrase={text} />
 				</div>
 			);
 	}

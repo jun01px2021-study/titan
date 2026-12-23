@@ -41,6 +41,11 @@ const chatMentionSchema = new Schema(
 const chatMessageSchema = new Schema(
 	{
 		...legacyField, // id
+		/**
+		 * The phrase of a chat bubble (new; titantf/titan#1776): kept for
+		 * moderation, left out of every chat. Missing on chat lines.
+		 */
+		bubble: { type: Boolean },
 		/** Server "ip:port" the message belongs to, or "global" (legacy `ip`). */
 		channel: { required: true, trim: true, type: String },
 		createdAt: { default: Date.now, required: true, type: Date }, // date

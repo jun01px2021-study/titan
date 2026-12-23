@@ -46,6 +46,10 @@ export const TEXT_STOCK_ITEMS: readonly CatalogItemDef[] =
 export const oldSpectatorTagText = (text: string): string =>
 	`Shows "${text}" in front of your name in chat while you spectate. Equip it in your loadout's Spectator Tag slot.`;
 
+/** The text a Chat Bubble was listed with, before it left the chat (#1776). */
+export const oldChatBubbleText = (phrase: string): string =>
+	`Says "${phrase}" above your head and in chat when you use it with !cb. Equip it in a Chat Bubble slot of your loadout.`;
+
 /** The Chat Bubbles on sale, at the prices of chat-bubbles.ts. */
 export const BUBBLE_STOCK_ITEMS: readonly CatalogItemDef[] =
 	STARTER_BUBBLES.flatMap((bubble, i) => {
@@ -53,7 +57,7 @@ export const BUBBLE_STOCK_ITEMS: readonly CatalogItemDef[] =
 		return bubble.price > 0
 			? [
 					{
-						description: `Says "${bubble.phrase}" above your head and in chat when you use it with !cb. Equip it in a Chat Bubble slot of your loadout.`,
+						description: `Shows "${bubble.phrase}" above your head to players near you when you use it with !cb. Equip it in a Chat Bubble slot of your loadout.`,
 						function: fields.function,
 						image: TITLE_ITEM_IMAGE,
 						legacyId: BUBBLE_FIRST_ID + i,
@@ -87,18 +91,19 @@ export async function ensureTextItemStock(): Promise<number> {
 }
 
 /**
- * The Spectator Tags already in the catalog say that they replace *SPEC*. Only
- * the exact old text is replaced, so a staff edit stays. Returns how many items
- * changed.
+ * Gives items already in the catalog their new description. Only the exact old
+ * text is replaced, so a staff edit stays. Returns how many items changed.
  */
-export async function fixSpectatorTagText(): Promise<number> {
-	const tags = TEXT_STOCK_ITEMS.filter((i) => i.type === "Spectator Tag");
+async function replaceText(
+	items: readonly CatalogItemDef[],
+	oldText: (text: string) => string
+): Promise<number> {
 	const results = await Promise.all(
-		tags.map((tag) => {
-			const text = tag.function.slice(tag.function.indexOf("|") + 1);
+		items.map((item) => {
+			const text = item.function.slice(item.function.indexOf("|") + 1);
 			return StoreItemModel.updateMany(
-				{ description: oldSpectatorTagText(text), function: tag.function },
-				{ $set: { description: tag.description } }
+				{ description: oldText(text), function: item.function },
+				{ $set: { description: item.description } }
 			);
 		})
 	);
@@ -108,3 +113,14 @@ export async function fixSpectatorTagText(): Promise<number> {
 	}
 	return changed;
 }
+
+/** The listed Spectator Tags say that they replace *SPEC*. */
+export const fixSpectatorTagText = (): Promise<number> =>
+	replaceText(
+		TEXT_STOCK_ITEMS.filter((i) => i.type === "Spectator Tag"),
+		oldSpectatorTagText
+	);
+
+/** The listed Chat Bubbles say that they show above the head only. */
+export const fixChatBubbleText = (): Promise<number> =>
+	replaceText(BUBBLE_STOCK_ITEMS, oldChatBubbleText);

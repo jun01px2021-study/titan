@@ -39,6 +39,7 @@ import { openableStocking } from "../services/inventory/stocking";
 import { ensureTauntItems } from "../services/inventory/taunt-items";
 import {
 	ensureTextItemStock,
+	fixChatBubbleText,
 	fixSpectatorTagText,
 } from "../services/inventory/text-item-stock";
 import { ensureTitleResizerItem } from "../services/inventory/title-resizer-item";
@@ -136,6 +137,10 @@ export const ensureReleasedItemsJob = defineJob({
 		const spectatorTags = await fixSpectatorTagText();
 		if (spectatorTags > 0) {
 			ctx.log("set the Spectator Tag texts to say *SPEC*", { spectatorTags });
+		}
+		const bubbles = await fixChatBubbleText();
+		if (bubbles > 0) {
+			ctx.log("set the Chat Bubble texts to leave out the chat", { bubbles });
 		}
 		const renamed = await renameOldTypePrefixes();
 		if (renamed > 0) {

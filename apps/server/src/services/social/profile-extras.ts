@@ -277,14 +277,15 @@ export async function casinoStats(userId: ObjectIdT): Promise<CasinoStats> {
 	};
 }
 
-/** profiles.php Chat tab (staff only): last 50 chat messages of the player. */
+/** profiles.php Chat tab (staff only): last 50 chat messages and bubbles of the player. */
 export async function recentChat(steamId: string) {
 	const rows = await ChatMessageModel.find({ steamId })
 		.sort("-createdAt")
 		.limit(50)
-		.select("createdAt map message serverName")
+		.select("bubble createdAt map message serverName")
 		.lean();
 	return rows.map((r) => ({
+		bubble: r.bubble === true,
 		createdAt: (r.createdAt as Date | undefined)?.toISOString() ?? null,
 		id: String(r._id),
 		map: r.map ?? "",

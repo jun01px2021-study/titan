@@ -311,8 +311,8 @@ function DeathCardPreview({ name, v }: PreviewProps) {
 	);
 }
 
-function ChatBubblePreview({ name, v }: PreviewProps) {
-	return <ChatBubbleScene name={name} phrase={v.tagText} />;
+function ChatBubblePreview({ v }: PreviewProps) {
+	return <ChatBubbleScene phrase={v.tagText} />;
 }
 
 function GravestonePreview({ name, v }: PreviewProps) {

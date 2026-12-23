@@ -21,7 +21,9 @@ import {
 	BUBBLE_FIRST_ID,
 	BUBBLE_STOCK_ITEMS,
 	ensureTextItemStock,
+	fixChatBubbleText,
 	fixSpectatorTagText,
+	oldChatBubbleText,
 	oldSpectatorTagText,
 	STOCK_ROWS_MAX,
 	TEXT_STOCK_ITEMS,
@@ -159,5 +161,22 @@ describe("the ensure steps", () => {
 		expect(first.description).toContain("instead of *SPEC*");
 		expect(await textOf(edited._id)).toBe("Staff text.");
 		expect(await fixSpectatorTagText()).toBe(0);
+	});
+
+	test("a listed Chat Bubble says once that it is not in chat (#1776)", async () => {
+		const [bubble] = BUBBLE_STOCK_ITEMS;
+		if (!bubble) {
+			throw new Error("no Chat Bubbles");
+		}
+		const old = await makeItem({
+			description: oldChatBubbleText(bubble.name),
+			function: bubble.function,
+			type: bubble.type,
+		});
+		expect(await fixChatBubbleText()).toBe(1);
+		const item = await StoreItemModel.findById(old._id).lean();
+		expect(item?.description).toBe(bubble.description);
+		expect(bubble.description).not.toContain("in chat");
+		expect(await fixChatBubbleText()).toBe(0);
 	});
 });

@@ -206,6 +206,12 @@ export const playersLook = defineEvent({
 
 export const ChatMessagePayload = z.object({
 	/**
+	 * The phrase of a chat bubble (`!cb`, titantf/titan#1776). It shows above
+	 * the player's head only: it is stored for moderation and is in no chat,
+	 * in game or on the website, and never relayed.
+	 */
+	bubble: z.boolean().default(false),
+	/**
 	 * A public `say` line the server offers to every titan server (auto
 	 * cross-server chat, titantf/titan#813). The API relays it like a global
 	 * line while the `crossServerChat` flag is on and the player is not
@@ -232,7 +238,7 @@ export const ChatMessagePayload = z.object({
 export const chatMessage = defineEvent({
 	class: "social",
 	description:
-		"A chat line typed in game (legacy `titan/chat/log.sp`). Stored as a `ChatMessage` of the server's channel with `web: false` (not `postMessage`, which is web-only). `global` lines are emitted immediately and relayed to every other server by `GET /chat/messages`; a `crossChat` line (a public line, sent at the next tick) is relayed the same way while the `crossServerChat` flag is on and the player is not banned, gagged or muted on the network or over the relay cap, else kept local.",
+		"A chat line typed in game (legacy `titan/chat/log.sp`). Stored as a `ChatMessage` of the server's channel with `web: false` (not `postMessage`, which is web-only). `global` lines are emitted immediately and relayed to every other server by `GET /chat/messages`; a `crossChat` line (a public line, sent at the next tick) is relayed the same way while the `crossServerChat` flag is on and the player is not banned, gagged or muted on the network or over the relay cap, else kept local. A `bubble` line (the phrase of a chat bubble) is stored for moderation only: no chat shows it and it is never relayed.",
 	domain: "players-chat",
 	emitters: ["titan-chat"],
 	limits: { perPlayerPerMinute: 40, perServerPerMinute: 600 },

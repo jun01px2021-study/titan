@@ -68,7 +68,7 @@ export const CHAT_BUBBLE_SECONDS = 4;
 /** One Chat Bubble per player per this many seconds. */
 export const CHAT_BUBBLE_COOLDOWN_SECONDS = 5;
 /** Players farther away than this (Hammer units) do not see a bubble. */
-export const CHAT_BUBBLE_RANGE = 1200;
+export const CHAT_BUBBLE_RANGE = 800;
 /** How long a gravestone stands where its owner died. */
 export const GRAVESTONE_SECONDS = 20;
 /** Gravestones standing at once on one server; a new one takes the oldest one's place. */
@@ -217,7 +217,7 @@ export const ITEM_EFFECTS: readonly ItemEffectSpec[] = [
 		required: [],
 		slots: CHAT_BUBBLE_SLOTS,
 		type: "Chat Bubble",
-		where: `In game, above your head for players within ${CHAT_BUBBLE_RANGE} units when you use it from the !cb menu, and in chat.`,
+		where: `In game, above your head for players within ${CHAT_BUBBLE_RANGE} units when you use it from the !cb menu. Never in chat.`,
 	},
 	{
 		...TEXT,

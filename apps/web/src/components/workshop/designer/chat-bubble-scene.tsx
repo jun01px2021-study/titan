@@ -5,19 +5,14 @@
  * - `ChatBubbleMark`: the bubble alone. It is also the PICTURE of a Chat
  *   Bubble item on cards, in the shop and in the loadout, so a phrase needs no
  *   uploaded image. It scales with the font size of where it is put.
- * - `ChatBubbleScene`: the bubble over a player, and the same phrase in chat.
+ * - `ChatBubbleScene`: the bubble over a player.
  * Always in the game's colours, in both site themes: it is a picture of the
  * game. No hooks: it renders on the server too.
  */
 import { cn } from "@hype/ui/lib/utils";
 
 import { type ChatTeam, teamColor } from "./chat-colors";
-import {
-	GAME_BACKDROP,
-	GAME_CAPTION,
-	Tf2ChatLine,
-	Tf2ChatStrip,
-} from "./tf2-chat";
+import { GAME_BACKDROP, GAME_CAPTION } from "./tf2-chat";
 
 /** The callout's fill, its edge and its pointer, read off the game. */
 const BUBBLE_FILL = "#a63537";
@@ -92,32 +87,25 @@ export function Bust({ team }: { team: ChatTeam }) {
 
 /**
  * Everything players see when a Chat Bubble is used: the callout above the
- * head (players near you, for a few seconds) and the phrase in chat.
+ * head, for players near you and a few seconds. It is never in chat.
  */
 export function ChatBubbleScene({
-	name,
 	phrase,
 	team = "red",
 }: {
-	name: string;
 	phrase: string;
 	team?: ChatTeam;
 }) {
 	const text = phrase.trim();
 	return (
-		<>
-			<figure className={GAME_BACKDROP}>
-				<figcaption className={GAME_CAPTION}>
-					Above your head, for players near you
-				</figcaption>
-				<div className="flex flex-col items-center gap-1.5">
-					<ChatBubbleMark className="text-[17px]" phrase={text} />
-					<Bust team={team} />
-				</div>
-			</figure>
-			<Tf2ChatStrip label="In chat, at the same moment">
-				<Tf2ChatLine message={text || EMPTY_PHRASE} name={name} team={team} />
-			</Tf2ChatStrip>
-		</>
+		<figure className={GAME_BACKDROP}>
+			<figcaption className={GAME_CAPTION}>
+				Above your head, for players near you
+			</figcaption>
+			<div className="flex flex-col items-center gap-1.5">
+				<ChatBubbleMark className="text-[17px]" phrase={text} />
+				<Bust team={team} />
+			</div>
+		</figure>
 	);
 }

@@ -22,7 +22,7 @@ The <SiteLink href="/shop">item shop</SiteLink> sells ready-made items of every 
 | Spectator Tag | In chat, instead of \*SPEC\* in front of your name while you spectate. | 10 characters |
 | \*DEAD\* Tag | In chat, instead of \*DEAD\* in front of your name while you are dead. | 10 characters |
 | Gravestone Message | Above the gravestone that stands where you die, for players near it. | 64 characters |
-| Chat Bubble | Above your head and in chat when you use it with `!cb`. | 32 characters |
+| Chat Bubble | Above your head when you use it with `!cb`. | 32 characters |
 
 Spectator and \*DEAD\* Tags show between stars, like the game's own words: `GHOST` reads
 `*GHOST*` in chat. The stars don't count towards the 10 characters.
@@ -84,8 +84,8 @@ Don't want to see them? Turn off **Gravestones** in your
 ## Chat Bubbles
 
 A Chat Bubble is a ready-made phrase, such as *Push now!*, *Uber ready* or *gg*. Use it in
-game and it appears above your head and in chat. The phrases are written by staff, so
-players never type the text.
+game and it appears above your head, for players near you. It never shows in chat. The
+phrases are written by staff, so players never type the text.
 
 Equip up to eight bubbles in the **Chat Bubbles** group of your loadout. Click a
 slot to pick, change or empty it. **Bubble 1** to **Bubble 8** are the keys you press in game.
@@ -112,7 +112,9 @@ bind f1 "sm_cb 1"
 </Step>
 </Steps>
 
-- The bubble shows for **4 seconds** to players within about **1,200 units** of you.
+- The bubble shows for **4 seconds** to players within about **800 units** of you.
+- Someone who walks up to you sees it for the time that is left. It goes away for
+  someone who walks off.
 - One bubble every **5 seconds**.
 - You can use a bubble only while you are alive and on a team, and not while you are
   gagged or muted.

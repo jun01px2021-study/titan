@@ -8,13 +8,13 @@
 // (titan-items `sm_allbubbles`) to equip others. `sm_cb <1-8>` says a slot at
 // once, for binds. Using a phrase:
 // - shows TF2's callout above the player's head for TITAN_FX_BUBBLE_SECONDS to
-//   players within TITAN_FX_BUBBLE_RANGE units who have `chatBubbles` on (one
-//   annotation id per speaker: a new bubble replaces the old one);
-// - says the phrase through the normal chat path (Say_Log + Say_Broadcast:
-//   name formatting, hideChat, team rules);
-// - a hidden player's bubble and line go to their own team only (cloak, Dead
-//   Ringer, invisible, disguised: titan/hidden.inc, #1446), and a bubble that
-//   is up leaves the other screens the moment its speaker hides;
+//   players within TITAN_FX_BUBBLE_RANGE units who have `chatBubbles` on. It is
+//   the only place the phrase shows: it is never printed in chat (#1776);
+// - who walks into range sees it for the time left, who walks out loses it;
+// - the phrase goes to the chat log for moderation, marked as a bubble (Say_Log);
+// - a hidden player's bubble goes to their own team only (cloak, Dead Ringer,
+//   invisible, disguised: titan/hidden.inc, #1446), and a bubble that is up
+//   leaves the other screens the moment its speaker hides;
 // - one bubble per TITAN_FX_BUBBLE_COOLDOWN seconds; dead, spectating and
 //   gagged players cannot use one.
 // Phrases are written by staff (players never type them); the server checks
@@ -37,10 +37,24 @@ void Bubbles_Init()
 	}
 }
 
+/** Seconds between two looks at who is in range, only while a bubble is up. */
+#define BUBBLE_CHECK_SECONDS 0.25
+
+// The bubble on screen of each speaker.
+static char g_sBubbleUp[MAXPLAYERS + 1][BUBBLE_PHRASE_LEN];
+static float g_vBubbleAt[MAXPLAYERS + 1][3]; // where the speaker's head is, or was when they died
+static bool g_bBubbleTeamOnly[MAXPLAYERS + 1];
+static bool g_bBubbleSeen[MAXPLAYERS + 1][MAXPLAYERS + 1]; // [speaker][viewer]: on this viewer's screen
+static Handle g_hBubbleCheck;
+
 void Bubbles_OnPutInServer(int client)
 {
 	g_fBubbleReady[client] = 0.0;
 	g_fBubbleUntil[client] = 0.0;
+	for (int speaker = 1; speaker <= MaxClients; speaker++)
+	{
+		g_bBubbleSeen[speaker][client] = false;
+	}
 	for (int i = 0; i < BUBBLE_SLOTS; i++)
 	{
 		g_sBubble[client][i][0] = '\0';
@@ -49,7 +63,13 @@ void Bubbles_OnPutInServer(int client)
 
 void Bubbles_OnDisconnect(int client)
 {
-	Bubbles_Hide(client);
+	for (int viewer = 1; viewer <= MaxClients; viewer++)
+	{
+		if (viewer != client && g_bBubbleSeen[client][viewer])
+		{
+			Bubbles_Hide(client, viewer);
+		}
+	}
 	Bubbles_OnPutInServer(client);
 }
 
@@ -136,8 +156,8 @@ void Bubbles_OnConditionAdded(int client, TFCond condition)
 {
 	if (g_fBubbleUntil[client] > GetGameTime() && Titan_HidesCondition(condition))
 	{
-		g_fBubbleUntil[client] = 0.0;
-		Bubbles_Hide(client, true);
+		g_bBubbleTeamOnly[client] = true;
+		Bubbles_Update(client);
 	}
 }
 
@@ -168,15 +188,14 @@ void Bubbles_Use(int client, int slot)
 	}
 	g_fBubbleReady[client] = now + float(TITAN_FX_BUBBLE_COOLDOWN);
 	bool teamOnly = Titan_IsHidden(client);
-	// Every viewer's settings first (chatBubbles, hideChat), as Say does.
+	// Every viewer's `chatBubbles` first, as Say does for its settings.
 	Cache_RefreshAllSettings();
-	Bubbles_Show(client, g_sBubble[client][slot], teamOnly);
-	Say_Log(client, g_sBubble[client][slot], false, teamOnly);
-	Say_Broadcast(client, g_sBubble[client][slot], teamOnly, false);
+	Bubbles_Start(client, g_sBubble[client][slot], teamOnly);
+	Say_Log(client, g_sBubble[client][slot], false, teamOnly, _, _, true);
 }
 
 /** Who sees `speaker`'s bubble: near, bubbles on, and own team only for a hidden player. */
-static bool Bubbles_CanSee(int viewer, int speaker, const float origin[3], bool teamOnly)
+static bool Bubbles_CanSee(int viewer, int speaker)
 {
 	if (!Chat_IsHuman(viewer))
 	{
@@ -186,68 +205,122 @@ static bool Bubbles_CanSee(int viewer, int speaker, const float origin[3], bool 
 	{
 		return true;
 	}
-	if (!g_Cache[viewer].bubbles || (teamOnly && GetClientTeam(viewer) != GetClientTeam(speaker)))
+	if (!g_Cache[viewer].bubbles || (g_bBubbleTeamOnly[speaker] && GetClientTeam(viewer) != GetClientTeam(speaker)))
 	{
 		return false;
 	}
 	float eye[3];
 	GetClientEyePosition(viewer, eye);
-	return GetVectorDistance(origin, eye) <= TITAN_FX_BUBBLE_RANGE;
+	return GetVectorDistance(g_vBubbleAt[speaker], eye) <= TITAN_FX_BUBBLE_RANGE;
 }
 
-static void Bubbles_Show(int speaker, const char[] phrase, bool teamOnly)
+/** Put a new bubble of `speaker` on every screen it belongs on. */
+static void Bubbles_Start(int speaker, const char[] phrase, bool teamOnly)
 {
-	float origin[3];
-	GetClientEyePosition(speaker, origin);
+	strcopy(g_sBubbleUp[speaker], sizeof(g_sBubbleUp[]), phrase);
+	g_bBubbleTeamOnly[speaker] = teamOnly;
+	g_fBubbleUntil[speaker] = GetGameTime() + float(TITAN_FX_BUBBLE_SECONDS);
+	for (int viewer = 1; viewer <= MaxClients; viewer++)
+	{
+		g_bBubbleSeen[speaker][viewer] = false;
+	}
+	Bubbles_Update(speaker);
+	if (g_hBubbleCheck == null)
+	{
+		g_hBubbleCheck = CreateTimer(BUBBLE_CHECK_SECONDS, Timer_BubbleCheck, _, TIMER_REPEAT);
+	}
+}
+
+/** Follow who is near while a bubble is up; stops with the last one. */
+public Action Timer_BubbleCheck(Handle timer)
+{
+	bool any = false;
+	float now = GetGameTime();
+	for (int speaker = 1; speaker <= MaxClients; speaker++)
+	{
+		if (g_fBubbleUntil[speaker] > now && IsClientInGame(speaker))
+		{
+			any = true;
+			Bubbles_Update(speaker);
+		}
+	}
+	if (any)
+	{
+		return Plugin_Continue;
+	}
+	g_hBubbleCheck = null;
+	return Plugin_Stop;
+}
+
+/** Show `speaker`'s bubble to who may see it now and does not, and take it from who may not. */
+static void Bubbles_Update(int speaker)
+{
+	// A dead speaker's eyes are wherever they look on: the bubble stays put.
+	if (IsPlayerAlive(speaker))
+	{
+		GetClientEyePosition(speaker, g_vBubbleAt[speaker]);
+	}
+	for (int viewer = 1; viewer <= MaxClients; viewer++)
+	{
+		bool sees = Bubbles_CanSee(viewer, speaker);
+		if (sees == g_bBubbleSeen[speaker][viewer])
+		{
+			continue;
+		}
+		g_bBubbleSeen[speaker][viewer] = sees;
+		if (sees)
+		{
+			Bubbles_Show(speaker, viewer);
+		}
+		else
+		{
+			Bubbles_Hide(speaker, viewer);
+		}
+	}
+}
+
+/** Draw `speaker`'s bubble on `viewer`'s screen for the time it has left. */
+static void Bubbles_Show(int speaker, int viewer)
+{
 	Event event = CreateEvent("show_annotation", true);
 	if (event == null)
 	{
 		return;
 	}
-	event.SetFloat("worldPosX", origin[0]);
-	event.SetFloat("worldPosY", origin[1]);
-	event.SetFloat("worldPosZ", origin[2]);
+	event.SetFloat("worldPosX", g_vBubbleAt[speaker][0]);
+	event.SetFloat("worldPosY", g_vBubbleAt[speaker][1]);
+	event.SetFloat("worldPosZ", g_vBubbleAt[speaker][2]);
 	event.SetInt("id", BUBBLE_ANNOTATION_BASE + speaker);
 	event.SetInt("follow_entindex", speaker);
-	event.SetFloat("lifetime", float(TITAN_FX_BUBBLE_SECONDS));
+	event.SetFloat("lifetime", g_fBubbleUntil[speaker] - GetGameTime());
 	// The client reads %...% in annotation text as a key bind and prints
 	// "< NOT BOUND >" for anything else, so a typed "50%" shows the full-width
 	// "％", which draws as a percent sign (#1283, #1307).
 	char shown[256];
-	strcopy(shown, sizeof(shown), phrase);
+	strcopy(shown, sizeof(shown), g_sBubbleUp[speaker]);
 	ReplaceString(shown, sizeof(shown), "%", "％");
 	event.SetString("text", shown);
 	event.SetInt("visibilityBitfield", -1);
 	event.SetBool("show_distance", false);
 	event.SetBool("show_effect", false);
 	event.SetString("play_sound", "misc/null.wav");
-	for (int viewer = 1; viewer <= MaxClients; viewer++)
-	{
-		if (Bubbles_CanSee(viewer, speaker, origin, teamOnly))
-		{
-			event.FireToClient(viewer);
-		}
-	}
+	event.FireToClient(viewer);
 	event.Cancel();
-	g_fBubbleUntil[speaker] = teamOnly ? 0.0 : GetGameTime() + float(TITAN_FX_BUBBLE_SECONDS);
 }
 
-/** Remove `speaker`'s bubble from every other screen (they left), or only from those not on their team (they hid). */
-static void Bubbles_Hide(int speaker, bool othersOnly = false)
+/** Take `speaker`'s bubble from `viewer`'s screen. */
+static void Bubbles_Hide(int speaker, int viewer)
 {
+	if (!Chat_IsHuman(viewer))
+	{
+		return;
+	}
 	Event event = CreateEvent("hide_annotation", true);
 	if (event == null)
 	{
 		return;
 	}
 	event.SetInt("id", BUBBLE_ANNOTATION_BASE + speaker);
-	for (int viewer = 1; viewer <= MaxClients; viewer++)
-	{
-		if (viewer != speaker && Chat_IsHuman(viewer)
-			&& !(othersOnly && GetClientTeam(viewer) == GetClientTeam(speaker)))
-		{
-			event.FireToClient(viewer);
-		}
-	}
+	event.FireToClient(viewer);
 	event.Cancel();
 }

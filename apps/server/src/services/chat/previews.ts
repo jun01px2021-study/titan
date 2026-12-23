@@ -49,9 +49,9 @@ const namedText = (
 		.map(({ mention, text }) => (mention ? `@${mention.name}` : text))
 		.join("");
 
-/** Newest message matching `filter` (an index walk of one entry). */
+/** Newest message matching `filter`, chat bubbles aside (a short index walk). */
 const newest = (filter: { channel?: string }): Promise<LastRow | null> =>
-	ChatMessageModel.findOne(filter, LAST_FIELDS)
+	ChatMessageModel.findOne({ ...filter, bubble: { $ne: true } }, LAST_FIELDS)
 		.sort({ _id: -1 })
 		.lean<LastRow>()
 		.exec();

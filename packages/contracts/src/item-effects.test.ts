@@ -127,6 +127,11 @@ describe("registry", () => {
 describe("chat bubbles", () => {
 	const bubble = spec("Chat Bubble");
 
+	test("show above the head only, to players nearby (#1776)", () => {
+		expect(bubble.where).toContain("within 800 units");
+		expect(bubble.where).toContain("Never in chat.");
+	});
+
 	test("staff phrases with an optional readable colour", () => {
 		expect(parseEffectFunction(bubble, "|Nice shot!")).toEqual({
 			ok: true,

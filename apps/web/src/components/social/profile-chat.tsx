@@ -15,6 +15,8 @@ import { api } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
 
 interface ChatRow {
+	/** The phrase of a chat bubble: it showed above their head, not in chat. */
+	bubble: boolean;
 	createdAt: string | null;
 	id: string;
 	map: string;
@@ -34,6 +36,7 @@ const SAMPLE_LINES = [
 /** Layout only: a page of chat lines. */
 const SAMPLE_CHAT: { items: ChatRow[] } = {
 	items: SAMPLE_LINES.map((message, i) => ({
+		bubble: false,
 		createdAt: new Date(Date.UTC(2026, 11, 10, 12, i * 3)).toISOString(),
 		id: `sample-chat-${i}`,
 		map: "pl_upward",
@@ -83,7 +86,15 @@ export function ProfileChat({ steamId }: { steamId: string }) {
 								<TableCell className="whitespace-nowrap">
 									{r.createdAt ? formatDateTime(r.createdAt) : ""}
 								</TableCell>
-								<TableCell className="whitespace-normal">{r.message}</TableCell>
+								<TableCell className="whitespace-normal">
+									{r.message}
+									{r.bubble ? (
+										<span className="text-muted-foreground">
+											{" "}
+											(chat bubble)
+										</span>
+									) : null}
+								</TableCell>
 							</TableRow>
 						))}
 					</TableBody>

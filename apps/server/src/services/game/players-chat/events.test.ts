@@ -12,6 +12,9 @@ import {
 } from "@hype/db";
 
 import type { App } from "../../../app";
+import { listMessages } from "../../chat/messages";
+import { lastMessages } from "../../chat/previews";
+import { recentChat } from "../../social/profile-extras";
 import { createSimServer } from "../testing/sim";
 import {
 	A,
@@ -194,6 +197,38 @@ describe("chat.message", () => {
 			steamId: A,
 			web: false,
 		});
+	});
+
+	test("a chat bubble is kept for moderation and is in no chat (#1776)", async () => {
+		const sim = await createSimServer(app);
+		sim.connect(A);
+		sim.emit("chat.message", A, { message: "hello" });
+		await sim.flush();
+		const row = sim.emit("chat.message", A, {
+			bubble: true,
+			crossChat: true,
+			global: true,
+			message: "Push now!",
+		});
+		expect(resultOf(sim, await sim.flush(), row).status).toBe("applied");
+
+		const stored = await ChatMessageModel.findOne({ bubble: true }).lean();
+		expect(stored).toMatchObject({ global: false, message: "Push now!" });
+		expect((await recentChat(A)).map((r) => [r.message, r.bubble])).toEqual(
+			expect.arrayContaining([
+				["Push now!", true],
+				["hello", false],
+			])
+		);
+
+		const channel = await addressOf(sim);
+		for (const id of [channel, "global"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: two small reads
+			const page = await listMessages(id, {}, null);
+			expect(page.items.map((m) => m.message)).toEqual(["hello"]);
+			const { last } = await lastMessages([id], null);
+			expect(last.get(id)?.message).toBe("hello");
+		}
 	});
 
 	test("rejects empty and oversized-after-trim lines are cut, not stored twice", async () => {

@@ -52,9 +52,14 @@ export type MessageRow = ChatLiveRow;
 
 export const isGlobal = (channel: string) => channel === GLOBAL_CHAT_CHANNEL;
 
-/** Mongo filter for a channel: global shows every message (legacy load_chat). */
-const channelFilter = (channel: string): { channel?: string } =>
-	isGlobal(channel) ? {} : { channel };
+/**
+ * Mongo filter for a channel: global shows every message (legacy load_chat).
+ * The phrases of chat bubbles are in no channel (titantf/titan#1776).
+ */
+const channelFilter = (channel: string) => ({
+	bubble: { $ne: true },
+	...(isGlobal(channel) ? {} : { channel }),
+});
 
 function assertChannel(channel: string): void {
 	if (!isValidChannel(channel)) {

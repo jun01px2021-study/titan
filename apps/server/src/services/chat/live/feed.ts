@@ -141,6 +141,14 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 		}
 	};
 
+	/** A chat line. A chat bubble's phrase is in no chat (titantf/titan#1776). */
+	const publishMessage = (row: ChatLiveRow & { bubble?: boolean | null }) => {
+		sawId(row._id);
+		if (row.bubble !== true) {
+			hub.publish({ kind: "message", row });
+		}
+	};
+
 	/** A system line: a map start, a map line, or players who came or went. */
 	const publishServerRow = (coll: string, doc: Record<string, unknown>) => {
 		if (coll === maps) {
@@ -179,8 +187,7 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 		} else if (coll === messages && change.operationType === "delete") {
 			publishDelete(change);
 		} else if (coll === messages && doc) {
-			sawId(doc._id);
-			hub.publish({ kind: "message", row: doc as unknown as ChatLiveRow });
+			publishMessage(doc as unknown as ChatLiveRow);
 		} else if (coll === signals && doc) {
 			publishSignal(doc);
 		} else if (doc) {
@@ -201,8 +208,7 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 				.limit(POLL_BATCH)
 				.lean<ChatLiveRow[]>();
 			for (const row of rows) {
-				sawId(row._id);
-				hub.publish({ kind: "message", row });
+				publishMessage(row);
 			}
 		} catch {
 			// The database is away: the next tick tries again.

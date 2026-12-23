@@ -289,7 +289,7 @@ Related: [How do I report a post, comment or forum thread?](/help) · [Forum](/f
 | **Death Card** | A quote shown to the player who kills you | 80 characters |
 | **Spectator Tag** | Your text instead of \\*SPEC\\*, between stars | 10 characters |
 | **\\*DEAD\\* Tag** | Your text instead of \\*DEAD\\*, between stars | 10 characters |
-| **Chat Bubble** | A phrase above your head and in chat | 32 characters |
+| **Chat Bubble** | A phrase above your head, for players near you | 32 characters |
 | **Gravestone Message** | Words above the gravestone where you die | 64 characters |
 | **Title** | Words above your head, and after your name on the site. One colour or a moving gradient | 24 characters |
 | **Building Title** | Words above your sentry gun, dispenser and teleporters | 24 characters |
