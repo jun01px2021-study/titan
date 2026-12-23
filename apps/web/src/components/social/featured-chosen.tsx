@@ -83,7 +83,7 @@ export function Chosen({
 	return (
 		<ol
 			aria-label="Picked, in order"
-			className="relative grid gap-1.5"
+			className="relative grid grid-cols-1 gap-1.5"
 			ref={list}
 		>
 			{picked.map((option, i) => (

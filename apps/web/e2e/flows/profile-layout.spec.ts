@@ -217,6 +217,10 @@ for (const view of [DESKTOP, PHONE]) {
 			}
 			const picked = items.getByRole("list", { name: "Picked, in order" });
 			await expect(picked.locator("[data-row]")).toHaveCount(3);
+			// A long name is cut short, not the buttons after it.
+			expect(
+				await picked.evaluate((list) => list.scrollWidth - list.clientWidth)
+			).toBeLessThanOrEqual(0);
 			await dragToTop(page, picked.locator("[data-row]"), c.id, view);
 			await items.getByRole("button", { exact: true, name: "Save" }).click();
 			await expect(items).toBeHidden();
