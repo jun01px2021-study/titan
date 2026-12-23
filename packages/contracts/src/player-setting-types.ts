@@ -248,6 +248,7 @@ export const flag = <K extends string>(
 		inverted?: boolean;
 		needsStamp?: boolean;
 		seasonal?: boolean;
+		shownWhen?: Common["shownWhen"];
 	} = {}
 ) => ({ ...extra, default: fallback, key, label, type: "boolean" as const });
 
@@ -272,7 +273,7 @@ export const pick = <K extends string>(
 	label: string,
 	fallback: number,
 	labels: readonly string[],
-	extra: { description?: string } = {}
+	extra: { description?: string; shownWhen?: Common["shownWhen"] } = {}
 ) => ({
 	...extra,
 	default: fallback,
