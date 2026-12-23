@@ -30,6 +30,7 @@ const MAIN = read("titan-cosmetics.sp");
 const APPLY = read("titan-cosmetics", "skin_apply.sp");
 const GLOBALS = read("titan-cosmetics", "globals.sp");
 const MENU = read("titan-cosmetics", "skin_menu.sp");
+const SKIN = read("titan-cosmetics", "skin.sp");
 const STATUE = read("titan-cosmetics", "skin_statue.sp");
 const WEAPONS = read("titan-cosmetics", "skin_weapons.sp");
 const STOCK = read("titan-cosmetics", "skin_stock.sp");
@@ -128,7 +129,7 @@ describe("skin covers weapons (#1549)", () => {
 		expect(body(STATUE, "void SkinStatue_OnDeath(")).toContain(
 			"SKIN_END_DEATH"
 		);
-		expect(body(MENU, "void Skin_OnInventory(")).toContain("SKIN_END_LOADOUT");
+		expect(body(SKIN, "void Skin_OnInventory(")).toContain("SKIN_END_LOADOUT");
 		expect(body(MAIN, "public void OnMapEnd(")).toContain(
 			"SkinCopy_OnMapEnd()"
 		);
