@@ -30,11 +30,6 @@ export function dailyRoom(data: WithdrawalRequirementsResponse): number {
 	return Math.max(0, (limit?.need ?? 0) - (limit?.have ?? 0));
 }
 
-/** The same in whole refined; 0 until it is known. */
-export const dailyLeft = (
-	data: WithdrawalRequirementsResponse | undefined
-): number => (data ? Math.floor(dailyRoom(data)) : 0);
-
 function RequirementRow({
 	requirement,
 }: {
@@ -66,8 +61,10 @@ function RequirementRow({
 /** Every requirement with a tick, or what is still missing. */
 export function WithdrawRequirements({
 	query,
+	title,
 }: {
 	query: UseQueryResult<WithdrawalRequirementsResponse>;
+	title: string;
 }) {
 	const { data } = query;
 	return (
@@ -76,7 +73,7 @@ export function WithdrawRequirements({
 			className="space-y-3 rounded-lg bg-tint p-3 text-sm"
 		>
 			<h3 className="font-semibold" id="withdraw-requirements">
-				{data?.allowed ? "You can withdraw" : "What you need to withdraw"}
+				{title}
 			</h3>
 			<QueryState
 				empty={null}

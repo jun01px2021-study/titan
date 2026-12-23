@@ -7,21 +7,24 @@ import {
 	useWithdrawRequirements,
 	WithdrawRequirements,
 } from "../exchange/withdraw-requirements";
-import type { CommerceMeta, ExchangeOverview } from "../types";
+import type { ExchangeOverview } from "../types";
+import { requirementsTitle } from "./model";
+import { useWithdrawStock } from "./use-withdraw-items";
 import { WithdrawItems } from "./withdraw-items";
 
-export function WithdrawTab({
-	data,
-	meta,
-}: {
-	data: ExchangeOverview;
-	meta: CommerceMeta;
-}) {
+export function WithdrawTab({ data }: { data: ExchangeOverview }) {
 	const requirements = useWithdrawRequirements();
+	const stock = useWithdrawStock();
 	return (
 		<div className="space-y-4">
-			<WithdrawRequirements query={requirements} />
-			<WithdrawItems data={data} meta={meta} requirements={requirements.data} />
+			<WithdrawRequirements
+				query={requirements}
+				title={requirementsTitle(
+					requirements.data?.allowed ?? false,
+					stock.data?.delivery
+				)}
+			/>
+			<WithdrawItems data={data} requirements={requirements.data} />
 		</div>
 	);
 }

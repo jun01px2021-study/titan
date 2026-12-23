@@ -18,17 +18,15 @@ import type { Withdrawal } from "./use-withdrawal";
 /** The order button, or the reason it is closed. */
 export function OrderAction({
 	busy,
-	onMetal,
 	onOrder,
 	withdrawal: { block, count, ready, total, trim },
 }: {
 	busy: boolean;
-	onMetal: () => void;
 	onOrder: () => void;
 	withdrawal: Withdrawal;
 }) {
 	if (block && ready) {
-		return <BlockNotice block={block} onMetal={onMetal} onTrim={trim} />;
+		return <BlockNotice block={block} onTrim={trim} />;
 	}
 	if (count === 0) {
 		return null;
@@ -188,9 +186,11 @@ export function PicksSheet({
 					<PickSummary gems={gems} total={total} />
 				</div>
 			</SheetBody>
-			<SheetFooter className="pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-				{action}
-			</SheetFooter>
+			{action ? (
+				<SheetFooter className="pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+					{action}
+				</SheetFooter>
+			) : null}
 		</BottomSheet>
 	);
 }

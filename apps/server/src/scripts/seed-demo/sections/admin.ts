@@ -60,7 +60,7 @@ export async function seedAdmin(s: Seeder): Promise<void> {
 		});
 	}
 
-	// Gem exchange: stock, sell gems for credits, request a refined withdrawal.
+	// Gem exchange: stock, sell gems for credits.
 	await s.attempt(root, "PUT", "/commerce/admin/stock", {
 		priceCents: 6,
 		quantity: 40,
@@ -73,9 +73,6 @@ export async function seedAdmin(s: Seeder): Promise<void> {
 	});
 	await s.attempt(s.user("u07"), "POST", "/commerce/exchange/sell", {
 		gems: 300,
-	});
-	await s.attempt(s.user("u08"), "POST", "/commerce/exchange/withdraw", {
-		refined: 1,
 	});
 
 	// Titan+ via keys (only when TRADEBOT_ENABLED; 503 otherwise).

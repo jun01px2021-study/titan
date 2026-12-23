@@ -334,6 +334,28 @@ export function withdrawGems(
 	);
 }
 
+/**
+ * POST /exchange/withdraw. New orders for metal sent by hand are paused (#524)
+ * until withdrawals check where the gems came from: only an order that is
+ * already stored is repeated, everything else is refused before gems move.
+ * Orders in the queue go on as before (staff, the player's cancel).
+ */
+export async function requestMetalWithdrawal(
+	userId: Id,
+	refined: number,
+	idempotencyKey: string
+) {
+	const stored = await ExchangeOrderModel.exists({ idempotencyKey, userId });
+	if (!stored) {
+		throw new CommerceError(
+			503,
+			"WITHDRAWALS_PAUSED",
+			"Withdrawals open later. Nothing was charged."
+		);
+	}
+	return await withdrawGems(userId, refined, idempotencyKey);
+}
+
 /* --------------------------------- reads ---------------------------------- */
 
 /** Exchange dashboard (external/exchange index.php). */

@@ -153,7 +153,7 @@ function OrderHead({
 	);
 }
 
-/** Refined Metal that staff send: shown until it is on its way. */
+/** Refined Metal ordered before the pause: shown until it is on its way. */
 export function MetalOrderCard({ order }: { order: ExchangeOrder }) {
 	const title = `${formatRefined(order.amount / SCRAP_PER_REFINED)} Refined Metal ordered`;
 	return (
@@ -163,7 +163,11 @@ export function MetalOrderCard({ order }: { order: ExchangeOrder }) {
 			data-metal-order=""
 		>
 			<OrderHead
-				detail="Staff send it to your Steam trade URL within 24 hours."
+				detail={
+					order.cancellable
+						? "Staff check it before anything is sent. Until then you can cancel it and get all your gems back."
+						: "Staff checked it. It comes to your Steam trade URL."
+				}
 				gems={order.gemsSpent}
 				icon={PackageIcon}
 				title={title}

@@ -38,8 +38,8 @@ import {
 	exchangeOverview,
 	getStock,
 	orderHistory,
+	requestMetalWithdrawal,
 	sellGems,
-	withdrawGems,
 } from "../../services/commerce/exchange";
 import { cancelWithdrawal } from "../../services/commerce/exchange-cancel";
 import { createTf2Order } from "../../services/commerce/exchange-tf2";
@@ -143,16 +143,24 @@ export const exchangeRoutes = new Hono<AppEnv>()
 				)
 			)
 	)
-	/** POST /exchange/withdraw { refined } (withdraw.php / gems.php buy_items). */
+	/**
+	 * POST /exchange/withdraw { refined } (withdraw.php / gems.php buy_items).
+	 * New orders are paused (#524): see `requestMetalWithdrawal`.
+	 */
 	.post(
 		"/exchange/withdraw",
+		describe({
+			errors: [{ code: "WITHDRAWALS_PAUSED", status: 503 }],
+			summary: "Withdraw gems as refined metal (new orders are paused)",
+			tags: ["commerce"],
+		}),
 		requireUser,
 		purchaseLimit,
 		idempotent(),
 		validate("json", exchangeWithdrawRequestSchema),
 		async (c) =>
 			c.json(
-				await withdrawGems(
+				await requestMetalWithdrawal(
 					currentUser(c).id,
 					c.req.valid("json").refined,
 					requestKey(c)

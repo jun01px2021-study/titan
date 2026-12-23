@@ -205,13 +205,10 @@ export function PickSummary({ gems, total }: { gems: number; total: number }) {
 export function BlockNotice({
 	block: { detail, fix, title },
 	className,
-	onMetal,
 	onTrim,
 }: {
 	block: WithdrawBlock;
 	className?: string;
-	/** Shows the Refined Metal that staff send. */
-	onMetal: () => void;
 	/** Drops the picks that are no longer free. */
 	onTrim: () => void;
 }) {
@@ -223,11 +220,6 @@ export function BlockNotice({
 		>
 			<p className="font-semibold text-sm">{title}</p>
 			<p className="text-muted-foreground text-sm">{detail}</p>
-			{fix === "metal" ? (
-				<Button onClick={onMetal} size="sm">
-					Withdraw Refined Metal
-				</Button>
-			) : null}
 			{fix === "trim" ? (
 				<Button onClick={onTrim} size="sm">
 					Remove them

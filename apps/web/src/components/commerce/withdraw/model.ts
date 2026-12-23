@@ -4,6 +4,7 @@
 
 import {
 	type ExchangeOrderItem,
+	type ItemDeliveryState,
 	type ItemOrderStep,
 	MAX_WITHDRAW_ITEMS,
 	type WithdrawItem,
@@ -175,7 +176,7 @@ export function trimPicks(picks: Picks, items: readonly WithdrawItem[]): Picks {
 export interface WithdrawBlock {
 	detail: string;
 	/** What the page offers to lift it, when it can. */
-	fix?: "metal" | "tradeUrl" | "trim";
+	fix?: "tradeUrl" | "trim";
 	title: string;
 }
 
@@ -198,9 +199,8 @@ export function deliveryBlock(stock: WithdrawStock): WithdrawBlock | null {
 	if (stock.delivery === "off") {
 		return {
 			detail:
-				"You can look at the items and their prices, and order them once it opens. Until then staff send Refined Metal by hand.",
-			fix: "metal",
-			title: "Bot delivery isn't open yet",
+				"You can look at the items and their prices now. You order them here once withdrawals open.",
+			title: "Withdrawals open later",
 		};
 	}
 	if (stock.delivery === "offline") {
@@ -218,6 +218,19 @@ export function deliveryBlock(stock: WithdrawStock): WithdrawBlock | null {
 		};
 	}
 	return null;
+}
+
+/** Over the requirements: "You can withdraw" only while orders are taken. */
+export function requirementsTitle(
+	allowed: boolean,
+	delivery: ItemDeliveryState | undefined
+): string {
+	if (delivery === "off") {
+		return "What you need once withdrawals open";
+	}
+	return allowed && delivery === "open"
+		? "You can withdraw"
+		: "What you need to withdraw";
 }
 
 /** What about the account is in the way; null when nothing is. */

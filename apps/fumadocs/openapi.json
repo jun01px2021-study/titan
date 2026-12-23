@@ -21200,12 +21200,18 @@
 				"operationId": "post_api_commerce_exchange_withdraw",
 				"responses": {
 					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"503": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`WITHDRAWALS_PAUSED`",
+						"x-error-codes": ["WITHDRAWALS_PAUSED"]
+					},
 					"default": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "Error (`{ error: { code, message, details? } }`)"
 					}
 				},
 				"tags": ["commerce"],
+				"summary": "Withdraw gems as refined metal (new orders are paused)",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"refined":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},"required":["refined"]}}},"required":true},
 				"security": [{"session":[]}],

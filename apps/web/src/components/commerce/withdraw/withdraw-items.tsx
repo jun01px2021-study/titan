@@ -9,8 +9,6 @@ import type {
 	WithdrawStock,
 } from "@hype/contracts/item-withdrawals";
 import type { WithdrawalRequirementsResponse } from "@hype/contracts/withdrawal-requirements";
-import { BottomSheet } from "@hype/ui/components/bottom-sheet";
-import { SheetBody } from "@hype/ui/components/sheet-parts";
 import { cn } from "@hype/ui/lib/utils";
 import { useMemo, useState } from "react";
 
@@ -19,13 +17,11 @@ import { FilterPill } from "@/components/items/picker/facet-select";
 import { ItemPicker } from "@/components/items/picker/item-picker";
 import { useStoredValue } from "@/hooks/use-stored-value";
 
-import type { CommerceMeta, ExchangeOrder, ExchangeOverview } from "../types";
-import { MetalForm } from "./metal-form";
+import type { ExchangeOrder, ExchangeOverview } from "../types";
 import {
 	deliveryBlock,
 	openMetalOrders,
 	shownItemOrders,
-	type WithdrawBlock,
 	withdrawPickerItem,
 } from "./model";
 import { ItemOrderCard, MetalOrderCard } from "./order-status";
@@ -42,11 +38,15 @@ import {
 
 const AFFORDABLE_KEY = "titan.withdraw.affordable";
 const NO_ORDERS: readonly ExchangeOrder[] = [];
+/** Nothing for "off": the notice beside the items says it, once. */
 const BOT_STATE = {
-	off: { dot: "bg-warning", text: "Not open yet" },
+	off: null,
 	offline: { dot: "bg-muted-foreground", text: "Bot offline" },
 	open: { dot: "bg-success", text: "Bot online" },
-} as const satisfies Record<ItemDeliveryState, { dot: string; text: string }>;
+} as const satisfies Record<
+	ItemDeliveryState,
+	{ dot: string; text: string } | null
+>;
 
 function Heading({
 	delivery,
@@ -108,31 +108,6 @@ function PlacedOrders({
 			{metal.map((order) => (
 				<MetalOrderCard key={order.id} order={order} />
 			))}
-		</section>
-	);
-}
-
-/** Why item orders wait, and the metal staff send until they open. */
-function MetalPanel({
-	block,
-	data,
-	meta,
-}: {
-	block: WithdrawBlock;
-	data: ExchangeOverview;
-	meta: CommerceMeta;
-}) {
-	return (
-		<section
-			aria-label={block.title}
-			className="shrink-0 space-y-3 rounded-2xl bg-card p-4 shadow-sm"
-			data-withdraw-block=""
-		>
-			<div className="space-y-1">
-				<h3 className="font-semibold text-lg">{block.title}</h3>
-				<p className="text-muted-foreground text-sm">{block.detail}</p>
-			</div>
-			<MetalForm data={data} meta={meta} />
 		</section>
 	);
 }
@@ -199,11 +174,9 @@ function StockPicker({
 
 export function WithdrawItems({
 	data,
-	meta,
 	requirements,
 }: {
 	data: ExchangeOverview;
-	meta: CommerceMeta;
 	requirements: WithdrawalRequirementsResponse | undefined;
 }) {
 	const withdrawal = useWithdrawal(data, requirements);
@@ -215,24 +188,18 @@ export function WithdrawItems({
 	const hasOrders = itemOrders.length + metalOrders.length > 0;
 	const [confirming, setConfirming] = useState(false);
 	const [sheetOpen, setSheetOpen] = useState(false);
-	const [metalOpen, setMetalOpen] = useState(false);
 	const order = useWithdrawItems(() => {
 		withdrawal.setPicks({});
 		setSheetOpen(false);
 	});
 	const closed = query.data ? deliveryBlock(stock) : null;
-	// Staff send metal by hand only until the bot delivers.
-	const metalBlock = closed?.fix === "metal" ? closed : null;
+	// Not open for anyone: the notice stands alone, nothing can be ordered.
+	const notOpen = stock.delivery === "off";
 	// Closed for everyone, or picks that are gone: said above the items too.
 	const notice = closed ?? (query.data && block?.fix === "trim" ? block : null);
-	const showMetal = () => {
-		setSheetOpen(false);
-		setMetalOpen(true);
-	};
-	const action = (
+	const action = notOpen ? null : (
 		<OrderAction
 			busy={order.isPending}
-			onMetal={showMetal}
 			onOrder={() => {
 				setSheetOpen(false);
 				setConfirming(true);
@@ -256,7 +223,6 @@ export function WithdrawItems({
 						<BlockNotice
 							block={notice}
 							className="lg:hidden"
-							onMetal={showMetal}
 							onTrim={withdrawal.trim}
 						/>
 					) : null}
@@ -273,15 +239,11 @@ export function WithdrawItems({
 						hasOrders ? "lg:row-start-2" : "lg:row-start-1"
 					)}
 				>
-					{metalBlock ? (
-						<MetalPanel block={metalBlock} data={data} meta={meta} />
+					{notOpen && closed ? (
+						<BlockNotice block={closed} onTrim={withdrawal.trim} />
 					) : null}
-					{metalBlock && count === 0 ? null : (
-						<PicksCard
-							action={metalBlock ? null : action}
-							gems={gems}
-							withdrawal={withdrawal}
-						/>
+					{notOpen && count === 0 ? null : (
+						<PicksCard action={action} gems={gems} withdrawal={withdrawal} />
 					)}
 				</aside>
 			</div>
@@ -292,19 +254,6 @@ export function WithdrawItems({
 				open={sheetOpen}
 				withdrawal={withdrawal}
 			/>
-			<BottomSheet
-				onOpenChange={setMetalOpen}
-				open={metalOpen && metalBlock !== null}
-				title="Withdraw Refined Metal"
-			>
-				<SheetBody className="px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-					<MetalForm
-						data={data}
-						meta={meta}
-						onPlaced={() => setMetalOpen(false)}
-					/>
-				</SheetBody>
-			</BottomSheet>
 			<ConfirmOrder
 				gems={gems}
 				onConfirm={() => order.mutate({ picks, total })}

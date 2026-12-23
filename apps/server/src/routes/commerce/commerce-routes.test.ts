@@ -4,7 +4,7 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 
 import { IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts/idempotency";
-import { InventoryItemModel, StockModel } from "@hype/db";
+import { ExchangeOrderModel, InventoryItemModel, StockModel } from "@hype/db";
 import { Hono } from "hono";
 
 import type { AppEnv } from "../../lib/http";
@@ -22,6 +22,7 @@ process.env.DATABASE_URL = testDbUrl("routes");
 process.env.JOBS_ENABLED = "false";
 const { onError } = await import("../../lib/http");
 const { commerceRoutes } = await import("../commerce");
+const { withdrawGems } = await import("../../services/commerce/exchange");
 const { openWithdrawals } = await import(
 	"../../services/commerce/testing/open-withdrawals"
 );
@@ -114,17 +115,36 @@ describe("POST /shop/buy", () => {
 });
 
 describe("POST /exchange/withdraw and /exchange/sell", () => {
-	test("replay after stock ran out returns the original order", async () => {
+	test("a new metal order is refused while withdrawals are paused", async () => {
+		await StockModel.deleteMany({});
+		await StockModel.create({ priceCents: 5, quantity: 3, type: "refined" });
+		const u = await makeUser({ gems: 5000 });
+		const res = await post("/exchange/withdraw", u, { refined: 1 });
+		expect(res.status).toBe(503);
+		expect(await res.json()).toMatchObject({
+			error: { code: "WITHDRAWALS_PAUSED" },
+		});
+		expect((await profileOf(u))?.gems).toBe(5000);
+		expect(await ExchangeOrderModel.countDocuments({ userId: u })).toBe(0);
+		expect((await StockModel.findOne({ type: "refined" }))?.quantity).toBe(3);
+	});
+
+	test("an order from before the pause is repeated and can be cancelled", async () => {
 		await StockModel.deleteMany({});
 		await StockModel.create({ priceCents: 5, quantity: 1, type: "refined" });
 		const u = await makeUser({ gems: 5000 });
 		const key = crypto.randomUUID();
-		const first = await post("/exchange/withdraw", u, { refined: 1 }, key);
-		expect(first.status).toBe(200);
+		const { order } = await withdrawGems(u, 1, key);
 		const again = await post("/exchange/withdraw", u, { refined: 1 }, key);
 		expect(again.status).toBe(200);
-		expect(again.headers.get(IDEMPOTENT_REPLAY_HEADER)).toBe("true");
+		expect(await again.json()).toMatchObject({
+			order: { id: order.id },
+			replayed: true,
+		});
 		expect((await profileOf(u))?.gems).toBe(4000);
+		const cancel = await post(`/exchange/orders/${order.id}/cancel`, u, {});
+		expect(cancel.status).toBe(200);
+		expect((await profileOf(u))?.gems).toBe(5000);
 	});
 
 	test("concurrent sells with distinct keys are capped by the balance", async () => {

@@ -21,6 +21,7 @@ import {
 	pickCount,
 	pickLines,
 	removeOne,
+	requirementsTitle,
 	setCount,
 	shownItemOrders,
 	tapItem,
@@ -155,12 +156,12 @@ describe("withdrawBlock", () => {
 		expect(withdrawBlock(facts())).toBeNull();
 	});
 
-	test("bot delivery that is not open comes first and offers metal", () => {
+	test("withdrawals that are not open come first and offer nothing to press", () => {
 		const closed = withdrawBlock(
 			facts({ hasTradeUrl: false, stock: stock({ delivery: "off" }) })
 		);
-		expect(closed?.title).toBe("Bot delivery isn't open yet");
-		expect(closed?.fix).toBe("metal");
+		expect(closed?.title).toBe("Withdrawals open later");
+		expect(closed?.fix).toBeUndefined();
 		expect(
 			withdrawBlock(facts({ stock: stock({ delivery: "offline" }) }))?.title
 		).toBe("Titan Bot is offline");
@@ -168,6 +169,17 @@ describe("withdrawBlock", () => {
 			withdrawBlock(facts({ stock: stock({ items: [], readable: false }) }))
 				?.title
 		).toBe("The items can't be read");
+	});
+
+	test("the requirements say what is needed until withdrawals open", () => {
+		expect(requirementsTitle(true, "off")).toBe(
+			"What you need once withdrawals open"
+		);
+		expect(requirementsTitle(true, undefined)).toBe(
+			"What you need to withdraw"
+		);
+		expect(requirementsTitle(false, "open")).toBe("What you need to withdraw");
+		expect(requirementsTitle(true, "open")).toBe("You can withdraw");
 	});
 
 	test("names the trade URL and the requirements that are missing", () => {

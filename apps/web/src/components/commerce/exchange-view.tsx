@@ -122,7 +122,7 @@ export function ExchangeView() {
 					<SellCard gems={gems} meta={meta} />
 				</TabsContent>
 				<TabsContent className="pt-4" value="withdraw">
-					<WithdrawTabLazy data={data} meta={meta} />
+					<WithdrawTabLazy data={data} />
 				</TabsContent>
 				{minor ? null : (
 					<TabsContent className="pt-4" value="keys">
