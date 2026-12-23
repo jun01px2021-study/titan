@@ -16,6 +16,9 @@ export interface CatalogEntry {
 	a?: string;
 	/** Body groups this item sets on the class model: { hat: 1 }. */
 	b?: Record<string, number>;
+	/** The holiday a cosmetic can only be worn on (items_game's
+	 * holiday_restriction): "halloween_or_fullmoon", "birthday". */
+	h?: string;
 	/** Backpack icon, under materials/ and without .vtf. */
 	i?: string;
 	/** Model, under models/ and without .mdl. */
@@ -24,6 +27,11 @@ export interface CatalogEntry {
 	n: string;
 	/** The item is newer than the converted models: there is no 3D model yet. */
 	nm?: 1;
+	/** A cosmetic that takes paint. */
+	p?: 1;
+	/** Where a cosmetic sits on the body: its own equip regions first, then
+	 * those they take up as well. Two that share one can't be worn together. */
+	r?: string[];
 	/** primary, secondary, melee, pda, pda2, building, or cosmetic. */
 	s: string;
 	/** Styles that change the model or hide more. */

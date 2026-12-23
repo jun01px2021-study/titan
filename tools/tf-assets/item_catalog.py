@@ -1,7 +1,8 @@
 """The TF2 item catalog the stage and the server read: every weapon and
 cosmetic a class can equip, by its definition index (the number Steam and
 the game use), with its name, slot, model, backpack icon, the body groups
-it hides and, for a weapon, the stand pose it is held in. One file per class (items-<class>.json), so a loadout screen loads
+it hides and, for a weapon, the stand pose it is held in, for a cosmetic
+where it sits on the body, if it takes paint and which holiday it needs. One file per class (items-<class>.json), so a loadout screen loads
 one class; the format is CatalogEntry in packages/tf-stage/src/catalog.ts.
 
   build(schema, tokens) -> Catalog
@@ -241,7 +242,32 @@ def _held_role(entry, item, slot, worn):
         entry["a"] = anim
 
 
-def _entry(item, catalog, slot, model_name, class_id, name):
+def equip_regions(item, conflicts):
+    """Where a cosmetic sits on the body: its own regions first (items_game's
+    equip_regions, or the one equip_region), then the regions those take up as
+    well (equip_conflicts: a whole_head also covers the hat and the face). Two
+    items whose lists share a region can't be worn together."""
+    many = child(item, "equip_regions")
+    one = (text(item, "equip_region") or "").strip().lower()
+    own = [region.lower() for region in ordered_keys(many)] if many else [one] if one else []
+    taken = {region.lower() for name in own for region in (child(conflicts, name) or {})}
+    return own + sorted(taken.difference(own))
+
+
+def _cosmetic_facts(entry, item, conflicts):
+    """What only a cosmetic has: its regions ("r"), whether paint sticks to it
+    ("p") and the holiday it can be worn on ("h")."""
+    regions = equip_regions(item, conflicts)
+    if regions:
+        entry["r"] = regions
+    if text(child(item, "capabilities"), "paintable") == "1":
+        entry["p"] = 1
+    holiday = (text(item, "holiday_restriction") or "").strip().lower()
+    if holiday:
+        entry["h"] = holiday
+
+
+def _entry(item, catalog, slot, model_name, class_id, name, conflicts=None):
     """One class's catalog entry for an item, or None for a cosmetic without a model."""
     item_class = (text(item, "item_class") or "").lower()
     worn = item_class.startswith("tf_wearable")
@@ -264,7 +290,9 @@ def _entry(item, catalog, slot, model_name, class_id, name):
     hides = bodygroups(visuals)
     if hides:
         entry["b"] = hides
-    if not cosmetic:
+    if cosmetic:
+        _cosmetic_facts(entry, item, conflicts)
+    else:
         _held_role(entry, item, slot, worn)
     extra = model_key(text(item, "extra_wearable"))
     if extra:
@@ -293,6 +321,7 @@ def build(schema, tokens, resolved=None):
     """The catalog of every class. `resolved` ({defindex: item with prefabs
     applied}) is filled in for the caller's own use."""
     prefabs = child(schema, "prefabs") or {}
+    conflicts = child(schema, "equip_conflicts") or {}
     resolved = {} if resolved is None else resolved
     catalog = Catalog()
     for defindex, raw in numbered_items(schema):
@@ -308,7 +337,7 @@ def build(schema, tokens, resolved=None):
             slot = _slot(used, class_id, base_slot)
             if not (slot in COSMETIC_SLOTS or slot in WEAPON_SLOTS):
                 continue
-            entry = _entry(item, catalog, slot, model_name, class_id, name)
+            entry = _entry(item, catalog, slot, model_name, class_id, name, conflicts)
             if entry is not None:
                 catalog.classes[class_id][defindex] = entry
                 classes.append(class_id)
