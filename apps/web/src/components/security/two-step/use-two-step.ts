@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
 import { TWO_STEP_API } from "./passkey-browser";
@@ -27,7 +28,7 @@ export const useTwoStep = ({ follow = false }: { follow?: boolean } = {}) =>
 	useQuery({
 		queryFn: () => api.get<TwoStepStatus>(TWO_STEP_API),
 		queryKey: TWO_STEP_KEY,
-		refetchInterval: follow ? FOLLOW_MS : false,
+		refetchInterval: follow ? livePoll(FOLLOW_MS) : false,
 		refetchOnWindowFocus: "always",
 	});
 

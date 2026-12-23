@@ -92,6 +92,7 @@ const OWN_KEYS = new Set([
 	"components/legends/legends-fight-news.tsx",
 	"components/market/market-browser.tsx",
 	"components/secret-santa/use-santa.ts",
+	"components/security/two-step/use-two-step.ts",
 	"components/servers/admin/builds-panel.tsx",
 	"components/servers/admin/map-pools/pool-queries.ts",
 	"components/servers/admin/hosts/host-queries.ts",

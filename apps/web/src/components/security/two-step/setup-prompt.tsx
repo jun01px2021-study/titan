@@ -76,6 +76,7 @@ export function SetupPrompt({ onDone }: { onDone: () => void }) {
 			<p
 				aria-live="polite"
 				className="flex items-center gap-2 text-muted-foreground text-sm"
+				role="status"
 			>
 				{opened ? (
 					<>
