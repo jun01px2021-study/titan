@@ -395,6 +395,8 @@ describe("no old tag", () => {
 		]
 			// Ultimate Mapchooser is vendored as released (#827): titan-chattag swaps its [UMC] and [SM] at runtime.
 			.filter((file) => !file.startsWith("server/plugins/umc/"))
+			// So is Dev Cmds (#1765), with its [SM].
+			.filter((file) => file !== "server/plugins/sm_dev_cmds.sp")
 			.filter((file) => !file.endsWith("titan-chattag.sp"));
 		expect(files.length).toBeGreaterThan(50);
 		const found = files.flatMap((file) =>

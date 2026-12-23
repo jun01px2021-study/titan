@@ -9,6 +9,9 @@ const DIRS = ["tf/addons/sourcemod/scripting", "server/plugins"];
 const OVERRIDES = "tf/addons/sourcemod/configs/admin_overrides.cfg";
 /** Dev Cmds (#1765): root on purpose, the group titan-owners allows its commands to owners. */
 const OWNERS_ONLY = "server/plugins/sm_dev_cmds.sp";
+/** Tells an admin that a Dev Cmds command is for owners, so it asks who is one. */
+const OWNERS_REFUSAL =
+	"tf/addons/sourcemod/scripting/titan-admin/refusal.sp: CheckCommandAccess(client, command, ADMFLAG_ROOT)";
 const STAFF_LIST = "docs/game/live-commands/third-party.md";
 const OFF = [
 	"sm_unload",
@@ -71,10 +74,15 @@ describe("no command asks for root (#1762)", () => {
 		const root = checked.flatMap((file) =>
 			accessCalls(readFileSync(join(GAME, file), "utf8"))
 				.filter(({ text }) => asksForRoot(text))
-				.map(({ line }) => `${file}:${line}`)
+				.map(({ line, text }) => ({
+					at: `${file}:${line}`,
+					call: `${file}: ${text}`,
+				}))
 		);
 		// Give the command a flag admins have: cheats (n), config (i), rcon (m) or changemap (g).
-		expect(root).toEqual([]);
+		const wrong = root.filter(({ call }) => call !== OWNERS_REFUSAL);
+		expect(wrong.map(({ at }) => at)).toEqual([]);
+		expect(root.length).toBe(1);
 	});
 
 	test("command overrides", () => {
