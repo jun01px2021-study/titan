@@ -38,16 +38,6 @@ export interface Author {
 	steamId: string | null;
 }
 
-export interface CommentItem {
-	author: Author;
-	createdAt: string;
-	id: string;
-	messageHtml: string;
-}
-
-/** `GET /votes/:id/comments`, `GET /submissions/:id/comments` — oldest first. */
-export type CommentPage = CursorPage<CommentItem>;
-
 /* ---------------------------------- votes --------------------------------- */
 
 export interface VoteCard {
@@ -96,7 +86,7 @@ export interface MyVote {
 }
 
 export interface VoteDetail {
-	/** Total comments; the thread itself is `GET /votes/:id/comments`. */
+	/** Total comments; the comments are those of the page (./comment-pages). */
 	commentCount: number;
 	expired: boolean;
 	me: {
@@ -285,7 +275,7 @@ export interface WorkshopDetail extends SubmissionSocial {
 	}[];
 	/** "In N collections": public collections that hold it (`./workshop-social`). */
 	collections: SubmissionCollections;
-	/** Total comments; the thread itself is `GET /submissions/:id/comments`. */
+	/** Total comments; the comments are those of the page (./comment-pages). */
 	commentCount: number;
 	/** Made in the Item Designer (`./workshop-designs`); null for everything else. */
 	design: WorkshopDesignView | null;
@@ -348,7 +338,7 @@ export interface ReviewChangeResult {
 	result: ReviewResult;
 }
 
-/** Created resources (`POST /submissions`, comments, filters). */
+/** Created resources (`POST /submissions`, filters). */
 export interface CreatedId {
 	id: string;
 }

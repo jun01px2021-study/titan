@@ -30,7 +30,7 @@ export function CommunityTiers({
 	const titleId = useId();
 	const mine = byPlace && rank !== null ? communityRewardTier(rank) : null;
 	return (
-		<section aria-labelledby={titleId} className="mt-5">
+		<section aria-labelledby={titleId} className="cg-card">
 			<h3 className="font-bold text-base" id={titleId}>
 				Rewards by place
 			</h3>

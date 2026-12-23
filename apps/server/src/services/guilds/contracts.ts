@@ -35,6 +35,7 @@ import {
 	type WeekLean,
 	weekRow,
 } from "./contract-bars";
+import { withMyRuns } from "./contract-run-tasks";
 import { GuildError } from "./errors";
 import { logGuildEvent } from "./events";
 import {
@@ -92,12 +93,16 @@ export async function guildContractWeek(
 		? await pointsOf(week, Math.min(nowMs + 1, start + WEEK_MS))
 		: new Map();
 	const contracts = week
-		? await toDtos(week, barsFrom(week, raw), {
-				nowMs,
-				raw,
-				roster: await rosterOf(guild._id),
-				viewerId,
-			})
+		? await withMyRuns(
+				await toDtos(week, barsFrom(week, raw), {
+					nowMs,
+					raw,
+					roster: await rosterOf(guild._id),
+					viewerId,
+				}),
+				week,
+				viewerId
+			)
 		: [];
 	return {
 		canManage: guildCan(member.rank, "contracts"),

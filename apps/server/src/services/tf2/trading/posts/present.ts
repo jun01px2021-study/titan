@@ -1,11 +1,13 @@
 // Turns stored posts into the API's Post fields, with each owner's public
-// face (name and avatar from the site profile, Steam id from the post) and
-// the prices of the items on trades, loaded once for a whole batch of posts.
+// face (name and avatar from the site profile, Steam id from the post), its
+// number of comments and the prices of the items on trades, loaded once for a
+// whole batch of posts.
 
 import type { ItemSpec } from "@hype/contracts/tf2-trading/item-spec";
 import type { Post, Trader } from "@hype/contracts/tf2-trading/posts";
 import { ProfileModel, type Tf2ListingDoc, type Tf2PostDoc } from "@hype/db";
 
+import { pageCommentCounts } from "../../../social/page-counts";
 import { loadItemPrices, type PriceOf } from "../../prices/item-prices";
 import { isModerator, ownsPost, type TradingActor } from "../access";
 
@@ -39,7 +41,7 @@ export async function loadFaces(userIds: readonly UserId[]): Promise<Traders> {
 	);
 }
 
-/** A site user's public face, with the Steam id stored on their post or comment. */
+/** A site user's public face, with the Steam id stored on their post. */
 export function traderSummary(
 	userId: UserId,
 	steamId: string,
@@ -57,6 +59,8 @@ export function traderSummary(
 
 /** What presenting a batch of posts needs, loaded once for the batch. */
 export interface PostContext {
+	/** Comments by post id; a post without any is not in it. */
+	comments: ReadonlyMap<string, number>;
 	/** What an item on these trades is worth, where it is known (#1375). */
 	priceOf: PriceOf;
 	traders: Traders;
@@ -85,16 +89,20 @@ function tradedItems(posts: readonly Tf2PostDoc[]): ItemSpec[] {
 	});
 }
 
-/** The owners' faces of these posts and their items' prices, read at once. */
+/** These posts' owners, comment counts and item prices, read at once. */
 export async function loadPostContext(
 	posts: readonly Tf2PostDoc[],
 	viewer: TradingActor | null
 ): Promise<PostContext> {
-	const [traders, priceOf] = await Promise.all([
+	const [traders, priceOf, comments] = await Promise.all([
 		loadFaces(posts.map((post) => post.ownerId)),
 		loadItemPrices(tradedItems(posts)),
+		pageCommentCounts(
+			"trade",
+			posts.map((post) => post._id.toString())
+		),
 	]);
-	return { priceOf, traders, viewer };
+	return { comments, priceOf, traders, viewer };
 }
 
 /** The fields every post has in API responses. */
@@ -110,7 +118,7 @@ export function presentPost(post: Tf2PostDoc, context: PostContext): Post {
 		...(post.closedReason === "items_gone"
 			? { closedReason: post.closedReason }
 			: {}),
-		commentCount: post.commentCount,
+		commentCount: context.comments.get(post._id.toString()) ?? 0,
 		createdAt: post.createdAt.toISOString(),
 		hidden: post.hidden,
 		hiddenReason: seesReason ? post.hiddenReason : null,

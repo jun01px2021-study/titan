@@ -10,11 +10,11 @@ import { ZoneText } from "@/components/core/zone-text";
 import { BackLink } from "@/components/site/back-link";
 import { Prose } from "@/components/site/prose";
 import { SIDE_TITLE } from "@/components/site/section-title";
+import { PageThread } from "@/components/social/page-thread";
 import { useMe } from "@/hooks/use-me";
 import { countLabel } from "@/lib/format";
 
 import type { CalendarEvent } from "./calendar-links";
-import { Comments } from "./comments";
 import { LiveBadge } from "./event-banner";
 import { TagList } from "./event-card";
 import { EventContracts } from "./event-contracts";
@@ -293,7 +293,7 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 						<Extras detail={detail} />
 					</div>
 
-					<Comments eventId={event.id} />
+					<PageThread closed={event.deleted} id={event.id} type="event" />
 				</div>
 			</div>
 		</div>

@@ -9,8 +9,6 @@
 //   DELETE /:id                  soft delete {reason, all}
 //   POST   /:id/ballots          vote {optionIds, ticket}
 //   POST   /:id/close|accept     moderation
-//   GET    /:id/comments         discussion (cursor, oldest first)
-//   POST   /:id/comments
 //
 // Every mutation requires an Idempotency-Key.
 import { IDEMPOTENCY_HEADER } from "@hype/contracts/idempotency";
@@ -27,10 +25,6 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
-import {
-	addVoteComment,
-	listVoteComments,
-} from "../../services/workshop/comments";
 import { countVotingTickets } from "../../services/workshop/tickets";
 import {
 	getVoteDetail,
@@ -48,8 +42,6 @@ import {
 import {
 	actorOf,
 	ballotBody,
-	commentBody,
-	commentsQuery,
 	deleteVoteBody,
 	idParam,
 	optionalActor,
@@ -174,35 +166,4 @@ export const voteRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("param", idParam),
 		async (c) => c.json(await acceptVote(actorOf(c), c.req.valid("param").id))
-	)
-	.get(
-		"/:id/comments",
-		validate("param", idParam),
-		validate("query", commentsQuery),
-		async (c) =>
-			c.json(
-				await listVoteComments(
-					c.req.valid("param").id,
-					optionalActor(c),
-					c.req.valid("query")
-				)
-			)
-	)
-	.post(
-		"/:id/comments",
-		describe({ status: 201 }),
-		requireUser,
-		rateLimit({ key: "workshop.vote.comment", max: 5, windowMs: 60_000 }),
-		idempotent(),
-		validate("param", idParam),
-		validate("json", commentBody),
-		async (c) =>
-			c.json(
-				await addVoteComment(
-					actorOf(c),
-					c.req.valid("param").id,
-					c.req.valid("json").message
-				),
-				201
-			)
 	);

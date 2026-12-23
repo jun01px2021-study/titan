@@ -1,13 +1,13 @@
-// The parts of the board page (#1667): the contract the player holds on top,
-// then what the open tab has to take and what is finished. Pure, so the split
-// can be tested without the page.
+// The parts of a board tab (#1667): what the player holds there, then what
+// there is to take and what is finished. Pure, so the split can be tested
+// without the page.
 import { applyHubView } from "@hype/contracts/contracts-hub-filter";
 import type { HubFacets, HubView } from "@hype/contracts/contracts-hub-view";
 
 import { untilLabel } from "@/components/merchants/merchant-events";
 
 import { type DisplayState, displayState } from "./hub-model";
-import { onBoard } from "./hub-tabs";
+import { BOARD_TABS, type BoardTab, onBoard, scopeHub } from "./hub-tabs";
 import type { ContractsHub, HubContract } from "./types";
 
 const HELD: readonly DisplayState[] = ["active", "late", "ready"];
@@ -16,17 +16,21 @@ const WAITING: readonly DisplayState[] = ["offered", "locked"];
 const isHeld = (c: HubContract, nowMs: number): boolean =>
 	onBoard(c.kind) && HELD.includes(displayState(c, nowMs));
 
-/**
- * The board contracts the player holds, of every tab: finished ones that wait
- * for their claim, and the running ones.
- */
-export function heldContracts(
-	contracts: readonly HubContract[],
+const isReady = (c: HubContract, nowMs: number): boolean =>
+	isHeld(c, nowMs) && displayState(c, nowMs) === "ready";
+
+/** How many finished contracts wait for their claim on each board tab. */
+export function claimCounts(
+	hub: ContractsHub,
 	nowMs: number
-): { ready: HubContract[]; running: HubContract[] } {
-	const held = contracts.filter((c) => isHeld(c, nowMs));
-	const ready = held.filter((c) => displayState(c, nowMs) === "ready");
-	return { ready, running: held.filter((c) => !ready.includes(c)) };
+): Record<BoardTab, number> {
+	const counts: Record<BoardTab, number> = { elite: 0, market: 0, side: 0 };
+	for (const tab of BOARD_TABS) {
+		counts[tab] = scopeHub(hub, tab).contracts.filter((c) =>
+			isReady(c, nowMs)
+		).length;
+	}
+	return counts;
 }
 
 const finishedAt = (c: HubContract): number =>
@@ -38,6 +42,8 @@ export interface BoardParts {
 	/** Claimed, dropped and timed out, the newest first. */
 	completed: HubContract[];
 	facets: HubFacets;
+	/** What the player holds here, whatever the filters: finished ones first. */
+	held: HubContract[];
 	/** Contracts the tab has to take before any filter. */
 	stock: HubContract[];
 }
@@ -47,8 +53,8 @@ const isGone = (c: HubContract, nowMs: number): boolean =>
 	c.status === "offered" && displayState(c, nowMs) === "ended";
 
 /**
- * One board tab cut into its parts, after the player's filters. What the
- * player holds is in the panel on top, so it is in neither part.
+ * One board tab cut into its parts, after the player's filters. A filter is
+ * about finding a contract to take, so it never hides the one that runs.
  */
 export function boardParts(
 	hub: ContractsHub,
@@ -59,6 +65,7 @@ export function boardParts(
 		(c) => !(isHeld(c, nowMs) || isGone(c, nowMs))
 	);
 	const { facets, ids } = applyHubView(rest, { ...view, status: [] }, nowMs);
+	const held = hub.contracts.filter((c) => isHeld(c, nowMs));
 	const byId = new Map(rest.map((c) => [c.id, c]));
 	const shown = ids.flatMap((id) => byId.get(id) ?? []);
 	const waits = (c: HubContract) => WAITING.includes(displayState(c, nowMs));
@@ -68,6 +75,10 @@ export function boardParts(
 			.filter((c) => !waits(c))
 			.sort((a, b) => finishedAt(b) - finishedAt(a)),
 		facets,
+		held: [
+			...held.filter((c) => isReady(c, nowMs)),
+			...held.filter((c) => !isReady(c, nowMs)),
+		],
 		stock: rest.filter(waits),
 	};
 }

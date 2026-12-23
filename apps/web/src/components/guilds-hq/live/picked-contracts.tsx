@@ -16,6 +16,7 @@ import {
 	PlusIcon,
 	ScrollTextIcon,
 } from "lucide-react";
+import { useState } from "react";
 
 import { Num } from "@/components/core/num";
 import { PlayerLevel } from "@/components/player/player-level";
@@ -25,6 +26,7 @@ import { ShareBar } from "../hq/share-bar";
 import { PlayerFace } from "../parts";
 import { amount, MEDAL_NAMES } from "../words";
 import { ContractMembersButton, MyCountdown } from "./contract-members";
+import { CardTasks, ContractDetails } from "./contract-tasks";
 
 const CATEGORY_ICONS: Record<GuildPickedContract["category"], LucideIcon> = {
 	class: AwardIcon,
@@ -126,22 +128,11 @@ export function ContractContributors({
 	);
 }
 
-/** What one run asks, in a line: the description, else the tasks. */
-function asks({ description, tasks }: GuildPickedContract): string {
-	if (description) {
-		return description;
-	}
-	const [first, ...more] = tasks;
-	if (!first) {
-		return "";
-	}
-	return more.length > 0 ? `${first}, and ${more.length} more` : first;
-}
-
 /**
- * One picked contract: what it asks, the guild's bar with its three medals,
- * the points so far and the next medal, the viewer's own share, and who
- * carried it. `wide` lays the only contract of a week out across the page.
+ * One picked contract: its tasks with the viewer's progress (#1655), the
+ * guild's bar with its three medals, the points so far and the next medal,
+ * the viewer's own share, and who carried it. Opening it shows the full text
+ * and every task. `wide` lays the only contract of a week out across the page.
  */
 export function PickedContractCard({
 	busy = false,
@@ -160,7 +151,7 @@ export function PickedContractCard({
 	// An API from before the category was sent: the plain contract icon.
 	const Icon = CATEGORY_ICONS[contract.category] ?? ScrollTextIcon;
 	const next = nextMedal(contract.progress, contract.goal);
-	const line = asks(contract);
+	const [open, setOpen] = useState(false);
 	return (
 		<article
 			aria-label={contract.name}
@@ -170,21 +161,24 @@ export function PickedContractCard({
 					"lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-x-8 lg:p-5"
 			)}
 		>
-			<div className="flex items-start gap-3">
-				<span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-tint-strong">
-					<Icon aria-hidden="true" className="size-5" />
-				</span>
-				<div className="min-w-0 flex-1">
-					<h3 className="text-balance break-words font-display font-extrabold text-xl uppercase leading-none">
-						{contract.name}
-					</h3>
-					{line ? (
-						<p className="mt-1 line-clamp-2 text-muted-foreground text-sm">
-							{line}
-						</p>
-					) : null}
+			<div className="flex min-w-0 flex-col gap-3.5">
+				<div className="flex items-start gap-3">
+					<span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-tint-strong">
+						<Icon aria-hidden="true" className="size-5" />
+					</span>
+					<div className="min-w-0 flex-1">
+						<h3 className="text-balance break-words font-display font-extrabold text-xl uppercase leading-none">
+							{contract.name}
+						</h3>
+						{contract.description ? (
+							<p className="mt-1 line-clamp-2 text-muted-foreground text-sm">
+								{contract.description}
+							</p>
+						) : null}
+					</div>
+					<PinMark busy={busy} contract={contract} onPin={onPin} />
 				</div>
-				<PinMark busy={busy} contract={contract} onPin={onPin} />
+				<CardTasks contract={contract} onOpen={() => setOpen(true)} />
 			</div>
 			<div className="mt-auto flex min-w-0 flex-col gap-3.5">
 				<div>
@@ -221,6 +215,7 @@ export function PickedContractCard({
 				) : null}
 				<ContractContributors contract={contract} members={members} />
 			</div>
+			<ContractDetails contract={contract} onOpenChange={setOpen} open={open} />
 		</article>
 	);
 }

@@ -47,7 +47,7 @@ function RowProgress({ contract }: { contract: HubContract }) {
 /**
  * One contract as a row of the list (#990): what it is, what it pays next, its
  * clock and its one action. The name opens the whole card in a window, a
- * drawer from the bottom on a phone.
+ * drawer from the bottom on a phone; a contract is given up there.
  */
 export function ContractRow({
 	actions,
@@ -93,6 +93,7 @@ export function ContractRow({
 			<Button
 				aria-label={`Claim ${title}`}
 				busy={pending}
+				className="bg-success text-white hover:bg-success/90"
 				onClick={() => actions.onClaim([contract.id])}
 				size="sm"
 			>

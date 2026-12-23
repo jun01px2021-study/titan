@@ -71,8 +71,8 @@ export async function seedWorkshop(s: Seeder): Promise<void> {
 			});
 		}
 		for (const u of s.players.slice(i + 10, i + 12)) {
-			await s.attempt(u, "POST", `/workshop/submissions/${id}/comments`, {
-				message: "Looks great — the colours really pop.",
+			await s.attempt(u, "POST", `/social/pages/workshop/${id}/comments`, {
+				content: "Looks great — the colours really pop.",
 			});
 		}
 		if (i === 0 || i === 2) {
@@ -161,9 +161,9 @@ export async function seedWorkshop(s: Seeder): Promise<void> {
 		await s.attempt(
 			s.players[i] ?? null,
 			"POST",
-			`/workshop/votes/${vote._id}/comments`,
+			`/social/pages/vote/${vote._id}/comments`,
 			{
-				message: "Great options this time!",
+				content: "Great options this time!",
 			}
 		);
 		if (i === 2) {

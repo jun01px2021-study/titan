@@ -37,13 +37,14 @@ describe("comment boxes (#1365)", () => {
 		expect(own).toEqual(OWN_EDITOR);
 	});
 
-	test("trades, events and Workshop use it", () => {
+	test("trades, events and Workshop have the thread of a page (#1636)", () => {
 		for (const path of [
-			"events/comments.tsx",
-			"tf2/outpost/trade-thread.tsx",
-			"workshop/client.tsx",
+			"events/event-detail.tsx",
+			"tf2/outpost/trade-row.tsx",
+			"workshop/submission-detail.tsx",
+			"workshop/vote-detail.tsx",
 		]) {
-			expect(read(path)).toContain("<CommentComposer");
+			expect(read(path)).toContain("<PageThread");
 		}
 	});
 

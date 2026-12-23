@@ -10,8 +10,6 @@ const WORDS: Readonly<Record<string, string | undefined>> = {
 	ASSET_ALREADY_ON_SALE: "One of these items already has a sell order.",
 	BOOKMARK_LIMIT: "Your bookmarks are full. Remove one first.",
 	BUMP_COOLDOWN: "This trade was bumped a moment ago. Try again later.",
-	COMMENT_LIMIT: "This trade has the most comments it can hold.",
-	COMMENT_LOCKED: "This comment can no longer be changed.",
 	INVENTORY_PRIVATE:
 		"Your Steam backpack is private. Set it to public in Steam, then try again.",
 	ITEM_UNAVAILABLE:

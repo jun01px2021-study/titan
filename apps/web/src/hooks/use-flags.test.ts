@@ -35,6 +35,7 @@ describe("feature flags on the web", () => {
 				"/contracts/market",
 				"/contracts/side",
 				"/contracts/elite",
+				"/contracts/guild",
 				"/contracts/daily",
 				"/contracts/campaign",
 				"/contracts/community",

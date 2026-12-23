@@ -60,11 +60,7 @@ import type {
 	NotificationSummary,
 	SettingsResponse,
 } from "@hype/contracts/core";
-import type {
-	EventCommentsPage,
-	LiveAndSoon,
-	RaidsResponse,
-} from "@hype/contracts/events";
+import type { LiveAndSoon, RaidsResponse } from "@hype/contracts/events";
 import type { FeatureSwitches } from "@hype/contracts/feature-switches";
 import type {
 	CreateThreadResponse,
@@ -247,7 +243,6 @@ export type ContractConformance = [
 	// events
 	Expect<Check<Json<"/events", "$get">, LiveAndSoon>>,
 	Expect<Check<Json<"/events/raids", "$get">, RaidsResponse>>,
-	Expect<Check<Json<"/events/:id/comments", "$get">, EventCommentsPage>>,
 	// forum
 	Expect<Check<Json<"/forum/threads", "$post">, CreateThreadResponse>>,
 	Expect<Check<Json<"/forum/threads/new", "$get">, NewThreadsResponse>>,

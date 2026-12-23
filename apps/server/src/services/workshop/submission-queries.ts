@@ -4,7 +4,6 @@ import {
 	mongoose,
 	type ReviewResult,
 	WorkshopChangelogModel,
-	WorkshopCommentModel,
 	WorkshopImageModel,
 	WorkshopRatingModel,
 	WorkshopStatModel,
@@ -16,6 +15,7 @@ import { pageResult } from "@hype/db/lib/pagination";
 import { asShown } from "../../lib/staff-buttons";
 import { renderContentMarkdown } from "../core/format";
 import { phraseSearch, SEARCH_MAX_TIME_MS } from "../core/text-search";
+import { pageCommentCounts } from "../social/page-counts";
 
 import { collectionsOfSubmission } from "./collection-queries";
 import {
@@ -209,8 +209,8 @@ export async function getSubmissionDetail(
 				{ returnDocument: "after" }
 			).lean()) ?? found)
 		: found;
-	const [images, stats, changelogs, myRating, commentCount] = await Promise.all(
-		[
+	const [images, stats, changelogs, myRating, commentCounts] =
+		await Promise.all([
 			WorkshopImageModel.find({ workshopId: doc._id })
 				.sort("position _id")
 				.lean(),
@@ -226,9 +226,8 @@ export async function getSubmissionDetail(
 						workshopId: doc._id,
 					}).lean()
 				: Promise.resolve(null),
-			WorkshopCommentModel.countDocuments({ workshopId: doc._id }),
-		]
-	);
+			pageCommentCounts("workshop", [String(doc._id)]),
+		]);
 	// The viewer's vote and favourite, and "In N collections".
 	const [marks, collections] = await Promise.all([
 		loadViewerMarks(actor, [doc._id]),
@@ -255,7 +254,7 @@ export async function getSubmissionDetail(
 			title: c.title,
 		})),
 		collections,
-		commentCount,
+		commentCount: commentCounts.get(String(doc._id)) ?? 0,
 		design,
 		images: images.map((i) => ({
 			description: i.description ?? "",

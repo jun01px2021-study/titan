@@ -247,7 +247,7 @@ function ListView(props: Omit<ListProps, "hub"> & { hub: ContractsHub }) {
 
 /**
  * One tab of the Contracts page on the hub's data. The board's three tabs
- * (Market, Side Hustle, Elite Class) share the board page (#1667); Daily and
+ * (Market, Side Hustle, Elite) share the board page (#1667); Daily and
  * Campaign are a list with one side panel on the right (on a phone, over the
  * list). It only draws what it is given; a container fetches the hub, keeps
  * the view (in the URL and per user) and wires the actions.

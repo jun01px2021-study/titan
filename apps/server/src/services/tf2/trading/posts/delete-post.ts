@@ -1,15 +1,13 @@
-// An owner deletes their own post for good, with its comment thread and the
-// bookmarks on it. A post a moderator hid, or one with an undecided report on
-// it or on a comment under it, stays until the moderators are done with it:
+// An owner deletes their own post for good, with the bookmarks on it; nobody
+// can open the comments of a post that is gone. A post a moderator hid, or one
+// with an undecided report, stays until the moderators are done with it:
 // deleting must not be a way around a report.
 
 import {
 	type Tf2BookmarkDoc,
-	type Tf2CommentDoc,
 	type Tf2PostDoc,
 	type Tf2ReportDoc,
 	Tf2TradeBookmarkModel,
-	Tf2TradeCommentModel,
 	Tf2TradePostModel,
 	Tf2TradeReportModel,
 } from "@hype/db";
@@ -61,9 +59,6 @@ export async function deleteOwnPost(
 		throw notFound(POST_NAMES[post.kind]);
 	}
 	await Promise.all([
-		Tf2TradeCommentModel.deleteMany(
-			asFilter<Tf2CommentDoc>({ postId: post._id })
-		),
 		Tf2TradeBookmarkModel.deleteMany(
 			asFilter<Tf2BookmarkDoc>({ postId: post._id })
 		),

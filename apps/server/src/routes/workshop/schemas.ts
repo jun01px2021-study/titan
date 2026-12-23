@@ -7,7 +7,6 @@ import {
 	WORKSHOP_RARITIES,
 	WORKSHOP_TYPES,
 } from "@hype/db";
-import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { z } from "zod";
 
 import { type AppContext, currentUser, objectId } from "../../lib/http";
@@ -76,13 +75,6 @@ const csv = <T extends z.ZodType<string, string>>(item: T) =>
 export const viewQuery = z.object({ view: z.enum(["0", "1"]).optional() });
 export const idParam = z.object({ id: objectId });
 export const reasonBody = z.object({ reason: text(1000).default("") });
-export const commentBody = z.object({
-	message: text(5000).pipe(z.string().min(1, "Comment is empty")),
-});
-/** Discussion threads: oldest first, 50 per page. */
-export const commentsQuery = cursorQuerySchema.extend({
-	limit: z.coerce.number().int().min(1).max(100).default(50),
-});
 
 /* ---------------------------------- votes --------------------------------- */
 

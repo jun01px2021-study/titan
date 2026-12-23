@@ -5,22 +5,14 @@
 //   GET    /:id                 one post (a hidden one only for owner and mods)
 //   POST   /:id/close           close the caller's post (body: where it sold, optional)
 //   POST   /:id/bump            back to the top, once per 30 minutes, free
-//   DELETE /:id                 delete the caller's post with its thread
+//   DELETE /:id                 delete the caller's post
 //   POST   /:id/report          report someone else's post
-//   GET    /:id/comments        the thread, oldest first
-//   POST   /:id/comments        add a comment
 //   PUT    /:id/bookmark        set or clear the caller's bookmark
 
 import {
 	bookmarkInputSchema,
 	bookmarkStateSchema,
 } from "@hype/contracts/tf2-trading/bookmarks";
-import {
-	commentInputSchema,
-	commentListSchema,
-	commentPageSchema,
-	tradeCommentSchema,
-} from "@hype/contracts/tf2-trading/comments";
 import {
 	reportInputSchema,
 	reportSchema,
@@ -41,10 +33,6 @@ import { type AppEnv, requireUser, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { setBookmark } from "../../services/tf2/trading/bookmarks/bookmark-service";
-import {
-	addComment,
-	listComments,
-} from "../../services/tf2/trading/comments/comment-service";
 import type { TradingDeps } from "../../services/tf2/trading/deps";
 import { POST_NAMES } from "../../services/tf2/trading/errors";
 import { tradingDeps } from "../../services/tf2/trading/live-deps";
@@ -68,12 +56,10 @@ import { assertMayPost } from "./may-post";
 import {
 	actorOf,
 	bookmarkLimit,
-	commentLimit,
 	idParam,
 	noQuery,
 	readLimit,
 	reportLimit,
-	steamActorOf,
 	viewerOf,
 	writeLimit,
 } from "./shared";
@@ -198,7 +184,7 @@ export function addPostRoutes<T extends Tf2PostDoc, R>(
 				{ code: "UNDER_REVIEW", status: 409 },
 			],
 			response: postDeletedSchema,
-			summary: `Delete the caller's ${name} with its comments and bookmarks`,
+			summary: `Delete the caller's ${name} and the bookmarks on it`,
 		}),
 		requireUser,
 		writeLimit,
@@ -236,58 +222,6 @@ export function addPostRoutes<T extends Tf2PostDoc, R>(
 				c.req.valid("json")
 			);
 			return c.json(report, 201);
-		}
-	);
-
-	app.get(
-		"/:id/comments",
-		describe({
-			response: commentPageSchema,
-			summary: `The comments under one ${name}, oldest first`,
-		}),
-		readLimit,
-		validate("param", idParam),
-		validate("query", commentListSchema),
-		async (c) =>
-			c.json(
-				await listComments(
-					kind,
-					c.req.valid("param").id,
-					viewerOf(c),
-					c.req.valid("query")
-				)
-			)
-	);
-
-	app.post(
-		"/:id/comments",
-		describe({
-			errors: [
-				{ code: "OFFER_NOT_ALLOWED", status: 400 },
-				{ code: "STEAM_ACCOUNT_REQUIRED", status: 403 },
-				{ code: "COMMENT_LIMIT", status: 409 },
-				{ code: "POST_CLOSED", status: 409 },
-				{ code: "POST_HIDDEN", status: 409 },
-			],
-			response: tradeCommentSchema,
-			status: 201,
-			summary: `Comment on a live ${name} (plain text, keys and metal only)`,
-		}),
-		requireUser,
-		commentLimit,
-		idempotent(),
-		validate("param", idParam),
-		validate("json", commentInputSchema),
-		async (c) => {
-			await assertMayPost(c);
-			const comment = await addComment(
-				kind,
-				c.req.valid("param").id,
-				steamActorOf(c),
-				c.req.valid("json"),
-				tradingDeps().now()
-			);
-			return c.json(comment, 201);
 		}
 	);
 

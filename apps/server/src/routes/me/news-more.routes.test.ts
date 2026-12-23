@@ -39,7 +39,6 @@ const {
 	SectionSeenModel,
 	SessionModel,
 	Tf2ListingModel,
-	Tf2TradeCommentModel,
 	TradeOfferModel,
 	UserModel,
 } = await import("@hype/db");
@@ -50,6 +49,7 @@ const { makeCalendarAroundNow, setPlayed } = await import(
 	"../../services/advent/testing"
 );
 const { utcDayKey } = await import("../../services/advent/rules");
+const { addPageComment } = await import("../../services/social/page-comments");
 const { clearCache } = await import("../../services/stats/cache");
 const { offerLink, unusualCaptain } = await import(
 	"../../services/tf2/trading/testing/board"
@@ -164,7 +164,6 @@ function giveaway(hostId = oid(), extra: Record<string, unknown> = {}) {
 const trade = (owner: TestUser) =>
 	Tf2ListingModel.create({
 		bumpedAt: new Date(),
-		commentCount: 1,
 		haves: [unusualCaptain("1")],
 		note: "",
 		ownerId: oid(owner.id),
@@ -174,13 +173,12 @@ const trade = (owner: TestUser) =>
 	});
 
 const comment = (author: TestUser, postId: ReturnType<typeof oid>) =>
-	Tf2TradeCommentModel.create({
-		authorId: oid(author.id),
-		authorSteamId: author.steamId,
-		body: "I have one",
-		postId,
-		postKind: "listing",
-	});
+	addPageComment(
+		{ ...author, name: "trader", role: "user" },
+		"trade",
+		String(postId),
+		"I have one"
+	);
 
 beforeAll(async () => {
 	await resetTestDatabase();

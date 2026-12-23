@@ -1,0 +1,129 @@
+/// <reference types="bun" />
+// The guild contract card (#1655): its tasks with the viewer's progress and
+// points are always there, whatever the intro says; long lists show the
+// first few and a button to the rest. Every name here is made up.
+import { describe, expect, test } from "bun:test";
+import type { HubTask } from "@hype/contracts/contracts-hub";
+import type {
+	GuildContractRun,
+	GuildPickedContract,
+} from "@hype/contracts/guild-contracts";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { ContractTaskList } from "./contract-tasks";
+import { PickedContractCard } from "./picked-contracts";
+
+const BARS = /role="progressbar"/g;
+
+const task = (n: number, patch: Partial<HubTask> = {}): HubTask => ({
+	goal: 10,
+	id: `task-${n}`,
+	label: `Made up task ${n}`,
+	progress: 0,
+	rule: {
+		filter: null,
+		module: "kill",
+		moduleClass: "count",
+		moduleDescription: "",
+	},
+	...patch,
+});
+
+const run = (patch: Partial<GuildContractRun> = {}): GuildContractRun => ({
+	score: 0,
+	scoreGoal: 0,
+	status: "active",
+	tasks: [task(1, { progress: 3 }), task(2)],
+	...patch,
+});
+
+const contract = (
+	patch: Partial<GuildPickedContract> = {}
+): GuildPickedContract => ({
+	cap: 100,
+	category: "job",
+	completed: false,
+	contractId: "0123456789abcdef01234567",
+	contributors: 0,
+	description: "An intro that says nothing about the work.",
+	goal: 500,
+	medal: null,
+	mine: { counted: 0, raw: 0 },
+	minimum: 10,
+	name: "Test job",
+	pickedAt: "2026-12-21T00:00:00.000Z",
+	pickedBy: null,
+	pinned: false,
+	progress: 0,
+	qualified: 0,
+	run: run(),
+	tasks: ["Made up task 1", "Made up task 2"],
+	top: [],
+	...patch,
+});
+
+const card = (patch: Partial<GuildPickedContract> = {}) =>
+	renderToStaticMarkup(
+		<PickedContractCard contract={contract(patch)} members={5} />
+	);
+
+describe("PickedContractCard", () => {
+	test("the intro never takes the place of the tasks", () => {
+		const html = card();
+		expect(html).toContain("An intro that says nothing about the work.");
+		expect(html).toContain("Made up task 1");
+		expect(html).toContain("Made up task 2");
+		expect(html).toContain('aria-label="Made up task 1"');
+		expect(html).toContain('aria-valuenow="3"');
+		expect(html).toContain("+50 points");
+		expect(html).toContain("Your progress");
+		expect(html).toContain("Show details");
+	});
+
+	test("a long list shows the first three and a button to all", () => {
+		const html = card({
+			run: run({ tasks: [1, 2, 3, 4, 5].map((n) => task(n)) }),
+		});
+		expect(html).toContain("Made up task 3");
+		expect(html).not.toContain("Made up task 4");
+		expect(html).toContain("Show all 5 tasks");
+		expect(html).toContain("+20 points");
+	});
+
+	test("not taken yet: the tasks are there and it says how to start", () => {
+		const html = card({ run: run({ status: null, tasks: [task(1)] }) });
+		expect(html).toContain("Made up task 1");
+		expect(html).toContain("Take it on the Contracts page to start");
+	});
+
+	test("an answer without progress still lists the task texts", () => {
+		const html = card({ run: undefined });
+		expect(html).toContain("Made up task 1");
+		expect(html).toContain("Made up task 2");
+	});
+});
+
+describe("ContractTaskList", () => {
+	test("without a limit every task is listed", () => {
+		const html = renderToStaticMarkup(
+			<ContractTaskList
+				contract={contract({
+					run: run({ tasks: [1, 2, 3, 4, 5].map((n) => task(n)) }),
+				})}
+			/>
+		);
+		expect(html.match(BARS)).toHaveLength(5);
+		expect(html).toContain("Made up task 5");
+	});
+
+	test("a score contract has one bar and what adds to it", () => {
+		const html = renderToStaticMarkup(
+			<ContractTaskList
+				contract={contract({ run: run({ score: 40, scoreGoal: 200 }) })}
+			/>
+		);
+		expect(html.match(BARS)).toHaveLength(1);
+		expect(html).toContain('aria-valuenow="40"');
+		expect(html).toContain("Made up task 2");
+	});
+});

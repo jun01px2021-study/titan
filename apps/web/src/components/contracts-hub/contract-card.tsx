@@ -6,7 +6,7 @@ import { PinIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
 import { NewMark } from "@/components/site/new-mark";
-import { CardActions } from "./card-actions";
+import { DropAction, ReportAction } from "./card-actions";
 import { type DisplayState, displayState, isOpen } from "./hub-model";
 import { KindTab, kindVars, Stars, TIERS } from "./kind-meta";
 import { describeRule } from "./law-words";
@@ -29,8 +29,11 @@ const FRAME: Record<DisplayState, string> = {
 	ready: "bg-card ring-2 ring-success/60",
 };
 
+const isRunning = (state: DisplayState): boolean =>
+	state === "active" || state === "late";
+
 /** The stamped rank of a class contract: S, SS, SSS, GQ, 10Y, 100Y. */
-export function TierStamp({ contract }: { contract: HubContract }) {
+function TierStamp({ contract }: { contract: HubContract }) {
 	if (!contract.tier) {
 		return null;
 	}
@@ -77,7 +80,7 @@ export function PinButton({
 }
 
 /** Score contracts: one bar for the score, then what adds to it. */
-export function ScoreBody({ contract }: { contract: HubContract }) {
+function ScoreBody({ contract }: { contract: HubContract }) {
 	return (
 		<div className="space-y-2">
 			<div className="flex items-center gap-3">
@@ -107,21 +110,24 @@ export function ScoreBody({ contract }: { contract: HubContract }) {
 
 /**
  * The one big button a card may carry: take a contract off the board (a
- * visitor gets the sign-in link) or claim when ready.
+ * visitor gets the sign-in link), give it up while it runs (its window says
+ * what that costs before anything happens) or claim when ready.
  */
 function MainAction({
 	contract,
 	state,
 	pending,
 	actions,
-	signedIn,
+	title,
+	viewer,
 	holding,
 }: {
 	contract: HubContract;
-	state: ReturnType<typeof displayState>;
+	state: DisplayState;
 	pending: boolean;
 	actions: HubActions;
-	signedIn: boolean;
+	title: string;
+	viewer: ContractsHub["viewer"];
 	holding: string | null;
 }) {
 	if ((state === "offered" || state === "locked") && takesFromBoard(contract)) {
@@ -131,24 +137,39 @@ function MainAction({
 				holding={holding}
 				onTake={actions.onTake}
 				pending={pending}
-				signedIn={signedIn}
+				signedIn={viewer !== null}
 				state={state}
 			/>
 		);
 	}
-	if (!signedIn) {
+	if (!viewer) {
 		return null;
 	}
 	if (state === "ready") {
 		return (
 			<Button
 				busy={pending}
-				className="w-full"
+				className="w-full bg-success text-white hover:bg-success/90"
 				onClick={() => actions.onClaim([contract.id])}
 				size="lg"
 			>
-				{pending ? "Claiming…" : "Claim rewards"}
+				{pending ? "Claiming…" : "Claim Reward"}
 			</Button>
+		);
+	}
+	// Daily contracts and campaigns run on their own: nothing to give up.
+	if (
+		isRunning(state) &&
+		takesFromBoard(contract) &&
+		contract.dropFeeCents !== null
+	) {
+		return (
+			<DropAction
+				contract={contract}
+				credits={viewer.credits}
+				onDrop={actions.onDrop}
+				title={title}
+			/>
 		);
 	}
 	return null;
@@ -216,6 +237,10 @@ export function ContractCard({
 			className={cn(
 				"relative flex flex-col overflow-hidden rounded-2xl",
 				FRAME[state],
+				// The contract the player took stands out from the ones on offer.
+				state === "active" &&
+					takesFromBoard(contract) &&
+					"ring-(--kind)/50 ring-2",
 				!open && "opacity-80"
 			)}
 			style={kindVars(contract.kind)}
@@ -262,8 +287,9 @@ export function ContractCard({
 					contract={contract}
 					holding={holding}
 					pending={pending}
-					signedIn={viewer !== null}
 					state={state}
+					title={title}
+					viewer={viewer}
 				/>
 			</div>
 
@@ -272,12 +298,10 @@ export function ContractCard({
 			</div>
 
 			<RuleDetails contract={contract}>
-				{viewer ? (
-					<CardActions
-						actions={actions}
+				{viewer && contract.kind === "quest" && isRunning(state) ? (
+					<ReportAction
 						contract={contract}
-						credits={viewer.credits}
-						state={state}
+						onReport={actions.onReport}
 						title={title}
 					/>
 				) : null}

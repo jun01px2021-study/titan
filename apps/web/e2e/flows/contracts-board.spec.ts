@@ -1,6 +1,7 @@
 // The Contracts page (#1667): take a contract off the Market, pin it, give it
-// up, and claim a finished one, on a desktop and a phone. After each step the
-// page must still say the same on another tab and after Back and Forward. On a
+// up, and claim a finished one, on a desktop and a phone. What was taken is the
+// first card of its own tab and on no other; after each step that must still
+// be so on another tab and after Back and Forward. On a
 // hand-started (workflow_dispatch) run it also attaches shots, as close proof.
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
@@ -35,7 +36,6 @@ const SETTLE_MS = 2000;
 const MARKET = /\/contracts\/market(\?|$)/u;
 const SIDE = /\/contracts\/side(\?|$)/u;
 const ELITE = /\/contracts\/elite(\?|$)/u;
-const EMPTY = "No contract selected yet";
 
 /** Another tab brings its own 3D merchant. Without a graphics card (CI) that
  * holds the page for 4 to 5 seconds before the address changes. */
@@ -73,32 +73,43 @@ const answerOf = (page: Page, action: string) =>
 
 const boardTab = (page: Page, name: string) =>
 	page
-		.getByRole("navigation", { name: "Contract market" })
+		.getByRole("navigation", { name: "Contract types" })
 		.getByRole("link", { name });
 
-/** The contract in the panel on top: running, or waiting for its claim. */
-const heldIn = (page: Page, panel: RegExp | string, name: string) =>
-	page.getByRole("region", { name: panel }).getByRole("article", { name });
+/** The open tab's contracts: the ones the player holds, then the offers. */
+const listed = (page: Page) =>
+	page.getByRole("list", { exact: true, name: "Contracts" });
 
-/** The same must be true here, on Side Hustle, and after Back and Forward. */
+const cardOf = (page: Page, name: string) =>
+	listed(page).getByRole("article", { name });
+
+/** The taken contract stands first, still running. */
+async function runsFirst(page: Page, name: string) {
+	const first = listed(page).getByRole("article").first();
+	await expect(first).toHaveAccessibleName(new RegExp(name, "u"));
+	await expect(first.getByRole("button", { name: "Giving up?" })).toBeVisible();
+}
+
+/** `here` on the Market and `there` on Side Hustle, also by Back and Forward. */
 async function backAndForward(
 	page: Page,
 	press: (target: Locator) => Promise<void>,
-	same: () => Promise<void>
+	here: () => Promise<void>,
+	there: () => Promise<void>
 ) {
-	await same();
+	await here();
 	await press(boardTab(page, "Side Hustle"));
 	await expect(page).toHaveURL(SIDE, TAB_CHANGE);
-	await same();
+	await there();
 	await page.goBack();
 	await expect(page).toHaveURL(MARKET, TAB_CHANGE);
-	await same();
+	await here();
 	await page.goForward();
 	await expect(page).toHaveURL(SIDE, TAB_CHANGE);
-	await same();
+	await there();
 	await page.goBack();
 	await expect(page).toHaveURL(MARKET, TAB_CHANGE);
-	await same();
+	await here();
 }
 
 /** Takes `name` off the open tab, through its question. */
@@ -108,10 +119,7 @@ async function take(
 	name: string,
 	button: string
 ) {
-	const offer = page
-		.getByRole("list", { name: "Contracts to take" })
-		.getByRole("article", { name });
-	await press(offer.getByRole("button", { name: button }));
+	await press(cardOf(page, name).getByRole("button", { name: button }));
 	const question = page
 		.getByRole("alertdialog")
 		.filter({ hasText: `Take ${name}?` });
@@ -119,8 +127,8 @@ async function take(
 	await press(question.getByRole("button", { name: button }));
 	expect((await taken).status()).toBe(200);
 	await expect(question).toBeHidden();
-	await expect(offer).toHaveCount(0);
-	await expect(heldIn(page, "Active Contract", name)).toBeVisible();
+	await expect(cardOf(page, name)).toHaveCount(1);
+	await runsFirst(page, name);
 }
 
 /** Gives `name` up: held down, not pressed, because it can't be undone. */
@@ -171,17 +179,15 @@ test.describe("the board", () => {
 			await page.setViewportSize(size);
 			await forceTheme(page, theme);
 
-			// Nothing taken, then take one: it moves from the Market to the top.
+			// Nothing taken, then take one: it becomes the first card of the Market.
 			testContract("--user", user, "--name", first);
 			await open();
-			await expect(page.getByText(EMPTY)).toBeVisible();
+			await expect(cardOf(page, first)).toBeVisible();
 			await look(page, info, `1-nothing-taken-${at}`);
 			await take(page, press, first, "Take contract");
-			const running = heldIn(page, "Active Contract", first);
-			await backAndForward(page, press, async () => {
-				await expect(running).toBeVisible();
-				await expect(page.getByText(EMPTY)).toHaveCount(0);
-			});
+			const running = cardOf(page, first);
+			const notHere = () => expect(running).toHaveCount(0);
+			await backAndForward(page, press, () => runsFirst(page, first), notHere);
 			await look(page, info, `2-active-${at}`);
 
 			// Pin: the other way round, and back. A new contract may start pinned.
@@ -194,21 +200,21 @@ test.describe("the board", () => {
 				const pinned = answerOf(page, "pin");
 				await press(pin);
 				expect((await pinned).status()).toBe(200);
-				await backAndForward(page, press, () =>
-					expect(pin).toHaveAttribute("aria-pressed", pressed)
+				await backAndForward(
+					page,
+					press,
+					() => expect(pin).toHaveAttribute("aria-pressed", pressed),
+					notHere
 				);
 				await open();
 				await expect(pin).toHaveAttribute("aria-pressed", pressed);
 			}
 
-			// Give up: gone from the top, and it does not come back.
+			// Give up: gone from the list, and it does not come back.
 			await giveUp(page, press, first, () =>
 				look(page, info, `3-giving-up-${at}`)
 			);
-			await backAndForward(page, press, async () => {
-				await expect(page.getByText(EMPTY)).toBeVisible();
-				await expect(running).toHaveCount(0);
-			});
+			await backAndForward(page, press, notHere, notHere);
 
 			// Claim: finished on a game server, paid once, then under Completed.
 			testContract("--user", user, "--name", second);
@@ -216,22 +222,41 @@ test.describe("the board", () => {
 			await take(page, press, second, "Take contract");
 			testContract("--user", user, "--finish");
 			await open();
-			const ready = heldIn(page, "Ready to Claim (1)", second);
-			await backAndForward(page, press, () => expect(ready).toBeVisible());
+			const ready = cardOf(page, second);
+			const counted = boardTab(page, "1 to claim");
+			await backAndForward(
+				page,
+				press,
+				async () => {
+					await expect(
+						ready.getByRole("button", { name: "Claim Reward" })
+					).toBeVisible();
+					await expect(counted).toBeVisible();
+				},
+				async () => {
+					await expect(ready).toHaveCount(0);
+					await expect(counted).toBeVisible();
+				}
+			);
 			await look(page, info, `4-ready-to-claim-${at}`);
 			const claimed = answerOf(page, "claim");
 			await press(page.getByRole("button", { name: "Claim Reward" }));
 			expect((await claimed).status()).toBe(200);
 			await expect(page.getByText(`${second} claimed`).first()).toBeVisible();
-			await backAndForward(page, press, async () => {
-				await expect(page.getByText(EMPTY)).toBeVisible();
+			const paid = async () => {
 				await expect(ready).toHaveCount(0);
-			});
-			await expect(heldIn(page, "Completed", second)).toBeVisible();
+				await expect(counted).toHaveCount(0);
+			};
+			await backAndForward(page, press, paid, paid);
+			await expect(
+				page
+					.getByRole("region", { name: "Completed" })
+					.getByRole("article", { name: second })
+			).toBeVisible();
 			await look(page, info, `5-claimed-${at}`);
-			await press(boardTab(page, "Elite Class"));
+			await press(boardTab(page, "Elite"));
 			await expect(page).toHaveURL(ELITE, TAB_CHANGE);
-			await look(page, info, `6-elite-class-${at}`);
+			await look(page, info, `6-elite-${at}`);
 			await context.close();
 		});
 	}
@@ -256,11 +281,11 @@ test("a side contract is taken from Side Hustle and dropped (#1667)", async ({
 	await take(page, press, name, "Take side contract");
 	await press(boardTab(page, "Market"));
 	await expect(page).toHaveURL(MARKET, TAB_CHANGE);
-	await expect(heldIn(page, "Active Contract", name)).toBeVisible();
-	await giveUp(page, press, name, () => Promise.resolve());
-	await expect(page.getByText(EMPTY)).toBeVisible();
+	await expect(cardOf(page, name)).toHaveCount(0);
 	await page.goBack();
 	await expect(page).toHaveURL(SIDE, TAB_CHANGE);
-	await expect(page.getByText(EMPTY)).toBeVisible();
+	await runsFirst(page, name);
+	await giveUp(page, press, name, () => Promise.resolve());
+	await expect(cardOf(page, name)).toHaveCount(0);
 	await context.close();
 });

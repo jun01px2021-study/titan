@@ -15,12 +15,13 @@ import { Num } from "@/components/core/num";
 import { Prose } from "@/components/site/prose";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SIDE_TITLE } from "@/components/site/section-title";
+import { PageThread } from "@/components/social/page-thread";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { linkKind } from "@/lib/file-progress";
 import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
-import { CommentsSection, errorMessage, ReasonDialog } from "./client";
+import { errorMessage, ReasonDialog } from "./client";
 import { DefaultThumbnail } from "./default-thumbnail";
 import { SubmittedItemCard } from "./item-preview";
 import { ReviewActions } from "./review-actions";
@@ -272,11 +273,7 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 							</ol>
 						</section>
 					) : null}
-					<CommentsSection
-						count={detail.commentCount}
-						onPosted={refresh}
-						path={`/api/workshop/submissions/${id}/comments`}
-					/>
+					<PageThread closed={s.deleted} id={id} type="workshop" />
 				</div>
 				<aside className="space-y-4">
 					{s.thumbnail ? (

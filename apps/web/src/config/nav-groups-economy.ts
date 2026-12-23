@@ -26,6 +26,7 @@ import {
 	ScrollIcon,
 	ScrollTextIcon,
 	SendIcon,
+	ShieldIcon,
 	ShirtIcon,
 	ShoppingBagIcon,
 	ShoppingCartIcon,
@@ -155,7 +156,7 @@ export const economyNavGroup: NavGroup = {
 		},
 		{
 			children: [
-				// The board's three tabs (#1667). The market keeps the id of its first
+				// The four big tabs (#1667, #1655). The market keeps the id of its first
 				// address, so menus players arranged themselves stay as they were.
 				{
 					href: "/contracts/market",
@@ -177,7 +178,14 @@ export const economyNavGroup: NavGroup = {
 					icon: CrownIcon,
 					keywords: ["elite class", "class contracts", "hard contracts"],
 					longTitle: "Elite Class contracts",
-					title: "Elite Class",
+					title: "Elite",
+				},
+				{
+					href: "/contracts/guild",
+					icon: ShieldIcon,
+					keywords: ["guild contracts", "guild goal", "picked contracts"],
+					longTitle: "Guild contracts",
+					title: "Guild",
 				},
 				{
 					href: "/contracts/daily",

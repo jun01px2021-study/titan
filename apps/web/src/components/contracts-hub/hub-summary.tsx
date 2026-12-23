@@ -4,7 +4,7 @@
 // in one place, beside its list, instead of a summary row, zone headings and
 // tiles that each said part of it. Daily contracts get their drop details
 // (next drop, slots), as the drops column did before the tabs. The board's
-// tabs have their own panel on top instead (active-contract.tsx, #1667). On a
+// tabs have none: each contract says its own part on its card (#1667). On a
 // phone it sits over the list, so "Claim all" stays above the fold.
 import { formatSpan } from "@hype/contracts/contract-time";
 import { Button } from "@hype/ui/components/button";

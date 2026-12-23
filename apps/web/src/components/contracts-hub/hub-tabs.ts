@@ -1,12 +1,12 @@
-// The tabs of the one Contracts page (titantf/titan#62). The board is three
-// big tabs (#1667): Market (the API's jobs), Side Hustle and Elite Class
-// (class contracts). In the quiet bar on top they are one entry, "Contracts",
-// beside Daily (the ones that drop while you play), Campaign (long-running
-// sets), the community contract (one goal for everyone, #1504) and the team
-// contracts the servers run (#1251). The community and team tabs list no
-// contracts of the player's own, so they have no contract kinds. Each tab is
-// its own address under /contracts. The hub API answers with every
-// contract at once; a tab shows only its kinds, so its filters, counts and
+// The tabs of the one Contracts page (titantf/titan#62). Four of them are big
+// (#1667): Market (the API's jobs), Side Hustle, Elite (class contracts) and
+// Guild (what the player's guild works on, #1655). In the quiet bar on top
+// they are one entry, "Contracts", beside Daily (the ones that drop while you
+// play), Campaign (long-running sets), the community contract (one goal for
+// everyone, #1504) and the team contracts the servers run (#1251). The guild,
+// community and team tabs list no contracts of the player's own, so they have
+// no contract kinds and no filters of the hub. Each tab is its own address
+// under /contracts. The hub API answers with every contract at once; a tab shows only its kinds, so its filters, counts and
 // empty states are about that tab alone. The enum values ("quest",
 // "challenge", "job") are the API's and stay as they are.
 import {
@@ -20,9 +20,13 @@ import {
 
 import type { ContractKind, ContractsHub } from "./types";
 
-/** The big tabs of the board, in their order. */
+/** The board: the big tabs that list contracts of the hub API. */
 export const BOARD_TABS = ["market", "side", "elite"] as const;
 export type BoardTab = (typeof BOARD_TABS)[number];
+
+/** The big tabs, in their order. Guild contracts come from the guild's API. */
+export const BIG_TABS = [...BOARD_TABS, "guild"] as const;
+export type BigTab = (typeof BIG_TABS)[number];
 
 export const CONTRACTS_TABS = [...BOARD_TABS, "daily", "campaign"] as const;
 export type ContractsTab = (typeof CONTRACTS_TABS)[number];
@@ -30,10 +34,16 @@ export type ContractsTab = (typeof CONTRACTS_TABS)[number];
 export type ListTab = Exclude<ContractsTab, BoardTab>;
 
 /** Every tab with an address of its own. */
-export const HEADER_TABS = [...CONTRACTS_TABS, "community", "team"] as const;
+export const HEADER_TABS = [
+	...BIG_TABS,
+	"daily",
+	"campaign",
+	"community",
+	"team",
+] as const;
 export type HeaderTab = (typeof HEADER_TABS)[number];
 
-/** The quiet bar on top: "market" stands for the whole board. */
+/** The quiet bar on top: "market" stands for all the big tabs. */
 export const BAR_TABS = [
 	"market",
 	"daily",
@@ -45,12 +55,16 @@ export const BAR_TABS = [
 export const isBoardTab = (tab: string): tab is BoardTab =>
 	(BOARD_TABS as readonly string[]).includes(tab);
 
+export const isBigTab = (tab: string): tab is BigTab =>
+	(BIG_TABS as readonly string[]).includes(tab);
+
 /** Where each tab lives. Bare /contracts opens Market (or the saved tab). */
 export const TAB_HREF = {
 	campaign: "/contracts/campaign",
 	community: "/contracts/community",
 	daily: "/contracts/daily",
 	elite: "/contracts/elite",
+	guild: "/contracts/guild",
 	market: "/contracts/market",
 	side: "/contracts/side",
 	team: "/contracts/team",
@@ -64,7 +78,8 @@ export const TAB_TITLE: Record<HeaderTab, string> = {
 	campaign: "Campaign",
 	community: "Community",
 	daily: "Daily",
-	elite: "Elite Class",
+	elite: "Elite",
+	guild: "Guild",
 	market: "Market",
 	side: "Side Hustle",
 	team: "Team",
@@ -72,7 +87,7 @@ export const TAB_TITLE: Record<HeaderTab, string> = {
 
 /**
  * The one plain line on what a tab is, for a new player: under the title, and
- * on the board's tabs (where the banner says it) for search results only.
+ * on the big tabs (where the banner says it) for search results only.
  */
 export const TAB_LINE: Record<HeaderTab, string> = {
 	campaign: "Long-running sets that count on their own.",
@@ -81,6 +96,7 @@ export const TAB_LINE: Record<HeaderTab, string> = {
 	daily: "Drops while you play. Finish them for credits and XP.",
 	elite:
 		"The hardest contracts on the board, for players who earned their rank.",
+	guild: "What your guild works on together this week, and what it pays.",
 	market:
 		"Take a contract from the Contract market, finish it in time, get paid.",
 	side: "Quick favours: little work, a short clock, paid when you claim.",

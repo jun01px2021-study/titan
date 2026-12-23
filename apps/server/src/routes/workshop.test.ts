@@ -345,7 +345,7 @@ describe("workshop spend paths over HTTP", () => {
 });
 
 describe("workshop lists over HTTP", () => {
-	test("my votes and comments are cursor paginated", async () => {
+	test("my votes are cursor paginated", async () => {
 		const user = await makeUser({ tickets: 3 });
 		for (const title of ["one", "two", "three"]) {
 			// biome-ignore lint/performance/noAwaitInLoops: creation order defines the cursor order
@@ -364,30 +364,6 @@ describe("workshop lists over HTTP", () => {
 		).json()) as { items: { title: string }[]; nextCursor: string | null };
 		expect(second.items.map((v) => v.title)).toEqual(["one"]);
 		expect(second.nextCursor).toBeNull();
-
-		const vote = await seedVote();
-		for (const message of ["c1", "c2", "c3"]) {
-			// biome-ignore lint/performance/noAwaitInLoops: creation order defines the cursor order
-			const res = await call("POST", `/votes/${vote.id}/comments`, user, {
-				body: { message },
-				key: randomUUID(),
-			});
-			expect(res.status).toBe(201);
-		}
-		const page = (await (
-			await call("GET", `/votes/${vote.id}/comments?limit=2`, null)
-		).json()) as { items: { messageHtml: string }[]; nextCursor: string };
-		expect(page.items).toHaveLength(2);
-		expect(page.items[0]?.messageHtml).toContain("c1");
-		const rest = (await (
-			await call(
-				"GET",
-				`/votes/${vote.id}/comments?limit=2&cursor=${page.nextCursor}`,
-				null
-			)
-		).json()) as { items: { messageHtml: string }[]; nextCursor: null };
-		expect(rest.items[0]?.messageHtml).toContain("c3");
-		expect(rest.nextCursor).toBeNull();
 	});
 
 	test("errors use the standard shape with the domain code", async () => {

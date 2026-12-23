@@ -23,6 +23,7 @@ import {
 	WorkshopSubmissionModel,
 } from "@hype/db";
 import { cleanItemName } from "../commerce/items";
+import { assertNotTradeBanned } from "../core/trade-bans";
 import { isCatalogItem } from "../item-catalog/list";
 import { findMap } from "../maps/detail";
 import { mapKey } from "../maps/keys";
@@ -326,6 +327,16 @@ export const canReadPage = (
 	(viewer !== null &&
 		(hasRole(viewer.role, "mod") ||
 			readers.some((id) => String(id) === viewer.id)));
+
+/** Who may not write on a page: on Trade Outpost, a trade ban (#1695). */
+export async function assertMayWriteOn(
+	scope: PageScope,
+	userId: string
+): Promise<void> {
+	if (scope.pageType === "trade") {
+		await assertNotTradeBanned({ userId });
+	}
+}
 
 /** What a page forbids in its comments: Trade Outpost's rules on offers. */
 export function checkPageText(scope: PageScope, text: string): void {

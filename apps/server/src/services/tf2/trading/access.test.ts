@@ -4,11 +4,8 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-	assertCommentAuthor,
 	assertNotOwnContent,
 	assertPostOwner,
-	authorsComment,
-	canSeeComment,
 	canSeePost,
 	isModerator,
 	ownsPost,
@@ -172,42 +169,8 @@ describe("posts", () => {
 	});
 });
 
-describe("comments", () => {
-	const comment = { authorId: OWNER_ID, deleted: false, hidden: false };
-
-	test("authorsComment compares the stored author with the actor", () => {
-		expect(authorsComment(comment, owner)).toBe(true);
-		expect(authorsComment(comment, stranger)).toBe(false);
-		expect(authorsComment(comment, moderator)).toBe(false);
-		expect(authorsComment(comment, null)).toBe(false);
-	});
-
-	test("a hidden comment is read by moderators only, a deleted one by nobody", () => {
-		const hidden = { ...comment, hidden: true };
-		const deleted = { ...comment, deleted: true };
-		for (const reader of [null, owner, stranger, moderator]) {
-			expect(canSeeComment(comment, reader)).toBe(true);
-			expect(canSeeComment(deleted, reader)).toBe(false);
-			expect(canSeeComment({ ...deleted, hidden: true }, reader)).toBe(false);
-		}
-		expect(canSeeComment(hidden, null)).toBe(false);
-		expect(canSeeComment(hidden, stranger)).toBe(false);
-		// Not even its author: the service lets the author reach it to be told it is locked.
-		expect(canSeeComment(hidden, owner)).toBe(false);
-		expect(canSeeComment(hidden, moderator)).toBe(true);
-	});
-
-	test("assertCommentAuthor: 403 for anyone but the author", () => {
-		expect(() => assertCommentAuthor(comment, owner)).not.toThrow();
-		expect(statusAndCode(() => assertCommentAuthor(comment, stranger))).toEqual(
-			[403, "FORBIDDEN"]
-		);
-		expect(
-			statusAndCode(() => assertCommentAuthor(comment, moderator))
-		).toEqual([403, "FORBIDDEN"]);
-	});
-
-	test("assertNotOwnContent: 400 OWN_CONTENT on one's own post or comment", () => {
+describe("reports", () => {
+	test("assertNotOwnContent: 400 OWN_CONTENT on one's own post", () => {
 		expect(() =>
 			assertNotOwnContent(OWNER_ID, stranger, "listing")
 		).not.toThrow();

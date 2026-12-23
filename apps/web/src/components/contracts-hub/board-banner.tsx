@@ -71,7 +71,7 @@ export function BoardBanner({
 					{tab === "side" ? <SidesToday side={hub.side} /> : null}
 				</div>
 				<p
-					className="line-clamp-2 min-h-10 text-muted-foreground text-sm"
+					className="line-clamp-3 min-h-15 text-muted-foreground text-sm sm:line-clamp-2 sm:min-h-10"
 					role="status"
 				>
 					{said}

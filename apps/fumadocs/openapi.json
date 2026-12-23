@@ -29238,42 +29238,6 @@
 				"x-required-role": "mod"
 			}
 		},
-		"/api/events/{id}/comments": {
-			"get": {
-				"operationId": "get_api_events_id_comments",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
-					"default": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["events"],
-				"parameters": [
-					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
-					{"in":"query","name":"limit","required":false,"schema":{"default":50,"type":"integer","minimum":1,"maximum":100}}
-				]
-			},
-			"post": {
-				"operationId": "post_api_events_id_comments",
-				"responses": {
-					"201": {"content":{"application/json":{"schema":{}}},"description":"Success"},
-					"default": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["events"],
-				"parameters": [
-					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
-				],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"message":{"type":"string","minLength":1,"maxLength":4000}},"required":["message"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
 		"/api/events/{id}/delete": {
 			"post": {
 				"operationId": "post_api_events_id_delete",
@@ -29608,25 +29572,6 @@
 				"tags": ["events"],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
-			}
-		},
-		"/api/events/comments/{commentId}": {
-			"delete": {
-				"operationId": "delete_api_events_comments_commentId",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
-					"default": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["events"],
-				"parameters": [
-					{"in":"path","name":"commentId","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
-				],
-				"security": [{"session":[]}],
-				"x-required-role": "user"
 			}
 		},
 		"/api/events/discord": {
@@ -40574,6 +40519,36 @@
 													"pinned": {"type":"boolean"},
 													"progress": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"qualified": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"run": {
+														"type": "object",
+														"properties": {
+															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"status": {"anyOf":[{"type":"string","enum":["active","complete","rewarded"]},{"type":"null"}]},
+															"tasks": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																		"id": {"type":"string"},
+																		"label": {"type":["string","null"]},
+																		"progress": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																		"rule": {
+																			"type": "object",
+																			"properties": {"filter":{"anyOf":[{},{"type":"null"}]},"module":{"type":"string"},"moduleClass":{"type":"string","enum":["amount","count"]},"moduleDescription":{"type":"string"}},
+																			"required": ["filter","module","moduleClass","moduleDescription"],
+																			"additionalProperties": false
+																		}
+																	},
+																	"required": ["goal","id","label","progress","rule"],
+																	"additionalProperties": false
+																}
+															}
+														},
+														"required": ["score","scoreGoal","status","tasks"],
+														"additionalProperties": false
+													},
 													"tasks": {"type":"array","items":{"type":"string"}},
 													"top": {
 														"type": "array",
@@ -40684,6 +40659,36 @@
 													"pinned": {"type":"boolean"},
 													"progress": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"qualified": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"run": {
+														"type": "object",
+														"properties": {
+															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"status": {"anyOf":[{"type":"string","enum":["active","complete","rewarded"]},{"type":"null"}]},
+															"tasks": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																		"id": {"type":"string"},
+																		"label": {"type":["string","null"]},
+																		"progress": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																		"rule": {
+																			"type": "object",
+																			"properties": {"filter":{"anyOf":[{},{"type":"null"}]},"module":{"type":"string"},"moduleClass":{"type":"string","enum":["amount","count"]},"moduleDescription":{"type":"string"}},
+																			"required": ["filter","module","moduleClass","moduleDescription"],
+																			"additionalProperties": false
+																		}
+																	},
+																	"required": ["goal","id","label","progress","rule"],
+																	"additionalProperties": false
+																}
+															}
+														},
+														"required": ["score","scoreGoal","status","tasks"],
+														"additionalProperties": false
+													},
 													"tasks": {"type":"array","items":{"type":"string"}},
 													"top": {
 														"type": "array",
@@ -40805,6 +40810,36 @@
 													"pinned": {"type":"boolean"},
 													"progress": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"qualified": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"run": {
+														"type": "object",
+														"properties": {
+															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"status": {"anyOf":[{"type":"string","enum":["active","complete","rewarded"]},{"type":"null"}]},
+															"tasks": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																		"id": {"type":"string"},
+																		"label": {"type":["string","null"]},
+																		"progress": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																		"rule": {
+																			"type": "object",
+																			"properties": {"filter":{"anyOf":[{},{"type":"null"}]},"module":{"type":"string"},"moduleClass":{"type":"string","enum":["amount","count"]},"moduleDescription":{"type":"string"}},
+																			"required": ["filter","module","moduleClass","moduleDescription"],
+																			"additionalProperties": false
+																		}
+																	},
+																	"required": ["goal","id","label","progress","rule"],
+																	"additionalProperties": false
+																}
+															}
+														},
+														"required": ["score","scoreGoal","status","tasks"],
+														"additionalProperties": false
+													},
 													"tasks": {"type":"array","items":{"type":"string"}},
 													"top": {
 														"type": "array",
@@ -40921,6 +40956,36 @@
 													"pinned": {"type":"boolean"},
 													"progress": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"qualified": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"run": {
+														"type": "object",
+														"properties": {
+															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"status": {"anyOf":[{"type":"string","enum":["active","complete","rewarded"]},{"type":"null"}]},
+															"tasks": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"goal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																		"id": {"type":"string"},
+																		"label": {"type":["string","null"]},
+																		"progress": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																		"rule": {
+																			"type": "object",
+																			"properties": {"filter":{"anyOf":[{},{"type":"null"}]},"module":{"type":"string"},"moduleClass":{"type":"string","enum":["amount","count"]},"moduleDescription":{"type":"string"}},
+																			"required": ["filter","module","moduleClass","moduleDescription"],
+																			"additionalProperties": false
+																		}
+																	},
+																	"required": ["goal","id","label","progress","rule"],
+																	"additionalProperties": false
+																}
+															}
+														},
+														"required": ["score","scoreGoal","status","tasks"],
+														"additionalProperties": false
+													},
 													"tasks": {"type":"array","items":{"type":"string"}},
 													"top": {
 														"type": "array",
@@ -92063,7 +92128,7 @@
 					}
 				},
 				"tags": ["tf2"],
-				"summary": "Delete the caller's order with its comments and bookmarks",
+				"summary": "Delete the caller's order and the bookmarks on it",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
@@ -92539,154 +92604,6 @@
 					},
 					"required": true
 				},
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/tf2/trading/classifieds/{id}/comments": {
-			"get": {
-				"operationId": "get_api_tf2_trading_classifieds_id_comments",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"author": {
-														"type": "object",
-														"properties": {"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},
-														"required": ["id","image","name","steamId"],
-														"additionalProperties": false
-													},
-													"body": {"type":"string"},
-													"by": {"type":"string"},
-													"byOwner": {"type":"boolean"},
-													"editedAt": {
-														"anyOf": [
-															{
-																"type": "string",
-																"format": "date-time",
-																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-															},
-															{"type":"null"}
-														]
-													},
-													"hidden": {"type":"boolean"},
-													"hiddenReason": {"type":["string","null"]},
-													"html": {"type":"string"},
-													"id": {"type":"string","pattern":"^[0-9a-f]{24}$"},
-													"postId": {"type":"string","pattern":"^[0-9a-f]{24}$"},
-													"when": {
-														"type": "string",
-														"format": "date-time",
-														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-													}
-												},
-												"required": ["author","body","by","byOwner","editedAt","hidden","hiddenReason","html","id","postId","when"],
-												"additionalProperties": false
-											}
-										},
-										"nextCursor": {"type":["string","null"]}
-									},
-									"required": ["items","nextCursor"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["tf2"],
-				"summary": "The comments under one order, oldest first",
-				"parameters": [
-					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","minLength":1,"maxLength":512}},
-					{"in":"query","name":"limit","required":false,"schema":{"type":"integer","minimum":1,"maximum":50}}
-				]
-			},
-			"post": {
-				"operationId": "post_api_tf2_trading_classifieds_id_comments",
-				"responses": {
-					"201": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"author": {
-											"type": "object",
-											"properties": {"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},
-											"required": ["id","image","name","steamId"],
-											"additionalProperties": false
-										},
-										"body": {"type":"string"},
-										"by": {"type":"string"},
-										"byOwner": {"type":"boolean"},
-										"editedAt": {
-											"anyOf": [
-												{
-													"type": "string",
-													"format": "date-time",
-													"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-												},
-												{"type":"null"}
-											]
-										},
-										"hidden": {"type":"boolean"},
-										"hiddenReason": {"type":["string","null"]},
-										"html": {"type":"string"},
-										"id": {"type":"string","pattern":"^[0-9a-f]{24}$"},
-										"postId": {"type":"string","pattern":"^[0-9a-f]{24}$"},
-										"when": {
-											"type": "string",
-											"format": "date-time",
-											"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-										}
-									},
-									"required": ["author","body","by","byOwner","editedAt","hidden","hiddenReason","html","id","postId","when"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"400": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`OFFER_NOT_ALLOWED`",
-						"x-error-codes": ["OFFER_NOT_ALLOWED"]
-					},
-					"403": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`STEAM_ACCOUNT_REQUIRED`",
-						"x-error-codes": ["STEAM_ACCOUNT_REQUIRED"]
-					},
-					"409": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`COMMENT_LIMIT`; `POST_CLOSED`; `POST_HIDDEN`",
-						"x-error-codes": ["COMMENT_LIMIT","POST_CLOSED","POST_HIDDEN"]
-					},
-					"default": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["tf2"],
-				"summary": "Comment on a live order (plain text, keys and metal only)",
-				"parameters": [
-					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
-				],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"body":{"type":"string","minLength":1,"maxLength":500}},"required":["body"],"additionalProperties":false}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -93225,169 +93142,6 @@
 					{"in":"query","name":"limit","required":false,"schema":{"type":"integer","minimum":1,"maximum":50}},
 					{"in":"query","name":"state","required":false,"schema":{"type":"string","enum":["live","closed"]}}
 				],
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/tf2/trading/comments/{id}": {
-			"delete": {
-				"operationId": "delete_api_tf2_trading_comments_id",
-				"responses": {
-					"200": {
-						"content": {"application/json":{"schema":{"type":"object","properties":{"deleted":{"type":"boolean","const":true},"id":{"type":"string","pattern":"^[0-9a-f]{24}$"}},"required":["deleted","id"],"additionalProperties":false}}},
-						"description": "Success"
-					},
-					"default": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["tf2"],
-				"summary": "Delete the caller's own comment",
-				"parameters": [
-					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
-				],
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			},
-			"patch": {
-				"operationId": "patch_api_tf2_trading_comments_id",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"author": {
-											"type": "object",
-											"properties": {"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},
-											"required": ["id","image","name","steamId"],
-											"additionalProperties": false
-										},
-										"body": {"type":"string"},
-										"by": {"type":"string"},
-										"byOwner": {"type":"boolean"},
-										"editedAt": {
-											"anyOf": [
-												{
-													"type": "string",
-													"format": "date-time",
-													"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-												},
-												{"type":"null"}
-											]
-										},
-										"hidden": {"type":"boolean"},
-										"hiddenReason": {"type":["string","null"]},
-										"html": {"type":"string"},
-										"id": {"type":"string","pattern":"^[0-9a-f]{24}$"},
-										"postId": {"type":"string","pattern":"^[0-9a-f]{24}$"},
-										"when": {
-											"type": "string",
-											"format": "date-time",
-											"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-										}
-									},
-									"required": ["author","body","by","byOwner","editedAt","hidden","hiddenReason","html","id","postId","when"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"400": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`OFFER_NOT_ALLOWED`",
-						"x-error-codes": ["OFFER_NOT_ALLOWED"]
-					},
-					"409": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`COMMENT_LOCKED`; `POST_CLOSED`",
-						"x-error-codes": ["COMMENT_LOCKED","POST_CLOSED"]
-					},
-					"default": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["tf2"],
-				"summary": "Rewrite the caller's own comment on a live post",
-				"parameters": [
-					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
-				],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"body":{"type":"string","minLength":1,"maxLength":500}},"required":["body"],"additionalProperties":false}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/tf2/trading/comments/{id}/report": {
-			"post": {
-				"operationId": "post_api_tf2_trading_comments_id_report",
-				"responses": {
-					"201": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"createdAt": {
-											"type": "string",
-											"format": "date-time",
-											"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-										},
-										"details": {"type":"string"},
-										"id": {"type":"string","pattern":"^[0-9a-f]{24}$"},
-										"reason": {"type":"string","enum":["scam","real-money","offensive","spam","wrong-item","other"]},
-										"reporterId": {"type":"string","pattern":"^[0-9a-f]{24}$"},
-										"state": {"type":"string","enum":["open","hidden","kept","deleted"]},
-										"targetId": {"type":"string","pattern":"^[0-9a-f]{24}$"},
-										"targetKind": {"type":"string","enum":["listing","classified","comment"]},
-										"postId": {"type":"string","pattern":"^[0-9a-f]{24}$"}
-									},
-									"required": ["createdAt","details","id","reason","reporterId","state","targetId","targetKind","postId"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"400": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`OWN_CONTENT`",
-						"x-error-codes": ["OWN_CONTENT"]
-					},
-					"409": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`ALREADY_REPORTED`",
-						"x-error-codes": ["ALREADY_REPORTED"]
-					},
-					"default": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["tf2"],
-				"summary": "Report someone else's comment to the moderators",
-				"parameters": [
-					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
-				],
-				"requestBody": {
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {"details":{"type":"string","minLength":0,"maxLength":500},"reason":{"type":"string","enum":["scam","real-money","offensive","spam","wrong-item","other"]}},
-								"required": ["reason"],
-								"additionalProperties": false
-							}
-						}
-					},
-					"required": true
-				},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -94050,7 +93804,7 @@
 					}
 				},
 				"tags": ["tf2"],
-				"summary": "Delete the caller's listing with its comments and bookmarks",
+				"summary": "Delete the caller's listing and the bookmarks on it",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
@@ -94766,154 +94520,6 @@
 				"x-required-role": "user"
 			}
 		},
-		"/api/tf2/trading/listings/{id}/comments": {
-			"get": {
-				"operationId": "get_api_tf2_trading_listings_id_comments",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"author": {
-														"type": "object",
-														"properties": {"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},
-														"required": ["id","image","name","steamId"],
-														"additionalProperties": false
-													},
-													"body": {"type":"string"},
-													"by": {"type":"string"},
-													"byOwner": {"type":"boolean"},
-													"editedAt": {
-														"anyOf": [
-															{
-																"type": "string",
-																"format": "date-time",
-																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-															},
-															{"type":"null"}
-														]
-													},
-													"hidden": {"type":"boolean"},
-													"hiddenReason": {"type":["string","null"]},
-													"html": {"type":"string"},
-													"id": {"type":"string","pattern":"^[0-9a-f]{24}$"},
-													"postId": {"type":"string","pattern":"^[0-9a-f]{24}$"},
-													"when": {
-														"type": "string",
-														"format": "date-time",
-														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-													}
-												},
-												"required": ["author","body","by","byOwner","editedAt","hidden","hiddenReason","html","id","postId","when"],
-												"additionalProperties": false
-											}
-										},
-										"nextCursor": {"type":["string","null"]}
-									},
-									"required": ["items","nextCursor"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["tf2"],
-				"summary": "The comments under one listing, oldest first",
-				"parameters": [
-					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","minLength":1,"maxLength":512}},
-					{"in":"query","name":"limit","required":false,"schema":{"type":"integer","minimum":1,"maximum":50}}
-				]
-			},
-			"post": {
-				"operationId": "post_api_tf2_trading_listings_id_comments",
-				"responses": {
-					"201": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"author": {
-											"type": "object",
-											"properties": {"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"image":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},
-											"required": ["id","image","name","steamId"],
-											"additionalProperties": false
-										},
-										"body": {"type":"string"},
-										"by": {"type":"string"},
-										"byOwner": {"type":"boolean"},
-										"editedAt": {
-											"anyOf": [
-												{
-													"type": "string",
-													"format": "date-time",
-													"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-												},
-												{"type":"null"}
-											]
-										},
-										"hidden": {"type":"boolean"},
-										"hiddenReason": {"type":["string","null"]},
-										"html": {"type":"string"},
-										"id": {"type":"string","pattern":"^[0-9a-f]{24}$"},
-										"postId": {"type":"string","pattern":"^[0-9a-f]{24}$"},
-										"when": {
-											"type": "string",
-											"format": "date-time",
-											"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-										}
-									},
-									"required": ["author","body","by","byOwner","editedAt","hidden","hiddenReason","html","id","postId","when"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"400": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`OFFER_NOT_ALLOWED`",
-						"x-error-codes": ["OFFER_NOT_ALLOWED"]
-					},
-					"403": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`STEAM_ACCOUNT_REQUIRED`",
-						"x-error-codes": ["STEAM_ACCOUNT_REQUIRED"]
-					},
-					"409": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`COMMENT_LIMIT`; `POST_CLOSED`; `POST_HIDDEN`",
-						"x-error-codes": ["COMMENT_LIMIT","POST_CLOSED","POST_HIDDEN"]
-					},
-					"default": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["tf2"],
-				"summary": "Comment on a live listing (plain text, keys and metal only)",
-				"parameters": [
-					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
-				],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"body":{"type":"string","minLength":1,"maxLength":500}},"required":["body"],"additionalProperties":false}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
 		"/api/tf2/trading/listings/{id}/report": {
 			"post": {
 				"operationId": "post_api_tf2_trading_listings_id_report",
@@ -95177,72 +94783,6 @@
 				"x-required-role": "user"
 			}
 		},
-		"/api/tf2/trading/moderation/comments/{id}/delete": {
-			"post": {
-				"operationId": "post_api_tf2_trading_moderation_comments_id_delete",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"resolvedReports":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
-									"required": ["id","resolvedReports"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["tf2"],
-				"summary": "Staff: delete a comment for good with a reason; its open reports are resolved",
-				"parameters": [
-					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
-				],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":1,"maxLength":300}},"required":["reason"],"additionalProperties":false}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "mod"
-			}
-		},
-		"/api/tf2/trading/moderation/comments/{id}/visibility": {
-			"put": {
-				"operationId": "put_api_tf2_trading_moderation_comments_id_visibility",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {"hidden":{"type":"boolean"},"hiddenReason":{"type":["string","null"]},"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"resolvedReports":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
-									"required": ["hidden","hiddenReason","id","resolvedReports"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["tf2"],
-				"summary": "Staff: hide or restore a comment; its open reports are resolved",
-				"parameters": [
-					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
-				],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"hidden":{"type":"boolean"},"reason":{"type":"string","minLength":0,"maxLength":300}},"required":["hidden"],"additionalProperties":false}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "mod"
-			}
-		},
 		"/api/tf2/trading/moderation/posts/{id}/visibility": {
 			"put": {
 				"operationId": "put_api_tf2_trading_moderation_posts_id_visibility",
@@ -95327,7 +94867,7 @@
 					}
 				},
 				"tags": ["tf2"],
-				"summary": "Staff: reports on trades and comments, newest first",
+				"summary": "Staff: reports on trades, newest first",
 				"parameters": [
 					{"in":"query","name":"limit","required":false,"schema":{"type":"integer","minimum":1,"maximum":100}},
 					{"in":"query","name":"page","required":false,"schema":{"type":"integer","minimum":1,"maximum":10000}},
@@ -99938,42 +99478,6 @@
 				"x-required-role": "user"
 			}
 		},
-		"/api/workshop/submissions/{id}/comments": {
-			"get": {
-				"operationId": "get_api_workshop_submissions_id_comments",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
-					"default": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["workshop"],
-				"parameters": [
-					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
-					{"in":"query","name":"limit","required":false,"schema":{"default":50,"type":"integer","minimum":1,"maximum":100}}
-				]
-			},
-			"post": {
-				"operationId": "post_api_workshop_submissions_id_comments",
-				"responses": {
-					"201": {"content":{"application/json":{"schema":{}}},"description":"Success"},
-					"default": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["workshop"],
-				"parameters": [
-					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
-				],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"message":{"type":"string","maxLength":10000}},"required":["message"]}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
 		"/api/workshop/submissions/{id}/favourite": {
 			"put": {
 				"operationId": "put_api_workshop_submissions_id_favourite",
@@ -100660,42 +100164,6 @@
 					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
 				],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","maxLength":2000}}}}},"required":true},
-				"security": [{"session":[]}],
-				"x-required-role": "user"
-			}
-		},
-		"/api/workshop/votes/{id}/comments": {
-			"get": {
-				"operationId": "get_api_workshop_votes_id_comments",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
-					"default": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["workshop"],
-				"parameters": [
-					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
-					{"in":"query","name":"limit","required":false,"schema":{"default":50,"type":"integer","minimum":1,"maximum":100}}
-				]
-			},
-			"post": {
-				"operationId": "post_api_workshop_votes_id_comments",
-				"responses": {
-					"201": {"content":{"application/json":{"schema":{}}},"description":"Success"},
-					"default": {
-						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": ["workshop"],
-				"parameters": [
-					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
-					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
-				],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"message":{"type":"string","maxLength":10000}},"required":["message"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

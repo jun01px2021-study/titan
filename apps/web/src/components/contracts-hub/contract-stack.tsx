@@ -22,18 +22,25 @@ function slotStyle(index: number, turn: number, count: number): CSSProperties {
 	const offset = ringOffset(index, turn, count);
 	const away = Math.abs(offset);
 	// A card that goes round the back fades out before it changes sides.
-	const turning = count > 2 ? Math.min(1, (count / 2 - away) * 2) : 1;
-	const opacity = Math.max(0, Math.min(turning, 1 - 0.3 * away));
+	const opacity =
+		count > 2 ? Math.max(0, Math.min(1, (count / 2 - away) * 2)) : 1;
 	return {
+		// Only what is on the card fades: its ground hides the cards behind it.
+		"--fade": Math.max(0.2, 1 - 0.3 * away).toFixed(2),
 		opacity,
 		transform: `translateX(${(offset * STEP * 100).toFixed(2)}%) scale(${(1 - 0.14 * Math.min(away, REACH)).toFixed(4)})`,
 		visibility: away > REACH || opacity === 0 ? "hidden" : "visible",
 		zIndex: Math.round(100 - away * 10),
-	};
+	} as CSSProperties;
 }
 
 const place: PlaceSlot = (el, index, turn, count) => {
-	const style = slotStyle(index, turn, count);
+	const style: CSSProperties & { "--fade"?: string } = slotStyle(
+		index,
+		turn,
+		count
+	);
+	el.style.setProperty("--fade", style["--fade"] ?? "1");
 	el.style.opacity = String(style.opacity);
 	el.style.transform = String(style.transform);
 	el.style.visibility = String(style.visibility);
@@ -129,7 +136,7 @@ export function ContractStack({
 						style={slotStyle(index, 0, count)}
 					>
 						<div
-							className="flex w-full [&>article]:w-full"
+							className="flex w-full opacity-(--fade) [&>article]:w-full"
 							inert={index !== front}
 						>
 							{card}

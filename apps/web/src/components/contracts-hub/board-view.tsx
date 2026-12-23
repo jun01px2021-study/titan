@@ -12,11 +12,10 @@ import { type ReactNode, useMemo, useState } from "react";
 import { OpenSection } from "@/components/core/open-section";
 import { newFirst } from "@/hooks/use-news";
 
-import { ActiveContract } from "./active-contract";
 import { BoardBanner } from "./board-banner";
 import { BoardTabs } from "./board-tabs";
 import { ContractCards } from "./contract-cards";
-import { boardParts, limitWords } from "./hub-board";
+import { boardParts, claimCounts, limitWords } from "./hub-board";
 import { LocalTime } from "./hub-clock";
 import { HubFilters } from "./hub-filters";
 import { ms } from "./hub-model";
@@ -123,10 +122,10 @@ function Completed({
 }
 
 /**
- * The board page (#1667): the contract the player holds, the three big tabs,
- * and under them the open tab: its banner with the Handler, what there is to
- * take, what is finished and, on the Market, when new ones come. A visitor is
- * asked to sign in where the held contract would be, and sees the same
+ * The board page (#1667): the big tabs, and under them the open tab: its
+ * banner with the Handler, the contract the player took here as the first
+ * card, what there is to take, what is finished and, on the Market, when new
+ * ones come. A visitor is asked to sign in under the banner, and sees the same
  * contracts.
  */
 export function BoardView({
@@ -141,7 +140,7 @@ export function BoardView({
 	view,
 }: {
 	actions: HubActions;
-	/** The whole hub: the contract the player holds may be another tab's. */
+	/** The whole hub: the tabs count what waits for a claim on each other. */
 	hub: ContractsHub;
 	newIds?: ReadonlySet<string>;
 	nowMs: number;
@@ -156,7 +155,7 @@ export function BoardView({
 	const [allDone, setAllDone] = useState(false);
 	const hub = useMemo(() => scopeHub(fullHub, tab), [fullHub, tab]);
 	const parts = boardParts(hub, view, nowMs);
-	const { completed, facets, stock } = parts;
+	const { completed, facets, held, stock } = parts;
 	const available = newFirst(
 		parts.available,
 		(contract) => newIds?.has(contract.id) ?? false
@@ -176,11 +175,10 @@ export function BoardView({
 			viewer={hub.viewer}
 		/>
 	);
-	let offers: ReactNode;
-	if (available.length > 0) {
-		offers = cards(available, "Contracts to take");
-	} else if (filtered && stock.length > 0) {
-		offers = (
+	// Why there is nothing to take, if so: the filters, or the tab is empty.
+	let none: ReactNode = null;
+	if (available.length === 0 && filtered && stock.length > 0) {
+		none = (
 			<FilterEmpty
 				onReset={() =>
 					onViewChange({
@@ -192,35 +190,37 @@ export function BoardView({
 				view={view}
 			/>
 		);
-	} else {
-		offers = <NothingLeft hub={hub} nowMs={nowMs} tab={tab} />;
+	} else if (available.length === 0) {
+		none = <NothingLeft hub={hub} nowMs={nowMs} tab={tab} />;
 	}
+	const onTop = [...held, ...available];
+	const guestNote = hub.viewer ? null : signIn;
 	return (
 		<div className="space-y-6 sm:space-y-8">
-			{hub.viewer ? (
-				<ActiveContract actions={actions} hub={fullHub} nowMs={nowMs} />
-			) : (
-				signIn
-			)}
 			<div className="space-y-4">
-				<BoardTabs tab={tab} />
+				<BoardTabs
+					tab={tab}
+					toClaim={hub.viewer ? claimCounts(fullHub, nowMs) : undefined}
+				/>
 				<BoardBanner
 					hub={hub}
 					limit={limitWords(stock)}
 					still={still}
 					tab={tab}
 				/>
+				{guestNote}
 				{stock.length + completed.length > 0 || filtered ? (
 					<HubFilters
 						board
 						facets={facets}
 						hub={hub}
 						onChange={onViewChange}
-						shown={available.length + completed.length}
+						shown={onTop.length + completed.length}
 						view={view}
 					/>
 				) : null}
-				{offers}
+				{onTop.length > 0 ? cards(onTop, "Contracts") : null}
+				{none}
 			</div>
 			{completed.length > 0 ? (
 				<Completed

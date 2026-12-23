@@ -6,9 +6,9 @@ import { cache } from "react";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
-import type { CommentPage, VoteDetail } from "@/components/workshop/types";
+import type { VoteDetail } from "@/components/workshop/types";
 import { VoteDetailView } from "@/components/workshop/vote-detail";
-import { apiGetForPage, apiGetOrNull } from "@/lib/api";
+import { apiGetForPage } from "@/lib/api";
 
 import { redirectLegacyId } from "@/lib/legacy-links";
 import { describe, pageMetadata } from "@/lib/seo";
@@ -60,15 +60,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function VotePage({ params }: Props) {
 	const { id } = await params;
-	const [detail, comments] = await Promise.all([
-		load(id),
-		// The client shows a retryable error if the first page fails.
-		OBJECT_ID.test(id)
-			? apiGetOrNull<CommentPage>(`/api/workshop/votes/${id}/comments`).catch(
-					() => null
-				)
-			: null,
-	]);
+	const detail = await load(id);
 	return (
 		<PageContainer>
 			<JsonLd
@@ -80,7 +72,7 @@ export default async function VotePage({ params }: Props) {
 			<BackLink className="mb-4" href="/votes">
 				Votes
 			</BackLink>
-			<VoteDetailView initial={detail} initialComments={comments} />
+			<VoteDetailView initial={detail} />
 		</PageContainer>
 	);
 }

@@ -1,7 +1,7 @@
 "use client";
 
-// Report a trade or a comment to the moderators: one reason, and the
-// reporter's own words if they have any.
+// Report a trade to the moderators: one reason, and the reporter's own words
+// if they have any.
 
 import {
 	MAX_REPORT_DETAILS,
@@ -20,7 +20,7 @@ import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { reportTrade, reportTradeComment } from "@/lib/tf2/trading";
+import { reportTrade } from "@/lib/tf2/trading";
 import { toast } from "@/lib/toast";
 
 import { Choice } from "../choice";
@@ -37,26 +37,19 @@ const REASON_NAMES: Readonly<Record<Reason, string>> = {
 	"wrong-item": "Wrong item shown",
 };
 
-export type ReportTarget =
-	| { kind: "trade"; postId: string }
-	| { commentId: string; kind: "comment"; postId: string };
-
 export function ReportDialog({
 	onOpenChange,
 	open,
-	target,
+	postId,
 }: {
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
-	target: ReportTarget;
+	postId: string;
 }) {
 	const [reason, setReason] = useState<Reason | null>(null);
 	const [details, setDetails] = useState("");
 	const send = useMutation({
-		mutationFn: (input: ReportInput) =>
-			target.kind === "trade"
-				? reportTrade(target.postId, input)
-				: reportTradeComment(target.postId, target.commentId, input),
+		mutationFn: (input: ReportInput) => reportTrade(postId, input),
 		onError: (error) =>
 			toast.error(tradeError(error, "Couldn't send the report.")),
 		onSuccess: () => {
@@ -69,11 +62,7 @@ export function ReportDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-md">
 				<DialogHeader>
-					<DialogTitle>
-						{target.kind === "trade"
-							? "Report this trade"
-							: "Report this comment"}
-					</DialogTitle>
+					<DialogTitle>Report this trade</DialogTitle>
 				</DialogHeader>
 				<div className="flex flex-wrap gap-1.5">
 					{REPORT_REASONS.map((id) => (

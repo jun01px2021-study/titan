@@ -10,6 +10,7 @@ import { type Listing, tradeOfferPartner } from "@hype/contracts/tf2-trading";
 import { ITEMS_GONE_LABEL } from "@hype/contracts/trade-close";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import {
 	ArrowRightIcon,
 	BookmarkIcon,
@@ -21,6 +22,9 @@ import { useState } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
 import { NewHere } from "@/components/site/section-visit";
+import { useIsSample } from "@/components/site/skullet";
+import { commentsQuery, pageThread } from "@/components/social/comment-query";
+import { PageThread } from "@/components/social/page-thread";
 import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { outpostTradeHref } from "@/config/outpost-pages";
 import { countLabel } from "@/lib/format";
@@ -30,7 +34,6 @@ import { ReportDialog } from "./report-dialog";
 import { TradeItem, TradeSide, WantTile } from "./trade-items";
 import { KindBadge } from "./trade-kind";
 import { TradeOwnerActions } from "./trade-owner-actions";
-import { TradeThread } from "./trade-thread";
 import { TraderChip } from "./trader-chip";
 import type { Bookmarks } from "./use-bookmarks";
 
@@ -101,6 +104,13 @@ export function TradeRow({
 	const live = listing.status !== "closed";
 	const bookmarked = bookmarks.has(listing.id);
 	const threadId = `thread-${listing.id}`;
+	const sample = useIsSample();
+	// While they are open the button counts what is shown, a new one too.
+	const { data: comments } = useQuery({
+		...commentsQuery(pageThread("trade", listing.id)),
+		enabled: talking && !sample,
+	});
+	const commentCount = comments?.items.length ?? listing.commentCount;
 	// Only a link Steam itself wrote is ever offered as a link.
 	const offerUrl = tradeOfferPartner(listing.tradeOfferUrl)
 		? listing.tradeOfferUrl
@@ -229,19 +239,24 @@ export function TradeRow({
 					type="button"
 				>
 					<MessageSquareIcon aria-hidden className="size-4" />
-					{listing.commentCount === 0
-						? "Comment"
-						: countLabel(listing.commentCount, "comment")}
+					{commentCount === 0 ? "Comment" : countLabel(commentCount, "comment")}
 				</button>
-				{talking ? (
-					<TradeThread id={threadId} listing={listing} meId={meId} />
+				{talking && !sample ? (
+					<div id={threadId}>
+						<PageThread
+							closed={!live || listing.hidden}
+							id={listing.id}
+							layout="inline"
+							type="trade"
+						/>
+					</div>
 				) : null}
 			</div>
 			{reporting ? (
 				<ReportDialog
 					onOpenChange={setReporting}
 					open={reporting}
-					target={{ kind: "trade", postId: listing.id }}
+					postId={listing.id}
 				/>
 			) : null}
 		</article>

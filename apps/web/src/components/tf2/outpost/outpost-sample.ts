@@ -1,5 +1,5 @@
 // What the Outpost's skeletons are measured from while the real trades
-// and comments load. None of it is ever shown: Skullet lays
+// load. None of it is ever shown: Skullet lays
 // the screen out unseen from it and draws bars and blocks in its place, and
 // the tiles inside a sample load no picture. A trade has as many items as a
 // usual one, so the skeleton is as tall.
@@ -8,7 +8,6 @@ import type {
 	ItemPrice,
 	Listing,
 	OwnedItem,
-	TradeComment,
 } from "@hype/contracts/tf2-trading";
 
 const NO_ID = "000000000000000000000000";
@@ -72,18 +71,3 @@ export const SAMPLE_TRADES: readonly Listing[] = [0, 1, 2, 3].map(
 
 /** One trade, the page of a shared link. */
 export const SAMPLE_TRADE: Listing = sampleListing(0);
-
-/** The first comments under a trade. */
-export const SAMPLE_COMMENTS: readonly TradeComment[] = [0, 1].map((index) => ({
-	author: SAMPLE_TRADE.owner,
-	body: "A comment as long as a usual one",
-	by: SAMPLE_TRADE.owner.name,
-	byOwner: false,
-	editedAt: null,
-	hidden: false,
-	hiddenReason: null,
-	html: "<p>A comment as long as a usual one</p>",
-	id: sampleId(10 + index),
-	postId: SAMPLE_TRADE.id,
-	when: SOME_TIME,
-}));

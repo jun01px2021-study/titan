@@ -10,7 +10,7 @@ import { FollowModel, GuildMemberModel, GuildModel, mongoose } from "@hype/db";
 import { mentionedUserIds } from "../core/mention-links";
 import { assertNotBlocked, blockedEitherWay } from "./block-checks";
 import { SocialError } from "./errors";
-import { type PageScope, pageOf } from "./page-threads";
+import { assertMayWriteOn, type PageScope, pageOf } from "./page-threads";
 
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -251,7 +251,8 @@ export async function replyAllowed(
 /**
  * Refuses a reply under an archived patch note (403 PATCH_NOTES_ARCHIVED) and
  * a reply or quote the post's setting does not allow (403 REPLY_LIMITED), and
- * a comment on a closed page (409 COMMENTS_CLOSED).
+ * a comment on a closed page (409 COMMENTS_CLOSED) or, with a trade ban, on a
+ * trade (403 TRADE_BANNED).
  * Otherwise says whether it waits for the author's approval
  * (never their own).
  */
@@ -269,6 +270,7 @@ export async function checkReply(
 	if ((await onClosedPages([post])).size > 0) {
 		throw commentsClosed();
 	}
+	await assertMayWriteOn(post, viewerId);
 	for (const host of hostsOf(post)) {
 		if (String(host) !== viewerId) {
 			// biome-ignore lint/performance/noAwaitInLoops: two at most, the author first

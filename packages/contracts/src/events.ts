@@ -11,7 +11,7 @@ import type {
 } from "./event-campaign";
 import type { FlairLoadout } from "./flair-catalog";
 import type { NameTags } from "./name-tags";
-import type { CursorPage, PageResult } from "./pagination";
+import type { PageResult } from "./pagination";
 import type { PlayerContractSummary } from "./player-contracts";
 
 /** Most Workshop contracts one event links. */
@@ -218,19 +218,6 @@ export interface EventForEdit extends Omit<EventFormValues, "campaign"> {
 	id: string;
 	pending: boolean;
 }
-
-export interface EventComment {
-	author: PublicProfile | null;
-	canDelete: boolean;
-	createdAt: string;
-	/** Opaque cursor of this comment: poll `?cursor=` with the newest one. */
-	cursor: string;
-	html: string;
-	id: string;
-}
-
-/** `GET /api/events/:id/comments?cursor=&limit=` — oldest first. */
-export type EventCommentsPage = CursorPage<EventComment>;
 
 /** `GET /api/events/mine|participated` (numbered pager). */
 export type EventPage = PageResult<EventItem>;

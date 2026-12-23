@@ -1,8 +1,8 @@
 // An owner's own actions on a post over HTTP, for listings and classifieds
 // alike: closing it (POST /:kind/:id/close), bumping it back to the top
-// (POST /:kind/:id/bump, once per 30 minutes, free) and deleting it with its
-// thread (DELETE /:kind/:id). Only the owner may; the owner is the session
-// user. Reporting is in posts-report, comments in posts-comments.
+// (POST /:kind/:id/bump, once per 30 minutes, free) and deleting it
+// (DELETE /:kind/:id). Only the owner may; the owner is the session user.
+// Reporting is in posts-report.
 import { describe, expect, test } from "bun:test";
 
 import {
@@ -23,7 +23,6 @@ import {
 	fileReport,
 	makeUser,
 	ok,
-	postComment,
 	postPath,
 	registerOutpostSuite,
 	setHidden,
@@ -278,12 +277,11 @@ describe("POST /:kind/:id/bump", () => {
 
 describe("DELETE /:kind/:id", () => {
 	test.each(KINDS)(
-		"200 on /%s: gone with its comments and bookmarks, exact shape",
+		"200 on /%s: gone with its bookmarks, exact shape",
 		async (kind) => {
 			const owner = await makeUser();
 			const reader = await makeUser();
 			const post = await newPost(kind, owner);
-			await postComment(reader, post, undefined, kind);
 			await ok(
 				await onPost("PUT", kind, post, reader, "/bookmark", {
 					body: { bookmarked: true },
@@ -301,16 +299,9 @@ describe("DELETE /:kind/:id", () => {
 				404,
 				"NOT_FOUND"
 			);
-			await expectError(
-				await onPost("GET", kind, post, null, "/comments"),
-				404,
-				"NOT_FOUND"
-			);
-			const left = await Promise.all([
-				db.Tf2TradeCommentModel.countDocuments({ postId: post.id }),
-				db.Tf2TradeBookmarkModel.countDocuments({ postId: post.id }),
-			]);
-			expect(left).toEqual([0, 0]);
+			expect(
+				await db.Tf2TradeBookmarkModel.countDocuments({ postId: post.id })
+			).toBe(0);
 			await expectError(
 				await onPost("DELETE", kind, post, owner),
 				404,
@@ -330,24 +321,18 @@ describe("DELETE /:kind/:id", () => {
 	});
 
 	test.each(KINDS)(
-		"409 UNDER_REVIEW on /%s while a report on it or its thread is open",
+		"409 UNDER_REVIEW on /%s while a report on it is open",
 		async (kind) => {
 			const owner = await makeUser();
 			const reporter = await makeUser();
-			const reported = await newPost(kind, owner);
-			await fileReport(reporter, postPath(reported, kind));
-			const withThread = await newPost(kind, owner);
-			const comment = await postComment(owner, withThread, undefined, kind);
-			await fileReport(reporter, `/comments/${comment.id}`);
-			for (const post of [reported, withThread]) {
-				// biome-ignore lint/performance/noAwaitInLoops: one request after another
-				await expectError(
-					await onPost("DELETE", kind, post, owner),
-					409,
-					"UNDER_REVIEW"
-				);
-				expect((await readPost(kind, post)).id).toBe(post.id);
-			}
+			const post = await newPost(kind, owner);
+			await fileReport(reporter, postPath(post, kind));
+			await expectError(
+				await onPost("DELETE", kind, post, owner),
+				409,
+				"UNDER_REVIEW"
+			);
+			expect((await readPost(kind, post)).id).toBe(post.id);
 		}
 	);
 

@@ -16,7 +16,11 @@ import {
 } from "@/components/challenges/campaign/campaign-model";
 import { setsIn } from "@/components/challenges/hub-search";
 import { openCount, readyIds } from "@/components/contracts-hub/hub-model";
-import { onBoard, scopeHub } from "@/components/contracts-hub/hub-tabs";
+import {
+	type BoardTab,
+	onBoard,
+	scopeHub,
+} from "@/components/contracts-hub/hub-tabs";
 import { rewardsLine } from "@/components/contracts-hub/hub-words";
 import { countLabel, formatNumber } from "@/lib/format";
 
@@ -44,9 +48,7 @@ function newContractNews(
 			nameOf(contract) !== "" &&
 			!seen.has(contract.id)
 	);
-	// Jobs first: they are what the board is for.
-	const fresh =
-		offered.find((contract) => contract.kind === "job") ?? offered[0];
+	const [fresh] = offered;
 	if (!fresh) {
 		return null;
 	}
@@ -119,13 +121,15 @@ const SIGNED_OUT: HandlerNews = {
 };
 
 /**
- * The board, the same on its three tabs: finished work to claim, a late or
- * nearly late contract, a job the viewer has not heard about (`seen`), the
- * restock. Visitors hear about the board and that a contract needs a name.
+ * A tab of the board: finished work to claim and a late or nearly late
+ * contract, whichever tab they are on, then what is new on this one (`seen`:
+ * what the viewer has heard about). Only the Market restocks. Visitors hear
+ * about the tab and that a contract needs a name.
  */
 export function contractsNews(
 	all: ContractsHub,
-	seen: ReadonlySet<string>
+	seen: ReadonlySet<string>,
+	tab: BoardTab
 ): HandlerNews[] {
 	const hub = {
 		...all,
@@ -133,12 +137,15 @@ export function contractsNews(
 	};
 	const nowMs = Date.parse(hub.now);
 	const news = hub.viewer ? heldNews(hub, nowMs) : [];
-	const fresh = newContractNews(hub, seen);
+	const fresh = newContractNews(scopeHub(all, tab), seen);
 	if (fresh) {
 		news.push(fresh);
 	}
 	if (!hub.viewer) {
 		news.push(SIGNED_OUT);
+	}
+	if (tab !== "market") {
+		return news;
 	}
 	const open = hub.contracts.some(
 		(c) => c.status === "offered" || c.status === "active"

@@ -118,7 +118,7 @@ export function PastWeeks({
 }) {
 	const titleId = useId();
 	return (
-		<section aria-labelledby={titleId} className="mt-5">
+		<section aria-labelledby={titleId} className="cg-card">
 			<h3 className="font-bold text-base" id={titleId}>
 				Past weeks
 			</h3>

@@ -6,7 +6,6 @@ import {
 	mongoose,
 	type ReviewResult,
 	type Vote,
-	VoteCommentModel,
 	VoteModel,
 	VoteOptionModel,
 	VoteResultModel,
@@ -15,6 +14,7 @@ import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { asShown } from "../../lib/staff-buttons";
 import { renderContentMarkdown } from "../core/format";
 import { phraseSearch, SEARCH_MAX_TIME_MS } from "../core/text-search";
+import { pageCommentCounts } from "../social/page-counts";
 
 import {
 	type Actor,
@@ -299,16 +299,23 @@ export async function getVoteDetail(
 				{ returnDocument: "after" }
 			).lean()) ?? found)
 		: found;
-	const [options, tallies, voters, mine, ticketBalance, authors, commentCount] =
-		await Promise.all([
-			optionsByVote([vote._id]),
-			tallyRowsByVote([vote._id]),
-			uniqueVoters(vote._id),
-			myRows(vote._id, actor),
-			actor ? countVotingTickets(actor.id) : Promise.resolve(0),
-			loadAuthors([vote.userId]),
-			VoteCommentModel.countDocuments({ voteId: vote._id }),
-		]);
+	const [
+		options,
+		tallies,
+		voters,
+		mine,
+		ticketBalance,
+		authors,
+		commentCounts,
+	] = await Promise.all([
+		optionsByVote([vote._id]),
+		tallyRowsByVote([vote._id]),
+		uniqueVoters(vote._id),
+		myRows(vote._id, actor),
+		actor ? countVotingTickets(actor.id) : Promise.resolve(0),
+		loadAuthors([vote.userId]),
+		pageCommentCounts("vote", [String(vote._id)]),
+	]);
 	const opts = options.get(String(vote._id)) ?? [];
 	const t = summarizeTally(opts, tallies.get(String(vote._id)) ?? []);
 	const myNormal = mine.filter((r) => !r.votingTicket);
@@ -322,7 +329,7 @@ export async function getVoteDetail(
 	const owner = Boolean(actor && String(vote.userId) === actor.id);
 	const result = (vote.result ?? "pending") as ReviewResult;
 	return {
-		commentCount,
+		commentCount: commentCounts.get(String(vote._id)) ?? 0,
 		expired,
 		me: actor
 			? {

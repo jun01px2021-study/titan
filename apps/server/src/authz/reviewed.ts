@@ -65,7 +65,6 @@ export const REVIEWED_UNLIMITED: Record<string, string> = {
 	"PATCH /api/core/settings/privacy": "own privacy flags",
 	"POST /api/core/setup/complete": "own onboarding flag",
 	"POST /api/events/:id/delete": "host/staff only; creation is limited",
-	"DELETE /api/events/comments/:commentId": "author/staff only",
 	"DELETE /api/forum/comments/:id": "author/staff only",
 	"DELETE /api/forum/threads/:id": "author/staff only",
 	"POST /api/forum/threads/:id/view": "deduplicated per user and thread",

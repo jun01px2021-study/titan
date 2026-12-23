@@ -1,17 +1,12 @@
-// Shared by the suites of the routes every post has (posts-*.routes.test.ts)
-// and of the comment routes (comments-*.routes.test.ts): both kinds of post
-// under their API paths, each with its contract schemas, and the requests
-// those suites send.
+// Shared by the suites of the routes every post has (posts-*.routes.test.ts):
+// both kinds of post under their API paths, each with its contract schemas, and
+// the requests those suites send.
 import {
 	type Classified,
 	type ClassifiedCreated,
 	classifiedPageSchema,
 	classifiedSchema,
 } from "@hype/contracts/tf2-trading/classified";
-import type {
-	CommentPage,
-	TradeComment,
-} from "@hype/contracts/tf2-trading/comments";
 import {
 	type Listing,
 	listingPageSchema,
@@ -29,7 +24,6 @@ import {
 	offerLink,
 	ok,
 	postBuyOrder,
-	postComment,
 	postListing,
 	postPath,
 	type SessionUser,
@@ -127,7 +121,7 @@ export const newItemPost = (
 ): Promise<AnyPost> =>
 	kind === "listings" ? postListing(owner) : postSellOrder(owner);
 
-/** A request to one post: `suffix` follows its path ("/close", "/comments"). */
+/** A request to one post: `suffix` follows its path ("/close", "/report"). */
 export const onPost = (
 	method: string,
 	kind: KindPath,
@@ -144,27 +138,3 @@ export const readPost = async (
 	post: { id: string },
 	reader: SessionUser | null = null
 ): Promise<AnyPost> => ok<AnyPost>(await onPost("GET", kind, post, reader));
-
-/** The thread under a post as `reader` (signed out by default) reads it. */
-export const threadPage = async (
-	kind: KindPath,
-	post: { id: string },
-	reader: SessionUser | null = null,
-	query = ""
-): Promise<CommentPage> =>
-	ok<CommentPage>(await onPost("GET", kind, post, reader, `/comments${query}`));
-
-/** A post of `kind` by `owner` with one comment by `author` under it. */
-export async function postWithComment(
-	kind: KindPath,
-	owner: SessionUser,
-	author: SessionUser
-): Promise<{ comment: TradeComment; post: AnyPost }> {
-	const post = await newPost(kind, owner);
-	const comment = await postComment(author, post, undefined, kind);
-	return { comment, post };
-}
-
-/** A comment's own API path: /comments/:id. */
-export const commentPath = (comment: { id: string }): string =>
-	`/comments/${comment.id}`;

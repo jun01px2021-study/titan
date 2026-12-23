@@ -8,7 +8,6 @@
  */
 export * from "./tf2-trading/bookmarks";
 export * from "./tf2-trading/classified";
-export * from "./tf2-trading/comments";
 export * from "./tf2-trading/errors";
 export * from "./tf2-trading/item-price";
 export * from "./tf2-trading/item-spec";

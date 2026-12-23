@@ -4,7 +4,7 @@
 // game handlers and the overdue sweep use (`runClock`, `dropFeeCents`).
 
 import { bannerImage } from "@hype/contracts/challenges";
-import type { HubContract, HubTask } from "@hype/contracts/contracts-hub";
+import type { HubContract } from "@hype/contracts/contracts-hub";
 import { contractWords } from "@hype/contracts/law-words";
 import {
 	ChallengeCategoryModel,
@@ -20,8 +20,6 @@ import {
 	type RewardView,
 } from "@hype/game-contract";
 
-import { taskLaw } from "../../game/challenges-contracts/bot-tasks";
-import { moduleCodes } from "../../game/challenges-contracts/caps";
 import {
 	contractsConfig,
 	sideStartedToday,
@@ -46,26 +44,20 @@ import {
 import { SIDE_CONTRACT_AUTHOR } from "../../game/challenges-contracts/side-contracts-data";
 import { guildPicksOf } from "../../guilds/guild-picks";
 import { boardJobLocks } from "../../player-contracts/board";
-import {
-	hubRewardsOf,
-	itemImages,
-	moduleDescriptions,
-	ruleOf,
-} from "./hub-parts";
+import { hubRewardsOf, itemImages } from "./hub-parts";
+import { hubTaskOf, type TaskRules, taskRules } from "./hub-tasks";
 
 type Id = mongoose.Types.ObjectId;
 
 /** Finished runs the hub keeps showing (newest first) next to the open one. */
 export const RECENT_RUNS = 20;
 
-interface Lookups {
+interface Lookups extends TaskRules {
 	/** The campaign packs behind the contracts (#1627), by set id. */
 	campaigns: Map<string, NonNullable<HubContract["campaign"]>>;
-	descriptions: Map<string, string>;
 	/** The viewer's side-contract author: their own guild (#980). */
 	guildAuthor: string;
 	images: Map<string, string>;
-	modules: Map<string, string>;
 	rewards: Map<string, RewardView[]>;
 }
 
@@ -109,39 +101,17 @@ async function lookups(
 	userId?: Id | null
 ): Promise<Lookups> {
 	const unique = [...new Map(contractIds.map((id) => [String(id), id]))];
-	const [campaigns, rewardList, modules, side] = await Promise.all([
+	const [campaigns, rewardList, rules, side] = await Promise.all([
 		campaignsOf(infos),
 		Promise.all(unique.map(([, id]) => contractRewards(id))),
-		moduleCodes(tasks.map((t) => t.lawModuleId)),
+		taskRules(tasks),
 		authorFor(SIDE_CONTRACT_AUTHOR, userId),
 	]);
 	const rewards = new Map(
 		unique.map(([key], i) => [key, (rewardList[i] ?? []).map((r) => r.view)])
 	);
-	const [descriptions, images] = await Promise.all([
-		moduleDescriptions([...modules.values()]),
-		itemImages([...rewards.values()].flat()),
-	]);
-	return {
-		campaigns,
-		descriptions,
-		guildAuthor: side,
-		images,
-		modules,
-		rewards,
-	};
-}
-
-function taskOf(t: TaskRow, look: Lookups): HubTask {
-	const module = look.modules.get(String(t.lawModuleId)) ?? "";
-	const { filter, text } = taskLaw(t, module);
-	return {
-		goal: Math.max(0, Math.floor(t.goal ?? 0)),
-		id: String(t._id),
-		label: text.trim() ? text : null,
-		progress: Math.max(0, Math.floor(t.progress ?? 0)),
-		rule: ruleOf(module, filter, look.descriptions),
-	};
+	const images = await itemImages([...rewards.values()].flat());
+	return { ...rules, campaigns, guildAuthor: side, images, rewards };
 }
 
 /**
@@ -192,7 +162,7 @@ function fromInfo(
 		reports: 0,
 		rewards: hubRewardsOf(look.rewards.get(String(info.id)) ?? [], look.images),
 		scoreGoal: info.scoreGoal,
-		tasks: tasks.map((t) => taskOf(t, look)),
+		tasks: tasks.map((t) => hubTaskOf(t, look)),
 		tier: info.tier,
 	};
 }

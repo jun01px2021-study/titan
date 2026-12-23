@@ -1,4 +1,4 @@
-// Reports on posts and comments, and the moderators' decisions on them.
+// Reports on posts, and the moderators' decisions on them.
 
 import { z } from "zod";
 
@@ -7,7 +7,10 @@ import { plainTextSchema } from "../tf2-shared/plain-text";
 import { POST_KINDS } from "./posts";
 import { pageResultSchema, pageShape, searchParamsSchema } from "./query";
 
-/** What can be reported: either kind of post, or a comment under one. */
+/**
+ * What a report is about: either kind of post. "comment" is on reports from
+ * before the comments moved to the site's own (#1636).
+ */
 export const REPORT_TARGET_KINDS = [...POST_KINDS, "comment"] as const;
 export const reportTargetKindSchema = z.enum(REPORT_TARGET_KINDS);
 export type ReportTargetKind = z.infer<typeof reportTargetKindSchema>;
@@ -32,7 +35,7 @@ export const reportInputSchema = z.strictObject({
 });
 export type ReportInput = z.infer<typeof reportInputSchema>;
 
-/** open until a moderator decides: hidden, kept, or (comments) deleted. */
+/** open until a moderator decides: hidden or kept; deleted with its post. */
 export const REPORT_STATES = ["open", "hidden", "kept", "deleted"] as const;
 export type ReportState = (typeof REPORT_STATES)[number];
 
@@ -63,7 +66,7 @@ export type ReportQuery = z.infer<typeof reportQuerySchema>;
 
 export const MAX_MODERATION_REASON = 300;
 
-/** A moderator hides or restores a post or a comment; open reports on it are resolved. */
+/** A moderator hides or restores a post; open reports on it are resolved. */
 export const visibilityInputSchema = z.strictObject({
 	hidden: z.boolean(),
 	reason: plainTextSchema(MAX_MODERATION_REASON).optional(),
@@ -78,16 +81,3 @@ export const visibilityResultSchema = z.object({
 	resolvedReports: z.number().int(),
 });
 export type VisibilityResult = z.infer<typeof visibilityResultSchema>;
-
-/** A moderator deletes a comment for good; the reason is kept on the comment. */
-export const moderatorDeleteInputSchema = z.strictObject({
-	reason: plainTextSchema(MAX_MODERATION_REASON, { min: 1 }),
-});
-export type ModeratorDeleteInput = z.infer<typeof moderatorDeleteInputSchema>;
-
-export const deleteResultSchema = z.object({
-	id: objectIdSchema,
-	/** Open reports on the comment that this deletion resolved. */
-	resolvedReports: z.number().int(),
-});
-export type DeleteResult = z.infer<typeof deleteResultSchema>;

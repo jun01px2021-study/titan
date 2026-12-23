@@ -45,7 +45,7 @@ describe("handlerTopic", () => {
 describe("contractsNews", () => {
 	test("visitors hear about a job, then to sign in", () => {
 		const hub = sampleHub(NOW, "signed-out");
-		const news = contractsNews(hub, new Set());
+		const news = contractsNews(hub, new Set(), "market");
 		expect(news.map((n) => n.event)).toEqual([
 			"newContract",
 			"signedOut",
@@ -60,15 +60,29 @@ describe("contractsNews", () => {
 	test("a contract already told about is not new", () => {
 		const hub = sampleHub(NOW, "signed-out");
 		const seen = new Set(hub.contracts.map((c) => c.id));
-		expect(contractsNews(hub, seen).map((n) => n.event)).toEqual([
+		expect(contractsNews(hub, seen, "market").map((n) => n.event)).toEqual([
 			"signedOut",
 			"restock",
 		]);
 	});
 
-	test("a signed-in player hears about his own contracts first", () => {
+	test("each tab has its own new contract, and only the Market restocks", () => {
+		const hub = sampleHub(NOW, "signed-out");
+		for (const [tab, kind] of [
+			["side", "side"],
+			["elite", "class"],
+		] as const) {
+			const news = contractsNews(hub, new Set(), tab);
+			expect(eventsOf(news)).not.toContain("restock");
+			for (const { seen } of news.filter((n) => n.event === "newContract")) {
+				expect(hub.contracts.find((c) => c.id === seen)?.kind).toBe(kind);
+			}
+		}
+	});
+
+	test("a signed-in player hears about their own contracts first", () => {
 		const hub = sampleHub(NOW, "busy");
-		const news = contractsNews(hub, new Set());
+		const news = contractsNews(hub, new Set(), "market");
 		const events = news.map((n) => n.event);
 		expect(events).not.toContain("signedOut");
 		expect(events.at(-1)).toBe("restock");
@@ -279,7 +293,7 @@ describe("the Workshop lists", () => {
 test("every line he says is filled in", () => {
 	const all = [
 		...dailyNews(sampleHub(NOW, "busy")),
-		...contractsNews(sampleHub(NOW, "busy"), new Set()),
+		...contractsNews(sampleHub(NOW, "busy"), new Set(), "market"),
 		...communityNews(communityFact(week()), NOW),
 		...campaignNews(campaigns(campaign("Halfway", [true, false]))),
 		...workshopNews({ job: null, total: 3 }),

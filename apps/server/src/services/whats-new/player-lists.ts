@@ -7,13 +7,14 @@ import {
 	ContractRunModel,
 	MarketSaleModel,
 	mongoose,
+	PostModel,
 	ProfileModel,
+	ReplyModel,
 	RewardTicketWalletModel,
-	type Tf2CommentDoc,
 	type Tf2ListingDoc,
 	Tf2ListingModel,
-	Tf2TradeCommentModel,
 	TradeOfferModel,
+	WITH_PAGE_THREADS,
 } from "@hype/db";
 
 import { currentCalendar } from "../advent/calendar";
@@ -113,7 +114,6 @@ export const newBought = newSales((buyerId) => ({ buyerId }), "buy_order");
 export const newOnOutpost = own(async (userId, since) => {
 	const posts = await Tf2ListingModel.find(
 		asFilter<Tf2ListingDoc>({
-			commentCount: { $gt: 0 },
 			ownerId: userId,
 			status: LIVE_FILTER,
 		}),
@@ -122,14 +122,24 @@ export const newOnOutpost = own(async (userId, since) => {
 	if (posts.length === 0) {
 		return [];
 	}
-	const comments = await Tf2TradeCommentModel.find(
-		asFilter<Tf2CommentDoc>({
+	const threads = await PostModel.find(
+		{
+			commentCount: { $gt: 0 },
+			kind: "page",
+			pageId: { $in: posts.map((post) => String(post._id)) },
+			pageType: "trade",
+		},
+		"pageId",
+		WITH_PAGE_THREADS
+	).lean<{ _id: Id; pageId: string }[]>();
+	const tradeOf = new Map(threads.map((row) => [String(row._id), row.pageId]));
+	const comments = await ReplyModel.find(
+		{
 			authorId: { $ne: userId },
 			createdAt: { $gt: since },
-			deleted: false,
-			hidden: false,
-			postId: { $in: posts.map((post) => post._id) },
-		}),
+			deleted: 0,
+			postId: { $in: threads.map((row) => row._id) },
+		},
 		{ createdAt: 1, postId: 1 }
 	)
 		.sort({ createdAt: -1 })
@@ -137,8 +147,8 @@ export const newOnOutpost = own(async (userId, since) => {
 		.lean<{ createdAt: Date; postId: Id }[]>();
 	const newest = new Map<string, NewItem>();
 	for (const { createdAt, postId } of comments) {
-		const id = String(postId);
-		if (!newest.has(id)) {
+		const id = tradeOf.get(String(postId));
+		if (id && !newest.has(id)) {
 			newest.set(id, { at: createdAt, id });
 		}
 	}

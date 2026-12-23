@@ -5,7 +5,6 @@ import { describe, expect, test } from "bun:test";
 
 import { bookmarkImportSchema, bookmarkInputSchema } from "./bookmarks";
 import { classifiedInputSchema, classifiedUpdateSchema } from "./classified";
-import { commentInputSchema, MAX_COMMENT_LENGTH } from "./comments";
 import {
 	listingInputSchema,
 	listingUpdateSchema,
@@ -14,7 +13,6 @@ import {
 import {
 	MAX_MODERATION_REASON,
 	MAX_REPORT_DETAILS,
-	moderatorDeleteInputSchema,
 	reportInputSchema,
 	visibilityInputSchema,
 } from "./moderation";
@@ -122,27 +120,6 @@ describe("moderation texts", () => {
 			false
 		);
 	});
-
-	test("a moderator's delete needs a plain reason", () => {
-		expect(moderatorDeleteInputSchema.parse({ reason: " Scam link " })).toEqual(
-			{
-				reason: "Scam link",
-			}
-		);
-		expect(accepts(moderatorDeleteInputSchema, {})).toBe(false);
-		expect(accepts(moderatorDeleteInputSchema, { reason: "  " })).toBe(false);
-		expect(
-			accepts(moderatorDeleteInputSchema, { reason: "<script>x</script>" })
-		).toBe(false);
-		expect(
-			accepts(moderatorDeleteInputSchema, {
-				reason: "x".repeat(MAX_MODERATION_REASON + 1),
-			})
-		).toBe(false);
-		expect(
-			accepts(moderatorDeleteInputSchema, { reason: "Spam", userId: ID })
-		).toBe(false);
-	});
 });
 
 describe("request schemas take only their own fields", () => {
@@ -166,7 +143,6 @@ describe("request schemas take only their own fields", () => {
 		expect(accepts(listingInputSchema, listing)).toBe(true);
 		expect(accepts(classifiedInputSchema, buy)).toBe(true);
 		expect(accepts(classifiedInputSchema, sell)).toBe(true);
-		expect(accepts(commentInputSchema, { body: "2 keys?" })).toBe(true);
 		expect(accepts(bookmarkInputSchema, { bookmarked: true })).toBe(true);
 		expect(accepts(bookmarkImportSchema, { ids: [ID] })).toBe(true);
 	});
@@ -273,28 +249,6 @@ describe("request schemas take only their own fields", () => {
 		expect(accepts(classifiedInputSchema, { ...buy, note: "<u>hi</u>" })).toBe(
 			false
 		);
-	});
-
-	test("a comment is one plain body", () => {
-		expect(commentInputSchema.parse({ body: "  2 keys?  " })).toEqual({
-			body: "2 keys?",
-		});
-		expect(accepts(commentInputSchema, { body: " " })).toBe(false);
-		expect(
-			accepts(commentInputSchema, { body: "x".repeat(MAX_COMMENT_LENGTH) })
-		).toBe(true);
-		expect(
-			accepts(commentInputSchema, { body: "x".repeat(MAX_COMMENT_LENGTH + 1) })
-		).toBe(false);
-		expect(accepts(commentInputSchema, { body: "<b>2 keys</b>" })).toBe(false);
-		expect(accepts(commentInputSchema, { body: "add me, I pay cash" })).toBe(
-			false
-		);
-		for (const field of ["authorId", "userId", "postId", "byOwner", "hidden"]) {
-			expect(accepts(commentInputSchema, { body: "hi", [field]: ID })).toBe(
-				false
-			);
-		}
 	});
 
 	test("a bookmark is one boolean, an import a list of ids", () => {

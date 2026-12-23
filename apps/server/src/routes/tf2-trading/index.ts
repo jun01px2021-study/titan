@@ -6,7 +6,6 @@
 //   /items         the TF2 item catalog (items.ts)
 //   /listings      trade listings: has for wants (listings.ts)
 //   /classifieds   buy and sell orders, order books (classifieds.ts)
-//   /comments      a comment by id (comments.ts)
 //   /bookmarks     the caller's bookmarked trades (bookmarks.ts)
 //   /backpack      the caller's own Steam backpack (backpack.ts)
 //   /key-price     what a key trades for in metal (key-price.ts)
@@ -19,7 +18,6 @@ import type { AppEnv } from "../../lib/http";
 import { backpackRoutes } from "./backpack";
 import { bookmarkRoutes } from "./bookmarks";
 import { classifiedRoutes } from "./classifieds";
-import { commentRoutes } from "./comments";
 import { itemRoutes } from "./items";
 import { keyPriceRoutes } from "./key-price";
 import { listingRoutes } from "./listings";
@@ -30,7 +28,6 @@ export const tf2TradingRoutes = new Hono<AppEnv>()
 	.route("/items", itemRoutes)
 	.route("/listings", listingRoutes)
 	.route("/classifieds", classifiedRoutes)
-	.route("/comments", commentRoutes)
 	.route("/bookmarks", bookmarkRoutes)
 	.route("/backpack", backpackRoutes)
 	.route("/key-price", keyPriceRoutes)

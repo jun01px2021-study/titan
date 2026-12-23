@@ -113,10 +113,6 @@ export const rsvpSchema = z.object({
 	response: z.enum(EVENT_RSVP_RESPONSES).nullable(),
 });
 
-export const commentSchema = z.object({
-	message: z.string().trim().min(1).max(4000),
-});
-
 export const rangeQuerySchema = z
 	.object({
 		filter: z.enum(["all", "going"]).default("all"),

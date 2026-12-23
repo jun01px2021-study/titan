@@ -87,9 +87,6 @@ export const EVENTS_LIVE_KEY = ["events", "live"] as const;
 export const EVENTS_RANGE_KEY = ["events", "range"] as const;
 export const eventsRangeKey = (range: string, filter: string, from: string) =>
 	[...EVENTS_RANGE_KEY, range, filter, from] as const;
-export const EVENT_COMMENTS_KEY = ["events", "comments"] as const;
-export const eventCommentsKey = (eventId: string) =>
-	[...EVENT_COMMENTS_KEY, eventId] as const;
 
 // Challenges.
 export const CHALLENGES_HUB_KEY = ["challenges", "hub"] as const;

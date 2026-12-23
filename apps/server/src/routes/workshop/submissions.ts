@@ -12,8 +12,6 @@
 //   POST   /:id/rating           {response: yes|no}
 //   POST   /:id/close|accept     accepting an item lists it in the shop; staff
 //                                accept a mission with /api/servers/admin
-//   GET    /:id/comments         discussion (cursor, oldest first)
-//   POST   /:id/comments
 //
 // Every mutation requires an Idempotency-Key.
 import { WORKSHOP_MISSION_ERROR_CODES } from "@hype/contracts/workshop";
@@ -32,10 +30,6 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { acceptWorkshopSubmission } from "../../services/inventory/staff-items/workshop-accept";
-import {
-	addSubmissionComment,
-	listSubmissionComments,
-} from "../../services/workshop/comments";
 import { WorkshopError } from "../../services/workshop/common";
 import { checkPlacement } from "../../services/workshop/destinations";
 import { missionCopy } from "../../services/workshop/mission-copy";
@@ -54,8 +48,6 @@ import { itemActor } from "../inventory/staff-items-write";
 import { createPlacementBody } from "./placements";
 import {
 	actorOf,
-	commentBody,
-	commentsQuery,
 	idParam,
 	optionalActor,
 	reasonBody,
@@ -226,36 +218,5 @@ export const submissionRoutes = new Hono<AppEnv>()
 		async (c) =>
 			c.json(
 				await acceptWorkshopSubmission(itemActor(c), c.req.valid("param").id)
-			)
-	)
-	.get(
-		"/:id/comments",
-		validate("param", idParam),
-		validate("query", commentsQuery),
-		async (c) =>
-			c.json(
-				await listSubmissionComments(
-					c.req.valid("param").id,
-					optionalActor(c),
-					c.req.valid("query")
-				)
-			)
-	)
-	.post(
-		"/:id/comments",
-		describe({ status: 201 }),
-		requireUser,
-		rateLimit({ key: "workshop.comment", max: 5, windowMs: 60_000 }),
-		idempotent(),
-		validate("param", idParam),
-		validate("json", commentBody),
-		async (c) =>
-			c.json(
-				await addSubmissionComment(
-					actorOf(c),
-					c.req.valid("param").id,
-					c.req.valid("json").message
-				),
-				201
 			)
 	);

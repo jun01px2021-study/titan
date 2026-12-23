@@ -1,9 +1,8 @@
 // Event writes: create / edit (recurring series). Pure DB code (no Hono), so
 // it is unit-testable. Moderation lives in ./moderation, RSVPs in ./rsvp,
-// comments and views in ./engagement, types and permissions in ./access.
+// views in ./engagement, types and permissions in ./access.
 import {
 	EventBoostModel,
-	EventCommentModel,
 	EventModel,
 	EventRegistrationModel,
 	type EventRepeatInterval,
@@ -211,7 +210,6 @@ async function purgeChildren(rootId: ObjectIdT, session: Session) {
 		{ eventId: { $in: ids } },
 		{ session }
 	);
-	await EventCommentModel.deleteMany({ eventId: { $in: ids } }, { session });
 	await EventModel.deleteMany({ _id: { $in: ids } }, { session });
 	return ids.length;
 }

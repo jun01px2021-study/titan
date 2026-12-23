@@ -7,13 +7,13 @@
 export const TF2_TRADING_ERROR_CODES = [
 	/** The signed-in account has no linked Steam account. */
 	"STEAM_ACCOUNT_REQUIRED",
-	/** A note, wanted-offers text or comment offers money, gift cards, crypto or site currency. */
+	/** A note or wanted-offers text offers money, gift cards, crypto or site currency. */
 	"OFFER_NOT_ALLOWED",
-	/** The post is closed: no edits, bumps, comments. */
+	/** The post is closed: no edits or bumps. */
 	"POST_CLOSED",
 	/** A moderator hid the post; its owner cannot bump or delete it. */
 	"POST_HIDDEN",
-	/** The post, or a comment under it, has a report a moderator has not decided yet; it cannot be deleted. */
+	/** The post has a report a moderator has not decided yet; it cannot be deleted. */
 	"UNDER_REVIEW",
 	/** The post was bumped less than BUMP_COOLDOWN_MS ago; see details.retryAt. */
 	"BUMP_COOLDOWN",
@@ -25,14 +25,10 @@ export const TF2_TRADING_ERROR_CODES = [
 	"ASSET_ALREADY_ON_SALE",
 	/** An item is no longer in the trader's backpack, or is not tradable. */
 	"ITEM_UNAVAILABLE",
-	/** The reporter already reported this post or comment. */
+	/** The reporter already reported this post. */
 	"ALREADY_REPORTED",
-	/** Reporting one's own post or comment. */
+	/** Reporting one's own post. */
 	"OWN_CONTENT",
-	/** The comment was deleted or hidden and cannot be edited. */
-	"COMMENT_LOCKED",
-	/** The post has the most comments allowed (MAX_POST_COMMENTS). */
-	"COMMENT_LIMIT",
 	/** The user has the most bookmarks allowed. */
 	"BOOKMARK_LIMIT",
 	/** Steam answered that the backpack is private. */

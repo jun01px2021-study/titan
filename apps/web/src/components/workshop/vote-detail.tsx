@@ -3,9 +3,9 @@
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Prose } from "@/components/site/prose";
 import { RelativeTime } from "@/components/site/relative-time";
-import { CommentsSection } from "./client";
+import { PageThread } from "@/components/social/page-thread";
 import { AuthorChip, TagList } from "./shared";
-import type { CommentPage, VoteDetail } from "./types";
+import type { VoteDetail } from "./types";
 import { useWorkshopDetail } from "./use-workshop-detail";
 import { VoteHeader, VoteStats } from "./vote-header";
 import { Results } from "./vote-results";
@@ -15,13 +15,7 @@ import { VotingForm } from "./vote-voting-form";
  * A workshop vote page. Votes with more than 10 options use two columns
  * (details and discussion beside the ballot and results).
  */
-export function VoteDetailView({
-	initial,
-	initialComments,
-}: {
-	initial: VoteDetail;
-	initialComments: CommentPage | null;
-}) {
+export function VoteDetailView({ initial }: { initial: VoteDetail }) {
 	const { id } = initial.vote;
 	const { detail, refresh } = useWorkshopDetail({
 		id,
@@ -61,14 +55,7 @@ export function VoteDetailView({
 			</AlertDescription>
 		</Alert>
 	);
-	const discussion = (
-		<CommentsSection
-			count={detail.commentCount}
-			initial={initialComments}
-			onPosted={refresh}
-			path={`/api/workshop/votes/${id}/comments`}
-		/>
-	);
+	const discussion = <PageThread closed={vote.deleted} id={id} type="vote" />;
 
 	return (
 		<div className="space-y-6">

@@ -211,7 +211,15 @@
 		}
 	}
 
-	/* The live card on /challenges: titan blue instead of amber. */
+	/* The Community tab (#1667): its cards, one under the other. */
+	.cg-parts {
+		display: grid;
+		gap: 1rem;
+		min-width: 0;
+	}
+
+	/* The live card on /contracts/community: titan blue instead of amber. */
+	.cg-parts,
 	.cg-weekly[data-tone="titan"],
 	.cg-weekly[data-tone="titan"] .cg-meter {
 		--cg-amber-lo: oklch(0.55 0.17 255);
@@ -235,8 +243,29 @@
 	.cg-weekly[data-tone="titan"] .cg-kicker-chip {
 		color: #04121f;
 	}
+	.dark .cg-parts,
 	.dark .cg-weekly[data-tone="titan"],
 	.dark .cg-weekly[data-tone="titan"] .cg-meter {
 		--cg-amber-ink: oklch(0.837 0.129 216.1);
+	}
+
+	/*
+	 * On the Community tab every part is a card of its own, so the parts
+	 * that sit inside the goal card on other pages get the card's ground here.
+	 */
+	.cg-card,
+	.cg-parts .cg-you,
+	.cg-parts .cg-top {
+		min-width: 0;
+		padding: 1.25rem;
+		background: var(--card);
+		border: 1px solid var(--border);
+		border-radius: 1.75rem;
+	}
+	.cg-parts .cg-you[data-state="in"] {
+		background: color-mix(in oklab, var(--cg-ok) 11%, var(--card));
+	}
+	.cg-parts .cg-you[data-state="short"] {
+		background: color-mix(in oklab, var(--cg-amber-hi) 13%, var(--card));
 	}
 }

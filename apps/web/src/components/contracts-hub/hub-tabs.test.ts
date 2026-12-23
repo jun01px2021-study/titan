@@ -2,9 +2,10 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	BAR_TABS,
+	BIG_TABS,
 	BOARD_TABS,
 	HEADER_TABS,
-	isBoardTab,
+	isBigTab,
 	savedView,
 	scopeHub,
 	scopeView,
@@ -30,7 +31,8 @@ describe("contracts tabs", () => {
 		expect(HEADER_TABS.map((tab) => TAB_TITLE[tab])).toEqual([
 			"Market",
 			"Side Hustle",
-			"Elite Class",
+			"Elite",
+			"Guild",
 			"Daily",
 			"Campaign",
 			"Community",
@@ -40,9 +42,15 @@ describe("contracts tabs", () => {
 		expect(TAB_HREF.team).toBe("/contracts/team");
 	});
 
-	test("the quiet bar has one entry for the board's three tabs (#1667)", () => {
-		expect(BAR_TABS.filter(isBoardTab)).toEqual(["market"]);
-		expect(BAR_TABS).toHaveLength(HEADER_TABS.length - 2);
+	test("the quiet bar has one entry for the four big tabs (#1667)", () => {
+		expect(BIG_TABS.map((tab) => TAB_HREF[tab])).toEqual([
+			"/contracts/market",
+			"/contracts/side",
+			"/contracts/elite",
+			"/contracts/guild",
+		]);
+		expect(BAR_TABS.filter(isBigTab)).toEqual(["market"]);
+		expect(BAR_TABS).toHaveLength(HEADER_TABS.length - 3);
 	});
 
 	test("a saved view opens the tab it was saved on", () => {

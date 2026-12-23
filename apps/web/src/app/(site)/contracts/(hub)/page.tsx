@@ -1,9 +1,11 @@
 // The one Contracts page (titantf/titan#62). A bare /contracts opens the tab
 // of the player's saved view (Market for visitors and players who saved
-// none); each tab has its own address: /contracts/market, /contracts/side and
-// /contracts/elite (the board, #1667), /contracts/daily, /contracts/campaign,
-// /contracts/community and /contracts/team. Old `/contracts?kind=...` links are sent to their tab by next.config.ts; the few it cannot match (a
-// mix of kinds, only a sort) are sent on here.
+// none); each tab has its own address: /contracts/market, /contracts/side,
+// /contracts/elite (the board, #1667) and /contracts/guild (#1655), its four
+// big tabs, /contracts/daily, /contracts/campaign, /contracts/community and
+// /contracts/team. Old
+// `/contracts?kind=...` links are sent to their tab by next.config.ts; the few
+// it cannot match (a mix of kinds, only a sort) are sent on here.
 import type { Metadata, Route } from "next";
 import { permanentRedirect } from "next/navigation";
 

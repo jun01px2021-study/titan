@@ -20,6 +20,13 @@ export const GUILD_TOP_CONTRIBUTORS = 3;
 export const pickedGoal = (members: number): number =>
 	GUILD_RUN_POINTS * goalSize(members);
 
+/**
+ * What finishing one of a run's tasks adds: the tasks share the run's points
+ * equally (the same share `runPoints` counts), rounded down.
+ */
+export const taskPoints = (tasks: number): number =>
+	Math.floor(GUILD_RUN_POINTS / Math.max(1, tasks));
+
 /** Points of one run: the full amount once done, else the share done, rounded down. */
 export const runPoints = (fraction: number, done: boolean): number =>
 	done

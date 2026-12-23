@@ -8,6 +8,7 @@
 import { z } from "zod";
 
 import { CONTRACT_CATEGORIES } from "./contract-time";
+import { HubTaskSchema } from "./contracts-hub";
 import { guildRivalResultSchema, guildTrophySchema } from "./guild-rivals";
 import { guildWeekResultsSchema } from "./guild-week-scores";
 import { guildPlayerSchema } from "./guilds";
@@ -55,6 +56,22 @@ export const guildContractMemberSchema = z.object({
 });
 export type GuildContractMember = z.infer<typeof guildContractMemberSchema>;
 
+/**
+ * What one run of a picked contract asks, with the viewer's own progress: on
+ * the run they are on, else on their newest finished one of this pick.
+ */
+export const guildContractRunSchema = z.object({
+	/** Score contracts: the run's score so far. */
+	score: z.number().int().min(0),
+	/** Score to reach (score contracts); 0 for task contracts. */
+	scoreGoal: z.number().int().min(0),
+	/** Null: the viewer has not taken it since the pick (progress is 0). */
+	status: z.enum(["active", "complete", "rewarded"]).nullable(),
+	/** Display order. Score contracts: `goal` is the score one hit adds. */
+	tasks: z.array(HubTaskSchema),
+});
+export type GuildContractRun = z.infer<typeof guildContractRunSchema>;
+
 /** One picked contract and the guild's bar on it. */
 export const guildPickedContractSchema = z.object({
 	/** Side job or story job: which part of the contract board it is from. */
@@ -98,6 +115,8 @@ export const guildPickedContractSchema = z.object({
 	progress: z.number().int(),
 	/** Members at or over the minimum. */
 	qualified: z.number().int(),
+	/** The tasks with the viewer's progress. Only for the running week. */
+	run: guildContractRunSchema.optional(),
 	/** What one run asks: the task texts, display order. */
 	tasks: z.array(z.string()),
 	/** Best contributors, counted amounts, highest first. */

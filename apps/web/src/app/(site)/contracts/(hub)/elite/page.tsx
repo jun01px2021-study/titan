@@ -1,4 +1,4 @@
-// The Elite Class tab of the board (#1667): the API's `class` kind, the hard
+// The Elite tab of the board (#1667): the API's `class` kind, the hard
 // contracts with a level or rank to reach first.
 import type { Metadata } from "next";
 

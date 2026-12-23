@@ -16,7 +16,7 @@ import { emptyContent, socialForbidden, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
 import { assertItemsShareable } from "./item-share";
 import { notifyMentions } from "./notify";
-import { checkPageText } from "./page-threads";
+import { assertMayWriteOn, checkPageText } from "./page-threads";
 import { recordRevision } from "./revisions";
 import type { Viewer } from "./viewer";
 import { getVisiblePost, getVisibleThread } from "./visible-post";
@@ -138,6 +138,7 @@ export async function editComment(
 	}
 	const post = await getVisibleThread(String(before.postId), viewer, "write");
 	if (contentText(before) !== content) {
+		await assertMayWriteOn(post, viewer.id);
 		checkPageText(post, content);
 		await assertItemsShareable(viewer.id, content, contentText(before));
 		await withTransaction(async (session) => {

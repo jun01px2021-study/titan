@@ -21,28 +21,22 @@ const ICONS: Partial<Record<HubReward["kind"], Currency>> = {
 const CHIP =
 	"inline-flex h-7 items-center gap-1.5 rounded-md bg-tint pr-2 pl-1.5 font-semibold text-xs tabular-nums";
 
-/** The same chip in the panel of the contract the player holds (#1667). */
-const BIG_CHIP =
-	"inline-flex min-h-10 items-center gap-2 rounded-lg bg-tint py-1 pr-3 pl-2 font-bold text-base tabular-nums";
-
-function RewardChip({ big, reward }: { big: boolean; reward: HubReward }) {
-	const chip = big ? BIG_CHIP : CHIP;
-	const icon = big ? "size-6" : "size-4";
+function RewardChip({ reward }: { reward: HubReward }) {
 	const currency = ICONS[reward.kind];
 	if (currency) {
 		return (
-			<li className={chip}>
+			<li className={CHIP}>
 				<CurrencyAmount
 					amount={reward.amount}
 					currency={currency}
-					iconClassName={icon}
+					iconClassName="size-4"
 				/>
 			</li>
 		);
 	}
 	if (reward.item) {
 		return (
-			<li className={chip}>
+			<li className={CHIP}>
 				<RewardItem
 					item={{ ...fromBasic(reward.item), count: reward.amount }}
 					label={rewardText(reward)}
@@ -51,9 +45,9 @@ function RewardChip({ big, reward }: { big: boolean; reward: HubReward }) {
 		);
 	}
 	return (
-		<li className={chip}>
+		<li className={CHIP}>
 			{reward.kind === "plus" ? (
-				<PlusCrest className={icon} size={big ? 24 : 16} tier="gold" />
+				<PlusCrest className="size-4" size={16} tier="gold" />
 			) : null}
 			{rewardText(reward)}
 		</li>
@@ -64,11 +58,8 @@ function RewardChip({ big, reward }: { big: boolean; reward: HubReward }) {
 export function RewardRow({
 	rewards,
 	label = "Rewards",
-	big = false,
 	className,
 }: {
-	/** Larger chips, for the contract the player holds. */
-	big?: boolean;
 	rewards: HubReward[];
 	label?: string;
 	className?: string;
@@ -77,12 +68,9 @@ export function RewardRow({
 		return null;
 	}
 	return (
-		<ul
-			aria-label={label}
-			className={cn("flex flex-wrap", big ? "gap-2" : "gap-1.5", className)}
-		>
+		<ul aria-label={label} className={cn("flex flex-wrap gap-1.5", className)}>
 			{rewards.map((reward) => (
-				<RewardChip big={big} key={rewardText(reward)} reward={reward} />
+				<RewardChip key={rewardText(reward)} reward={reward} />
 			))}
 		</ul>
 	);

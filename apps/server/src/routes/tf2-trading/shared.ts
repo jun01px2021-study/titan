@@ -81,7 +81,6 @@ export const TRADING_LIMITS = {
 		max: 40,
 		windowMs: HOUR_MS,
 	},
-	comment: { key: "tf2.trading.comment", max: 10, windowMs: MINUTE_MS },
 	/** New listings: the live cap (25) is reached in a few hours, not at once. */
 	listingCreate: {
 		key: "tf2.trading.listing.create",
@@ -91,8 +90,8 @@ export const TRADING_LIMITS = {
 	/** A moderator's decisions: a queue worked through quickly, never a script. */
 	moderation: { key: "tf2.trading.moderation", max: 60, windowMs: MINUTE_MS },
 	/**
-	 * Every read of the board: the public lists, order books, posts, threads
-	 * and trader pages, the caller's own rows and the staff queue.
+	 * Every read of the board: the public lists, order books, posts and
+	 * trader pages, the caller's own rows and the staff queue.
 	 */
 	read: {
 		key: "tf2.trading.read",
@@ -101,7 +100,7 @@ export const TRADING_LIMITS = {
 		windowMs: MINUTE_MS,
 	},
 	report: { key: "tf2.trading.report", max: 10, windowMs: HOUR_MS },
-	/** Edits, bumps, closing and deleting one's own posts and comments. */
+	/** Edits, bumps, closing and deleting one's own posts. */
 	write: { key: "tf2.trading.write", max: 30, windowMs: MINUTE_MS },
 } as const satisfies Record<string, RateLimitOptions>;
 
@@ -111,7 +110,6 @@ export const bookmarkLimit = rateLimit(TRADING_LIMITS.bookmark);
 export const bookmarkImportLimit = rateLimit(TRADING_LIMITS.bookmarkImport);
 export const catalogLimit = rateLimit(TRADING_LIMITS.catalog);
 export const classifiedCreateLimit = rateLimit(TRADING_LIMITS.classifiedCreate);
-export const commentLimit = rateLimit(TRADING_LIMITS.comment);
 export const listingCreateLimit = rateLimit(TRADING_LIMITS.listingCreate);
 export const moderationLimit = rateLimit(TRADING_LIMITS.moderation);
 export const readLimit = rateLimit(TRADING_LIMITS.read);

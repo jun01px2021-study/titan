@@ -16,7 +16,6 @@ import type {
 	CatalogAttributes,
 	CatalogItem,
 	CatalogSearch,
-	CommentDeleted,
 	Inventory,
 	Listing,
 	ListingInput,
@@ -25,7 +24,6 @@ import type {
 	Quality,
 	Report,
 	ReportInput,
-	TradeComment,
 } from "@hype/contracts/tf2-trading";
 import { TF2_TRADING_API_PATH } from "@hype/contracts/tf2-trading/path";
 import type { CloseAnswer } from "@hype/contracts/trade-close";
@@ -33,14 +31,12 @@ import type { CloseAnswer } from "@hype/contracts/trade-close";
 import { api } from "@/lib/api-client";
 
 const LISTINGS = `${TF2_TRADING_API_PATH}/listings`;
-const COMMENTS = `${TF2_TRADING_API_PATH}/comments`;
 const BOOKMARKS = `${TF2_TRADING_API_PATH}/bookmarks`;
 const ITEMS = `${TF2_TRADING_API_PATH}/items`;
 /** The signed-in trader's own Steam backpack (routes/tf2-trading/backpack.ts). */
 export const OWN_BACKPACK_API_PATH = `${TF2_TRADING_API_PATH}/backpack`;
 
 const listing = (id: string) => `${LISTINGS}/${encodeURIComponent(id)}`;
-const comment = (id: string) => `${COMMENTS}/${encodeURIComponent(id)}`;
 
 export interface ListTradesQuery {
 	cursor?: string;
@@ -106,34 +102,6 @@ export function bumpTrade(id: string): Promise<BumpResult> {
 	return api.post<BumpResult>(`${listing(id)}/bump`);
 }
 
-/** A trade's comments, oldest first. */
-export function listTradeComments(
-	postId: string,
-	cursor?: string
-): Promise<CursorPage<TradeComment>> {
-	return api.get<CursorPage<TradeComment>>(`${listing(postId)}/comments`, {
-		cursor,
-	});
-}
-
-export function addTradeComment(
-	postId: string,
-	body: string
-): Promise<TradeComment> {
-	return api.post<TradeComment>(`${listing(postId)}/comments`, { body });
-}
-
-/**
- * Deletes the caller's own comment. Comments are addressed by their own id;
- * the trade id keeps the call shaped like the rest of the thread's calls.
- */
-export function deleteTradeComment(
-	_postId: string,
-	commentId: string
-): Promise<CommentDeleted> {
-	return api.delete<CommentDeleted>(comment(commentId));
-}
-
 /** Every trade id the signed-in trader bookmarked. */
 export function bookmarkIds(): Promise<BookmarkIds> {
 	return api.get<BookmarkIds>(`${BOOKMARKS}/ids`);
@@ -190,12 +158,4 @@ export async function reportTrade(
 	input: ReportInput
 ): Promise<void> {
 	await api.post<Report>(`${listing(postId)}/report`, input);
-}
-
-export async function reportTradeComment(
-	_postId: string,
-	commentId: string,
-	input: ReportInput
-): Promise<void> {
-	await api.post<Report>(`${comment(commentId)}/report`, input);
 }

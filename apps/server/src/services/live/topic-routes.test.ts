@@ -6,7 +6,6 @@ import {
 	ActivityModel,
 	CoinflipModel,
 	CommunityChallengeWeekModel,
-	EventCommentModel,
 	EventModel,
 	EventRegistrationModel,
 	ExchangeOrderModel,
@@ -364,11 +363,7 @@ describe("public hints", () => {
 			expect(
 				eventsFor(coll(ServerLiveModel), operation, FULL_DOC).map(hintOf)
 			).toEqual([publicTopic("servers")]);
-			for (const model of [
-				EventModel,
-				EventCommentModel,
-				EventRegistrationModel,
-			]) {
+			for (const model of [EventModel, EventRegistrationModel]) {
 				expect(eventsFor(coll(model), operation, FULL_DOC).map(hintOf)).toEqual(
 					[publicTopic("events")]
 				);

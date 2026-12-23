@@ -47,7 +47,7 @@ import {
 import { type ObjectId, oid, opts, type Session } from "./guards";
 
 /** Run statuses that add to a bar. */
-const COUNTED_STATUSES = ["active", "complete", "rewarded"] as const;
+export const COUNTED_STATUSES = ["active", "complete", "rewarded"] as const;
 const DONE_STATUSES = new Set<string>(["complete", "rewarded"]);
 
 export interface PickLean {

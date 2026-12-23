@@ -5,6 +5,7 @@
  */
 @layer components {
 	.cg-meter,
+	.cg-parts,
 	.cg-weekly,
 	.cg-season {
 		--cg-amber-lo: oklch(0.71 0.17 50);
@@ -48,6 +49,7 @@
 		min-width: 0;
 	}
 	.dark .cg-meter,
+	.dark .cg-parts,
 	.dark .cg-weekly,
 	.cg-season,
 	.cg-season .cg-meter {

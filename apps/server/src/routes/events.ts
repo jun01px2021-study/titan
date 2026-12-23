@@ -1,13 +1,13 @@
 // Work package: events
 //
-// Events calendar (live / upcoming / RSVP / comments / moderation), Townhall
+// Events calendar (live / upcoming / RSVP / moderation), Townhall
 // calendar posts and daily raids. Mounted at /api/events (pre-wired).
 // Service errors (`EventError`) are DomainErrors rendered by the global
 // onError; every mutation requires an Idempotency-Key.
 //
 // Legacy → API:
 //   external/events/index.php + _list_events.php → GET /, GET /range
-//   external/events/event.php                    → GET /:id, PUT /:id/rsvp, POST /:id/{delete,restore,approve}, /:id/comments
+//   external/events/event.php                    → GET /:id, PUT /:id/rsvp, POST /:id/{delete,restore,approve}
 //   external/events/event_new.php, events.php    → POST /
 //   external/events/event_edit.php               → GET /:id/edit, PATCH /:id
 //   external/events/events.php ("My Events")     → GET /mine (+ GET /participated)
@@ -18,18 +18,13 @@
 //   (new, #1148)                                 → GET /mine/contracts, GET /discord
 
 import type { EventDetail } from "@hype/contracts/events";
-import {
-	cursorQuerySchema,
-	pageQuerySchema,
-	parsePage,
-} from "@hype/db/lib/pagination";
+import { pageQuerySchema, parsePage } from "@hype/db/lib/pagination";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 import {
 	type AppEnv,
 	forbidden,
 	notFound,
-	objectId,
 	rateLimit,
 	requireRole,
 	requireUser,
@@ -37,8 +32,6 @@ import {
 } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
-import { staffActorOf } from "../lib/staff-audit";
-import { logStaffAction } from "../services/admin/logs";
 import {
 	renderContentMarkdown,
 	renderMarkdownWithTokens,
@@ -46,12 +39,7 @@ import {
 import { canEdit, canView, loadEvent } from "../services/events/access";
 import { pastEventContracts } from "../services/events/contracts";
 import { readDiscordEvent } from "../services/events/discord-event";
-import {
-	addComment,
-	deleteComment,
-	listComments,
-	recordEventView,
-} from "../services/events/engagement";
+import { recordEventView } from "../services/events/engagement";
 import {
 	approveEvent,
 	createEvent,
@@ -71,7 +59,6 @@ import {
 import { announceNewEvent } from "../services/events/reports";
 import { setRsvp } from "../services/events/rsvp";
 import {
-	commentSchema,
 	discordEventValuesSchema,
 	eventInputSchema,
 	pastEventContractsSchema,
@@ -86,13 +73,6 @@ import { staffEventRoutes } from "./events/staff";
 
 /** A pasted Discord event link. */
 const discordQuery = z.object({ link: z.string().trim().min(1).max(300) });
-
-const commentIdParam = z.object({ commentId: objectId });
-
-/** Comments: oldest first; poll for newer ones with the newest item's cursor. */
-const commentsQuery = cursorQuerySchema.extend({
-	limit: z.coerce.number().int().min(1).max(100).default(50),
-});
 
 /** The "new event" post in Discord. Never delays or fails the request. */
 function postNewEvent(
@@ -195,27 +175,6 @@ export const eventsRoutes = new Hono<AppEnv>()
 			c.json({
 				html: await renderMarkdownWithTokens(c.req.valid("json").markdown),
 			})
-	)
-
-	/* ------------------------------- comments ------------------------------ */
-
-	/** DELETE /api/events/comments/:commentId (author or staff) */
-	.delete(
-		"/comments/:commentId",
-		requireUser,
-		idempotent(),
-		validate("param", commentIdParam),
-		async (c) => {
-			const { commentId } = c.req.valid("param");
-			const { byStaff } = await deleteComment(mustActor(c), commentId);
-			if (byStaff) {
-				await logStaffAction(
-					staffActorOf(c),
-					`deleted event comment ${commentId}`
-				);
-			}
-			return c.json({ ok: true });
-		}
 	)
 
 	/* -------------------------------- events ------------------------------- */
@@ -376,43 +335,5 @@ export const eventsRoutes = new Hono<AppEnv>()
 			const result = await approveEvent(mustActor(c), id);
 			postNewEvent(c, id);
 			return c.json(result);
-		}
-	)
-
-	/** GET /api/events/:id/comments?cursor=&limit= → { items, nextCursor }, oldest first. */
-	.get(
-		"/:id/comments",
-		validate("param", idParam),
-		validate("query", commentsQuery),
-		async (c) => {
-			const actor = actorOf(c);
-			const event = await viewableEvent(c.req.valid("param").id, actor);
-			return c.json(
-				await listComments(
-					event,
-					actor,
-					c.req.valid("query"),
-					renderContentMarkdown
-				)
-			);
-		}
-	)
-
-	/** POST /api/events/:id/comments { message } */
-	.post(
-		"/:id/comments",
-		describe({ status: 201 }),
-		requireUser,
-		rateLimit({ key: "events.comment", max: 6, windowMs: 60_000 }),
-		idempotent(),
-		validate("param", idParam),
-		validate("json", commentSchema),
-		async (c) => {
-			const comment = await addComment(
-				mustActor(c),
-				c.req.valid("param").id,
-				c.req.valid("json").message
-			);
-			return c.json({ id: String(comment._id) }, 201);
 		}
 	);

@@ -9,6 +9,7 @@ import {
 	ReplyModel,
 	Tf2ListingModel,
 	Tf2TradePostModel,
+	TradeBanModel,
 	VoteModel,
 	WITH_PAGE_THREADS,
 } from "@hype/db";
@@ -238,6 +239,29 @@ describe("who may read and write", () => {
 			rules: { canReply: false, closed: true },
 		});
 		expect((await setCommentLike(owner, comment.id, true)).likeCount).toBe(1);
+	});
+
+	test("a trade ban stops comments on trades, not elsewhere", async () => {
+		const owner = await viewer("Owner");
+		const ann = await viewer("Ann");
+		const id = await trade(owner);
+		const { comment } = await addPageComment(ann, "trade", id, "nice hat");
+		await TradeBanModel.create({
+			createdAt: new Date(),
+			expiresAt: null,
+			issuedById: oid(owner.id),
+			reason: "Scamming",
+			steamId: ann.steamId,
+			userId: oid(ann.id),
+		});
+		const refused = { code: "TRADE_BANNED", status: 403 };
+		await expect(
+			addPageComment(ann, "trade", id, "one more")
+		).rejects.toMatchObject(refused);
+		await expect(
+			editComment(ann, comment.id, "add me instead")
+		).rejects.toMatchObject(refused);
+		await addPageComment(ann, "event", await event(owner), "count me in");
 	});
 
 	test("a page that does not exist has no comments", async () => {

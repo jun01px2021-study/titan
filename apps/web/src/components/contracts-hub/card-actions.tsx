@@ -10,12 +10,11 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { CheckIcon } from "lucide-react";
-import { type ComponentProps, useState } from "react";
+import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 
-import type { DisplayState } from "./hub-model";
 import { dropWords } from "./hub-words";
 import { ReportQuestDialog } from "./report-quest-dialog";
 import type { HubActions, HubContract } from "./types";
@@ -26,27 +25,22 @@ export function DropAction({
 	title,
 	credits,
 	onDrop,
-	className = "text-muted-foreground",
-	label = "Drop",
-	variant = "ghost",
-}: Pick<ComponentProps<typeof Button>, "className" | "variant"> & {
+}: {
 	contract: HubContract;
 	title: string;
 	credits: number;
 	onDrop: HubActions["onDrop"];
-	label?: string;
 }) {
 	const [open, setOpen] = useState(false);
 	const words = dropWords(contract, credits);
 	return (
 		<>
 			<Button
-				className={className}
+				className="w-full border-destructive text-destructive"
 				onClick={() => setOpen(true)}
-				size="sm"
-				variant={variant}
+				variant="outline"
 			>
-				{label}
+				Giving up?
 			</Button>
 			{words.canPay ? (
 				<ConfirmDialog
@@ -88,7 +82,8 @@ export function DropAction({
 	);
 }
 
-function ReportAction({
+/** Says that a running daily contract looks broken. */
+export function ReportAction({
 	contract,
 	title,
 	onReport,
@@ -123,46 +118,5 @@ function ReportAction({
 				title={title}
 			/>
 		</>
-	);
-}
-
-/**
- * The quiet action of a running card: report a quest that looks broken, or
- * drop a contract (the dialog states what it costs before anything happens).
- */
-export function CardActions({
-	contract,
-	state,
-	title,
-	credits,
-	actions,
-}: {
-	contract: HubContract;
-	state: DisplayState;
-	title: string;
-	credits: number;
-	actions: HubActions;
-}) {
-	if (state !== "active" && state !== "late") {
-		return null;
-	}
-	if (contract.kind === "quest") {
-		return (
-			<ReportAction
-				contract={contract}
-				onReport={actions.onReport}
-				title={title}
-			/>
-		);
-	}
-	// Campaigns run on their own: nothing to drop.
-	return contract.dropFeeCents === null ||
-		contract.kind === "challenge" ? null : (
-		<DropAction
-			contract={contract}
-			credits={credits}
-			onDrop={actions.onDrop}
-			title={title}
-		/>
 	);
 }

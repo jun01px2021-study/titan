@@ -2,11 +2,6 @@
 
 import { Button } from "@hype/ui/components/button";
 import { PlainInput } from "@hype/ui/components/plain-input";
-import {
-	useInfiniteQuery,
-	useMutation,
-	useQueryClient,
-} from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import {
@@ -15,33 +10,9 @@ import {
 	useLazyDialogState,
 	useLazyDialogTrigger,
 } from "@/components/core/lazy-dialog";
-import { Num } from "@/components/core/num";
-import { QueryView } from "@/components/site/query-state";
-import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { CommentComposer } from "@/components/social/comment-composer";
-import { ReplyRow } from "@/components/social/reply-row";
-import { useMe } from "@/hooks/use-me";
-import { ApiError, api } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-client";
 import { isTagEnd } from "@/lib/keys";
-import { toast } from "@/lib/toast";
 import type { ReasonDialogText } from "./reason-dialog-view";
-import type { CommentItem, CommentPage } from "./types";
-
-/** Layout only: a short thread, never shown. Empty avatars load no picture. */
-const SAMPLE_COMMENTS: CommentItem[] = [0, 1, 2].map((n) => ({
-	author: {
-		avatar: "",
-		id: `sample-${n}`,
-		level: 24 + n,
-		name: "Scoutmaster",
-		nameColor: "",
-		steamId: null,
-	},
-	createdAt: "2026-12-01T12:00:00.000Z",
-	id: `sample-${n}`,
-	messageHtml:
-		"<p>Looks great. The second half could be a little shorter, but I would vote for it as it is.</p>",
-}));
 
 /** Human message for a failed API call. */
 export function errorMessage(error: unknown): string {
@@ -58,107 +29,6 @@ export function errorMessage(error: unknown): string {
 		return error.message;
 	}
 	return "Something went wrong";
-}
-
-/**
- * Discussion thread (oldest first, cursor paginated) with composer, for votes
- * and workshop submissions. `initial` is the server-rendered first page.
- */
-export function CommentsSection({
-	path,
-	count,
-	initial,
-	onPosted,
-}: {
-	/** `/api/workshop/{votes|submissions}/:id/comments` (GET + POST). */
-	path: string;
-	/** Total comments (from the detail response). */
-	count: number;
-	initial?: CommentPage | null;
-	onPosted: () => void;
-}) {
-	const { data: me } = useMe();
-	const queryClient = useQueryClient();
-	const queryKey = ["workshop", "comments", path];
-	const query = useInfiniteQuery({
-		getNextPageParam: (last: CommentPage) => last.nextCursor ?? undefined,
-		initialData: initial
-			? { pageParams: [undefined], pages: [initial] }
-			: undefined,
-		initialPageParam: undefined as string | undefined,
-		queryFn: ({ pageParam }) =>
-			api.get<CommentPage>(path, { cursor: pageParam }),
-		queryKey,
-	});
-	const post = useMutation({
-		mutationFn: (message: string) => api.post(path, { message }),
-		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: () => {
-			toast.success("Your comment has been posted.");
-			queryClient.invalidateQueries({ queryKey });
-			onPosted();
-		},
-	});
-	// biome-ignore lint/suspicious/noUnnecessaryConditions: data stays undefined until the first page loads when there is no server-rendered `initial`.
-	const comments = query.data?.pages.flatMap((page) => page.items);
-	return (
-		<section className="space-y-4">
-			<h2 className="font-medium text-sm">
-				Discussion{" "}
-				<span className="text-muted-foreground">
-					(<Num value={count} />)
-				</span>
-			</h2>
-			<QueryView
-				data={comments}
-				empty={
-					<p className="text-muted-foreground text-sm">
-						No comments yet. Start the discussion.
-					</p>
-				}
-				error={query.error}
-				errorTitle="Couldn't load comments"
-				isEmpty={(items) => items.length === 0}
-				label="Loading comments"
-				loading={query.isPending}
-				onRetry={() => query.refetch()}
-				sample={SAMPLE_COMMENTS}
-			>
-				{(items) => (
-					<ul className="space-y-1">
-						{items.map((c) => (
-							<ReplyRow
-								author={c.author}
-								createdAt={c.createdAt}
-								html={c.messageHtml}
-								id={c.id}
-								key={c.id}
-							/>
-						))}
-					</ul>
-				)}
-			</QueryView>
-			{query.hasNextPage ? (
-				<Button
-					disabled={query.isFetchingNextPage}
-					onClick={() => query.fetchNextPage()}
-					size="sm"
-					variant="outline"
-				>
-					Load more
-				</Button>
-			) : null}
-			{me ? (
-				// The feed's reply box, like comments everywhere else (#1365).
-				<CommentComposer
-					onSend={(message) => post.mutateAsync(message)}
-					placeholder="Leave a comment…"
-				/>
-			) : (
-				<SteamSignInButton label="Login via Steam to Comment" />
-			)}
-		</section>
-	);
 }
 
 const loadReasonView = () => import("./reason-dialog-view");

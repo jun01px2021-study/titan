@@ -136,10 +136,11 @@ function YourPart({
 }
 
 /**
- * The weekly community goal: the challenge, the big meter with the Legendary
- * chest at 100%, the countdown, how many players helped and the top 10, what
- * each place earns (#1406), then the weeks before it (#1504). A chest opens
- * its inspect window. Styles: `.cg-weekly` in community.css.
+ * The weekly community goal, each part a card of its own (#1667): the
+ * challenge with the big meter, the countdown and how many players helped, the
+ * viewer's part, the top 10, what each place earns (#1406), then the weeks
+ * before it (#1504). A chest opens its inspect window. Styles: `.cg-parts` in
+ * community.css.
  */
 export function CommunityCard({ data }: { data: CommunityOverview }) {
 	const [inspect, setInspect] = useState<string | null>(null);
@@ -171,13 +172,19 @@ export function CommunityCard({ data }: { data: CommunityOverview }) {
 function NoWeek({ art, data }: { art: RewardArt; data: CommunityOverview }) {
 	const titleId = useId();
 	return (
-		<section aria-labelledby={titleId} className="cg-weekly" data-tone="titan">
-			<p className="cg-kicker">Community goal</p>
-			<h2 className="cg-title mt-1.5" id={titleId}>
-				No community goal this week
-			</h2>
+		<div className="cg-parts">
+			<section
+				aria-labelledby={titleId}
+				className="cg-weekly"
+				data-tone="titan"
+			>
+				<p className="cg-kicker">Community goal</p>
+				<h2 className="cg-title mt-1.5" id={titleId}>
+					No community goal this week
+				</h2>
+			</section>
 			<PastWeeks art={art} weeks={pastWeeks(data)} />
-		</section>
+		</div>
 	);
 }
 
@@ -194,54 +201,60 @@ function ThisWeek({
 	const done = week.status === "completed";
 	const byPlace = week.rewardsByPlace === true;
 	return (
-		<section aria-labelledby={titleId} className="cg-weekly" data-tone="titan">
-			<header className="flex flex-wrap items-start justify-between gap-3">
-				<div className="min-w-0 space-y-1.5">
-					<p className="cg-kicker">
-						<span className="cg-kicker-chip">Week {week.week}</span>
-						Community goal
-					</p>
-					<h2 className="cg-title" id={titleId}>
-						{week.challengeName}
-					</h2>
-					<p className="font-medium text-muted-foreground">
-						{done
-							? "Goal reached. Everyone who helped got a Legendary chest."
-							: "Play on our servers to add to it. Everyone who helps gets a Legendary chest when it reaches 100%."}
-						{byPlace ? ` ${COMMUNITY_TOP_TEXT}` : null}
-					</p>
-				</div>
-				<WeekPill week={week} />
-			</header>
+		<div className="cg-parts">
+			<section
+				aria-labelledby={titleId}
+				className="cg-weekly"
+				data-tone="titan"
+			>
+				<header className="flex flex-wrap items-start justify-between gap-3">
+					<div className="min-w-0 space-y-1.5">
+						<p className="cg-kicker">
+							<span className="cg-kicker-chip">Week {week.week}</span>
+							Community goal
+						</p>
+						<h2 className="cg-title" id={titleId}>
+							{week.challengeName}
+						</h2>
+						<p className="font-medium text-muted-foreground">
+							{done
+								? "Goal reached. Everyone who helped got a Legendary chest."
+								: "Play on our servers to add to it. Everyone who helps gets a Legendary chest when it reaches 100%."}
+							{byPlace ? ` ${COMMUNITY_TOP_TEXT}` : null}
+						</p>
+					</div>
+					<WeekPill week={week} />
+				</header>
 
-			<GoalMeter
-				caption={
-					<p className="cg-total">
-						<b>
-							<Num value={week.progress} />
-						</b>
-						<span className="text-muted-foreground">
-							{" "}
-							/ <Num value={week.goal} />
-						</span>
-					</p>
-				}
-				className="mt-6"
-				label={`${week.challengeName}: community progress`}
-				milestones={[chestMilestone(week)]}
-				percent={percentOf(week.progress, week.goal)}
-			/>
-
-			<p className="mt-4 inline-flex items-center gap-2 font-semibold text-sm">
-				<UsersIcon
-					aria-hidden="true"
-					className="size-4 text-muted-foreground"
+				<GoalMeter
+					caption={
+						<p className="cg-total">
+							<b>
+								<Num value={week.progress} />
+							</b>
+							<span className="text-muted-foreground">
+								{" "}
+								/ <Num value={week.goal} />
+							</span>
+						</p>
+					}
+					className="mt-6"
+					label={`${week.challengeName}: community progress`}
+					milestones={[chestMilestone(week)]}
+					percent={percentOf(week.progress, week.goal)}
 				/>
-				<Num value={week.participants} />{" "}
-				{week.participants === 1 ? "player helped" : "players helped"}
-			</p>
 
-			<div className="mt-5 grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+				<p className="mt-4 inline-flex items-center gap-2 font-semibold text-sm">
+					<UsersIcon
+						aria-hidden="true"
+						className="size-4 text-muted-foreground"
+					/>
+					<Num value={week.participants} />{" "}
+					{week.participants === 1 ? "player helped" : "players helped"}
+				</p>
+			</section>
+
+			<div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
 				<YourPart byPlace={byPlace} done={done} you={data.you ?? null} />
 				<TopContributors note="" top={topOf(week)} unit="points" />
 			</div>
@@ -253,6 +266,6 @@ function ThisWeek({
 			/>
 
 			<PastWeeks art={art} weeks={pastWeeks(data)} />
-		</section>
+		</div>
 	);
 }

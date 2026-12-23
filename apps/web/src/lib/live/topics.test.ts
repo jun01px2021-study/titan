@@ -36,7 +36,6 @@ const CONVERTED = [
 	"components/commerce/withdraw/use-withdraw-items.ts",
 	"components/contracts-hub/contracts-hub-page.tsx",
 	"components/core/activity-feed.tsx",
-	"components/events/comments.tsx",
 	"components/events/events-home.tsx",
 	"components/events/upcoming.tsx",
 	"components/forum/thread-feed.tsx",
@@ -191,9 +190,10 @@ describe("live topic table", () => {
 			queryKeys.SERVER_BROWSER_KEY,
 			queryKeys.serverDetailKey("s1"),
 		]);
-		expect(keysForHint({ id: "e1", topic: "events" })).toContainEqual(
-			queryKeys.eventCommentsKey("e1")
-		);
+		expect(keysForHint({ id: "e1", topic: "events" })).toEqual([
+			queryKeys.EVENTS_LIVE_KEY,
+			queryKeys.EVENTS_RANGE_KEY,
+		]);
 		expect(keysForHint({ topic: "jackpot" })).toEqual([queryKeys.JACKPOT_KEY]);
 		// A like asks for that post's numbers, never for the feed again.
 		expect(keysForHint({ id: "p1", topic: "post-counts" })).toEqual([

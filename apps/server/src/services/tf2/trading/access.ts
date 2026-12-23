@@ -5,7 +5,7 @@
 //
 // The board treats every signed-in trader the same: no fees, no paid bumps,
 // no Titan+ perks. Moderators (hype role mod and up) may read hidden posts
-// and comments and decide on reports.
+// and decide on reports.
 
 import { hasRole } from "@hype/auth";
 
@@ -22,13 +22,9 @@ export interface TradingActor {
 /** An actor with a linked Steam account. */
 export type SteamActor = TradingActor & { steamId: string };
 
-/** Ownership as stored: posts carry ownerId, comments authorId. */
+/** Ownership as stored. */
 interface Owned {
 	ownerId: { toString: () => string };
-}
-
-interface Authored {
-	authorId: { toString: () => string };
 }
 
 interface Hideable {
@@ -98,38 +94,9 @@ export function assertPostOwner(post: Owned, actor: TradingActor): void {
 	}
 }
 
-/** SECURITY PASS: does `actor` author this comment? */
-export function authorsComment(
-	comment: Authored,
-	actor: TradingActor | null
-): boolean {
-	return actor !== null && comment.authorId.toString() === actor.userId;
-}
-
-/**
- * SECURITY PASS: may `actor` read this comment? Hidden comments are shown to
- * moderators only; deleted ones to nobody.
- */
-export function canSeeComment(
-	comment: Hideable & { deleted: boolean },
-	actor: TradingActor | null
-): boolean {
-	return !comment.deleted && (!comment.hidden || isModerator(actor));
-}
-
-/** SECURITY PASS: an author edits or deletes only their own comment; else 403. */
-export function assertCommentAuthor(
-	comment: Authored,
-	actor: TradingActor
-): void {
-	if (!authorsComment(comment, actor)) {
-		throw new Tf2TradingError(403, "FORBIDDEN", "This comment is not yours");
-	}
-}
-
 /**
  * SECURITY PASS: reports are about someone else's content. Reporting one's
- * own post or comment is refused (400), as the source board did.
+ * own post is refused (400), as the source board did.
  */
 export function assertNotOwnContent(
 	ownerId: { toString: () => string },

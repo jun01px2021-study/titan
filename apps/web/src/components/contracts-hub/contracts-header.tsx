@@ -1,9 +1,9 @@
 // The header of the one Contracts page (#62): the quiet bar (Contracts, Daily,
 // Campaign, Community, Team), the page title and one plain line on what the
-// open tab is. "Contracts" is the board, whose own three tabs (Market, Side
-// Hustle, Elite Class) are the big ones under the contract you hold (#1667);
-// their banner says what they are, so the board has no line here.
-// Only the board keeps quiet links beside the title (two), so nothing else
+// open tab is. "Contracts" is the four big tabs under the title (Market, Side
+// Hustle, Elite, Guild; #1667); what stands on top of each says what it is, so
+// they have no line here.
+// Only the big tabs keep quiet links beside the title (two), so nothing else
 // competes with the contracts above the fold.
 import { buttonVariants } from "@hype/ui/components/button";
 import { BriefcaseIcon, CrosshairIcon } from "lucide-react";
@@ -17,7 +17,7 @@ import { SubNav } from "@/components/site/sub-nav";
 import {
 	BAR_TABS,
 	type HeaderTab,
-	isBoardTab,
+	isBigTab,
 	TAB_HREF,
 	TAB_LINE,
 	TAB_TITLE,
@@ -31,7 +31,7 @@ export function ContractsTabs({ view }: { view: HeaderTab | "dailies" }) {
 	return (
 		<SubNav
 			items={BAR_TABS.map((tab) => ({
-				active: tab === "market" ? isBoardTab(view) : view === tab,
+				active: tab === "market" ? isBigTab(view) : view === tab,
 				href: TAB_HREF[tab],
 				title: tab === "market" ? "Contracts" : TAB_TITLE[tab],
 			}))}
@@ -59,9 +59,9 @@ function HeaderLink({
 	);
 }
 
-/** The quiet links beside the title: the board's; the other tabs have none. */
+/** The quiet links beside the title: the big tabs'; the others have none. */
 function TabLinks({ tab }: { tab: HeaderTab }) {
-	if (!isBoardTab(tab)) {
+	if (!isBigTab(tab)) {
 		return null;
 	}
 	return (
@@ -82,7 +82,7 @@ export function ContractsHeader({ tab }: { tab: HeaderTab }) {
 			<ContractsTabs view={tab} />
 			<PageHeader
 				actions={<TabLinks tab={tab} />}
-				description={isBoardTab(tab) ? undefined : TAB_LINE[tab]}
+				description={isBigTab(tab) ? undefined : TAB_LINE[tab]}
 				title="Contracts"
 			/>
 		</>

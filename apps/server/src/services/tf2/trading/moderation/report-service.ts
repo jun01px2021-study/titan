@@ -1,6 +1,5 @@
-// Reports on posts and comments, and the moderators' queue of them. A report
-// is about someone else's content the reporter can see; one per reporter and
-// target.
+// Reports on posts, and the moderators' queue of them. A report is about
+// someone else's post the reporter can see; one per reporter and post.
 
 import type {
 	Report,
@@ -23,7 +22,6 @@ import {
 } from "@hype/db/lib/pagination";
 
 import { assertNotOwnContent, type TradingActor } from "../access";
-import { loadComment } from "../comments/comment-service";
 import { assertPlainText, POST_NAMES, Tf2TradingError } from "../errors";
 import { assertMaxLength } from "../limits";
 import { asFilter, loadVisiblePost } from "../posts/post-store";
@@ -45,7 +43,7 @@ export function presentReport(report: Tf2ReportDoc): Report {
 interface Target {
 	id: Tf2ReportDoc["targetId"];
 	kind: ReportTargetKind;
-	/** What the target is called in messages ("listing", "comment"). */
+	/** What the target is called in messages ("listing"). */
 	name: string;
 	postId: Tf2ReportDoc["postId"];
 }
@@ -93,26 +91,6 @@ export async function reportPost(
 	assertNotOwnContent(post.ownerId, reporter, name); // SECURITY PASS: no self-reports
 	return fileReport(
 		{ id: post._id, kind, name, postId: post._id },
-		reporter,
-		input
-	);
-}
-
-/** Files a report on a comment the reporter can see. */
-export async function reportComment(
-	id: string,
-	reporter: TradingActor,
-	input: ReportInput
-): Promise<Report> {
-	const { comment } = await loadComment(id, reporter);
-	assertNotOwnContent(comment.authorId, reporter, "comment"); // SECURITY PASS: no self-reports
-	return fileReport(
-		{
-			id: comment._id,
-			kind: "comment",
-			name: "comment",
-			postId: comment.postId,
-		},
 		reporter,
 		input
 	);

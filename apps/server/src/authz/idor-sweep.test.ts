@@ -54,7 +54,7 @@ const app = createApp();
 const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
 const env = { auth, origin: ORIGIN, secret: ENV.BETTER_AUTH_SECRET };
 const SKIP_COLLECTIONS = /^(system\.|idempotency|rate|session|seed_)/;
-const ID_PARAMS = new Set(["id", "commentId", "contractId", "number", "round"]);
+const ID_PARAMS = new Set(["id", "contractId", "number", "round"]);
 
 /**
  * Hits on shared/public resources where any signed-in user may act.
@@ -89,7 +89,6 @@ const ALLOWED: Record<string, string> = {
 		"published challenge set: own purchase",
 	"POST /api/chat/emotes/{id}/favourite": "public emote: own favourite",
 	"DELETE /api/chat/emotes/{id}/favourite": "public emote: own favourite",
-	"POST /api/events/{id}/comments": "public event: comment",
 	"POST /api/events/{id}/view":
 		"view counter (always 200, counted only for real events)",
 	"POST /api/forum/comments/{id}/like": "public comment: like (legacy toggle)",
@@ -104,10 +103,8 @@ const ALLOWED: Record<string, string> = {
 	"POST /api/social/pages/{type}/{id}/comments": "public page: comment",
 	"POST /api/social/patches/{number}/view": "view counter",
 	"POST /api/social/posts/{id}/comments": "public post: comment",
-	"POST /api/workshop/submissions/{id}/comments": "public submission: comment",
 	"POST /api/workshop/submissions/{id}/rating": "public submission: own rating",
 	"POST /api/workshop/votes/{id}/ballots": "public vote: own ballot",
-	"POST /api/workshop/votes/{id}/comments": "public vote: comment",
 };
 
 interface Hit {

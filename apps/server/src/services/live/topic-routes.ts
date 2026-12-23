@@ -22,7 +22,6 @@ import {
 	CommunityChallengeWeekModel,
 	ContractRunModel,
 	CURRENCY_FIELDS,
-	EventCommentModel,
 	EventModel,
 	EventRegistrationModel,
 	ExchangeOrderModel,
@@ -253,7 +252,7 @@ const publicRoutes: LiveRoute[] = [
 		name: "forum",
 		operations: ANY_CHANGE,
 	},
-	...[EventModel, EventCommentModel, EventRegistrationModel].map(
+	...[EventModel, EventRegistrationModel].map(
 		(model): LiveRoute => ({
 			collection: nameOf(model),
 			hints: () => [{ topic: "events" }],

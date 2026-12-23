@@ -62,6 +62,9 @@ export function BrokerLive() {
 	);
 }
 
+/** The Guild tab: he has no news of it, so he keeps to small talk. */
+const NO_NEWS: MerchantNews[] = [];
+
 /** What he can say about each contracts page; null until its data is in. */
 function useHandlerNews(): Record<HandlerTopic, MerchantNews[] | null> {
 	const { data: me } = useMe();
@@ -75,17 +78,18 @@ function useHandlerNews(): Record<HandlerTopic, MerchantNews[] | null> {
 	const mine = useHandlerFact("mine");
 	// The contracts he told about before this visit are not new any more.
 	const [seen] = useState(() => new Set(readMemory("handler").seen));
-	const board = hub ? contractsNews(hub, seen) : null;
+	const board = (tab: BoardTab) => (hub ? contractsNews(hub, seen, tab) : null);
 	return {
 		campaign: viewed === undefined ? null : campaignNews(viewed),
 		community: community.fact
 			? communityNews(community.fact, community.at)
 			: null,
 		daily: hub ? dailyNews(hub) : null,
-		elite: board,
-		market: board,
+		elite: board("elite"),
+		guild: NO_NEWS,
+		market: board("market"),
 		mine: mine.fact ? mineNews(mine.fact) : null,
-		side: board,
+		side: board("side"),
 		team: team ? teamNews(team) : null,
 		workshop: workshop.fact ? workshopNews(workshop.fact) : null,
 	};

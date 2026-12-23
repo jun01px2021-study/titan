@@ -56,8 +56,8 @@ export async function seedEvents(s: Seeder): Promise<void> {
 			});
 		}
 		for (const [n, u] of s.players.slice(i * 2, i * 2 + 2).entries()) {
-			await s.attempt(u, "POST", `/events/${event._id}/comments`, {
-				message: n === 0 ? "Count me in!" : "What time is that in EU?",
+			await s.attempt(u, "POST", `/social/pages/event/${event._id}/comments`, {
+				content: n === 0 ? "Count me in!" : "What time is that in EU?",
 			});
 		}
 		await s.request(null, "POST", `/events/${event._id}/view`);

@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { HOUR } from "@hype/contracts/contract-time";
 import { DEFAULT_VIEW } from "@hype/contracts/contracts-hub-view";
 
-import { boardParts, heldContracts, limitWords } from "./hub-board";
+import { boardParts, claimCounts, limitWords } from "./hub-board";
 import { scopeHub } from "./hub-tabs";
 import { sampleHub } from "./sample-hub";
 import type { HubContract } from "./types";
@@ -17,40 +17,50 @@ const partsOf = (
 	now = NOW
 ) => boardParts(scopeHub(sampleHub(NOW, state), tab), view, now);
 
-describe("heldContracts", () => {
-	test("nothing taken, one running, one finished", () => {
-		const held = (state: Parameters<typeof sampleHub>[1]) => {
-			const { ready, running } = heldContracts(
-				sampleHub(NOW, state).contracts,
-				NOW
-			);
-			return [ids(ready), ids(running)];
-		};
-		expect(held("none")).toEqual([[], []]);
-		expect(held("taken")).toEqual([[], ["job-cart"]]);
-		expect(held("ready")).toEqual([["job-medic"], []]);
-	});
-
-	test("a contract of any board tab counts, a daily or a campaign does not", () => {
-		const { ready, running } = heldContracts(
-			sampleHub(NOW, "busy").contracts,
-			NOW
-		);
-		expect(ids(ready)).toEqual(["job-medic"]);
-		expect(ids(running)).toContain("side-point");
-		expect(ids(running)).toContain("class-giant");
-		for (const { kind } of running) {
-			expect(["job", "side", "class"]).toContain(kind);
-		}
+describe("claimCounts", () => {
+	test("only finished contracts count, each on its own tab", () => {
+		const counts = (state: Parameters<typeof sampleHub>[1]) =>
+			claimCounts(sampleHub(NOW, state), NOW);
+		expect(counts("taken")).toEqual({ elite: 0, market: 0, side: 0 });
+		expect(counts("ready")).toEqual({ elite: 0, market: 1, side: 0 });
 	});
 });
 
 describe("boardParts", () => {
-	test("the held contract is in no list under the tabs", () => {
-		const { available, completed, stock } = partsOf("taken", "market");
+	test("the contract the player holds is its own part, not on offer", () => {
+		const { available, completed, held, stock } = partsOf("taken", "market");
+		expect(ids(held)).toEqual(["job-cart"]);
 		expect(ids(available)).toHaveLength(3);
 		expect(ids(stock)).toHaveLength(3);
 		expect([...ids(available), ...ids(completed)]).not.toContain("job-cart");
+	});
+
+	test("a held contract is on its own tab only", () => {
+		expect(partsOf("none", "market").held).toEqual([]);
+		expect(ids(partsOf("ready", "market").held)).toEqual(["job-medic"]);
+		expect(partsOf("ready", "side").held).toEqual([]);
+		for (const [tab, kind, id] of [
+			["market", "job", "job-medic"],
+			["side", "side", "side-point"],
+			["elite", "class", "class-giant"],
+		] as const) {
+			const { held } = partsOf("busy", tab);
+			expect(ids(held)).toContain(id);
+			expect(new Set(held.map((c) => c.kind))).toEqual(new Set([kind]));
+		}
+	});
+
+	test("a finished contract comes before a running one", () => {
+		const hub = scopeHub(sampleHub(NOW, "ready"), "market");
+		const [running] = partsOf("taken", "market").held;
+		if (!running) {
+			throw new Error("the sample has no running contract");
+		}
+		const both = { ...hub, contracts: [running, ...hub.contracts] };
+		expect(ids(boardParts(both, DEFAULT_VIEW, NOW).held)).toEqual([
+			"job-medic",
+			"job-cart",
+		]);
 	});
 
 	test("a locked Elite contract stays with the ones on offer", () => {
@@ -71,12 +81,11 @@ describe("boardParts", () => {
 	});
 
 	test("a filter changes what is shown, not what the tab has", () => {
-		const { available, stock } = partsOf("none", "market", {
-			...DEFAULT_VIEW,
-			q: "night shift",
-		});
+		const view = { ...DEFAULT_VIEW, q: "night shift" };
+		const { available, stock } = partsOf("none", "market", view);
 		expect(ids(available)).toEqual(["job-night"]);
 		expect(stock).toHaveLength(4);
+		expect(ids(partsOf("taken", "market", view).held)).toEqual(["job-cart"]);
 	});
 
 	test("an offer that ran out while the page was open is gone", () => {

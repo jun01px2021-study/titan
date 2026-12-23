@@ -7,7 +7,6 @@ import { afterAll, beforeAll, beforeEach, expect } from "bun:test";
 import { randomUUID } from "node:crypto";
 
 import type { Classified } from "@hype/contracts/tf2-trading/classified";
-import type { TradeComment } from "@hype/contracts/tf2-trading/comments";
 import type { OwnedItem } from "@hype/contracts/tf2-trading/items";
 import type { Listing } from "@hype/contracts/tf2-trading/listing";
 import type { Report } from "@hype/contracts/tf2-trading/moderation";
@@ -340,20 +339,7 @@ export function expectShape<T>(schema: ZodType<T>, body: unknown): T {
 export const postPath = (post: { id: string }, kind = "listings"): string =>
 	`/${kind}/${post.id}`;
 
-/** Comments `body` under a post as `user`. */
-export async function postComment(
-	user: SessionUser,
-	post: { id: string },
-	body = "Would you take 2 keys for it?",
-	kind = "listings"
-): Promise<TradeComment> {
-	const res = await call("POST", `${postPath(post, kind)}/comments`, user, {
-		body: { body },
-	});
-	return ok<TradeComment>(res, 201);
-}
-
-/** Files a spam report on a post (or with `comment`, a comment) as `user`. */
+/** Files a spam report on a post as `user`. */
 export async function fileReport(
 	user: SessionUser,
 	path: string
@@ -364,10 +350,10 @@ export async function fileReport(
 	return ok<Report>(res, 201);
 }
 
-/** A moderator hides (or restores) a post or a comment. */
+/** A moderator hides (or restores) a post. */
 export async function setHidden(
 	moderator: SessionUser,
-	target: "posts" | "comments",
+	target: "posts",
 	id: string,
 	hidden = true
 ): Promise<void> {
