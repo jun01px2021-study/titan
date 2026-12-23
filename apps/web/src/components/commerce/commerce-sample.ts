@@ -151,6 +151,7 @@ export const SAMPLE_ORDER_QUEUE: { items: QueueRow[] } = {
 		date: SOME_TIME,
 		status: "pending",
 		type: "Buy Keys",
+		unmet: [],
 		user: { ...SAMPLE_PLAYER, id: `sample-user-${index}` },
 	})),
 };

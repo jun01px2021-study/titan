@@ -1,5 +1,5 @@
 // Exchange staff tools: delivery queue (orders.php / update_order.php /
-// external/admin/_order_update.php), stock and edit.php gem/credit grants.
+// external/admin/_order_update.php) and stock. Grants: ./exchange-grants.
 import {
 	ExchangeOrderModel,
 	type ExchangeOrderStatus,
@@ -9,7 +9,6 @@ import {
 	type StockType,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import { credit } from "@hype/db/lib/wallet";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import {
 	assertSteamChecked,
@@ -19,21 +18,25 @@ import {
 	steamChecksOf,
 } from "../tradebot/payout-review";
 import { CommerceError } from "./errors";
-import {
-	assertAmount,
-	type ExchangeOrderLean,
-	getStock,
-	orderOnce,
-	serializeOrder,
-} from "./exchange";
+import { type ExchangeOrderLean, getStock, serializeOrder } from "./exchange";
 import {
 	type AdminOrderAction,
 	refundGemsOf,
 	settleUser,
 } from "./order-settle";
 import { sortBy } from "./sort";
+import type { SteamBanState } from "./steam-bans";
 import type { ClientSession, ObjectId } from "./types";
-import { type CommerceProfile, getProfileByUserId, notify } from "./users";
+import { type CommerceProfile, getProfileByUserId } from "./users";
+import {
+	askSteamBans,
+	assertUnmetSeen,
+	isWithdrawal,
+	type UnmetWithdrawal,
+	unmetByPlayer,
+	unmetNote,
+	unmetWithdrawals,
+} from "./withdrawal-delivery";
 
 type Id = string | ObjectId;
 
@@ -112,6 +115,17 @@ export async function adminQueue() {
 		"userId steamId name avatar tradeUrl gems"
 	).lean<CommerceProfile[]>();
 	const byUser = new Map(profiles.map((p) => [String(p.userId), p]));
+	const withdrawing = rows.filter((r) => r._id.type === "Withdraw Gems");
+	const withdrawals: Record<string, unknown> = {
+		...NOT_WITH_BOT,
+		status: { $in: ["pending", "failed"] },
+		type: "Withdraw Gems",
+		userId: { $in: withdrawing.map((r) => r._id.userId) },
+	};
+	const unmetOf = await unmetByPlayer(
+		await ExchangeOrderModel.find(withdrawals).lean<ExchangeOrderLean[]>(),
+		new Date()
+	);
 	return rows
 		.map((r) => {
 			const p = byUser.get(String(r._id.userId));
@@ -121,6 +135,11 @@ export async function adminQueue() {
 				date: r.date.toISOString(),
 				status: r.status,
 				type: r._id.type,
+				/** Withdrawal requirements this player does not meet now. */
+				unmet:
+					r._id.type === "Withdraw Gems"
+						? (unmetOf.get(String(r._id.userId)) ?? [])
+						: [],
 				user: {
 					avatar: p?.avatar ?? "",
 					gems: p?.gems ?? 0,
@@ -191,18 +210,39 @@ export interface OrderTarget {
 	/** Staff saw on Steam that no offer of the bot is open or accepted. */
 	checkedOnSteam?: boolean;
 	orderId?: string;
+	/** Staff saw which withdrawal requirements are not met and deliver anyway. */
+	overrideRequirements?: boolean;
 	/** Only this queue type (the queue row's type); omit for every type. */
 	type?: ExchangeOrderType;
 	userId?: string;
 }
 
-export function processOrders(
+/** Steam's bans of the players whose withdrawals would be delivered. */
+async function steamBansFor(action: AdminOrderAction, target: OrderTarget) {
+	if (action !== "deliver") {
+		return new Map<string, SteamBanState>();
+	}
+	const orders = await ExchangeOrderModel.find(orderFilter(action, target))
+		.select("type userId")
+		.lean<ExchangeOrderLean[]>();
+	return await askSteamBans(orders.filter(isWithdrawal).map((o) => o.userId));
+}
+
+export async function processOrders(
 	action: AdminOrderAction,
 	target: OrderTarget,
 	actor: StaffActor
 ) {
-	return withTransaction(async (session) => {
-		const done = await transitionOrders(action, target, actor.id, session);
+	// May ask Steam, so before the transaction.
+	const steam = await steamBansFor(action, target);
+	return await withTransaction(async (session) => {
+		const { done, unmet } = await transitionOrders(
+			action,
+			target,
+			actor.id,
+			steam,
+			session
+		);
 		const byUser = new Map<string, ExchangeOrderLean[]>();
 		for (const o of done) {
 			const list = byUser.get(String(o.userId)) ?? [];
@@ -217,7 +257,7 @@ export function processOrders(
 			action === "refund" ? done.reduce((n, o) => n + refundGemsOf(o), 0) : 0;
 		await logStaffAction(
 			actor,
-			`${ACTION_TO[action]} ${done.length} exchange order(s) of ${[...byUser.keys()].map((u) => `"${u}"`).join(", ")}: ${done.map((o) => `${String(o._id)} (${o.type}, ${o.amount})`).join(", ")}${action === "refund" ? `; refunded ${refundedGems} gems` : ""}${steamCheckNote(steamChecksOf(done))}`,
+			`${ACTION_TO[action]} ${done.length} exchange order(s) of ${[...byUser.keys()].map((u) => `"${u}"`).join(", ")}: ${done.map((o) => `${String(o._id)} (${o.type}, ${o.amount})`).join(", ")}${action === "refund" ? `; refunded ${refundedGems} gems` : ""}${steamCheckNote(steamChecksOf(done))}${unmetNote(unmet)}`,
 			{ session }
 		);
 		return {
@@ -229,8 +269,9 @@ export function processOrders(
 }
 
 /**
- * Count and gem refund of what an action would touch, and the withdrawals to
- * look up on Steam first (confirm dialog).
+ * Count and gem refund of what an action would touch, the withdrawals to look
+ * up on Steam first and the requirements their players do not meet (confirm
+ * dialog).
  */
 export async function previewOrders(
 	action: AdminOrderAction,
@@ -245,6 +286,14 @@ export async function previewOrders(
 			action === "refund" ? orders.reduce((n, o) => n + refundGemsOf(o), 0) : 0,
 		steamCheck: steamChecksOf(orders),
 		types: [...new Set(orders.map((o) => o.type))],
+		unmet:
+			action === "deliver"
+				? await unmetWithdrawals(
+						orders,
+						await steamBansFor(action, target),
+						new Date()
+					)
+				: [],
 	};
 }
 
@@ -275,13 +324,19 @@ async function transitionOrders(
 	action: AdminOrderAction,
 	target: OrderTarget,
 	adminId: Id,
+	steam: ReadonlyMap<string, SteamBanState>,
 	session: ClientSession
-): Promise<ExchangeOrderLean[]> {
+): Promise<{ done: ExchangeOrderLean[]; unmet: UnmetWithdrawal[] }> {
 	const filter = orderFilter(action, target);
 	const candidates = await ExchangeOrderModel.find(filter, null, {
 		session,
 	}).lean<ExchangeOrderLean[]>();
 	assertSteamChecked(steamChecksOf(candidates), target.checkedOnSteam);
+	const unmet =
+		action === "deliver"
+			? await unmetWithdrawals(candidates, steam, new Date(), session)
+			: [];
+	assertUnmetSeen(unmet, target.overrideRequirements);
 	const done: ExchangeOrderLean[] = [];
 	for (const o of candidates) {
 		// biome-ignore lint/performance/noAwaitInLoops: conditional per-order transition inside one transaction
@@ -313,181 +368,6 @@ async function transitionOrders(
 	if (!done.length) {
 		throw new CommerceError(404, "NO_ORDERS", "No matching orders to update");
 	}
-	return done;
-}
-
-/* ------------------------- staff grants (edit.php) ------------------------ */
-
-/**
- * Replay of a staff grant: the stored order and the target's current balance
- * (the grant's request id is the staff request's Idempotency-Key, unique per
- * target user on ExchangeOrder — a second guard behind `idempotent()`).
- */
-async function grantReplay(
-	order: ExchangeOrderLean,
-	currency: "credits" | "gems"
-) {
-	const profile = await ProfileModel.findOne(
-		{ userId: order.userId },
-		currency
-	).lean<Record<string, number>>();
-	return { balance: profile?.[currency] ?? 0, order: serializeOrder(order) };
-}
-
-/**
- * "Add Gems" / "Giveaway Gems": delivered Buy Gems order + credit +
- * notification + staff log entry, in one transaction.
- */
-export async function adminAddGems(
-	target: CommerceProfile,
-	gems: number,
-	giveaway: boolean,
-	admin: StaffActor,
-	requestId?: string
-) {
-	assertAmount(gems);
-	const run = () => grantGems(target, gems, giveaway, admin, requestId);
-	if (!requestId) {
-		return await run();
-	}
-	return await orderOnce(
-		target.userId,
-		{
-			key: requestId,
-			matches: (o) =>
-				o.type === "Buy Gems" &&
-				o.amount === gems &&
-				o.note === (giveaway ? "giveaway" : ""),
-		},
-		run,
-		(o) => grantReplay(o, "gems")
-	);
-}
-
-async function grantGems(
-	target: CommerceProfile,
-	gems: number,
-	giveaway: boolean,
-	admin: StaffActor,
-	requestId: string | undefined
-) {
-	const adminId = admin.id;
-	return await withTransaction(async (session) => {
-		const [order] = await ExchangeOrderModel.create(
-			[
-				{
-					amount: gems,
-					handledAt: new Date(),
-					handledById: adminId,
-					...(requestId ? { idempotencyKey: requestId } : {}),
-					note: giveaway ? "giveaway" : "",
-					status: "delivered",
-					steamId: target.steamId,
-					type: "Buy Gems",
-					userId: target.userId,
-				},
-			],
-			{ session }
-		);
-		const balance = await credit(target.userId, "gems", gems, {
-			meta: { by: String(adminId) },
-			reason: giveaway ? "promotion.gems" : "exchange.buy",
-			ref: { id: order?._id, type: "ExchangeOrder" },
-			session,
-		});
-		await logStaffAction(
-			admin,
-			`${giveaway ? "gave away" : "added"} ${gems} gems to "${target.steamId}" (order ${String(order?._id)})`,
-			{ session }
-		);
-		await notify(
-			giveaway
-				? {
-						message: `Congratulations! You have received ${gems.toLocaleString("en-US")} gems from a promotion.`,
-						recipientId: target.userId,
-						title: "Promotion Reward",
-						type: "exchange.promotion",
-					}
-				: {
-						message: `Your gems exchange order has been delivered: ${gems.toLocaleString("en-US")} gems were added to your account.`,
-						recipientId: target.userId,
-						title: "Order Delivered",
-						type: "exchange.delivered",
-					},
-			session
-		);
-		return { balance, order: order ? serializeOrder(order.toObject()) : null };
-	});
-}
-
-/** "Add Credits": delivered Buy Credits order (amount in cents) + credit + staff log entry. */
-export async function adminAddCredits(
-	target: CommerceProfile,
-	cents: number,
-	admin: StaffActor,
-	requestId?: string
-) {
-	if (!Number.isSafeInteger(cents) || cents <= 0) {
-		throw new CommerceError(400, "INVALID_AMOUNT", "Invalid amount");
-	}
-	const run = () => grantCredits(target, cents, admin, requestId);
-	if (!requestId) {
-		return await run();
-	}
-	return await orderOnce(
-		target.userId,
-		{
-			key: requestId,
-			matches: (o) => o.type === "Buy Credits" && o.amount === cents,
-		},
-		run,
-		(o) => grantReplay(o, "credits")
-	);
-}
-
-async function grantCredits(
-	target: CommerceProfile,
-	cents: number,
-	admin: StaffActor,
-	requestId: string | undefined
-) {
-	const adminId = admin.id;
-	return await withTransaction(async (session) => {
-		const [order] = await ExchangeOrderModel.create(
-			[
-				{
-					amount: cents,
-					handledAt: new Date(),
-					handledById: adminId,
-					...(requestId ? { idempotencyKey: requestId } : {}),
-					status: "delivered",
-					steamId: target.steamId,
-					type: "Buy Credits",
-					userId: target.userId,
-				},
-			],
-			{ session }
-		);
-		const balance = await credit(target.userId, "credits", cents, {
-			meta: { by: String(adminId) },
-			reason: "exchange.buy-credits",
-			ref: { id: order?._id, type: "ExchangeOrder" },
-			session,
-		});
-		await logStaffAction(
-			admin,
-			`added $${(cents / 100).toFixed(2)} credits to "${target.steamId}" (order ${String(order?._id)})`,
-			{ session }
-		);
-		await notify(
-			{
-				message: `Your order has been delivered: $${(cents / 100).toFixed(2)} credits were added to your account.`,
-				recipientId: target.userId,
-				title: "Order Delivered",
-				type: "exchange.delivered",
-			},
-			session
-		);
-		return { balance, order: order ? serializeOrder(order.toObject()) : null };
-	});
+	const moved = new Set(done.map((o) => String(o._id)));
+	return { done, unmet: unmet.filter((u) => moved.has(u.id)) };
 }

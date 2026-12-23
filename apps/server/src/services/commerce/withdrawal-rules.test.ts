@@ -315,6 +315,15 @@ describe("the daily limit", () => {
 		expect(await limitOf(high.userId)).toMatchObject({ have: 0, need: 50 });
 	});
 
+	test("counts a failed withdrawal: it can still be delivered", async () => {
+		const { userId } = await player();
+		await earlier(userId, 7, ago(0.5), "failed");
+		expect(await limitOf(userId)).toMatchObject({ have: 7, need: 10 });
+		await expect(withdrawGems(userId, 4, key())).rejects.toMatchObject({
+			code: "REQUIREMENTS_NOT_MET",
+		});
+	});
+
 	test("counts open and delivered withdrawals of the last 24 hours", async () => {
 		const { userId } = await player();
 		await earlier(userId, 2, ago(0.5));

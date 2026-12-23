@@ -30,8 +30,6 @@ import {
 } from "../../services/commerce/errors";
 import { getStock } from "../../services/commerce/exchange";
 import {
-	adminAddCredits,
-	adminAddGems,
 	adminQueue,
 	adminUserOrders,
 	previewOrders,
@@ -39,6 +37,10 @@ import {
 	QUEUE_TYPES,
 	setStock,
 } from "../../services/commerce/exchange-admin";
+import {
+	adminAddCredits,
+	adminAddGems,
+} from "../../services/commerce/exchange-grants";
 import { grantPlus, isLifetime } from "../../services/commerce/plus";
 import { getProfileBySteamInput } from "../../services/commerce/users";
 import { couponAdminRoutes } from "./admin-coupons";
@@ -297,6 +299,8 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 	 * change (without it: every queued order of the user, legacy behaviour).
 	 * A withdrawal the bot may have made an offer for needs `checkedOnSteam`
 	 * (409 STEAM_CHECK_REQUIRED with the offers known).
+	 * Delivering one whose player does not meet the requirements needs
+	 * `overrideRequirements` (409 REQUIREMENTS_NOT_MET), which is logged.
 	 */
 	.post(
 		"/orders/:action",
@@ -312,9 +316,11 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 				z.object({
 					checkedOnSteam: z.boolean().optional(),
 					orderId: objectIdStr,
+					overrideRequirements: z.boolean().optional(),
 				}),
 				z.object({
 					checkedOnSteam: z.boolean().optional(),
+					overrideRequirements: z.boolean().optional(),
 					type: z
 						.enum(QUEUE_TYPES as [ExchangeOrderType, ...ExchangeOrderType[]])
 						.optional(),

@@ -10,12 +10,8 @@ import {
 } from "@hype/db";
 
 import { getStock, orderHistory, sellGems, withdrawGems } from "./exchange";
-import {
-	adminAddCredits,
-	adminAddGems,
-	processOrders,
-	setStock,
-} from "./exchange-admin";
+import { processOrders, setStock } from "./exchange-admin";
+import { adminAddCredits, adminAddGems } from "./exchange-grants";
 import { createTf2Order, expireUnpaidOrders } from "./exchange-tf2";
 import {
 	ledgerOf,

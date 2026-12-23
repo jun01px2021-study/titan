@@ -19,6 +19,7 @@ import {
 	type AppEnv,
 	cacheFor,
 	currentUser,
+	rateLimit,
 	requireUser,
 	validate,
 } from "../../lib/http";
@@ -38,6 +39,14 @@ import { createTf2Order } from "../../services/commerce/exchange-tf2";
 import { withdrawalRequirements } from "../../services/commerce/withdrawal-rules";
 import { purchaseLimit, requestKey } from "./common";
 import { createPolarCheckout, polarProductIds } from "./integrations";
+
+/** Reading the requirements may ask Steam about the player. */
+const requirementsLimit = rateLimit({
+	key: "commerce.requirements.read",
+	max: 30,
+	store: "memory",
+	windowMs: 60_000,
+});
 
 export const exchangeRoutes = new Hono<AppEnv>()
 	/** GET /exchange → dashboard (wallets, stats, recent 4, stock, queue). */
@@ -81,6 +90,7 @@ export const exchangeRoutes = new Hono<AppEnv>()
 			tags: ["commerce"],
 		}),
 		requireUser,
+		requirementsLimit,
 		async (c) => c.json(await withdrawalRequirements(currentUser(c).id))
 	)
 	/** POST /exchange/sell { gems } (sell.php / gems.php convert). */

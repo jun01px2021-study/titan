@@ -2,6 +2,7 @@
 // Request/response contracts shared with native live in @hype/contracts/commerce.
 import type { ItemNumbers } from "@hype/contracts/item-sales";
 import type { PageResult } from "@hype/contracts/pagination";
+import type { WithdrawalRequirementFacts } from "@hype/contracts/withdrawal-limits";
 
 export type { PurchaseResult } from "@hype/contracts/commerce";
 export type Paged<T> = PageResult<T>;
@@ -213,6 +214,8 @@ export interface QueueRow {
 	date: string;
 	status: OrderStatus;
 	type: OrderType;
+	/** Withdrawal requirements the player does not meet now. */
+	unmet: WithdrawalRequirementFacts[];
 	user: {
 		avatar: string;
 		gems: number;

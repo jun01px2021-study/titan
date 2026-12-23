@@ -46,6 +46,17 @@ export interface WithdrawalRequirementFacts {
 const count = (n: number, one: string) =>
 	`${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
 
+/** The titles of requirements that are not met, for staff, as one line. */
+export const unmetRequirementsText = (
+	unmet: WithdrawalRequirementFacts[]
+): string =>
+	unmet
+		.map(
+			(r) =>
+				`${withdrawalRequirementText(r).title}${r.state === "unknown" ? " (not checked)" : ""}`
+		)
+		.join("; ");
+
 /** One requirement in words, shared by the Bank page and the API's refusal. */
 export function withdrawalRequirementText(r: WithdrawalRequirementFacts): {
 	detail: string;

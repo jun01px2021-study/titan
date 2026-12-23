@@ -49,7 +49,7 @@ export interface WithdrawalCheck {
 interface PlayerFacts {
 	banned: boolean;
 	joinedAt: Date | null;
-	/** Their open and delivered withdrawals. */
+	/** Their open, failed and delivered withdrawals. */
 	orders: { amount: number; date: Date | null; id: string }[];
 	playSeconds: number;
 	score: number;
@@ -109,7 +109,8 @@ async function loadFacts(
 	const orders = await ExchangeOrderModel.find(
 		{
 			date: { $gt: new Date(oldest - DAY_MS) },
-			status: { $in: ["delivered", "pending"] },
+			// A failed order keeps the player's gems and can still be delivered.
+			status: { $in: ["delivered", "failed", "pending"] },
 			type: "Withdraw Gems",
 			userId: { $in: userIds },
 		},
@@ -290,14 +291,10 @@ export async function assertMayWithdraw(
 	steam: ReadonlyMap<string, SteamBanState>,
 	session: ClientSession
 ): Promise<void> {
-	const [list = []] = await checkWithdrawals(
-		[check],
-		steam,
-		new Date(),
-		session
-	);
-	const missing = notMet(list);
-	if (missing.length > 0) {
+	const [list] = await checkWithdrawals([check], steam, new Date(), session);
+	const missing = notMet(list ?? []);
+	// No answer at all is a refusal too, never a yes.
+	if (!list?.length || missing.length > 0) {
 		throw new CommerceError(
 			403,
 			"REQUIREMENTS_NOT_MET",
@@ -327,5 +324,8 @@ export async function withdrawalRequirements(
 		steam,
 		new Date()
 	);
-	return { allowed: notMet(requirements).length === 0, requirements };
+	return {
+		allowed: requirements.length > 0 && notMet(requirements).length === 0,
+		requirements,
+	};
 }

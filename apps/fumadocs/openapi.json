@@ -14159,8 +14159,12 @@
 						"application/json": {
 							"schema": {
 								"anyOf": [
-									{"type":"object","properties":{"checkedOnSteam":{"type":"boolean"},"orderId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["orderId"]},
-									{"type":"object","properties":{"checkedOnSteam":{"type":"boolean"},"type":{"type":"string","enum":["Withdraw Gems","Buy Keys","Buy Refined"]},"userId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["userId"]}
+									{"type":"object","properties":{"checkedOnSteam":{"type":"boolean"},"orderId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"overrideRequirements":{"type":"boolean"}},"required":["orderId"]},
+									{
+										"type": "object",
+										"properties": {"checkedOnSteam":{"type":"boolean"},"overrideRequirements":{"type":"boolean"},"type":{"type":"string","enum":["Withdraw Gems","Buy Keys","Buy Refined"]},"userId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+										"required": ["userId"]
+									}
 								]
 							}
 						}

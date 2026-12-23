@@ -1,5 +1,6 @@
 "use client";
 
+import { unmetRequirementsText } from "@hype/contracts/withdrawal-limits";
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -112,10 +113,10 @@ export function AdminOrdersQueue() {
 											<TableCell>
 												<div className="flex gap-1">
 													<ActionButtons
-														onAction={(a, checkedOnSteam) =>
+														onAction={(a, confirmed) =>
 															action.mutate({
 																action: a,
-																checkedOnSteam,
+																confirmed,
 																target: { type: r.type, userId: r.user.id },
 															})
 														}
@@ -160,6 +161,11 @@ export function AdminOrdersQueue() {
 														{r.user.name}
 													</span>
 												</a>
+												{r.unmet.length > 0 ? (
+													<div className="max-w-60 whitespace-normal text-destructive text-xs">
+														Not met: {unmetRequirementsText(r.unmet)}
+													</div>
+												) : null}
 											</TableCell>
 											<TableCell>{r.type}</TableCell>
 											<TableCell className="font-mono text-xs">
@@ -298,10 +304,10 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 												) ? (
 													<div className="flex justify-end">
 														<ActionButtons
-															onAction={(a, checkedOnSteam) =>
+															onAction={(a, confirmed) =>
 																action.mutate({
 																	action: a,
-																	checkedOnSteam,
+																	confirmed,
 																	target: { orderId: o.id },
 																})
 															}

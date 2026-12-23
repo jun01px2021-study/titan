@@ -1,0 +1,140 @@
+// The withdrawal requirements (./withdrawal-rules, titantf/titan#1695) on a
+// withdrawal that staff hand over themselves: what the player does not meet
+// now, and the staff member's word that they saw it. The bot's own check is in
+// ../tradebot/payout-requirements.
+//
+// Steam is asked before the transaction that closes the order. An account it
+// says nothing about counts as not checked, never as fine.
+import { unmetRequirementsText } from "@hype/contracts/withdrawal-limits";
+import type { WithdrawalRequirement } from "@hype/contracts/withdrawal-requirements";
+import { ProfileModel } from "@hype/db";
+
+import { SCRAP_PER_REFINED } from "./constants";
+import { CommerceError } from "./errors";
+import { type ExchangeOrderLean, orderDate } from "./exchange";
+import {
+	STEAM_BAN_MAX_AGE_MS,
+	type SteamBanState,
+	steamBanState,
+	storedSteamBans,
+} from "./steam-bans";
+import type { ClientSession, ObjectId } from "./types";
+import { checkWithdrawals, type WithdrawalCheck } from "./withdrawal-rules";
+
+type Order = Pick<
+	ExchangeOrderLean,
+	"_id" | "amount" | "date" | "type" | "userId"
+>;
+type SteamBans = ReadonlyMap<string, SteamBanState>;
+
+/** A withdrawal, and what its player does not meet now. */
+export interface UnmetWithdrawal {
+	id: string;
+	missing: WithdrawalRequirement[];
+	userId: string;
+}
+
+/** An order that exists, as the rules read it. */
+export const checkOf = (
+	order: Pick<Order, "_id" | "amount" | "date" | "userId">
+): WithdrawalCheck => ({
+	order: { id: order._id, placedAt: orderDate(order) },
+	refined: order.amount / SCRAP_PER_REFINED,
+	userId: order.userId,
+});
+
+export const isWithdrawal = (order: Pick<Order, "type">): boolean =>
+	order.type === "Withdraw Gems";
+
+async function steamIdsOf(userIds: ObjectId[]): Promise<string[]> {
+	const profiles = await ProfileModel.find(
+		{ userId: { $in: userIds } },
+		"steamId"
+	).lean<{ steamId?: string }[]>();
+	return profiles.flatMap((p) => (p.steamId ? [p.steamId] : []));
+}
+
+/** Steam's bans of these players. May ask Steam: never in a transaction. */
+export async function askSteamBans(userIds: ObjectId[]): Promise<SteamBans> {
+	const steamIds = await steamIdsOf(userIds);
+	return new Map(
+		await Promise.all(
+			steamIds.map(
+				async (id) =>
+					[id, await steamBanState(id, STEAM_BAN_MAX_AGE_MS)] as const
+			)
+		)
+	);
+}
+
+/** The withdrawals among `orders` whose player does not meet everything now. */
+export async function unmetWithdrawals(
+	orders: Order[],
+	steam: SteamBans,
+	now: Date,
+	session?: ClientSession
+): Promise<UnmetWithdrawal[]> {
+	const withdrawals = orders.filter(isWithdrawal);
+	const lists = await checkWithdrawals(
+		withdrawals.map(checkOf),
+		steam,
+		now,
+		session
+	);
+	return withdrawals.flatMap((o, i) => {
+		const missing = (lists[i] ?? []).filter((r) => r.state !== "met");
+		return missing.length > 0
+			? [{ id: String(o._id), missing, userId: String(o.userId) }]
+			: [];
+	});
+}
+
+/**
+ * What each player of these withdrawals does not meet, once per requirement,
+ * for the staff queue. Reads the last stored Steam answer, never asks Steam.
+ */
+export async function unmetByPlayer(
+	orders: Order[],
+	now: Date
+): Promise<Map<string, WithdrawalRequirement[]>> {
+	const steam = await storedSteamBans(
+		await steamIdsOf(orders.map((o) => o.userId))
+	);
+	const byPlayer = new Map<string, WithdrawalRequirement[]>();
+	for (const { missing, userId } of await unmetWithdrawals(
+		orders,
+		steam,
+		now
+	)) {
+		const list = byPlayer.get(userId) ?? [];
+		const known = new Set(list.map((r) => r.key));
+		byPlayer.set(userId, [
+			...list,
+			...missing.filter((r) => !known.has(r.key)),
+		]);
+	}
+	return byPlayer;
+}
+
+/** 409 until staff say that they saw what is not met. */
+export function assertUnmetSeen(
+	unmet: UnmetWithdrawal[],
+	override: boolean | undefined
+): void {
+	if (unmet.length > 0 && override !== true) {
+		throw new CommerceError(
+			409,
+			"REQUIREMENTS_NOT_MET",
+			`The player does not meet the withdrawal requirements: ${[...new Set(unmet.map((u) => unmetRequirementsText(u.missing)))].join("; ")}. Confirm that you deliver it anyway.`,
+			{ details: { orders: unmet.map(({ id, missing }) => ({ id, missing })) } }
+		);
+	}
+}
+
+/** The staff log's words for a withdrawal delivered all the same. */
+export const unmetNote = (unmet: UnmetWithdrawal[]): string =>
+	unmet.length === 0
+		? ""
+		: `; delivered although the player did not meet the requirements: ${unmet
+				.map((u) => `${u.id} (${unmetRequirementsText(u.missing)})`)
+				.join(", ")}`;
