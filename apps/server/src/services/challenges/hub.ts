@@ -3,6 +3,7 @@
 // buckets each set belongs to.
 
 import type { Hub, HubChallenge, HubSet } from "@hype/contracts/challenges";
+import { contractWords } from "@hype/contracts/law-words";
 import { compareStepNames } from "@hype/contracts/step-order";
 import {
 	ACTIVE_CHALLENGES_WARNING,
@@ -271,7 +272,7 @@ function setView(set: SetDoc, ctx: HubContext): HubSet {
 		buckets: setBuckets(set, statuses, ctx.now, list.length),
 		categoryId: String(set.categoryId),
 		challenges,
-		description: set.description ?? "",
+		description: contractWords(set.description ?? ""),
 		event: set.eventId
 			? { id: String(set.eventId), title: event?.title ?? "" }
 			: null,
@@ -397,9 +398,9 @@ export async function buildHub(
 		activeWarning: ACTIVE_CHALLENGES_WARNING,
 		categories: categories.map((c) => ({
 			banner: c.banner ?? "",
-			description: unescapeNewlines(c.description ?? ""),
+			description: unescapeNewlines(contractWords(c.description ?? "")),
 			id: String(c._id),
-			name: c.name,
+			name: contractWords(c.name),
 			sets: setsByCategory.get(String(c._id)) ?? [],
 		})),
 		now: now.toISOString(),

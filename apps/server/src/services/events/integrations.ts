@@ -3,6 +3,7 @@
 // the owning packages' models directly; tests can swap any resolver with
 // `setEventIntegrations`.
 import type { EventChallenge } from "@hype/contracts/events";
+import { contractWords } from "@hype/contracts/law-words";
 import {
 	ChallengeCategoryModel,
 	ChallengeModel,
@@ -171,12 +172,12 @@ const defaults: EventIntegrations = {
 			{ name: 1 }
 		).lean();
 		const categoryName = new Map(
-			categories.map((c) => [String(c._id), c.name])
+			categories.map((c) => [String(c._id), contractWords(c.name)])
 		);
 		return docs.map((doc) => ({
 			category: categoryName.get(String(doc.categoryId)) ?? null,
 			code: orNull(doc.code),
-			description: orNull(doc.description),
+			description: orNull(contractWords(doc.description ?? "")),
 			id: String(doc._id),
 			name: doc.name,
 		}));

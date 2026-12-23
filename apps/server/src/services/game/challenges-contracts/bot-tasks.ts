@@ -4,6 +4,7 @@
 // sections, the counters and the website read both through here, so they
 // always agree.
 import { botTask } from "@hype/contracts/law-bots";
+import { contractWords } from "@hype/contracts/law-words";
 import type { LawFilter } from "@hype/game-contract";
 
 import { filterOf, type LawSource } from "./law";
@@ -17,8 +18,8 @@ export function challengeLaw(
 	module: string,
 	max?: number
 ): { description: string; filter: LawFilter; name: string } {
-	const { name } = challenge;
-	const description = challenge.description ?? "";
+	const name = contractWords(challenge.name);
+	const description = contractWords(challenge.description ?? "");
 	const stored = filterOf(challenge);
 	const named = botTask({
 		about: description,

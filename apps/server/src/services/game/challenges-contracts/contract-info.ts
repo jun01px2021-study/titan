@@ -118,7 +118,7 @@ export async function contractInfos(
 					...(c.acceptSound ? { acceptSound: c.acceptSound } : {}),
 					author: meta?.author ?? "",
 					category,
-					description: c.description ?? "",
+					description: contractWords(c.description ?? ""),
 					id: c._id,
 					level: meta?.level ?? 1,
 					minLevel: Math.max(0, Math.floor(meta?.minLevel ?? 0)),

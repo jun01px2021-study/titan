@@ -69,7 +69,7 @@ export const contractsRoutes = new Hono<AppEnv>()
 				const offer = byId.get(String(contract._id));
 				return {
 					available: offer?.available ?? 0,
-					description: contract.description ?? "",
+					description: contractWords(contract.description ?? ""),
 					expireSeconds: contract.expireSeconds,
 					id: String(contract._id),
 					lastStockedAt: offer?.lastStockedAt?.toISOString() ?? null,
@@ -117,7 +117,7 @@ export const contractsRoutes = new Hono<AppEnv>()
 					runTasks.length > 0 && runTasks.every((t) => t.progress >= t.goal),
 				contract: run.contractId
 					? {
-							description: run.contractId.description ?? "",
+							description: contractWords(run.contractId.description ?? ""),
 							id: String(run.contractId._id),
 							name: contractWords(run.contractId.name ?? "") || "Contract",
 						}

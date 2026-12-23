@@ -64,11 +64,81 @@ const COMPLETE_QUESTS =
 	/^Complete Quests(?:: ([\d,]+) (?:quest|daily contract)s?)?$/u;
 
 /**
- * A stored contract name or goal line from before quests became daily
- * contracts: "Complete Quests: 3 quests" reads "Complete 3 daily contracts".
- * Only that legacy text changes, so names players and staff write stay.
+ * Texts stored before quests, challenges and jobs all became contracts (#62),
+ * and what they read now. Whole texts only: "it's your job to defend it" and
+ * anything staff write later stay as they are.
+ */
+const STORED_TEXTS: ReadonlyMap<string, string> = new Map([
+	["Weekly Challenges", "Weekly Contracts"],
+	["New challenges drop every week", "New contracts drop every week"],
+	["24 Hour Challenges", "24 Hour Contracts"],
+	[
+		"Complete one challenge before time runs out",
+		"Complete one contract before time runs out",
+	],
+	[
+		"Top secret, special challenges. But what are they?",
+		"Top secret, special contracts. But what are they?",
+	],
+	[
+		"Tour challenges for Tour of Destruction.",
+		"Tour contracts for Tour of Destruction.",
+	],
+	[
+		"Bonus challenges for Tour of Destruction.",
+		"Bonus contracts for Tour of Destruction.",
+	],
+	[
+		"Bonus challenges for Mann Co. World Tour",
+		"Bonus contracts for Mann Co. World Tour",
+	],
+	[
+		"Welcome to the first ever challenge-driven trial event!",
+		"Welcome to the first ever contract-driven trial event!",
+	],
+	[
+		"A new way to earn XP and gems every week for completing challenges",
+		"A new way to earn XP and gems every week for completing contracts",
+	],
+	[
+		"Pick up a job from the job market and finish the objectives on time",
+		"Pick up a contract from the market and finish the objectives on time",
+	],
+	[
+		"You only have 24 hours to complete this challenge.",
+		"You only have 24 hours to complete this contract.",
+	],
+	[
+		"If you somehow beat wrath of the robotic lamb, your final challenge awaits.",
+		"If you somehow beat wrath of the robotic lamb, your final contract awaits.",
+	],
+	[
+		"Finish all five challenges before the Smissmas season ends to get 1 year of Titan Plus.",
+		"Finish all five goals before the Smissmas season ends to get 1 year of Titan+.",
+	],
+	[
+		"WELCOME TO THE TUTORIAL LEVEL\r\nComplete all of the objectives for this job\r\nto earn your rewards, hippy!",
+		"WELCOME TO THE TUTORIAL LEVEL\r\nComplete all of the objectives for this contract\r\nto earn your rewards, hippy!",
+	],
+	[
+		"The job nobody has finished in ten years. Two months, no shortcuts.",
+		"The contract nobody has finished in ten years. Two months, no shortcuts.",
+	],
+	[
+		"The oldest job on the board. Many took it. Nobody came back with it done.",
+		"The oldest contract on the board. Many took it. Nobody came back with it done.",
+	],
+	["Finish Jobs", "Finish contracts"],
+	["Finish Jobs from Saxton Hale", "Finish contracts from Saxton Hale"],
+]);
+
+/**
+ * A stored contract or campaign text in today's words: "Complete Quests: 3
+ * quests" reads "Complete 3 daily contracts". Only texts from before the
+ * rename change, so names players and staff write stay.
  */
 export const contractWords = (text: string): string =>
+	STORED_TEXTS.get(text) ??
 	text.replace(COMPLETE_QUESTS, (_all, count?: string) =>
 		count
 			? `Complete ${count} daily contract${count === "1" ? "" : "s"}`
