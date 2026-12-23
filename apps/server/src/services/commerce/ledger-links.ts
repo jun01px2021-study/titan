@@ -57,7 +57,7 @@ const OWN_PAGES: Record<string, string> = {
 	PolarOrder: "/billing",
 	Safe: "/arcade/breakthesafe/history",
 	SupplyOrder: "/supply/orders",
-	TradeOffer: "/trading?view=history",
+	TradeOffer: "/trading/history",
 	WardrobeUnlock: "/loadout/cosmetics",
 };
 

@@ -165,7 +165,7 @@ export function OfferAction({
 			{state === "pending" ? (
 				<Link
 					className={buttonVariants({ size: "sm", variant: "secondary" })}
-					href="/trading?view=sent"
+					href="/trading/sent"
 				>
 					My sent offers
 				</Link>

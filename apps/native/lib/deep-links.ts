@@ -30,7 +30,7 @@ const RULES: Rule[] = [
 	fixed("", "/"),
 	fixed("/home", "/"),
 	// trading
-	fixed("/trading", "/trades"),
+	fixed("/trading(?:/(?:sent|history))?", "/trades"),
 	rule(`/trading/(${OBJECT_ID})`, (m) => `/trades/${m[1]}`),
 	rule(`/trades/(${OBJECT_ID})`, (m) => `/trades/${m[1]}`),
 	fixed("/trades", "/trades"),

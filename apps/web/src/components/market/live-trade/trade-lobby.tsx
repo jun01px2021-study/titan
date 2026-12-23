@@ -93,7 +93,7 @@ export function LiveTradeLobby({
 	if (!signedIn) {
 		return (
 			<SignInRequired
-				callbackURL="/trading?view=live"
+				callbackURL="/trading"
 				description="Live trades use your own inventory, so you need to be signed in."
 				title="Sign in to trade live"
 			/>

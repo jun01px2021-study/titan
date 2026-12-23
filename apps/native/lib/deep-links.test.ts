@@ -19,6 +19,9 @@ const app = (path: string): LinkTarget => ({ path, type: "app" });
 describe("resolveLink — push urls from the server", () => {
 	test.each([
 		["/trading", "/trades"],
+		["/trading/sent", "/trades"],
+		["/trading/history", "/trades"],
+		// Pushes already on a phone keep the address they were sent with.
 		["/trading?view=sent", "/trades"],
 		[`/trading/${ID}`, `/trades/${ID}`],
 		["/casino/giveaways/42", "/giveaways/42"],

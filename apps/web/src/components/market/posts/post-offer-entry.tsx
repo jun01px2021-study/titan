@@ -101,7 +101,7 @@ export async function PostOfferEntry({ postId }: { postId: string }) {
 		return context.state === "pending" ? (
 			<Blocked
 				action="My sent offers"
-				href="/trading?view=sent"
+				href="/trading/sent"
 				text={text}
 				title={title}
 			/>

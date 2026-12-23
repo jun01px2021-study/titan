@@ -117,7 +117,7 @@ export function TradeDone({
 				</Link>
 				<Link
 					className={buttonVariants({ variant: "outline" })}
-					href="/trading?view=history"
+					href="/trading/history"
 				>
 					Trade history
 				</Link>

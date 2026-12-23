@@ -32,6 +32,9 @@ const OLD_PANEL_RADIUS = /border-radius:(?:16|20)px;padding/;
 /** The bare hat art, sent next to the avatar. */
 const LOOSE_HAT_ART = /\/email\/hat-\d{4}\.png/;
 
+/** The button of a trade offer: the received offers, with no old query. */
+const REVIEW_LINK = /Review the offer: \S+\/trading(?![\w/?])/;
+
 const render = (kind: EmailKind, data = SAMPLE_DATA[kind]) =>
 	renderEmail(kind, data, SAMPLE_CONTEXT);
 
@@ -183,8 +186,7 @@ describe("emails show the thing, round 2", () => {
 		expect(text).toContain("- Gems: 250");
 		expect(text).toContain("- Space Warp (Epic)");
 		expect(text).toContain("- Expires: December 24, 2026");
-		expect(text).toContain("Review the offer: ");
-		expect(text).toContain("/trading?view=received");
+		expect(text).toMatch(REVIEW_LINK);
 		expect(html).toContain("/email/gems.png");
 		expect(html).toContain(
 			"They offer Quest Alter and 250 gems. They want Trading Card Series 1: Engineer and 1 more item."

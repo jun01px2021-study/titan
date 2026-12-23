@@ -134,9 +134,7 @@ function OffersReceived({ offers }: { offers: TradePostOffer[] }) {
 							<Link
 								className="ml-auto text-sm underline underline-offset-2"
 								href={
-									offer.status === "pending"
-										? "/trading"
-										: "/trading?view=history"
+									offer.status === "pending" ? "/trading" : "/trading/history"
 								}
 							>
 								{offer.status === "pending"

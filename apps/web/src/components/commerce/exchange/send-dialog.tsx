@@ -264,7 +264,7 @@ export function SendDialog({
 									setLink(e.target.value);
 									form.clear(IDS.link);
 								}}
-								placeholder="https://titan.tf/trading?partner=…&secret=…"
+								placeholder="https://titan.tf/trading/new?partner=…&secret=…"
 								value={link}
 								{...form.invalid(IDS.link)}
 							/>

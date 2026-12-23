@@ -1,5 +1,6 @@
 import { ORDER_VIEWS } from "@/components/market/orders/views";
 import { MARKET_SECTIONS, type MarketSection } from "@/config/market-sections";
+import { TRADING_PAGES } from "@/config/trading-pages";
 
 import { type AddressRule, pageByKey } from "./rule";
 
@@ -24,5 +25,12 @@ export const MARKET_ADDRESSES: readonly AddressRule[] = [
 		bought: ORDER_VIEWS.bought.path,
 		closed: ORDER_VIEWS.closed.path,
 		sold: ORDER_VIEWS.sold.path,
+	}),
+	// "live" was never a page of its own: it opened the received offers.
+	pageByKey(TRADING_PAGES.received.path, "view", {
+		faq: TRADING_PAGES.faq.path,
+		history: TRADING_PAGES.history.path,
+		sent: TRADING_PAGES.sent.path,
+		url: TRADING_PAGES.url.path,
 	}),
 ];

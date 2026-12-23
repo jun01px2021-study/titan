@@ -19,7 +19,6 @@ import { Input } from "@hype/ui/components/input";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCwIcon } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type RefObject, useEffect, useRef, useState } from "react";
@@ -35,6 +34,7 @@ import {
 import { SectionCount } from "@/components/site/section-count";
 import { SectionVisit, useNewIds } from "@/components/site/section-visit";
 import { SubNav, SubNavCount } from "@/components/site/sub-nav";
+import { TRADING_PAGES, TRADING_TABS } from "@/config/trading-pages";
 import { newFirst } from "@/hooks/use-news";
 import { useRefocusOnChange } from "@/hooks/use-refocus";
 import { announce } from "@/lib/a11y";
@@ -47,17 +47,8 @@ import type { OfferCounts, SearchedPage, TradeOffer, TradeUrl } from "./types";
 import { LoadMore, useCursorList } from "./use-cursor-list";
 import { MARKET_KEY, useMarketAction } from "./use-market-action";
 
-export type TradingView = "received" | "sent" | "history" | "url" | "faq";
-
-const NAV: { view: TradingView; label: string }[] = [
-	{ label: "Received", view: "received" },
-	{ label: "Sent", view: "sent" },
-	{ label: "History", view: "history" },
-	{ label: "Trade URL", view: "url" },
-	{ label: "FAQ", view: "faq" },
-];
-
-export function TradingNav({ view }: { view: TradingView }) {
+/** The tabs of the trade offers: the one of the page's address is lit. */
+export function TradingNav() {
 	const { data: counts } = useQuery({
 		queryFn: () => api.get<OfferCounts>("/api/market/trades/counts"),
 		queryKey: TRADE_COUNTS_KEY,
@@ -65,22 +56,17 @@ export function TradingNav({ view }: { view: TradingView }) {
 	});
 	return (
 		<SubNav
-			items={NAV.map((item) => {
+			items={TRADING_TABS.map((view) => {
 				const count =
-					item.view === "received" || item.view === "sent"
-						? counts?.[item.view]
-						: undefined;
+					view === "received" || view === "sent" ? counts?.[view] : undefined;
 				return {
-					active: view === item.view,
-					href:
-						item.view === "received"
-							? "/trading"
-							: `/trading?view=${item.view}`,
+					exact: true,
+					href: TRADING_PAGES[view].path,
 					title: (
 						<>
-							{item.label}
+							{TRADING_PAGES[view].label}
 							{count ? <SubNavCount value={count} /> : null}
-							{item.view === "history" ? (
+							{view === "history" ? (
 								<SectionCount className="ml-1.5" sections={["answers"]} />
 							) : null}
 						</>
@@ -105,13 +91,6 @@ const EMPTY_LABEL = {
 } as const;
 
 type OfferBox = "received" | "sent" | "history";
-
-/** Each box's own page (the "Show all" link of a search). */
-const BOX_HREF: Record<OfferBox, Route> = {
-	history: "/trading?view=history" as Route,
-	received: "/trading",
-	sent: "/trading?view=sent" as Route,
-};
 
 /** The counter each box clears (#1559). */
 const BOX_SECTION: Record<OfferBox, NewsSection | null> = {
@@ -179,7 +158,7 @@ export function OffersList({ box }: { box: OfferBox }) {
 				/>
 				{firstPage ? (
 					<SearchSummary
-						clearHref={BOX_HREF[box]}
+						clearHref={TRADING_PAGES[box].path}
 						count={firstPage.total ?? offers.length}
 						noun={["offer", "offers"]}
 						query={q}
@@ -217,7 +196,11 @@ function OfferResults({
 }) {
 	const newIds = useNewIds();
 	const empty = q ? (
-		<NoMatches clearHref={BOX_HREF[box]} query={q} what="trade offers" />
+		<NoMatches
+			clearHref={TRADING_PAGES[box].path}
+			query={q}
+			what="trade offers"
+		/>
 	) : (
 		<Empty className="border border-dashed">
 			<EmptyHeader>
@@ -327,7 +310,7 @@ export function TradeFaq() {
 					A secret key is a randomly generated string of 8 alphanumeric
 					characters. It forms part of your trade URL and restricts who can send
 					you trade offers. You can regenerate it on the{" "}
-					<Link className="underline" href="/trading?view=url">
+					<Link className="underline" href={TRADING_PAGES.url.path}>
 						Trade URL
 					</Link>{" "}
 					page.
@@ -346,7 +329,7 @@ export function TradeFaq() {
 				</AccordionTrigger>
 				<AccordionContent>
 					You need their trade url. Ask them for it (they can find it on their{" "}
-					<Link className="underline" href="/trading?view=url">
+					<Link className="underline" href={TRADING_PAGES.url.path}>
 						Trade URL
 					</Link>{" "}
 					page) and open it to build an offer.

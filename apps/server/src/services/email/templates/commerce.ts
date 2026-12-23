@@ -293,7 +293,7 @@ export const tradeOffer: Template = (data, ctx) => {
 				...dateRow("Sent", d.sentAt, ctx.locale),
 				...dateRow("Expires", d.expiresAt, ctx.locale),
 			]),
-			button("Review the offer", "/trading?view=received"),
+			button("Review the offer", "/trading"),
 			note(
 				"Check every item on the site before you accept. Don't know this player? Leave the offer and it expires on its own."
 			),
@@ -340,7 +340,7 @@ export const tradeCompleted: Template = (data, ctx) => {
 			]),
 			gotItems
 				? button("Open your inventory", "/inventory")
-				: button("See your trade history", "/trading?view=history"),
+				: button("See your trade history", "/trading/history"),
 			note(
 				"Didn't make this offer? Leave everything as it is and open a support ticket so staff can check."
 			),

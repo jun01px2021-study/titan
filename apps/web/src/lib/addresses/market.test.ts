@@ -23,6 +23,13 @@ const MOVED: [string, string][] = [
 	["/market/orders?view=bought", "/market/orders/bought"],
 	["/market/orders?view=sold", "/market/orders/sold"],
 	["/market/orders?view=gems", "/market/orders"],
+	["/trading?view=sent", "/trading/sent"],
+	["/trading?view=sent&q=owl", "/trading/sent?q=owl"],
+	["/trading?view=history", "/trading/history"],
+	["/trading?view=url", "/trading/url"],
+	["/trading?view=faq", "/trading/faq"],
+	["/trading?view=received", "/trading"],
+	["/trading?view=live", "/trading"],
 ];
 
 const STAYING = [
@@ -30,9 +37,12 @@ const STAYING = [
 	"/market?q=hat&sort=name",
 	"/market?sell=64b7f0c2",
 	"/market/orders",
+	"/trading",
+	"/trading?q=owl",
+	"/trading/new?partner=1",
 ];
 
-describe("old addresses of the Market", () => {
+describe("old addresses of the Market and trading", () => {
 	test.each(MOVED)("%s leads to %s in one step", (from, to) => {
 		expect(leadsTo(from)).toBe(to);
 		expect(leadsTo(to)).toBeNull();

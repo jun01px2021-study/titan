@@ -17,7 +17,7 @@ export default function TradingLoading() {
 					description="Send and receive offers of items, credits and gems. Offers expire after 2 weeks."
 					title="Trade"
 				/>
-				<TradingNav view="received" />
+				<TradingNav />
 				<div className="space-y-4">
 					<ListSearch
 						className="max-w-xl"
