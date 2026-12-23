@@ -119,7 +119,6 @@ export function TankFields({
 						hint="The point of the map's tank path it starts on."
 						kind="path"
 						label="Starting path point"
-						names={tanks}
 						onChange={(startNode) => set({ startNode })}
 						value={tank.startNode}
 					/>
