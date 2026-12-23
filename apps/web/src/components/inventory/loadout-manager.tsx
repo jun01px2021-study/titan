@@ -10,6 +10,7 @@ import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { NameLoadout } from "@/components/name-tags/name-loadout";
 import { NAME_TAG_SLOT } from "@/components/name-tags/types";
 import { QueryError } from "@/components/site/query-state";
+import { SKULLET_BLOCK } from "@/components/site/skullet";
 import { ChatBubbleLoadout } from "./chat-bubble-loadout";
 import { PRESETS } from "./constants";
 import { ItemGridSkeleton } from "./item-tile";
@@ -23,10 +24,13 @@ const SlotPicker = dynamic(
 	{ ssr: false }
 );
 
-/* Kept MvM weapons live at the bottom and pull in TF2 icon helpers: own chunk. */
+/* Kept MvM weapons (the first card) pull in TF2 icon helpers: own chunk. */
 const WeaponLoadout = dynamic(
 	() => import("./weapon-loadout").then((m) => m.WeaponLoadout),
-	{ ssr: false }
+	{
+		loading: () => <div className="h-64 rounded-lg" {...SKULLET_BLOCK} />,
+		ssr: false,
+	}
 );
 
 /** The loadout group drawn as a numbered list (the !cb keys in game). */
@@ -129,6 +133,11 @@ export function LoadoutManager() {
 				/>
 			) : null}
 			<div className="grid gap-4 md:grid-cols-2">
+				{query.data ? (
+					<div className="md:col-span-2">
+						<WeaponLoadout preset={preset} />
+					</div>
+				) : null}
 				{nameSlots ? (
 					<NameLoadout
 						activePreset={active}
@@ -168,11 +177,6 @@ export function LoadoutManager() {
 						<EmptyPoolNote slots={slots} />
 					</section>
 				))}
-				{query.data ? (
-					<div className="md:col-span-2">
-						<WeaponLoadout preset={preset} />
-					</div>
-				) : null}
 			</div>
 
 			{pickerMounted ? (
