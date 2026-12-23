@@ -99,9 +99,18 @@ describe("skin covers weapons (#1549)", () => {
 			expect(fits).toContain(`"${name}"`);
 		}
 		const cover = body(WEAPONS, "static void SkinWeapons_Cover(");
-		expect(cover).toContain("SkinWeapons_Fits(weapon)");
-		expect(cover).toContain("!SkinWeapons_Stowed(client)");
-		expect(cover).toContain("SKIN_EF_NODRAW) == 0");
+		expect(cover).toContain("SkinWeapons_Bare(client, weapon, model");
+		expect(cover).toContain("SkinWeapons_Look(weapon, model, shown)");
+		expect(body(WEAPONS, "static int SkinWeapons_Look(")).toContain(
+			"!SkinWeapons_Fits(weapon)"
+		);
+		const bare = body(WEAPONS, "static void SkinWeapons_Bare(");
+		expect(bare).toContain("SkinWeapons_Stowed(client)");
+		expect(bare).toContain("SKIN_EF_NODRAW) != 0");
+		// The check follows the same rule, so it says why there is no gold.
+		expect(body(WEAPONS, "bool SkinWeapons_Shows(")).toContain(
+			"SkinWeapons_Bare(client, weapon, model"
+		);
 		expect(body(WEAPONS, "static int SkinWeapons_Aim(")).toContain(
 			"SkinCopy_Show(copy, false)"
 		);

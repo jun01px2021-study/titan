@@ -289,15 +289,36 @@ static int SkinWeapons_Look(int weapon, int model, int &shown)
 	return cast != 0 ? SKIN_WEAPON_CAST : SKIN_WEAPON_METAL;
 }
 
+/** Why no copy may lie over `weapon` right now, whatever gold there is of it; empty when one may. */
+static void SkinWeapons_Bare(int client, int weapon, int model, char[] why, int size)
+{
+	why[0] = '\0';
+	if (model <= 0)
+	{
+		strcopy(why, size, "its model has no name here");
+	}
+	else if (SkinWeapons_Stowed(client))
+	{
+		strcopy(why, size, "put away for a taunt");
+	}
+	else if ((GetEntProp(weapon, Prop_Send, "m_fEffects") & SKIN_EF_NODRAW) != 0)
+	{
+		strcopy(why, size, "hidden by the game");
+	}
+}
+
 /** The weapon in the hands in gold, for others and in first person; no copy shows when it cannot be covered now. */
 static void SkinWeapons_Cover(int client)
 {
 	int weapon = SkinWeapons_Active(client);
 	int model = weapon == -1 ? 0 : SkinWeapons_Model(weapon);
-	bool cover = model > 0 && !SkinWeapons_Stowed(client) && SkinWeapons_Fits(weapon)
-		&& (GetEntProp(weapon, Prop_Send, "m_fEffects") & SKIN_EF_NODRAW) == 0;
+	char why[32] = "no weapon";
+	if (weapon != -1)
+	{
+		SkinWeapons_Bare(client, weapon, model, why, sizeof(why));
+	}
 	int shown = 0;
-	int look = cover ? SkinWeapons_Look(weapon, model, shown) : -1;
+	int look = why[0] == '\0' ? SkinWeapons_Look(weapon, model, shown) : -1;
 	SkinWeapons_AimAll(client, s_iWorld[client], weapon, shown, look, SKIN_COPY_OVER);
 	if (!IsFakeClient(client))
 	{
@@ -430,8 +451,14 @@ bool SkinWeapons_Shows(int client, int kind, char[] text, int size)
 	bool first = kind == STATUE_GOLD && SkinWeapons_IsCovered(client, s_iView[client], weapon);
 	int copied, model = SkinWeapons_Model(weapon);
 	int look = kind == STATUE_GOLD ? SkinWeapons_Look(weapon, model, copied) : -1;
-	char over[128];
-	if (look >= SKIN_WEAPON_STOCK_8)
+	char over[128], bare[32];
+	SkinWeapons_Bare(client, weapon, model, bare, sizeof(bare));
+	if (look != -1 && bare[0] != '\0')
+	{
+		look = -1;
+		FormatEx(over, sizeof(over), ", no gold over it now: %s", bare);
+	}
+	else if (look >= SKIN_WEAPON_STOCK_8)
 	{
 		// What the copy was read back to be, for the bots' proof of the route.
 		char path[PLATFORM_MAX_PATH];
