@@ -32,8 +32,9 @@ export function PageThreadBody({
 	if (layout === "inline") {
 		return <Comments closed={closed} count={0} postId={thread} />;
 	}
+	// As wide as the page's column: its edges line up with the cards above.
 	return (
-		<Card className="max-w-3xl gap-3 px-2">
+		<Card className="gap-3 px-2">
 			{data && data.items.length > 1 ? <ReplyBar order={order} /> : null}
 			<Comments
 				arrange={order.arrange}

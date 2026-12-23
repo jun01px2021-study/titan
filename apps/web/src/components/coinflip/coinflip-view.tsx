@@ -6,17 +6,13 @@ import { Card, CardContent } from "@hype/ui/components/card";
 import { FieldError } from "@hype/ui/components/field";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ScaleIcon, ShieldCheckIcon } from "lucide-react";
+import { ShieldCheckIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useInvalidateStakeItems } from "@/components/casino/stake-picker";
-import { priceLine } from "@/components/casino/stake-price";
-import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
-import { ItemTile } from "@/components/items/item-tile";
-import { PlayerLevel } from "@/components/player/player-level";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useMe } from "@/hooks/use-me";
@@ -25,175 +21,16 @@ import { formatCredits } from "@/lib/format";
 import { coinflipDetailKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
-import { Mono, PlayerAvatar, PlayerName, SideDot } from "./bits";
-import { CoinToss } from "./coin-toss";
+import { Mono, SideDot } from "./bits";
 import { SIDE_LABEL } from "./lib";
 import { StakeItemDialog } from "./stake-item-dialog";
 import type {
 	CancelCoinflipResult,
 	CoinflipDetail,
-	ItemView,
 	JoinResult,
-	PlayerCard,
 	Side,
 } from "./types";
-
-/** What the coin announces once it lands (host and spectators learn the result by polling). */
-export function coinResultText(
-	side: Side,
-	participant: string | null | undefined,
-	winner: string | null | undefined
-): string {
-	const joined = participant ? `${participant} joined — ` : "";
-	const won = winner ? ` ${winner} won.` : "";
-	return `${joined}${SIDE_LABEL[side]} wins.${won}`;
-}
-
-function SideColumn({
-	label,
-	player,
-	side,
-	value,
-	items,
-	outcome,
-	live,
-	waitingRange,
-}: {
-	label: string;
-	player: PlayerCard | null;
-	side: Side;
-	value: number | null;
-	items: ItemView[];
-	/** Set once the coin has landed. */
-	outcome: "win" | "lose" | null;
-	/** The flip was settled in front of the viewer: the winner lifts. */
-	live: boolean;
-	waitingRange?: { min: number; max: number };
-}) {
-	return (
-		<div
-			className="versus-side flex flex-col items-center gap-2 rounded-2xl bg-muted/40 p-4"
-			data-live={live ? "" : undefined}
-			data-outcome={outcome ?? undefined}
-			data-side={side}
-		>
-			<p className="text-muted-foreground text-xs uppercase tracking-wide">
-				{label}
-			</p>
-			<PlayerAvatar player={player} size="lg" />
-			<div className="flex items-center gap-2">
-				<SideDot side={side} />
-				{player ? (
-					<>
-						<PlayerName player={player} />
-						<PlayerLevel steamId={player.steamId} />
-					</>
-				) : (
-					<span className="text-muted-foreground">Waiting…</span>
-				)}
-				{outcome === "win" ? (
-					<Badge className={live ? "arcade-pop-in" : undefined}>Winner</Badge>
-				) : null}
-			</div>
-			{value === null && waitingRange ? (
-				<p className="inline-flex items-center gap-1 font-mono text-muted-foreground text-sm tabular-nums">
-					<ScaleIcon className="size-3.5" />
-					<Credits cents={waitingRange.min} /> –{" "}
-					<Credits cents={waitingRange.max} />
-				</p>
-			) : (
-				<p className="inline-flex items-center gap-1 font-mono font-semibold tabular-nums">
-					<CreditsIcon className="size-4" />
-					<Credits cents={value ?? 0} />
-				</p>
-			)}
-			<div className="flex flex-wrap justify-center gap-1">
-				{items.map((item) => (
-					<ItemTile
-						extra={priceLine(item)}
-						item={item}
-						key={item.id}
-						size={36}
-					/>
-				))}
-			</div>
-		</div>
-	);
-}
-
-const wonBy = (cf: CoinflipDetail, player: PlayerCard | null) =>
-	cf.ended && player !== null && cf.winner?.userId === player.userId;
-
-/** Win or lose for a side, or null until the coin has landed. */
-function outcomeOf(
-	cf: CoinflipDetail,
-	player: PlayerCard | null,
-	settled: boolean
-): "win" | "lose" | null {
-	if (!(settled && cf.winner && player)) {
-		return null;
-	}
-	return wonBy(cf, player) ? "win" : "lose";
-}
-
-/** Host, coin and participant side by side (stacked on a phone). */
-function Versus({
-	cf,
-	live,
-	settled,
-	viewerId,
-	onLanded,
-}: {
-	cf: CoinflipDetail;
-	live: boolean;
-	settled: boolean;
-	viewerId: string | undefined;
-	onLanded: () => void;
-}) {
-	return (
-		<div className="grid items-center gap-3 sm:grid-cols-[1fr_auto_1fr]">
-			<SideColumn
-				items={cf.hostItems}
-				label="Host"
-				live={live}
-				outcome={outcomeOf(cf, cf.host, settled)}
-				player={cf.host}
-				side={cf.hostSide}
-				value={cf.hostSum}
-			/>
-			{cf.ended && !cf.winningSide ? (
-				// Closed without a flip (cancelled): no coin.
-				<span aria-hidden="true" className="hidden sm:block" />
-			) : (
-				<CoinToss
-					celebrate={viewerId !== undefined && cf.winner?.userId === viewerId}
-					live={live}
-					onLanded={onLanded}
-					result={
-						cf.winningSide
-							? coinResultText(
-									cf.winningSide,
-									cf.participant?.name,
-									cf.winner?.name
-								)
-							: ""
-					}
-					side={cf.ended ? cf.winningSide : null}
-				/>
-			)}
-			<SideColumn
-				items={cf.participantItems}
-				label="Participant"
-				live={live}
-				outcome={outcomeOf(cf, cf.participant, settled)}
-				player={cf.participant}
-				side={cf.participantSide}
-				value={cf.participant ? cf.participantSum : null}
-				waitingRange={cf.joinRange}
-			/>
-		</div>
-	);
-}
+import { Versus } from "./versus";
 
 function LobbyHeader({ cf }: { cf: CoinflipDetail }) {
 	return (
@@ -293,9 +130,9 @@ export function CoinflipView({
 	const [joining, setJoining] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
 	const [joinError, setJoinError] = useState<string | null>(null);
-	// The lobby was open while this page was up: the flip is tossed in front
-	// of the viewer, and its result (also the joiner's toast) waits for the
-	// coin to land.
+	// Every settled flip is tossed once as the page shows it, and its result
+	// (also the joiner's toast) waits for the coin to land. `live`: the lobby
+	// was open while this page was up, so a win is news (confetti).
 	const [live, setLive] = useState(false);
 	const [landed, setLanded] = useState(false);
 	const pendingToast = useRef<boolean | null>(null);
@@ -366,7 +203,7 @@ export function CoinflipView({
 	if (!(cf.ended || live)) {
 		setLive(true);
 	}
-	const settled = cf.ended && (!live || landed);
+	const settled = cf.ended && landed;
 	const viewerId = me.data?.user.id;
 	const isHost = viewerId !== undefined && cf.host?.userId === viewerId;
 
@@ -402,6 +239,7 @@ export function CoinflipView({
 							setLanded(true);
 							announce();
 						}}
+						onReplay={() => setLanded(false)}
 						settled={settled}
 						viewerId={viewerId}
 					/>

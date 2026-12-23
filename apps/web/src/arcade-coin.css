@@ -7,9 +7,9 @@
 @layer components {
 	/*
 	 * Coinflip. A struck gold coin, RED's bomb on one face and BLU's wrench
-	 * on the other: it turns slowly while the lobby waits, is tossed when
-	 * someone joins, and lands on the winning side. `data-state`: idle,
-	 * toss, landed, still (ended before the page opened: no toss).
+	 * on the other: it turns slowly while the lobby waits, is tossed once the
+	 * flip is settled, and lands on the winning side. `data-state`: idle,
+	 * toss, landed. `data-again`: a replay, tossed from the side it lies on.
 	 *
 	 * Two coins share the stage. `.coin` is made of CSS: pictures of the 3D
 	 * coin's faces (scripts/coin/render-coin.ts) on a stack of discs.
@@ -35,6 +35,10 @@
 		--lean: -17deg;
 		--tint: var(--blu);
 	}
+	.coin-stage[data-again] {
+		--from: calc(var(--land) - 7deg);
+		--from-lean: var(--lean);
+	}
 	.coin-shadow {
 		position: absolute;
 		bottom: 0.5rem;
@@ -48,7 +52,7 @@
 		transition: background-color 500ms var(--micro-out);
 	}
 	/* Once the coin is down, its side's colour pools under it. */
-	.coin-stage:is([data-state="landed"], [data-state="still"]) .coin-shadow {
+	.coin-stage[data-state="landed"] .coin-shadow {
 		background: color-mix(in oklab, var(--tint) 62%, transparent);
 	}
 	.coin-lift {
@@ -255,7 +259,7 @@
 	/* Five full turns in the air, flat on the winning side as it lands, then a rock. */
 	@keyframes flip-spin {
 		0% {
-			transform: rotateX(-7deg) rotateY(0deg);
+			transform: rotateX(var(--from, -7deg)) rotateY(var(--from-lean, 0deg));
 			animation-timing-function: cubic-bezier(0.3, 0.2, 0.6, 1);
 		}
 		80% {

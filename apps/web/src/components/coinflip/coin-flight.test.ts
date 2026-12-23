@@ -7,6 +7,7 @@ import {
 	idlePose,
 	restPose,
 	tossFrom,
+	tossFromRest,
 	tossPose,
 } from "./coin-flight";
 import type { Side } from "./types";
@@ -56,6 +57,20 @@ describe("coinflip coin moves", () => {
 			// At least four turns in the air, wherever it started.
 			expect(end.flip - from.flip).toBeGreaterThan(4 * TAU);
 		}
+	});
+
+	test.each(SIDES)("a replay goes from rest to rest on side %d", (side) => {
+		const rest = restPose(side);
+		const from = tossFromRest(side);
+		expect(tossPose(0, from, side)).toEqual({
+			flip: rest.flip,
+			sweep: -1,
+			yaw: rest.yaw,
+		});
+		const end = tossPose(1, from, side);
+		sameAngle(end.flip, rest.flip);
+		expect(end.yaw).toBeCloseTo(rest.yaw, 6);
+		expect(end.flip - from.flip).toBeGreaterThan(4 * TAU);
 	});
 
 	test("the coin only flips forwards in the air", () => {

@@ -19,8 +19,9 @@ const ROWS: { currency: Coin3DCurrency; label: string }[] = [
 const SIDES: Side[] = [1, 2];
 
 /**
- * The coinflip coin in each of its moves: waiting for a second player,
- * lying on either side, and a toss you can start (to the side you pick).
+ * The coinflip coin in each of its moves: waiting for a second player, a
+ * settled flip on either side (tossed once, then Replay), and a toss you can
+ * start (to the side you pick).
  * A toss from the waiting coin is the page's own case: someone joins a
  * lobby that is open. A toss straight after another starts a fresh coin.
  */
@@ -36,26 +37,21 @@ function FlipCoinPreview() {
 			</h2>
 			<ul className="mt-4 grid gap-6 sm:grid-cols-4">
 				<li className="flex flex-col items-center gap-2" data-move="idle">
-					<CoinToss live={false} result="" side={null} />
+					<CoinToss result="" side={null} />
 					<p className="text-muted-foreground text-sm">Waiting</p>
 				</li>
 				{SIDES.map((side) => (
 					<li
 						className="flex flex-col items-center gap-2"
-						data-move={`still-${side}`}
+						data-move={`side-${side}`}
 						key={side}
 					>
-						<CoinToss
-							live={false}
-							result={`${SIDE_LABEL[side]} wins.`}
-							side={side}
-						/>
+						<CoinToss result={`${SIDE_LABEL[side]} wins.`} side={side} />
 					</li>
 				))}
 				<li className="flex flex-col items-center gap-2" data-move="toss">
 					<CoinToss
 						key={toss.round}
-						live
 						result={toss.side === null ? "" : `${SIDE_LABEL[toss.side]} wins.`}
 						side={toss.side}
 					/>

@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 
 import { GiveawayDetailView } from "@/components/casino/giveaway-detail";
 import type { GiveawayDetail } from "@/components/casino/types";
-import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
@@ -38,9 +37,6 @@ export default async function GiveawayPage({
 	);
 	return (
 		<PageContainer className="space-y-4">
-			<BackLink className="mb-0" href="/arcade/giveaways">
-				Giveaways
-			</BackLink>
 			<GiveawayDetailView initial={detail} />
 		</PageContainer>
 	);

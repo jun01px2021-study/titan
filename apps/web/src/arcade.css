@@ -41,8 +41,6 @@
 	}
 	.versus-side[data-outcome="win"] {
 		background: color-mix(in oklab, var(--tint) 16%, transparent);
-	}
-	.versus-side[data-outcome="win"][data-live] {
 		animation: versus-win 560ms var(--micro-spring) both;
 	}
 	.versus-side[data-outcome="lose"] {

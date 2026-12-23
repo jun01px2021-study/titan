@@ -12,7 +12,7 @@ import { Button } from "@hype/ui/components/button";
 import { renderToStaticMarkup } from "react-dom/server";
 import { markButtons, SiteAlertCard } from "@/components/admin/site-alert-deck";
 import { MessageList, messageEntry } from "@/components/chat/message-list";
-import { coinResultText } from "@/components/coinflip/coinflip-view";
+import { coinResultText } from "@/components/coinflip/versus";
 import { ItemTile } from "@/components/items/item-tile";
 import { bellLabel } from "@/components/site/notifications-bell";
 import {
@@ -39,7 +39,7 @@ describe("notifications bell", () => {
 describe("coinflip", () => {
 	test("the landed coin announces who joined and which side won", () => {
 		expect(coinResultText(1, "Sir Sandvich", "Pyrolysis")).toBe(
-			"Sir Sandvich joined — Red wins. Pyrolysis won."
+			"Sir Sandvich joined. Red wins. Pyrolysis won."
 		);
 	});
 });

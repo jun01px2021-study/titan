@@ -24,8 +24,10 @@ const LINK =
 /**
  * "Back to <parent>": a real link one level up the arcade route (a game's
  * history goes to the game, a game to the Arcade). The arcade layout renders
- * it once for every page under /arcade; `href` and `label` override the
- * route's parent for a page that needs another target.
+ * it once for every page under /arcade, so those pages have no BackLink of
+ * their own; `href` and `label` override the route's parent for a page that
+ * needs another target. The row is as wide as PageContainer (`data-page`:
+ * also with the Full width setting), so it starts on the title's left edge.
  */
 export function ArcadeBack({
 	className,
@@ -49,6 +51,7 @@ export function ArcadeBack({
 				className
 			)}
 			data-arcade-back=""
+			data-page=""
 		>
 			<Link
 				className={cn(

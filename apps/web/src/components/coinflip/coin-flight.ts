@@ -64,6 +64,12 @@ export function tossFrom(yaw: number): { flip: number; yaw: number } {
 		: { flip: Math.PI + IDLE_TILT, yaw: wrap(Math.PI - a) };
 }
 
+/** Where a replay starts: the coin as it lies on `side`. */
+export function tossFromRest(side: Side): { flip: number; yaw: number } {
+	const { flip, yaw } = restPose(side);
+	return { flip, yaw };
+}
+
 /** The coin lying on `side`, `sinceMs` after it came to rest. */
 export function restPose(side: Side, sinceMs = 0): TossPose {
 	const glint = (Math.max(0, sinceMs) % GLINT_EVERY) / GLINT_MS;

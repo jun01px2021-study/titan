@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 
 import { CoinflipView } from "@/components/coinflip/coinflip-view";
 import type { CoinflipDetail } from "@/components/coinflip/types";
-import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { PageThread } from "@/components/social/page-thread";
 import { apiGetForPage } from "@/lib/api";
@@ -31,8 +30,7 @@ export default async function CoinflipPage({ params }: Props) {
 		`/api/coinflip/coinflips/${number}`
 	);
 	return (
-		<PageContainer className="max-w-4xl">
-			<BackLink href="/arcade/coinflips">Coinflips</BackLink>
+		<PageContainer>
 			<PageHeader title={`Coinflip #${number}`} />
 			<CoinflipView initial={cf} number={number} />
 			{cf ? (
