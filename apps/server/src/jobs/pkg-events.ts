@@ -1,5 +1,6 @@
 // Work package: events — extra scheduled jobs owned by this package (append here).
 import { DAILY_RAID_GAMEMODES } from "@hype/db";
+import { addChristmasEvent } from "../services/events/christmas-event";
 import { reportStartingSoon, startDailyRaid } from "../services/events/reports";
 import { seedSeasonalEventsOnce } from "../services/events/seasonal-seed";
 import { raidMatches } from "../services/game/economy/boosts";
@@ -90,6 +91,21 @@ const seedSeasonalEvents = defineJob({
 	timeoutMs: 60_000,
 });
 
+/** Christmas Day on the calendar, so it is announced like every event (#402). */
+const christmasEvent = defineJob({
+	name: "add-christmas-event",
+	async run(ctx) {
+		const added = await addChristmasEvent();
+		if (added) {
+			ctx.log("added Christmas Day to the events calendar");
+		}
+		return { added };
+	},
+	runOnStart: true,
+	schedule: "13 * * * *",
+	timeoutMs: 60_000,
+});
+
 // The seasonal event jobs (advent calendar: ./pkg-advent.ts, Secret Santa:
 // ./secret-santa.ts) are registered here because jobs/index.ts is on the
 // long-file baseline and must not grow.
@@ -98,6 +114,7 @@ export const eventsJobs: Job[] = [
 	eventReportHalfHour,
 	eventReportFiveMinutes,
 	seedSeasonalEvents,
+	christmasEvent,
 	...adventJobs,
 	...secretSantaJobs,
 ];

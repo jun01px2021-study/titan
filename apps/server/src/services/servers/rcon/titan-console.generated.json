@@ -407,6 +407,14 @@
 			"plugin": "titan-players"
 		},
 		{
+			"default": "900",
+			"description": "Seconds between the chat lines about events that start within a day (0 = off)",
+			"max": null,
+			"min": "0",
+			"name": "titan_event_ad_interval",
+			"plugin": "titan-players"
+		},
+		{
 			"default": "180",
 			"description": "Seconds between the chat lines that point everyone to !help (0 = off)",
 			"max": null,

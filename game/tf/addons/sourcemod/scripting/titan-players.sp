@@ -77,6 +77,7 @@
 #include "titan-players/events_data.sp"
 #include "titan-players/events.sp"
 #include "titan-players/events_boosts.sp"
+#include "titan-players/events_ad.sp"
 #include "titan-players/today_timexp.sp"
 #include "titan-players/today.sp"
 #include "titan-players/help_pure.sp"
@@ -125,6 +126,7 @@ public void OnPluginStart()
 	Around_Init();
 	TopTime_Init();
 	Events_Init();
+	EventsAd_Init();
 	Today_Init();
 	Help_Init();
 	HelpGuide_Init();
@@ -193,6 +195,7 @@ public void OnMapStart()
 	Plus_OnMapStart();
 	Bhop_OnMapStart();
 	HelpGuide_OnMapStart();
+	EventsAd_OnMapStart();
 	Ads_OnMapStart();
 }
 
