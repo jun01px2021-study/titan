@@ -35,13 +35,16 @@ async function openSettings(page: Page) {
 }
 
 async function shoot(page: Page, info: TestInfo, width: number) {
-	for (const [card, last] of [
+	for (const [card, name] of [
 		["center", "MvM Timer"],
-		["right", "MvM Times: Stars"],
+		["right", "MvM Times: PR"],
 	] as const) {
-		await toggle(page, last).scrollIntoViewIfNeeded();
+		// In the middle of the screen: the phone's bottom bar covers the edge.
+		await toggle(page, name).evaluate((row) =>
+			row.scrollIntoView({ block: "center" })
+		);
 		await info.attach(`1653-${card}-${width}.png`, {
-			body: await page.locator(`#${card}`).screenshot(),
+			body: await page.screenshot(),
 			contentType: "image/png",
 		});
 	}
