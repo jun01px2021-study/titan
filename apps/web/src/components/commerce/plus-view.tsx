@@ -42,6 +42,7 @@ import { PlusDiscordRow } from "./plus-discord";
 import { KeysCard, SubscribeCard, TrialCard } from "./plus-join";
 import { PlusLoyalty } from "./plus-loyalty";
 import { GAME_PERKS, WEBSITE_PERKS } from "./plus-perks";
+import { PetLists } from "./plus-pets-list";
 import { GoalCard, PerkGrid, TopSubscribers } from "./plus-showcase";
 import { PlusTry, TRY_PERKS, type TryPerk } from "./plus-try";
 import { PlusMemberTabs, type PlusTab, usePlusTab } from "./plus-your-perks";
@@ -186,6 +187,7 @@ export function PlusView({
 					<TabsList variant="line">
 						<TabsTrigger value="game">Game perks</TabsTrigger>
 						<TabsTrigger value="website">Website perks</TabsTrigger>
+						<TabsTrigger value="pets">Pets</TabsTrigger>
 						<TabsTrigger value="top">
 							<TrophyIcon />
 							Top subscribers
@@ -197,6 +199,9 @@ export function PlusView({
 				</TabsContent>
 				<TabsContent className="pt-3" value="website">
 					<PerkGrid onTry={tryIt} perks={WEBSITE_PERKS} tryable={TRY_PERKS} />
+				</TabsContent>
+				<TabsContent className="pt-3" value="pets">
+					<PetLists />
 				</TabsContent>
 				<TabsContent className="pt-3" value="top">
 					<TopSubscribers rows={data?.topSubscribers ?? []} />

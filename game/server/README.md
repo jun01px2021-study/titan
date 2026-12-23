@@ -463,7 +463,7 @@ copied from the archive: the old build threw "Tracker stack is out of bounds" (t
 With titan-api loaded it saves the account's `fov` setting, which titan-players applies on every Titan
 server; titan-players registers `!fov` itself where this plugin is not loaded (titantf/titan#418).
 So is `addcond` (`plugins/addcond.sp`): the old build threw when anything but a player touched a trigger.
-And `pets_tf2` (`plugins/pets_tf2.sp`, titantf/titan#123), ported from the recovered Titan source: the old build
+And `pets_tf2` (`plugins/pets_tf2.sp`, titantf/titan#123; copy `configs/pets.cfg` to the server by hand, no script does it), ported from the recovered Titan source: the old build
 kept entity indexes, so after a round restart or a map change it could kill or drag along a map entity.
 And the dances (titantf/titan#916): `default-dance` (`!defaultdance`, `!dd`, `plugins/default-dance.sp`, from the
 AlliedModders thread's source) and `smugdance` (`!smug`, `plugins/smugdance.sp`, from moonlydays/TF2_SmugDance, MIT).
