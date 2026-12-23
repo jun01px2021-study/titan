@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
+import type { AutoRun } from "./game-run";
 import {
+	AUTO,
+	autoLines,
 	canIdleOn,
 	idleDoubt,
 	idleOptions,
@@ -19,6 +22,16 @@ const locked: Server = {
 	state: second.state && { ...second.state, locked: true },
 };
 const offline: Server = { ...first, live: false, serverId: "offline" };
+const auto: AutoRun = {
+	boost: {
+		activePlayers: 1,
+		endsAtPlayers: 12,
+		percent: 40,
+		xpLeftToday: 3000,
+	},
+	reason: "helping",
+	server: { id: "sea3", name: "Titan SEA #3 — MvM" },
+};
 
 describe("Idle mode", () => {
 	test("every live server without a password can be picked", () => {
@@ -32,13 +45,25 @@ describe("Idle mode", () => {
 		expect(idleServers(undefined)).toEqual([]);
 	});
 
-	test("the picker names the server, its map and how full it is", () => {
-		expect(idleOptions([first])).toEqual([
+	test("the picker has Auto, then each server, its map and how full it is", () => {
+		expect(idleOptions([first], true)).toEqual([
+			{
+				disabled: false,
+				label: "Auto",
+				note: "Goes where players are needed, for extra XP",
+				value: AUTO,
+			},
 			{ label: "Titan SEA #1 — MvM", note: "Coal Town · 6/6", value: "sea1" },
 		]);
-		expect(idleOptions([{ ...first, state: null }])[0]?.label).toBe(
-			"titan.tf SEA | MvM"
+		const [signedOut, unnamed] = idleOptions(
+			[{ ...first, state: null }],
+			false
 		);
+		expect(signedOut).toMatchObject({
+			disabled: true,
+			note: "Sign in to use it",
+		});
+		expect(unnamed?.label).toBe("titan.tf SEA | MvM");
 	});
 
 	test("the menu's rows have the name, map and players apart", () => {
@@ -73,16 +98,42 @@ describe("Idle mode", () => {
 
 	test("offers the pick, else the last server, never one it can't join", () => {
 		const servers = idleServers([first, second, locked]);
-		expect(idlePick(servers, "sea2", "sea1")?.serverId).toBe("sea2");
-		expect(idlePick(servers, null, "sea1")?.serverId).toBe("sea1");
-		expect(idlePick(servers, null, "locked")).toBeNull();
-		expect(idlePick(servers, "gone", undefined)).toBeNull();
-		expect(idlePick([], null, "sea1")).toBeNull();
+		expect(idlePick(servers, "sea2", "sea1", true)).toBe("sea2");
+		expect(idlePick(servers, null, "sea1", true)).toBe("sea1");
+		expect(idlePick(servers, null, "locked", true)).toBeNull();
+		expect(idlePick(servers, "gone", undefined, true)).toBeNull();
+		expect(idlePick([], null, "sea1", true)).toBeNull();
+	});
+
+	test("offers Auto only while signed in and with a server to join", () => {
+		const servers = idleServers([first, second]);
+		expect(idlePick(servers, AUTO, "sea1", true)).toBe(AUTO);
+		expect(idlePick(servers, null, AUTO, true)).toBe(AUTO);
+		expect(idlePick(servers, "sea2", AUTO, true)).toBe("sea2");
+		expect(idlePick(servers, AUTO, "sea1", false)).toBe("sea1");
+		expect(idlePick([], AUTO, undefined, true)).toBeNull();
+	});
+
+	test("Auto says what the server gives and why the player is there", () => {
+		expect(autoLines(auto)).toEqual([
+			"+40% Time Played XP until 12 people play here (1 now).",
+			"This server still needs players.",
+		]);
+		const { boost } = auto;
+		expect(
+			autoLines({ ...auto, boost: boost && { ...boost, percent: 0 } })[0]
+		).toBe("You got all of today's extra XP.");
+		expect(autoLines({ ...auto, boost: null, reason: "offline" })).toEqual([
+			"Titan can't be reached. Auto asks again in a minute.",
+		]);
 	});
 
 	test("names the server it runs on", () => {
-		expect(idleServerName(mockServers, "sea2")).toBe("Titan SEA #2 — Payload");
-		expect(idleServerName(mockServers, undefined)).toBeNull();
-		expect(idleServerName(undefined, "sea2")).toBeNull();
+		expect(idleServerName(mockServers, "sea2", null)).toBe(
+			"Titan SEA #2 — Payload"
+		);
+		expect(idleServerName(mockServers, undefined, null)).toBeNull();
+		expect(idleServerName(undefined, "sea2", null)).toBeNull();
+		expect(idleServerName(undefined, AUTO, auto)).toBe("Titan SEA #3 — MvM");
 	});
 });

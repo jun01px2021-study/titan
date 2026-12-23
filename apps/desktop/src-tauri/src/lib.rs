@@ -342,6 +342,8 @@ pub fn run() {
         // Nobody is left to answer a click (#1532).
         if let tauri::RunEvent::Exit = &_event {
             notices::stop(_app);
+            // titan.tf gets the player's moves back (#1691).
+            idle::auto::quit(_app);
         }
         // macOS: clicking the Dock icon brings back a window hidden to the tray.
         #[cfg(target_os = "macos")]

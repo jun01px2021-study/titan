@@ -12,13 +12,13 @@ import { Row } from "./settings-rows";
 
 /**
  * Settings → Game (#1211), the second way in beside PLAY's menu (#1505) and
- * on the same state: pick a titan server, Start runs TF2 in the background on it, and
+ * on the same state: pick a titan server or Auto (#1691), Start runs TF2 in the background on it, and
  * while that TF2 runs the row shows it with Stop.
  */
 export function IdleModeRow() {
 	const play = usePlay();
 	const idle = useIdleMode(play);
-	const { busy, doubt, joinable, note, runningOn } = idle;
+	const { busy, doubt, joinable, note, runningOn, signedIn } = idle;
 	const where = runningOn ? `Running on ${runningOn}` : "Running";
 
 	return (
@@ -26,6 +26,11 @@ export function IdleModeRow() {
 			description={
 				<>
 					{SETTINGS["idle-mode"].description}
+					{idle.autoLines.map((line) => (
+						<span className="mt-1 block" key={line}>
+							{line}
+						</span>
+					))}
 					{note ? <span className="mt-1 block">{note}</span> : null}
 				</>
 			}
@@ -56,9 +61,9 @@ export function IdleModeRow() {
 						disabled={busy || play.running || joinable.length === 0}
 						id="idle-mode"
 						onValueChange={idle.choose}
-						options={idleOptions(joinable)}
+						options={idleOptions(joinable, signedIn)}
 						placeholder={idle.loading ? "Loading servers…" : "Pick a server"}
-						value={idle.pick?.serverId ?? ""}
+						value={idle.pick ?? ""}
 					/>
 					<Button
 						disabled={!idle.canStart}

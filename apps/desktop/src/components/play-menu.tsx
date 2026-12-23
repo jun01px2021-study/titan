@@ -9,12 +9,14 @@ import {
 	MoonIcon,
 	PlayIcon,
 	ServerIcon,
+	SparklesIcon,
 	SquareIcon,
 	UsersIcon,
 } from "lucide-react";
+import type { ReactNode } from "react";
 
 import type { usePlay } from "../lib/game-run";
-import { type IdleRow, idleRows } from "../lib/idle-mode";
+import { AUTO, autoNote, type IdleRow, idleRows } from "../lib/idle-mode";
 import { useIdleMode } from "../lib/use-idle-mode";
 import { Dot } from "./page";
 
@@ -72,60 +74,77 @@ function playNote({ idle, launching, running, status }: Play): string {
 }
 
 /**
- * One server: its name, map and players, like the menu's rows above. The
+ * One choice: its name and a line under it, like the menu's rows above. The
  * whole row is the radio button, which has no look of its own: the picked row
  * is tinted and its icon turns into a check.
  */
-function ServerRow({
+function ChoiceRow({
 	checked,
+	children,
+	disabled = false,
+	icon: Icon,
+	id,
+	name,
 	onPick,
-	row,
 }: {
 	checked: boolean;
+	/** The line under the name. */
+	children: ReactNode;
+	disabled?: boolean;
+	icon: LucideIcon;
+	id: string;
+	name: string;
 	onPick: () => void;
-	row: IdleRow;
 }) {
 	return (
 		<label className="group relative flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-muted/60 has-checked:bg-brand/15 has-disabled:opacity-50">
 			<input
 				checked={checked}
 				className="absolute inset-0 cursor-pointer appearance-none rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
+				disabled={disabled}
 				name="idle-server"
 				onChange={onPick}
 				type="radio"
-				value={row.id}
+				value={id}
 			/>
 			<span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground transition-colors group-has-checked:bg-brand group-has-checked:text-brand-foreground">
 				{checked ? (
 					<CheckIcon aria-hidden="true" className="size-4" strokeWidth={3} />
 				) : (
-					<ServerIcon aria-hidden="true" className="size-4" />
+					<Icon aria-hidden="true" className="size-4" />
 				)}
 			</span>
 			<span className="min-w-0 flex-1">
-				<span className="block truncate font-semibold text-[13px]">
-					{row.name}
-				</span>
+				<span className="block truncate font-semibold text-[13px]">{name}</span>
 				<span className="flex items-center gap-3 text-muted-foreground text-xs">
-					{row.map ? (
-						<span className="flex min-w-0 items-center gap-1">
-							<MapIcon aria-hidden="true" className="size-3 shrink-0" />
-							<span className="truncate">{row.map}</span>
-						</span>
-					) : null}
-					{row.players ? (
-						<span className="flex shrink-0 items-center gap-1 tabular-nums">
-							<UsersIcon aria-hidden="true" className="size-3" />
-							<span className="sr-only">Players</span> {row.players}
-						</span>
-					) : null}
+					{children}
 				</span>
 			</span>
 		</label>
 	);
 }
 
-/** The servers Idle mode can join, as one choice. */
+/** A server's map and how full it is. */
+function ServerFacts({ map, players }: Pick<IdleRow, "map" | "players">) {
+	return (
+		<>
+			{map ? (
+				<span className="flex min-w-0 items-center gap-1">
+					<MapIcon aria-hidden="true" className="size-3 shrink-0" />
+					<span className="truncate">{map}</span>
+				</span>
+			) : null}
+			{players ? (
+				<span className="flex shrink-0 items-center gap-1 tabular-nums">
+					<UsersIcon aria-hidden="true" className="size-3" />
+					<span className="sr-only">Players</span> {players}
+				</span>
+			) : null}
+		</>
+	);
+}
+
+/** Auto (#1691) and the servers Idle mode can join, as one choice. */
 function ServerChoice({
 	disabled,
 	idle,
@@ -148,13 +167,27 @@ function ServerChoice({
 		<fieldset className="-mx-2 mt-2 min-w-0" disabled={disabled}>
 			<legend className="sr-only">Server for Idle mode</legend>
 			<div className="relative max-h-52 space-y-0.5 overflow-y-auto">
-				{idleRows(idle.joinable).map((row) => (
-					<ServerRow
-						checked={idle.pick?.serverId === row.id}
-						key={row.id}
-						onPick={() => idle.choose(row.id)}
-						row={row}
-					/>
+				<ChoiceRow
+					checked={idle.pick === AUTO}
+					disabled={!idle.signedIn}
+					icon={SparklesIcon}
+					id={AUTO}
+					name="Auto"
+					onPick={() => idle.choose(AUTO)}
+				>
+					{autoNote(idle.signedIn)}
+				</ChoiceRow>
+				{idleRows(idle.joinable).map(({ id, map, name, players }) => (
+					<ChoiceRow
+						checked={idle.pick === id}
+						icon={ServerIcon}
+						id={id}
+						key={id}
+						name={name}
+						onPick={() => idle.choose(id)}
+					>
+						<ServerFacts map={map} players={players} />
+					</ChoiceRow>
 				))}
 			</div>
 		</fieldset>
@@ -189,6 +222,11 @@ function IdleSection({ onDone, play }: { onDone: () => void; play: Play }) {
 			) : (
 				<ServerChoice disabled={idle.busy || play.running} idle={idle} />
 			)}
+			{idle.autoLines.map((line) => (
+				<p className="mt-2 text-muted-foreground text-xs" key={line}>
+					{line}
+				</p>
+			))}
 			{idle.note ? (
 				<p className="mt-2 text-muted-foreground text-xs">{idle.note}</p>
 			) : null}

@@ -30,7 +30,7 @@ const TF2_PORT: u16 = 27015;
 const TRIES: usize = 3;
 const WAIT: Duration = Duration::from_millis(1500);
 /// More is not a server list but a scan.
-const MAX_SERVERS: usize = 64;
+pub const MAX_SERVERS: usize = 64;
 
 /// One server's round trip; `ms` is None when no try was answered.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -130,22 +130,26 @@ pub fn last_script() -> Option<String> {
     LAST.lock().ok().and_then(|l| l.clone())
 }
 
-/// Times each server at once and returns them in the order asked.
-#[tauri::command]
-pub async fn ping_servers(app: AppHandle, addresses: Vec<String>) -> AppResult<Vec<ServerPing>> {
-    let addresses = checked(&addresses)?;
+/// Times each server at once and returns them in the order given.
+pub async fn measure(addresses: Vec<String>) -> Vec<ServerPing> {
+    let mut out: Vec<ServerPing> =
+        addresses.iter().map(|address| ServerPing { address: address.clone(), ms: None }).collect();
     let mut tasks = JoinSet::new();
     for (i, address) in addresses.into_iter().enumerate() {
         tasks.spawn(async move { (i, ping_address(address).await) });
     }
-    let mut out: Vec<(usize, ServerPing)> = Vec::new();
     while let Some(done) = tasks.join_next().await {
-        if let Ok(pair) = done {
-            out.push(pair);
+        if let Ok((i, ping)) = done {
+            out[i] = ping;
         }
     }
-    out.sort_by_key(|(i, _)| *i);
-    let pings: Vec<ServerPing> = out.into_iter().map(|(_, p)| p).collect();
+    out
+}
+
+/// Times the servers for the UI and the site's pages.
+#[tauri::command]
+pub async fn ping_servers(app: AppHandle, addresses: Vec<String>) -> AppResult<Vec<ServerPing>> {
+    let pings = measure(checked(&addresses)?).await;
     let at = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(0));
     let script = page_script(&pings, at);
     send_script(&app, &script);

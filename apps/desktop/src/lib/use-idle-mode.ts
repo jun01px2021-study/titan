@@ -4,18 +4,25 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 
-import type { IdlePhase, usePlay } from "./game-run";
+import type { usePlay } from "./game-run";
 import {
+	autoLines,
 	idleBlocker,
 	idleDoubt,
 	idlePick,
 	idleServerName,
 	idleServers,
 } from "./idle-mode";
-import { keys, useCommand, useServers, useSettings } from "./queries";
+import {
+	keys,
+	useAccount,
+	useCommand,
+	useServers,
+	useSettings,
+} from "./queries";
 import { call } from "./tauri";
 
-/** The server picked since the launcher opened, in the menu or in Settings. */
+/** The server (or Auto) picked since the launcher opened, in the menu or in Settings. */
 let chosen: string | null = null;
 const listeners = new Set<() => void>();
 
@@ -28,37 +35,43 @@ function subscribe(listener: () => void) {
 	};
 }
 
-function choose(serverId: string) {
-	chosen = serverId;
+function choose(pick: string) {
+	chosen = pick;
 	for (const listener of listeners) {
 		listener();
 	}
 }
 
 /** The name of the server Idle mode runs on; asks for the list only then. */
-export function useIdleServerName(idle: IdlePhase | null): string | null {
+export function useIdleServerName({
+	auto,
+	idle,
+}: Pick<ReturnType<typeof usePlay>, "auto" | "idle">): string | null {
 	const saved = useSettings().data?.idleServer;
 	const servers = useQuery({
-		enabled: idle !== null,
+		enabled: idle !== null && auto === null,
 		queryFn: () => call("list_servers"),
 		queryKey: keys.servers,
 	});
-	return idle ? idleServerName(servers.data, saved) : null;
+	return idle ? idleServerName(servers.data, saved, auto) : null;
 }
 
 export function useIdleMode(play: ReturnType<typeof usePlay>) {
 	const servers = useServers();
+	const signedIn = Boolean(useAccount().data);
 	const saved = useSettings().data?.idleServer;
 	const start = useCommand("start_idle", [keys.settings]);
 	const picked = useSyncExternalStore(subscribe, readChosen);
 	const joinable = idleServers(servers.data);
-	const pick = idlePick(joinable, picked, saved);
+	const pick = idlePick(joinable, picked, saved, signedIn);
 	const busy = play.idle === "starting" || start.isPending;
 	const manual = play.canStop
 		? null
 		: "To stop it, press Stop on TF2 in your Steam library.";
 	const doubt = idleDoubt(play.idle, play.canStop);
 	return {
+		/** What Auto says about the server it is on. */
+		autoLines: play.auto && !doubt ? autoLines(play.auto) : [],
 		/** Start was pressed and TF2 isn't open yet. */
 		busy,
 		canStart: !(busy || play.running) && pick !== null,
@@ -72,13 +85,12 @@ export function useIdleMode(play: ReturnType<typeof usePlay>) {
 			? (doubt?.note ?? manual)
 			: idleBlocker(play.running, servers.isPending, joinable.length),
 		pick,
-		runningOn: idleServerName(servers.data, saved),
+		runningOn: idleServerName(servers.data, saved, play.auto),
+		/** Auto needs an account. */
+		signedIn,
 		start: (onStarted?: () => void) => {
 			if (pick) {
-				start.mutate(
-					{ serverId: pick.serverId },
-					{ onSuccess: () => onStarted?.() }
-				);
+				start.mutate({ serverId: pick }, { onSuccess: () => onStarted?.() });
 			}
 		},
 	};

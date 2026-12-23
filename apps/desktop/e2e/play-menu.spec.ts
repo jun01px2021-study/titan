@@ -8,6 +8,7 @@ const shots = process.env.PLAY_SHOTS;
 const THEMES = ["light", "dark"] as const;
 const NARROW = { height: 860, width: 520 };
 const SERVER = "Titan SEA #2 — Payload";
+const AUTO_SERVER = "Titan SEA #3 — MvM";
 
 const shot = async (page: Page, name: string) => {
 	if (shots) {
@@ -65,6 +66,36 @@ for (const theme of THEMES) {
 		await expect(menu).toHaveCount(0);
 		await expect(play(page)).toBeVisible();
 		await expect(state(page)).toHaveText("");
+		expect(problems).toEqual([]);
+	});
+
+	test(`${theme}: Auto starts in the menu and says where it is and why`, async ({
+		page,
+	}) => {
+		const problems = watch(page);
+		await useTheme(page, theme);
+		await open(page, "home", ["no-auto-update", "signed-in"]);
+		await play(page).click();
+		const menu = playMenu(page);
+		await menu.getByRole("radio", { name: /^Auto/u }).check();
+		await shot(page, `${theme}-auto-pick`);
+		expect(await seriousViolations(page, "[role=dialog]")).toEqual([]);
+		await menu.getByRole("button", { name: "Start Idle mode" }).click();
+		await expect(idling(page)).toContainText(AUTO_SERVER);
+
+		await idling(page).click();
+		await expect(menu.getByText(`Running on ${AUTO_SERVER}`)).toBeVisible();
+		await expect(menu.getByText(/^\+40% Time Played XP/u)).toBeVisible();
+		await expect(
+			menu.getByText("This server still needs players.")
+		).toBeVisible();
+		await shot(page, `${theme}-auto-running`);
+		expect(await seriousViolations(page, "[role=dialog]")).toEqual([]);
+		await menu.getByRole("button", { name: /^Stop Idle mode/u }).click();
+		await expect(play(page)).toBeVisible();
+		// The pick is kept for the next start.
+		await play(page).click();
+		await expect(menu.getByRole("radio", { name: /^Auto/u })).toBeChecked();
 		expect(problems).toEqual([]);
 	});
 
@@ -139,6 +170,24 @@ test("Settings and the menu show the same Idle mode", async ({ page }) => {
 	).toBeVisible();
 });
 
+test("Auto needs an account", async ({ page }) => {
+	await open(page, "downloads", ["no-auto-update"]);
+	await play(page).click();
+	const menu = playMenu(page);
+	await expect(menu.getByRole("radio", { name: /^Auto/u })).toBeDisabled();
+	await expect(menu.getByText("Sign in to use it")).toBeVisible();
+	await expect(menu.getByRole("radio", { name: SERVER })).toBeEnabled();
+});
+
+test("Settings shows what Auto does", async ({ page }) => {
+	await open(page, "settings", ["no-auto-update", "signed-in", "idle-auto"]);
+	const body = page.locator("[data-slot='page-body']");
+	await expect(
+		body.getByText(`Running on ${AUTO_SERVER}`, { exact: true })
+	).toBeVisible();
+	await expect(body.getByText(/^\+40% Time Played XP/u)).toBeVisible();
+});
+
 test("the menu works with the keyboard", async ({ page }) => {
 	await open(page, "downloads", ["no-auto-update"]);
 	const menu = playMenu(page);
@@ -154,7 +203,8 @@ test("the menu works with the keyboard", async ({ page }) => {
 	await page.keyboard.press("Tab");
 	await expect(menu.getByRole("button", { name: /^Servers/u })).toBeFocused();
 	await page.keyboard.press("Tab");
-	await expect(menu.getByRole("radio").first()).toBeFocused();
+	// Signed out, Auto is off: the first server is next.
+	await expect(menu.getByRole("radio", { name: /#1/u })).toBeFocused();
 	await page.keyboard.press("ArrowDown");
 	await expect(menu.getByRole("radio", { name: SERVER })).toBeChecked();
 	await page.keyboard.press("Shift+Tab");

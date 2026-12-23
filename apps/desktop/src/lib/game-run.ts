@@ -1,5 +1,6 @@
 // Whether TF2 is running (Steam's own note, src-tauri/src/play.rs), and the
 // words and commands of the PLAY button in the sidebar and on Home.
+import type { AutoSeedBoost, AutoSeedReason } from "@hype/contracts/auto-seed";
 import {
 	type QueryClient,
 	useIsMutating,
@@ -16,7 +17,18 @@ import { useCommand, useGame } from "./queries";
 import { call, errorMessage } from "./tauri";
 import type { GameStatus } from "./types";
 
+/** Where Idle mode's Auto (#1691) has TF2, and why (idle/auto.rs). */
+export interface AutoRun {
+	/** The extra XP there, or null when that server gives none. */
+	boost: AutoSeedBoost | null;
+	/** titan.tf's reason, or the launcher's own when it got no answer. */
+	reason: AutoSeedReason | "offline" | "signedOut";
+	server: { id: string; name: string };
+}
+
 export interface GameRun {
+	/** Set while Auto picks the server Idle mode runs on. */
+	auto?: AutoRun | null;
 	/** Whether Stop can close TF2's window on this system. */
 	canStop: boolean;
 	/** Idle mode's TF2 (#1211), and whether it got the options it needs. */
@@ -33,7 +45,7 @@ export type IdlePhase = "noServer" | "running" | "starting" | "unknown";
 /** Part of `Commands` in types.ts. */
 export interface GameCommands {
 	launch_tf2: { args: undefined; result: null };
-	/** Idle mode: TF2 in the background joins this live server (src-tauri/src/idle.rs). */
+	/** Idle mode: TF2 in the background joins this live server, or with "auto" the one titan.tf names (src-tauri/src/idle.rs). */
 	start_idle: { args: { serverId: string }; result: null };
 	/** Asks TF2 to close, the way its X does. */
 	stop_tf2: { args: undefined; result: null };
@@ -120,6 +132,7 @@ export function usePlay() {
 		onError: (error) => toast.error(errorMessage(error)),
 	});
 	return {
+		auto: run.data?.auto ?? null,
 		canStop: run.data?.canStop ?? false,
 		idle: run.data?.idle ?? null,
 		launch: () => launch.mutate(undefined),

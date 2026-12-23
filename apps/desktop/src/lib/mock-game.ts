@@ -4,13 +4,14 @@
 // - `mac-bottles`: a Mac with TF2 in a CrossOver and in a Whisky bottle;
 // - `playing`: TF2 runs already (PLAY starts it in any scenario);
 // - `idle`: Idle mode's TF2 runs on SEA #2 (Settings → Idle mode);
+// - `idle-auto`: the same, with Auto on SEA #3 (needs `signed-in`);
 // - `idle-no-server`: Idle mode's TF2 opened, but got no server to join;
 // - `idle-unknown`: the options it got can't be read;
 // - `stop-refused`: TF2 runs as administrator, so Stop can't close it;
 // - `no-stop`: the system has no Stop (Linux).
 
-import type { GameCommands, IdlePhase } from "./game-run";
-import { idleServers } from "./idle-mode";
+import type { AutoRun, GameCommands, IdlePhase } from "./game-run";
+import { AUTO, idleServers } from "./idle-mode";
 import { mockServers } from "./mock-servers";
 import type { GameStatus, Settings } from "./types";
 
@@ -22,6 +23,18 @@ const DOUBTS: Record<string, IdlePhase> = {
 	"idle-unknown": "unknown",
 };
 
+/** What titan.tf tells Auto (#1691). */
+const AUTO_RUN: AutoRun = {
+	boost: {
+		activePlayers: 1,
+		endsAtPlayers: 3,
+		percent: 40,
+		xpLeftToday: 3000,
+	},
+	reason: "helping",
+	server: { id: "sea3", name: "Titan SEA #3 — MvM" },
+};
+
 const fail = (code: string, message: string) =>
 	Object.assign(new Error(message), { code });
 
@@ -31,37 +44,48 @@ export function createGameMock(
 	settings: Settings
 ) {
 	const doubt = Object.entries(DOUBTS).find(([name]) => scenarios.has(name));
-	const idleNow = Boolean(doubt) || scenarios.has("idle");
+	const autoNow = scenarios.has("idle-auto");
+	const idleNow = Boolean(doubt) || autoNow || scenarios.has("idle");
 	const opened: IdlePhase = doubt?.[1] ?? "running";
 	let running =
 		idleNow || scenarios.has("playing") || scenarios.has("stop-refused");
 	let idle: IdlePhase | null = idleNow ? opened : null;
+	let auto = autoNow ? AUTO_RUN : null;
 	if (idleNow) {
-		settings.idleServer = "sea2";
+		settings.idleServer = autoNow ? AUTO : "sea2";
 	}
 	const later = (next: boolean) => {
 		setTimeout(() => {
 			running = next;
 			idle = next && idle ? opened : null;
+			auto = idle ? auto : null;
 		}, GAME_MS);
 		return null;
 	};
 	return {
 		launch_tf2: () => {
 			idle = null;
+			auto = null;
 			return later(true);
 		},
 		start_idle: ({ serverId }: { serverId: string }) => {
 			if (running) {
 				throw fail("GAME_RUNNING", "TF2 is running. Close it and try again.");
 			}
-			if (!idleServers(mockServers).some((s) => s.serverId === serverId)) {
+			if (serverId === AUTO && !scenarios.has("signed-in")) {
+				throw fail("NOT_SIGNED_IN", "Sign in to use Auto.");
+			}
+			if (
+				serverId !== AUTO &&
+				!idleServers(mockServers).some((s) => s.serverId === serverId)
+			) {
 				throw fail(
 					"INVALID",
 					"That server is offline or locked now. Pick another one."
 				);
 			}
 			settings.idleServer = serverId;
+			auto = serverId === AUTO ? AUTO_RUN : null;
 			idle = "starting";
 			return later(true);
 		},
@@ -74,7 +98,12 @@ export function createGameMock(
 			}
 			return later(false);
 		},
-		tf2_state: () => ({ canStop: !scenarios.has("no-stop"), idle, running }),
+		tf2_state: () => ({
+			auto,
+			canStop: !scenarios.has("no-stop"),
+			idle,
+			running,
+		}),
 	} satisfies {
 		[K in keyof GameCommands]: (
 			args: GameCommands[K]["args"]

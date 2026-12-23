@@ -63,7 +63,7 @@ export interface Settings {
 	closeToTray: boolean;
 	concurrency: number;
 	favorites: FavoriteServer[];
-	/** The `serverId` Idle mode last started on (#1211); set by `start_idle` only. */
+	/** The `serverId` Idle mode last started on, or "auto" (#1211, #1691); set by `start_idle` only. */
 	idleServer?: string;
 	launchOptions: string;
 	/** Portable launcher only (#961): opens `titan-desktop://` links. Off by default. */

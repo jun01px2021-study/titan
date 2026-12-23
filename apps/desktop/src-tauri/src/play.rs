@@ -11,10 +11,10 @@
 use serde::Serialize;
 
 use crate::error::{AppError, AppResult};
-use crate::idle::{self, IdlePhase};
+use crate::idle::{self, auto, IdlePhase};
 use crate::steam::running;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameRun {
     pub running: bool,
@@ -22,6 +22,8 @@ pub struct GameRun {
     pub can_stop: bool,
     /// Idle mode's TF2: starting, running, or open without its server.
     pub idle: Option<IdlePhase>,
+    /// Where Auto (#1691) has that TF2, and why.
+    pub auto: Option<auto::Shown>,
 }
 
 impl GameRun {
@@ -32,13 +34,15 @@ impl GameRun {
             running,
             can_stop: cfg!(target_os = "windows"),
             idle: idle(running),
+            auto: None,
         }
     }
 }
 
 #[tauri::command]
 pub async fn tf2_state() -> AppResult<GameRun> {
-    Ok(tokio::task::spawn_blocking(|| GameRun::of(running::tf2_running(), idle::observe)).await?)
+    let run = tokio::task::spawn_blocking(|| GameRun::of(running::tf2_running(), idle::observe)).await?;
+    Ok(GameRun { auto: run.idle.and_then(|_| auto::shown()), ..run })
 }
 
 /// Asks TF2 to close, like its X; Idle mode's TF2 is ended when it ignores
@@ -50,7 +54,7 @@ pub async fn stop_tf2() -> AppResult<()> {
             // It closed by itself between two looks: nothing left to do.
             Ok(())
         } else if idle::is_running() {
-            idle::stop()
+            idle::stop().inspect(|()| auto::end())
         } else {
             window::close()
         }
@@ -69,6 +73,11 @@ pub fn minimize_window() -> bool {
     window::minimize()
 }
 
+/// Whether TF2's window is minimized (Windows).
+pub fn window_minimized() -> bool {
+    window::minimized()
+}
+
 /// Every Source game's window has the class `Valve001`; the title says which
 /// game it is ("Team Fortress 2 - Direct3D 9 - 64 Bit").
 #[cfg(any(target_os = "windows", test))]
@@ -84,7 +93,7 @@ mod window {
 
     use windows_sys::Win32::Foundation::{GetLastError, ERROR_ACCESS_DENIED, HWND};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        FindWindowExW, GetWindowTextW, PostMessageW, ShowWindowAsync, SW_SHOWMINNOACTIVE, WM_CLOSE,
+        FindWindowExW, GetWindowTextW, IsIconic, PostMessageW, ShowWindowAsync, SW_SHOWMINNOACTIVE, WM_CLOSE,
     };
 
     use super::{is_tf2_title, AppError, AppResult};
@@ -120,6 +129,11 @@ mod window {
         true
     }
 
+    pub fn minimized() -> bool {
+        // SAFETY: no pointers; a window that is gone by now is not minimized.
+        find().is_some_and(|window| unsafe { IsIconic(window) } != 0)
+    }
+
     pub fn close() -> AppResult<()> {
         let window = find().ok_or_else(|| {
             AppError::invalid("TF2 hasn't opened its window yet. Try again in a moment.")
@@ -153,6 +167,10 @@ mod window {
     pub fn minimize() -> bool {
         true
     }
+
+    pub fn minimized() -> bool {
+        false
+    }
 }
 
 #[cfg(test)]
@@ -179,8 +197,8 @@ mod tests {
         assert!(!GameRun::of(None, not_idle).running);
         assert!(!GameRun::of(Some(false), not_idle).running);
         assert!(GameRun::of(Some(true), not_idle).running);
-        let json = serde_json::to_value(GameRun { running: true, can_stop: true, idle: None }).expect("json");
-        assert_eq!(json, serde_json::json!({ "running": true, "canStop": true, "idle": null }));
+        let json = serde_json::to_value(GameRun { running: true, can_stop: true, idle: None, auto: None }).expect("json");
+        assert_eq!(json, serde_json::json!({ "running": true, "canStop": true, "idle": null, "auto": null }));
     }
 
     #[test]

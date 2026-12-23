@@ -39,10 +39,11 @@ export const SETTINGS = {
 	},
 	"idle-mode": {
 		description:
-			"Runs TF2 in the background on a Titan server you pick: minimized on Windows, without sound, and at low priority so your other programs go first. Titan counts you as AFK.",
+			"Runs TF2 in the background on a Titan server you pick, or with Auto where players are needed: minimized on Windows, without sound, and at low priority so your other programs go first. Titan counts you as AFK.",
 		group: "Game",
 		label: "Idle mode",
-		words: "afk minimized quiet low resources priority background server join",
+		words:
+			"afk auto seed xp minimized quiet low resources priority background server join",
 	},
 	"auto-update": {
 		description: "Keep Titan packs up to date whenever TF2 is closed.",

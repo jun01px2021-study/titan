@@ -51,6 +51,8 @@ const GIVE_UP_AFTER: Duration = Duration::from_secs(180);
 pub enum Place {
     Window,
     Tray,
+    /// Idle mode's Auto moves on (`idle::auto`).
+    Auto,
 }
 
 impl Place {
@@ -58,6 +60,7 @@ impl Place {
         match self {
             Self::Window => "the window",
             Self::Tray => "the tray",
+            Self::Auto => "Auto",
         }
     }
 }
@@ -149,6 +152,10 @@ fn with_join(options: &str, join: Option<&str>) -> String {
 pub async fn connect(app: &AppHandle, state: &AppState, address: &str, from: Place) -> AppResult<()> {
     let click = next_click();
     log::info!("join #{click} from {}: {address:?}", from.name());
+    if !matches!(from, Place::Auto) {
+        // The player picked a server: Auto must not move them off it.
+        crate::idle::auto::end();
+    }
     let done = join(app, state, address, click).await;
     if let Err(e) = &done {
         log::error!("join #{click} stopped before Steam: {e}");

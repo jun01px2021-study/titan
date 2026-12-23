@@ -455,6 +455,7 @@ pub(crate) async fn forget_session(app: &AppHandle, state: &AppState) -> AppResu
 #[tauri::command]
 pub async fn sign_out(app: AppHandle, state: State<'_, AppState>) -> AppResult<()> {
     if has_session_for_site(&state).await {
+        crate::idle::auto::leave(&state).await;
         // Best effort: revoke server-side, always forget locally.
         if let Err(e) = api::post_json(&state, "/auth/sign-out", &serde_json::json!({})).await {
             log::warn!("server sign-out failed: {e}");

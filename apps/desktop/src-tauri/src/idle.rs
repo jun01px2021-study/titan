@@ -17,6 +17,8 @@
 //! ([`stop`], Windows) first posts `WM_CLOSE` to every top-level window of
 //! TF2's process, the same as an X, and ends the process only when it is
 //! still there [`CLOSE_GRACE_MS`] later.
+//!
+//! With Auto (#1691) titan.tf names the server, and moves TF2 on ([`auto`]).
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -184,9 +186,15 @@ pub fn is_running() -> bool {
     with_phase(|phase| matches!(phase, Some(Phase::Open(_))))
 }
 
+/// Whether the idle TF2 opened without its server.
+pub fn is_lost() -> bool {
+    with_phase(|phase| matches!(phase, Some(Phase::Open(Got::NoServer))))
+}
+
 /// PLAY started TF2 as usual: it is not an idle client.
 pub fn forget() {
     with_phase(|phase| *phase = None);
+    auto::end();
 }
 
 /// Minimizes TF2's window once, as soon as it opens (Windows). The player can
@@ -202,13 +210,30 @@ async fn minimize_once_open() {
 }
 
 /// Starts TF2 for idling on the server `server_id` names, from the live
-/// list (never an address the UI sends), and remembers the pick.
+/// list (never an address the UI sends), and remembers the pick. With
+/// [`auto::PICK`] titan.tf names the server.
 #[tauri::command]
 pub async fn start_idle(app: AppHandle, state: State<'_, AppState>, server_id: String) -> AppResult<()> {
     if tokio::task::spawn_blocking(running::tf2_running).await? == Some(true) {
         return Err(AppError::GameRunning);
     }
+    auto::end();
     let servers = launcher::fetch_servers(&state).await?;
+    if server_id != auto::PICK {
+        return start_on(&app, &state, &servers, &server_id, &server_id).await;
+    }
+    let first = auto::first(&state, &servers).await?;
+    let started = start_on(&app, &state, &servers, first.server_id(), &server_id).await;
+    if started.is_ok() {
+        auto::follow(&app, first);
+    } else {
+        auto::tell_stop(&state).await;
+    }
+    started
+}
+
+/// Starts TF2 on `server_id`; `pick` is what the player chose.
+async fn start_on(app: &AppHandle, state: &AppState, servers: &[Server], server_id: &str, pick: &str) -> AppResult<()> {
     let server = servers
         .iter()
         .find(|server| server.server_id == server_id && can_idle_on(server))
@@ -217,14 +242,14 @@ pub async fn start_idle(app: AppHandle, state: State<'_, AppState>, server_id: S
     let ask = launcher::start(&idle_options(&address)?)?;
     {
         let mut settings = state.settings.write().await;
-        if settings.idle_server.as_deref() != Some(server_id.as_str()) {
-            settings.idle_server = Some(server_id);
+        if settings.idle_server.as_deref() != Some(pick) {
+            settings.idle_server = Some(pick.to_owned());
             settings.save(&state.settings_path).await?;
         }
     }
     log::info!("idle mode: starting TF2 for {address}");
     with_phase(|phase| *phase = Some(Phase::Starting(Instant::now(), address)));
-    let opened = launcher::open(&app, &state, ask).await;
+    let opened = launcher::open(app, state, ask).await;
     if opened.is_err() {
         forget();
     } else if cfg!(target_os = "windows") {
@@ -302,6 +327,7 @@ pub fn stop() -> AppResult<()> {
     crate::play::close_window()
 }
 
+pub mod auto;
 #[cfg(target_os = "windows")]
 mod win;
 

@@ -187,7 +187,7 @@ export function PlayButton({
 	const [open, setOpen] = useState(false);
 	const play = usePlay();
 	const { idle, launching, running } = play;
-	const { line, tip, title } = words(play, useIdleServerName(idle));
+	const { line, tip, title } = words(play, useIdleServerName(play));
 	// TF2 runs or Idle mode starts: the same block, quiet.
 	const quiet = running || idle !== null;
 	const stoppable = running && play.canStop;
