@@ -32,7 +32,7 @@ import { authClient } from "@/lib/auth-client";
 import { toast } from "@/lib/toast";
 
 import { SAMPLE_BILLING } from "./commerce-sample";
-import { billingAction, formatUsd } from "./format";
+import { billingAction, formatUsd, subscriptionText } from "./format";
 import type { BillingHistory } from "./types";
 
 const date = (iso: string) =>
@@ -46,31 +46,35 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 		queryKey: ["commerce", "billing"],
 	});
 
+	const action = billingAction(data);
+
 	return (
 		<PageContainer>
 			<PurchasesNav />
 			<PageHeader
 				actions={
-					billingAction(data) === "portal" ? (
-						<Button
-							onClick={async () => {
-								const portal = await authClient.customer.portal();
-								if (portal.error) {
-									toast.error("Couldn't open the subscription portal.");
-								}
-							}}
-							variant="outline"
-						>
-							<ExternalLinkIcon />
-							Manage subscription
-						</Button>
-					) : (
+					action === "plus" ? (
 						<Button
 							nativeButton={false}
 							render={<Link href="/plus" />}
 							variant="outline"
 						>
 							Get Titan+
+						</Button>
+					) : (
+						<Button
+							onClick={async () => {
+								const portal = await authClient.customer.portal();
+								if (portal.error) {
+									toast.error(
+										"Couldn't open the payment page. Please try again."
+									);
+								}
+							}}
+							variant="outline"
+						>
+							<ExternalLinkIcon />
+							{action === "subscription" ? "Manage or cancel" : "Card receipts"}
 						</Button>
 					)
 				}
@@ -87,6 +91,13 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 			>
 				{(billing) => (
 					<div className="space-y-8">
+						{billing.subscription ? (
+							<Section empty="" title="Titan+ by card">
+								<p className="p-3 text-sm">
+									{subscriptionText(billing.subscription)}
+								</p>
+							</Section>
+						) : null}
 						<Section
 							empty="You haven't subscribed to Titan+ before."
 							title="Titan+"

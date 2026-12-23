@@ -127,7 +127,7 @@ export function PlusView({
 					</TabsList>
 					{card ? (
 						<TabsContent className="pt-3" value="subscribe">
-							<SubscribeCard available />
+							<SubscribeCard available plan={data?.cardPlan} />
 						</TabsContent>
 					) : null}
 					<TabsContent className="pt-3" value="keys">
