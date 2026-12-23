@@ -1668,6 +1668,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 | `roles` | server-admin | private | `flags, immunity, group, expiresAt, siteRole` |
 | `bans` | server-admin | private | `active{reason, expiresAt, permanent}` or `null` |
 | `cheats` | store | private | `items[{key, expiresAt}]` (active personal cheat codes, unix seconds, sorted by key) |
+| `spells` | store | private | `items[{function, kind}]` (#1681: the Halloween spells that are on, one per kind, sorted by function; a spell ends when the player has been on none of our servers for more than 600 s) |
 | `cosmetics` | presentation-gamemodes | public | `skins{scout…spy}, bodyColor{r,g,b}, respawnEffect` |
 | `plus` | presentation-gamemodes | public | `customTitle, customTitleColor, trailType, trailColor, lostTrails{lFoot,rFoot,lHand,rHand,back,special}, targetHudColor` |
 | `dodgeball` | presentation-gamemodes | public | `sr, seasonHigh, topSpeed` (season 2) |
@@ -1748,12 +1749,11 @@ is in brackets where it is not obvious.
     quests-law exported service, cheat codes → `CheatCode` with `sharedCheats?` from
     titan-store: personal codes extend up to 3600 s, one shared code per server then a 600 s
     pause, `SHARED_ACTIVE`, `SHARED_COOLDOWN`, `SHARED_DISABLED`, `CHEAT_CAPPED`; sections
-    `cheats`), `store.consume {itemRef, slot}` (imm; removes one unit
+    `cheats`), `store.consume {itemRef, slot, replace?}` (imm; removes one unit
     **and grants the consumable's rewards through the kernel**, e.g. stack of chests = 5
-    chests, basket of eggs = 3 eggs; `result` lists the grants),
+    chests, basket of eggs = 3 eggs; `result` lists the grants; Halloween spells → `PlayerSpell`: `SPELL_ACTIVE`, `SPELL_REPLACE`, section `spells`),
     `store.consume.undelivered {consumeEventId}` (refunds the unit once if the effect could
-    not be delivered: same player, within 120 s of the consume's `appliedAt`, idempotent per
-    consume) — all [value]
+    not be delivered: same player, within 120 s of the consume's `appliedAt`, idempotent per consume) — all [value]
   - endpoints: `GET /catalog?since=` (ETag), `GET /catalog/items/:itemRef` (one item with its
     description, inspect panel), `GET /catalog/chests/:itemRef/contents` (chest odds)
 - **quests-law**

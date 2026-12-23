@@ -47,6 +47,8 @@
 // Yourself, twice the size for a minute).
 // finale (#1382): the Grand Finale, RTD's Firework perk on every living
 // player at once, once per map, on the rtdall path and cooldown.
+// spells and spells_paint (#1681): TF2's cosmetic Halloween spells, on until the
+// player has left our servers for ten minutes (player section `spells`).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -64,6 +66,7 @@
 #include <titan/events/store>
 #include <titan/perf>
 #include <titan/item-effects>
+#include <titan/spells>
 
 #undef REQUIRE_PLUGIN
 #include <titan/law>
@@ -112,6 +115,8 @@
 #include "titan-consumables/rtdall.sp"
 #include "titan-consumables/finale.sp"
 #include "titan-consumables/giant.sp"
+#include "titan-consumables/spells.sp"
+#include "titan-consumables/spells_paint.sp"
 #include "titan-consumables/results.sp"
 #include "titan-consumables/results_refund.sp"
 #include "titan-consumables/events.sp"
@@ -143,6 +148,7 @@ public void OnPluginStart()
 	CashPack_Init();
 	TourTicket_Init();
 	Giant_Init();
+	Spells_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -156,6 +162,10 @@ public void OnPluginStart()
 			if (Cons_IsHuman(client) && TitanAPI_IsPlayerLoaded(client))
 			{
 				Slots_Load(client);
+				if (!TitanAPI_IsPlayerFromCache(client))
+				{
+					Spells_Load(client);
+				}
 			}
 		}
 	}
@@ -166,6 +176,7 @@ public void OnPluginEnd()
 	Aoe_RemoveAll();
 	TitanSpots_Cleanup(); // the Horsemann Egg's nav script entity
 	Giant_RemoveAll();
+	Spells_RemoveAll();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client))
@@ -251,6 +262,7 @@ public void OnClientDisconnect(int client)
 	Reanimate_ResetClient(client);
 	TourTicket_ResetClient(client);
 	Giant_ResetClient(client);
+	Spells_ResetClient(client);
 	Slots_ResetClient(client);
 }
 
@@ -277,6 +289,10 @@ public void TF2_OnConditionRemoved(int client, TFCond condition)
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Slots_Load(client);
+	if (!fromCache)
+	{
+		Spells_Load(client); // a saved copy may be from an older session
+	}
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
@@ -288,6 +304,10 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	if (StrEqual(section, "loadout") || StrEqual(section, "inventory"))
 	{
 		Slots_Load(client);
+	}
+	if (StrEqual(section, "spells"))
+	{
+		Spells_Load(client);
 	}
 }
 

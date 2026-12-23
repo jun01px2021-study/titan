@@ -28,6 +28,7 @@
 #define RTDALL_NECRO "Item_NecroSmashAll"
 #define GIANT_FUNCTION "Item_GiantYourself"
 #define FINALE_FUNCTION "Item_GrandFinale" // #1382, finale.sp
+#define SPELLS_REPLACE "replace" // #1681: the choice of a spell that takes the place of another
 
 bool g_bApi;
 bool g_bHud;

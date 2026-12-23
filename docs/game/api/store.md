@@ -56,7 +56,7 @@ Result:
 
 ### `store.consume`
 
-Use one unit of an equipped consumable (legacy item/type/consumable.sp). The server removes one owned unit (NOT_OWNED), unequips the slot when it was the last unit or `reloadConsumable` is off, and grants server-side rewards through the reward kernel: Stack of Chests = one chest per player present on the server, Basket of Eggs = one random egg per player, Quest Alter = quest replace cooldown reset. The plugin applies every in-game effect from the `applied` result only.
+Use one unit of an equipped consumable (legacy item/type/consumable.sp). The server removes one owned unit (NOT_OWNED), unequips the slot when it was the last unit or `reloadConsumable` is off, and grants server-side rewards through the reward kernel: Stack of Chests = one chest per player present on the server, Basket of Eggs = one random egg per player, Quest Alter = quest replace cooldown reset. A Halloween spell (`Item_Spell…`) stays on in the section `spells` until the player's session ends: SPELL_ACTIVE when the same spell is on, SPELL_REPLACE when another of its kind is on and `replace` is not true. The plugin applies every in-game effect from the `applied` result only.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -71,6 +71,9 @@ Payload:
     "itemRef": {
       "type": "string",
       "pattern": "^(?:[a-f0-9]{24}|\\d{1,10})$"
+    },
+    "replace": {
+      "type": "boolean"
     },
     "slot": {
       "type": "integer",
@@ -649,6 +652,60 @@ Hot paths: none
         "required": [
           "expiresAt",
           "key"
+        ]
+      }
+    }
+  },
+  "required": [
+    "items"
+  ]
+}
+```
+
+### Section `spells` (private)
+
+Halloween spells that are on for the player (item function and kind), one per kind, sorted by function. They follow the player across deaths, classes, map changes and servers until the player has been on none of our servers for more than 600 s; titan-consumables shows them.
+
+Hot paths: none
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "maxItems": 16,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "function": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "exorcism",
+              "footprints",
+              "gourdGrenades",
+              "paint",
+              "sentryQuadPumpkins",
+              "spectralFlame",
+              "squashRockets",
+              "voiceDemoman",
+              "voiceEngineer",
+              "voiceHeavy",
+              "voiceMedic",
+              "voicePyro",
+              "voiceScout",
+              "voiceSniper",
+              "voiceSoldier",
+              "voiceSpy"
+            ]
+          }
+        },
+        "required": [
+          "function",
+          "kind"
         ]
       }
     }

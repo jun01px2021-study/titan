@@ -7,6 +7,7 @@ import { renderDomainInclude } from "../scripts/gen-sp";
 import {
 	BatchResponseSchema,
 	CHEAT_CODES,
+	CONSUMABLE_FUNCTIONS,
 	COUNTER_KEY_RE,
 	catalogue,
 	cheatCodeOf,
@@ -26,10 +27,14 @@ import {
 	parseEventId,
 	progressCap,
 	progressCapPerMinute,
+	SERVER_SIDE_CONSUMABLES,
 	SNAPSHOT_SECTIONS,
+	SPELL_KINDS,
+	SPELLS,
 	STORE_USE_KINDS,
 	scoreHitCap,
 	scoreHitsPerMinute,
+	spellOf,
 } from "./index";
 
 const INSTALL = "8c1d9f8e-3c1b-4b8e-9f3a-1d2c3b4a5e6f";
@@ -91,6 +96,26 @@ describe("cheat codes", () => {
 		expect(catalogue.sections.get("cheats")?.visibility).toBe("private");
 		expect(catalogue.serverSections.has("cheats")).toBe(true);
 		expect(STORE_USE_KINDS).toContain("cheatCode");
+	});
+});
+
+describe("Halloween spells (#1681)", () => {
+	test("26 spells, each a refundable consumable of a known kind", () => {
+		const consumables: readonly string[] = CONSUMABLE_FUNCTIONS;
+		const serverSide: readonly string[] = SERVER_SIDE_CONSUMABLES;
+		const functions = SPELLS.map((s) => s.function);
+		expect(functions).toHaveLength(26);
+		expect(new Set(functions).size).toBe(26);
+		expect(consumables.filter((f) => f.startsWith("Item_Spell"))).toEqual(
+			functions
+		);
+		for (const f of functions) {
+			expect(serverSide).not.toContain(f);
+			expect(spellOf(f)?.function).toBe(f);
+		}
+		expect(new Set(SPELLS.map((s) => s.kind))).toEqual(new Set(SPELL_KINDS));
+		expect(spellOf("Item_Nuke")).toBeNull();
+		expect(catalogue.sections.get("spells")?.visibility).toBe("private");
 	});
 });
 

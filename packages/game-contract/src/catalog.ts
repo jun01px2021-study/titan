@@ -84,6 +84,8 @@ export const SNAPSHOT_SECTIONS = {
 		owner: "players-chat",
 		visibility: "public",
 	},
+	/** Halloween spells that are on for the player's session (#1681, store). */
+	spells: { hotPaths: [], owner: "store", visibility: "private" },
 	stats: { hotPaths: ["stats.*"], owner: "economy", visibility: "public" },
 	/** What the player tracks on the in-game side panel, in order (#748). */
 	tracking: {

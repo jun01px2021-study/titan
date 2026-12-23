@@ -34,6 +34,7 @@ import {
 	itemiseFlairUnlocks,
 	itemiseWardrobeUnlocks,
 } from "../services/inventory/site-unlocks";
+import { ensureSpellItems } from "../services/inventory/spell-items";
 import { switchItemsOnOnce } from "../services/inventory/staff-items/switch-items-on";
 import { openableStocking } from "../services/inventory/stocking";
 import { ensureTauntItems } from "../services/inventory/taunt-items";
@@ -121,6 +122,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureTauntItems()) +
 			(await ensureAfkSpriteItems()) +
 			(await ensureSiteItems()) +
+			(await ensureSpellItems()) +
 			(await ensureTextItemStock()) +
 			(await ensureShopTitleItems());
 		if (added > 0) {

@@ -8,6 +8,7 @@
 //   `cheatCode`) and the per-server / per-player activation lock.
 // - PartyPack: a used Party Pack (#1065), +XP for everyone on its server
 //   until `expiresAt` (economy boosts.ts reads it).
+// - PlayerSpell: a Halloween spell (#1681) that is on for a player's session.
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
@@ -140,3 +141,47 @@ partyPackSchema.index(
 
 export const PartyPackModel = defineModel("PartyPack", partyPackSchema);
 export type PartyPack = InferSchemaType<typeof partyPackSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* PlayerSpell: the Halloween spell (#1681, `store.consume`) of one kind that */
+/* a player has on. It ends with the player's session, which is read from     */
+/* GamePresence (services/game/store/spells.ts); an ended row is ignored,     */
+/* overwritten by the next use and otherwise TTL-deleted.                     */
+/* -------------------------------------------------------------------------- */
+export const PLAYER_SPELL_RETENTION_SECONDS = 30 * 86_400;
+
+const playerSpellSchema = new Schema(
+	{
+		/** `<installId>:<seq>` of the `store.consume` that cast it. */
+		eventId: { required: true, type: String },
+		/** Item function (`SPELLS`). */
+		function: { required: true, type: String },
+		/** `SPELL_KINDS`: one spell of a kind is on at a time. */
+		kind: { required: true, type: String },
+		/** The spell this one took the place of; it comes back on a refund. */
+		previous: {
+			default: null,
+			type: new Schema(
+				{
+					eventId: { required: true, type: String },
+					function: { required: true, type: String },
+					usedAt: { required: true, type: Date },
+				},
+				{ _id: false }
+			),
+		},
+		serverId: { ref: "GameServer", required: true, type: ObjectId },
+		steamId: { required: true, type: String },
+		usedAt: { required: true, type: Date },
+		userId: { ref: "User", required: true, type: ObjectId },
+	},
+	{ collection: "game_player_spells", timestamps: true }
+);
+playerSpellSchema.index({ userId: 1, kind: 1 }, { unique: true });
+playerSpellSchema.index(
+	{ usedAt: 1 },
+	{ expireAfterSeconds: PLAYER_SPELL_RETENTION_SECONDS }
+);
+
+export const PlayerSpellModel = defineModel("PlayerSpell", playerSpellSchema);
+export type PlayerSpell = InferSchemaType<typeof playerSpellSchema>;

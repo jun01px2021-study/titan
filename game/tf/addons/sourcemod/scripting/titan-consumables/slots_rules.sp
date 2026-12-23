@@ -3,16 +3,22 @@
 // item is meant for, and the own checks of the #930 and #935 batch items and
 // the MvM items (#1074, #295), the Giftapult (#276) and the Grand Finale (#1382).
 
-/** The MvM Cash Packs and Tour Ticket: their own check replaces the round gate (MvM setup counts). */
-bool Slots_IsMvMItem(const char[] fn)
+/** Usable outside a running round: the MvM Cash Packs and Tour Ticket (their own check replaces the gate) and the spells. */
+bool Slots_IgnoresRound(const char[] fn)
 {
-	return CashPack_Size(fn) != -1 || StrEqual(fn, TOURTICKET_FUNCTION);
+	return CashPack_Size(fn) != -1 || StrEqual(fn, TOURTICKET_FUNCTION) || TitanSpell_Index(fn) != -1;
+}
+
+/** An item of this player waits for the server's answer (#804 pending lock). */
+bool Slots_IsWaiting(int client)
+{
+	return g_flWaitUntil[client] > GetEngineTime();
 }
 
 /** The item belongs to this game mode but the plugin that delivers it is not loaded. */
 bool Slots_BridgeMissing(const char[] fn)
 {
-	if (StrEqual(fn, "Item_Saxxy"))
+	if (StrEqual(fn, "Item_Saxxy") || TitanSpell_Index(fn) != -1)
 	{
 		return !g_bAttrib; // tf2attributes delivers it
 	}
@@ -123,6 +129,11 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		return Giftapult_CheckUsable(client); // #276: someone else must be here to catch it
 	}
+	int spell = TitanSpell_Index(fn);
+	if (spell != -1)
+	{
+		return Spells_CheckUsable(client, spell); // #1681: the holiday, the class, not on already
+	}
 	if (StrEqual(fn, SLENDER_ENTRY) || StrEqual(fn, SLENDER_ESCAPE))
 	{
 		return Slender_CheckTicket(client, fn); // #1731: who waits may enter, who is in the round may escape
@@ -150,6 +161,10 @@ bool Slots_OpenChoice(int client, int slot, const char[] fn)
 	else if (StrEqual(fn, "Item_WeatherMachine"))
 	{
 		Weather_Choose(client, slot); // #1299: which weather
+	}
+	else if (TitanSpell_Index(fn) != -1)
+	{
+		Spells_Use(client, slot, TitanSpell_Index(fn)); // #1681: asks when it replaces another spell
 	}
 	else
 	{

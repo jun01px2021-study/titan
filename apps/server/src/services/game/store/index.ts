@@ -7,15 +7,17 @@
 // - a plausibility hook binding `store.consume.undelivered` to its install;
 // - the server section `catalog` (rev + count; `GET /catalog` serves pages);
 // - cheat codes: the player section `cheats` (active personal codes) and the
-//   server section `cheats` (the shared code and its cooldown).
+//   server section `cheats` (the shared code and its cooldown);
+// - the player section `spells` (#1681): the Halloween spells that are on.
 //
-// Apart from `cheats` the store owns no player snapshot section: the plugins
+// Apart from `cheats` and `spells` the store owns no player snapshot section: the plugins
 // read `inventory.consumables`, `loadout.slots.*` (items) and
 // `wallet.credits` (economy) through titan-api.
 import {
 	CatalogSectionSchema,
 	CheatsSectionSchema,
 	CheatsServerSectionSchema,
+	SpellsSectionSchema,
 	storeCartAdd,
 	storeConsume,
 	storeConsumeUndelivered,
@@ -39,6 +41,7 @@ import {
 } from "./consume";
 import { chestRewardHandler } from "./grants";
 import { applyCartAdd, applyPurchase } from "./purchase";
+import { spellsSection } from "./spells";
 import { applyUse } from "./use";
 
 let registered = false;
@@ -75,5 +78,9 @@ export function register(): void {
 	registerSnapshotSection("cheats", {
 		load: ({ userId }) => cheatsSection({ userId }),
 		schema: CheatsSectionSchema,
+	});
+	registerSnapshotSection("spells", {
+		load: ({ steamId, userId }) => spellsSection({ steamId, userId }),
+		schema: SpellsSectionSchema,
 	});
 }

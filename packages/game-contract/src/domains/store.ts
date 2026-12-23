@@ -16,7 +16,10 @@
 // - server section `catalog` (rev) and `GET /catalog?since=` (paged, ETag);
 // - cheat codes (`store.use` kind `cheatCode`): the player section `cheats`
 //   (active personal codes) and the server section `cheats` (the server's
-//   shared code and its cooldown); titan-cheats applies every effect.
+//   shared code and its cooldown); titan-cheats applies every effect;
+// - Halloween spells (#1681, `store.consume` of an `Item_Spell…` function): the
+//   player section `spells` lists the ones that are on until the player's
+//   session ends; titan-consumables shows every effect.
 //
 // All events are class `value` with the default 20 s deadline when immediate,
 // except `store.consume` (24 h, #1403).
@@ -30,9 +33,11 @@ import {
 	CONSUME_MAX_LATENCY_MS,
 	MAX_CONSUMABLE_RECIPIENTS,
 } from "./store/consumables";
+import { SPELL_KINDS } from "./store/spells";
 
 export * from "./store/cheat-codes";
 export * from "./store/consumables";
+export * from "./store/spells";
 
 /** Domain key. */
 export const storeDomain = "store" as const;
@@ -194,6 +199,8 @@ export const storeUse = defineEvent({
 
 export const StoreConsumePayload = z.object({
 	itemRef: ItemRef,
+	/** Halloween spells (#1681): the player agreed to replace the spell of the same kind. */
+	replace: z.boolean().optional(),
 	/** Consumable slot 1–8 the unit is used from (auto-unequip when emptied). */
 	slot: z.number().int().min(1).max(CONSUMABLE_SLOT_IDS.length),
 });
@@ -218,7 +225,7 @@ export type StoreConsumeResult = z.infer<typeof StoreConsumeResult>;
 export const storeConsume = defineEvent({
 	class: "value",
 	description:
-		"Use one unit of an equipped consumable (legacy item/type/consumable.sp). The server removes one owned unit (NOT_OWNED), unequips the slot when it was the last unit or `reloadConsumable` is off, and grants server-side rewards through the reward kernel: Stack of Chests = one chest per player present on the server, Basket of Eggs = one random egg per player, Quest Alter = quest replace cooldown reset. The plugin applies every in-game effect from the `applied` result only.",
+		"Use one unit of an equipped consumable (legacy item/type/consumable.sp). The server removes one owned unit (NOT_OWNED), unequips the slot when it was the last unit or `reloadConsumable` is off, and grants server-side rewards through the reward kernel: Stack of Chests = one chest per player present on the server, Basket of Eggs = one random egg per player, Quest Alter = quest replace cooldown reset. A Halloween spell (`Item_Spell…`) stays on in the section `spells` until the player's session ends: SPELL_ACTIVE when the same spell is on, SPELL_REPLACE when another of its kind is on and `replace` is not true. The plugin applies every in-game effect from the `applied` result only.",
 	domain: "store",
 	emitters: ["titan-consumables"],
 	immediate: true,
@@ -389,6 +396,29 @@ export const cheatsSection = defineSection({
 	domain: "store",
 	name: "cheats",
 	schema: CheatsSectionSchema,
+	visibility: "private",
+});
+
+/** Player section `spells`: the Halloween spells that are on (#1681). */
+export const SpellsSectionSchema = z.object({
+	items: z
+		.array(
+			z.object({
+				/** Item function of the spell (`Item_Spell…`). */
+				function: z.string(),
+				kind: z.enum(SPELL_KINDS),
+			})
+		)
+		.max(SPELL_KINDS.length),
+});
+export type SpellsSection = z.infer<typeof SpellsSectionSchema>;
+
+export const spellsSection = defineSection({
+	description:
+		"Halloween spells that are on for the player (item function and kind), one per kind, sorted by function. They follow the player across deaths, classes, map changes and servers until the player has been on none of our servers for more than 600 s; titan-consumables shows them.",
+	domain: "store",
+	name: "spells",
+	schema: SpellsSectionSchema,
 	visibility: "private",
 });
 

@@ -36,6 +36,10 @@ void Slots_Emit(int client, int slot, int targetUserId, const char[] choice = ""
 	JSONObject payload = new JSONObject();
 	payload.SetString("itemRef", g_sSlotRef[client][index]);
 	payload.SetInt("slot", Slots_WireSlot(slot));
+	if (StrEqual(choice, SPELLS_REPLACE))
+	{
+		payload.SetBool("replace", true); // #1681: the player agreed to end the spell that is on
+	}
 	char eventId[80];
 	TitanEmitFlags flags = serverSide ? TITAN_EV_STORE_CONSUME_FLAGS : TitanEmit_NoDeadline;
 	bool queued = TitanAPI_EmitEx(client, TITAN_EV_STORE_CONSUME, payload, flags, eventId, sizeof(eventId));

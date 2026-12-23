@@ -9,8 +9,9 @@
 // quest replace reset (Quest Alter), the waiting Golden Key (#1050), the
 // server's Party Pack XP boost (#1065), the Contract Booster (#1066) and the
 // MvM Tour Ticket's mission-complete bonus (#295) and the Giftapult's gift to
-// a random other player (#276, ./giftapult). MvM-only items are refused
-// off MvM (#1074, ./mvm-items). Every in-game effect is applied by
+// a random other player (#276, ./giftapult) and the Halloween spell that stays
+// on for the session (#1681, ./spells). MvM-only items are refused off MvM
+// (#1074, ./mvm-items). Every in-game effect is applied by
 // titan-consumables from the `applied` result; when it cannot be delivered the
 // plugin emits `store.consume.undelivered` and the unit is refunded once.
 import { plainText } from "@hype/contracts/colour-codes";
@@ -70,6 +71,7 @@ import {
 	requireMvmServer,
 } from "./mvm-items";
 import { alterQuest } from "./quest-alter";
+import { castSpell, uncastSpell } from "./spells";
 
 const CONSUMABLES = new Set<string>(CONSUMABLE_FUNCTIONS);
 const SERVER_SIDE = new Set<string>(SERVER_SIDE_CONSUMABLES);
@@ -115,6 +117,8 @@ export async function applyConsume(
 	if (fn === CONTRACT_BOOSTER_FUNCTION) {
 		await armContractBooster(ctx, owner.userId);
 	}
+	// Halloween spells (#1681): SPELL_ACTIVE / SPELL_REPLACE before the unit is spent.
+	await castSpell(ctx, owner, fn, payload.replace === true);
 	// Giftapult (#276): NO_GIFT_RECIPIENT / REWARD_MISSING before the unit is spent.
 	const giftapult =
 		fn === GIFTAPULT_FUNCTION ? await aimGiftapult(ctx, owner) : null;
@@ -298,6 +302,8 @@ export async function applyUndelivered(
 		],
 		{ session: ctx.session }
 	);
+	// A refunded Halloween spell (#1681) is not on any more.
+	await uncastSpell(ctx, owner, payload.consumeEventId);
 	ctx.touch(owner.steamId, "inventory");
 	return { inventoryId: String(inventoryId), item: consume.result.item };
 }

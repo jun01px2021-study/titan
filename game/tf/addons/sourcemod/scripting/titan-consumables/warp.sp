@@ -11,7 +11,7 @@
 #define WARP_TRIES 8
 
 /** Inside the box of any func_respawnroom (a room that is off for now still counts). */
-static bool Warp_InSpawnRoom(int client)
+bool Warp_InSpawnRoom(int client)
 {
 	float pos[3], origin[3], mins[3], maxs[3];
 	GetClientAbsOrigin(client, pos);

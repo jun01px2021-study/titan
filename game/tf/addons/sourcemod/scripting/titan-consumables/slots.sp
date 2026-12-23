@@ -290,7 +290,7 @@ static bool Slots_CheckUsable(int client, const char[] fn)
 	{
 		// told and logged by the entity-limit check (Slots_Use already tried to make room)
 	}
-	else if (!Slots_IsMvMItem(fn) && !Gamemode_IsDodgeball() && !Gamemode_IsRoundActive())
+	else if (!Slots_IgnoresRound(fn) && !Gamemode_IsDodgeball() && !Gamemode_IsRoundActive())
 	{
 		if (!Slender_RefuseRound(client, fn))
 		{

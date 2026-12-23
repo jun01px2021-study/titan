@@ -10,6 +10,10 @@
 /** Every consumable function this plugin can deliver (contract CONSUMABLE_FUNCTIONS). */
 bool Results_IsKnownFunction(const char[] fn)
 {
+	if (TitanSpell_Index(fn) != -1)
+	{
+		return true; // #1681, <titan/spells>
+	}
 	static const char known[][] = {
 		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", CLASSSWAP_FUNCTION, RTDALL_CHAOS,
 		"Item_ChatMegaphone", "Item_ContractBooster", "Item_Deflator", "Item_DrTrager", "Item_DudNuke",
@@ -47,6 +51,10 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	if (cashSize != -1)
 	{
 		return CashPack_Apply(client, cashSize); // its own window: MvM setup or a running wave
+	}
+	if (TitanSpell_Index(fn) != -1)
+	{
+		return Spells_Apply(client, TitanSpell_Index(fn)); // already on (Spells_Use), any time
 	}
 	if (!Gamemode_IsDodgeball() && !Gamemode_IsRoundActive())
 	{
@@ -183,10 +191,10 @@ bool Results_IsServerSide(const char[] fn)
 		|| StrEqual(fn, "Item_GoldenKey") || StrEqual(fn, TOURTICKET_FUNCTION) || StrEqual(fn, GIFTAPULT_FUNCTION) || Results_IsApiOnly(fn);
 }
 
-/** Consumes that wait for the server's result: server-side ones, and the Cash Packs (refundable). */
+/** Consumes that wait for the server's result: server-side ones, and the Cash Packs and spells (refundable). */
 bool Results_WaitsForResult(const char[] fn)
 {
-	return Results_IsServerSide(fn) || CashPack_Size(fn) != -1;
+	return Results_IsServerSide(fn) || CashPack_Size(fn) != -1 || TitanSpell_Index(fn) != -1;
 }
 
 /**
@@ -361,7 +369,8 @@ void Results_OnConsume(const char[] eventId, const char[] steamId64, TitanEventS
 static bool Results_IsRuleCode(const char[] code)
 {
 	return StrEqual(code, "GOLDEN_KEY_ARMED") || StrEqual(code, "PARTY_PACK_ACTIVE")
-		|| StrEqual(code, "CONTRACT_NONE") || StrEqual(code, "CONTRACT_PLAYER_JOB") || StrEqual(code, "CONTRACT_BOOST_ACTIVE") || StrEqual(code, "NOT_MVM") || StrEqual(code, "NO_GIFT_RECIPIENT");
+		|| StrEqual(code, "CONTRACT_NONE") || StrEqual(code, "CONTRACT_PLAYER_JOB") || StrEqual(code, "CONTRACT_BOOST_ACTIVE") || StrEqual(code, "NOT_MVM") || StrEqual(code, "NO_GIFT_RECIPIENT")
+		|| StrEqual(code, "SPELL_ACTIVE") || StrEqual(code, "SPELL_REPLACE");
 }
 
 static void Results_ShowFailure(int client, TitanEventStatus status, const char[] code, const char[] name, const char[] fn)
@@ -371,6 +380,7 @@ static void Results_ShowFailure(int client, TitanEventStatus status, const char[
 	Format(what, sizeof(what), "refuse kind=%s reason=server:%s:%s", Results_IsRuleCode(code) ? "rule" : "fault",
 		statusNames[view_as<int>(status)], code[0] != '\0' ? code : "-");
 	Cons_Log(client, fn, what);
+	Spells_OnRefused(client, fn, code); // the spell comes off again
 	if (status == TitanEvent_Expired)
 	{
 		Titan_PrintToChat(client, "Using the consumable timed out. The item was not consumed.");
@@ -414,7 +424,7 @@ static void Results_ShowFailure(int client, TitanEventStatus status, const char[
 	{
 		TourTicket_ShowLate(client);
 	}
-	else if (!Giftapult_ShowFailure(client, code))
+	else if (!Spells_ShowFailure(client, code) && !Giftapult_ShowFailure(client, code))
 	{
 		Titan_PrintPlain(client, "\x07FF4040The titan.tf service refused this item. The item was not consumed. (%s)", code[0] != '\0' ? code : "no reason given");
 	}
