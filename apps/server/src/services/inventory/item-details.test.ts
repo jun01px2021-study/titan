@@ -63,11 +63,39 @@ describe("details of a copy", () => {
 		const details = await detailsOfSerial(serial, null);
 		expect(details?.weapon).toEqual({
 			fits: "Heavy primary",
+			held: [],
 			source: "giant",
 			stats: [
 				{ text: "+50% damage bonus", tone: "good" },
 				{ text: "+3 degrees random projectile deviation", tone: "bad" },
 			],
+			tier: "base",
+		});
+	});
+
+	test("has what a Mythic weapon gives its holder", async () => {
+		const { serial, set } = await setUp("Custom Weapon");
+		await set({
+			weapon: {
+				attrs: [],
+				classType: 6,
+				defindex: 15,
+				entityClass: "tf_weapon_minigun",
+				robot: {
+					attrs: [{ id: 107, value: 1.2 }],
+					health: 5000,
+					model: "models/bots/heavy_boss/bot_heavy_boss.mdl",
+					scale: 1.75,
+				},
+				slot: 0,
+				source: "giant",
+				tier: "mythic",
+				title: "Giant Heavy's Minigun",
+			},
+		});
+		expect((await detailsOfSerial(serial, null))?.weapon).toMatchObject({
+			held: [{ text: "+20% faster move speed on wearer", tone: "good" }],
+			tier: "mythic",
 		});
 	});
 

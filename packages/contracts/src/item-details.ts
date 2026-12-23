@@ -33,14 +33,21 @@ export const itemStatSchema = z.object({
 });
 export type ItemStat = z.infer<typeof itemStatSchema>;
 
+/** What dropped with a kept weapon (#1656): Mythic has the robot's stats, Exotic its body too. */
+export const weaponTierSchema = z.enum(["base", "mythic", "exotic"]);
+export type WeaponTier = z.infer<typeof weaponTierSchema>;
+
 /** A weapon kept in MvM (#1348). */
 export const itemWeaponSchema = z.object({
 	/** "Heavy primary". */
 	fits: z.string(),
+	/** What it gives the player while it is in their hands (#1657); empty for Base. */
+	held: z.array(itemStatSchema),
 	/** Where it was kept from: robot, giant or legend. */
 	source: z.string(),
 	/** This copy's own stats, good ones first. */
 	stats: z.array(itemStatSchema),
+	tier: weaponTierSchema,
 });
 export type ItemWeapon = z.infer<typeof itemWeaponSchema>;
 

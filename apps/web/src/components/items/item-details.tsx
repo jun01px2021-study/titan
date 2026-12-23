@@ -11,6 +11,7 @@ import type {
 	ItemStat,
 	ItemUseKind,
 	ItemWeapon,
+	WeaponTier,
 } from "@hype/contracts/item-details";
 import type { WeaponWear } from "@hype/contracts/weapon-wear";
 import { cn } from "@hype/ui/lib/utils";
@@ -61,9 +62,45 @@ const TIP_TONES: Record<ItemStat["tone"], string> = {
 	plain: "",
 };
 
+/** The tiers that give the player something while the weapon is in their hands. */
+const HELD_TIERS: Partial<Record<WeaponTier, string>> = {
+	exotic: "Exotic",
+	mythic: "Mythic",
+};
+
+/** "While held (Mythic)". */
+export const heldTitle = (tier: WeaponTier | undefined): string => {
+	const name = tier ? HELD_TIERS[tier] : undefined;
+	return name ? `While held (${name})` : "While held";
+};
+
+function StatList({
+	label,
+	stats,
+	tones,
+}: {
+	label: string;
+	stats: readonly ItemStat[];
+	tones: Record<ItemStat["tone"], string>;
+}) {
+	return (
+		<ul aria-label={label} className="grid gap-0.5">
+			{stats.map((stat) => (
+				<li
+					className={cn("text-balance", tones[stat.tone])}
+					data-tone={stat.tone}
+					key={stat.text}
+				>
+					{stat.text}
+				</li>
+			))}
+		</ul>
+	);
+}
+
 /**
- * What this weapon does, in TF2's words, right under its name. Takes the
- * whole weapon: more groups (a robot's own attributes) go below its stats.
+ * What this weapon does, in TF2's words, right under its name, and
+ * below that what a Mythic or Exotic one gives the player while in hand.
  */
 export function WeaponStats({
 	className,
@@ -79,6 +116,7 @@ export function WeaponStats({
 	}
 	const tip = place === "popover";
 	const tones = tip ? TIP_TONES : STAT_TONES;
+	const held = weapon.held ?? [];
 	return (
 		<div
 			className={cn(
@@ -87,17 +125,13 @@ export function WeaponStats({
 			)}
 		>
 			{weapon.stats.length > 0 ? (
-				<ul aria-label="Weapon stats" className="grid gap-0.5">
-					{weapon.stats.map((stat) => (
-						<li
-							className={cn("text-balance", tones[stat.tone])}
-							data-tone={stat.tone}
-							key={stat.text}
-						>
-							{stat.text}
-						</li>
-					))}
-				</ul>
+				<StatList label="Weapon stats" stats={weapon.stats} tones={tones} />
+			) : null}
+			{held.length > 0 ? (
+				<div className="mt-2">
+					<p className="mb-0.5 font-semibold">{heldTitle(weapon.tier)}</p>
+					<StatList label={heldTitle(weapon.tier)} stats={held} tones={tones} />
+				</div>
 			) : null}
 			<p
 				className={cn(

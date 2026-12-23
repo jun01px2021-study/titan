@@ -41083,6 +41083,7 @@
 													"attrs": {"type":"array","items":{"type":"object","properties":{"id":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"value":{"type":"number"}},"required":["id","value"],"additionalProperties":false}},
 													"classType": {"type":"integer","minimum":1,"maximum":9},
 													"defindex": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"held": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
 													"icon": {"type":["string","null"]},
 													"inventoryId": {"type":"string"},
 													"itemId": {"type":"string"},
@@ -41092,6 +41093,7 @@
 													"slot": {"type":"integer","minimum":0,"maximum":2},
 													"source": {"type":"string"},
 													"stats": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
+													"tier": {"type":"string","enum":["base","mythic","exotic"]},
 													"wear": {
 														"anyOf": [
 															{
@@ -42035,10 +42037,12 @@
 																	"type": "object",
 																	"properties": {
 																		"fits": {"type":"string"},
+																		"held": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
 																		"source": {"type":"string"},
-																		"stats": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}}
+																		"stats": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
+																		"tier": {"type":"string","enum":["base","mythic","exotic"]}
 																	},
-																	"required": ["fits","source","stats"],
+																	"required": ["fits","held","source","stats","tier"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}
@@ -42312,10 +42316,12 @@
 																	"type": "object",
 																	"properties": {
 																		"fits": {"type":"string"},
+																		"held": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
 																		"source": {"type":"string"},
-																		"stats": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}}
+																		"stats": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
+																		"tier": {"type":"string","enum":["base","mythic","exotic"]}
 																	},
-																	"required": ["fits","source","stats"],
+																	"required": ["fits","held","source","stats","tier"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}

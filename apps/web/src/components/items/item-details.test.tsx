@@ -2,10 +2,21 @@
 // One details block in three places (#1651): the stats in TF2's blue and red,
 // and what can be done with the copy.
 import { describe, expect, test } from "bun:test";
-import type { ItemDetails } from "@hype/contracts/item-details";
+import type { ItemDetails, ItemWeapon } from "@hype/contracts/item-details";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ItemDetailsBlock, WeaponStats } from "./item-details";
+
+const WEAPON: ItemWeapon = {
+	fits: "Heavy primary",
+	held: [{ text: "Max health 5,000 (450 against players)", tone: "good" }],
+	source: "giant",
+	stats: [
+		{ text: "+50% damage bonus", tone: "good" },
+		{ text: "20% slower firing speed", tone: "bad" },
+	],
+	tier: "exotic",
+};
 
 const DETAILS: ItemDetails = {
 	collection: "Weapons",
@@ -18,14 +29,7 @@ const DETAILS: ItemDetails = {
 		{ allowed: false, kind: "gift", note: "Equipped: unequip it first." },
 		{ allowed: true, kind: "market", note: null },
 	],
-	weapon: {
-		fits: "Heavy primary",
-		source: "giant",
-		stats: [
-			{ text: "+50% damage bonus", tone: "good" },
-			{ text: "20% slower firing speed", tone: "bad" },
-		],
-	},
+	weapon: WEAPON,
 	wear: { left: 212, max: 400, name: "Field-Tested", percent: 53 },
 };
 
@@ -38,6 +42,21 @@ for (const place of ["page", "popover", "window"] as const) {
 			expect(html).toContain('data-tone="good">+50% damage bonus');
 			expect(html).toContain('data-tone="bad">20% slower firing speed');
 			expect(html).toContain("Heavy primary. From a giant robot.");
+		});
+
+		test("shows what an Exotic gives while held, and nothing for Base", () => {
+			const html = renderToStaticMarkup(
+				<WeaponStats place={place} weapon={DETAILS.weapon} />
+			);
+			expect(html).toContain("While held (Exotic)");
+			expect(html).toContain("Max health 5,000 (450 against players)");
+			const base = renderToStaticMarkup(
+				<WeaponStats
+					place={place}
+					weapon={{ ...WEAPON, held: [], tier: "base" }}
+				/>
+			);
+			expect(base).not.toContain("While held");
 		});
 
 		test("says what can be done with the copy", () => {

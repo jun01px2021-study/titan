@@ -7,7 +7,11 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { SwordsIcon } from "lucide-react";
 
-import { STAT_TONES, WEAPON_SOURCES } from "@/components/items/item-details";
+import {
+	heldTitle,
+	STAT_TONES,
+	WEAPON_SOURCES,
+} from "@/components/items/item-details";
 import {
 	ItemPicker,
 	type PickerItem,
@@ -27,13 +31,25 @@ const LINES = 3;
 /** Wear, where it came from and what it does, in TF2's blue and red. */
 export function WeaponFacts({ copy }: { copy: WeaponCopy }) {
 	const stats = copy.stats ?? [];
+	const held = copy.held ?? [];
 	const shown = stats.slice(0, LINES);
-	const rest = stats.length - shown.length;
+	const heldShown = held.slice(0, LINES);
+	const rest = stats.length + held.length - shown.length - heldShown.length;
 	return (
 		<span className="flex flex-col gap-1 text-[11px] leading-tight">
 			<WeaponWearLine className="text-foreground" wear={copy.wear} />
 			<span>{WEAPON_SOURCES[copy.source] ?? "From MvM"}</span>
 			{shown.map((line) => (
+				<span className={STAT_TONES[line.tone]} key={line.text}>
+					{line.text}
+				</span>
+			))}
+			{heldShown.length > 0 ? (
+				<span className="font-semibold text-foreground">
+					{heldTitle(copy.tier)}
+				</span>
+			) : null}
+			{heldShown.map((line) => (
 				<span className={STAT_TONES[line.tone]} key={line.text}>
 					{line.text}
 				</span>

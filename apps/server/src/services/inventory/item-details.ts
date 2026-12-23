@@ -30,6 +30,12 @@ import { type PaintRead, paintView, type WeaponRead } from "./copy-marks";
 import type { HistoryViewer } from "./history-players";
 import { weaponStats } from "./item-stats";
 import { keptLevel } from "./levels";
+import { type HeldWeapon, heldStats } from "./weapon-held";
+
+/** The fields of a kept weapon the details are read from. */
+interface StoredWeapon extends HeldWeapon, WeaponRead {
+	slot: number;
+}
 
 /** The fields of a copy the details are read from, wherever the copy is. */
 export interface DetailsCopy {
@@ -39,14 +45,7 @@ export interface DetailsCopy {
 	paint?: PaintRead | null;
 	unusual?: number | null;
 	userId?: unknown;
-	weapon?:
-		| (WeaponRead & {
-				attrs?: readonly { id: number; value: number }[] | null;
-				classType: number;
-				defindex?: number | null;
-				slot: number;
-		  })
-		| null;
+	weapon?: StoredWeapon | null;
 	wrap?: unknown;
 }
 
@@ -129,8 +128,10 @@ function weaponDetails(weapon: DetailsCopy["weapon"]): ItemWeapon | null {
 	const slot = weaponSlotLabel(weapon.slot);
 	return {
 		fits: cls ? `${cls} ${slot.toLowerCase()}` : slot,
+		held: heldStats(weapon),
 		source: weapon.source,
 		stats: weaponStats(weapon),
+		tier: weapon.tier ?? "base",
 	};
 }
 

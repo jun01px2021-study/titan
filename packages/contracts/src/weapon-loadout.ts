@@ -17,7 +17,7 @@
 // Pure data and functions: web and the server import this file.
 import { z } from "zod";
 
-import { itemStatSchema } from "./item-details";
+import { itemStatSchema, weaponTierSchema } from "./item-details";
 import { weaponWearSchema } from "./weapon-wear";
 
 /** TF2's classes as TFClassType numbers, in the loadout screen's order. */
@@ -88,6 +88,8 @@ export const weaponCopySchema = z.object({
 	attrs: z.array(weaponAttrSchema),
 	classType: weaponClassTypeSchema,
 	defindex: z.number().int(),
+	/** What it gives the player while it is in their hands (#1657). */
+	held: z.array(itemStatSchema).optional(),
 	/** TF2 backpack icon of `defindex` (the site's TF2 item data), or null. */
 	icon: z.string().nullable(),
 	inventoryId: z.string(),
@@ -102,6 +104,7 @@ export const weaponCopySchema = z.object({
 	source: z.string(),
 	/** `attrs` in TF2's words (#1651), good ones first. */
 	stats: z.array(itemStatSchema).optional(),
+	tier: weaponTierSchema.optional(),
 	/** How worn it is, or null for a weapon that never wears. */
 	wear: weaponWearSchema.nullable(),
 });
@@ -177,7 +180,7 @@ export const gameWeaponSchema = z.object({
 	/** Where it was kept from: robot, giant or legend. */
 	source: z.string(),
 	/** What it brings along: base nothing, mythic the robot's attributes, exotic also its health, size and model. */
-	tier: z.enum(["base", "mythic", "exotic"]),
+	tier: weaponTierSchema,
 	title: z.string(),
 });
 export type GameWeapon = z.infer<typeof gameWeaponSchema>;

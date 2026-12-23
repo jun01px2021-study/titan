@@ -123,9 +123,15 @@ function statLine(id: number, value: number): ItemStat | null {
 	};
 }
 
+/** One TF2 attribute: its definition index and value. */
+export interface StatValue {
+	id: number;
+	value: number;
+}
+
 /** The stats of a weapon: good ones first, then plain, then bad. */
 export function itemStats(
-	attrs: readonly { id: number; value: number }[] | null | undefined
+	attrs: readonly StatValue[] | null | undefined
 ): ItemStat[] {
 	const lines = new Map<string, ItemStat>();
 	for (const attr of attrs ?? []) {
@@ -138,7 +144,7 @@ export function itemStats(
 }
 
 /** The stats the TF2 weapon with this item number has by itself. */
-function baseStatsOf(defindex: number): { id: number; value: number }[] {
+function baseStatsOf(defindex: number): StatValue[] {
 	const line = (baseStats as Record<string, string>)[String(defindex)] ?? "";
 	return line
 		.split(" ")
@@ -149,17 +155,27 @@ function baseStatsOf(defindex: number): { id: number; value: number }[] {
 		});
 }
 
-/**
- * Every stat of a kept weapon. The copy is saved with only the stats that were
- * set on it, so the TF2 weapon's own ones are added; where both have the same
- * stat the copy's counts, as in the game.
- */
-export function weaponStats(weapon: {
-	attrs?: readonly { id: number; value: number }[] | null;
+/** The parts of a stored weapon its own stats are read from. */
+interface StatsWeapon {
+	attrs?: readonly StatValue[] | null;
 	defindex?: number | null;
-}): ItemStat[] {
-	const attrs = weapon.attrs ?? [];
-	const set = new Set(attrs.map((attr) => Number(attr.id)));
-	const own = baseStatsOf(weapon.defindex ?? -1);
-	return itemStats([...attrs, ...own.filter((attr) => !set.has(attr.id))]);
 }
+
+/**
+ * Every attribute of a kept weapon. The copy is saved with only the stats that
+ * were set on it, so the TF2 weapon's own ones are added; where both have the
+ * same stat the copy's counts, as in the game.
+ */
+export function setStats(weapon: StatsWeapon): StatValue[] {
+	const attrs = (weapon.attrs ?? []).map((attr) => ({
+		id: Number(attr.id),
+		value: Number(attr.value),
+	}));
+	const set = new Set(attrs.map((attr) => attr.id));
+	const own = baseStatsOf(weapon.defindex ?? -1);
+	return [...attrs, ...own.filter((attr) => !set.has(attr.id))];
+}
+
+/** Every stat of a kept weapon, in TF2's words. */
+export const weaponStats = (weapon: StatsWeapon): ItemStat[] =>
+	itemStats(setStats(weapon));

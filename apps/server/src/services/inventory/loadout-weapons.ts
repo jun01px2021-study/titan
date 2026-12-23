@@ -40,6 +40,7 @@ import { InventoryError, itemNotFound } from "./errors";
 import { weaponStats } from "./item-stats";
 import type { Owner } from "./items";
 import { RARITY_HIGH_FIRST } from "./queries";
+import { heldStats } from "./weapon-held";
 import { weaponRarity } from "./weapon-rarity";
 import { assertNotWrapped, NOT_WRAPPED } from "./wrapped";
 
@@ -206,6 +207,7 @@ export async function getWeaponLoadout(userId: Id): Promise<WeaponLoadout> {
 		attrs: w.attrs,
 		classType: w.classType,
 		defindex: w.defindex,
+		held: heldStats(w),
 		icon: icons.get(`${weaponClassOf(w.classType)?.id}:${w.defindex}`) ?? null,
 		inventoryId: w.inventoryId,
 		itemId: w.itemId,
@@ -215,6 +217,7 @@ export async function getWeaponLoadout(userId: Id): Promise<WeaponLoadout> {
 		slot: w.slot,
 		source: w.source,
 		stats: weaponStats(w),
+		tier: w.tier,
 		wear: w.wear,
 	}));
 	const presets = Array.from({ length: LOADOUT_PRESETS }, (_, preset) => ({
