@@ -142,6 +142,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !changename <name>|!name, !myname|sm_name <name>|Server, links and fun
 !fix|!stats|Restore your weapon stats (before the round starts).|Server, links and fun
 !hop|!servers, !serverhop|Open the server hop menu: join another Titan server.|Server hop
+!autoseed||Turn Auto seed on or off: while you are AFK you go to a server that needs players, for extra XP.|Server hop
 !t|!tag|Set your Titan+ chat tag|Titan+
 !tcolor||Set your Titan+ chat tag colour (hex)|Titan+
 !pcolor||Set the colour of your chat prefix (hex, empty resets it)|Titan+
@@ -189,4 +190,5 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !feedback <text>||Tell staff what you think of the current map: !feedback <text>|Maps
 !dropweapon||Drop the robot or Legend weapon in your hands and get your own weapon back|Defeat the 7 Legends
 !raids||List the scheduled raids running now or coming in the next 7 days on every Titan server; pick one to connect|Defeat the 7 Legends
+!sounds|!sound_menu, !sound_list|Open the list of say sounds.|Say sounds
 !dropweapon||Drop the robot or Legend weapon in your hands and get your own weapon back|titan-robotweapons

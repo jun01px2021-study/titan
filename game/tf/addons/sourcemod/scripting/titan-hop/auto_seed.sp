@@ -382,7 +382,7 @@ public Action Command_AutoSeed(int client, int args)
 {
 	if (!Hop_IsHuman(client))
 	{
-		ReplyToCommand(client, "[Titan] This command is for players in the game.");
+		ReplyToCommand(client, "This command is for players in the game.");
 		return Plugin_Handled;
 	}
 	int on;

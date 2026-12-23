@@ -176,7 +176,7 @@ void ConTracker_Main(int client, int market, bool quiet = false)
 		ConTracker_State(client, state, sizeof(state));
 		if (Cache_StuckHere(client))
 		{
-			StrCat(state, sizeof(state), "\nNo progress on this map");
+			StrCat(state, sizeof(state), "\nCan't progress on this map");
 		}
 		menu.AddItem("current", fit);
 	}

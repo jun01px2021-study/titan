@@ -361,6 +361,24 @@
 			"plugin": "titan-legends"
 		},
 		{
+			"args": "<player>",
+			"description": "Stop a player from playing say sounds: sm_sound_ban <player>",
+			"name": "sm_sound_ban",
+			"plugin": "titan-saysounds"
+		},
+		{
+			"args": "<player>",
+			"description": "Let a player play say sounds again: sm_sound_unban <player>",
+			"name": "sm_sound_unban",
+			"plugin": "titan-saysounds"
+		},
+		{
+			"args": "[player]",
+			"description": "Give a player new say sounds for this round: sm_sound_reset [player], everyone without a name",
+			"name": "sm_sound_reset",
+			"plugin": "titan-saysounds"
+		},
+		{
 			"args": "<player> [giant]",
 			"description": "sm_robotweapon <player> [giant]: drop a robot copy of the player's active weapon in front of them (a test)",
 			"name": "sm_robotweapon",
@@ -1450,14 +1468,6 @@
 			"max": null,
 			"min": null,
 			"name": "titan_edicts_locked",
-			"plugin": "titan-server"
-		},
-		{
-			"default": "0",
-			"description": "1 = no saysound limit for anyone (events); 0 = the limits of the Say Sounds plugin.",
-			"max": "1",
-			"min": "0",
-			"name": "titan_saysounds_unlimited",
 			"plugin": "titan-server"
 		},
 		{
@@ -2747,6 +2757,54 @@
 			"min": "0",
 			"name": "titan_revive_bots",
 			"plugin": "titan-revives"
+		},
+		{
+			"default": "0",
+			"description": "1 = a player must own a sound's shop item to play it; 0 = everyone can play every sound",
+			"max": "1",
+			"min": "0",
+			"name": "titan_saysounds_must_own",
+			"plugin": "titan-saysounds"
+		},
+		{
+			"default": "0",
+			"description": "1 = no limit on how many sounds a player plays (events); 0 = the limits below. The time between sounds stays",
+			"max": "1",
+			"min": "0",
+			"name": "titan_saysounds_unlimited",
+			"plugin": "titan-saysounds"
+		},
+		{
+			"default": "5",
+			"description": "Sounds one player can play per round (0 = no limit)",
+			"max": null,
+			"min": "0",
+			"name": "titan_saysounds_limit",
+			"plugin": "titan-saysounds"
+		},
+		{
+			"default": "15",
+			"description": "Sounds one staff member can play per round (0 = no limit)",
+			"max": null,
+			"min": "0",
+			"name": "titan_saysounds_staff_limit",
+			"plugin": "titan-saysounds"
+		},
+		{
+			"default": "4.5",
+			"description": "Seconds a player waits between two sounds",
+			"max": "600",
+			"min": "0",
+			"name": "titan_saysounds_gap",
+			"plugin": "titan-saysounds"
+		},
+		{
+			"default": "1.5",
+			"description": "Seconds between two sounds of different players",
+			"max": "600",
+			"min": "0",
+			"name": "titan_saysounds_gap_all",
+			"plugin": "titan-saysounds"
 		},
 		{
 			"default": "1",
