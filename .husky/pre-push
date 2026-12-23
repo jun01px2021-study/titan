@@ -1,5 +1,5 @@
 # Fast checks on the commits this push sends, never on other people's
-# uncommitted files (scripts/ci/precheck.ts): Biome, file length and the type
-# check of the touched packages. Skip it (HUSKY=0 git push) only when the hook
-# itself is broken.
+# uncommitted files (scripts/ci/precheck.ts): Biome, file length and undone
+# work. It does NOT check types: CI does, about 4 minutes after the push. Skip
+# it (HUSKY=0 git push) only when the hook itself is broken.
 PRECHECK_HOOK=1 bun scripts/ci/precheck.ts "$@"

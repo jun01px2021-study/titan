@@ -1,0 +1,36 @@
+# Paperwork tests: they compare the docs pages and the committed openapi.json
+# with the code. A server test shard in which only these fail still ships; CI OK
+# goes red and names them, and they are fixed next (#966, scripts/ci/paperwork.ts).
+# Tests of access, money and data never go on this list.
+#
+#   <file>            every test of the file
+#   <file> | <test>   only this test
+#   ! <file> | <test> not this test (after a whole file)
+#
+# Files are relative to apps/server; <test> is "<describe> > <test>".
+src/openapi-snapshot.test.ts
+src/docs-parity.test.ts
+! src/docs-parity.test.ts | economy docs quote the server's rules > sell-back: 60% of min(current price, price paid), with the documented example
+! src/docs-parity.test.ts | economy docs quote the server's rules > Titan+ key plans match the trade bot's default pricing
+src/docs-parity-birthday-gifts.test.ts
+src/docs-parity-boosts.test.ts
+src/docs-parity-chemistry.test.ts
+src/docs-parity-farm.test.ts
+src/docs-parity-follows.test.ts
+src/docs-parity-hub.test.ts
+src/docs-parity-items.test.ts
+src/docs-parity-market-exchange.test.ts
+! src/docs-parity-market-exchange.test.ts | economy/market.mdx matches the Marketplace constants > no fee: the docs say none and the payout keeps nothing
+src/docs-parity-missions.test.ts
+src/docs-parity-player-contracts.test.ts
+src/docs-parity-rebirth.test.ts
+src/docs-parity-trade-posts.test.ts
+src/services/commerce/supply/supply-docs.test.ts
+src/services/servers/live-state/docs.test.ts
+src/services/titles/docs.test.ts
+src/services/workshop/designer-docs.test.ts
+src/openapi-coverage.test.ts | OpenAPI response coverage > new routes describe their response; described routes leave the backlog
+src/openapi-coverage.test.ts | OpenAPI response coverage > external surfaces are described
+src/routes/game/docs-routes.test.ts | Game API v1 docs vs live routes > every live /api/game/v1 route is documented in docs/game
+src/routes/game/docs-routes.test.ts | Game API v1 docs vs live routes > every documented server route exists
+src/routes/game/docs-routes.test.ts | Game API v1 docs vs live routes > every POST game route documents its request body in OpenAPI

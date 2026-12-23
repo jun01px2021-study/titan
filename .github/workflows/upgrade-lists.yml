@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: 2 # the runners are shared with the site's CI (20 in all, #966)
       matrix:
         # Episode 2 has its lists inside the map, episode 8 has the files of ma_pu.
         part: [play mvm_ma_ep2_3_v4, play mvm_ma_ep8_3_v4, maps 1/2, maps 2/2]

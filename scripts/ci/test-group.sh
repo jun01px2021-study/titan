@@ -9,12 +9,16 @@
 #        SHARDS (default 24) must stay 3 x the server groups in ci.yml.
 # First waits for the MongoDB replica set ci.yml starts in the background
 # ($RUNNER_TEMP/mongo.rc). Each part's output is one log group; each failed
-# part is an ::error:: line, and the job fails when any part failed.
+# part is an ::error:: line, and the job fails when any part failed. A server
+# shard in which only docs and API list tests failed counts as passed: they are
+# a ::warning::, and CI OK (never Ship OK) goes red on them (paperwork.ts, #966).
 set -uo pipefail
 group="${1:?usage: test-group.sh <0-8>}"
 shards="${SHARDS:-24}"
 tmp="${RUNNER_TEMP:-/tmp}"
 failed=()
+paperwork="$tmp/paperwork.txt"
+: > "$paperwork"
 
 # mongo-replset.sh gives up on its own within about 6 minutes.
 for _ in $(seq 1 420); do [ -f "$tmp/mongo.rc" ] && break; sleep 1; done
@@ -46,13 +50,22 @@ else
   done
   for p in "${pids[@]}"; do
     s="${p%%:*}"
-    wait "${p#*:}" || failed+=("Server shard $s of $shards")
+    wait "${p#*:}"
+    case $? in
+      0) ;;
+      1) bun scripts/ci/paperwork.ts "$tmp/shard-$s.log" >> "$paperwork" || failed+=("Server shard $s of $shards") ;;
+      *) failed+=("Server shard $s of $shards") ;;
+    esac
     echo "::group::Server shard $s of $shards"
     cat "$tmp/shard-$s.log"
     echo "::endgroup::"
   done
 fi
 
+if [ -s "$paperwork" ]; then
+  sed 's/^/::warning::Docs or API list out of date, does not hold the release: /' "$paperwork"
+  echo "paperwork=$(paste -sd ';' "$paperwork")" >> "${GITHUB_OUTPUT:-/dev/null}"
+fi
 for name in "${failed[@]}"; do
   echo "::error::$name failed"
   case "$name" in

@@ -17,9 +17,12 @@ case "${1:-}" in
 esac
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
+# The memory of the biggest check, in the log: may it run before a push (#966)?
+measure=()
+[ -x /usr/bin/time ] && measure=(/usr/bin/time -f 'Biggest type check: %M KB of memory, %e s in all')
 
 for concurrency in 4 1; do
-  timeout -k 10 300 bunx turbo run check-types --continue \
+  timeout -k 10 300 "${measure[@]}" bunx turbo run check-types --continue \
     --concurrency="$concurrency" --filter="$filter" 2>&1 | tee "$log"
   rc=${PIPESTATUS[0]}
   [ "$rc" -eq 0 ] && exit 0

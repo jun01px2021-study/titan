@@ -49,6 +49,11 @@ permissions:
 
 jobs:
   shots:
+    # At most three at a time, the rest wait in line: the site's CI goes first on
+    # the 20 shared runners (#966).
+    concurrency:
+      group: web-shots-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '3') || endsWith(github.run_number, '6') || endsWith(github.run_number, '9')) && 1 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '4') || endsWith(github.run_number, '7')) && 2 || 3 }}
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container: mcr.microsoft.com/playwright:v1.65.2-noble
