@@ -8,7 +8,7 @@
 //   and backpacks with it, and nothing else.
 // - Its stats are the ones it had when it dropped, to the number.
 // - The player has one found weapon at a time, a robot's or a Legend's.
-// - It is saved in the player's titan inventory once (`items.weapon.keep`).
+// - It is saved in the player's Titan inventory once (`items.weapon.keep`).
 #if defined _titan_found_weapon_included
  #endinput
 #endif
@@ -168,7 +168,7 @@ stock void TitanFound_ClearSlot(int client, int slot)
 }
 
 /**
- * Save the weapon in the player's titan inventory. Every call makes a new copy
+ * Save the weapon in the player's Titan inventory. Every call makes a new copy
  * there: ask once per weapon. False when titan-api did not take it (ask again
  * later); the answer comes in TitanFound_OnKept.
  */

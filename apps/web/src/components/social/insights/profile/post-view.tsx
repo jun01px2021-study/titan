@@ -5,6 +5,7 @@
 import type { InsightPost } from "@hype/contracts/profile-insights";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { ChevronRightIcon, FileQuestionIcon } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/admin/kit/surface";
@@ -69,6 +70,9 @@ export function InsightPostView({
 		);
 	}
 	const reply = post.kind === "replies";
+	// Plain strings: a union of both routes is too complex for the type check.
+	const replyHref: string = commentHref(id);
+	const ownHref: string = postHref(id);
 	return (
 		<PostInsightsPanel
 			header={
@@ -81,7 +85,7 @@ export function InsightPostView({
 					</p>
 					<Link
 						className="flex w-fit items-center gap-0.5 font-semibold text-sm hover:underline"
-						href={reply ? commentHref(id) : postHref(id)}
+						href={(reply ? replyHref : ownHref) as Route}
 					>
 						{reply ? "Open reply" : "Open post"}
 						<ChevronRightIcon aria-hidden className="size-4" />
