@@ -14,8 +14,16 @@ export interface GameMode {
 	id: string;
 	/** Standard LAW codes that can progress in it, sets included. */
 	law: ReadonlySet<string>;
+	/** How the names of its maps start. */
+	maps: readonly string[];
 	/** Its `sm_servertype`, as contracts name it. */
 	name: string;
+	/**
+	 * RED plays the round and BLU is one side against it: a boss, robots or who
+	 * waits (the set `redround`, #1747). There BLU counts only for a contract that
+	 * names BLU.
+	 */
+	redRound: boolean;
 	/** Other `sm_servertype` values of it; `*` stands for any text. */
 	servertypes: readonly string[];
 }
@@ -36,7 +44,9 @@ export const GAME_MODES: readonly GameMode[] = GAME_MODE_LIST.map((m) => ({
 		...words(m.law),
 		...words(m.sets).flatMap((set) => words(GAME_MODE_SETS[set] ?? "")),
 	]),
+	maps: words(m.maps),
 	name: m.name,
+	redRound: words(m.sets).includes("redround"),
 	servertypes: m.servertypes.split("|").filter(Boolean),
 }));
 

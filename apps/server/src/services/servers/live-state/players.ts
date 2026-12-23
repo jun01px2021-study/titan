@@ -73,6 +73,14 @@ function countPlayers(doc: LiveState, mark: Stamp) {
 	}
 }
 
+/** Put a row on a team; a change of team starts its clock (#1747). */
+function setTeam(row: LivePlayerRow, team: number, mark: Stamp) {
+	if (row.team !== team) {
+		row.team = team;
+		row.teamAt = mark.at;
+	}
+}
+
 /** `server.player`: join, team/class update or leave of one player. */
 export function applyPlayerChange(
 	doc: LiveState,
@@ -96,7 +104,7 @@ export function applyPlayerChange(
 	} else if (row) {
 		row.afk = change.afk ?? false;
 		row.name = change.name || row.name;
-		row.team = change.team;
+		setTeam(row, change.team, mark);
 		row.class = change.class;
 		row.score = change.score;
 		row.stamp = mark;
@@ -111,6 +119,7 @@ export function applyPlayerChange(
 			steamId: change.steamId,
 			stamp: mark,
 			team: change.team,
+			teamAt: mark.at,
 		});
 		doc.left = doc.left.filter((t) => t.steamId !== change.steamId);
 	}
@@ -130,7 +139,7 @@ function refreshRow(row: LivePlayerRow, p: SnapshotPlayer, mark: Stamp) {
 	}
 	row.afk = p.afk ?? false;
 	row.class = p.class;
-	row.team = p.team;
+	setTeam(row, p.team, mark);
 	row.name = p.name || row.name;
 	row.score = p.score ?? row.score;
 	row.stamp = mark;
@@ -146,6 +155,7 @@ const snapshotRow = (p: SnapshotPlayer, mark: Stamp): LivePlayerRow => ({
 	stamp: mark,
 	steamId: p.steamId,
 	team: p.team,
+	teamAt: mark.at,
 });
 
 /**

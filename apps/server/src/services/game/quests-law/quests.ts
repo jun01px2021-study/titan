@@ -26,8 +26,8 @@ import {
 	type QuestsSection,
 	QuestsSectionSchema,
 } from "@hype/game-contract";
+import { refuseByPlace } from "../challenges-contracts/place-refusals";
 import { setTracked } from "../challenges-contracts/player-tracking";
-import { refuseRobotPlace } from "../challenges-contracts/players-only";
 import { refuseIdleLaw } from "../core/idle-server";
 import type {
 	CounterEntryInput,
@@ -408,11 +408,15 @@ export async function applyQuestCounters(
 			progressEntries,
 			(entry) => questOf(entry)?.code
 		);
-		const { allowed, refused } = await refuseRobotPlace(
+		const { allowed, refused } = await refuseByPlace(
 			ctx,
 			"quests",
 			paid.allowed,
-			(entry) => questOf(entry)?.quest?.filter
+			window,
+			(entry) => {
+				const held = questOf(entry);
+				return held && { code: held.code, filter: held.quest?.filter };
+			}
 		);
 		ignored.push(...paid.refused, ...refused);
 		for (const e of allowed) {

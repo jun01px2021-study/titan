@@ -11,7 +11,9 @@
 //            list: a weapon on either counts.
 //   robot    any bot, in every mode (a bot on an x1000 server is one too)
 //   human    a real player
-//   alive    not dead and not the player whose death this event is
+//   alive    not dead and not the player whose death this event is; who is out
+//            of the round is not counted (law/round.inc, titantf/titan#1747)
+//   the boss, a robot or a proxy counts only for a rule on exactly their team
 #if defined _titan_law_match_included
  #endinput
 #endif
@@ -37,9 +39,10 @@ enum LawMiss
 	LawMiss_Map,
 	LawMiss_Counts,
 	LawMiss_Placement,
+	LawMiss_Side,
 };
 
-stock char g_sLawMiss[][] = { "counts", "rule can't be read", "done to yourself", "class", "team", "alive or dead", "condition", "weapon", "other player", "kill type", "damage type", "not a critical hit", "mission time", "game mode", "map", "players on the teams", "players alive" };
+stock char g_sLawMiss[][] = { "counts", "rule can't be read", "done to yourself", "class", "team", "alive or dead", "condition", "weapon", "other player", "kill type", "damage type", "not a critical hit", "mission time", "game mode", "map", "players on the teams", "players alive", "not in the round" };
 
 stock static bool Law_CompareValue(LawCompare op, float actual, float wanted)
 {
@@ -80,73 +83,6 @@ stock static bool Law_HasName(const char[] list, int count, const char[] value)
 	Format(needle, sizeof(needle), "|%s|", value);
 	Law_Lower(needle);
 	return StrContains(list, needle) != -1;
-}
-
-/**
- * One gamemode rule against the server type, with the legacy `Law_CheckLocal`
- * markers: `*` anywhere means "contains" (`*mvm*` matches "MvM x1000"), `#`
- * (legacy case-sensitive marker) is ignored; otherwise the names must be equal
- * (any case). A bare `*` matches every gamemode. A gamemode of several names
- * ("MvM x1000|MvM", from titan-modes) matches when one of them does.
- */
-stock bool Law_GamemodeRuleMatches(const char[] rule, const char[] gamemode)
-{
-	char match[LAW_NAME_LEN];
-	strcopy(match, sizeof(match), rule);
-	ReplaceString(match, sizeof(match), "#", "");
-	bool contains = ReplaceString(match, sizeof(match), "*", "") > 0;
-	TrimString(match);
-	if (match[0] == '\0')
-	{
-		return contains;
-	}
-	char name[LAW_NAME_LEN];
-	int pos = 0;
-	while (pos != -1)
-	{
-		int next = SplitString(gamemode[pos], "|", name, sizeof(name));
-		if (next == -1)
-		{
-			strcopy(name, sizeof(name), gamemode[pos]);
-		}
-		pos = next == -1 ? -1 : pos + next;
-		if (contains ? StrContains(name, match, false) != -1 : StrEqual(name, match, false))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-/** Does any rule of a "|a|b|" list match `gamemode`? */
-stock bool Law_GamemodeListMatches(const char[] list, const char[] gamemode)
-{
-	char rule[LAW_NAME_LEN];
-	int pos = 0;
-	while (pos != -1)
-	{
-		int next = SplitString(list[pos], "|", rule, sizeof(rule));
-		if (next == -1)
-		{
-			strcopy(rule, sizeof(rule), list[pos]);
-		}
-		pos = next == -1 ? -1 : pos + next;
-		if (rule[0] != '\0' && Law_GamemodeRuleMatches(rule, gamemode))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-/** The filter's `gamemodes` (any / none) against the server type (`sm_servertype`). */
-stock bool Law_GamemodeSetMatches(LawNameSet set, const char[] gamemode)
-{
-	if (set.anyCount > 0 && !Law_GamemodeListMatches(set.any, gamemode))
-	{
-		return false;
-	}
-	return set.noneCount == 0 || !Law_GamemodeListMatches(set.none, gamemode);
 }
 
 /** `weapon`: item index and classname of the weapon `client` used in this event, else of the one in their hands. */
@@ -191,6 +127,12 @@ stock static bool Law_WeaponMatches(LawPlayerFilter p, int client)
 stock bool Law_IsAlive(int client)
 {
 	return IsPlayerAlive(client) && GetClientHealth(client) > 0;
+}
+
+/** Where `client` stands in the round (Law_GetSide); in it when titan-law is older than that native. */
+stock LawSide Law_SideOf(int client)
+{
+	return GetFeatureStatus(FeatureType_Native, "Law_GetSide") == FeatureStatus_Available ? Law_GetSide(client) : LawSide_Round;
 }
 
 stock static LawMiss Law_PlayerMiss(LawPlayerFilter p, int client)
@@ -295,7 +237,7 @@ stock static int Law_TeamCount(int team, bool aliveOnly)
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (IsClientInGame(i) && (team == 0 ? GetClientTeam(i) > 1 : GetClientTeam(i) == team)
-			&& (!aliveOnly || Law_IsAlive(i)))
+			&& (!aliveOnly || Law_StillIn(Law_SideOf(i), Law_IsAlive(i))))
 		{
 			count++;
 		}
@@ -432,6 +374,10 @@ stock LawMiss Law_WhyNot(LawCompiledFilter f, int client, int client2 = 0, int e
 	if (miss != LawMiss_None)
 	{
 		return miss;
+	}
+	if (!Law_SideCounts(Law_SideOf(client), f.self.present ? f.self.teamMask : 0, GetClientTeam(client)))
+	{
+		return LawMiss_Side;
 	}
 	if (f.target.present && !Law_TargetMatches(f.target, client, client2))
 	{

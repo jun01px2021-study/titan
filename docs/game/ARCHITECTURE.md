@@ -2580,7 +2580,7 @@ The generated `include/titan/events/<domain>.inc` defines, for each type:
 Frozen domain interfaces:
 - `include/titan/law.inc`: `Titan_OnLaw`, `Law_Progress`, `LAW_*` codes and the
   compiled-filter stocks `Law_CompileFilter`, `Law_CompiledMatches`, `Law_FilterMatches`
-  and `Law_CurrentWave`. `complete_mission` carries the seconds since wave 1 started as `extra` (-1 unknown; clock rules in `titan-law/mvm.sp`); the filter `{ "maxDuration": 1200, "v": 1 }` (legacy `maxduration;1200`) counts a mission won within 20 minutes. `Law_GetEventCrit` says whether the hit of a damage or kill event was critical; the filter `{ "crit": true, "v": 1 }` (legacy `crit`) counts those hits only;
+  and `Law_CurrentWave`. `complete_mission` carries the seconds since wave 1 started as `extra` (-1 unknown; clock rules in `titan-law/mvm.sp`); the filter `{ "maxDuration": 1200, "v": 1 }` (legacy `maxduration;1200`) counts a mission won within 20 minutes. `Law_GetEventCrit` says whether the hit of a damage or kill event was critical; the filter `{ "crit": true, "v": 1 }` (legacy `crit`) counts those hits only. `Law_GetSide` says who is in the round: `include/titan/law/round.inc` has the rule per game mode (RED in Freak Fortress, VS Saxton Hale, Deathrun, The Hidden and the MvM modes, RED players who were not caught in Slender Fortress, both teams elsewhere). Titan-law sends no event of a player who is out, and one of the other side counts only for a filter whose `self.teams` is that team alone;
 - `hud.inc`: `TitanHud_SetPanelLine`, `TitanHud_ClearPanel`, `TitanHud_AddLevelXp`, `TitanHud_OnPanelRefresh`;
 - `economy.inc`: `TitanEconomy_AwardXP`, `TitanEconomy_GetLevel`,
   `TitanEconomy_GetMultiplier`, `TitanEconomy_OnLevelUp`;

@@ -9,18 +9,18 @@ Game modes the plugins detect, one file each in `game/tf/addons/sourcemod/config
 
 | ID | Name | Plugins | Map prefixes | Server types | Groups |
 | --- | --- | --- | --- | --- | --- |
-| `attack-on-teufort` | Attack on Teufort |  |  |  | combat, support, engineer, movement, mvm, worldboss, event |
+| `attack-on-teufort` | Attack on Teufort |  |  |  | combat, support, engineer, movement, mvm, worldboss, event, redround |
 | `battle-royale` | Battle Royale |  | `br_` |  | combat, support, movement, round, lastlife |
 | `boss-fight` | Boss Fight |  | `boss_` |  | combat, support, movement, round, event |
 | `bunny-hop` | Bunny Hop |  | `bhop_` |  | movement |
 | `class-wars` | Class Wars | `classwars.smx` |  |  | combat, support, engineer, objective, movement, round, worldboss, event, lastlife, specialrobot |
 | `combat-surf` | Combat Surf |  | `surf_` |  | combat, support, movement, round, worldboss, event |
 | `deathmatch` | Deathmatch |  | `dm_` |  | combat, support, movement, round, worldboss, event |
-| `deathrun` | Deathrun | `deathrun.smx` | `dr_`, `vsh_dr_` |  | movement, round, lastlife |
+| `deathrun` | Deathrun | `deathrun.smx` | `dr_`, `vsh_dr_` |  | movement, round, lastlife, redround |
 | `dodgeball` | Dodgeball | `tf2_dodgeball.smx` | `tfdb_` |  | round, lastlife |
 | `fort-wars` | Fort Wars | `fortwars.smx` | `fw_` |  | combat, support, engineer, objective, movement, round, worldboss, event |
 | `fortress-royale` | Fortress Royale | `royale.smx` |  |  | combat, support, movement, round, lastlife |
-| `freakfortress` | Freak Fortress x10 | `freak_fortress_2.smx` | `ff2_`, `vsh_` | `*Freak Fortress*` | combat, support, engineer, movement, round, lastlife |
+| `freakfortress` | Freak Fortress x10 | `freak_fortress_2.smx` | `ff2_`, `vsh_` | `*Freak Fortress*` | combat, support, engineer, movement, round, lastlife, redround |
 | `glass-attack` | Glass Attack | `glassattack.smx` | `glass_` |  | combat, support, movement, round, worldboss, event |
 | `gungame` | Gun Game | `tfgungame.smx` | `gg_` |  | combat, support, movement, round, worldboss, event |
 | `halloween` | Halloween |  | `halloween_` |  | combat, support, engineer, objective, movement, round, worldboss, event, specialrobot |
@@ -29,21 +29,21 @@ Game modes the plugins detect, one file each in `game/tf/addons/sourcemod/config
 | `jailbreak` | Jailbreak | `TF2Jail_Redux.smx` | `jb_` |  | combat, support, movement, round, lastlife |
 | `jump` | Jump | `jse_core.smx` | `jump_` |  | movement |
 | `kart-racing` | Kart Racing |  | `tfkart_` |  | round |
-| `machine-attacks` | Machine Attacks |  | `ma_`, `mvm_ma_`, `mvm_machine_attacks_` |  | combat, support, engineer, movement, mvm, worldboss, event |
+| `machine-attacks` | Machine Attacks |  | `ma_`, `mvm_ma_`, `mvm_machine_attacks_` |  | combat, support, engineer, movement, mvm, worldboss, event, redround |
 | `mann-vs-mann` | Mann vs Mann | `mannvsmann.smx` |  |  | combat, support, engineer, objective, movement, round, worldboss, event |
 | `mge` | MGE | `mgemod.smx` | `mge_` |  | combat, movement |
 | `minigames` | Minigames |  | `af_poker_night_`, `boss_chase_`, `tycoon_` |  | round |
 | `mobster-vip` | Mobster VIP |  | `vip_` |  | combat, support, engineer, objective, movement, round, worldboss, event |
-| `mvm` | MvM |  | `mvm_` | `*mvm*` | combat, support, engineer, movement, mvm, worldboss, event, specialrobot |
+| `mvm` | MvM |  | `mvm_` | `*mvm*` | combat, support, engineer, movement, mvm, worldboss, event, specialrobot, redround |
 | `mw2` | MW2 |  | `arena_mw2_` |  | combat, support, movement, round, worldboss, event |
-| `official-vsh` | Official VS Saxton Hale |  | `vsh_distillery`, `vsh_maul`, `vsh_nucleus`, `vsh_outburst`, `vsh_skirmish`, `vsh_tinyrock` | `*VS Saxton Hale*` | combat, support, engineer, movement, round, lastlife |
+| `official-vsh` | Official VS Saxton Hale |  | `vsh_distillery`, `vsh_maul`, `vsh_nucleus`, `vsh_outburst`, `vsh_skirmish`, `vsh_tinyrock` | `*VS Saxton Hale*` | combat, support, engineer, movement, round, lastlife, redround |
 | `player-destruction` | Player Destruction |  |  |  | combat, support, engineer, objective, movement, round, worldboss, event |
 | `prop-hunt` | Prop Hunt | `prophunt.smx` | `ph_` |  | movement, round, lastlife |
 | `randomizer` | Randomizer | `randomizer.smx` |  |  | combat, support, engineer, objective, movement, round, worldboss, event, specialrobot |
 | `roleplay` | Roleplay | `tfrp_core.smx` | `rp_` |  | combat, support, movement |
 | `sandbox` | Sandbox |  | `gm_` |  | movement |
 | `scp-fortress` | SCP Fortress | `scp_sf.smx` | `scp_` |  | combat, support, movement, round |
-| `slender-fortress` | Slender Fortress | `sf2.smx` | `slender_` |  | round, lastlife |
+| `slender-fortress` | Slender Fortress | `sf2.smx` | `slender_` |  | round, lastlife, redround |
 | `slide` | Slide |  |  |  | movement, round |
 | `smash-fortress` | Smash Fortress | `sb_engine_core.smx` | `sb_` |  | round |
 | `stop-that-tank` | Stop That Tank | `tank.smx` | `stt_` |  | combat, support, engineer, objective, movement, round, worldboss, event |
@@ -51,7 +51,7 @@ Game modes the plugins detect, one file each in `game/tf/addons/sourcemod/config
 | `team-racing` | Team Racing |  | `balloon_race_`, `steamboat_race_` |  | round |
 | `tf2ware` | TF2 Ware |  | `tf2ware_` |  |  |
 | `tfgo` | TF:GO | `tfgo.smx` |  |  | combat, support, movement, round, lastlife |
-| `the-hidden` | The Hidden | `TheHiddenModRedux.smx` | `hidden_` |  | combat, support, movement, round, lastlife |
+| `the-hidden` | The Hidden | `TheHiddenModRedux.smx` | `hidden_` |  | combat, support, movement, round, lastlife, redround |
 | `the-hunted` | The Hunted | `hunted.smx` | `vip_hunted_`, `vip_tfc_hunted` |  | combat, support, engineer, objective, movement, round, worldboss, event |
 | `uberupgrades` | Uberupgrades |  |  |  | combat, support, engineer, objective, movement, round, worldboss, event |
 | `warioware` | Wario Ware | `AS-MicroTF2.smx` | `warioware_redux_` |  | round |

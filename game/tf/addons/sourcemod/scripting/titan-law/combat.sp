@@ -122,6 +122,11 @@ public void Combat_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 		Weapon_EndEvent();
 	}
 
+	// Nobody outlives a player who was not in the round (#1747).
+	if (Round_Side(victim) == LawSide_Out)
+	{
+		return;
+	}
 	bool lastLife = Combat_LastLife();
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -263,7 +268,8 @@ public Action Combat_OnTakeDamage(int victim, int &attacker, int &inflictor, flo
 	{
 		return Plugin_Continue;
 	}
-	if (attacker != victim)
+	// The places of top damage are for the players of the round (#1747).
+	if (attacker != victim && Round_Side(attacker) == LawSide_Round)
 	{
 		g_iRoundDamage[attacker] += amount;
 	}

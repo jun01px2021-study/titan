@@ -42,8 +42,8 @@ import {
 	STEP_ON_HOLD,
 } from "./game-fit";
 import { payRewards } from "./payout";
+import { refuseByPlace } from "./place-refusals";
 import { setTracked } from "./player-tracking";
-import { refuseRobotPlace } from "./players-only";
 import type { NoticeReward } from "./rewards";
 import { counterMap, snapshotMap } from "./session-map";
 
@@ -412,13 +412,15 @@ export async function applyChallengeCounters(
 		const r = byId.get(parts[0] ?? "")?.r;
 		return r && moduleOf(r);
 	});
-	const { allowed, refused } = await refuseRobotPlace(
+	const { allowed, refused } = await refuseByPlace(
 		ctx,
 		"challenges",
 		paid.allowed,
+		window,
 		({ parts }) => {
 			const r = byId.get(parts[0] ?? "")?.r;
-			return r && challengeLaw(r.challenge, moduleOf(r)).filter;
+			const code = r ? moduleOf(r) : "";
+			return r && { code, filter: challengeLaw(r.challenge, code).filter };
 		}
 	);
 	const ignored = [...paid.refused, ...refused];

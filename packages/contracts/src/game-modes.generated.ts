@@ -14,6 +14,7 @@ export const GAME_MODE_SETS: Record<string, string> = {
 	mvm: "kill_bomb_carrier kill_bomb_carrier_lvl1 kill_bomb_carrier_lvl2 kill_bomb_carrier_lvl3 kill_deliver_bomb reset_bomb destroy_tank damage_tank use_powerup share_powerup play_wave win_wave complete_mission complete_ma_episode shield_damage sentrybuster_detonate collect_money revive_player top_damage top_damage_top1 top_damage_top2 top_damage_top3",
 	objective:
 		"capture_point capture_block capture_flag kill_capper push_payload escort_score",
+	redround: "",
 	round:
 		"play_round win_round top_damage top_damage_top1 top_damage_top2 top_damage_top3",
 	specialrobot: "destroy_overclocked destroy_australium destroy_cursed",
@@ -22,18 +23,20 @@ export const GAME_MODE_SETS: Record<string, string> = {
 		"boss_damage boss_death defeat_boss defeat_hhh defeat_merasmus defeat_monoculus",
 };
 
-/** Every mode: `name` is its `sm_servertype`, `law` and `sets` what can progress in it. */
+/** Every mode: `name` is its `sm_servertype`, `law` and `sets` what can progress in it, `maps` its map prefixes. */
 export const GAME_MODE_LIST = [
 	{
 		id: "attack-on-teufort",
 		law: "",
+		maps: "",
 		name: "Attack on Teufort",
 		servertypes: "",
-		sets: "combat support engineer movement mvm worldboss event",
+		sets: "combat support engineer movement mvm worldboss event redround",
 	},
 	{
 		id: "battle-royale",
 		law: "",
+		maps: "br_",
 		name: "Battle Royale",
 		servertypes: "",
 		sets: "combat support movement round lastlife",
@@ -41,6 +44,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "boss-fight",
 		law: "",
+		maps: "boss_",
 		name: "Boss Fight",
 		servertypes: "",
 		sets: "combat support movement round event",
@@ -48,6 +52,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "bunny-hop",
 		law: "",
+		maps: "bhop_",
 		name: "Bunny Hop",
 		servertypes: "",
 		sets: "movement",
@@ -55,6 +60,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "class-wars",
 		law: "",
+		maps: "",
 		name: "Class Wars",
 		servertypes: "",
 		sets:
@@ -63,6 +69,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "combat-surf",
 		law: "",
+		maps: "surf_",
 		name: "Combat Surf",
 		servertypes: "",
 		sets: "combat support movement round worldboss event",
@@ -70,6 +77,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "deathmatch",
 		law: "",
+		maps: "dm_",
 		name: "Deathmatch",
 		servertypes: "",
 		sets: "combat support movement round worldboss event",
@@ -77,13 +85,15 @@ export const GAME_MODE_LIST = [
 	{
 		id: "deathrun",
 		law: "kill assist damage",
+		maps: "dr_ vsh_dr_",
 		name: "Deathrun",
 		servertypes: "",
-		sets: "movement round lastlife",
+		sets: "movement round lastlife redround",
 	},
 	{
 		id: "dodgeball",
 		law: "kill assist damage deflect dominate",
+		maps: "tfdb_",
 		name: "Dodgeball",
 		servertypes: "",
 		sets: "round lastlife",
@@ -91,6 +101,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "fort-wars",
 		law: "",
+		maps: "fw_",
 		name: "Fort Wars",
 		servertypes: "",
 		sets: "combat support engineer objective movement round worldboss event",
@@ -98,6 +109,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "fortress-royale",
 		law: "",
+		maps: "",
 		name: "Fortress Royale",
 		servertypes: "",
 		sets: "combat support movement round lastlife",
@@ -105,13 +117,15 @@ export const GAME_MODE_LIST = [
 	{
 		id: "freakfortress",
 		law: "",
+		maps: "ff2_ vsh_",
 		name: "Freak Fortress x10",
 		servertypes: "*Freak Fortress*",
-		sets: "combat support engineer movement round lastlife",
+		sets: "combat support engineer movement round lastlife redround",
 	},
 	{
 		id: "glass-attack",
 		law: "",
+		maps: "glass_",
 		name: "Glass Attack",
 		servertypes: "",
 		sets: "combat support movement round worldboss event",
@@ -119,6 +133,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "gungame",
 		law: "",
+		maps: "gg_",
 		name: "Gun Game",
 		servertypes: "",
 		sets: "combat support movement round worldboss event",
@@ -126,6 +141,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "halloween",
 		law: "",
+		maps: "halloween_",
 		name: "Halloween",
 		servertypes: "",
 		sets:
@@ -134,6 +150,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "hangout",
 		law: "",
+		maps: "trade_ crypto_ mre_",
 		name: "Hangout",
 		servertypes: "",
 		sets: "combat support movement round worldboss event",
@@ -141,6 +158,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "huntsman-hell",
 		law: "",
+		maps: "hh_",
 		name: "Huntsman Hell",
 		servertypes: "",
 		sets: "combat movement round",
@@ -148,6 +166,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "jailbreak",
 		law: "",
+		maps: "jb_",
 		name: "Jailbreak",
 		servertypes: "",
 		sets: "combat support movement round lastlife",
@@ -155,6 +174,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "jump",
 		law: "",
+		maps: "jump_",
 		name: "Jump",
 		servertypes: "",
 		sets: "movement",
@@ -162,6 +182,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "kart-racing",
 		law: "",
+		maps: "tfkart_",
 		name: "Kart Racing",
 		servertypes: "",
 		sets: "round",
@@ -169,13 +190,15 @@ export const GAME_MODE_LIST = [
 	{
 		id: "machine-attacks",
 		law: "",
+		maps: "ma_ mvm_ma_ mvm_machine_attacks_",
 		name: "Machine Attacks",
 		servertypes: "",
-		sets: "combat support engineer movement mvm worldboss event",
+		sets: "combat support engineer movement mvm worldboss event redround",
 	},
 	{
 		id: "mann-vs-mann",
 		law: "",
+		maps: "",
 		name: "Mann vs Mann",
 		servertypes: "",
 		sets: "combat support engineer objective movement round worldboss event",
@@ -183,6 +206,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "mge",
 		law: "",
+		maps: "mge_",
 		name: "MGE",
 		servertypes: "",
 		sets: "combat movement",
@@ -190,6 +214,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "minigames",
 		law: "",
+		maps: "af_poker_night_ boss_chase_ tycoon_",
 		name: "Minigames",
 		servertypes: "",
 		sets: "round",
@@ -197,6 +222,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "mobster-vip",
 		law: "",
+		maps: "vip_",
 		name: "Mobster VIP",
 		servertypes: "",
 		sets: "combat support engineer objective movement round worldboss event",
@@ -204,13 +230,16 @@ export const GAME_MODE_LIST = [
 	{
 		id: "mvm",
 		law: "",
+		maps: "mvm_",
 		name: "MvM",
 		servertypes: "*mvm*",
-		sets: "combat support engineer movement mvm worldboss event specialrobot",
+		sets:
+			"combat support engineer movement mvm worldboss event specialrobot redround",
 	},
 	{
 		id: "mw2",
 		law: "",
+		maps: "arena_mw2_",
 		name: "MW2",
 		servertypes: "",
 		sets: "combat support movement round worldboss event",
@@ -218,13 +247,16 @@ export const GAME_MODE_LIST = [
 	{
 		id: "official-vsh",
 		law: "",
+		maps:
+			"vsh_distillery vsh_maul vsh_nucleus vsh_outburst vsh_skirmish vsh_tinyrock",
 		name: "Official VS Saxton Hale",
 		servertypes: "*VS Saxton Hale*",
-		sets: "combat support engineer movement round lastlife",
+		sets: "combat support engineer movement round lastlife redround",
 	},
 	{
 		id: "player-destruction",
 		law: "",
+		maps: "",
 		name: "Player Destruction",
 		servertypes: "",
 		sets: "combat support engineer objective movement round worldboss event",
@@ -232,6 +264,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "prop-hunt",
 		law: "kill assist damage ignite",
+		maps: "ph_",
 		name: "Prop Hunt",
 		servertypes: "",
 		sets: "movement round lastlife",
@@ -239,6 +272,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "randomizer",
 		law: "",
+		maps: "",
 		name: "Randomizer",
 		servertypes: "",
 		sets:
@@ -247,6 +281,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "roleplay",
 		law: "",
+		maps: "rp_",
 		name: "Roleplay",
 		servertypes: "",
 		sets: "combat support movement",
@@ -254,6 +289,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "sandbox",
 		law: "",
+		maps: "gm_",
 		name: "Sandbox",
 		servertypes: "",
 		sets: "movement",
@@ -261,6 +297,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "scp-fortress",
 		law: "",
+		maps: "scp_",
 		name: "SCP Fortress",
 		servertypes: "",
 		sets: "combat support movement round",
@@ -268,13 +305,15 @@ export const GAME_MODE_LIST = [
 	{
 		id: "slender-fortress",
 		law: "sf_escape sf_finditem",
+		maps: "slender_",
 		name: "Slender Fortress",
 		servertypes: "",
-		sets: "round lastlife",
+		sets: "round lastlife redround",
 	},
 	{
 		id: "slide",
 		law: "",
+		maps: "",
 		name: "Slide",
 		servertypes: "",
 		sets: "movement round",
@@ -282,6 +321,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "smash-fortress",
 		law: "",
+		maps: "sb_",
 		name: "Smash Fortress",
 		servertypes: "",
 		sets: "round",
@@ -289,6 +329,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "stop-that-tank",
 		law: "damage_tank destroy_tank",
+		maps: "stt_",
 		name: "Stop That Tank",
 		servertypes: "",
 		sets: "combat support engineer objective movement round worldboss event",
@@ -296,6 +337,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "super-zombie-fortress",
 		law: "",
+		maps: "szf_",
 		name: "Super Zombie Fortress",
 		servertypes: "",
 		sets: "combat support engineer movement round",
@@ -303,6 +345,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "team-racing",
 		law: "",
+		maps: "balloon_race_ steamboat_race_",
 		name: "Team Racing",
 		servertypes: "",
 		sets: "round",
@@ -310,6 +353,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "tf2ware",
 		law: "",
+		maps: "tf2ware_",
 		name: "TF2 Ware",
 		servertypes: "",
 		sets: "",
@@ -317,6 +361,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "tfgo",
 		law: "",
+		maps: "",
 		name: "TF:GO",
 		servertypes: "",
 		sets: "combat support movement round lastlife",
@@ -324,13 +369,15 @@ export const GAME_MODE_LIST = [
 	{
 		id: "the-hidden",
 		law: "",
+		maps: "hidden_",
 		name: "The Hidden",
 		servertypes: "",
-		sets: "combat support movement round lastlife",
+		sets: "combat support movement round lastlife redround",
 	},
 	{
 		id: "the-hunted",
 		law: "",
+		maps: "vip_hunted_ vip_tfc_hunted",
 		name: "The Hunted",
 		servertypes: "",
 		sets: "combat support engineer objective movement round worldboss event",
@@ -338,6 +385,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "uberupgrades",
 		law: "",
+		maps: "",
 		name: "Uberupgrades",
 		servertypes: "",
 		sets: "combat support engineer objective movement round worldboss event",
@@ -345,6 +393,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "warioware",
 		law: "",
+		maps: "warioware_redux_",
 		name: "Wario Ware",
 		servertypes: "",
 		sets: "round",
@@ -352,6 +401,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "winter",
 		law: "",
+		maps: "winter_",
 		name: "Winter",
 		servertypes: "",
 		sets:
@@ -360,6 +410,7 @@ export const GAME_MODE_LIST = [
 	{
 		id: "x1000",
 		law: "",
+		maps: "",
 		name: "x1000",
 		servertypes: "",
 		sets:

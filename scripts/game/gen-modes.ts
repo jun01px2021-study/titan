@@ -50,6 +50,7 @@ function renderModes(all: GameModes): string {
 		const fields: Fields = [
 			["id", m.id],
 			["law", m.law.join(" ")],
+			["maps", m.maps.join(" ")],
 			["name", m.name],
 			["servertypes", m.servertypes.join("|")],
 			["sets", m.sets.join(" ")],
@@ -62,7 +63,7 @@ export const GAME_MODE_SETS: Record<string, string> = {
 ${block(setFields, 1)}
 };
 
-/** Every mode: \`name\` is its \`sm_servertype\`, \`law\` and \`sets\` what can progress in it. */
+/** Every mode: \`name\` is its \`sm_servertype\`, \`law\` and \`sets\` what can progress in it, \`maps\` its map prefixes. */
 export const GAME_MODE_LIST = [
 ${rows.join("\n")}
 ] as const;

@@ -66,6 +66,8 @@ const livePlayerSchema = new Schema(
 		stamp: { type: stampSchema },
 		/** 2 RED, 3 BLU, else spectator / unassigned. */
 		team: { default: 0, type: Number },
+		/** Since when the server has them on that team (#1747). */
+		teamAt: { type: Date },
 	},
 	{ _id: false }
 );

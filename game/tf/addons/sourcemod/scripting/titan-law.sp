@@ -14,8 +14,8 @@
 // Replaces titan/law/{event,function,variable,reward}.sp, the Law_Progress
 // native of include/titan.inc and titan/external/goomba.sp.
 //
-// Modules (titan-law/*.sp): globals, dispatch (Law_Fire + debug), weapon (which
-// weapon did the damage), natives,
+// Modules (titan-law/*.sp): globals, round (who is in the round, #1747), dispatch
+// (Law_Fire + debug), weapon (which weapon did the damage), natives,
 // combat (deaths, damage, healing, player-vs-player events), objective
 // (payload, captures, buildings, movement, round start/end), mvm, misc
 // (halloween, pickups, goomba, Slender Fortress, spawn), playtime (play_time),
@@ -40,10 +40,12 @@
 #include <titan/autoplay>
 #include <titan/modes>
 #include <titan/seasonal>
+#include <titan/slender>
 #include <titan/stafftest>
 
 #include "titan-quests-law/shared.sp"
 #include "titan-law/globals.sp"
+#include "titan-law/round.sp"
 #include "titan-law/dispatch.sp"
 #include "titan-law/weapon.sp"
 #include "titan-law/natives.sp"
@@ -71,6 +73,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	// Must run before the natives bind: from OnPluginStart it is too late, and
 	// without the friendlysimple plugin titan-law (and its dependents) would not load.
 	MarkNativeAsOptional("FriendlySimple_IsFriendly");
+	TitanSlender_MarkOptional();
 	RegPluginLibrary("titan-law");
 	// The old monolith's library name: the archived engipads (Hub plugin) requires "titan" for
 	// Law_Progress and did not load on any server without it.
@@ -81,6 +84,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 public void OnPluginStart()
 {
 	Globals_Init();
+	Round_Init();
 	Dispatch_Init();
 	Combat_Init();
 	Objective_Init();
@@ -120,6 +124,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Globals_OnMapStart();
+	Round_OnMapStart();
 	MvM_OnMapStart();
 }
 

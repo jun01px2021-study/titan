@@ -19,6 +19,7 @@
 #include <tf2_stocks>
 #include <ripext>
 #include <titan/giant>  // Titan_IsGiant (the `target.giant` filter)
+#include <titan/law/round>  // who is in the round, per game mode
 
 /**
  * A law module progressed for `client` (code = LAW_*). `client2` is the other
@@ -48,11 +49,21 @@ native bool Law_GetEventWeapon(int client, int &index, char[] classname, int max
  */
 native bool Law_GetEventCrit(int client);
 
+/**
+ * Where `client` stands in the round: in it, on the other side (the boss, a
+ * robot, a proxy) or out of it. Inside Titan_OnLaw it answers for that event.
+ * Law_WhyNot asks it, so every task counts by the same rule.
+ *
+ * @return            A LawSide of titan/law/round.inc.
+ */
+native LawSide Law_GetSide(int client);
+
 // The interface, one concern per file under include/titan/law/:
 #include <titan/law/codes>      // LAW_* module codes
 #include <titan/law/filter>     // compiled filter types
 #include <titan/law/compile>    // Law_CompileFilter (JSON -> compiled, once per load)
 #include <titan/law/map>        // the map's mission, wave, mode and objective (read from the map)
+#include <titan/law/gamemode>   // game mode names (Law_GamemodeSetMatches)
 #include <titan/law/match>      // Law_CompiledMatches / Law_FilterMatches (per event)
 #include <titan/law/trace>      // Law_TaskMatches (Law_CompiledMatches + titan_law_trace)
 
@@ -70,5 +81,6 @@ public void __pl_titan_law_SetNTVOptional()
 	MarkNativeAsOptional("Law_Progress");
 	MarkNativeAsOptional("Law_GetEventWeapon");
 	MarkNativeAsOptional("Law_GetEventCrit");
+	MarkNativeAsOptional("Law_GetSide");
 }
 #endif

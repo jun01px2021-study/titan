@@ -28,6 +28,7 @@ import type {
 import { clampDelta, isObjectId, unix } from "./caps";
 import { foldSoon, pendingCommunityPoints } from "./community-fold";
 import { filterOf } from "./law";
+import { refuseOutsideRound } from "./round-side";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -121,13 +122,16 @@ export async function applyCommunityCounters(
 			continue;
 		}
 		const law = await lawOf(week.challengeId, ctx.session);
-		const paid = refuseIdleLaw(
+		const code = law?.module ?? "";
+		const paid = refuseIdleLaw(ctx, "community", [entry], () => code);
+		const round = await refuseOutsideRound(
 			ctx,
 			"community",
-			[entry],
-			() => law?.module ?? ""
+			paid.allowed,
+			window,
+			() => ({ code, filter: law?.filter })
 		);
-		if (paid.refused.length > 0) {
+		if (round.allowed.length === 0) {
 			ignored.push(entry.key);
 			continue;
 		}

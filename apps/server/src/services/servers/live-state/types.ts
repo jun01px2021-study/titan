@@ -24,6 +24,8 @@ export interface LivePlayerRow {
 	/** "" for rows from A2S_PLAYER. */
 	steamId: string;
 	team: number;
+	/** Since when they are on that team; absent on rows from before #1747. */
+	teamAt?: Date | null;
 }
 
 export interface Tombstone {

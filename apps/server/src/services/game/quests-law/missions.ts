@@ -19,6 +19,7 @@ import {
 } from "@hype/game-contract";
 
 import { droppableFilter } from "../../inventory/variants";
+import { counterRound } from "../challenges-contracts/round-side";
 import type { CounterEntryInput, EventCtx } from "../core/registry";
 import type { Reward } from "../core/rewards";
 import type { ClientSession, ObjectId } from "../core/types";
@@ -210,9 +211,14 @@ export async function applyMissionCounters(
 		steamId: string;
 		team: "blue" | "red";
 	}[] = [];
+	// Who is on BLU in Slender Fortress waits for the next round (#1747).
+	const slender = (await counterRound(ctx))?.slender === true;
 	for (const e of entries) {
 		const [missionKey, team] = e.parts;
-		if (!(steamId && missionKey && isTeam(team) && e.parts.length === 2)) {
+		if (
+			!(steamId && missionKey && isTeam(team) && e.parts.length === 2) ||
+			(slender && team === "blue")
+		) {
 			ignored.push(e.key);
 			continue;
 		}

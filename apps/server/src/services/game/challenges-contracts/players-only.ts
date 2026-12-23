@@ -18,9 +18,7 @@ import {
 } from "@hype/db";
 import { type LawFilter, LawFilterSchema } from "@hype/game-contract";
 
-import { refuseIdleLaw } from "../core/idle-server";
 import type { CounterEntryInput, EventCtx } from "../core/registry";
-import { taskLaw } from "./bot-tasks";
 import { type GameServerAt, gameFit, mapFit, serverModes } from "./game-fit";
 import { counterMap } from "./session-map";
 
@@ -32,7 +30,7 @@ export interface PlayerPlace extends GameServerAt {
 
 const MVM_MAP = /^mvm_/iu;
 
-const readLaw = (raw: unknown): LawFilter | null => {
+export const readLaw = (raw: unknown): LawFilter | null => {
 	const parsed = LawFilterSchema.safeParse(raw ?? {});
 	return parsed.success ? parsed.data : null;
 };
@@ -156,41 +154,4 @@ export async function refuseRobotPlace(
 		ctx.touch(ctx.steamId, section);
 	}
 	return { allowed: entries.filter((e) => !playersOnly.has(e)), refused };
-}
-
-/**
- * The `contract:<runId>:<taskId>` counters of one run that may count: none of
- * play on an idle server (#1728), then `refuseRobotPlace`.
- */
-export async function refuseTasks(
-	ctx: EventCtx,
-	entries: CounterEntryInput[],
-	tasks: readonly (Parameters<typeof taskLaw>[0] & {
-		_id: mongoose.Types.ObjectId;
-		lawModuleId?: mongoose.Types.ObjectId | null;
-	})[],
-	modules: ReadonlyMap<string, string>
-): Promise<{ allowed: CounterEntryInput[]; refused: string[] }> {
-	const byId = new Map(tasks.map((task) => [String(task._id), task]));
-	const lawOf = ({ parts }: CounterEntryInput) => {
-		const task = byId.get(parts[1] ?? "");
-		const module = modules.get(String(task?.lawModuleId)) ?? "";
-		return task && { module, task };
-	};
-	const paid = refuseIdleLaw(
-		ctx,
-		"contracts",
-		entries,
-		(entry) => lawOf(entry)?.module
-	);
-	const may = await refuseRobotPlace(
-		ctx,
-		"contracts",
-		paid.allowed,
-		(entry) => {
-			const law = lawOf(entry);
-			return law && taskLaw(law.task, law.module).filter;
-		}
-	);
-	return { allowed: may.allowed, refused: [...paid.refused, ...may.refused] };
 }

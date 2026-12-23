@@ -148,6 +148,7 @@ public void Objective_RoundStart(Event event, const char[] name, bool dontBroadc
 	{
 		g_iRoundDamage[client] = 0;
 	}
+	Round_Reset();
 	Law_FireAll(LAW_INTERNAL_ROUNDSTART);
 }
 

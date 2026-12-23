@@ -50,6 +50,7 @@ static bool Law_IsInternal(const char[] code)
  * mission's seconds (complete_mission) or -1.
  * Returns true when it was dispatched. Nothing counts while the server plays
  * for the client (#1417), but for the New Year show: being there is enough (#1684).
+ * Nothing counts either for who is out of the round (round.sp, #1747).
  */
 bool Law_Fire(int client, int client2, const char[] code, int points = 1, int extra = -1)
 {
@@ -78,6 +79,14 @@ bool Law_Fire(int client, int client2, const char[] code, int points = 1, int ex
 	{
 		return false; // an idle server: only time played and what a player hands in counts (#1728)
 	}
+	LawSide side = Round_EventSide(client, code);
+	if (side == LawSide_Out)
+	{
+		return false; // waits, spectates or was caught (#1747)
+	}
+	int lastClient;
+	LawSide lastSide;
+	Round_BeginEvent(client, side, lastClient, lastSide);
 	Call_StartForward(g_fwdOnLaw);
 	Call_PushCell(client);
 	Call_PushString(code);
@@ -85,6 +94,7 @@ bool Law_Fire(int client, int client2, const char[] code, int points = 1, int ex
 	Call_PushCell(client2);
 	Call_PushCell(extra);
 	Call_Finish();
+	Round_EndEvent(lastClient, lastSide);
 	if (!internal)
 	{
 		g_iMapEvents++;
