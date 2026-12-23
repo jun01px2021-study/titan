@@ -316,7 +316,8 @@ const banSchema = new Schema(
 		bannedById: { ref: "User", type: ObjectId }, // (new) moderator who issued the ban
 		createdAt: { default: Date.now, type: Date }, // date
 		origin: { enum: ["discord"], type: String }, // (new) "discord": made from a community Discord ban (#1361, apps/server services/discord-bans); unset: site or game server
-		discordUserId: { type: String }, // (new) Discord account the ban came from or was put on
+		discordUserId: { type: String }, // (new) Discord account the ban came from or was last put on
+		discordSentTo: { default: undefined, type: [String] }, // (new) every Discord account a site ban was put on
 		discordBannedAt: { type: Date }, // (new) when the community Discord got the ban
 		discordLiftedAt: { type: Date }, // (new) when the Discord side was lifted (either way)
 		expiresAt: { type: Date }, // date + length (unset when permanent)

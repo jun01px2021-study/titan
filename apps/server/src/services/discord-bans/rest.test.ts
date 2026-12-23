@@ -12,6 +12,7 @@ import {
 	DiscordBanError,
 	listBans,
 	MEMBER_BAN_ADD,
+	readBan,
 	recentBanAudit,
 	unbanOnDiscord,
 } from "./rest";
@@ -118,6 +119,54 @@ describe("ban list", () => {
 		const { config } = fakeDiscord(json({ message: "Missing Access" }, 403));
 		await expect(listBans(config)).rejects.toBeInstanceOf(DiscordBanError);
 	});
+
+	test("an answer that is not a full list throws", async () => {
+		const page = Array.from({ length: 1000 }, (_, i) =>
+			banOf(String(100_000_000_000_000_000n + BigInt(i)))
+		);
+		const bad: Response[][] = [
+			[json(null)],
+			[json({})],
+			[json([{ reason: "spam" }])],
+			[json(page), json(null)],
+			[json(page), json({ message: "Server Error" }, 500)],
+			// Longer than what is read: the rest would count as unbanned.
+			Array.from({ length: 20 }, () => json(page)),
+		];
+		for (const answers of bad) {
+			const { config } = fakeDiscord(...answers);
+			// biome-ignore lint/performance/noAwaitInLoops: one case at a time
+			await expect(listBans(config)).rejects.toThrow("Discord ban list");
+		}
+	});
+});
+
+describe("one account's ban", () => {
+	const ID = "100000000000000001";
+
+	test("the reason, or null only when Discord says it is not banned", async () => {
+		const { calls, config } = fakeDiscord(
+			json(banOf(ID, "spam")),
+			json({ code: 10_026, message: "Unknown Ban" }, 404)
+		);
+		expect(await readBan(config, ID)).toBe("spam");
+		expect(await readBan(config, ID)).toBeNull();
+		expect(calls[0]?.method).toBe("GET");
+		expect(calls[0]?.url).toBe(`${DISCORD_API}/guilds/${GUILD}/bans/${ID}`);
+	});
+
+	test("any other answer throws", async () => {
+		const answers = [
+			json({ code: 10_004, message: "Unknown Guild" }, 404),
+			json({ message: "Missing Access" }, 403),
+			json({}),
+		];
+		for (const answer of answers) {
+			const { config } = fakeDiscord(answer);
+			// biome-ignore lint/performance/noAwaitInLoops: one case at a time
+			await expect(readBan(config, ID)).rejects.toBeInstanceOf(DiscordBanError);
+		}
+	});
 });
 
 describe("ban and unban", () => {
@@ -152,6 +201,9 @@ describe("ban and unban", () => {
 
 	test("the reason is cut to Discord's 512 characters", () => {
 		expect(decodeURIComponent(auditReason("x".repeat(600)))).toHaveLength(512);
+		// The cut falls inside the emoji: half of it can't be sent.
+		const cut = decodeURIComponent(auditReason(`${"x".repeat(511)}😀`));
+		expect(cut).toBe("x".repeat(511));
 	});
 });
 

@@ -48,16 +48,28 @@ export interface SiteBanFromDiscord {
 	reason: string;
 }
 
-/** A permanent site ban for every server, made from a Discord ban. */
+/**
+ * A permanent site ban for every server, made from a Discord ban. Null when
+ * one is active already (the backfill and the job at the same moment).
+ */
 export async function banOnSite(
 	input: SiteBanFromDiscord,
 	now: Date
-): Promise<string> {
+): Promise<string | null> {
 	const { link, moderator, reason } = input;
 	const label = `${(await nameOf(link.userId)) ?? link.steamId} (${link.steamId})`;
 	const target = { id: link.userId, label, steamId: link.steamId };
 	let closed: BanCleanup | null = null;
 	const banId = await withTransaction(async (session) => {
+		const made = await BanModel.exists({
+			$or: [{ permanent: true }, { expiresAt: { $gt: now } }],
+			discordUserId: input.discordId,
+			origin: "discord",
+			revokedAt: { $exists: false },
+		}).session(session);
+		if (made) {
+			return null;
+		}
 		const [ban] = await BanModel.create(
 			[
 				{
@@ -96,6 +108,9 @@ export async function banOnSite(
 		await reviewNewBan({ days: null, target }, now, session);
 		return id;
 	});
+	if (!banId) {
+		return null;
+	}
 	if (closed) {
 		afterBanCleanup(closed);
 	}
@@ -126,7 +141,11 @@ export async function liftOnSite(
 	}
 	await withTransaction(async (session) => {
 		await BanModel.updateMany(
-			{ _id: { $in: [...banIds] }, revokedAt: { $exists: false } },
+			{
+				_id: { $in: [...banIds] },
+				origin: "discord",
+				revokedAt: { $exists: false },
+			},
 			{ $set: { discordLiftedAt: now, revokedAt: now } },
 			{ session }
 		);
@@ -150,7 +169,22 @@ export async function markSent(
 ): Promise<void> {
 	await BanModel.updateMany(
 		{ _id: { $in: [...banIds] } },
-		{ $set: { discordBannedAt: now, discordUserId: discordId } }
+		{
+			$addToSet: { discordSentTo: discordId },
+			$set: { discordBannedAt: now, discordUserId: discordId },
+		}
+	);
+}
+
+/** Mark the ended site bans a Discord account was banned for as lifted there. */
+export async function markEnded(discordId: string, now: Date): Promise<void> {
+	await BanModel.updateMany(
+		{
+			$or: [{ discordUserId: discordId }, { discordSentTo: discordId }],
+			discordLiftedAt: { $exists: false },
+			origin: { $ne: "discord" as const },
+		},
+		{ $set: { discordLiftedAt: now } }
 	);
 }
 

@@ -34,7 +34,7 @@ function state(over: Partial<SyncState> = {}): SyncState {
 		discordBans: new Map([[OTHER_BAN, "spam"]]),
 		discordOrigin: [],
 		linkByDiscord: new Map(links.map((l) => [l.discordId, l])),
-		linkByUser: new Map(links.map((l) => [l.userId, l])),
+		linksByUser: new Map(links.map((l) => [l.userId, [l]])),
 		siteBans: [],
 		...over,
 	};
@@ -42,10 +42,9 @@ function state(over: Partial<SyncState> = {}): SyncState {
 
 const siteBan = (over: Partial<SiteBan> = {}): SiteBan => ({
 	banId: "b1",
-	discordBannedAt: null,
-	discordUserId: null,
 	expiresAt: null,
 	reason: "cheating",
+	sentTo: [],
 	userId: ALICE.userId,
 	...over,
 });
@@ -95,11 +94,32 @@ describe("site to Discord", () => {
 	});
 
 	test("a sent ban a Discord moderator lifted is not put back", () => {
-		const sent = siteBan({
-			discordBannedAt: T0,
-			discordUserId: ALICE.discordId,
-		});
+		const sent = siteBan({ sentTo: [ALICE.discordId] });
 		expect(planSync(state({ siteBans: [sent] }))).toEqual([]);
+	});
+
+	test("every linked Discord account is banned, each one once", () => {
+		const second = { ...ALICE, discordId: STRANGER };
+		const linksByUser = new Map([[ALICE.userId, [ALICE, second]]]);
+		const bannedIds = (sentTo: string[]) =>
+			planSync(state({ linksByUser, siteBans: [siteBan({ sentTo })] })).map(
+				(a) => `${a.kind} ${a.discordId}`
+			);
+		expect(bannedIds([])).toEqual([
+			`discord-ban ${ALICE.discordId}`,
+			`discord-ban ${STRANGER}`,
+		]);
+		expect(bannedIds([ALICE.discordId])).toEqual([`discord-ban ${STRANGER}`]);
+		expect(bannedIds([ALICE.discordId, STRANGER])).toEqual([]);
+	});
+
+	test("a newly linked Discord account does not free the old one", () => {
+		const discordBans = new Map([
+			[ALICE.discordId, `${SITE_PREFIX}cheating`],
+			[STRANGER, `${SITE_PREFIX}cheating`],
+		]);
+		const sent = siteBan({ sentTo: [STRANGER, ALICE.discordId] });
+		expect(planSync(state({ discordBans, siteBans: [sent] }))).toEqual([]);
 	});
 
 	test("Discord's own ban of the player stays its own", () => {
@@ -129,8 +149,7 @@ describe("site to Discord", () => {
 	test("a sent ban keeps its Discord account banned after unlinking", () => {
 		const discordBans = new Map([[STRANGER, `${SITE_PREFIX}cheating`]]);
 		const sent = siteBan({
-			discordBannedAt: T0,
-			discordUserId: STRANGER,
+			sentTo: [STRANGER],
 			userId: "u-unlinked",
 		});
 		expect(planSync(state({ discordBans, siteBans: [sent] }))).toEqual([]);
@@ -187,6 +206,32 @@ describe("Discord to site", () => {
 		expect(actions).toEqual([]);
 	});
 
+	test("Discord's own ban replaced by ours also lifts the imported ban", () => {
+		const discordBans = new Map([[ALICE.discordId, `${SITE_PREFIX}cheating`]]);
+		const actions = planSync(
+			state({
+				discordBans,
+				discordOrigin: [fromDiscord()],
+				siteBans: [siteBan({ sentTo: [ALICE.discordId] })],
+			})
+		);
+		expect(actions).toEqual([
+			{ banIds: ["d1"], discordId: ALICE.discordId, kind: "site-lift" },
+		]);
+	});
+
+	test("a ban lifted on both sides is noted, so the next one is not undone", () => {
+		const lifted = fromDiscord({ active: false });
+		expect(planSync(state({ discordOrigin: [lifted] }))).toEqual([
+			{ banIds: ["d1"], discordId: ALICE.discordId, kind: "mark-lifted" },
+		]);
+		const noted = fromDiscord({ active: false, discordLiftedAt: T0 });
+		expect(planSync(state({ discordOrigin: [noted] }))).toEqual([]);
+		expect(
+			planSync(state({ discordBans: new Map(), discordOrigin: [lifted] }))
+		).toEqual([]);
+	});
+
 	test("lifting the imported ban on the site lifts it on Discord", () => {
 		const discordBans = new Map([[ALICE.discordId, "raiding"]]);
 		const lifted = fromDiscord({ active: false });
@@ -211,11 +256,7 @@ describe("Discord to site", () => {
 describe("loop guard", () => {
 	test("our own Discord ban never comes back as a site ban", () => {
 		const discordBans = new Map([[BOB.discordId, `${SITE_PREFIX}cheating`]]);
-		const sent = siteBan({
-			discordBannedAt: T0,
-			discordUserId: BOB.discordId,
-			userId: BOB.userId,
-		});
+		const sent = siteBan({ sentTo: [BOB.discordId], userId: BOB.userId });
 		expect(planSync(state({ discordBans, siteBans: [sent] }))).toEqual([]);
 	});
 });

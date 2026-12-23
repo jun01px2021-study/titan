@@ -50,6 +50,9 @@ try {
 	const counts = write ? summary.done : summary.planned;
 	const parts = Object.entries(counts).map(([kind, n]) => `${kind} ${n}`);
 	console.log(
+		`backfill-discord-bans: compared ${summary.discordBans} Discord bans, ${summary.linked} linked accounts`
+	);
+	console.log(
 		`backfill-discord-bans: ${write ? "done" : "would do"}: ${parts.join(", ")}${write ? `, failed ${summary.failed}` : ""}`
 	);
 } finally {
