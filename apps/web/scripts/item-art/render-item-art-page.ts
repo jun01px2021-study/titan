@@ -24,6 +24,7 @@ import { chaosRtd, sameRtd } from "./dice-scene.js";
 import { dudNuke } from "./dud-nuke-scene.js";
 import { emoteSpray } from "./emote-spray-scene.js";
 import { encoreTicket } from "./encore-ticket-scene.js";
+import { floss } from "./floss-scene.js";
 import { goldenKey } from "./golden-key-scene.js";
 import { grandFinale } from "./grand-finale-scene.js";
 import { graveSurprise } from "./grave-surprise-scene.js";
@@ -117,6 +118,7 @@ const items: Record<string, ItemArt> = {
 	"dud-nuke": dudNuke,
 	"emote-spray": emoteSpray,
 	"encore-ticket": encoreTicket,
+	floss,
 	"giant-yourself": giantYourself,
 	"gift-wrap": giftWrap,
 	giftapult,
