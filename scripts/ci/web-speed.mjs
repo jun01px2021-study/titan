@@ -1,0 +1,215 @@
+// Speed numbers of live titan.tf pages (the Web speed workflow,
+// .github/workflows/web-speed.yml), signed out, on two slow devices: a phone
+// (6x slower processor, slow 4G) and a weak PC (4x slower processor, 10
+// Mbit/s). No graphics card in either: the browser draws in software. Runs in
+// the Playwright image, no repo install.
+//
+// `SPEED_PAGES`: paths split by spaces. `SPEED_MODES`: the low performance
+// mode to load them in, "off", "on" or both (#1646). Each number is the median
+// of `SPEED_RUNS` fresh loads. Prints a Markdown table and writes it to
+// `GITHUB_STEP_SUMMARY`.
+import { appendFileSync } from "node:fs";
+// biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script in the Playwright image; the repo never does
+import { chromium } from "playwright-core";
+
+const WORDS = /[\s,]+/;
+const PAGE = /^\/[\w\-/?=&.%]*$/;
+const SITE = "https://titan.tf";
+const wordsOf = (text) => (text ?? "").split(WORDS).filter(Boolean);
+
+const pages = wordsOf(process.env.SPEED_PAGES);
+const modes = wordsOf(process.env.SPEED_MODES);
+const runs = Number(process.env.SPEED_RUNS || 3);
+
+if (pages.length === 0 || !pages.every((path) => PAGE.test(path))) {
+	console.error("SPEED_PAGES must be paths on titan.tf, such as / /shop");
+	process.exit(64);
+}
+if (
+	modes.length === 0 ||
+	!modes.every((mode) => mode === "on" || mode === "off")
+) {
+	console.error('SPEED_MODES must be "off", "on" or both');
+	process.exit(64);
+}
+
+const MBIT = 125_000;
+const DEVICES = [
+	{
+		cpu: 6,
+		down: 1.6 * MBIT,
+		height: 844,
+		latency: 150,
+		name: "Slow phone",
+		phone: true,
+		width: 390,
+	},
+	{
+		cpu: 4,
+		down: 10 * MBIT,
+		height: 768,
+		latency: 40,
+		name: "Weak PC",
+		phone: false,
+		width: 1366,
+	},
+];
+/** How long the page is watched after its load: once still, once scrolled. */
+const WATCH_MS = 5000;
+
+/** In the page, before its own code: the largest paint and the long tasks. */
+function recordPaints() {
+	const seen = { blocked: 0, lcp: 0 };
+	window.__speed = seen;
+	new PerformanceObserver((list) => {
+		for (const entry of list.getEntries()) {
+			seen.lcp = entry.startTime;
+		}
+	}).observe({ buffered: true, type: "largest-contentful-paint" });
+	new PerformanceObserver((list) => {
+		for (const entry of list.getEntries()) {
+			seen.blocked += Math.max(0, entry.duration - 50);
+		}
+	}).observe({ buffered: true, type: "longtask" });
+}
+
+/** In the page: frames per second for `ms`, scrolling down if asked. */
+function countFrames({ ms, scroll }) {
+	return new Promise((resolve) => {
+		const start = performance.now();
+		let frames = 0;
+		const step = (now) => {
+			if (now - start >= ms) {
+				resolve((frames * 1000) / (now - start));
+				return;
+			}
+			frames += 1;
+			if (scroll) {
+				window.scrollBy({ behavior: "instant", top: 12 });
+			}
+			requestAnimationFrame(step);
+		};
+		requestAnimationFrame(step);
+	});
+}
+
+async function load(browser, device, path, mode) {
+	const context = await browser.newContext({
+		colorScheme: "dark",
+		deviceScaleFactor: device.phone ? 2 : 1,
+		hasTouch: device.phone,
+		isMobile: device.phone,
+		viewport: { height: device.height, width: device.width },
+	});
+	try {
+		await context.addCookies([
+			{
+				name: "titan-look",
+				url: SITE,
+				value: `accent%3Dtitan%26lite%3D${mode}`,
+			},
+		]);
+		await context.addInitScript(recordPaints);
+		const page = await context.newPage();
+		const cdp = await context.newCDPSession(page);
+		await cdp.send("Network.enable");
+		await cdp.send("Network.emulateNetworkConditions", {
+			downloadThroughput: device.down,
+			latency: device.latency,
+			offline: false,
+			uploadThroughput: device.down / 2,
+		});
+		await cdp.send("Emulation.setCPUThrottlingRate", { rate: device.cpu });
+		let bytes = 0;
+		let requests = 0;
+		cdp.on("Network.loadingFinished", (event) => {
+			bytes += event.encodedDataLength;
+			requests += 1;
+		});
+		await page.goto(`${SITE}${path}`, { timeout: 120_000, waitUntil: "load" });
+		await page.waitForTimeout(4000);
+		const still = await page.evaluate(countFrames, {
+			ms: WATCH_MS,
+			scroll: false,
+		});
+		const scrolled = await page.evaluate(countFrames, {
+			ms: WATCH_MS,
+			scroll: true,
+		});
+		const paints = await page.evaluate(() => ({
+			...window.__speed,
+			loaded: performance.getEntriesByType("navigation")[0]?.loadEventEnd ?? 0,
+		}));
+		await cdp.send("HeapProfiler.enable");
+		await cdp.send("HeapProfiler.collectGarbage");
+		const { usedSize } = await cdp.send("Runtime.getHeapUsage");
+		return {
+			blocked: paints.blocked,
+			heap: usedSize / 1_048_576,
+			lcp: paints.lcp,
+			loaded: paints.loaded,
+			requests,
+			scrolled,
+			size: bytes / 1_048_576,
+			still,
+		};
+	} finally {
+		await context.close();
+	}
+}
+
+const COLUMNS = [
+	["Largest paint", "lcp", (v) => `${(v / 1000).toFixed(1)} s`],
+	["Loaded", "loaded", (v) => `${(v / 1000).toFixed(1)} s`],
+	["Page blocked", "blocked", (v) => `${(v / 1000).toFixed(1)} s`],
+	["Frames, still", "still", (v) => `${v.toFixed(0)} fps`],
+	["Frames, scrolling", "scrolled", (v) => `${v.toFixed(0)} fps`],
+	["Memory (JS)", "heap", (v) => `${v.toFixed(0)} MB`],
+	["Downloaded", "size", (v) => `${v.toFixed(1)} MB`],
+	["Requests", "requests", (v) => v.toFixed(0)],
+];
+const median = (values) =>
+	[...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+
+const lines = [
+	`| Device | Page | Low performance mode | ${COLUMNS.map(([title]) => title).join(" | ")} |`,
+	`| --- | --- | --- | ${COLUMNS.map(() => "---").join(" | ")} |`,
+];
+let failed = 0;
+const chrome = await chromium.launch({
+	args: ["--enable-unsafe-swiftshader"],
+});
+for (const device of DEVICES) {
+	for (const path of pages) {
+		for (const mode of modes) {
+			const results = [];
+			for (let run = 0; run < runs; run += 1) {
+				try {
+					results.push(await load(chrome, device, path, mode));
+				} catch (error) {
+					console.error(
+						`${device.name} ${path} ${mode}: ${String(error).slice(0, 200)}`
+					);
+				}
+			}
+			if (results.length === 0) {
+				failed += 1;
+				continue;
+			}
+			const cells = COLUMNS.map(([, key, show]) =>
+				show(median(results.map((result) => result[key])))
+			);
+			const line = `| ${device.name} | \`${path}\` | ${mode} | ${cells.join(" | ")} |`;
+			console.log(line);
+			lines.push(line);
+		}
+	}
+}
+await chrome.close();
+if (process.env.GITHUB_STEP_SUMMARY) {
+	appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join("\n")}\n`);
+}
+if (failed > 0) {
+	console.error(`${failed} pages gave no numbers`);
+	process.exit(1);
+}
