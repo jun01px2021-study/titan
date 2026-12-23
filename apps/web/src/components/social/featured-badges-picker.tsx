@@ -22,7 +22,8 @@ import { StaffLevelBadge } from "@/components/progression/staff-level-badge";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
-import { type FeaturedOption, FeaturedPicker } from "./featured-picker";
+import type { FeaturedOption } from "./featured-chosen";
+import { FeaturedPicker } from "./featured-picker";
 import { earnedMedals } from "./profile-medals-model";
 import { type StaffLevels, staffShelves } from "./profile-medals-staff";
 import { useProfileMedals } from "./use-profile-medals";
