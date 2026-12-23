@@ -31,6 +31,8 @@
 //   full name of each mentioned player stands in place of what was typed, in
 //   the look of their loadout (chat/mention-look.ts); `drawOwnLine` does the
 //   same for a line on the sender's own server.
+// - A website line has no server that drew it: chat/sender-look.ts draws it
+//   with the sender's saved loadout, after the grey "(Web)" (titantf/titan#1723).
 import { byteLength } from "@hype/contracts/name-tags";
 import { ChatMessageModel, mongoose } from "@hype/db";
 import {
@@ -61,6 +63,7 @@ import {
 	type PlayerLineRow,
 	playerLineText,
 } from "../../chat/player-line-reads";
+import { senderLine } from "../../chat/sender-look";
 import {
 	chatServerNames,
 	gameServerTag,
@@ -142,7 +145,8 @@ export interface GameChatLine {
 	steamId: string;
 	/**
 	 * The line as the sender's server drew it (titantf/titan#813), the players
-	 * it mentions by name (#1568). "" for a website line without mentions.
+	 * it mentions by name (#1568); a website line as the game would draw it for
+	 * its sender (#1723). "" for the plain look: white name, white text.
 	 */
 	styled: string;
 	web: boolean;
@@ -173,13 +177,16 @@ async function styledOf(
 	line: { message: string; name: string; tag: string }
 ): Promise<string> {
 	const mentions = usable(row);
-	const drawn = row.global && !row.web ? (row.styled ?? "") : "";
+	const before = SERVER_TAG_BYTES + byteLength(line.tag);
+	const drawn = row.web
+		? await senderLine(row.steamId, { before, message: line.message })
+		: (row.global && row.styled) || "";
 	if (!drawn && mentions.length === 0) {
 		return "";
 	}
 	// A line without a drawing of its own gets titan-chat's plain look.
 	const styled = await drawLine({
-		before: SERVER_TAG_BYTES + byteLength(line.tag),
+		before,
 		mentions,
 		message: row.message ?? "",
 		styled: drawn || `${WHITE}${line.name} : ${line.message}`,

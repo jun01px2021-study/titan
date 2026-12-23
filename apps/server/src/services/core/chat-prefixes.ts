@@ -3,6 +3,7 @@
 // colour, sent to the game as `social.prefixes` and shown by titan-chat; an
 // empty text means the player has none, and then the website, the !settings
 // menu and the game API do not let them pick it.
+import { rebirthColor } from "@hype/contracts/chat-prefix-look";
 import type { ChatPrefixNeed } from "@hype/contracts/player-settings";
 import type { SeasonBadgeKind } from "@hype/contracts/progression";
 import { rebirthMark } from "@hype/contracts/rebirth";
@@ -75,18 +76,11 @@ export function badgeText(
 	return NONE;
 }
 
-/** Rebirth colours, the ones of the R mark in the level tag (titan/level.inc). */
-const REBIRTH_COLORS = ["4B69FF", "8847FF", "D32CE6", "EB4B4B"];
-
 export function rebirthText(count: number | null | undefined): PrefixText {
 	const mark = rebirthMark(count);
-	if (!(mark && count)) {
-		return NONE;
-	}
-	if (count >= 10) {
-		return { color: "FF8C1A", text: mark };
-	}
-	return { color: REBIRTH_COLORS[count - 1] ?? "E4AE39", text: mark };
+	return mark && count
+		? { color: rebirthColor(count).slice(1), text: mark }
+		: NONE;
 }
 
 /** The season part, kept a minute like the live season boards. */

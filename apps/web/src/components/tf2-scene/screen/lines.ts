@@ -1,39 +1,29 @@
 // What the Titan plugins print, as coloured runs for the website previews.
 // Each builder ports one plugin function, named beside it, so the preview
 // shows the same text and colours as the game:
-// - chat: titan-chat/format.sp (Format_Name, Format_Prefix, Format_LevelTier)
-//   and say.sp (Say_Broadcast, Say_Divider).
+// - chat: titan-chat/format.sp (Format_Name) and say.sp (Say_Broadcast,
+//   Say_Divider). The prefix comes from @hype/contracts/chat-prefix-look, which
+//   the API draws website lines in game with.
 // - target HUD: titan-hud/target.sp, ranks from titan-hud/globals.sp.
 // - level HUD: titan-hud/level.sp (Level_Draw) and pure.sp.
 // - fake item: titan-plus/fakeitem.sp.
-
-/** Some text in one colour (#RRGGBB). */
-export interface Run {
-	color: string;
-	text: string;
-}
+import {
+	CHAT_DEFAULT,
+	hexOf,
+	PLUS_PINK,
+	paintPrefix,
+	prefixRuns,
+	type Run,
+	WHITE,
+} from "@hype/contracts/chat-prefix-look";
 
 export type Team = "blu" | "red";
 
-/** TF2's \x01 default chat colour. */
-export const CHAT_DEFAULT = "#FBECCB";
-/** titan-chat C_WHITE. */
-export const WHITE = "#FFFFFF";
 /** titan-chat C_TEAM_RED and C_TEAM_BLU. */
 export const TEAM_COLOR: Record<Team, string> = {
 	blu: "#5885A2",
 	red: "#B8383B",
 };
-/** The Titan+ heart (custom4 flag) and the Titan+ prefix pink. */
-export const PLUS_PINK = "#EF4293";
-
-const HEX6 = /^#?([0-9a-f]{6})$/i;
-
-/** "#RRGGBB" for a saved colour ("ff8800" or "#ff8800"), else null. */
-export function hexOf(value: string | null | undefined): string | null {
-	const match = HEX6.exec((value ?? "").trim());
-	return match ? `#${match[1]?.toUpperCase()}` : null;
-}
 
 /** Titan_FormatNumber: 12345 -> "12,345". */
 export function formatNumber(value: number): string {
@@ -42,95 +32,8 @@ export function formatNumber(value: number): string {
 	return whole < 0 ? `-${digits}` : digits;
 }
 
-const TIER_COLORS = [
-	"#B0C3D9",
-	"#5E98D9",
-	"#4B69FF",
-	"#8847FF",
-	"#D32CE6",
-	"#EB4B4B",
-] as const;
-const BAND_COLORS = ["#9F5538", "#AFBDC3", "#CCA917"] as const;
-
-/** Format_LevelTier: the "Lvl 12 ★ | " chat prefix for `level`. */
-export function levelTierRuns(input: number): Run[] {
-	const level = Math.max(1, Math.trunc(input));
-	const bar = { color: WHITE, text: "| " };
-	if (level <= 1200) {
-		const tier = Math.trunc((level - 1) / 150);
-		const shown = level - tier * 150;
-		const color = TIER_COLORS[Math.trunc((shown - 1) / 25)] ?? WHITE;
-		return [{ color, text: `Lvl ${shown} ${"★".repeat(tier)}` }, bar];
-	}
-	if (level <= 2700) {
-		const band = Math.trunc((level - 1201) / 500);
-		const base = 1200 + band * 500;
-		const count = Math.trunc((level - base - 1) / 100) + 1;
-		const shown = level - (base + (count - 1) * 100);
-		return [
-			{
-				color: BAND_COLORS[band] ?? WHITE,
-				text: `Lvl ${shown} ${"★".repeat(count)}`,
-			},
-			bar,
-		];
-	}
-	if (level <= 3200) {
-		const count = Math.trunc((level - 2701) / 100) + 1;
-		const shown = level - (2700 + (count - 1) * 100);
-		return [
-			{ color: "#30405F", text: `Lvl ${shown} ` },
-			{ color: "#CCA917", text: "★".repeat(count) },
-			bar,
-		];
-	}
-	const count = level > 3600 ? 5 : Math.trunc((level - 3201) / 100) + 1;
-	const shown =
-		level > 3600 ? level - 3600 : level - (3200 + (count - 1) * 100);
-	const stars: Run[] = Array.from({ length: count }, (_, i) => ({
-		color: i % 2 === 0 ? "#BBD3FF" : "#D5C68C",
-		text: "★",
-	}));
-	return [{ color: "#343846", text: `Lvl ${shown} ` }, ...stars, bar];
-}
-
 /** The chat prefix choices a preview can show without live game stats. */
 export const SHOWN_PREFIXES = new Set([-1, 1, 2, 21]);
-
-/**
- * Format_Prefix for the choices in SHOWN_PREFIXES (None, Level Tier, Level,
- * Titan+); null for one that needs live stats (XP, ranks, kills, country) or
- * is picked at random.
- */
-export function prefixRuns(
-	prefix: number,
-	player: { level: number; plus: boolean }
-): Run[] | null {
-	switch (prefix) {
-		case -1:
-			return [];
-		case 1:
-			return levelTierRuns(player.level);
-		case 2:
-			return [
-				{ color: CHAT_DEFAULT, text: `Lvl ${formatNumber(player.level)} | ` },
-			];
-		case 21:
-			// Format_Special: the tag when eligible, else "I ♥ Titan+ | ".
-			return player.plus
-				? [
-						{ color: PLUS_PINK, text: "Titan+ " },
-						{ color: WHITE, text: "| " },
-					]
-				: [
-						{ color: CHAT_DEFAULT, text: "I " },
-						{ color: PLUS_PINK, text: "♥ " },
-						{ color: WHITE, text: "Titan+ | " },
-					];
-		default:
-			return null;
-	}
-}
 
 export interface ChatPlayer {
 	/** Titan+ custom tag (customTitle), shown without brackets. */
@@ -147,16 +50,10 @@ export interface ChatPlayer {
 	team: Team;
 }
 
-/** Format_PaintPrefix: the special tags (YouTube to Contributor) keep their colours. */
-const keepsColours = (prefix: number) => prefix >= 19 && prefix <= 26;
-
 function paintedPrefix(player: ChatPlayer): Run[] {
 	const runs = prefixRuns(player.prefix, player) ?? [];
-	const color =
-		player.plus && !keepsColours(player.prefix)
-			? hexOf(player.prefixColor)
-			: null;
-	return color ? runs.map(({ text }) => ({ color, text })) : runs;
+	const color = player.plus ? hexOf(player.prefixColor) : null;
+	return paintPrefix(player.prefix, runs, color);
 }
 
 /**

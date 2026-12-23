@@ -1,14 +1,15 @@
-// How the players a game chat line mentions look in game (titantf/titan#1568):
+// How the players a game chat line names look in game (titantf/titan#1568):
 // the name they play with, in the colours, tags and icons of their loadout, as
 // titan-chat draws it on their own server (Format_Name). Read here because
 // their server is often another one than the server that shows the line.
+// sender-look.ts draws the sender of a website line with it (#1723).
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { parseNameDye } from "@hype/contracts/name-tags";
 import { ProfileModel } from "@hype/db";
-import { PLUS_TAG_MAX } from "@hype/game-contract";
+import { type LoadoutSection, PLUS_TAG_MAX } from "@hype/game-contract";
 
 import { logEvent } from "../../lib/request-log";
-import { isPlusActive, loadUserCards } from "../core/user-cards";
+import { isPlusActive, loadUserCards, type UserCard } from "../core/user-cards";
 import { contributorLevelOf, gameRoleBadges } from "../game/core/chat-icons";
 import type { GameProfile } from "../game/core/types";
 import { loadLoadoutSection } from "../game/items/sections";
@@ -29,12 +30,33 @@ const WHITE = "FFFFFF";
 export const chatName = (name: string | null | undefined): string =>
 	withoutAfkTag(stripGameMarkup(plainPlayerName(name), 64));
 
+/** A player's look, with what it was read from. */
+export interface PlayerLook {
+	card: UserCard;
+	/** Shows a Contributor badge. */
+	contributor: boolean;
+	look: MentionLook;
+	profile: GameProfile | null;
+	/** What they wear, by loadout slot. */
+	slots: LoadoutSection["slots"];
+	/** The name wears the staff star. */
+	staffIcon: boolean;
+}
+
 /** The looks by SteamID64; a player without a profile has none. */
 export async function mentionLooks(
 	steamIds: readonly string[]
 ): Promise<Map<string, MentionLook>> {
+	const players = await playerLooks(steamIds);
+	return new Map([...players].map(([id, player]) => [id, player.look]));
+}
+
+/** The same, with what the looks were read from. */
+export async function playerLooks(
+	steamIds: readonly string[]
+): Promise<Map<string, PlayerLook>> {
 	const ids = [...new Set(steamIds)];
-	const looks = new Map<string, MentionLook>();
+	const looks = new Map<string, PlayerLook>();
 	if (ids.length === 0) {
 		return looks;
 	}
@@ -70,17 +92,25 @@ export async function mentionLooks(
 			const ownColor = team === 3 ? dye?.blu : dye?.red;
 			const title = stripGameMarkup(profile?.customTitle ?? "", PLUS_TAG_MAX);
 			looks.set(steamId, {
-				color: ownColor ?? TEAM_COLORS[team] ?? WHITE,
-				icons: [
-					...chatIcons.staff,
-					...chatIcons.plus,
-					...chatIcons.contributor,
-				],
-				name,
-				tags: card.tags,
-				title: title
-					? { color: profile?.customTitleColor ?? "", text: title }
-					: null,
+				card,
+				contributor: contributorLevel > 0,
+				look: {
+					birthday: card.birthday,
+					color: ownColor ?? TEAM_COLORS[team] ?? WHITE,
+					icons: [
+						...chatIcons.staff,
+						...chatIcons.plus,
+						...chatIcons.contributor,
+					],
+					name,
+					tags: card.tags,
+					title: title
+						? { color: profile?.customTitleColor ?? "", text: title }
+						: null,
+				},
+				profile: profile ?? null,
+				slots: loadout.slots,
+				staffIcon: chatIcons.staff.length > 0,
 			});
 		})
 	);

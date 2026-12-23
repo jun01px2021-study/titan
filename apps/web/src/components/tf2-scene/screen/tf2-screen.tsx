@@ -5,10 +5,9 @@
 // text at its SetHudTextParams screen fraction, in Verdana 12. A narrow frame
 // shows the left part of the screen (tf2-scene.css). The map is a 2Fort
 // screenshot (public/hud/tf2/CREDITS.txt).
+import type { Run } from "@hype/contracts/chat-prefix-look";
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
-
-import type { Run } from "./lines";
 
 /** Coloured runs of one line. */
 export function Runs({ runs }: { runs: readonly Run[] }) {

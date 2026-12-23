@@ -4,12 +4,9 @@ import {
 	chatNameRuns,
 	fakeItemRuns,
 	formatNumber,
-	hexOf,
 	hudColor,
 	levelBar,
 	levelHudLines,
-	levelTierRuns,
-	prefixRuns,
 	progression,
 	sayLineRuns,
 	targetHudLines,
@@ -24,83 +21,6 @@ describe("formatNumber", () => {
 		expect(formatNumber(1000)).toBe("1,000");
 		expect(formatNumber(1_234_567)).toBe("1,234,567");
 		expect(formatNumber(-20_000)).toBe("-20,000");
-	});
-});
-
-describe("hexOf", () => {
-	test("reads saved colours with or without #", () => {
-		expect(hexOf("ff8800")).toBe("#FF8800");
-		expect(hexOf("#00aaFF")).toBe("#00AAFF");
-		expect(hexOf("")).toBeNull();
-		expect(hexOf("fff")).toBeNull();
-	});
-});
-
-describe("levelTierRuns (Format_LevelTier)", () => {
-	test("tier 0 has no stars", () => {
-		expect(levelTierRuns(1)).toEqual([
-			{ color: "#B0C3D9", text: "Lvl 1 " },
-			{ color: "#FFFFFF", text: "| " },
-		]);
-		expect(levelTierRuns(26)[0]?.color).toBe("#5E98D9");
-		expect(levelTierRuns(150)[0]).toEqual({
-			color: "#EB4B4B",
-			text: "Lvl 150 ",
-		});
-	});
-	test("each 150 levels adds a star and restarts the number", () => {
-		expect(levelTierRuns(151)[0]).toEqual({
-			color: "#B0C3D9",
-			text: "Lvl 1 ★",
-		});
-		expect(levelTierRuns(1200)[0]).toEqual({
-			color: "#EB4B4B",
-			text: "Lvl 150 ★★★★★★★",
-		});
-	});
-	test("bronze, silver and gold bands", () => {
-		expect(levelTierRuns(1201)[0]).toEqual({
-			color: "#9F5538",
-			text: "Lvl 1 ★",
-		});
-		expect(levelTierRuns(1700)[0]).toEqual({
-			color: "#9F5538",
-			text: "Lvl 100 ★★★★★",
-		});
-		expect(levelTierRuns(1701)[0]).toEqual({
-			color: "#AFBDC3",
-			text: "Lvl 1 ★",
-		});
-		expect(levelTierRuns(2700)[0]).toEqual({
-			color: "#CCA917",
-			text: "Lvl 100 ★★★★★",
-		});
-	});
-	test("navy with gold stars, then the top band", () => {
-		expect(levelTierRuns(2701)).toEqual([
-			{ color: "#30405F", text: "Lvl 1 " },
-			{ color: "#CCA917", text: "★" },
-			{ color: "#FFFFFF", text: "| " },
-		]);
-		expect(text(levelTierRuns(3201))).toBe("Lvl 1 ★| ");
-		expect(text(levelTierRuns(3650))).toBe("Lvl 50 ★★★★★| ");
-		expect(levelTierRuns(3650)[2]?.color).toBe("#D5C68C");
-	});
-});
-
-describe("prefixRuns (Format_Prefix)", () => {
-	const player = { level: 1234, plus: true };
-	test("None, Level and Titan+", () => {
-		expect(prefixRuns(-1, player)).toEqual([]);
-		expect(text(prefixRuns(2, player) ?? [])).toBe("Lvl 1,234 | ");
-		expect(text(prefixRuns(21, player) ?? [])).toBe("Titan+ | ");
-		expect(text(prefixRuns(21, { ...player, plus: false }) ?? [])).toBe(
-			"I ♥ Titan+ | "
-		);
-	});
-	test("live-stat and random prefixes are not guessed", () => {
-		expect(prefixRuns(0, player)).toBeNull();
-		expect(prefixRuns(3, player)).toBeNull();
 	});
 });
 
@@ -130,7 +50,7 @@ describe("chat line", () => {
 			{ color: "#8CC152", text: "| " },
 		]);
 		expect(chatNameRuns({ ...painted, plus: false })[0]?.color).toBe("#B0C3D9");
-		expect(chatNameRuns({ ...painted, prefix: 21 })[0]?.color).toBe("#EF4293");
+		expect(chatNameRuns({ ...painted, prefix: 21 })[0]?.color).toBe("#FF8AC6");
 	});
 	test("an unset tag colour is white; BLU name colour", () => {
 		const runs = chatNameRuns({
