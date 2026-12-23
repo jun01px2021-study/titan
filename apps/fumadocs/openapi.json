@@ -9621,7 +9621,11 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"attributes":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"id":{"type":"string"}},
+												"properties": {
+													"attributes": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},
+													"id": {"type":"string"},
+													"reason": {"type":"string"}
+												},
 												"required": ["attributes","id"],
 												"additionalProperties": false
 											}
@@ -9642,7 +9646,7 @@
 				},
 				"tags": ["balance"],
 				"summary": "The weapons of a list that differ from its config file",
-				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2"]}}]
+				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans"]}}]
 			}
 		},
 		"/api/balance/{list}/suggestions": {
@@ -9682,7 +9686,7 @@
 													"decidedAt": {"type":["string","null"]},
 													"downvotes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"id": {"type":"string"},
-													"list": {"type":"string","enum":["x1000","x1000-mvm","x10","ff2"]},
+													"list": {"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans"]},
 													"myVote": {"anyOf":[{"type":"number","const":-1},{"type":"number","const":0},{"type":"number","const":1}]},
 													"note": {"type":"string"},
 													"reason": {"type":"string"},
@@ -9715,7 +9719,7 @@
 				"tags": ["balance"],
 				"summary": "Suggested weapon changes: open, passed or decided",
 				"parameters": [
-					{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2"]}},
+					{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans"]}},
 					{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}},
 					{"in":"query","name":"sort","required":false,"schema":{"default":"new","type":"string","enum":["new","votes"]}},
 					{"in":"query","name":"view","required":false,"schema":{"default":"open","type":"string","enum":["open","passed","decided"]}},
@@ -9753,7 +9757,7 @@
 										"decidedAt": {"type":["string","null"]},
 										"downvotes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"id": {"type":"string"},
-										"list": {"type":"string","enum":["x1000","x1000-mvm","x10","ff2"]},
+										"list": {"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans"]},
 										"myVote": {"anyOf":[{"type":"number","const":-1},{"type":"number","const":0},{"type":"number","const":1}]},
 										"note": {"type":"string"},
 										"reason": {"type":"string"},
@@ -9782,7 +9786,7 @@
 				"tags": ["balance"],
 				"summary": "Suggest a change of one weapon for players to vote on",
 				"parameters": [
-					{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2"]}},
+					{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans"]}},
 					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
 				],
 				"requestBody": {
@@ -9838,7 +9842,7 @@
 										"decidedAt": {"type":["string","null"]},
 										"downvotes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"id": {"type":"string"},
-										"list": {"type":"string","enum":["x1000","x1000-mvm","x10","ff2"]},
+										"list": {"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans"]},
 										"myVote": {"anyOf":[{"type":"number","const":-1},{"type":"number","const":0},{"type":"number","const":1}]},
 										"note": {"type":"string"},
 										"reason": {"type":"string"},
@@ -36988,7 +36992,7 @@
 									"type": "object",
 									"properties": {
 										"changed": {"type":"array","items":{"type":"string"}},
-										"list": {"type":"string","enum":["x1000","x1000-mvm","x10","ff2"]},
+										"list": {"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans"]},
 										"version": {"type":"integer","minimum":0,"maximum":2147483647},
 										"weapons": {
 											"type": "array",
@@ -36996,7 +37000,9 @@
 												"type": "object",
 												"properties": {
 													"attributes": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":63},"value":{"type":"string","minLength":1,"maxLength":7}},"required":["name","value"],"additionalProperties":false}},
-													"keys": {"type":"array","items":{"type":"string","minLength":1,"maxLength":63}}
+													"keys": {"type":"array","items":{"type":"string","minLength":1,"maxLength":63}},
+													"name": {"type":"string","minLength":1,"maxLength":63},
+													"reason": {"type":"string","maxLength":191}
 												},
 												"required": ["attributes","keys"],
 												"additionalProperties": false
@@ -37017,7 +37023,10 @@
 				},
 				"tags": ["game"],
 				"summary": "A weapon list with the changes made on titan.tf (ETag/304)",
-				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2"]}},{"in":"query","name":"over","required":false,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2"]}}],
+				"parameters": [
+					{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans"]}},
+					{"in":"query","name":"over","required":false,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans"]}}
+				],
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}
@@ -37034,7 +37043,7 @@
 				},
 				"tags": ["game"],
 				"summary": "Report the version of a weapon list the calling server uses",
-				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2"]}}],
+				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans"]}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"version":{"type":"integer","minimum":0,"maximum":2147483647}},"required":["version"]}}},"required":true},
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
@@ -73384,7 +73393,11 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"attributes":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"id":{"type":"string"}},
+												"properties": {
+													"attributes": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},
+													"id": {"type":"string"},
+													"reason": {"type":"string"}
+												},
 												"required": ["attributes","id"],
 												"additionalProperties": false
 											}
@@ -73414,7 +73427,7 @@
 				},
 				"tags": ["servers"],
 				"summary": "A weapon list: its live version and what each server runs",
-				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2"]}}],
+				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans"]}}],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			},
@@ -73431,7 +73444,11 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"attributes":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"id":{"type":"string"}},
+												"properties": {
+													"attributes": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},
+													"id": {"type":"string"},
+													"reason": {"type":"string"}
+												},
 												"required": ["attributes","id"],
 												"additionalProperties": false
 											}
@@ -73467,7 +73484,7 @@
 				"tags": ["servers"],
 				"summary": "Change weapons of a list (loads at the next map change)",
 				"parameters": [
-					{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2"]}},
+					{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans"]}},
 					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
 				],
 				"requestBody": {
@@ -73516,7 +73533,11 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"attributes":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"id":{"type":"string"}},
+												"properties": {
+													"attributes": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},
+													"id": {"type":"string"},
+													"reason": {"type":"string"}
+												},
 												"required": ["attributes","id"],
 												"additionalProperties": false
 											}
@@ -73552,7 +73573,7 @@
 				"tags": ["servers"],
 				"summary": "Go back to an older version of a list (0: the config file)",
 				"parameters": [
-					{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2"]}},
+					{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans"]}},
 					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
 				],
 				"requestBody": {
@@ -73620,7 +73641,10 @@
 				},
 				"tags": ["servers"],
 				"summary": "Every version of a weapon list, newest first",
-				"parameters": [{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2"]}},{"in":"query","name":"before","required":false,"schema":{"type":"integer","minimum":1,"maximum":9007199254740991}}],
+				"parameters": [
+					{"in":"path","name":"list","required":true,"schema":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans"]}},
+					{"in":"query","name":"before","required":false,"schema":{"type":"integer","minimum":1,"maximum":9007199254740991}}
+				],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -73639,7 +73663,11 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"attributes":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"id":{"type":"string"}},
+												"properties": {
+													"attributes": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},
+													"id": {"type":"string"},
+													"reason": {"type":"string"}
+												},
 												"required": ["attributes","id"],
 												"additionalProperties": false
 											}
@@ -73730,7 +73758,7 @@
 										"decidedAt": {"type":["string","null"]},
 										"downvotes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"id": {"type":"string"},
-										"list": {"type":"string","enum":["x1000","x1000-mvm","x10","ff2"]},
+										"list": {"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans"]},
 										"myVote": {"anyOf":[{"type":"number","const":-1},{"type":"number","const":0},{"type":"number","const":1}]},
 										"note": {"type":"string"},
 										"reason": {"type":"string"},

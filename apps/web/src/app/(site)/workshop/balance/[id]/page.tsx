@@ -1,5 +1,6 @@
 // One suggested weapon change (#1706): old and new values, the vote, what
 // staff decided, and the comments.
+import { diffText } from "@hype/contracts/balance/changes";
 import { BALANCE_LISTS } from "@hype/contracts/balance/lists";
 import {
 	BALANCE_PASS_SHARE,
@@ -48,13 +49,7 @@ const load = cache(async (id: string) => {
 
 /** "fire rate bonus 0.4 to 0.5, damage bonus removed" */
 const changesText = ({ after, before }: BalanceSuggestion) =>
-	suggestedChanges(before, after)
-		.map(({ after: next, before: old, name }) =>
-			next === null
-				? `${name} removed`
-				: `${name} ${old ?? "not set"} to ${next}`
-		)
-		.join(", ");
+	suggestedChanges(before, after).map(diffText).join(", ");
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const suggestion = await load((await params).id);

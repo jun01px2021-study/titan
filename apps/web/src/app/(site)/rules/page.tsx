@@ -7,7 +7,10 @@ import {
 	LegalTable,
 } from "@/components/core/legal-document";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
-import { MaWeaponBansTable } from "@/components/servers/ma-weapon-bans";
+import {
+	MaWeaponBansTable,
+	MaWeaponBansVotes,
+} from "@/components/servers/ma-weapon-bans";
 import { MA_WEAPON_BANS_REPO } from "@/lib/ma-weapon-bans";
 import { pageMetadata } from "@/lib/seo";
 
@@ -198,12 +201,13 @@ const SECTIONS: LegalDocSection[] = [
 				</p>
 				<MaWeaponBansTable />
 				<p>
-					The list and the plugin that enforces it are public in{" "}
+					To have a ban added or lifted, suggest it in the <MaWeaponBansVotes />
+					. When players vote for it and staff accept it, it is in the game from
+					the next map change on. The plugin that enforces the list is public in{" "}
 					<a href={MA_WEAPON_BANS_REPO} rel="noopener">
 						titantf/Machine-Attacks
 					</a>
-					. To have a ban added or lifted, open a ticket on{" "}
-					<Link href="/support">support</Link>.
+					.
 				</p>
 			</>
 		),

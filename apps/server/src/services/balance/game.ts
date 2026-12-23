@@ -1,7 +1,13 @@
 // What a game server reads and says about a balance list (#1706).
+import { balanceBans } from "@hype/contracts/balance/bans";
 import { balanceBase, baseWeapon } from "@hype/contracts/balance/base";
 import { balanceDiffs, balanceWeapons } from "@hype/contracts/balance/changes";
-import type { BalanceListId } from "@hype/contracts/balance/lists";
+import {
+	BAN,
+	type BalanceChange,
+	type BalanceListId,
+	isBanList,
+} from "@hype/contracts/balance/lists";
 import { BalanceLoadModel, type mongoose } from "@hype/db";
 import type { BalanceListResponse } from "@hype/game-contract";
 
@@ -49,6 +55,48 @@ async function changedSince(
 		: [];
 }
 
+/** A plugin reads a ban's reason into 192 bytes. */
+const REASON_BYTES = 191;
+const UNSAFE = /["\s]+/gu;
+
+/** One line without quotes, cut between two characters where it is too long. */
+function gameText(text: string): string {
+	let line = "";
+	let bytes = 0;
+	for (const letter of text.replaceAll(UNSAFE, " ").trim()) {
+		bytes += Buffer.byteLength(letter);
+		if (bytes > REASON_BYTES) {
+			break;
+		}
+		line += letter;
+	}
+	return line.trim();
+}
+
+/** The banned weapons only: also of version 0, for there is no file of them. */
+const gameBans = (list: BalanceListId, changes: readonly BalanceChange[]) =>
+	balanceBans(list, changes).map(({ keys, name, reason }) => ({
+		attributes: [BAN],
+		keys,
+		name,
+		reason: gameText(reason),
+	}));
+
+function gameWeapons(
+	list: BalanceListId,
+	{ changes, number }: Awaited<ReturnType<typeof liveVersion>>
+): BalanceListResponse["weapons"] {
+	if (isBanList(list)) {
+		return gameBans(list, changes);
+	}
+	return number === 0
+		? []
+		: balanceWeapons(list, changes).map(({ attributes, keys }) => ({
+				attributes,
+				keys,
+			}));
+}
+
 /** GET /api/game/v1/balance/:list */
 export async function gameBalance(
 	serverId: Id,
@@ -61,13 +109,7 @@ export async function gameBalance(
 		changed: await changedSince(serverId, list, live, over),
 		list,
 		version: live.number,
-		weapons:
-			live.number === 0
-				? []
-				: balanceWeapons(list, live.changes).map(({ attributes, keys }) => ({
-						attributes,
-						keys,
-					})),
+		weapons: gameWeapons(list, live),
 	};
 }
 

@@ -1,7 +1,7 @@
 // Balance Workshop (#1706): weapon changes that players suggest and vote on,
 // `?list=` picks the servers. Staff decide about the ones that pass.
 import { baseWeapon } from "@hype/contracts/balance/base";
-import { BALANCE_LISTS } from "@hype/contracts/balance/lists";
+import { BALANCE_LISTS, isBanList } from "@hype/contracts/balance/lists";
 import {
 	BALANCE_PASS_SHARE,
 	BALANCE_VOTE_DAYS,
@@ -35,7 +35,7 @@ const PATH = "/workshop/balance";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Suggest new weapon stats for Titan's x1000, x1000 MvM and Freak Fortress servers and vote on what other players suggest. Changes that pass go to staff and then into the game.",
+		"Suggest new weapon stats for Titan's x1000, x1000 MvM and Freak Fortress servers or weapon bans for Machine Attacks, and vote on what other players suggest. Changes that pass go to staff and then into the game.",
 	path: PATH,
 	title: "Weapon balance votes",
 });
@@ -48,6 +48,9 @@ export default async function BalanceWorkshopPage({
 	const params = await searchParams;
 	const list = balanceListParam(params.list);
 	const { note, where } = BALANCE_LISTS[list];
+	const what = isBanList(list)
+		? `Weapons nobody can use on the ${where}, picked by players.`
+		: `Weapon stats of the ${where}, changed by players.`;
 	const query = suggestionQuery(params, "open");
 	const [result, totals, me] = await Promise.all([
 		apiGet<BalanceSuggestionPage>(`/api/balance/${list}/suggestions`, {
@@ -76,7 +79,7 @@ export default async function BalanceWorkshopPage({
 						Suggest a change
 					</Link>
 				}
-				description={`Weapon stats of the ${where}, changed by players. ${note ? `${note} ` : ""}A vote runs ${BALANCE_VOTE_DAYS} days and passes with ${BALANCE_VOTES_MIN} votes or more and ${BALANCE_PASS_SHARE}% of them for it. Staff decide what goes into the game.`}
+				description={`${what} ${note ? `${note} ` : ""}A vote runs ${BALANCE_VOTE_DAYS} days and passes with ${BALANCE_VOTES_MIN} votes or more and ${BALANCE_PASS_SHARE}% of them for it. Staff decide what goes into the game.`}
 				title="Weapon balance votes"
 			/>
 			{weapon ? (

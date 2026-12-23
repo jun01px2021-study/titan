@@ -1,6 +1,7 @@
 // The lists as the config files have them (#1706). The JSON is made by
 // `bun run balance:base` (scripts/game/balance-base.ts): never edit it by hand.
 import ff2 from "./base/ff2.json";
+import maBans from "./base/ma-bans.json";
 import x10 from "./base/x10.json";
 import x1000 from "./base/x1000.json";
 import x1000Mvm from "./base/x1000-mvm.json";
@@ -8,6 +9,7 @@ import type { BalanceListId, BalanceWeapon } from "./lists";
 
 const LINES: Record<BalanceListId, readonly string[]> = {
 	ff2,
+	"ma-bans": maBans,
 	x10,
 	x1000,
 	"x1000-mvm": x1000Mvm,

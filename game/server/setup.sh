@@ -263,7 +263,7 @@ own=(titan-mapfetch titan-chattag); own+=(brofist); [[ ${TITAN_LOCK:-1} == 1 ]] 
 # !voteskip, !voteready). They need NativeVotes, which the hub loop below installs.
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_restart_wave mvm_jumptowave mvm_speedmode)
 # titantf/titan#593: MvM headshots, Machine Attacks subtitles, next episode (#643), talk timing (#715); !fov; x10 for vsh_ maps.
-[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes titan-matalk)
+[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes titan-matalk titan-ma-balance)
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(map-downloads)   # per-map downloads of the Memes vs Machines missions (#962, setup-potato-memes.sh)
 # cash: Set Cash 1.2.0 (#829, #1327), the archive has 1.1.0, which errors when a player leaves right after spawning.
 # buildinghats, tf2attributes: the archive's builds error on a removed building and on unload (#885). customvotes to votemute: tag and names in chat (#1729).

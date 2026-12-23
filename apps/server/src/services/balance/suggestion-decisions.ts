@@ -171,9 +171,13 @@ export async function acceptSuggestion({
 			}
 			const now = attributesOf(list, live, doc.weaponId) ?? [];
 			const voted = withSuggestion(doc.before, doc.after, now);
-			const changes = applyEdits(list, live, [
-				{ attributes: attributes ?? voted, id: doc.weaponId },
-			]);
+			const changes = applyEdits(
+				list,
+				live,
+				[{ attributes: attributes ?? voted, id: doc.weaponId }],
+				// What players read about a ban: from staff, else from who suggested it.
+				note || doc.reason
+			);
 			const result = attributesOf(list, changes, doc.weaponId) ?? [];
 			const { modifiedCount } = await BalanceSuggestionModel.updateOne(
 				{ _id: doc._id, status: "passed" },

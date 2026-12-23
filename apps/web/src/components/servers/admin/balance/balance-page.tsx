@@ -1,6 +1,8 @@
 import {
 	BALANCE_LISTS,
 	type BalanceListId,
+	isBanList,
+	listTitle,
 } from "@hype/contracts/balance/lists";
 import type { ReactNode } from "react";
 
@@ -22,12 +24,15 @@ export function BalancePage({
 	children: ReactNode;
 	list: BalanceListId;
 }) {
-	const { label, note, where } = BALANCE_LISTS[list];
+	const { note, where } = BALANCE_LISTS[list];
+	const what = isBanList(list)
+		? `Weapons nobody can use on the ${where}. Players get the stock weapon instead.`
+		: `What each weapon does on the ${where}.`;
 	return (
 		<StaffPage
 			actions={<BalanceListSwitch list={list} />}
-			description={`What each weapon does on the ${where}. ${note ? `${note} ` : ""}A saved change is in game after the next map change.`}
-			title={`${label} weapons`}
+			description={`${what} ${note ? `${note} ` : ""}A saved change is in game after the next map change.`}
+			title={listTitle(list)}
 		>
 			<SubNav
 				items={[
@@ -35,7 +40,7 @@ export function BalancePage({
 					{ href: balanceSuggestionsHref(list), title: "Votes" },
 					{ href: balanceHistoryHref(list), title: "Versions" },
 				]}
-				label={`${label} weapon pages`}
+				label={`${listTitle(list)} pages`}
 			/>
 			{children}
 		</StaffPage>

@@ -3,6 +3,7 @@
 // changed for its chat line.
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { balanceBase } from "@hype/contracts/balance/base";
+import { BAN } from "@hype/contracts/balance/lists";
 import { mongoose } from "@hype/db";
 import type { BalanceListResponse } from "@hype/game-contract";
 
@@ -100,6 +101,50 @@ describe("GET /balance/:list", () => {
 		]);
 		const wrong = await sim.request("GET", `${LIST}?over=nope`);
 		expect(wrong.status).toBe(400);
+	});
+});
+
+describe("the weapon bans", () => {
+	const BANS = "/balance/ma-bans";
+	const bans = async (sim: Sim) =>
+		(await (await sim.request("GET", BANS)).json()) as BalanceListResponse;
+
+	test("a server gets the banned weapons at version 0 too, with the reason", async () => {
+		const sim = await createSimServer(app);
+		const now = await bans(sim);
+		expect(now.version).toBe(0);
+		expect(now.weapons.map(({ name }) => name).sort()).toEqual([
+			"Cow Mangler 5000",
+			"Hitman's Heatmaker",
+			"Machina",
+			"Shooting Star",
+		]);
+	});
+
+	test("a saved ban has its reason in one short line, a lifted one is gone", async () => {
+		const sim = await createSimServer(app);
+		await sim.request("POST", `${BANS}/loaded`, { version: 0 });
+		await saveBalance({
+			base: 0,
+			edits: [
+				{ attributes: [BAN], id: "56" },
+				{ attributes: [], id: "526" },
+			],
+			list: "ma-bans",
+			log,
+			note: `Its "arrows"\npile up. ${"é".repeat(200)}`,
+			userId,
+		});
+		const now = await bans(sim);
+		expect([now.version, now.changed.sort()]).toEqual([
+			1,
+			["Huntsman", "Machina"],
+		]);
+		expect(now.weapons.some(({ name }) => name === "Machina")).toBe(false);
+		const huntsman = now.weapons.find(({ keys }) => keys.includes("1005"));
+		expect(huntsman).toMatchObject({ attributes: [BAN], keys: ["56", "1005"] });
+		expect(huntsman?.reason).toStartWith("Its arrows pile up. é");
+		expect(Buffer.byteLength(huntsman?.reason ?? "")).toBeLessThan(192);
 	});
 });
 

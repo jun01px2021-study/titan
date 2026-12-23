@@ -21,6 +21,8 @@ import {
 	type BalanceServer,
 	type BalanceVersionPage,
 	type BalanceVersionSource,
+	isBanList,
+	isBanned,
 } from "@hype/contracts/balance/lists";
 import {
 	BalanceLoadModel,
@@ -317,7 +319,9 @@ const tidy = (
 export function applyEdits(
 	list: BalanceListId,
 	live: readonly BalanceChange[],
-	edits: readonly BalanceChange[]
+	edits: readonly BalanceChange[],
+	/** Why, for the weapons these edits ban. */
+	reason = ""
 ): BalanceChange[] {
 	let changes = [...live];
 	const problems: string[] = [];
@@ -330,6 +334,9 @@ export function applyEdits(
 		changes = withChange(list, changes, {
 			attributes: tidy(list, edit.attributes),
 			id: edit.id,
+			...(reason && isBanList(list) && isBanned(edit.attributes)
+				? { reason }
+				: {}),
 		});
 	}
 	if (problems.length > 0) {
@@ -344,7 +351,7 @@ export const saveBalance = (
 ): Promise<BalanceListDetail> =>
 	addVersion(save, (live) =>
 		Promise.resolve({
-			changes: applyEdits(save.list, live, save.edits),
+			changes: applyEdits(save.list, live, save.edits, save.note),
 			restored: null,
 			source: "edit",
 		})

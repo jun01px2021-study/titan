@@ -3,11 +3,13 @@
 import { describe, expect, test } from "bun:test";
 
 import { ATTRIBUTES } from "../mvm/catalog/attributes";
+import { balanceBans } from "./bans";
 import { balanceBase, baseWeapon } from "./base";
 import {
 	attributeDiffs,
 	balanceDiffs,
 	balanceWeapons,
+	diffText,
 	isChanged,
 	withChange,
 } from "./changes";
@@ -22,6 +24,7 @@ import {
 	BALANCE_ATTRIBUTES_MAX,
 	BALANCE_LIST_IDS,
 	BALANCE_VALUE_MAX,
+	BAN,
 } from "./lists";
 
 const BAT = "tf_weapon_bat";
@@ -127,5 +130,71 @@ describe("how far an attribute may go", () => {
 		expect(attributeSpelling("x1000", " Fire Rate BONUS ")).toBe(
 			"fire rate bonus"
 		);
+	});
+});
+
+describe("weapon bans", () => {
+	const names = (changes: Parameters<typeof balanceBans>[1]) =>
+		balanceBans("ma-bans", changes).map(({ name }) => name);
+
+	test("the four bans from before the website, each with its report", () => {
+		const bans = balanceBans("ma-bans", []);
+		expect(bans.map(({ id }) => id).sort()).toEqual([
+			"30665",
+			"441",
+			"526",
+			"752",
+		]);
+		for (const { reason, source } of bans) {
+			expect(new TextEncoder().encode(reason).length).toBeLessThan(192);
+			expect(source).toStartWith("https://github.com/");
+		}
+	});
+
+	test("a ban with its reason, and one that is lifted", () => {
+		const huntsman = {
+			attributes: [BAN],
+			id: "56",
+			reason: "Its arrows pile up.",
+		};
+		const changes = withChange("ma-bans", withChange("ma-bans", [], huntsman), {
+			attributes: [],
+			id: "752",
+		});
+		expect(names(changes)).toContain("Huntsman");
+		expect(names(changes)).not.toContain("Hitman's Heatmaker");
+		expect(
+			balanceBans("ma-bans", changes).find(({ id }) => id === "56")
+		).toMatchObject({ reason: "Its arrows pile up.", source: null });
+		expect(
+			balanceDiffs("ma-bans", [], changes).map(({ after, before, name }) => [
+				name,
+				attributeDiffs(before, after).map(diffText),
+			])
+		).toEqual(
+			expect.arrayContaining([
+				["Huntsman", ["banned"]],
+				["Hitman's Heatmaker", ["allowed again"]],
+			])
+		);
+	});
+
+	test("a weapon is banned or not: no other attribute, no ban elsewhere", () => {
+		const problem = (list: "ma-bans" | "x1000", name: string, value: string) =>
+			attributeProblem(list, { name, value }, []);
+		expect(problem("ma-bans", BAN.name, "1")).toBeNull();
+		expect(problem("ma-bans", BAN.name, "0")).toContain("can be 1");
+		expect(problem("ma-bans", "damage bonus", "2")).toContain("cannot be used");
+		expect(problem("x1000", BAN.name, "1")).toContain("cannot be used");
+	});
+
+	test("a stock weapon is not on offer: it is what a player gets instead", () => {
+		const keys = new Set(
+			balanceBase("ma-bans").flatMap((weapon) => weapon.keys)
+		);
+		for (const stock of ["200", "205", "1141", "tf_weapon_bat", "9"]) {
+			expect(keys.has(stock)).toBe(false);
+		}
+		expect(keys.has("1005")).toBe(true);
 	});
 });

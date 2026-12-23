@@ -12,8 +12,15 @@ import { z } from "zod";
  * The lists a server can ask for. An x1000 server uses `x1000`, on Mann vs.
  * Machine maps with `x1000-mvm` on top; Freak Fortress maps use `x10` with
  * `ff2` on top. A weapon in the list on top does not use the one below.
+ * `ma-bans` is what nobody can use on Machine Attacks maps.
  */
-export const BALANCE_GAME_LISTS = ["x1000", "x1000-mvm", "x10", "ff2"] as const;
+export const BALANCE_GAME_LISTS = [
+	"x1000",
+	"x1000-mvm",
+	"x10",
+	"ff2",
+	"ma-bans",
+] as const;
 
 export const BalanceListParam = z.object({ list: z.enum(BALANCE_GAME_LISTS) });
 
@@ -34,6 +41,10 @@ export const BalanceGameWeapon = z.object({
 	attributes: z.array(BalanceGameAttribute),
 	/** Item definition indexes and weapon classes that get these attributes. */
 	keys: z.array(z.string().min(1).max(63)),
+	/** Only in `ma-bans`: how players know it. */
+	name: z.string().min(1).max(63).optional(),
+	/** Only in `ma-bans`: why it is banned, one line of at most 191 bytes. */
+	reason: z.string().max(191).optional(),
 });
 
 /**
@@ -41,7 +52,8 @@ export const BalanceGameWeapon = z.object({
  * the list, `weapons` is empty and the config file is right. From 1 up it has
  * every weapon of the list. `changed`: names of the weapons that differ from
  * the version this server reported last, for its chat line; empty when it
- * runs this version already or never reported one.
+ * runs this version already or never reported one. `ma-bans` has the banned
+ * weapons alone, at version 0 too: attribute `banned`, `name` and `reason`.
  */
 export const BalanceListResponse = z.object({
 	changed: z.array(z.string()),

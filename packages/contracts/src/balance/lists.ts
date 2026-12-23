@@ -3,7 +3,13 @@
 // (./base/<list>.json); a version holds the weapons that differ from it, and
 // the newest version is what the servers load at their next map change.
 
-export const BALANCE_LIST_IDS = ["x1000", "x1000-mvm", "x10", "ff2"] as const;
+export const BALANCE_LIST_IDS = [
+	"x1000",
+	"x1000-mvm",
+	"x10",
+	"ff2",
+	"ma-bans",
+] as const;
 export type BalanceListId = (typeof BALANCE_LIST_IDS)[number];
 
 export const isBalanceList = (id: unknown): id is BalanceListId =>
@@ -12,6 +18,8 @@ export const isBalanceList = (id: unknown): id is BalanceListId =>
 export const BALANCE_LISTS: Record<
 	BalanceListId,
 	{
+		/** It says which weapons nobody can use, not what they do. */
+		bans?: true;
 		label: string;
 		/** What its weapons do not count for. */
 		note?: string;
@@ -22,6 +30,11 @@ export const BALANCE_LISTS: Record<
 	}
 > = {
 	ff2: { label: "Freak Fortress", where: "Freak Fortress maps" },
+	"ma-bans": {
+		bans: true,
+		label: "Machine Attacks",
+		where: "Machine Attacks maps",
+	},
 	x10: {
 		label: "x10",
 		note: "It counts for weapons that are not in the Freak Fortress list.",
@@ -37,11 +50,29 @@ export const BALANCE_LISTS: Record<
 	"x1000-mvm": { label: "x1000 MvM", where: "x1000 MvM servers" },
 };
 
+export const isBanList = (list: BalanceListId): boolean =>
+	BALANCE_LISTS[list].bans === true;
+
+/** "x1000 weapons", "Machine Attacks weapon bans" */
+export const listTitle = (list: BalanceListId): string =>
+	`${BALANCE_LISTS[list].label} ${isBanList(list) ? "weapon bans" : "weapons"}`;
+
 /** One attribute of a weapon; the value is the number as the game reads it. */
 export interface BalanceAttribute {
 	name: string;
 	value: string;
 }
+
+/** What a banned weapon has in a ban list; the others there have nothing. */
+export const BAN: BalanceAttribute = { name: "banned", value: "1" };
+
+export const isBanned = (attributes: readonly BalanceAttribute[]): boolean =>
+	attributes.some(({ name }) => name === BAN.name);
+
+/** The weapon the other way round: banned, or allowed again. */
+export const flipBan = (
+	attributes: readonly BalanceAttribute[]
+): BalanceAttribute[] => (isBanned(attributes) ? [] : [BAN]);
 
 /** A weapon of a list. Skins and Botkillers with the same stats are one. */
 export interface BalanceWeapon {
@@ -57,6 +88,8 @@ export interface BalanceWeapon {
 export interface BalanceChange {
 	attributes: BalanceAttribute[];
 	id: string;
+	/** Why it is banned, as players read it in game. Only in a ban list. */
+	reason?: string;
 }
 
 /** The game reads the value into eight characters. */

@@ -1,5 +1,9 @@
 import { attributeDiffs, isChanged } from "@hype/contracts/balance/changes";
-import type { BalanceAttribute } from "@hype/contracts/balance/lists";
+import {
+	BAN,
+	type BalanceAttribute,
+	isBanned,
+} from "@hype/contracts/balance/lists";
 import { cn } from "@hype/ui/lib/utils";
 
 import { countLabel } from "@/lib/format";
@@ -25,6 +29,15 @@ export function AttributeChanges({
 	const rows = attributeDiffs(before, after);
 	const changed = rows.filter(isChanged);
 	const same = rows.length - changed.length;
+	if (changed.some(({ name }) => name === BAN.name)) {
+		return (
+			<p className={cn("text-sm", className)}>
+				{isBanned(after)
+					? "Allowed until now, banned with this change."
+					: "Banned until now, allowed again with this change."}
+			</p>
+		);
+	}
 	return (
 		<div className={cn("min-w-0 text-sm", className)}>
 			<table className="w-full table-fixed text-left">

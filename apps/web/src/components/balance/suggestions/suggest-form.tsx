@@ -1,16 +1,19 @@
 "use client";
 
 // Suggest a change of one weapon (#1706): pick it, change its attributes, see
-// old and new side by side and what others suggest for it, say why.
+// old and new side by side and what others suggest for it, say why. In a list
+// of bans the pick is the change: a ban, or the end of one.
 import {
 	attributesOf,
 	balanceWeapons,
 	sameAttributes,
 } from "@hype/contracts/balance/changes";
-import type {
-	BalanceAttribute,
-	BalanceListId,
-	BalanceWeapon,
+import {
+	type BalanceAttribute,
+	type BalanceListId,
+	type BalanceWeapon,
+	flipBan,
+	isBanList,
 } from "@hype/contracts/balance/lists";
 import {
 	BALANCE_REASON_MAX,
@@ -128,7 +131,8 @@ function Suggestion({
 }: {
 	after: readonly BalanceAttribute[];
 	list: BalanceListId;
-	onEdit: () => void;
+	/** Null where there is nothing to edit. */
+	onEdit: (() => void) | null;
 	version: number;
 	weapon: BalanceWeapon;
 }) {
@@ -169,9 +173,11 @@ function Suggestion({
 						<WeaponTile id={weapon.id} />
 						<h2 className="min-w-0 break-words font-semibold">{weapon.name}</h2>
 					</div>
-					<Button onClick={onEdit} variant="outline">
-						Change attributes
-					</Button>
+					{onEdit ? (
+						<Button onClick={onEdit} variant="outline">
+							Change attributes
+						</Button>
+					) : null}
 				</div>
 				{isChanged ? (
 					<AttributeChanges after={after} before={weapon.attributes} />
@@ -228,6 +234,7 @@ export function SuggestForm({
 	weaponId: string | null;
 }) {
 	const router = useRouter();
+	const bans = isBanList(list);
 	const weapons = useMemo(
 		() => balanceWeapons(list, live.changes),
 		[list, live.changes]
@@ -248,7 +255,8 @@ export function SuggestForm({
 		[weapons]
 	);
 	const weapon = weapons.find(({ id }) => id === picked);
-	const after = edited ?? weapon?.attributes ?? [];
+	const now = weapon?.attributes ?? [];
+	const after = bans ? flipBan(now) : (edited ?? now);
 	return (
 		<div className="space-y-4">
 			<div className="flex flex-wrap items-center gap-2">
@@ -269,37 +277,47 @@ export function SuggestForm({
 						after={after}
 						key={weapon.id}
 						list={list}
-						onEdit={edit}
+						onEdit={bans ? null : edit}
 						version={live.version}
 						weapon={weapon}
 					/>
-					<WeaponEditor
-						key={`edit-${editor.id}`}
-						list={list}
-						live={
-							attributesOf(list, live.changes, weapon.id) ?? weapon.attributes
-						}
-						onOpenChange={(open) => setEditor({ ...editor, open })}
-						onSave={setEdited}
-						open={editor.open}
-						saveLabel="Use these values"
-						weapon={{ ...weapon, attributes: after }}
-					/>
+					{bans ? null : (
+						<WeaponEditor
+							key={`edit-${editor.id}`}
+							list={list}
+							live={
+								attributesOf(list, live.changes, weapon.id) ?? weapon.attributes
+							}
+							onOpenChange={(open) => setEditor({ ...editor, open })}
+							onSave={setEdited}
+							open={editor.open}
+							saveLabel="Use these values"
+							weapon={{ ...weapon, attributes: after }}
+						/>
+					)}
 				</>
 			) : null}
 			{picking ? (
 				<SearchPicker
-					description="Search by the weapon's name or by what it does."
+					description={
+						bans
+							? "Search by the weapon's name."
+							: "Search by the weapon's name or by what it does."
+					}
 					iconOf={iconOf}
 					index={index}
 					onOpenChange={setPicking}
 					onPick={({ id }) => {
 						setPicked(id);
 						setEdited(null);
-						edit();
+						if (!bans) {
+							edit();
+						}
 					}}
 					open
-					placeholder="Scattergun, fire rate…"
+					placeholder={
+						bans ? "Huntsman, Direct Hit…" : "Scattergun, fire rate…"
+					}
 					rowOf={rowOf}
 					title="Pick a weapon"
 				/>

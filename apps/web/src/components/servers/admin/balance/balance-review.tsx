@@ -7,6 +7,8 @@ import {
 	type BalanceChange,
 	type BalanceListDetail,
 	type BalanceListId,
+	isBanList,
+	isBanned,
 } from "@hype/contracts/balance/lists";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -48,6 +50,8 @@ export function BalanceReview({
 	const id = useId();
 	const [note, setNote] = useState("");
 	const save = useSaveBalance(list);
+	const adds =
+		isBanList(list) && edits.some(({ attributes }) => isBanned(attributes));
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-xl">
@@ -82,7 +86,9 @@ export function BalanceReview({
 				</ul>
 				<div className="grid gap-1.5">
 					<label className="text-sm" htmlFor={id}>
-						Why, for the version list (optional)
+						{adds
+							? "Why are they banned? Players read this in game."
+							: "Why, for the version list (optional)"}
 					</label>
 					<Input
 						id={id}
@@ -94,6 +100,7 @@ export function BalanceReview({
 				<DialogFooter>
 					<Button
 						busy={save.isPending}
+						disabled={adds && note.trim() === ""}
 						onClick={() =>
 							save.mutate(
 								{ base: data.version, changes: edits, note: note.trim() },

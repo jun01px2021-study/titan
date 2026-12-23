@@ -10,8 +10,10 @@ import { balanceBase } from "./base";
 import {
 	BALANCE_ATTRIBUTES_MAX,
 	BALANCE_VALUE_MAX,
+	BAN,
 	type BalanceAttribute,
 	type BalanceListId,
+	isBanList,
 } from "./lists";
 
 export interface BalanceLimit {
@@ -114,6 +116,9 @@ export function balanceLimit(
 	name: string
 ): BalanceLimit | null {
 	const key = name.trim().toLowerCase();
+	if (isBanList(list)) {
+		return key === BAN.name ? { max: 1, min: 1, only: [1] } : null;
+	}
 	const info = attributeInfo(key);
 	const values = usedValues(list).get(key);
 	const plain = plainLimit(info);

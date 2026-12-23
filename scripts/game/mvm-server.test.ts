@@ -358,7 +358,7 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 	// titan-matalk (#715): scripts/game/ma-talk.test.ts.
 	test("setup.sh builds the MvM headshots, subtitles and next episode", () => {
 		expect(setup).toContain(
-			"[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes titan-matalk)"
+			"[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes titan-matalk titan-ma-balance)"
 		);
 		expect(setup).toContain(
 			'"$G"/custom/mvm/maps_translation/*.cfg "$SM/configs/maps_translation/"'

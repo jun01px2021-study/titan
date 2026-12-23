@@ -30,6 +30,8 @@ export const attribute = z.object({ name: z.string(), value: z.string() });
 export const change = z.object({
 	attributes: z.array(attribute),
 	id: z.string(),
+	/** Why the weapon is banned; only in a ban list. */
+	reason: z.string().optional(),
 });
 
 /** What the staff routes answer after a change. */

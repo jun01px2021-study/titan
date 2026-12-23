@@ -2,7 +2,8 @@
  * The share card of a suggested weapon change (#1706): the weapon, what
  * changes on it, who suggested it and the votes. Null when there is none.
  */
-import { BALANCE_LISTS } from "@hype/contracts/balance/lists";
+import { diffText } from "@hype/contracts/balance/changes";
+import { BALANCE_LISTS, isBanList } from "@hype/contracts/balance/lists";
 import {
 	type BalanceSuggestion,
 	suggestedChanges,
@@ -17,16 +18,6 @@ import { CARD_CACHE } from "./theme";
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 const ALT_TEXT = 200;
-
-/** One line per attribute: "fire rate bonus: 0.4 to 0.5". */
-const changeLine = ({
-	after,
-	before,
-	name,
-}: ReturnType<typeof suggestedChanges>[number]): string =>
-	after === null
-		? `${name}: removed`
-		: `${name}: ${before ?? "none"} to ${after}`;
 
 export async function loadBalance(
 	id: string | undefined
@@ -43,7 +34,7 @@ export async function loadBalance(
 	}
 	const { after, author, before, downvotes, list, upvotes, weapon } =
 		suggestion;
-	const text = suggestedChanges(before, after).map(changeLine).join(", ");
+	const text = suggestedChanges(before, after).map(diffText).join(", ");
 	return {
 		alt: clampText(
 			`A suggested change to the ${weapon.name} on Titan's ${BALANCE_LISTS[list].where}: ${text}`,
@@ -54,7 +45,7 @@ export async function loadBalance(
 			{ label: "For", value: formatCount(upvotes) },
 			{ label: "Against", value: formatCount(downvotes) },
 		],
-		kind: `${BALANCE_LISTS[list].label} weapon vote`,
+		kind: `${BALANCE_LISTS[list].label} weapon ${isBanList(list) ? "ban vote" : "vote"}`,
 		person: { avatar: author.avatar || null, name: author.name },
 		text,
 		title: weapon.name,

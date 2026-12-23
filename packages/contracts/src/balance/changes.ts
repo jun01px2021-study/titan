@@ -1,11 +1,12 @@
 // What a version of a balance list does to its weapons (#1706). Pure.
 import { balanceBase, baseWeapon } from "./base";
-import type {
-	BalanceAttribute,
-	BalanceChange,
-	BalanceDiff,
-	BalanceListId,
-	BalanceWeapon,
+import {
+	BAN,
+	type BalanceAttribute,
+	type BalanceChange,
+	type BalanceDiff,
+	type BalanceListId,
+	type BalanceWeapon,
 } from "./lists";
 
 const sorted = (attributes: readonly BalanceAttribute[]) =>
@@ -107,3 +108,16 @@ export function attributeDiffs(
 /** Whether the line is a change: a value rewritten as "0.50" is not. */
 export const isChanged = ({ after, before }: AttributeDiff): boolean =>
 	after === null || before === null || Number(after) !== Number(before);
+
+/** "damage bonus 11 to 8", "bleeding duration removed", "banned" */
+export function diffText({ after, before, name }: AttributeDiff): string {
+	if (name === BAN.name) {
+		return after === null ? "allowed again" : "banned";
+	}
+	if (after === null) {
+		return `${name} removed`;
+	}
+	return before === null
+		? `${name} ${after} added`
+		: `${name} ${before} to ${after}`;
+}

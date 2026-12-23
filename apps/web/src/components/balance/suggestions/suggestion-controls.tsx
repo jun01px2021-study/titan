@@ -91,13 +91,6 @@ export function SuggestionControls({
 				))}
 			</ToggleGroup>
 			<div className="ml-auto flex flex-wrap items-center gap-2">
-				{list ? (
-					<BalanceListSelect
-						list={list}
-						onPick={(next) => router.push(votesHref(next))}
-						totals={totals}
-					/>
-				) : null}
 				<OptionSelect
 					aria-label="Sort"
 					className="w-40"

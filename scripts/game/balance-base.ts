@@ -8,6 +8,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { BASE_BANS } from "../../packages/contracts/src/balance/base-bans";
+import { BAN, isBanList } from "../../packages/contracts/src/balance/lists";
+
 const ROOT = join(import.meta.dir, "..", "..");
 const CONFIGS = join(ROOT, "game", "tf", "addons", "sourcemod", "configs");
 const OUT = join(ROOT, "packages", "contracts", "src", "balance", "base");
@@ -15,6 +18,8 @@ const OUT = join(ROOT, "packages", "contracts", "src", "balance", "base");
 /** The website's list and the config file it starts from. */
 export const BASES = {
 	ff2: "x10.vshff2.txt",
+	/** Only its names and item ids: a ban list says what is banned. */
+	"ma-bans": "x1000.default.txt",
 	x10: "x10.default.txt",
 	x1000: "x1000.default.txt",
 	"x1000-mvm": "x1000.mvm.txt",
@@ -152,11 +157,57 @@ export function baseLines(
 	});
 }
 
+/** "Bonk!" and "Bonk" are one weapon. */
+const LETTERS = /[^a-z0-9]/gu;
+/** A stock weapon's class, its strange copy, or a class's own shotgun. */
+const STOCK = /^(?:tf_.*|9|1[0-2]|19\d|20\d|21[0-2]|1141)$/u;
+/**
+ * Items of the config that no player holds as one of three weapons: PDAs,
+ * watches, Sappers, shields, boots and backpacks. By their first key.
+ */
+const NOT_WEAPONS = new Set(
+	"25,57,59,60,131,133,231,297,405,406,444,608,642,735,810,933,947,1099,1102".split(
+		","
+	)
+);
+
+/**
+ * The weapons a ban list can ban: `name | keys`, and `banned=1` on the ones
+ * that are. Stock weapons are left out, a player gets one for a banned weapon.
+ */
+export function banLines(text: string): string[] {
+	const groups = new Map<string, { keys: string[]; name: string }>();
+	for (const { key, name: full } of readWeapons(text)) {
+		const name = plainName(full);
+		const id = name.toLowerCase().replaceAll(LETTERS, "");
+		const group = groups.get(id) ?? { keys: [], name };
+		group.keys.push(key);
+		groups.set(id, group);
+	}
+	return [...groups.values()]
+		.filter(
+			({ keys }) =>
+				!(keys.some((key) => STOCK.test(key)) || NOT_WEAPONS.has(keys[0] ?? ""))
+		)
+		.map(({ keys, name }) =>
+			[
+				name,
+				keys.join(","),
+				...(keys.some((key) => key in BASE_BANS)
+					? [`${BAN.name}=${BAN.value}`]
+					: []),
+			].join(" | ")
+		);
+}
+
 const config = (id: BaseId): string =>
 	readFileSync(join(CONFIGS, BASES[id]), "utf8");
 
 /** What the JSON file of a list must hold. */
 export function baseFile(id: BaseId): string {
+	if (isBanList(id)) {
+		return `${JSON.stringify(banLines(config(id)), null, 2)}\n`;
+	}
 	const from = NAMES[id];
 	const names = new Map<string, string>([
 		...CLASS_NAMES,

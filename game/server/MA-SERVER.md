@@ -59,13 +59,14 @@ campaign map (`TITAN_MAP_KEEP`, `mvm_ma_*`), and one may take the disk down to
 
 Machine Attacks maps take some weapons away because their upgrades crash the server or other players
 (titantf/titan#1201): the Hitman's Heatmaker, the Cow Mangler 5000, the Machina and its reskin, the
-Shooting Star (30665, titantf/titan#1674). The list, with the
-reason for each, and the plugin `ma-weapon-bans` live in the public repo
-[titantf/Machine-Attacks](https://github.com/titantf/Machine-Attacks); change the list there. The map
+Shooting Star (30665, titantf/titan#1674). Players vote on the
+list on titan.tf (Balance Workshop, list `ma-bans`, titantf/titan#1706) and `titan-ma-balance` brings it to
+the plugin `ma-weapon-bans`, which lives in the public repo
+[titantf/Machine-Attacks](https://github.com/titantf/Machine-Attacks) and has the first list built in. The map
 configs (`game/custom/mvm/map-cfg`) load it from `plugins/disabled/`, `setup-addons.sh` installs its first
 release, and `plugin-pull` keeps it on the newest one: every Machine Attacks server's sources file has
 the line `Machine-Attacks stable`. Players see the list with `!weaponbans`, in `!help`, This server, and on
-titan.tf (rules page and the server's page), which reads `weapon-bans.json` from the repo.
+titan.tf (rules page and the server's page).
 
 On titan.tf the two servers have an empty registry `alias` and the tag `mvm` (admin servers page). The
 site then names them by their live hostname, as the alias field only takes a connect address now.

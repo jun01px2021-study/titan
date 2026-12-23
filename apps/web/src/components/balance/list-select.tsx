@@ -2,8 +2,8 @@
 
 import {
 	BALANCE_LIST_IDS,
-	BALANCE_LISTS,
 	type BalanceListId,
+	listTitle,
 } from "@hype/contracts/balance/lists";
 import { OptionSelect } from "@hype/ui/components/option-select";
 
@@ -23,10 +23,10 @@ export function BalanceListSelect({
 	return (
 		<OptionSelect
 			aria-label="Weapon list"
-			className="w-52"
+			className="w-60"
 			onValueChange={onPick}
 			options={BALANCE_LIST_IDS.map((value) => ({
-				label: `${BALANCE_LISTS[value].label} weapons`,
+				label: listTitle(value),
 				note: totals[value] ? `${totals[value]} waiting` : null,
 				value,
 			}))}

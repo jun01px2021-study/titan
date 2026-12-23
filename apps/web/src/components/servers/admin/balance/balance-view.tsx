@@ -2,13 +2,17 @@
 
 // The weapons of a balance list (#1706): find one, change its attributes, and
 // save every change of the draft as one version.
+import { balanceBans } from "@hype/contracts/balance/bans";
 import { baseWeapon } from "@hype/contracts/balance/base";
 import { attributesOf, balanceWeapons } from "@hype/contracts/balance/changes";
-import type {
-	BalanceAttribute,
-	BalanceListDetail,
-	BalanceListId,
-	BalanceWeapon,
+import {
+	type BalanceAttribute,
+	type BalanceListDetail,
+	type BalanceListId,
+	type BalanceWeapon,
+	flipBan,
+	isBanList,
+	isBanned,
 } from "@hype/contracts/balance/lists";
 import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
@@ -47,6 +51,8 @@ const WeaponEditor = dynamic(
 const PAGE = 40;
 
 interface WeaponRow extends BalanceWeapon {
+	/** Why it is banned; null in a list of values and for an allowed weapon. */
+	banReason: string | null;
 	/** Differs from the config file. */
 	changed: boolean;
 	/** Its attributes in the draft; null: not in it. */
@@ -69,54 +75,87 @@ const FILTERS: readonly ListFilter<WeaponRow>[] = [
 		value: "draft",
 	},
 ];
+const BAN_FILTERS: readonly ListFilter<WeaponRow>[] = [
+	{ label: "Banned", match: (row) => row.banReason !== null, value: "banned" },
+	...FILTERS,
+];
 
 const rowText = ({ attributes, keys, name }: WeaponRow) =>
 	[name, ...keys, ...attributes.map((row) => row.name)].join(" ");
 
+function WeaponNow({
+	bans,
+	row: { attributes, banReason, draft },
+}: {
+	bans: boolean;
+	row: WeaponRow;
+}) {
+	if (draft) {
+		return <AttributeChanges after={draft} before={attributes} />;
+	}
+	if (bans) {
+		return (
+			<p className="break-words text-muted-foreground text-sm">
+				{banReason ?? "Allowed"}
+			</p>
+		);
+	}
+	return (
+		<dl className="grid gap-y-1 text-sm">
+			{attributes.map(({ name, value }) => (
+				<div className="flex justify-between gap-3" key={name}>
+					<dt className="min-w-0 break-words text-muted-foreground">{name}</dt>
+					<dd className="tabular-nums">{value}</dd>
+				</div>
+			))}
+		</dl>
+	);
+}
+
+function editLabel(bans: boolean, { attributes, draft }: WeaponRow): string {
+	if (!bans) {
+		return "Change";
+	}
+	return isBanned(draft ?? attributes) ? "Allow" : "Ban";
+}
+
 function Weapon({
+	bans,
 	canEdit,
 	onEdit,
 	row,
 }: {
+	bans: boolean;
 	canEdit: boolean;
 	onEdit: () => void;
 	row: WeaponRow;
 }) {
+	const label = editLabel(bans, row);
 	return (
 		<li className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-4">
 			<div className="flex items-center justify-between gap-3">
 				<WeaponTile id={row.id} />
 				<div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
 					<h3 className="min-w-0 break-words font-medium">{row.name}</h3>
+					{row.banReason === null ? null : (
+						<StatusPill tone="bad">Banned</StatusPill>
+					)}
 					{row.changed ? <StatusPill tone="accent">Changed</StatusPill> : null}
 					{row.draft ? <StatusPill tone="wait">Not saved</StatusPill> : null}
 				</div>
 				{canEdit ? (
 					<Button
-						aria-label={`Change ${row.name}`}
+						aria-label={`${label} ${row.name}`}
 						className="max-sm:h-11"
 						onClick={onEdit}
 						size="sm"
 						variant="outline"
 					>
-						Change
+						{label}
 					</Button>
 				) : null}
 			</div>
-			{row.draft ? (
-				<AttributeChanges after={row.draft} before={row.attributes} />
-			) : (
-				<dl className="grid gap-y-1 text-sm">
-					{row.attributes.map(({ name, value }) => (
-						<div className="flex justify-between gap-3" key={name}>
-							<dt className="min-w-0 break-words text-muted-foreground">
-								{name}
-							</dt>
-							<dd className="tabular-nums">{value}</dd>
-						</div>
-					))}
-				</dl>
-			)}
+			<WeaponNow bans={bans} row={row} />
 		</li>
 	);
 }
@@ -130,6 +169,7 @@ function BalanceWeapons({
 	data: BalanceListDetail;
 	list: BalanceListId;
 }) {
+	const bans = isBanList(list);
 	const [draft, setDraft] = useBalanceDraft(list);
 	const [limit, setLimit] = useState(PAGE);
 	const editor = useDialogTarget<WeaponRow>();
@@ -140,20 +180,28 @@ function BalanceWeapons({
 	);
 	const rows = useMemo<WeaponRow[]>(() => {
 		const changed = new Set(data.changes.map(({ id }) => id));
+		const reasons = new Map(
+			bans
+				? balanceBans(list, data.changes).map(({ id, reason }) => [id, reason])
+				: []
+		);
 		const drafts = new Map(edits.map((edit) => [edit.id, edit.attributes]));
 		return balanceWeapons(list, data.changes).map((weapon) => ({
 			...weapon,
+			banReason: reasons.get(weapon.id) ?? null,
 			changed: changed.has(weapon.id),
 			draft: drafts.get(weapon.id) ?? null,
 		}));
-	}, [data.changes, edits, list]);
+	}, [bans, data.changes, edits, list]);
 	const { shown, tools } = useListTools({
-		filters: FILTERS,
+		filters: bans ? BAN_FILTERS : FILTERS,
 		rows,
 		sorts: SORTS,
 		textOf: rowText,
 	});
 	const { target } = editor;
+	const put = (id: string, attributes: BalanceAttribute[]) =>
+		setDraft(withEdit(list, data, draft, { attributes, id }));
 	return (
 		<>
 			{edits.length > 0 ? (
@@ -182,16 +230,23 @@ function BalanceWeapons({
 			) : null}
 			<ListTools
 				label="Search weapons"
-				placeholder="Weapon, attribute or item number"
+				placeholder={
+					bans ? "Weapon or item number" : "Weapon, attribute or item number"
+				}
 				tools={tools}
 			/>
 			{shown.length === 0 ? <NoListMatch noun="weapons" tools={tools} /> : null}
 			<ul className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
 				{shown.slice(0, limit).map((row) => (
 					<Weapon
+						bans={bans}
 						canEdit={canEdit}
 						key={row.id}
-						onEdit={() => editor.show(row)}
+						onEdit={() =>
+							bans
+								? put(row.id, flipBan(row.draft ?? row.attributes))
+								: editor.show(row)
+						}
 						row={row}
 					/>
 				))}
@@ -209,9 +264,7 @@ function BalanceWeapons({
 						attributesOf(list, data.changes, target.id) ?? target.attributes
 					}
 					onOpenChange={editor.setOpen}
-					onSave={(attributes) =>
-						setDraft(withEdit(list, data, draft, { attributes, id: target.id }))
-					}
+					onSave={(attributes) => put(target.id, attributes)}
 					open={editor.open}
 					saveLabel="Put in draft"
 					weapon={{

@@ -6,6 +6,8 @@ import { attributesOf, sameAttributes } from "@hype/contracts/balance/changes";
 import {
 	BALANCE_NOTE_MAX,
 	type BalanceAttribute,
+	isBanList,
+	isBanned,
 } from "@hype/contracts/balance/lists";
 import {
 	type BalanceLive,
@@ -101,18 +103,24 @@ function AcceptDialog({ live, onOpenChange, open, suggestion }: DialogProps) {
 				) : (
 					<AttributeChanges after={next} before={now} />
 				)}
-				<div className="flex flex-wrap gap-2">
-					<Button onClick={() => setEditing(true)} variant="outline">
-						Change values
-					</Button>
-					{edited ? (
-						<Button onClick={() => setEdited(null)} variant="ghost">
-							Back to what was voted
+				{isBanList(list) ? null : (
+					<div className="flex flex-wrap gap-2">
+						<Button onClick={() => setEditing(true)} variant="outline">
+							Change values
 						</Button>
-					) : null}
-				</div>
+						{edited ? (
+							<Button onClick={() => setEdited(null)} variant="ghost">
+								Back to what was voted
+							</Button>
+						) : null}
+					</div>
+				)}
 				<NoteField
-					label="Note for players (optional)"
+					label={
+						isBanList(list) && isBanned(next)
+							? "Why it is banned, as players read it in game (empty: the suggestion's own words)"
+							: "Note for players (optional)"
+					}
 					onChange={setNote}
 					value={note}
 				/>

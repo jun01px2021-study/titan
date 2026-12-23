@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 
 import {
 	BASES,
+	banLines,
 	baseFile,
 	baseLines,
 	basePath,
@@ -52,4 +53,21 @@ test("names lose what makes a copy a copy, numbers read as the game does", () =>
 		"0.2",
 		"1.5",
 	]);
+});
+
+test("a ban list: every weapon once by its name, without stock and wearables", () => {
+	const block = (key: string, name: string) =>
+		`"${key}" //${name}\n{\n"damage bonus" "${key}"\n}`;
+	expect(
+		banLines(
+			`"list"\n{\n${[
+				block("200", "Strange Scattergun"),
+				block("669", "Festive Scattergun"),
+				block("46", "Bonk!"),
+				block("1145", "Festive Bonk"),
+				block("133", "Gunboats"),
+				block("526", "Machina"),
+			].join("\n")}\n}`
+		)
+	).toEqual(["Bonk! | 46,1145", "Machina | 526 | banned=1"]);
 });

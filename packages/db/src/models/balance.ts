@@ -20,6 +20,8 @@ const change = new Schema(
 	{
 		attributes: { default: [], type: [attribute] },
 		id: { required: true, type: String },
+		/** Why it is banned; only in a ban list. */
+		reason: { maxlength: 300, type: String },
 	},
 	{ _id: false, id: false }
 );

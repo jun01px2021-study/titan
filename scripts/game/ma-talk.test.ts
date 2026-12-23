@@ -32,7 +32,7 @@ describe("titan-matalk (#715)", () => {
 	test("setup.sh builds it for MvM and installs the files with the subtitles", () => {
 		const setup = read("server/setup.sh");
 		expect(setup).toContain(
-			"[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes titan-matalk)"
+			"[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes titan-matalk titan-ma-balance)"
 		);
 		expect(setup).toContain(
 			'"$SM/configs/maps_translation/"; . "$G/server/setup-ma-talk.sh"; }'
