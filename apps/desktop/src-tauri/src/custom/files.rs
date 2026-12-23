@@ -47,6 +47,11 @@ impl Origin {
                 );
             }
         }
+        if mods::gamebanana::sounds::kind_of(name).is_some() {
+            if let Some(sound) = mods::gamebanana::sounds::placed::read(dir) {
+                return Self::Gamebanana(sound.name);
+            }
+        }
         if lower.starts_with(BACKUP_PREFIX) {
             Self::SetAside
         } else if lower == "workshop" {

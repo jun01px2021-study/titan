@@ -4,7 +4,7 @@
 //! [`api`] holds every GameBanana address, [`parse`] and [`multi`] turn its
 //! JSON into the types the UI shows; [`download`], [`archive`], [`layout`],
 //! [`choices`] and [`install`] put a mod into its own folder, where
-//! [`record`] remembers it. When GameBanana is down or changes, these
+//! [`record`] remembers it. Hit sounds and kill sounds are in [`sounds`]. When GameBanana is down or changes, these
 //! commands fail with `GAMEBANANA_DOWN` / `GAMEBANANA_CHANGED` and nothing
 //! else in the launcher is touched.
 
@@ -17,6 +17,7 @@ mod layout;
 mod multi;
 mod parse;
 pub mod record;
+pub mod sounds;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -52,11 +53,13 @@ fn refused(code: &str, message: impl Into<String>) -> AppError {
     }
 }
 
-/// Mods from GameBanana are only moved or deleted while TF2 is closed.
+/// Mods and sounds from GameBanana are only moved or deleted while TF2 is
+/// closed.
 pub fn check_entry(name: &str, running: Running) -> AppResult<()> {
-    match id_of(name) {
-        Some(_) => check_closed(running),
-        None => Ok(()),
+    if id_of(name).is_some() || sounds::kind_of(name).is_some() {
+        check_closed(running)
+    } else {
+        Ok(())
     }
 }
 

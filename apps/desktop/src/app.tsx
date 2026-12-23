@@ -13,6 +13,7 @@ import { OthersFlairStyle } from "./components/others-flair-style";
 import type { PageId } from "./components/sidebar";
 import { isPage, Sidebar } from "./components/sidebar";
 import { SiteConnect } from "./components/site-connect";
+import { SoundWindow } from "./components/sound-window";
 import { TitleBar } from "./components/title-bar";
 import { UpdatePrompt } from "./components/update-prompt";
 import { useAccountSettings } from "./lib/account-settings";
@@ -263,6 +264,7 @@ export function App() {
 						<AgeQuestion page={page} />
 						<SiteConnect />
 						<ModWindow />
+						<SoundWindow />
 					</>
 				)}
 				<UpdatePrompt />

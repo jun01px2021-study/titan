@@ -21,6 +21,7 @@ import { createQueueMock } from "./mock-queue";
 import { createSettingsMock } from "./mock-settings";
 import { createShellMock } from "./mock-shell";
 import { createSiteMock } from "./mock-site";
+import { createSoundsMock } from "./mock-sounds";
 import { createUpdaterMock } from "./mock-updates";
 import type {
 	Account,
@@ -81,7 +82,8 @@ export function mockListen<E extends keyof Events>(
  *   launcher-links switch in Settings.
  * More are in the file they belong to: mock-ban, mock-connection, mock-custom,
  * mock-favorites, mock-game, mock-gamebanana, mock-legacy, mock-mods,
- * mock-notices, mock-packs, mock-settings, mock-shell, mock-site, mock-updates.
+ * mock-notices, mock-packs, mock-settings, mock-shell, mock-site, mock-sounds,
+ * mock-updates.
  */
 const scenarios = new Set(
 	typeof window === "undefined"
@@ -313,6 +315,13 @@ const impl: Impl = {
 	...legacy.commands,
 	...mods.commands,
 	...gamebanana,
+	...createSoundsMock({
+		...onDisk,
+		cancelled,
+		emit,
+		running: () => mods.commands.tf2_running(undefined),
+		withJob,
+	}),
 	...signedIn.commands,
 	...shell.commands,
 	...connection.commands,

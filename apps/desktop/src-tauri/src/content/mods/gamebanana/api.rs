@@ -42,7 +42,7 @@ pub enum Sort {
 }
 
 impl Sort {
-    fn param(self) -> &'static str {
+    pub fn param(self) -> &'static str {
         match self {
             Self::Popular => "Generic_MostDownloaded",
             Self::Newest => "Generic_Newest",
@@ -52,7 +52,7 @@ impl Sort {
     }
 }
 
-fn url(path: &str, params: &[(&str, String)]) -> String {
+pub fn url(path: &str, params: &[(&str, String)]) -> String {
     match Url::parse_with_params(&format!("{BASE}/{path}"), params) {
         Ok(url) => url.into(),
         Err(_) => format!("{BASE}/{path}"),

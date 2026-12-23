@@ -26,6 +26,7 @@ import type { KeyPriceCommands } from "./key-price";
 import type { LiveCommands } from "./live-events";
 import type { NoticeCommands, NoticeEvents } from "./notice-settings";
 import type { ServerPing } from "./pings";
+import type { SoundCommands } from "./sounds";
 import type { LegacyCleanup, LegacyScan } from "./types-legacy";
 import type { SiteEvents, SiteViewCommands } from "./types-site";
 
@@ -337,7 +338,8 @@ export interface Commands
 		LiveCommands,
 		NoticeCommands,
 		QueueCommands,
-		SiteViewCommands {
+		SiteViewCommands,
+		SoundCommands {
 	/** `signedOut`: the answer was "under 16". */
 	answer_age: { args: { sixteen: boolean }; result: { signedOut: boolean } };
 	app_info: { args: undefined; result: AppInfo };

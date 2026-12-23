@@ -8,10 +8,12 @@ import {
 	matchesGameSettings,
 } from "../lib/game-settings";
 import { matchesKeyPrice } from "../lib/key-price";
+import { matchesSounds } from "../lib/sounds";
 import type { ViewMode } from "../lib/view-mode";
 import { DlButton, DownloadItem } from "./download-item";
 import { DownloadsSection } from "./downloads-head";
 import { KeyPriceCard } from "./key-price-card";
+import { SoundsItem } from "./sounds-item";
 
 function GameSettingsItem({
 	onOpen,
@@ -55,7 +57,7 @@ export function Tf2Tools({
 }) {
 	return (
 		<DownloadsSection
-			blurb="Game settings and trading prices"
+			blurb="Settings, sounds and trading prices"
 			title="TF2 tools"
 			view={view}
 		>
@@ -66,6 +68,9 @@ export function Tf2Tools({
 				/>
 			) : null}
 			{matchesKeyPrice(search) ? <KeyPriceCard /> : null}
+			{matchesSounds(search) ? (
+				<SoundsItem onOpen={onOpen} view={view} />
+			) : null}
 		</DownloadsSection>
 	);
 }

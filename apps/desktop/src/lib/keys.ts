@@ -32,6 +32,8 @@ export const keys = {
 	servers: ["servers"],
 	sessions: ["sessions"],
 	settings: ["settings"],
+	/** Refreshed with the custom folder. */
+	sounds: ["custom", "sounds"],
 	tf2Running: ["tf2-running"],
 	update: ["update"],
 	windowChrome: ["window-chrome"],

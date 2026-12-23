@@ -5,18 +5,20 @@ use std::path::{Path, PathBuf};
 
 use super::{entry_files, scan_dir};
 use crate::content::manifest::{is_valid_key, PACK_PREFIX};
-use crate::content::mods::gamebanana::record;
+use crate::content::mods::gamebanana::{record, sounds};
 use crate::error::{AppError, AppResult};
 use crate::fsutil;
 use crate::tf2::Tf2Install;
 
-/// Job key for an entry: Titan packs and GameBanana mods share their content job
+/// Job key for an entry: Titan packs, GameBanana mods and sounds share their content job
 /// so toggling/deleting one can't race an install; other entries get their own.
 pub fn entry_job_key(name: &str) -> String {
     let lower = name.to_ascii_lowercase();
     match lower.strip_prefix(PACK_PREFIX) {
         Some(key) if is_valid_key(key) => format!("content:{key}"),
-        _ if record::id_of(&lower).is_some() => format!("content:{lower}"),
+        _ if record::id_of(&lower).is_some() || sounds::kind_of(&lower).is_some() => {
+            format!("content:{lower}")
+        }
         _ => format!("custom:entry:{lower}"),
     }
 }
@@ -144,5 +146,6 @@ mod tests {
         assert_eq!(entry_job_key("titan-"), "custom:entry:titan-");
         assert_eq!(entry_job_key("GameBanana-25900"), "content:gamebanana-25900");
         assert_eq!(entry_job_key("gamebanana-hud"), "custom:entry:gamebanana-hud");
+        assert_eq!(entry_job_key("0-titan-hitsound"), "content:0-titan-hitsound");
     }
 }

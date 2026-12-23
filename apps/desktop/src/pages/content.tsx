@@ -2,8 +2,8 @@
 // brand kit. One download's own page is pages/pack.tsx, at
 // #downloads/<key>; this list stays mounted behind it, so the search and the
 // scroll position are still there on the way back. GameBanana's mods are at
-// #downloads/mods (pages/mods.tsx), TF2's settings at
-// #downloads/game-settings (pages/game-settings.tsx).
+// #downloads/mods, TF2's settings at #downloads/game-settings and the hit
+// and kill sounds at #downloads/sounds (pages/<name>.tsx).
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "cn";
@@ -60,6 +60,7 @@ import {
 	useContent,
 	useContentProgress,
 } from "../lib/queries";
+import { matchesSounds, SOUNDS_ITEM } from "../lib/sounds";
 import type { PackView } from "../lib/types";
 import { useTf2Folder } from "../lib/use-tf2-folder";
 import { useViewMode, type ViewMode } from "../lib/view-mode";
@@ -67,6 +68,7 @@ import { CollectionPage } from "./collection";
 import { GameSettingsPage } from "./game-settings";
 import { ModsPage } from "./mods";
 import { DownloadPage } from "./pack";
+import { SoundsPage } from "./sounds";
 import "../components/downloads.css";
 import "../components/downloads-items.css";
 import "../components/downloads-pack.css";
@@ -264,6 +266,9 @@ function OpenedPage({
 	if (item === GAME_SETTINGS_ITEM) {
 		return <GameSettingsPage onBack={() => back("downloads")} />;
 	}
+	if (item === SOUNDS_ITEM) {
+		return <SoundsPage onBack={() => back("downloads")} />;
+	}
 	if (isModsItem(item)) {
 		const id = modIdOf(item);
 		return (
@@ -350,7 +355,10 @@ export function ContentPage({
 	const sections = groupPacks(found, sectionWith(collections));
 	const picturePacks = sections.some((s) => s.id === "pictures");
 	const brandKit = matchesSearch(BRAND_KIT, search);
-	const tools = matchesGameSettings(search) || matchesKeyPrice(search);
+	const tools =
+		matchesGameSettings(search) ||
+		matchesKeyPrice(search) ||
+		matchesSounds(search);
 	const nothing = search.trim() && found.length === 0 && !(brandKit || tools);
 
 	const packSections = (pictureOnes: boolean) =>

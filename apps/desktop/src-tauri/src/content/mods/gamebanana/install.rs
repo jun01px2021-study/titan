@@ -18,6 +18,7 @@ use super::archive::{self, Unpacked};
 use super::choices::{self, Choice, Choices, Decision, PartView};
 use super::parse::{ModFile, ModPage};
 use super::record::{self, id_of, key_of, Record, RECORD_FILE};
+use super::sounds::kind_of;
 use super::{api, download, layout, refused};
 use crate::content::manifest::{InstallMode, LocalFile};
 use crate::content::mods::catalog::Group;
@@ -100,7 +101,7 @@ fn keep_archive(staging: &Path, file: u64) -> AppResult<()> {
     Ok(())
 }
 
-/// Drops downloads of mods that were never installed.
+/// Drops downloads of mods and sounds that were never installed.
 pub async fn sweep(state: &AppState) {
     let Ok(tf2) = state.tf2().await else { return };
     let running = state.running_jobs();
@@ -109,7 +110,8 @@ pub async fn sweep(state: &AppState) {
             let name = entry.file_name().to_string_lossy().into_owned();
             let modified = entry.metadata()?.modified()?;
             let stale = modified.elapsed().is_ok_and(|age| age > STALE);
-            if stale && id_of(&name).is_some() && !running.contains(&job_key(&name)) {
+            let ours = id_of(&name).is_some() || kind_of(&name).is_some();
+            if stale && ours && !running.contains(&job_key(&name)) {
                 std::fs::remove_dir_all(entry.path())?;
             }
         }
@@ -231,11 +233,11 @@ pub async fn turning_on(state: &AppState, id: u64) -> AppResult<Vec<String>> {
 }
 
 /// A refused archive is not kept: another try would end the same.
-fn is_refused(e: &AppError) -> bool {
+pub fn is_refused(e: &AppError) -> bool {
     e.code().starts_with("MOD_") || matches!(e, AppError::UnsafePath(_))
 }
 
-async fn fetch<R: Runtime>(
+pub async fn fetch<R: Runtime>(
     app: &AppHandle<R>,
     state: &AppState,
     key: &str,

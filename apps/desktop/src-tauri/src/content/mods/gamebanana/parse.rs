@@ -86,7 +86,7 @@ pub struct ModPage {
     pub files: Vec<ModFile>,
 }
 
-fn text(v: &Value, key: &str) -> String {
+pub fn text(v: &Value, key: &str) -> String {
     match v.get(key) {
         Some(Value::String(s)) => s.trim().to_owned(),
         Some(Value::Number(n)) => n.to_string(),
@@ -94,7 +94,7 @@ fn text(v: &Value, key: &str) -> String {
     }
 }
 
-fn number(v: &Value, key: &str) -> u64 {
+pub fn number(v: &Value, key: &str) -> u64 {
     match v.get(key) {
         Some(Value::Number(n)) => n.as_u64().unwrap_or(0),
         Some(Value::String(s)) => s.trim().parse().unwrap_or(0),
@@ -106,7 +106,7 @@ pub fn id(v: &Value) -> u64 {
     number(v, "_idRow")
 }
 
-fn time(v: &Value, key: &str) -> i64 {
+pub fn time(v: &Value, key: &str) -> i64 {
     i64::try_from(number(v, key)).unwrap_or(0)
 }
 
@@ -169,7 +169,7 @@ fn pictures(v: &Value, size: &str) -> Vec<String> {
         .collect()
 }
 
-fn author(v: &Value) -> String {
+pub fn author(v: &Value) -> String {
     v.get("_aSubmitter").map(|s| text(s, "_sName")).unwrap_or_default()
 }
 
@@ -256,12 +256,8 @@ pub fn licence_name(html: &str) -> String {
     }
 }
 
-/// A page of mods from `Mod/Index` or a search; `None` (an empty answer) is
-/// an empty page.
-pub fn page(v: Option<&Value>, page: u32) -> AppResult<Page> {
-    let Some(v) = v else {
-        return Ok(Page { mods: Vec::new(), page, more: false });
-    };
+/// What a page of a list holds, and whether there are more pages.
+pub fn records(v: &Value, page: u32) -> AppResult<(&[Value], bool)> {
     let records = v
         .get("_aRecords")
         .and_then(Value::as_array)
@@ -274,6 +270,16 @@ pub fn page(v: Option<&Value>, page: u32) -> AppResult<Page> {
     };
     let complete = meta.get("_bIsComplete").is_none_or(|_| flag(meta, "_bIsComplete"));
     let more = !records.is_empty() && (!complete || u64::from(page) * per_page < total);
+    Ok((records, more))
+}
+
+/// A page of mods from `Mod/Index` or a search; `None` (an empty answer) is
+/// an empty page.
+pub fn page(v: Option<&Value>, page: u32) -> AppResult<Page> {
+    let Some(v) = v else {
+        return Ok(Page { mods: Vec::new(), page, more: false });
+    };
+    let (records, more) = records(v, page)?;
     Ok(Page {
         mods: records.iter().filter_map(card).collect(),
         page,

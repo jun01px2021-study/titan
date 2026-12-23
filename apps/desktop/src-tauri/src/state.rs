@@ -84,6 +84,9 @@ pub fn describe_job(key: &str) -> String {
         if crate::content::mods::gamebanana::record::id_of(pack).is_some() {
             return "an operation on this GameBanana mod".to_owned();
         }
+        if crate::content::mods::gamebanana::sounds::kind_of(pack).is_some() {
+            return "a change to this sound".to_owned();
+        }
         format!("an operation on the {pack} pack")
     } else if let Some(name) = key.strip_prefix("custom:entry:") {
         format!("a change to {name}")
