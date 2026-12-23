@@ -17,6 +17,7 @@ import { oneCopy } from "./web-shots-one-copy.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
 import { shopBuy } from "./web-shots-shop.mjs";
+import { stocking } from "./web-shots-stocking.mjs";
 import { styles } from "./web-shots-styles.mjs";
 import { unusualTypes } from "./web-shots-unusual.mjs";
 import { wornAvatar } from "./web-shots-worn-avatar.mjs";
@@ -287,25 +288,25 @@ const TEST_CHEST = {
 const OPEN_CHESTS = /^\/api\/inventory\/chests\/open$/;
 
 /** Opening chests (/inventory/me?category=Chest): one for each of `pulls`. */
-function chestOpen(pulls = CHEST_PULLS) {
+function chestOpen(pulls = CHEST_PULLS, chest = TEST_CHEST) {
 	let left = pulls.map((_, index) => `test-chest-${index}`);
 	return {
 		reads: {
 			"/api/inventory/chests": () => ({
 				items: left.map((id) => ({
-					...TEST_CHEST,
+					...chest,
 					count: 1,
 					favourite: false,
 					id,
 				})),
-				kinds: left.length > 0 ? [{ ...TEST_CHEST, count: left.length }] : [],
+				kinds: left.length > 0 ? [{ ...chest, count: left.length }] : [],
 				limit: 120,
 				page: 1,
 				pages: 1,
 				total: left.length,
 			}),
-			"/api/inventory/chests/contents/test-chest": () => ({
-				chest: TEST_CHEST,
+			[`/api/inventory/chests/contents/${chest.itemId}`]: () => ({
+				chest,
 				pools: [
 					{
 						chancePct: 100,
@@ -339,7 +340,7 @@ function chestOpen(pulls = CHEST_PULLS) {
 								item,
 								level: item.level ?? 87 - index * 9,
 								unusual: item.unusual ?? null,
-								upgraded: index === 0,
+								upgraded: index === 0 && chest.function === "Chest",
 							};
 						}),
 					};
@@ -451,6 +452,7 @@ export const FIXTURES = {
 	"santa-opened": santa(["unusual", "strange", "card"], true),
 	"santa-tag": santa(["tag"], true),
 	"shop-buy": shopBuy(TEST_VIEWER),
+	stocking: stocking(TEST_VIEWER, inventory, chestOpen),
 	styles: styles(TEST_VIEWER, inventory),
 	"unusual-types": unusualTypes(TEST_VIEWER, inventory),
 	"unusual-gravestone": unusualGravestone(TEST_VIEWER, inventory),

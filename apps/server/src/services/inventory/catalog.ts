@@ -195,6 +195,14 @@ export const SEASONAL_CHESTS: Record<string, LegacyIdSet> = {
 	},
 	Chest_Winter2018_Naughty: { ranges: [[3227, 3378]] },
 	Chest_Winter2018_Nice: { ranges: [[3478, 3598]] },
+	// Gift Stuffed Stocking (#1766, ./stocking.ts): both Nice pools as one.
+	// Last, so the event of an item stays the one of its own winter chest.
+	Chest_WinterStocking: {
+		ranges: [
+			[2376, 2499],
+			[3478, 3598],
+		],
+	},
 };
 
 /** Mongo filter on `legacyId` for a LegacyIdSet. */

@@ -6,8 +6,8 @@
 // turns into its `orCents` credits instead, so a door is never empty and no
 // item is invented.
 //
-//   2330 Stuffed Stocking, 2331 Festive Gift: the two festive items of the
-//        Festive Mystery Bundle (services/inventory/catalog.ts MYSTERY_BUNDLE)
+//   2330 Naughty and 2331 Nice Winter Chest 2017: the two chests of the
+//        Mystery Gift (services/inventory/catalog.ts MYSTERY_BUNDLE)
 //   2515 Uncommon, 2516 Rare, 2517 Epic, 2518 Legendary: the level-up chests
 //        (services/game/economy/levelup.ts CHEST_ITEM_IDS)
 //
@@ -20,7 +20,7 @@
 //
 // Per player who opens every door, with every item in the catalogue:
 //   315.00 credits (31 500 cents), 110 gems, 80 lucky coins,
-//   1 Stuffed Stocking, 1 Festive Gift, 1 Uncommon chest, 2 Rare chests,
+//   1 Naughty and 1 Nice winter chest, 1 Uncommon chest, 2 Rare chests,
 //   2 Epic chests, 1 Legendary chest, 1 month of Titan Plus.
 // If every item were missing the doors would pay 560.00 credits instead
 // (the test suite pins both totals).
@@ -53,8 +53,8 @@ const item = (legacyId: number, orCredits: number): PlanPart => ({
 	quantity: 1,
 });
 
-const STOCKING = 2330;
-const FESTIVE_GIFT = 2331;
+const NAUGHTY_CHEST = 2330;
+const NICE_CHEST = 2331;
 const UNCOMMON_CHEST = 2515;
 const RARE_CHEST = 2516;
 const EPIC_CHEST = 2517;
@@ -74,7 +74,7 @@ export const ADVENT_DEFAULT_PLAN: readonly PlanDoor[] = [
 	door("A handful from the wishing well.", lucky(20)),
 	door(
 		"St Nicholas left something in your boot.",
-		item(STOCKING, 15),
+		item(NAUGHTY_CHEST, 15),
 		credits(25)
 	),
 	door("The lamplighter tips his hat.", credits(10)),
@@ -97,7 +97,7 @@ export const ADVENT_DEFAULT_PLAN: readonly PlanDoor[] = [
 	door(
 		"Christmas Eve. The whole street is lit.",
 		item(EPIC_CHEST, 40),
-		item(FESTIVE_GIFT, 15),
+		item(NICE_CHEST, 15),
 		credits(50)
 	),
 	door(

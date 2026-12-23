@@ -34,6 +34,7 @@ import {
 	itemiseFlairUnlocks,
 	itemiseWardrobeUnlocks,
 } from "../services/inventory/site-unlocks";
+import { openableStocking } from "../services/inventory/stocking";
 import { ensureTauntItems } from "../services/inventory/taunt-items";
 import {
 	ensureTextItemStock,
@@ -97,7 +98,8 @@ export const ensureCardSeriesJob = defineJob({
  * Sounds (#1697), the custom Taunts (#1696), the Title Resizer (#1676) and the
  * AFK Sprites (#1435, two of them with a Supply Store offer) are added at once,
  * and so are the website looks (#933), the text items and the shop titles
- * (#932). Last, every music item gets its song's cover once (#1736).
+ * (#932). Every music item gets its song's cover once (#1736), and the Gift
+ * Stuffed Stocking opens like a chest (#1766).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -154,6 +156,12 @@ export const ensureReleasedItemsJob = defineJob({
 		if (covers > 0) {
 			ctx.log("gave the music items their song's cover", { covers });
 		}
+		const stockings = await openableStocking();
+		if (stockings > 0) {
+			ctx.log("made the Gift Stuffed Stocking open like a chest", {
+				stockings,
+			});
+		}
 		return {
 			added,
 			cashNames,
@@ -164,6 +172,7 @@ export const ensureReleasedItemsJob = defineJob({
 			durations,
 			renamed,
 			spectatorTags,
+			stockings,
 		};
 	},
 	schedule: "*/10 * * * *",
