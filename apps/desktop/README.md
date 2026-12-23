@@ -94,7 +94,9 @@ with a bare `cargo build`.
 | Linux | `deb/`, `rpm/`, `appimage/` |
 
 CI: `.github/workflows/desktop-check.yml` (called by `suites.yml` on every PR
-touching the app) runs clippy and `cargo test` on Linux plus the UI e2e;
+touching the app) runs clippy and `cargo test` on Linux, Idle mode's tests on
+Windows (some of them change TF2's video settings in the registry, so they only
+run there) plus the UI e2e;
 `.github/workflows/desktop.yml` reruns it and releases (see Releasing below).
 
 ### Releasing

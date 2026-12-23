@@ -29,7 +29,6 @@ use crate::steam::running;
 /// The smallest size TF2's own video settings offer.
 pub const SMALL: &str = "-windowed -w 640 -h 480";
 const WIDTH: u32 = 640;
-const HEIGHT: u32 = 480;
 
 const FILE: &str = "idle-borrowed.json";
 const LOOK_EVERY: Duration = Duration::from_secs(5);
@@ -55,8 +54,10 @@ pub struct Screen {
 }
 
 impl Screen {
+    /// By the width alone: `screen::write` puts it back last, so values that
+    /// are only half back still count as Idle mode's.
     fn is_small(self) -> bool {
-        self.width <= WIDTH && self.height <= HEIGHT
+        self.width <= WIDTH
     }
 }
 
@@ -221,36 +222,37 @@ fn is_over(seen: bool, closed: u32, age: Duration) -> bool {
 /// Gives everything back while TF2 runs and after it, then ends.
 pub fn watch(app: &AppHandle) {
     let ticket = NEWEST.fetch_add(1, Ordering::SeqCst) + 1;
-    let file = path(&app.state::<AppState>());
-    tauri::async_runtime::spawn(async move {
-        let mut since: Option<Instant> = None;
-        let mut closed = 0;
-        while NEWEST.load(Ordering::SeqCst) == ticket {
-            let file = file.clone();
-            let look = tokio::task::spawn_blocking(move || {
-                // Steam that doesn't say counts as running: nothing is over.
-                let running = running::tf2_running() != Some(false);
-                let age = fs::metadata(&file).and_then(|meta| meta.modified());
-                let age = age.ok().and_then(|at| at.elapsed().ok()).unwrap_or_default();
-                closed = if running { 0 } else { closed + 1 };
-                if running {
-                    since.get_or_insert_with(Instant::now);
-                }
-                let over = is_over(since.is_some(), closed, age);
-                // A TF2 that loads is left alone.
-                if !running || since.is_some_and(|since| since.elapsed() >= LOADED) {
-                    settle(&file, running, over);
-                }
-                (since, closed, over)
-            });
-            let Ok((seen, off, over)) = look.await else { return };
-            (since, closed) = (seen, off);
-            if over {
-                return;
+    tauri::async_runtime::spawn(give_back(path(&app.state::<AppState>()), ticket, LOOK_EVERY, LOADED));
+}
+
+async fn give_back(file: PathBuf, ticket: u64, every: Duration, loaded: Duration) {
+    let mut since: Option<Instant> = None;
+    let mut closed = 0;
+    while NEWEST.load(Ordering::SeqCst) == ticket {
+        let file = file.clone();
+        let look = tokio::task::spawn_blocking(move || {
+            // Steam that doesn't say counts as running: nothing is over.
+            let running = running::tf2_running() != Some(false);
+            let age = fs::metadata(&file).and_then(|meta| meta.modified());
+            let age = age.ok().and_then(|at| at.elapsed().ok()).unwrap_or_default();
+            closed = if running { 0 } else { closed + 1 };
+            if running {
+                since.get_or_insert_with(Instant::now);
             }
-            tokio::time::sleep(LOOK_EVERY).await;
+            let over = is_over(since.is_some(), closed, age);
+            // A TF2 that loads is left alone.
+            if !running || since.is_some_and(|since| since.elapsed() >= loaded) {
+                settle(&file, running, over);
+            }
+            (since, closed, over)
+        });
+        let Ok((seen, off, over)) = look.await else { return };
+        (since, closed) = (seen, off);
+        if over {
+            return;
         }
-    });
+        tokio::time::sleep(every).await;
+    }
 }
 
 #[cfg(target_os = "windows")]
@@ -281,7 +283,7 @@ mod screen {
         if let Some(no_border) = screen.no_border {
             key.set_value("ScreenNoBorder", &no_border)?;
         }
-        // The size last: until it is back, the next look tries again.
+        // The width last: until it is back, the next look tries again.
         key.set_value("ScreenHeight", &screen.height)?;
         key.set_value("ScreenWidth", &screen.width)
     }
@@ -302,6 +304,9 @@ mod screen {
     }
 }
 
+#[cfg(all(test, target_os = "windows"))]
+mod registry_tests;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -316,6 +321,8 @@ mod tests {
         let picked = Screen { width: 1920, height: 1080, ..FULL };
         assert_eq!(own(Some(FULL), picked), picked, "a new pick of the player's stays");
         assert_eq!(own(None, IDLE), IDLE, "someone who plays that small");
+        let half = Screen { width: 640, ..FULL };
+        assert_eq!(own(Some(FULL), half), FULL, "cut off while putting them back");
     }
 
     #[test]

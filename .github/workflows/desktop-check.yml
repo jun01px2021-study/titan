@@ -76,6 +76,42 @@ jobs:
       - run: cargo test --locked
         working-directory: apps/desktop/src-tauri
 
+  # Idle mode on Windows (#1593): the code that only Windows compiles, and that
+  # the player's own video settings come back, in the registry keys TF2 and
+  # Steam really use. Those tests are ignored elsewhere, because they would
+  # change the settings of whoever runs them.
+  idle-windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pinned Rust toolchain
+        id: rust
+        shell: bash
+        run: echo "toolchain=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' apps/desktop/src-tauri/rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: ${{ steps.rust.outputs.toolchain }}
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+      # No test opens the UI; generate_context! only wants the folder.
+      - name: Stand-in for the UI
+        shell: bash
+        run: mkdir -p apps/desktop/dist && echo '<!doctype html>' > apps/desktop/dist/index.html
+      # The dialogs need version 6 of Windows' common controls, which a program
+      # only gets by asking in its manifest. tauri-build gives one to the app,
+      # not to the test program, which would not start without it.
+      - name: Idle mode's tests, also those for this machine only
+        shell: pwsh
+        working-directory: apps/desktop/src-tauri
+        run: |
+          $controls = "type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'"
+          $env:CARGO_ENCODED_RUSTFLAGS = "-Clink-arg=/MANIFEST:EMBED`u{1f}-Clink-arg=/MANIFESTDEPENDENCY:$controls"
+          cargo test --locked --lib idle:: -- --include-ignored
+
   # RustSec advisories (vulnerable, unmaintained, yanked), licenses, banned
   # sources and wildcard requirements for the locked Rust tree, against
   # apps/desktop/src-tauri/deny.toml (accepted advisories carry a reason there).
