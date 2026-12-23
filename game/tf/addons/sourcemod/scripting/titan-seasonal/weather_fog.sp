@@ -15,8 +15,8 @@
 // colour glides a little brighter over 1.2 s and back over 1.2 s (the client
 // blends, the server only sends the two colours). At 30% density the picture
 // brightens by under a tenth, far below what counts as a flash (photosensitive
-// players), and there is no white screen, light change, strobe or sound. The storm
-// of a theme (sm_theme storm) has the same.
+// players), and there is no white screen, light change, strobe or sound. A theme
+// with THEME_LIGHTNING (storm, stormy night) has the same.
 
 #define FOG_NONE_NAME   "titan_map_fog"  // the map's own fog when it had no name, or our controller without fog
 #define FOG_GONE_NAME   "titan_old_fog"  // ours, on its way out
@@ -51,7 +51,7 @@ static const float s_flFogEnd[] = { 0.0, 0.0, 500.0, 1800.0, 1500.0, 1800.0, 0.0
 static const float s_flFogDensity[] = { 0.0, 0.0, 0.10, 0.28, 0.30, 0.30, 0.0 };
 static const int s_iStormColor[4] = { 92, 100, 112, 255 };
 static const int s_iLightningColor[4] = { 170, 182, 200, 255 };
-static const int s_iThemeLightningColor[4] = { 130, 142, 160, 255 }; // the storm of a theme is darker
+static const int s_iThemeLightning[3] = { 78, 84, 94 }; // on top of the colour of a theme's own fog
 
 static WeatherType s_eFogLook = Weather_None;  // the look whose fog players with `snow` on have
 static char s_sFogUp[32];                      // ... and the name of its controller
@@ -261,7 +261,7 @@ static void Fog_Remove(const char[] name)
 /** The fog that is up has lightning: the storm of the weather or of a theme. */
 static bool Fog_Stormy()
 {
-	return s_eFogLook == Weather_Storm || (s_eFogLook == Weather_Theme && Theme_Current() == Theme_Storm);
+	return s_eFogLook == Weather_Storm || (s_eFogLook == Weather_Theme && Theme_Has(Theme_Current(), THEME_LIGHTNING));
 }
 
 /** Shows one player the fog of a theme (themes_menu.sp), until Fog_PreviewEnd or the end of the map. */
@@ -412,22 +412,23 @@ static bool Lightning_Blend(bool rise)
 		return false;
 	}
 	bool theme = s_eFogLook == Weather_Theme;
+	ThemeId current = Theme_Current();
 	int color[4] = { 0, 0, 0, 255 };
 	for (int i = 0; i < 3; i++)
 	{
-		if (rise)
+		if (theme)
 		{
-			color[i] = theme ? s_iThemeLightningColor[i] : s_iLightningColor[i];
+			color[i] = g_iThemeFogColor[current][i] + (rise ? s_iThemeLightning[i] : 0);
 		}
 		else
 		{
-			color[i] = theme ? g_iThemeFogColor[Theme_Storm][i] : s_iStormColor[i];
+			color[i] = rise ? s_iLightningColor[i] : s_iStormColor[i];
 		}
 	}
 	// The controller never sets its distance targets itself, so they are given with every blend.
-	SetVariantFloat(theme ? g_flThemeFogStart[Theme_Storm] : s_flFogStart[Weather_Storm]);
+	SetVariantFloat(theme ? g_flThemeFogStart[current] : s_flFogStart[Weather_Storm]);
 	AcceptEntityInput(fog, "SetStartDistLerpTo");
-	SetVariantFloat(theme ? g_flThemeFogEnd[Theme_Storm] : s_flFogEnd[Weather_Storm]);
+	SetVariantFloat(theme ? g_flThemeFogEnd[current] : s_flFogEnd[Weather_Storm]);
 	AcceptEntityInput(fog, "SetEndDistLerpTo");
 	SetVariantColor(color);
 	AcceptEntityInput(fog, "SetColorLerpTo");

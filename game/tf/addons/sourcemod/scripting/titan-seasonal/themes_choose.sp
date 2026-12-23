@@ -14,7 +14,7 @@
 #define THEME_CHECK       10.0  // seconds from one look at the clock to the next
 #define THEME_SETTLED     30.0  // a map that has run this long is running, not starting
 #define THEME_FILE        "data/titan-themes.txt"
-#define THEME_USAGE       "sm_theme <info|night|storm|foggy|sunset|random|off|auto> [now|next|always|every]"
+#define THEME_USAGE       "sm_theme <info|night|storm|foggy|sunset|blizzard|stormynight|snowynight|mistynight|spooky|twilight|summer|autumn|frosty|windy|random|off|auto> [now|next|always|every]"
 
 enum ThemeWhere
 {
@@ -42,7 +42,7 @@ void ThemeChoose_Init()
 {
 	s_cvNight = CreateConVar("titan_newyear_night", "1", "Night sky, darker light and night fog on New Year's Eve, from an hour before the first midnight in the world until the last show is over (1 = on)", _, true, 0.0, true, 1.0);
 	s_cvNight.AddChangeHook(ConVar_ThemeNight);
-	RegAdminCmd("sm_theme", Command_Theme, ADMFLAG_CONFIG, "The sky, light and fog of a map: sm_theme <info|night|storm|foggy|sunset|random|off|auto> [now|next|always|every]");
+	RegAdminCmd("sm_theme", Command_Theme, ADMFLAG_CONFIG, "The sky, light and fog of a map: sm_theme <info|night|storm|foggy|sunset|blizzard|stormynight|snowynight|mistynight|spooky|twilight|summer|autumn|frosty|windy|random|off|auto> [now|next|always|every]");
 	CreateTimer(THEME_CHECK, Timer_Theme, _, TIMER_REPEAT);
 }
 
@@ -204,7 +204,7 @@ static KeyValues ThemeChoose_File()
 	return file;
 }
 
-/** sm_theme <info|night|storm|foggy|sunset|random|off|auto> [now|next|always|every]; a player who types only !theme gets the menu. */
+/** sm_theme <info|night|storm|foggy|sunset|blizzard|stormynight|snowynight|mistynight|spooky|twilight|summer|autumn|frosty|windy|random|off|auto> [now|next|always|every]; a player who types only !theme gets the menu. */
 public Action Command_Theme(int client, int args)
 {
 	if (args < 1 && client != 0)
@@ -224,7 +224,8 @@ public Action Command_Theme(int client, int args)
 		Theme_ChoiceTitle(s_iEvery, every, sizeof(every));
 		Theme_ChoiceTitle(s_iNext, next, sizeof(next));
 		Seasonal_Reply(client, "Theme: %s (%s). Saved for this map: %s, for every map: %s. Chosen for the next map: %s.", g_sThemeTitles[Theme_Current()], why, saved, every, next);
-		Seasonal_Reply(client, "The map's own sky is %s, its sun %d%s. %s", sky, sun, Theme_MapIsNight() ? ", so it is night already" : "", THEME_USAGE);
+		Seasonal_Reply(client, "The map's own sky is %s, its sun %d%s.", sky, sun, Theme_MapIsNight() ? ", so it is night already" : "");
+		Seasonal_Reply(client, "%s", THEME_USAGE);
 		return Plugin_Handled;
 	}
 	int where = when[0] == '\0' ? 0 : -1;

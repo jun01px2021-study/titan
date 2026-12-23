@@ -313,8 +313,8 @@
 			"plugin": "titan-seasonal"
 		},
 		{
-			"args": "<info|night|storm|foggy|sunset|random|off|auto> [now|next|always|every]",
-			"description": "The sky, light and fog of a map: sm_theme <info|night|storm|foggy|sunset|random|off|auto> [now|next|always|every]",
+			"args": "<info|night|storm|foggy|sunset|blizzard|stormynight|snowynight|mistynight|spooky|twilight|summer|autumn|frosty|windy|random|off|auto> [now|next|always|every]",
+			"description": "The sky, light and fog of a map: sm_theme <info|night|storm|foggy|sunset|blizzard|stormynight|snowynight|mistynight|spooky|twilight|summer|autumn|frosty|windy|random|off|auto> [now|next|always|every]",
 			"name": "sm_theme",
 			"plugin": "titan-seasonal"
 		},

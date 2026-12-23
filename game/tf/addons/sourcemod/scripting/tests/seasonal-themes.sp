@@ -22,10 +22,10 @@ void Test_ThemeTable()
 	AssertTrue("a line for each theme in every table", sizeof(g_sThemeNames) == count && sizeof(g_sThemeSky) == count
 		&& sizeof(g_iThemeLight) == count && sizeof(g_sThemeTitles) == count && sizeof(g_iThemeFogColor) == count
 		&& sizeof(g_flThemeFogStart) == count && sizeof(g_flThemeFogEnd) == count && sizeof(g_flThemeFogDensity) == count
-		&& sizeof(g_iThemeSkyFogColor) == count);
+		&& sizeof(g_iThemeSkyFogColor) == count && sizeof(g_iThemeExtra) == count);
 	for (int i = 1; i < count; i++)
 	{
-		AssertTrue("a name", g_sThemeNames[i][0] != '\0');
+		AssertTrue("a name that fits its buffers", g_sThemeNames[i][0] != '\0' && strlen(g_sThemeNames[i]) <= 15);
 		AssertEq("found by it", view_as<int>(Theme_ByName(g_sThemeNames[i])), i);
 		AssertEq("a sky", StrContains(g_sThemeSky[i], "sky_"), 0);
 		AssertTrue("a title that fits a menu line", g_sThemeTitles[i][0] != '\0' && strlen(g_sThemeTitles[i]) <= 24);
@@ -36,6 +36,9 @@ void Test_ThemeTable()
 	}
 	AssertEq("none is no theme", view_as<int>(Theme_ByName("none")), 0);
 	AssertEq("nor is a wrong name", view_as<int>(Theme_ByName("nigh")), 0);
+	AssertTrue("both storms have lightning", Theme_Has(Theme_Storm, THEME_LIGHTNING) && Theme_Has(Theme_StormyNight, THEME_LIGHTNING));
+	AssertTrue("it snows in both snow themes", Theme_Has(Theme_Blizzard, THEME_SNOWS) && Theme_Has(Theme_SnowyNight, THEME_SNOWS));
+	AssertFalse("the map's own look has nothing extra", Theme_Has(Theme_None, THEME_LIGHTNING | THEME_SNOWS));
 	AssertEq("capitals do not matter", view_as<int>(Theme_ByName("Night")), view_as<int>(Theme_Night));
 	AssertTrue("the night's own sky is a night sky", Theme_IsNightSky(g_sThemeSky[Theme_Night]));
 }
@@ -59,7 +62,7 @@ void Test_ThemeChoices()
 	AssertStrEq("its title", title, "Random");
 	Theme_ChoiceTitle(0, title, sizeof(title));
 	AssertStrEq("the title of off", title, "The map's own look");
-	AssertFalse("the map's sky is not ours", Theme_IsOurSky("sky_tf2_04") || Theme_IsOurSky(""));
+	AssertFalse("the map's sky is not ours", Theme_IsOurSky("sky_badlands_01") || Theme_IsOurSky(""));
 }
 
 void Test_ThemeOrder()

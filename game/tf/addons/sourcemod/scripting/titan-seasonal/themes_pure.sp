@@ -8,6 +8,11 @@
 //
 // A new theme is one more line in each table here, no other code. The sky must be
 // one that TF2 ships (materials/skybox), so nobody downloads anything.
+//
+// Not taken over from the original: Rainy and Sun Shower (no rain, #900), Fireflies
+// (its particles are a download), Graphic Novel, Frag Video, Underwater and
+// Nostalgia (colour files to download, or a picture over the whole screen) and
+// Spring (only another sky).
 
 #define THEME_LIGHT_MAP   'm'  // the light the map was made with ("a" is black, "z" twice as bright)
 #define THEME_SUN_DIM     130  // a map whose own sun is weaker than this is dark enough already
@@ -21,22 +26,205 @@ enum ThemeId
 	Theme_Storm,
 	Theme_Foggy,
 	Theme_Sunset,
+	Theme_Blizzard,
+	Theme_StormyNight,
+	Theme_SnowyNight,
+	Theme_MistyNight,
+	Theme_Spooky,
+	Theme_Twilight,
+	Theme_Summer,
+	Theme_Autumn,
+	Theme_Frosty,
+	Theme_Windy,
 	Theme_Count
 }
 
 #define THEME_CHOICES     (view_as<int>(Theme_Count) + 1) // what an admin can pick: "none", every theme and "random"
 #define THEME_RANDOM      view_as<int>(Theme_Count)       // another theme on every map
 #define THEME_UNSET       -1                              // nobody chose
+#define THEME_LIGHTNING   (1 << 0) // the soft lightning of the storm (weather_fog.sp)
+#define THEME_SNOWS       (1 << 1) // our snow falls, where the map and the settings let it (weather.sp)
 
-stock const char g_sThemeNames[][] = { "none", "night", "storm", "foggy", "sunset" };       // for commands and the saved file
-stock const char g_sThemeTitles[][] = { "The map's own look", "Night", "Storm", "Foggy morning", "Sunset" };
-stock const char g_sThemeSky[][] = { "", "sky_night_01", "sky_alpinestorm_01", "sky_morningsnow_01", "sky_well_01" };
-stock const int g_iThemeLight[] = { THEME_LIGHT_MAP, 'i', 'j', 'l', 'k' };                  // a map with a weak sun keeps its own
-stock const int g_iThemeFogColor[][3] = { { 0, 0, 0 }, { 16, 20, 34 }, { 52, 58, 66 }, { 196, 204, 210 }, { 150, 78, 72 } };
-stock const float g_flThemeFogStart[] = { 0.0, 400.0, 200.0, 0.0, 300.0 };
-stock const float g_flThemeFogEnd[] = { 0.0, 4000.0, 3000.0, 1800.0, 4000.0 };
-stock const float g_flThemeFogDensity[] = { 0.0, 0.25, 0.30, 0.30, 0.25 };
-stock const int g_iThemeSkyFogColor[][3] = { { 0, 0, 0 }, { 24, 28, 38 }, { 58, 64, 72 }, { 190, 198, 204 }, { 90, 42, 40 } }; // the far hills behind the map
+stock const char g_sThemeNames[][] = // for commands and the saved file
+{
+	"none",
+	"night",
+	"storm",
+	"foggy",
+	"sunset",
+	"blizzard",
+	"stormynight",
+	"snowynight",
+	"mistynight",
+	"spooky",
+	"twilight",
+	"summer",
+	"autumn",
+	"frosty",
+	"windy"
+};
+stock const char g_sThemeTitles[][] =
+{
+	"The map's own look", // none
+	"Night", // night
+	"Storm", // storm
+	"Foggy morning", // foggy
+	"Sunset", // sunset
+	"Blizzard", // blizzard
+	"Stormy night", // stormynight
+	"Snowy night", // snowynight
+	"Misty night", // mistynight
+	"Spooky", // spooky
+	"Twilight", // twilight
+	"Summer", // summer
+	"Autumn", // autumn
+	"Frosty day", // frosty
+	"Windy and dusty"  // windy
+};
+stock const char g_sThemeSky[][] =
+{
+	"", // none
+	"sky_night_01", // night
+	"sky_alpinestorm_01", // storm
+	"sky_morningsnow_01", // foggy
+	"sky_well_01", // sunset
+	"sky_stormfront_01", // blizzard
+	"sky_night_01", // stormynight
+	"sky_night_01", // snowynight
+	"sky_night_01", // mistynight
+	"sky_halloween_night_01", // spooky
+	"sky_nightfall_01", // twilight
+	"sky_tf2_04", // summer
+	"sky_harvest_01", // autumn
+	"sky_day02_05", // frosty
+	"sky_trainyard_01"  // windy
+};
+stock const int g_iThemeLight[] = // a map with a weak sun keeps its own
+{
+	THEME_LIGHT_MAP, // none
+	'i', // night
+	'j', // storm
+	'l', // foggy
+	'k', // sunset
+	'k', // blizzard
+	'h', // stormynight
+	'i', // snowynight
+	'i', // mistynight
+	'i', // spooky
+	'j', // twilight
+	'o', // summer
+	'l', // autumn
+	'n', // frosty
+	'l'  // windy
+};
+stock const int g_iThemeFogColor[][3] =
+{
+	{ 0, 0, 0 }, // none
+	{ 16, 20, 34 }, // night
+	{ 52, 58, 66 }, // storm
+	{ 196, 204, 210 }, // foggy
+	{ 150, 78, 72 }, // sunset
+	{ 206, 216, 226 }, // blizzard
+	{ 20, 24, 32 }, // stormynight
+	{ 58, 68, 92 }, // snowynight
+	{ 88, 100, 112 }, // mistynight
+	{ 64, 34, 88 }, // spooky
+	{ 112, 68, 122 }, // twilight
+	{ 240, 214, 160 }, // summer
+	{ 190, 126, 66 }, // autumn
+	{ 168, 196, 230 }, // frosty
+	{ 180, 150, 106 }  // windy
+};
+stock const float g_flThemeFogStart[] =
+{
+	0.0, // none
+	400.0, // night
+	200.0, // storm
+	0.0, // foggy
+	300.0, // sunset
+	-100.0, // blizzard
+	100.0, // stormynight
+	200.0, // snowynight
+	0.0, // mistynight
+	200.0, // spooky
+	300.0, // twilight
+	600.0, // summer
+	400.0, // autumn
+	200.0, // frosty
+	200.0  // windy
+};
+stock const float g_flThemeFogEnd[] =
+{
+	0.0, // none
+	4000.0, // night
+	3000.0, // storm
+	1800.0, // foggy
+	4000.0, // sunset
+	1000.0, // blizzard
+	2600.0, // stormynight
+	3000.0, // snowynight
+	1600.0, // mistynight
+	2800.0, // spooky
+	3500.0, // twilight
+	6000.0, // summer
+	4500.0, // autumn
+	3500.0, // frosty
+	3000.0  // windy
+};
+stock const float g_flThemeFogDensity[] =
+{
+	0.0, // none
+	0.25, // night
+	0.30, // storm
+	0.30, // foggy
+	0.25, // sunset
+	0.30, // blizzard
+	0.30, // stormynight
+	0.25, // snowynight
+	0.30, // mistynight
+	0.30, // spooky
+	0.28, // twilight
+	0.15, // summer
+	0.22, // autumn
+	0.25, // frosty
+	0.28  // windy
+};
+stock const int g_iThemeSkyFogColor[][3] = // the far hills behind the map
+{
+	{ 0, 0, 0 }, // none
+	{ 24, 28, 38 }, // night
+	{ 58, 64, 72 }, // storm
+	{ 190, 198, 204 }, // foggy
+	{ 90, 42, 40 }, // sunset
+	{ 180, 190, 200 }, // blizzard
+	{ 22, 26, 34 }, // stormynight
+	{ 40, 48, 66 }, // snowynight
+	{ 56, 64, 74 }, // mistynight
+	{ 44, 24, 62 }, // spooky
+	{ 70, 42, 80 }, // twilight
+	{ 226, 206, 164 }, // summer
+	{ 150, 104, 64 }, // autumn
+	{ 170, 194, 222 }, // frosty
+	{ 166, 140, 104 }  // windy
+};
+stock const int g_iThemeExtra[] =
+{
+	0, // none
+	0, // night
+	THEME_LIGHTNING, // storm
+	0, // foggy
+	0, // sunset
+	THEME_SNOWS, // blizzard
+	THEME_LIGHTNING, // stormynight
+	THEME_SNOWS, // snowynight
+	0, // mistynight
+	0, // spooky
+	0, // twilight
+	0, // summer
+	0, // autumn
+	0, // frosty
+	0  // windy
+};
 
 /** Parts of the names of night skies, of TF2's own and of the maps we run. */
 static const char s_sNightSkies[][] =
@@ -178,6 +366,12 @@ int Theme_SunBrightness(const char[] light)
 int Theme_LightFor(ThemeId theme, int sun)
 {
 	return sun < THEME_SUN_DIM ? THEME_LIGHT_MAP : g_iThemeLight[theme];
+}
+
+/** The theme has this extra (THEME_LIGHTNING, THEME_SNOWS). */
+bool Theme_Has(ThemeId theme, int extra)
+{
+	return (g_iThemeExtra[theme] & extra) != 0;
 }
 
 /** One step of the light from `now` to `goal`. */

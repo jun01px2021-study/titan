@@ -108,7 +108,7 @@ static WeatherType Weather_Wanted()
 	{
 		return s_eWeatherOverride;
 	}
-	return Holiday_Active(Holiday_Christmas) ? Weather_Snow : Weather_None;
+	return Theme_Has(Theme_Current(), THEME_SNOWS) || Holiday_Active(Holiday_Christmas) ? Weather_Snow : Weather_None;
 }
 
 /** The look whose fog this map should have: a theme's comes before the Christmas one, snow at another time of year has none. */
