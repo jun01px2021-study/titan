@@ -30,6 +30,12 @@ export const LEADERBOARD_PAGES: readonly LeaderboardPage[] = [
 	{ href: "/leaderboards/countries", plain: true, title: "Countries" },
 	{ href: "/leaderboards/dodgeball", title: "Dodgeball League" },
 	{
+		href: "/leaderboards/missions",
+		keywords: ["mvm", "machine attacks", "mission times", "fastest teams"],
+		plain: true,
+		title: "Mission times",
+	},
+	{
 		href: "/leaderboards/titles",
 		keywords: ["titles leaderboard", "most titles"],
 		plain: true,

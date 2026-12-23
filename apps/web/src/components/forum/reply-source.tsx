@@ -65,7 +65,12 @@ function ReplyBody({
 	html,
 	textClassName,
 }: ComponentProps<CommentSource["Body"]>) {
-	return <ForumMarkdown className={cn(className, textClassName)} html={html} />;
+	return (
+		// Selected words in here can be quoted (quote-selection.tsx).
+		<div data-reply-words="">
+			<ForumMarkdown className={cn(className, textClassName)} html={html} />
+		</div>
+	);
 }
 
 function ReplyEditor(

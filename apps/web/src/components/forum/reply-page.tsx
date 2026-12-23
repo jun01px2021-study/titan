@@ -18,12 +18,15 @@ import type { FeedComment } from "@/components/social/types";
 import { useStartAt } from "@/components/social/use-start-at";
 import { api } from "@/lib/api-client";
 import { type CommentsData, commentsKey, commentsUrl } from "./comments-query";
+import { QuoteSelection } from "./quote-selection";
 import { ReplyComposer } from "./reply-composer";
+import { replyExtras } from "./reply-extras";
 import { replyHref, threadPath } from "./reply-href";
 import { ReplyList, replyRow } from "./reply-list";
 import { replyAuthor, replyComment } from "./reply-source";
 import { flatReplies, replyView } from "./reply-view";
 import type { CommentItem as ForumReply, ThreadDetail } from "./types";
+import { useReplyMarks } from "./use-reply-marks";
 import { threadKey } from "./use-thread-actions";
 import { useThreadReplies } from "./use-thread-replies";
 
@@ -101,6 +104,7 @@ export function ForumReplyPage({
 	const replies = useThreadReplies(threadId, () =>
 		queryClient.invalidateQueries({ queryKey: threadKey(threadId) })
 	);
+	const marks = useReplyMarks(detail);
 	useStartAt(id);
 
 	const view = replyView(data.items, id);
@@ -111,7 +115,6 @@ export function ForumReplyPage({
 			</ul>
 		);
 	}
-	const marks = { author: thread.author, viewerIsAuthor: viewer.isAuthor };
 	const row = replyRow(threadId, marks, viewer.canComment);
 	const toRow = (reply: ForumReply) =>
 		replyComment(reply, threadId, viewer.signedIn);
@@ -124,68 +127,92 @@ export function ForumReplyPage({
 		commentCount: counts.get(reply.id) ?? 0,
 	});
 	const openPage = (c: FeedComment) => router.push(replyHref(threadId, c.id));
+	// The rows above answer nothing here: a quote of one goes in an answer to
+	// the reply this page is about, as a quote of that reply does.
+	const quoteAbove = viewer.canComment
+		? (c: FeedComment) => replies.quoteWords(c, c.html, null)
+		: undefined;
+	const quoteWords = (from: string, html: string) => {
+		const under = below.find((c) => c.id === from);
+		const above = [
+			view.main,
+			...view.ancestors.map(({ comment }) => comment),
+		].find((c) => c?.id === from);
+		if (under) {
+			replies.quoteWords(under, html, under);
+		} else if (above) {
+			replies.quoteWords(toRow(above), html, null);
+		}
+	};
 	const toThread = () => {
 		queryClient.invalidateQueries({ queryKey: threadKey(threadId) });
 		router.replace(threadPath(threadId));
 	};
 	return (
 		<div className={cn(POST_BLEED, "space-y-4")}>
-			<div>
-				<ThreadRow thread={thread} />
-				<ul>
-					{view.ancestors.map(({ comment, id: above }) =>
-						comment ? (
-							<CommentItem
-								{...row}
-								comment={counted(comment)}
-								key={above}
-								onDeleted={() => {
-									// A thread's own reply takes the ones under it along.
-									if (comment.parentId) {
-										replies.onDeleted(above);
-									} else {
-										toThread();
-									}
-								}}
-								onEdited={replies.onEdited}
-								onReply={openPage}
-								threaded
-							/>
-						) : (
-							<RemovedRow key={above} />
-						)
-					)}
-					<CommentItem
-						{...row}
-						comment={counted(view.main)}
-						main
-						onDeleted={toThread}
-						onEdited={replies.onEdited}
-						onReply={() => replies.startReply(null)}
+			<QuoteSelection
+				className="space-y-4"
+				onQuote={viewer.canComment ? quoteWords : null}
+			>
+				<div>
+					<ThreadRow thread={thread} />
+					<ul>
+						{view.ancestors.map(({ comment, id: above }) =>
+							comment ? (
+								<CommentItem
+									{...row}
+									{...replyExtras(toRow(comment), marks, quoteAbove)}
+									comment={counted(comment)}
+									key={above}
+									onDeleted={() => {
+										// A thread's own reply takes the ones under it along.
+										if (comment.parentId) {
+											replies.onDeleted(above);
+										} else {
+											toThread();
+										}
+									}}
+									onEdited={replies.onEdited}
+									onReply={openPage}
+									threaded
+								/>
+							) : (
+								<RemovedRow key={above} />
+							)
+						)}
+						<CommentItem
+							{...row}
+							{...replyExtras(toRow(view.main), marks, quoteAbove)}
+							comment={counted(view.main)}
+							main
+							onDeleted={toThread}
+							onEdited={replies.onEdited}
+							onReply={() => replies.startReply(null)}
+						/>
+					</ul>
+				</div>
+				<section aria-labelledby="replies-title">
+					<h2
+						className="flex items-baseline gap-2 px-4 pb-1 font-bold text-lg"
+						id="replies-title"
+					>
+						Replies
+						{below.length > 0 ? (
+							<span className="font-semibold text-muted-foreground text-sm tabular-nums">
+								{below.length}
+							</span>
+						) : null}
+					</h2>
+					<ReplyList
+						canReply={viewer.canComment}
+						items={below}
+						listId={id}
+						marks={marks}
+						replies={replies}
+						threadId={threadId}
 					/>
-				</ul>
-			</div>
-			<section aria-labelledby="replies-title">
-				<h2
-					className="flex items-baseline gap-2 px-4 pb-1 font-bold text-lg"
-					id="replies-title"
-				>
-					Replies
-					{below.length > 0 ? (
-						<span className="font-semibold text-muted-foreground text-sm tabular-nums">
-							{below.length}
-						</span>
-					) : null}
-				</h2>
-				<ReplyList
-					canReply={viewer.canComment}
-					items={below}
-					listId={id}
-					marks={marks}
-					replies={replies}
-					threadId={threadId}
-				/>
-			</section>
+				</section>
+			</QuoteSelection>
 			{/* Only why it takes no replies shows here: the box is in the bar. */}
 			<div className="px-4 empty:hidden">
 				<ReplyComposer
@@ -195,6 +222,8 @@ export function ForumReplyPage({
 					locked={thread.locked}
 					onCancelReply={replies.cancelReply}
 					onPosted={replies.onPosted}
+					onQuoted={replies.onQuoted}
+					quoted={replies.quoted}
 					replyTo={replies.replyTo}
 					signedIn={viewer.signedIn}
 					threadId={threadId}

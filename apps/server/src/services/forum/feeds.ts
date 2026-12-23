@@ -69,6 +69,7 @@ const SORT_FIELD: Record<ThreadFeed, SortField> = {
 	archive: "lastActivityAt",
 	recent: "lastActivityAt",
 	search: "viewCount",
+	solved: "lastActivityAt",
 	subscribed: "viewCount",
 	top: "viewCount",
 	trending: "score",
@@ -110,10 +111,12 @@ async function feedFilter(
 		filter.pinned = false;
 	}
 	// Archived threads (#451) leave the main feeds; the Archive tab lists only
-	// them, and search (search.ts) and a player's subscriptions still include
-	// them.
+	// them. Search (search.ts), a player's subscriptions and the Solved tab
+	// (#1238) still include them.
 	if (feed === "archive") {
 		Object.assign(filter, ARCHIVED);
+	} else if (feed === "solved") {
+		filter.answerId = { $exists: true };
 	} else if (feed !== "subscribed") {
 		Object.assign(filter, NOT_ARCHIVED);
 	}

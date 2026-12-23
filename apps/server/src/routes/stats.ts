@@ -55,6 +55,7 @@ import {
 } from "../services/stats/statistics";
 import { disconnectClusters } from "../services/stats/statistics-servers";
 import { worldMap } from "../services/stats/worldmap";
+import { missionTimeRoutes } from "./stats/mission-times";
 import {
 	activityResponse,
 	bountiesResponse,
@@ -107,6 +108,7 @@ function scopedBoard<Row>(
  */
 const leaderboardRoutes = new Hono<AppEnv>()
 	.route("/", timeAndWealthRoutes)
+	.route("/", missionTimeRoutes)
 	/** GET /leaderboards/overall?limit=10 — top players by score (leaderboards.php). */
 	.get(
 		"/overall",

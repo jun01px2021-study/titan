@@ -19,6 +19,7 @@ import { mentionedUserIds } from "../core/mention-links";
 import { blockedIdsOf, blockersAmong } from "../social/block-checks";
 import { assertItemsShareable } from "../social/item-share";
 import { withFolds } from "../support/reported-comments";
+import { dropAnswer } from "./answer";
 import { assertNotArchived, NOT_ARCHIVED } from "./archive";
 import { authorOf, loadAuthors } from "./authors";
 import { type CommentDoc, type CommentThread, hydrate } from "./comment-dto";
@@ -33,6 +34,7 @@ import {
 	postReplyToDiscord,
 	quote,
 } from "./notify";
+import { withoutQuotes } from "./quoted";
 import { forumDeleteAction, forumDeletedFields, removalXp } from "./removal";
 import { claimDailyForumReward } from "./rewards";
 import { findThread, idFilter, isMod, type Viewer } from "./shared";
@@ -97,18 +99,19 @@ export async function listComments(
 		const items = await withReplies(root.filter(shown), shown, viewer, thread);
 		return { items, nextCursor: null, total };
 	}
-	const { cursorValue, direction, field, index } =
+	const { cursorValue, direction, field, hint } =
 		COMMENT_ORDER[page.sort ?? "oldest"];
 	const [docs, total, blocked] = await Promise.all([
-		ForumCommentModel.find({
-			...topFilter,
-			...cursorRange(page.cursor, field, direction),
-			...cursorFilter(page.cursor, field, direction),
-		})
+		ForumCommentModel.find(
+			{
+				...topFilter,
+				...cursorRange(page.cursor, field, direction),
+				...cursorFilter(page.cursor, field, direction),
+			},
+			null,
+			hint ? { hint } : {}
+		)
 			.sort({ [field]: direction, _id: direction })
-			// Pin the per-thread index: the planner can pick the staff console's
-			// all-threads index and walk other threads' comments.
-			.hint(index)
 			.limit(limit + 1)
 			.lean<CommentDoc[]>(),
 		ForumCommentModel.countDocuments(topFilter),
@@ -250,7 +253,8 @@ export async function createComment(
 	const userId = new Types.ObjectId(viewer.id);
 	const [authors, mentions] = await Promise.all([
 		loadAuthors([userId]),
-		mentionedUserIds(content),
+		// A name in a quote (#1233) was told about it the first time.
+		mentionedUserIds(withoutQuotes(content)),
 	]);
 	const me = authorOf(authors, userId);
 
@@ -418,6 +422,7 @@ export async function deleteComment(
 				{ session }
 			);
 		}
+		await dropAnswer(comment, session);
 	});
 	await removalXp(viewer, deleted, "forum_comment", comment);
 	return { deleted };

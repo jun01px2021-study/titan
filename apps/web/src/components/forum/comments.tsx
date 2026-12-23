@@ -16,10 +16,11 @@ import {
 	commentListKey,
 	commentsUrl,
 } from "./comments-query";
+import { QuoteSelection } from "./quote-selection";
 import { ReplyComposer } from "./reply-composer";
 import { replyHref } from "./reply-href";
 import { ReplyList, type ReplyMarks } from "./reply-list";
-import { latestToJump } from "./reply-sort";
+import { latestToJump, uniqueById } from "./reply-sort";
 import { replyComment } from "./reply-source";
 import { ReplyTools } from "./reply-tools";
 import { flatReplies } from "./reply-view";
@@ -91,7 +92,7 @@ export function ThreadComments({
 	});
 	const { pages } = comments.data;
 	const total = pages.at(-1)?.total ?? initial.total;
-	const loaded = pages.flatMap((p) => p.items);
+	const loaded = uniqueById(pages.flatMap((p) => p.items));
 	const all = flatReplies(loaded);
 	const replies = useThreadReplies(threadId, onChanged);
 	useFarReply(threadId, all);
@@ -104,6 +105,12 @@ export function ThreadComments({
 		items,
 		Boolean(comments.hasNextPage)
 	);
+	const quoteWords = (id: string, html: string) => {
+		const comment = items.find((c) => c.id === id);
+		if (comment) {
+			replies.quoteWords(comment, html, comment);
+		}
+	};
 	return (
 		<section className="space-y-4">
 			<div className="flex min-h-9 flex-wrap items-center gap-2">
@@ -122,7 +129,10 @@ export function ThreadComments({
 			</div>
 			{items.length > 0 ? (
 				// The pictures line up with the thread above.
-				<div className="-mx-4">
+				<QuoteSelection
+					className="-mx-4"
+					onQuote={canComment ? quoteWords : null}
+				>
 					<ReplyList
 						canReply={canComment}
 						items={items}
@@ -132,7 +142,7 @@ export function ThreadComments({
 						replies={replies}
 						threadId={threadId}
 					/>
-				</div>
+				</QuoteSelection>
 			) : null}
 			{comments.isFetchingNextPage ? (
 				<MoreSkeleton
@@ -156,6 +166,8 @@ export function ThreadComments({
 				locked={locked}
 				onCancelReply={replies.cancelReply}
 				onPosted={replies.onPosted}
+				onQuoted={replies.onQuoted}
+				quoted={replies.quoted}
 				replyTo={replies.replyTo}
 				signedIn={signedIn}
 				threadId={threadId}

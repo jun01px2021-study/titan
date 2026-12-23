@@ -38,6 +38,11 @@ export function latestToJump(
 	return long && latestId && items[0]?.id !== latestId ? latestId : null;
 }
 
+/** Each reply once: likes move replies from page to page in the Top order. */
+export const uniqueById = <T extends { id: string }>(
+	items: readonly T[]
+): T[] => [...new Map(items.map((item) => [item.id, item])).values()];
+
 /**
  * The loaded replies and the viewer's new ones (`posted`, oldest first) that
  * are not in them: at the end, or with the newest first a new top-level reply

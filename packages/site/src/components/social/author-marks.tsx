@@ -26,6 +26,18 @@ export function PostAuthorBadge() {
 	);
 }
 
+/** Beside the name on the reply marked as a forum thread's answer (#1238). */
+export function AnswerBadge() {
+	return (
+		<Badge
+			className="h-4 shrink-0 bg-success/15 px-1.5 font-bold text-[10px] text-success"
+			variant="secondary"
+		>
+			Answer
+		</Badge>
+	);
+}
+
 /**
  * The post author's photo with a heart on it: they liked this comment.
  * `fresh`: it has just happened in front of the viewer, so it pops in.

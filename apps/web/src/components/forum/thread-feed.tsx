@@ -26,6 +26,12 @@ import type {
 /** Legacy auto-refresh every 10 s; now only while the live stream is down. */
 const LIVE_INTERVAL_MS = 10_000;
 
+/** Why a feed is empty; the others ask for a first thread. */
+const EMPTY_TEXT: Partial<Record<Feed, string>> = {
+	search: "No threads or replies match. Try other words or filters.",
+	solved: "Threads with a reply marked as the answer show here.",
+};
+
 const newestId = (items: ThreadListItem[]) =>
 	items.reduce<string | null>(
 		(max, t) => (max === null || t.id > max ? t.id : max),
@@ -163,9 +169,7 @@ export function ThreadFeed({
 					<EmptyHeader>
 						<EmptyTitle>No threads found</EmptyTitle>
 						<EmptyDescription>
-							{feed === "search"
-								? "No threads or replies match. Try other words or filters."
-								: "Be the first to start a discussion."}
+							{EMPTY_TEXT[feed] ?? "Be the first to start a discussion."}
 						</EmptyDescription>
 					</EmptyHeader>
 				</Empty>

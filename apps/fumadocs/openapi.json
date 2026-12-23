@@ -34270,8 +34270,13 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"factions":{"type":"boolean"},"hud":{"type":"boolean"},"servers":{"type":"boolean"}},
-									"required": ["factions","hud","servers"],
+									"properties": {
+										"factions": {"type":"boolean"},
+										"hud": {"type":"boolean"},
+										"missionTimes": {"type":"boolean"},
+										"servers": {"type":"boolean"}
+									},
+									"required": ["factions","hud","missionTimes","servers"],
 									"additionalProperties": false
 								}
 							}
@@ -34298,7 +34303,7 @@
 					}
 				},
 				"tags": ["core"],
-				"summary": "Feature switches (factions, HUD builder, server list; on or off)"
+				"summary": "Feature switches (factions, HUD builder, mission times, server list; on or off)"
 			}
 		},
 		"/api/core/format/preview": {
@@ -54393,7 +54398,7 @@
 						"schema": {
 							"default": "new",
 							"type": "string",
-							"enum": ["new","recent","trending","top","subscribed","search","archive"]
+							"enum": ["new","recent","trending","top","subscribed","search","solved","archive"]
 						}
 					},
 					{
@@ -54651,6 +54656,103 @@
 									"title": {"type":"string","maxLength":400}
 								},
 								"required": ["message","title"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/forum/threads/{id}/answer": {
+			"put": {
+				"operationId": "put_api_forum_threads_id_answer",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{}}},"description":"Success"},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`FORBIDDEN`; `THREAD_ARCHIVED`; `THREAD_LOCKED`",
+						"x-error-codes": ["FORBIDDEN","THREAD_ARCHIVED","THREAD_LOCKED"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`COMMENT_NOT_FOUND`",
+						"x-error-codes": ["COMMENT_NOT_FOUND"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["forum"],
+				"summary": "Mark a reply as the thread's answer, or none (author or staff)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,10})$"}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"commentId": {"anyOf":[{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,10})$"},{"type":"null"}]}
+								},
+								"required": ["commentId"]
 							}
 						}
 					},
@@ -117142,6 +117244,241 @@
 				"description": "Ranks count the players with at least as much XP, as on the profile page. Region and country are null without a country on the profile.",
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			}
+		},
+		"/api/stats/leaderboards/missions": {
+			"get": {
+				"operationId": "get_api_stats_leaderboards_missions",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"completedAt": {"description":"ISO time the mission was finished","type":"string"},
+													"creditGrade": {"description":"Absent when the run was saved without one","type":"string"},
+													"players": {
+														"description": "The team at the finish",
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"player": {
+																	"description": "null for a SteamID with no site profile",
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"avatar": {"type":"string"},
+																				"faction": {
+																					"description": "The player's faction tag chip; null or absent when in no faction",
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},
+																							"required": ["color","name","tag"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"flair": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {
+																								"backdrop": {"type":"string"},
+																								"badge": {"type":"string"},
+																								"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
+																								"banner": {"type":"string"},
+																								"effect": {"type":"string"},
+																								"frame": {"type":"string"},
+																								"hat": {"type":"string"},
+																								"nameStyle": {"type":"string"},
+																								"nameplate": {"type":"string"}
+																							},
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"guild": {
+																					"description": "The player's guild tag chip; null or absent when in no guild",
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},
+																							"required": ["color","name","tag"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"name": {"type":"string"},
+																				"nameColor": {"type":"string"},
+																				"steamId": {"type":"string"}
+																			},
+																			"required": ["avatar","name","nameColor","steamId"],
+																			"additionalProperties": false
+																		},
+																		{"type":"null"}
+																	]
+																},
+																"steamId": {"type":"string"},
+																"wavesPlayed": {"description":"Fewer than the run's waves: they joined midway","type":"number"}
+															},
+															"required": ["player","steamId"],
+															"additionalProperties": false
+														}
+													},
+													"rank": {"type":"number"},
+													"seconds": {"description":"First wave to the end of the mission, breaks included","type":"number"},
+													"stars": {"description":"Absent when the run was saved without them","type":"number"},
+													"waves": {"description":"Waves the mission has","type":"number"}
+												},
+												"required": ["completedAt","players","rank","seconds"],
+												"additionalProperties": false
+											}
+										},
+										"mission": {
+											"description": "The mission shown",
+											"type": "object",
+											"properties": {
+												"bestSeconds": {
+													"description": "The fastest time at normal difficulty; null without one",
+													"anyOf": [{"type":"number"},{"type":"null"}]
+												},
+												"id": {"type":"string"},
+												"name": {"type":"string"},
+												"x1000BestSeconds": {
+													"description": "The fastest time at x1000; null without one",
+													"anyOf": [{"type":"number"},{"type":"null"}]
+												}
+											},
+											"required": ["bestSeconds","id","name","x1000BestSeconds"],
+											"additionalProperties": false
+										},
+										"missions": {
+											"description": "Every mission with a board, in play order",
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"bestSeconds": {
+														"description": "The fastest time at normal difficulty; null without one",
+														"anyOf": [{"type":"number"},{"type":"null"}]
+													},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"x1000BestSeconds": {
+														"description": "The fastest time at x1000; null without one",
+														"anyOf": [{"type":"number"},{"type":"null"}]
+													}
+												},
+												"required": ["bestSeconds","id","name","x1000BestSeconds"],
+												"additionalProperties": false
+											}
+										},
+										"x1000": {"description":"The board shown is the one of x1000 runs","type":"boolean"}
+									},
+									"required": ["items","mission","missions","x1000"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": ["VALIDATION_ERROR"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["stats"],
+				"summary": "Fastest teams on an MvM mission (top 25)",
+				"description": "The best time of each team on one Machine Attacks mission, faster first, then the earlier run. The clock runs from the first wave to the end of the mission, breaks and retries included. Only ranked runs count: no cheats, skipped waves, staff help, extra cash or changed settings, and started at wave 1. x1000 is a difficulty of its own, with its own board. A player whose `wavesPlayed` is below the run's `waves` joined midway. `stars` and `creditGrade` are only on runs saved with them.",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "mission",
+						"required": false,
+						"schema": {
+							"description": "Machine Attacks mission id; without it the first mission with a time",
+							"type": "string",
+							"enum": [
+								"ep1",
+								"ep2",
+								"ep3",
+								"ep4",
+								"ep5",
+								"ep6",
+								"ep7",
+								"ep8",
+								"ep9",
+								"ep10",
+								"ep10b",
+								"ep11",
+								"ep12",
+								"ep12b1",
+								"ep12b2",
+								"ep12b3",
+								"ep13",
+								"ep14",
+								"ep15",
+								"ep16",
+								"ep16b"
+							]
+						}
+					},
+					{
+						"in": "query",
+						"name": "x1000",
+						"required": false,
+						"schema": {
+							"description": "1: the x1000 board, on a mission that has x1000 runs; 0: normal difficulty. Without it x1000 only when the mission has no other times",
+							"type": "string",
+							"enum": ["0","1"]
+						}
+					}
+				]
 			}
 		},
 		"/api/stats/leaderboards/overall": {

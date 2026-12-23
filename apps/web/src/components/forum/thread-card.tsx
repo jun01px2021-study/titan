@@ -3,6 +3,7 @@ import { cn } from "@hype/ui/lib/utils";
 import {
 	ArchiveIcon,
 	BookmarkIcon,
+	CircleCheckIcon,
 	CornerDownRightIcon,
 	EyeIcon,
 	ListChecksIcon,
@@ -64,6 +65,16 @@ function StateIcons({ thread }: { thread: ThreadListItem }) {
 	);
 }
 
+/** One of its replies is marked as the answer (#1238). */
+function SolvedMark() {
+	return (
+		<span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-success/15 px-2 font-medium text-[11px] text-success">
+			<CircleCheckIcon aria-hidden className="size-3" />
+			Solved
+		</span>
+	);
+}
+
 /** Compact single-line card (legacy pinned variant). */
 export function PinnedThreadCard({ thread }: { thread: ThreadListItem }) {
 	return (
@@ -77,6 +88,7 @@ export function PinnedThreadCard({ thread }: { thread: ThreadListItem }) {
 			<span className="min-w-0 flex-1 truncate font-medium text-sm">
 				{thread.title}
 			</span>
+			{thread.solved ? <SolvedMark /> : null}
 			<Counters thread={thread} />
 		</Link>
 	);
@@ -163,6 +175,7 @@ export function ThreadCard({
 							last activity{" "}
 							<RelativeTime date={thread.lastActivityAt} withTitle />
 						</span>
+						{thread.solved ? <SolvedMark /> : null}
 						{search && thread.archived ? <ArchivedMark /> : null}
 						{thread.tags.map((tag) => (
 							<TagPill key={tag.id} tag={tag} />

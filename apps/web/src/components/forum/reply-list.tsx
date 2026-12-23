@@ -11,13 +11,18 @@ import {
 import type { FeedComment } from "@/components/social/types";
 import { useLinkedComment } from "@/components/social/use-linked-comment";
 import { scrollBehavior } from "@/lib/a11y";
+import { replyExtras } from "./reply-extras";
 import { replyAuthor, replySource } from "./reply-source";
 import type { ForumAuthor } from "./types";
 import type { ThreadReplies } from "./use-thread-replies";
 
-/** The thread's author, for the marks on its replies (#529). */
+/** The thread's author and answer, for the marks on its replies (#529, #1238). */
 export interface ReplyMarks {
+	/** The reply marked as the answer. */
+	answerId: string | null;
 	author: ForumAuthor;
+	/** Marks a reply as the answer (null: none); absent: the viewer may not. */
+	onAnswer?: (id: string | null) => void;
 	/** The viewer wrote the thread: their own like shows at once. */
 	viewerIsAuthor: boolean;
 }
@@ -81,6 +86,7 @@ export function ReplyList({
 			row={(c, threaded) => (
 				<CommentItem
 					{...shared}
+					{...replyExtras(c, marks, canReply ? replies.quote : undefined)}
 					comment={{ ...c, commentCount: counts.get(c.id) ?? 0 }}
 					key={c.id}
 					marked={marked === `comment-${c.id}`}

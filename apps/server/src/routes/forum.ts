@@ -1,9 +1,7 @@
-// Work package: forum
 // Forum threads/comments/categories/tags/reactions and polls.
-// Mounted at /api/forum by ./index.ts (pre-wired). Business logic lives in
-// ../services/forum/*; this file only validates input (errors are
-// ForumError → global onError). Retry-sensitive mutations take an
-// `Idempotency-Key` (required where a daily reward is paid or a vote is cast).
+// Mounted at /api/forum by ./index.ts. Logic lives in ../services/forum/*; this
+// file only validates input (errors are ForumError → global onError).
+// `Idempotency-Key` is required where a daily reward is paid or a vote is cast.
 //
 // Legacy → API:
 //   load_threads.php            GET    /threads?feed=&category=&q=&cursor=&limit=  (search: + sort=&from=&to=)
@@ -76,6 +74,7 @@ import {
 	moderateThread,
 	toggleSubscription,
 } from "../services/forum/threads";
+import { forumAnswerRoutes } from "./forum/answer";
 import { forumCategoryRoutes } from "./forum/categories";
 import { forumCommentEditRoutes } from "./forum/comment-edit";
 import { commentsQuery } from "./forum/comments-query";
@@ -161,6 +160,7 @@ export const forumRoutes = new Hono<AppEnv>()
 	/* ---- thread views + insights, author and staff only (./forum/insights) --- */
 	.route("/", forumInsightRoutes)
 	.route("/", forumCommentEditRoutes)
+	.route("/", forumAnswerRoutes)
 
 	/* -------------------------------- threads ------------------------------- */
 	.get(

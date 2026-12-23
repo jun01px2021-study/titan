@@ -37,6 +37,7 @@ async function copy(text: string, done: string, failed: string) {
 /** Mounted open (core/lazy-menu.tsx); a bottom sheet on phones. */
 export function CommentMenu({
 	comment,
+	moreActions,
 	onDeleted,
 	onEdited,
 	onHide,
@@ -44,6 +45,8 @@ export function CommentMenu({
 	source,
 }: {
 	comment: FeedComment;
+	/** Rows before the ones every comment has (a forum reply's Quote). */
+	moreActions?: () => MenuAction[];
 	onDeleted: () => void;
 	/** Without it the menu has no Edit (#908). */
 	onEdited?: (comment: FeedComment) => void;
@@ -64,6 +67,7 @@ export function CommentMenu({
 		},
 	});
 	const actions: MenuAction[] = [
+		...(moreActions?.() ?? []),
 		{
 			icon: <LinkIcon />,
 			id: "copy-link",

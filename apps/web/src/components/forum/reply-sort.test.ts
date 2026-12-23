@@ -8,11 +8,21 @@ import {
 	latestToJump,
 	parseReplySort,
 	REPLY_SORT_OPTIONS,
+	uniqueById,
 } from "./reply-sort";
 
 const reply = (id: string, replyTo: string | null = null) =>
 	({ id, replyTo }) as FeedComment;
 const ids = (items: readonly { id: string }[]) => items.map((c) => c.id);
+
+describe("uniqueById", () => {
+	test("a reply on two pages shows once, where it was first", () => {
+		expect(ids(uniqueById([reply("a"), reply("b"), reply("a")]))).toEqual([
+			"a",
+			"b",
+		]);
+	});
+});
 
 describe("reply order in the address", () => {
 	test("known orders are kept, anything else is oldest first", () => {

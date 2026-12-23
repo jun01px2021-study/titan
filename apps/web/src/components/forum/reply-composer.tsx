@@ -23,6 +23,7 @@ import { toast } from "@/lib/toast";
 import { ClosedNote } from "./closed-note";
 import { commentsUrl } from "./comments-query";
 import { MarkdownEditor } from "./markdown-editor";
+import { addQuote } from "./quote";
 import { REPLY_MAX_LENGTH } from "./reply-source";
 import {
 	type CommentItem,
@@ -38,6 +39,10 @@ interface ComposerProps {
 	focusId?: string | null;
 	onCancelReply: () => void;
 	onPosted: (comment: CommentItem) => void;
+	/** `quoted` is in the box now. */
+	onQuoted: () => void;
+	/** A quote to put after what is written (#1233). */
+	quoted: string | null;
 	/** The reply being answered, picked with its Reply button. */
 	replyTo: Pick<FeedComment, "author" | "id"> | null;
 	threadId: string;
@@ -49,8 +54,16 @@ function Composer({
 	replyTo,
 	onCancelReply,
 	onPosted,
+	onQuoted,
+	quoted,
 }: ComposerProps) {
 	const [content, setContent] = useState("");
+	useEffect(() => {
+		if (quoted) {
+			setContent((draft) => addQuote(draft, quoted));
+			onQuoted();
+		}
+	}, [onQuoted, quoted]);
 	// In the page's floating composer, its errors show there, not as toasts.
 	const bar = useComposer();
 	const form = useFormErrors();

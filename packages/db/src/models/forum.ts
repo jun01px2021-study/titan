@@ -141,6 +141,11 @@ export type PollVote = InferSchemaType<typeof pollVoteSchema>;
 const forumThreadSchema = new Schema(
 	{
 		...legacyField, // id (old links /forum/thread/<int> resolve via legacyId)
+		/** When the answer was marked, and by whom (#1238). */
+		answeredAt: { type: Date },
+		answeredById: { ref: "User", type: ObjectId },
+		/** The reply marked as the answer (#1238); unset: not solved. */
+		answerId: { ref: "ForumComment", type: ObjectId },
 		/**
 		 * Archived (#451): read-only, out of the main feeds, listed under the
 		 * Archive tab and still found by search. Unset while active.
@@ -218,6 +223,14 @@ forumThreadSchema.index(
 	{
 		name: "forum_thread_archived",
 		partialFilterExpression: { archivedAt: { $exists: true } },
+	}
+);
+// Solved tab (#1238): only threads with an answer.
+forumThreadSchema.index(
+	{ lastActivityAt: -1, _id: -1, deleted: 1 },
+	{
+		name: "forum_thread_solved",
+		partialFilterExpression: { answerId: { $exists: true } },
 	}
 );
 

@@ -61,6 +61,8 @@ export interface ThreadListItem {
 	match?: ForumSearchMatch | null;
 	pinned: boolean;
 	reactions: number;
+	/** A reply is marked as the answer (#1238). */
+	solved?: boolean;
 	tags: CategoryLite[];
 	title: string;
 	views: number;
@@ -89,6 +91,7 @@ export const THREAD_FEEDS = [
 	"top",
 	"subscribed",
 	"search",
+	"solved",
 	"archive",
 ] as const;
 export type ThreadFeed = (typeof THREAD_FEEDS)[number];
@@ -152,6 +155,8 @@ export interface PollView {
 }
 
 export interface ThreadDetail {
+	/** The reply marked as the answer (#1238); null when there is none. */
+	answer?: ForumComment | null;
 	poll: PollView | null;
 	reactions: ReactionGroup[];
 	stats: {
@@ -170,6 +175,8 @@ export interface ThreadDetail {
 		message: string;
 	};
 	viewer: {
+		/** The thread's author or staff: may mark a reply as the answer (#1238). */
+		canAnswer?: boolean;
 		canComment: boolean;
 		canDelete: boolean;
 		canEdit: boolean;
@@ -247,6 +254,11 @@ export interface CreateThreadResponse {
 export interface CreateCommentResponse {
 	comment: ForumComment;
 	reward: DailyReward;
+}
+
+/** `PUT /threads/:id/answer` (#1238); null: no reply is the answer now. */
+export interface ThreadAnswerResponse {
+	answer: ForumComment | null;
 }
 
 export interface ToggleReactionResponse {

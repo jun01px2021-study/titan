@@ -10,9 +10,14 @@ interface CommentOrder {
 	cursorValue: (d: CommentDoc) => Date | number;
 	direction: 1 | -1;
 	field: "createdAt" | "likeCount";
-	index: Record<string, 1 | -1>;
+	/** Set only for an index that is on every server already. */
+	hint?: Record<string, 1 | -1>;
 }
 
+/**
+ * The per-thread index of a comment page, pinned: the planner can pick the
+ * staff console's all-threads index and walk other threads' comments.
+ */
 const DATE_INDEX = {
 	threadId: 1,
 	deleted: 1,
@@ -20,33 +25,29 @@ const DATE_INDEX = {
 	createdAt: 1,
 	_id: 1,
 } as const;
-const LIKES_INDEX = {
-	threadId: 1,
-	deleted: 1,
-	parentId: 1,
-	likeCount: -1,
-	_id: -1,
-} as const;
 
-/** Rows that tie are ordered by id, in the same direction. */
+/**
+ * Rows that tie are ordered by id, in the same direction. The likes order has
+ * no hint: its index is new, a hint for one that is not built yet fails the
+ * read, and no all-threads index sorts by likes.
+ */
 export const COMMENT_ORDER: Record<ForumReplySort, CommentOrder> = {
 	newest: {
 		cursorValue: (d) => d.createdAt,
 		direction: -1,
 		field: "createdAt",
-		index: DATE_INDEX,
+		hint: DATE_INDEX,
 	},
 	oldest: {
 		cursorValue: (d) => d.createdAt,
 		direction: 1,
 		field: "createdAt",
-		index: DATE_INDEX,
+		hint: DATE_INDEX,
 	},
 	top: {
 		cursorValue: (d) => d.likeCount ?? 0,
 		direction: -1,
 		field: "likeCount",
-		index: LIKES_INDEX,
 	},
 };
 

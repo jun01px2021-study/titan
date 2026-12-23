@@ -6,13 +6,14 @@ import { ReplyIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { lazy, type MouseEvent, type ReactNode, useRef, useState } from "react";
+import type { MenuAction } from "@/components/core/action-menu";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { useReportedFold } from "@/components/support/reported-fold";
 import { AuthorAvatar, AuthorLine } from "./author";
 import type { ShowLevel } from "./author-level";
-import { AuthorLiked, PostAuthorBadge } from "./author-marks";
+import { AnswerBadge, AuthorLiked, PostAuthorBadge } from "./author-marks";
 import { useCommentGestures } from "./comment-gestures";
 import { type CommentsLayout, ROW_LOOK } from "./comment-layout";
 import { CommentMenuButton } from "./comment-menu-button";
@@ -109,6 +110,8 @@ function CommentActions({
 }
 
 export interface CommentItemProps {
+	/** The reply marked as its forum thread's answer (#1238). */
+	answer?: boolean;
 	canReply: boolean;
 	comment: FeedComment;
 	layout: CommentsLayout;
@@ -116,6 +119,8 @@ export interface CommentItemProps {
 	main?: boolean;
 	/** The link that was opened points at it. */
 	marked?: boolean;
+	/** The first rows of its menu, before the ones every comment has. */
+	moreActions?: () => MenuAction[];
 	/** A held reply came in: the real comment to show in its place (#788). */
 	onApproved?: (comment: FeedComment) => void;
 	onDeleted: () => void;
@@ -199,10 +204,12 @@ function CommentWhen({
 }
 
 function PostedComment({
+	answer = false,
 	comment,
 	layout,
 	main = false,
 	marked = false,
+	moreActions,
 	postAuthor,
 	viewerIsPostAuthor,
 	canReply,
@@ -299,6 +306,7 @@ function PostedComment({
 								stacked
 							/>
 							{comment.byPostAuthor ? <PostAuthorBadge /> : null}
+							{answer ? <AnswerBadge /> : null}
 						</span>
 					}
 					lineClassName={threaded ? look.line : undefined}
@@ -307,6 +315,7 @@ function PostedComment({
 							popup={
 								<CommentMenu
 									comment={comment}
+									moreActions={moreActions}
 									onDeleted={onDeleted}
 									onEdited={onEdited}
 									onHide={fold.canHide ? fold.hide : undefined}

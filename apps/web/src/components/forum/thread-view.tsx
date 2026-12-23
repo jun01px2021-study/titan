@@ -20,6 +20,7 @@ import {
 	BellIcon,
 	BellOffIcon,
 	BookmarkIcon,
+	CircleCheckIcon,
 	LockIcon,
 	PencilIcon,
 	ShieldIcon,
@@ -45,9 +46,11 @@ import { EmotePicker } from "./emote-picker";
 import { ForumMarkdown } from "./forum-markdown";
 import { PollCard } from "./poll-card";
 import { TagPill } from "./tag-pill";
+import { ThreadAnswer } from "./thread-answer";
 import { ThreadInsightsSlot } from "./thread-insights-slot";
 import { Reactions, Stats } from "./thread-stats";
 import type { ThreadDetail } from "./types";
+import { useReplyMarks } from "./use-reply-marks";
 import {
 	type ThreadActions,
 	threadKey,
@@ -241,6 +244,7 @@ export function ThreadView({
 	});
 	const [source, setSource] = useState(initialSource);
 	const actions = useThreadActions(detail);
+	const marks = useReplyMarks(detail);
 	const viewed = useRef<boolean>(false);
 	const { thread, viewer } = detail;
 
@@ -297,6 +301,12 @@ export function ThreadView({
 							className="mt-1 size-6 shrink-0"
 						/>
 					) : null}
+					{detail.answer ? (
+						<CircleCheckIcon
+							aria-label="Solved"
+							className="mt-1 size-6 shrink-0 text-success"
+						/>
+					) : null}
 					<span className="min-w-0 [overflow-wrap:anywhere]">
 						{thread.title}
 					</span>
@@ -325,6 +335,14 @@ export function ThreadView({
 				/>
 			</article>
 
+			{detail.answer ? (
+				<ThreadAnswer
+					answer={detail.answer}
+					key={detail.answer.id}
+					threadId={id}
+				/>
+			) : null}
+
 			{detail.poll ? (
 				<PollCard
 					onVoted={(poll) => actions.setDetail((d) => ({ ...d, poll }))}
@@ -342,7 +360,7 @@ export function ThreadView({
 				canComment={viewer.canComment}
 				initial={initialComments}
 				locked={thread.locked}
-				marks={{ author: thread.author, viewerIsAuthor: viewer.isAuthor }}
+				marks={marks}
 				onChanged={actions.refresh}
 				signedIn={viewer.signedIn}
 				sort={replySort}
