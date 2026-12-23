@@ -108,12 +108,14 @@ function AdminSearchBody({ onDone }: { onDone: () => void }) {
 						</CommandItem>
 					</CommandGroup>
 				) : null}
-				<AdminHitGroups groups={groups} onPick={go} />
+				{/* First, and there from the first letter: what the server finds
+				    joins below and moves no row under the pointer. */}
 				<ConsoleEntryGroup
 					entries={local}
 					heading={trimmed ? "Pages and settings" : "Pages"}
 					onPick={go}
 				/>
+				<AdminHitGroups groups={groups} onPick={go} />
 				{trimmed ? (
 					<CommandGroup heading="Everywhere">
 						<CommandItem
