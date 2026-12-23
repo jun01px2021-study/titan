@@ -3,6 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { capList, cut, damage, limits, weapons as rowsOf } from "./x1000-cap";
 
 const GAME = join(import.meta.dir, "..", "..", "game");
 const read = (rel: string) =>
@@ -101,6 +102,39 @@ describe("x1000.mvm.txt (#1517)", () => {
 				expect(mvm.weapons.has(weapon), weapon).toBe(true);
 			}
 		}
+	});
+
+	test("every weapon is within the damage limits: `bun run x1000:cap` changes nothing", () => {
+		const text = read("tf/addons/sourcemod/configs/x1000.mvm.txt");
+		const { list, rows } = capList(text);
+		expect(list).toBe(text);
+		const byName = new Map(rowsOf().map((weapon) => [weapon.name, weapon]));
+		expect([...byName.keys()].filter((name) => !rows.has(name))).toEqual([]);
+		for (const [name, { after }] of rows) {
+			const weapon = byName.get(name);
+			expect(weapon && cut(weapon, after), name).toBe(1);
+		}
+		const { best, hit, second, splash } = limits();
+		const number = (value: number) => value.toLocaleString("en-US");
+		expect(best).toBe(2); // "twice that" at the top of the list
+		expect(text).toContain(
+			`on one robot ${number(second)} damage a second (${number(splash)} with splash) and ${number(hit)} a hit`
+		);
+	});
+
+	test("the cap counts pellets, crits and charge", () => {
+		const [gun] = rowsOf("Gun | 60 | 0.5 | crit=3 | 1");
+		const [rifle] = rowsOf("Rifle | 50 | 1.5 | charge=3 crit=3 | 2");
+		if (!(gun && rifle)) {
+			throw new Error("no weapon");
+		}
+		const shot = damage(gun, new Map([["bullets per shot bonus", "10"]]));
+		expect(shot.hit).toBe(600);
+		expect(shot.second).toBe(1200);
+		expect(shot.bestSecond).toBe(3600);
+		expect(damage(rifle, new Map([[FACTOR, "2"]])).bestHit).toBe(900);
+		const most = { best: 2, hit: 3000, second: 1500, splash: 1000 };
+		expect(cut(gun, shot, most)).toBeCloseTo(3000 / 3600);
 	});
 
 	test("ammo, clips and reload stay those of the default list", () => {

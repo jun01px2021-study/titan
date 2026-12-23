@@ -1,0 +1,152 @@
+# What an unchanged weapon does to one robot, for x1000-cap.ts (titantf/titan#1517).
+# name | damage of a hit (all pellets, no crit, no charge) | seconds between two attacks | extras | item ids
+#
+# The damage penalties of the item itself are in the hit, unless x1000.mvm.txt sets that attribute too.
+# Extras: splash = hurts a group | fire = also burns | cycle=S = never faster than S seconds (clip, reload)
+# crit=N = best hit its own stats give (3 crit, 1.35 mini-crit) | share=N = part of the attacks that are one
+# wait=S = seconds before a best hit | charge=N = full charge, takes 2 s | bombs=N = set off together
+# hits=N = part of the shots that hit (wide spread)
+#
+# A new weapon in x1000.mvm.txt needs a line here, then run `bun run x1000:cap`.
+Scattergun | 60 | 0.625 |  | tf_weapon_scattergun 200 669 799 808 888 897 906 915 964 973 15002 15015 15021 15029 15036 15053 15065 15069 15106 15107 15108 15131 15151 15157
+Force-a-Nature | 60 | 0.625 | cycle=1.5 | 45 1078
+Shortstop | 48 | 0.36 |  | 220
+Soda Popper | 60 | 0.3125 | cycle=0.067 crit=1.35 | 448
+Baby Face's Blaster | 60 | 0.625 |  | 772
+Back Scatter | 72 | 0.625 | crit=3 | 1103
+Pistol | 15 | 0.15 |  | tf_weapon_pistol 209 160 294 15013 15018 15035 15041 15046 15056 15060 15061 15100 15101 15102 15126 15148 30666
+Winger | 17 | 0.15 | cycle=1 | 449
+Pretty Boy's Pocket Pistol | 15 | 0.15 |  | 773
+Flying Guillotine | 50 | 0.8 | crit=3 | 812 833
+Bat | 35 | 0.5 |  | tf_weapon_bat 190 660 572 30667
+Sandman | 35 | 0.5 |  | 44
+Candy Cane | 35 | 0.5 |  | 317
+Boston Basher, Three-Rune Blade | 35 | 0.5 |  | 325 452
+Sun-on-a-Stick | 35 | 0.5 | crit=3 | 349
+Fan-o-War | 35 | 0.5 |  | 355
+Atomizer | 35 | 0.5 |  | 450
+Wrap Assassin | 35 | 0.5 |  | 648
+Rocket Launcher | 90 | 0.8 | splash | tf_weapon_rocketlauncher 205 658 800 809 889 898 907 916 965 974 15006 15014 15028 15043 15052 15057 15081 15104 15105 15129 15130 15150
+The Original | 90 | 0.8 | splash | 513
+Direct Hit | 112 | 0.8 | splash crit=1.35 | 127
+Black Box | 90 | 0.8 | splash cycle=1.6 | 228 1085
+Liberty Launcher | 67 | 0.8 | splash | 414
+Cow Mangler 5000 | 90 | 0.8 | splash fire | 441
+Beggar's Bazooka | 90 | 0.13 | splash cycle=0.13 | 730
+Air Strike | 76 | 0.8 | splash | 1104
+Shotgun | 60 | 0.625 |  | 9 10 11 12 199 1141 15003 15016 15044 15047 15085 15109 15132 15133 15152
+Reserve Shooter | 60 | 0.625 | cycle=1.1 crit=3 | 415
+Righteous Bison | 80 | 0.8 |  | 442
+Panic Attack | 60 | 0.625 |  | 1153
+Shovel | 65 | 0.8 |  | tf_weapon_shovel 196
+Equalizer | 65 | 0.8 | crit=1.65 | 128
+Pain Train | 65 | 0.8 | crit=3 wait=2 | 154
+Half-Zatoichi | 65 | 0.8 | crit=3 wait=2 | 357
+Market Gardener | 65 | 0.8 | crit=3 | 416
+Disciplinary Action | 49 | 0.8 |  | 447
+Escape Plan | 65 | 0.8 |  | 775
+Mantreads | 0 | 1 |  | 444
+Flame Thrower | 12.75 | 0.075 |  | tf_weapon_flamethrower 208 659 798 807 887 896 905 914 963 972 15005 15017 15030 15034 15049 15054 15066 15067 15068 15089 15090 15115 15141 30474
+Backburner | 12.75 | 0.075 | crit=3 | 40 1146
+Degreaser | 12.75 | 0.075 |  | 215
+Phlogistinator | 12.75 | 0.075 | crit=3 | 594
+Rainblower | 12.75 | 0.075 |  | 741
+Dragon's Fury | 25 | 0.1 | crit=3 | 1178
+Flare Gun | 30 | 2 | crit=3 | 39 1081
+Detonator | 22.5 | 2 | crit=1.35 | 351
+Scorch Shot | 30 | 2 | crit=1.35 | 740
+Manmelter | 30 | 2 | crit=3 | 595
+Gas Passer | 350 | 1 | splash cycle=5 | 1180
+Thermal Thruster | 0 | 1 |  | 1179
+Fire Axe | 65 | 0.8 |  | tf_weapon_fireaxe 192
+Axtinguisher | 44 | 0.8 | crit=1.35 | 38 1000
+Postal Pummeler | 44 | 0.8 |  | 457
+Homewrecker | 65 | 0.8 |  | 153
+Maul | 65 | 0.8 |  | 466
+Powerjack | 65 | 0.8 |  | 214
+Back Scratcher | 81 | 0.8 |  | 326
+Sharpened Volcano Fragment | 65 | 0.8 | fire | 348
+Third Degree | 65 | 0.8 |  | 593
+Lollichop, Festive Bonesaw | 65 | 0.8 |  | 739 1143
+Neon Annihilator | 52 | 0.8 | crit=3 | 813 834
+Hot Hand | 56 | 0.8 |  | 1181
+Grenade Launcher | 100 | 0.6 | splash hits=0.5 cycle=0.03 | tf_weapon_grenadelauncher 206 1007 15077 15079 15091 15092 15116 15117 15142 15158
+Loch-n-Load | 100 | 0.6 | splash cycle=1.2 | 308
+Loose Cannon | 100 | 0.6 | splash cycle=1.2 crit=1.35 | 996
+Iron Bomber | 100 | 0.6 | splash cycle=0.65 | 1151
+Stickybomb Launcher | 120 | 0.6 | splash bombs=8 | tf_weapon_pipebomblauncher 207 661 797 806 886 895 904 913 962 971 15009 15012 15024 15038 15045 15048 15082 15083 15084 15113 15137 15138 15155
+Scottish Resistance | 120 | 0.6 | splash bombs=14 cycle=0.7 | 130
+Quickiebomb Launcher | 102 | 0.6 | splash bombs=8 cycle=1.2 | 1150
+Bottle | 65 | 0.8 | crit=3 | tf_weapon_bottle 191
+Eyelander | 65 | 0.8 | crit=3 wait=2 | 132 1082
+Horseless Headless Horsemann's Headtaker | 65 | 0.8 | crit=3 wait=2 | 266
+Scotsman's Skullcutter | 78 | 0.8 | crit=3 wait=2 | 172
+Ullapool Caber | 75 | 0.8 | splash crit=3 wait=2 | 307
+Claidheamh Mor | 65 | 0.8 | crit=3 wait=2 | 327
+Persian Persuader | 65 | 0.8 | crit=3 wait=2 | 404
+Nessie's Nine Iron | 65 | 0.8 | crit=3 wait=2 | 482
+Scottish Handshake | 65 | 0.8 | crit=3 wait=2 | 609
+Splendid Screen (charge) | 50 | 1.5 |  | 406
+Minigun | 36 | 0.1 |  | tf_weapon_minigun 202 654 793 802 882 891 900 909 958 967 298 15004 15020 15026 15031 15040 15055 15086 15087 15088 15098 15099 15123 15124 15125 15147
+Natascha | 36 | 0.1 |  | 41
+Brass Beast | 43 | 0.1 |  | 312
+Tomislav | 36 | 0.1 |  | 424
+Huo-Long Heater | 36 | 0.1 | fire | 811 832
+Family Business | 60 | 0.53 |  | 425
+Fists | 65 | 0.8 |  | tf_weapon_fists 195 587
+Killing Gloves of Boxing | 65 | 0.8 | crit=3 | 43
+Gloves of Running Urgently | 65 | 0.8 |  | 239 1084 1184
+Bread Bite | 65 | 0.8 |  | 1100
+Warrior's Spirit | 85 | 0.8 |  | 310
+Fists of Steel | 65 | 0.8 |  | 331
+Eviction Notice | 65 | 0.8 |  | 426
+Holiday Punch | 65 | 0.8 |  | 656
+Frontier Justice | 60 | 0.625 | cycle=1.1 crit=3 | 141 1004
+Widowmaker | 60 | 0.625 |  | 527
+Pomson 6000 | 60 | 0.8 |  | 588
+Rescue Ranger | 40 | 0.625 |  | 997
+Short Circuit | 10 | 0.15 |  | 528
+Sentry Gun | 16 | 0.1 |  | 25 737
+Wrench | 65 | 0.8 |  | tf_weapon_wrench 197 662 795 804 884 893 902 911 960 969 169 15073 15074 15075 15114 15139 15140 15156
+Gunslinger | 65 | 0.8 |  | 142
+Southern Hospitality | 65 | 0.8 |  | 155
+Jag | 65 | 0.8 |  | 329
+Eureka Effect | 65 | 0.8 |  | 589
+Syringe Gun | 10 | 0.105 |  | tf_weapon_syringegun_medic 204
+Blutsauger | 10 | 0.105 |  | 36
+Overdose | 10 | 0.105 |  | 412
+Crusader's Crossbow | 56 | 0.24 |  | 305 1079
+Bonesaw | 65 | 0.8 |  | tf_weapon_bonesaw 198
+Ubersaw | 65 | 0.8 |  | 37 1003
+Vita-Saw | 65 | 0.8 |  | 173
+Amputator | 65 | 0.8 |  | 304
+Solemn Vow | 65 | 0.8 |  | 413
+Sniper Rifle | 50 | 1.5 | crit=3 charge=3 | tf_weapon_sniperrifle 201 664 792 801 881 890 899 908 957 966 851 15000 15007 15019 15023 15033 15059 15070 15071 15072 15111 15112 15135 15136 15154
+Huntsman, Fortified Compound | 120 | 1.94 | crit=3 | 56 1005 1092
+Sydney Sleeper | 50 | 1.5 | charge=3 | 230
+Machina | 50 | 1.5 | crit=3 charge=3 | 526
+Shooting Star | 50 | 1.5 | crit=3 charge=3 | 30665
+Hitman's Heatmaker | 50 | 1.5 | crit=3 charge=3 | 752
+Classic | 150 | 1.5 | crit=3 | 1098
+SMG | 8 | 0.1 |  | tf_weapon_smg 203 1149 15001 15022 15032 15037 15058 15076 15110 15134 15153
+Cleaner's Carbine | 8 | 0.1 |  | 751
+Kukri | 65 | 0.8 |  | tf_weapon_club 193
+Tribalman's Shiv | 65 | 0.8 |  | 171
+Bushwacka | 65 | 0.8 | crit=3 | 232
+Shahanshah | 65 | 0.8 |  | 401
+Revolver | 40 | 0.5 |  | tf_weapon_revolver 210 1142 15011 15027 15042 15051 15062 15063 15064 15103 15127 15128 15149
+Ambassador | 40 | 0.5 | crit=3 | 61 1006
+Big Kill | 40 | 0.5 |  | 161
+L'Etranger | 40 | 0.5 |  | 224
+Enforcer | 40 | 0.5 |  | 460
+Diamondback | 40 | 0.5 | crit=3 | 525
+Knife | 40 | 0.8 | crit=14 share=0.5 | tf_weapon_knife 194 665 794 803 883 892 901 910 959 968 638 727 15080 15094 15095 15096 15118 15119 15143 15144
+Your Eternal Reward | 40 | 0.8 | crit=14 share=0.5 | 225
+Wanga Prick | 40 | 0.8 | crit=14 share=0.5 | 574
+Conniver's Kunai | 40 | 0.8 | crit=14 share=0.5 | 356
+Big Earner | 40 | 0.8 | crit=14 share=0.5 | 461
+Spy-cicle | 40 | 0.8 | crit=14 share=0.5 | 649
+Frying Pan, Saxxy and other skins | 65 | 0.8 |  | 264 423 474 880 939 954 1127 1013 1071 1123 30758
+Holy Mackerel | 35 | 0.5 |  | 221 999
+Bazaar Bargain | 50 | 1.5 | crit=3 charge=3 | 402
+Rocket Jumper, Sticky Jumper | 0 | 1 |  | 237 265

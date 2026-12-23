@@ -96,7 +96,8 @@
     "test:ops:maintenance": "bun scripts/ops/web-maintenance-smoke.ts",
     "test:probe:game": "bun apps/server/scripts/game-probe/index.ts",
     "test:query-plans": "bun run --cwd apps/server test src/services/query-plans.test.ts src/services/datamodel-plans.test.ts",
-    "test:security": "bun run --cwd packages/contracts test src/client-ip.test.ts && bun run --cwd apps/server test:security"
+    "test:security": "bun run --cwd packages/contracts test src/client-ip.test.ts && bun run --cwd apps/server test:security",
+    "x1000:cap": "bun scripts/game/x1000-cap.ts"
   },
   "overrides": {
     "@better-auth/core": "1.7.30",

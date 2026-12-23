@@ -101,18 +101,18 @@ void Test_Cap()
 	// Wrench: 65 damage, 0.8 s
 	int wrench = Boost_WeaponOf("tf_weapon_wrench");
 	AssertEq("within the limits", Milli(Boost_Cap(wrench, 10.0, 1.0, 1.0, 10.0, 1.0, 1.0)), 10000);
-	AssertEq("3000 a second", RoundToNearest(Boost_Cap(wrench, 60.0, 1.0, 1.0, 20.0, 1.0, 1.0) * 65.0 / 0.8), 3000);
-	AssertEq("the robot's attack speed counts", RoundToNearest(Boost_Cap(wrench, 60.0, 0.5, 1.0, 20.0, 1.0, 1.0) * 65.0 / 0.4), 3000);
-	AssertEq("6000 a hit", RoundToNearest(Boost_Cap(wrench, 200.0, 10.0, 1.0, 20.0, 1.0, 1.0) * 65.0), 6000);
+	AssertEq("1500 a second", RoundToNearest(Boost_Cap(wrench, 60.0, 1.0, 1.0, 10.0, 1.0, 1.0) * 65.0 / 0.8), 1500);
+	AssertEq("the robot's attack speed counts", RoundToNearest(Boost_Cap(wrench, 60.0, 0.5, 1.0, 10.0, 1.0, 1.0) * 65.0 / 0.4), 1500);
+	AssertEq("3000 a hit", RoundToNearest(Boost_Cap(wrench, 200.0, 10.0, 1.0, 10.0, 1.0, 1.0) * 65.0), 3000);
 	AssertEq("a list value over the limit stays", Milli(Boost_Cap(wrench, 150.0, 1.0, 1.0, 50.0, 1.0, 1.0)), 50000);
-	AssertEq("own damage over the limit does not", RoundToNearest(Boost_Cap(wrench, 5000.0, 1.0, 1.0, 10.0, 1.0, 1.0) * 65.0 / 0.8), 3000);
+	AssertEq("own damage over the limit does not", RoundToNearest(Boost_Cap(wrench, 5000.0, 1.0, 1.0, 10.0, 1.0, 1.0) * 65.0 / 0.8), 1500);
 
 	// Rocket launcher: 90 damage, 0.8 s, splash
 	int rocket = Boost_WeaponOf("tf_weapon_rocketlauncher");
-	AssertEq("2000 a second with splash", RoundToNearest(Boost_Cap(rocket, 60.0, 1.0, 1.0, 5.0, 1.0, 1.0) * 90.0 / 0.8), 2000);
+	AssertEq("1000 a second with splash", RoundToNearest(Boost_Cap(rocket, 60.0, 1.0, 1.0, 5.0, 1.0, 1.0) * 90.0 / 0.8), 1000);
 
 	// Scattergun: 60 damage with all pellets, 0.625 s
 	int scattergun = Boost_WeaponOf("tf_weapon_scattergun");
-	AssertEq("more pellets count", RoundToNearest(Boost_Cap(scattergun, 90.0, 1.0, 2.0, 5.0, 1.0, 1.0) * 120.0 / 0.625), 3000);
+	AssertEq("more pellets count", RoundToNearest(Boost_Cap(scattergun, 90.0, 1.0, 2.0, 5.0, 1.0, 1.0) * 120.0 / 0.625), 1500);
 	AssertEq("an unknown weapon gets the list's", Milli(Boost_Cap(-1, 90.0, 1.0, 1.0, 5.0, 1.0, 1.0)), 5000);
 }

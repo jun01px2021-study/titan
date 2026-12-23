@@ -8,9 +8,11 @@
 // takes over a limit gets exactly what the list gives.
 
 /** Most damage of one hit on one robot, and a second: with a gun or in melee, with splash. */
-#define BOOST_MOST_HIT        6000.0
-#define BOOST_MOST_SECOND     3000.0
-#define BOOST_MOST_SPLASH     2000.0
+#define BOOST_MOST_HIT        3000.0
+#define BOOST_MOST_SECOND     1500.0
+#define BOOST_MOST_SPLASH     1000.0
+/** A crit, headshot or full charge may do this many times as much (scripts/game/x1000-cap.ts). */
+#define BOOST_MOST_BEST       2.0
 /** One server tick: no weapon attacks faster. */
 #define BOOST_TICK            0.015
 
