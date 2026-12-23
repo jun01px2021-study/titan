@@ -31,6 +31,7 @@ import { RobotGridDialog } from "./robot-grid";
 import { SortList } from "./sort-list";
 import { SquadCard } from "./squad-card";
 import { TOUCH_ROW } from "./touch";
+import { WaveTimeline } from "./wave-timeline";
 
 /** The wave settings that have a place above the search. */
 const OWN_KEYS: ReadonlySet<string> = new Set(["checkpoint", "waitwhendone"]);
@@ -92,6 +93,7 @@ export function WavePanel({
 						(check) => check.waveId === wave.id && !check.spawnId
 					)}
 				/>
+				<WaveTimeline onOpen={setOpenId} openId={openId} wave={wave} />
 				<SortList
 					card={(spawn, { index: at, onGrab, onMove: moveSpawn }) => (
 						<SquadCard

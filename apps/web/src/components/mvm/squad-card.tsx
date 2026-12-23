@@ -59,7 +59,7 @@ function SquadIcons({ spawn }: { spawn: WaveSpawn }) {
 }
 
 /** What the squad is called: its own name, else its robots. */
-function useSquadTitle(wave: Wave, spawn: WaveSpawn): string {
+export function useSquadTitle(wave: Wave, spawn: WaveSpawn): string {
 	const { templates } = useMissionScene();
 	const { spawner } = spawn;
 	if (spawn.name.trim() || !spawner) {
