@@ -104,8 +104,9 @@ fn another_rate_becomes_44100_and_sounds_the_same() {
     assert!((sound.seconds() - 0.1).abs() < 0.001);
     let expected = sine(44_100, 440.0, 4410);
     // The ends have fewer neighbours to go by.
-    for i in 50..4360 {
-        let off = i32::from(sound.samples[i]) - i32::from(expected[i]);
+    let pairs = sound.samples.iter().zip(&expected);
+    for (i, (&is, &should)) in pairs.enumerate().skip(50).take(4310) {
+        let off = i32::from(is) - i32::from(should);
         assert!(off.abs() < 100, "sample {i} is off by {off}");
     }
     // Both channels stay apart.

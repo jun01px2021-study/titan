@@ -87,7 +87,7 @@ test("Back brings the search back", async ({ page }) => {
 	).toBeVisible();
 	// A fresh visit starts empty.
 	await page.getByRole("button", { name: "Downloads", exact: true }).click();
-	await page.getByRole("button", { name: "Settings" }).click();
+	await page.getByRole("button", { exact: true, name: "Settings" }).click();
 	await expect(searchBox(page)).toHaveValue("");
 });
 

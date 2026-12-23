@@ -132,7 +132,7 @@ export function SoundRow({
 							key={kind}
 							label={`Use as ${NOUN[kind]}`}
 							look={kind === list ? "soft" : "ghost"}
-							name={`Use ${name} as ${NOUN[kind]}`}
+							name={`Use as ${NOUN[kind]}: ${name}`}
 							onClick={() => onUse(kind)}
 						/>
 					)

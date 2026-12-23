@@ -293,7 +293,7 @@ test.describe("settings", () => {
 		await expect(page.getByText("Settings saved")).toHaveCount(1);
 		// Saved in the backend: still 16 after leaving the page.
 		await page.getByRole("button", { name: "Downloads", exact: true }).click();
-		await page.getByRole("button", { name: "Settings" }).click();
+		await page.getByRole("button", { exact: true, name: "Settings" }).click();
 		await expect(slider).toHaveValue("16");
 
 		// The keys move it too, within 1–16.

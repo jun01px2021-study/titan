@@ -106,7 +106,7 @@ test("one click uses a sound, says who else brings one, and one click goes back"
 	await open(page, SOUNDS, CALM);
 	// Another mod in tf/custom brings both.
 	await expect(panel(page, "Hit sound")).toContainText("hitsounds_dir.vpk");
-	await button(page, `Use ${ARENA} as hit sound`).click();
+	await button(page, `Use as hit sound: ${ARENA}`).click();
 	await expect(
 		page.getByRole("progressbar", { name: new RegExp(ARENA, "u") })
 	).toBeVisible();
@@ -126,7 +126,7 @@ test("one click uses a sound, says who else brings one, and one click goes back"
 	).toBeVisible();
 	await expect(row(page, ARENA)).toContainText("Hit sound");
 	// The same sound may be both.
-	await button(page, `Use ${ARENA} as kill sound`).click();
+	await button(page, `Use as kill sound: ${ARENA}`).click();
 	await expect(
 		page.getByText(`${ARENA} is your kill sound now.`)
 	).toBeVisible();
@@ -138,7 +138,7 @@ test("one click uses a sound, says who else brings one, and one click goes back"
 	await expect(
 		page.getByText("TF2 now plays the one of hitsounds_dir.vpk.")
 	).toBeVisible();
-	await expect(button(page, `Use ${ARENA} as hit sound`)).toBeVisible();
+	await expect(button(page, `Use as hit sound: ${ARENA}`)).toBeVisible();
 	await expect(panel(page, "Kill sound")).toContainText(ARENA);
 });
 
@@ -146,7 +146,7 @@ test("a folder that TF2 reads first wins, and the page says so", async ({
 	page,
 }) => {
 	await open(page, SOUNDS, [...CALM, "sounds-lose"]);
-	await button(page, `Use ${ARENA} as hit sound`).click();
+	await button(page, `Use as hit sound: ${ARENA}`).click();
 	await expect(panel(page, "Hit sound")).toContainText(
 		`!loud-sounds wins over ${ARENA}`
 	);
@@ -160,7 +160,7 @@ test("a download with several sounds asks which one, after listening", async ({
 	page,
 }) => {
 	await open(page, SOUNDS, CALM);
-	await button(page, `Use ${PACK} as hit sound`).click();
+	await button(page, `Use as hit sound: ${PACK}`).click();
 	const question = page.getByRole("alertdialog");
 	await expect(question).toContainText(`${PACK} comes with 4 sounds.`);
 	await expect(question).toContainText("1 more sound in this download");
@@ -182,7 +182,7 @@ test("a download with several sounds asks which one, after listening", async ({
 	await expect(question).toHaveCount(0);
 	await expect(panel(page, "Hit sound")).toContainText("hitsounds_dir.vpk");
 
-	await button(page, `Use ${PACK} as hit sound`).click();
+	await button(page, `Use as hit sound: ${PACK}`).click();
 	await question.getByRole("radio", { name: /^bell_low\.wav/u }).check();
 	await question.getByRole("button", { name: "Use as hit sound" }).click();
 	await expect(page.getByText(`${PACK} is your hit sound now.`)).toBeVisible();
@@ -193,13 +193,13 @@ test("a sound TF2 can't play says why, and a download can be cancelled", async (
 	page,
 }) => {
 	await open(page, SOUNDS, CALM);
-	await button(page, "Use Vinyl Crackle as hit sound").click();
+	await button(page, "Use as hit sound: Vinyl Crackle").click();
 	await expect(
 		page.getByText("This download holds only MP3 or OGG files.")
 	).toBeVisible();
-	await button(page, `Use ${ARENA} as hit sound`).click();
+	await button(page, `Use as hit sound: ${ARENA}`).click();
 	await button(page, `Cancel ${ARENA}`).click();
-	await expect(button(page, `Use ${ARENA} as hit sound`)).toBeVisible();
+	await expect(button(page, `Use as hit sound: ${ARENA}`)).toBeVisible();
 	await expect(panel(page, "Hit sound")).toContainText("hitsounds_dir.vpk");
 });
 
@@ -218,7 +218,7 @@ test("a hit sound that is off in TF2's settings is turned on, and off again", as
 	await expect(panel(page, "Hit sound")).toContainText(
 		"Hit sounds are turned off in TF2's settings."
 	);
-	await button(page, `Use ${ARENA} as hit sound`).click();
+	await button(page, `Use as hit sound: ${ARENA}`).click();
 	await expect(
 		page.getByText("It is turned on in TF2's settings too")
 	).toBeVisible();
@@ -233,7 +233,7 @@ test("a hit sound that is off in TF2's settings is turned on, and off again", as
 
 test("while TF2 runs the window waits, then goes on", async ({ page }) => {
 	await open(page, SOUNDS, [...CALM, "tf2-running"]);
-	await button(page, `Use ${ARENA} as hit sound`).click();
+	await button(page, `Use as hit sound: ${ARENA}`).click();
 	const question = page.getByRole("alertdialog");
 	await expect(question).toContainText("TF2 is running");
 	await expect(
