@@ -20,7 +20,6 @@
 // gives nothing back.
 
 #include "autoupgrade-lost-pure.sp"
-#include "autoupgrade-carry.sp"
 
 #define LOST_HISTORY "CPopulationManager::GetPlayerUpgradeHistory"
 #define LOST_LOADOUT "CTFPlayer::GetLoadoutItem"
@@ -31,6 +30,8 @@
 #define LOST_AT_SIZE 12
 #define LOST_AT_ITEM 4
 #define LOST_MOST 8192
+
+#include "autoupgrade-carry.sp"   // after the values above, it uses them
 
 static Handle s_hLostHistory;
 static Handle s_hLostLoadout;
