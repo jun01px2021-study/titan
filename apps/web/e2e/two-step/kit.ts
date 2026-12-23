@@ -86,7 +86,8 @@ function inServer(
 	return result.stdout;
 }
 
-const inDatabase = (
+/** Runs a few lines of server code against the demo database. */
+export const inDatabase = (
 	what: string,
 	code: string,
 	extra: Record<string, string>

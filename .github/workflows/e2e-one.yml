@@ -6,6 +6,7 @@ name: E2E one suite
 #   gh workflow run e2e-one.yml --ref main -f suite=native
 #   gh workflow run e2e-one.yml --ref main -f suite=docs -f grep="search ranks"
 #   gh workflow run e2e-one.yml --ref main -f suite=two-step   (with screenshots)
+#   gh workflow run e2e-one.yml --ref main -f suite=in-game    (with screenshots)
 on:
   workflow_dispatch:
     inputs:
@@ -13,7 +14,7 @@ on:
         description: Suite to run
         required: true
         type: choice
-        options: [native, docs, journeys, two-step]
+        options: [native, docs, journeys, two-step, in-game]
       grep:
         description: Only tests whose title matches (Playwright --grep)
         required: false
@@ -87,6 +88,8 @@ jobs:
                 --project crawl-admin-light-1440 "${args[@]}" ;;
             two-step)
               E2E_TWO_STEP=1 bun run test:e2e -- --project two-step "${args[@]}" ;;
+            in-game)
+              bun run test:e2e -- --project in-game "${args[@]}" ;;
           esac
       - name: Upload results
         if: ${{ !cancelled() }}
@@ -102,5 +105,6 @@ jobs:
             apps/web/e2e/.report-docs
             apps/web/e2e/.output
             apps/web/e2e/__screenshots__/two-step
+            apps/web/e2e/__screenshots__/in-game
             apps/web/e2e/.results/crawl-results.json
           retention-days: 5

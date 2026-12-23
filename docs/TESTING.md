@@ -191,6 +191,10 @@ Layout (`apps/web/e2e`):
   phone, with the code by email and a moderation button on a post, and its
   screenshots. It switches the rule on for the whole site, so it
   runs alone and is no part of a full run.
+- `in-game/in-game.spec.ts` (project and `e2e-one.yml` suite `in-game`): a player
+  signed in from the game opens every menu page, takes an everyday action, and
+  gets "Continue with Steam" where it is needed, with screenshots. A new page
+  that needs the normal Steam sign-in goes in the spec's `NEEDS_STEAM`.
 - `flows/ux.spec.ts` — UX regressions: the ⌘K / Ctrl K palette opens by click
   and keyboard without the error boundary, one `<main>` + a "Skip to content"
   link (site and admin shells), labelled balances (account menu at phone
