@@ -17,7 +17,7 @@
     },
     "apps/desktop": {
       "name": "desktop",
-      "version": "0.2.31",
+      "version": "0.2.32",
       "dependencies": {
         "@fontsource-variable/geist-mono": "^5.3.1",
         "@hype/contracts": "workspace:*",
