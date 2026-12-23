@@ -1,18 +1,21 @@
 // bun test apps/server/src/services/stats/mission-times.test.ts
-// The MvM mission times board (#1443): which completion rows count, a board
-// per mission and difficulty, one best time per team, and indexed reads.
+// The MvM records (#1443): which missions are listed, which runs and waves
+// count, a board per mission, difficulty, team size and season, one best time
+// per team, the best time of each wave, and indexed reads.
 import { describe, expect, test } from "bun:test";
-import { NovusMissionCompletionModel } from "@hype/db";
+import {
+	NovusMissionCompletionModel,
+	NovusWaveModel,
+	SeasonModel,
+} from "@hype/db";
 
 import { profiledReads, readsOn } from "../../testing/plan-checks";
 import { clearCache } from "./cache";
+import { missionId, missionTimesList, nameFromFile } from "./mission-records";
 import {
 	bestPerTeam,
-	MISSION_TIME_IDS,
 	type MissionRun,
-	missionOf,
 	missionTimesBoard,
-	missionTimesLive,
 	toRun,
 } from "./mission-times";
 import {
@@ -24,89 +27,107 @@ import {
 
 setupStatsDatabase();
 
+const COALTOWN = "mvm_coaltown";
+const ADVANCED = "mvm_coaltown_advanced";
 const EP2 = "mvm_ma_ep2_3_v4";
-const EP8 = "mvm_ma_ep8_3_v4";
 const DAY = 86_400_000;
+const REASONS = ["cheats", "skipped", "admin", "cash", "settings", "late"];
 const sid = (n: number) => String(76_561_198_600_000_000n + BigInt(n));
 
 const run = (seconds: number, players: number[], daysAgo = 1): MissionRun => ({
 	completedAt: new Date(Date.UTC(2026, 11, 20 - daysAgo)),
 	players: players.map((n) => ({ steamId: sid(n) })),
 	seconds,
+	sessionId: new ObjectId(),
+	teamSize: players.length,
 });
 
-/** One finished run, a row per player with the recorder's field names. */
-async function saveRun({
-	extra = {},
-	map = EP2,
-	players = [1, 2],
-	popfile = `${map}_int_default`,
-	seconds,
-	unranked = "",
-	waves = 1,
-	wavesPlayed = {},
-	x1000 = false,
-}: {
-	/** Fields of #1483, saved later. */
+interface Saved {
+	at?: Date;
 	extra?: Record<string, unknown>;
 	map?: string;
 	players?: number[];
 	popfile?: string;
-	seconds: number;
+	sessionId?: InstanceType<typeof ObjectId>;
 	/** `null`: a row older than the rules, without the field. */
 	unranked?: string | null;
-	waves?: number;
-	/** Players of fewer waves than the run had. */
-	wavesPlayed?: Record<number, number>;
 	x1000?: boolean;
-}) {
-	const sessionId = new ObjectId();
-	await NovusMissionCompletionModel.collection.insertMany(
-		players.map((n) => ({
-			completedAt: ago(DAY),
-			fightTime: seconds,
-			map,
-			popfile,
-			sessionId,
-			steamId: sid(n),
-			teamSize: players.length,
-			time: seconds,
-			waves,
-			wavesPlayed: wavesPlayed[n] ?? waves,
-			x1000,
-			...(unranked === null ? {} : { unranked }),
-			...extra,
-		}))
-	);
 }
 
-const board = (mission?: string, x1000?: boolean) =>
-	missionTimesBoard({ mission, x1000 }, () => Promise.resolve());
+/** The fields a run and a wave share, one row per player. */
+const rowsOf = ({
+	extra = {},
+	map = COALTOWN,
+	players = [1, 2],
+	popfile = ADVANCED,
+	sessionId = new ObjectId(),
+	unranked = "",
+	x1000 = false,
+}: Saved) =>
+	players.map((n) => ({
+		map,
+		popfile,
+		sessionId,
+		steamId: sid(n),
+		teamSize: players.length,
+		x1000,
+		...(unranked === null ? {} : { unranked }),
+		...extra,
+	}));
 
-describe("missions", () => {
-	test("a map belongs to its own mission, whatever its version", () => {
-		const own = (map: string) => missionOf(map, `${map}_nor_default`);
-		expect(own("mvm_ma_ep1_3_v4")).toBe("ep1");
-		expect(own("mvm_ma_ep10_3_v4")).toBe("ep10");
-		expect(own("mvm_ma_ep10b_3_v3")).toBe("ep10b");
-		expect(own("MVM_MA_EP12B1_3_v3")).toBe("ep12b1");
-		expect(own("mvm_coaltown")).toBeNull();
+/** One finished run, a row per player with the recorder's field names. */
+const saveRun = (seconds: number, saved: Saved = {}) =>
+	NovusMissionCompletionModel.collection.insertMany(
+		rowsOf(saved).map((row) => ({
+			completedAt: saved.at ?? ago(DAY),
+			time: seconds,
+			...row,
+		}))
+	);
+
+/** One wave, won unless `extra` says so. */
+const saveWave = (wave: number, seconds: number, saved: Saved = {}) =>
+	NovusWaveModel.collection.insertMany(
+		rowsOf(saved).map((row) => ({
+			playedAt: saved.at ?? ago(DAY),
+			success: true,
+			time: seconds,
+			wave,
+			...row,
+		}))
+	);
+
+const board = (
+	mission: string,
+	wanted: { season?: number; team?: number; x1000?: boolean } = {}
+) => missionTimesBoard({ mission, ...wanted }, () => Promise.resolve());
+
+const secondsOf = (rows: { seconds: number }[]) => rows.map((r) => r.seconds);
+
+describe("names", () => {
+	test("a map's own mission is named like the map", () => {
+		expect(missionId({ map: "MVM_Coaltown", popfile: "" })).toBe(COALTOWN);
+		expect(missionId({ map: COALTOWN, popfile: "MVM_Coaltown_Advanced" })).toBe(
+			ADVANCED
+		);
 	});
 
-	test("another mission on an episode's map is not that episode", () => {
-		expect(missionOf(EP2, `${EP2}_int_default`)).toBe("ep2");
-		expect(missionOf(EP2, `${EP2}_exp_nightmare`)).toBeNull();
-		expect(missionOf(EP2, "")).toBeNull();
+	test("an old popfile name is the mission it became", () => {
+		expect(missionId({ map: EP2, popfile: "" })).toBe(`${EP2}_int_default`);
+		expect(
+			missionId({ map: COALTOWN, popfile: "mvm_coaltown_30wave_v30.pop" })
+		).toBe("mvm_coaltown_nor_30wave_v30");
 	});
 
-	test("every mission is on the list once", () => {
-		expect(MISSION_TIME_IDS[0]).toBe("ep1");
-		expect(new Set(MISSION_TIME_IDS).size).toBe(MISSION_TIME_IDS.length);
+	test("a mission no list knows is named from its file", () => {
+		expect(nameFromFile("mvm_x", "mvm_x_exp_night_shift")).toBe("Night Shift");
+		expect(nameFromFile("mvm_x", "mvm_x_expert")).toBe("Expert");
+		expect(nameFromFile("mvm_x", "mvm_x")).toBe("Mvm X");
 	});
 });
 
 describe("order", () => {
-	test("each team once with its best time, faster first, then the earlier run", () => {
+	test("each team once with its best time, faster first, then the earlier", () => {
 		const rows = bestPerTeam([
 			run(300, [1, 2]),
 			run(200, [1, 2]),
@@ -126,9 +147,10 @@ describe("order", () => {
 	});
 
 	test("a run lists each player once, lowest SteamID first", () => {
+		const sessionId = new ObjectId();
 		const row = { completedAt: new Date(0), time: 300 };
 		expect(
-			toRun([
+			toRun(sessionId, [
 				{ ...row, steamId: sid(2), waves: 10, wavesPlayed: 7 },
 				{ ...row, steamId: sid(1) },
 				{ ...row, steamId: sid(2), waves: 10, wavesPlayed: 7 },
@@ -137,141 +159,275 @@ describe("order", () => {
 			completedAt: new Date(0),
 			players: [{ steamId: sid(1) }, { steamId: sid(2), wavesPlayed: 7 }],
 			seconds: 300,
+			sessionId,
+			teamSize: 2,
 			waves: 10,
 		});
 	});
 });
 
-describe("board", () => {
-	test("nobody has a time: the first mission, empty, and not live", async () => {
-		const body = await board();
-		expect(body.items).toEqual([]);
-		expect(body.mission).toEqual({
-			bestSeconds: null,
-			id: "ep1",
-			name: "Machine Attacks",
-			x1000BestSeconds: null,
-		});
-		expect(body.missions).toHaveLength(MISSION_TIME_IDS.length);
-		expect(body.x1000).toBe(false);
-		expect(await missionTimesLive()).toBe(false);
+describe("missions", () => {
+	test("every map of the servers' lists is there before anyone played", async () => {
+		const { items, map, maps } = await missionTimesList();
+		expect(items).toEqual([]);
+		expect(map).toBeNull();
+		expect(maps.find((m) => m.map === COALTOWN)).toMatchObject({ timed: 0 });
+		expect(maps.some((m) => m.map === EP2)).toBe(true);
 	});
 
-	test("the team, time and date of a run, on its own mission", async () => {
+	test("a map's missions, the ones with a time first, by their names", async () => {
+		await saveRun(300);
+		const { items, map, maps } = await missionTimesList("MVM_Coaltown");
+		expect(map).toBe(COALTOWN);
+		expect(maps[0]).toMatchObject({ map: COALTOWN, timed: 1 });
+		expect(items[0]).toMatchObject({
+			bestSeconds: 300,
+			id: ADVANCED,
+			map: COALTOWN,
+			name: "Ctrl+Alt+Destruction",
+			runs: 1,
+			tier: "advanced",
+			x1000BestSeconds: null,
+		});
+		expect(items.find((m) => m.id === COALTOWN)?.name).toBe("Crash Course");
+		expect((await missionTimesList("mvm_nowhere")).items).toEqual([]);
+	});
+
+	test("a played mission no list knows has records too", async () => {
+		await saveRun(300, { map: "mvm_new", popfile: "mvm_new_adv_night_shift" });
+		await saveWave(1, 60, { map: "mvm_newer", popfile: "" });
+		const { items, maps } = await missionTimesList();
+		expect(items).toHaveLength(1);
+		expect(items[0]).toMatchObject({ map: "mvm_new", name: "Night Shift" });
+		// Nobody finished it, but a wave was won there.
+		expect(maps.find((m) => m.map === "mvm_newer")).toEqual({
+			map: "mvm_newer",
+			missions: 1,
+			timed: 0,
+		});
+	});
+
+	test("an episode's own mission has the episode's name", async () => {
+		expect((await board(`${EP2}_int_default`)).mission.name).toBe("Escape");
+	});
+});
+
+describe("board", () => {
+	test("a mission nobody finished is an empty board", async () => {
+		const body = await board(ADVANCED);
+		expect(body).toMatchObject({
+			items: [],
+			season: null,
+			team: null,
+			teams: [],
+			waves: [],
+			x1000: false,
+		});
+		expect(body.mission).toMatchObject({ bestSeconds: null, id: ADVANCED });
+		expect(body.missions.length).toBeGreaterThan(5);
+	});
+
+	test("an unknown mission or season is a 404", async () => {
+		await expect(board("mvm_nowhere")).rejects.toMatchObject({ status: 404 });
+		await expect(board(ADVANCED, { season: 9 })).rejects.toMatchObject({
+			status: 404,
+		});
+	});
+
+	test("the team, time and date of a run", async () => {
 		await makeProfile({ name: "Ada", steamId: sid(1) });
-		await saveRun({ seconds: 300 });
-		const body = await board();
-		expect(body.mission).toMatchObject({ bestSeconds: 300, id: "ep2" });
-		const [row] = body.items;
-		expect(row).toMatchObject({ rank: 1, seconds: 300, waves: 1 });
+		await saveRun(300, { extra: { waves: 6 } });
+		const [row] = (await board(ADVANCED)).items;
+		expect(row).toMatchObject({
+			rank: 1,
+			seconds: 300,
+			teamSize: 2,
+			waves: 6,
+			waveTimes: [],
+		});
 		expect(row?.players.map((p) => [p.steamId, p.player?.name])).toEqual([
 			[sid(1), "Ada"],
 			[sid(2), undefined],
 		]);
 		expect(Number.isNaN(Date.parse(row?.completedAt ?? ""))).toBe(false);
-		expect(row).not.toHaveProperty("stars");
-		expect(row).not.toHaveProperty("creditGrade");
-		expect((await board("ep1")).items).toEqual([]);
-		expect(await missionTimesLive()).toBe(true);
+		for (const key of ["creditGrade", "sessionId", "stars"]) {
+			expect(row).not.toHaveProperty(key);
+		}
 	});
 
 	test("unranked runs and rows older than the rules never show", async () => {
-		await saveRun({ seconds: 100, unranked: null });
+		await saveRun(100, { unranked: null });
+		await saveWave(1, 10, { unranked: null });
 		await Promise.all(
-			["cheats", "skipped", "admin", "cash", "settings", "late"].map(
-				(unranked, i) => saveRun({ seconds: 101 + i, unranked })
-			)
+			REASONS.flatMap((unranked, i) => [
+				saveRun(101 + i, { unranked }),
+				saveWave(1, 11 + i, { unranked }),
+			])
 		);
-		await saveRun({ seconds: -1 });
-		await saveRun({ seconds: 43_200 });
-		await saveRun({ map: "mvm_coaltown", seconds: 110 });
-		await saveRun({ popfile: `${EP2}_exp_nightmare`, seconds: 111 });
-		expect(await missionTimesLive()).toBe(false);
-		expect((await board("ep2")).items).toEqual([]);
-		await saveRun({ seconds: 300 });
+		await saveRun(-1);
+		await saveRun(43_200);
+		await saveRun(110, { popfile: "" });
+		await saveRun(120, { extra: { extendedUpgrades: true } });
+		await saveWave(1, 20, { extra: { extendedUpgrades: true } });
+		expect(await board(ADVANCED)).toMatchObject({ items: [], waves: [] });
+		await saveRun(300);
 		clearCache();
-		const { items, mission } = await board("ep2");
-		expect(items.map((r) => r.seconds)).toEqual([300]);
-		expect(mission.bestSeconds).toBe(300);
+		const { items, mission } = await board(ADVANCED);
+		expect(secondsOf(items)).toEqual([300]);
+		expect(mission).toMatchObject({ bestSeconds: 300, runs: 1 });
 	});
 
-	test("x1000 runs have a board of their own", async () => {
-		await saveRun({ seconds: 300 });
-		await saveRun({ seconds: 200, x1000: true });
-		const normal = await board("ep2");
+	test("runs under an old name of the mission are on its board", async () => {
+		await saveRun(300, { popfile: "mvm_coaltown_30wave_v30" });
+		await saveRun(200, {
+			players: [3],
+			popfile: "mvm_coaltown_nor_30wave_v30",
+		});
+		const { items } = await board("mvm_coaltown_30wave_v30");
+		expect(secondsOf(items)).toEqual([200, 300]);
+	});
+
+	test("x1000 is a board of its own, opened alone when it is the only one", async () => {
+		await saveRun(200, { x1000: true });
+		expect(await board(ADVANCED)).toMatchObject({
+			items: [{ seconds: 200 }],
+			x1000: true,
+		});
+		await saveRun(300);
+		clearCache();
+		const normal = await board(ADVANCED);
 		expect(normal.x1000).toBe(false);
-		expect(normal.items.map((r) => r.seconds)).toEqual([300]);
+		expect(secondsOf(normal.items)).toEqual([300]);
 		expect(normal.mission).toMatchObject({
 			bestSeconds: 300,
 			x1000BestSeconds: 200,
 		});
-		const hard = await board("ep2", true);
-		expect(hard.x1000).toBe(true);
-		expect(hard.items.map((r) => r.seconds)).toEqual([200]);
-	});
-
-	test("x1000 opens by itself only on a mission with x1000 times alone", async () => {
-		await saveRun({ map: EP8, seconds: 900, x1000: true });
-		expect(await board()).toMatchObject({
-			mission: { id: "ep8" },
-			x1000: true,
-		});
-		expect(await board("ep8", false)).toMatchObject({
-			items: [],
-			x1000: false,
-		});
-		// Nobody finished ep2 at x1000: there is no such board to open.
-		expect((await board("ep2", true)).x1000).toBe(false);
-	});
-
-	test("a player who joined midway stays on the team, with their waves", async () => {
-		await saveRun({
-			map: EP8,
-			seconds: 1500,
-			waves: 10,
-			wavesPlayed: { 2: 7 },
-		});
-		const [row] = (await board("ep8")).items;
-		expect(row?.waves).toBe(10);
-		expect(row?.players.map((p) => [p.steamId, p.wavesPlayed])).toEqual([
-			[sid(1), 10],
-			[sid(2), 7],
+		expect(secondsOf((await board(ADVANCED, { x1000: true })).items)).toEqual([
+			200,
 		]);
 	});
 
-	test("stars and a credit grade show on a run saved with them", async () => {
-		await saveRun({ extra: { creditGrade: "A+", stars: 3 }, seconds: 300 });
-		expect((await board("ep2")).items[0]).toMatchObject({
-			creditGrade: "A+",
-			stars: 3,
-		});
+	test("a team size of its own, solo included", async () => {
+		await saveRun(300, { players: [1] });
+		await saveRun(200, { players: [1, 2, 3] });
+		await saveWave(1, 50, { players: [1] });
+		await saveWave(1, 40, { players: [1, 2, 3] });
+		const any = await board(ADVANCED);
+		expect(any.teams).toEqual([1, 3]);
+		expect(secondsOf(any.items)).toEqual([200, 300]);
+		expect(secondsOf(any.waves)).toEqual([40]);
+		const solo = await board(ADVANCED, { team: 1 });
+		expect(secondsOf(solo.items)).toEqual([300]);
+		expect(secondsOf(solo.waves)).toEqual([50]);
 	});
 
-	test("every read is served by the recorder's index on ranked runs", async () => {
-		const { collection } = NovusMissionCompletionModel;
-		await NovusMissionCompletionModel.createIndexes();
-		const indexes = await collection.indexes();
-		// The recorder's index comes with its fields: until the model has it,
-		// this test stands in for it.
-		if (!indexes.some((i) => i.partialFilterExpression?.unranked === "")) {
-			await collection.createIndex(
-				{ map: 1, popfile: 1, teamSize: 1, x1000: 1, time: 1 },
-				{ partialFilterExpression: { unranked: "" } }
-			);
-		}
-		await saveRun({ seconds: 300 });
-		await saveRun({ map: "mvm_coaltown", seconds: 200 });
-		await saveRun({ seconds: 200, unranked: "cheats" });
-		const ops = await profiledReads(async () => {
-			await board("ep2");
-			await missionTimesLive();
+	test("a season shows what was finished in it", async () => {
+		await SeasonModel.collection.insertMany([
+			{
+				endsAt: ago(DAY * 10),
+				name: "One",
+				number: 1,
+				startsAt: ago(DAY * 20),
+			},
+			{ endsAt: ago(-DAY), name: "Two", number: 2, startsAt: ago(DAY * 10) },
+		]);
+		await saveRun(200, { at: ago(DAY * 15), players: [3] });
+		await saveRun(300);
+		await saveWave(1, 40, { at: ago(DAY * 15) });
+		await saveWave(1, 50);
+		const now = await board(ADVANCED, { season: 2 });
+		expect(now.season).toBe(2);
+		expect(now.seasons.map((s) => s.name)).toEqual(["Two", "One"]);
+		expect(secondsOf(now.items)).toEqual([300]);
+		expect(secondsOf(now.waves)).toEqual([50]);
+		const before = await board(ADVANCED, { season: 1 });
+		expect(secondsOf(before.items)).toEqual([200]);
+		expect(secondsOf(before.waves)).toEqual([40]);
+	});
+
+	test("stars, grade and who joined midway", async () => {
+		await saveRun(1500, {
+			extra: {
+				creditGrade: "A+",
+				stars: 3,
+				waves: 10,
+				wavesPlayed: 7,
+			},
 		});
-		const reads = readsOn(ops, "novus_mission_completions");
-		expect(reads).toHaveLength(3);
+		const [row] = (await board(ADVANCED)).items;
+		expect(row).toMatchObject({ creditGrade: "A+", lostTries: 0, stars: 3 });
+		expect(row?.players.map((p) => p.wavesPlayed)).toEqual([7, 7]);
+	});
+});
+
+describe("waves", () => {
+	test("a run has the time and stars of each wave it won", async () => {
+		const sessionId = new ObjectId();
+		await saveRun(300, { sessionId });
+		await saveWave(2, 90, { extra: { stars: 4 }, sessionId });
+		await saveWave(1, 20, { extra: { success: false }, sessionId });
+		await saveWave(1, 60, { sessionId });
+		await saveWave(1, 30);
+		const [row] = (await board(ADVANCED)).items;
+		expect(row?.waveTimes).toEqual([
+			{ seconds: 60, wave: 1 },
+			{ seconds: 90, stars: 4, wave: 2 },
+		]);
+	});
+
+	test("a lost try counts once for the team", async () => {
+		const sessionId = new ObjectId();
+		const lost = { extra: { success: false }, sessionId };
+		await saveRun(300, { sessionId });
+		await saveWave(1, 60, { sessionId });
+		await saveWave(2, 20, { ...lost, at: ago(5000) });
+		await saveWave(2, 30, { ...lost, at: ago(4000) });
+		await saveWave(2, 90, { at: ago(3000), sessionId });
+		const [row] = (await board(ADVANCED)).items;
+		expect(row?.lostTries).toBe(2);
+		expect(row?.waveTimes.map((w) => w.seconds)).toEqual([60, 90]);
+	});
+
+	test("the best of each wave, with who won it, also without a finish", async () => {
+		await makeProfile({ name: "Ada", steamId: sid(3) });
+		await saveWave(1, 60);
+		await saveWave(1, 50, { extra: { stars: 5 }, players: [3] });
+		await saveWave(1, 10, { extra: { success: false } });
+		await saveWave(2, 90);
+		const { items, waves } = await board(ADVANCED);
+		expect(items).toEqual([]);
+		expect(waves).toMatchObject([
+			{ seconds: 50, stars: 5, teamSize: 1, wave: 1 },
+			{ seconds: 90, teamSize: 2, wave: 2 },
+		]);
+		expect(waves[0]?.players.map((p) => p.player?.name)).toEqual(["Ada"]);
+		expect(waves[1]?.players.map((p) => p.steamId)).toEqual([sid(1), sid(2)]);
+	});
+});
+
+test("every read is served by an index", async () => {
+	await Promise.all([
+		NovusMissionCompletionModel.createIndexes(),
+		NovusWaveModel.createIndexes(),
+	]);
+	const sessionId = new ObjectId();
+	await saveRun(300, { sessionId });
+	await saveWave(1, 60, { sessionId });
+	await saveRun(200, { unranked: "cheats" });
+	await saveWave(1, 50, { unranked: "cheats" });
+	const ops = await profiledReads(async () => {
+		await board(ADVANCED);
+	});
+	for (const [name, count] of [
+		["novus_mission_completions", 2],
+		["novus_waves", 4],
+	] as const) {
+		const reads = readsOn(ops, name);
+		expect(reads).toHaveLength(count);
 		for (const op of reads) {
 			expect(op.planSummary ?? "").toStartWith("IXSCAN");
 			// The ranked run's two rows, never the others.
 			expect(op.docsExamined ?? 0).toBeLessThanOrEqual(2);
 		}
-	});
+	}
 });

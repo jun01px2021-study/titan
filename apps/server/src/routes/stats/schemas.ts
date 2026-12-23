@@ -8,11 +8,11 @@ import {
 	PLAYER_REGIONS,
 	type PlayerRegion,
 } from "@hype/contracts/player-regions";
+import { MISSION_TIERS } from "@hype/contracts/staff-map-pools";
 import { z } from "zod";
 
 import { isKnownCountryCode } from "../../services/stats/countries";
 import { ACTIVITY_KEYS } from "../../services/stats/formulas";
-import { MISSION_TIME_IDS } from "../../services/stats/mission-times";
 
 const REGION_IDS = PLAYER_REGIONS.map((region) => region.id) as [
 	PlayerRegion,
@@ -64,19 +64,37 @@ export const playtimeQuery = z.object({
 		.describe("week: the last 7 UTC days including today; all: all time"),
 });
 
-/** `?mission=` of the MvM mission times board. */
-export const missionTimesQuery = z.object({
-	mission: z
-		.enum(MISSION_TIME_IDS)
+const missionFile = z.string().trim().min(1).max(200);
+
+/** `?map=` of the MvM missions. */
+export const missionsQuery = z.object({
+	map: missionFile
 		.optional()
-		.describe(
-			"Machine Attacks mission id; without it the first mission with a time"
-		),
+		.describe("Map name; without it every mission with a ranked time"),
+});
+
+/** The choices of an MvM mission's board. */
+export const missionTimesQuery = z.object({
+	mission: missionFile.describe("The mission's popfile name"),
+	season: z.coerce
+		.number()
+		.int()
+		.min(1)
+		.max(1000)
+		.optional()
+		.describe("Season number; without it all time"),
+	team: z.coerce
+		.number()
+		.int()
+		.min(1)
+		.max(100)
+		.optional()
+		.describe("Players of the run (1: solo); without it any team size"),
 	x1000: z
 		.enum(["0", "1"])
 		.optional()
 		.describe(
-			"1: the x1000 board, on a mission that has x1000 runs; 0: normal difficulty. Without it x1000 only when the mission has no other times"
+			"1: the x1000 board; 0: normal difficulty. Without it x1000 only when the mission has no other times"
 		),
 });
 
@@ -346,13 +364,55 @@ const missionTimeMission = z.object({
 		.number()
 		.nullable()
 		.describe("The fastest time at normal difficulty; null without one"),
-	id: z.string(),
+	id: z.string().describe("The mission's popfile name, lower case"),
+	map: z.string(),
 	name: z.string(),
+	runs: z.number().describe("Ranked runs, both difficulties"),
+	tier: z.enum(MISSION_TIERS),
+	waves: z.number().nullable().describe("null when it is not known"),
 	x1000BestSeconds: z
 		.number()
 		.nullable()
 		.describe("The fastest time at x1000; null without one"),
 });
+
+export const missionTimesListResponse = z.object({
+	items: z.array(missionTimeMission),
+	map: z.string().nullable(),
+	maps: z
+		.array(
+			z.object({
+				map: z.string(),
+				missions: z.number(),
+				timed: z.number().describe("Missions with a ranked time"),
+			})
+		)
+		.describe("Every map with missions, the ones with times first"),
+});
+
+const missionPlayers = z.array(
+	z.object({
+		player: playerRef
+			.nullable()
+			.describe("null for a SteamID with no site profile"),
+		steamId: z.string(),
+		wavesPlayed: z
+			.number()
+			.optional()
+			.describe("Fewer than the run's waves: they joined midway"),
+	})
+);
+
+const runWaveFields = {
+	seconds: z
+		.number()
+		.describe("Wave start to wave end, of the try that won it"),
+	stars: z
+		.number()
+		.optional()
+		.describe("Absent when the wave was saved without them"),
+	wave: z.number(),
+};
 
 const missionTimeRow = z.object({
 	completedAt: z.string().describe("ISO time the mission was finished"),
@@ -360,36 +420,46 @@ const missionTimeRow = z.object({
 		.string()
 		.optional()
 		.describe("Absent when the run was saved without one"),
-	players: z
-		.array(
-			z.object({
-				player: playerRef
-					.nullable()
-					.describe("null for a SteamID with no site profile"),
-				steamId: z.string(),
-				wavesPlayed: z
-					.number()
-					.optional()
-					.describe("Fewer than the run's waves: they joined midway"),
-			})
-		)
-		.describe("The team at the finish"),
+	lostTries: z
+		.number()
+		.describe("Tries of a wave the team lost; they are not in the time"),
+	players: missionPlayers.describe("The team at the finish"),
 	rank: z.number(),
 	seconds: z
 		.number()
-		.describe("First wave to the end of the mission, breaks included"),
+		.describe("The won waves added up: no breaks, no lost tries"),
 	stars: z
 		.number()
 		.optional()
 		.describe("Absent when the run was saved without them"),
+	teamSize: z.number(),
 	waves: z.number().optional().describe("Waves the mission has"),
+	waveTimes: z
+		.array(z.object(runWaveFields))
+		.describe("The won waves of the run, in order"),
 });
 
 export const missionTimesResponse = z.object({
 	items: z.array(missionTimeRow),
-	mission: missionTimeMission.describe("The mission shown"),
+	mission: missionTimeMission,
 	missions: z
 		.array(missionTimeMission)
-		.describe("Every mission with a board, in play order"),
+		.describe("Every mission of the same map"),
+	season: z.number().nullable().describe("null for all time"),
+	seasons: z.array(z.object({ name: z.string(), number: z.number() })),
+	team: z.number().nullable().describe("null for any team size"),
+	teams: z
+		.array(z.number())
+		.describe("Team sizes with ranked runs at this difficulty"),
+	waves: z
+		.array(
+			z.object({
+				...runWaveFields,
+				completedAt: z.string().describe("ISO time the wave was won"),
+				players: missionPlayers,
+				teamSize: z.number(),
+			})
+		)
+		.describe("The best time of each wave"),
 	x1000: z.boolean().describe("The board shown is the one of x1000 runs"),
 });

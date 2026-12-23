@@ -1,0 +1,297 @@
+// Which MvM missions have records (#1443): every mission of the servers'
+// lists, and every other one that was played, with its best ranked times. The
+// runs of one mission: ./mission-times.
+//
+// The recorder (services/game/presentation-gamemodes/mvm.ts) decides which
+// runs are ranked and says so in `unranked`: "" is a ranked run, a word is the
+// reason it is not (cheats, skipped, admin, cash, settings, late). A row
+// without the field is older than those rules. x1000 is a difficulty of its
+// own, with its own records; so are runs with the longer upgrade list, which
+// have no board yet.
+import type {
+	MissionTimeMap,
+	MissionTimeMission,
+	MissionTimesList,
+} from "@hype/contracts/mission-times";
+import { bareMap } from "@hype/contracts/server-rotation";
+import { MISSION_TIERS } from "@hype/contracts/staff-map-pools";
+import { NovusMissionCompletionModel, NovusWaveModel } from "@hype/db";
+import { MVM_CHALLENGE_PACKS } from "@hype/game-contract";
+
+import { missionNow } from "../servers/map-pools/renames";
+import { allMissions } from "../servers/mission-pools/lookup";
+import { cached, STALE_MS } from "./cache";
+
+/** The recorder's own limit: a run at it was cut to it (contract `durationSec`). */
+const MAX_SECONDS = 43_200;
+/** Mission and difficulty pairs read. */
+const MAX_PAIRS = 5000;
+const RECORDS_CACHE_MS = 60_000;
+const CATALOGUE_CACHE_MS = 5 * 60_000;
+
+/** A ranked row with a real time: not unknown (-1), not cut to the limit. */
+export const RANKED = {
+	extendedUpgrades: { $ne: true },
+	sessionId: { $type: "objectId" },
+	time: { $gt: 0, $lt: MAX_SECONDS },
+	unranked: "",
+	x1000: { $type: "bool" },
+} as const;
+
+/** A mission as the recorder saved it (its map in any case, its old name). */
+export interface SavedAs {
+	map: string;
+	popfile: string;
+}
+
+/** What was played of a mission. */
+export interface Played {
+	bestSeconds: number | null;
+	map: string;
+	runs: number;
+	/** Every way its rows name it. */
+	savedAs: SavedAs[];
+	/** Team sizes with a ranked run, by difficulty. */
+	teams: { normal: number[]; x1000: number[] };
+	waves: number;
+	x1000BestSeconds: number | null;
+}
+
+/* ---------------------------------- names --------------------------------- */
+
+const POP_FILE = /\.pop$/i;
+const mapKey = (map: string) => bareMap(map).toLowerCase();
+
+/**
+ * The id of a mission: its popfile name as it is now, lower case. A map's own
+ * mission is saved without a popfile and is named like the map.
+ */
+export const missionId = ({ map, popfile }: SavedAs): string =>
+	missionNow(popfile.replace(POP_FILE, "") || mapKey(map)).toLowerCase();
+
+const EPISODES: readonly { maps: readonly string[]; name: string }[] =
+	Object.values(MVM_CHALLENGE_PACKS.ma.missions);
+const OWN_MISSION = /_default$/;
+
+/** A Machine Attacks episode's own mission is only called "Default". */
+const episodeName = (map: string, id: string): string | undefined =>
+	OWN_MISSION.test(id)
+		? EPISODES.find(({ maps }) => maps.some((own) => map.startsWith(own)))?.name
+		: undefined;
+
+const TIER_WORDS = new Set(["666", "adv", "exp", "int", "nor"]);
+
+/** A name for a mission no list knows, from its popfile. */
+export function nameFromFile(map: string, id: string): string {
+	const rest = id.startsWith(`${map}_`) ? id.slice(map.length + 1) : id;
+	const words = rest.split("_").filter(Boolean);
+	const own =
+		words.length > 1 && TIER_WORDS.has(words[0] ?? "") ? words.slice(1) : words;
+	return own.map((word) => word[0]?.toUpperCase() + word.slice(1)).join(" ");
+}
+
+/* ---------------------------------- reads --------------------------------- */
+
+type Listed = Pick<
+	MissionTimeMission,
+	"id" | "map" | "name" | "tier" | "waves"
+>;
+
+/** Every mission of the servers' lists by id. */
+const catalogue = (): Promise<Map<string, Listed>> =>
+	cached(
+		"mission-times:catalogue",
+		CATALOGUE_CACHE_MS,
+		async () => {
+			const out = new Map<string, Listed>();
+			for (const {
+				label,
+				map: file,
+				name,
+				tier,
+				waves,
+			} of await allMissions()) {
+				const id = missionNow(name).toLowerCase();
+				const map = mapKey(file);
+				if (!out.has(id)) {
+					out.set(id, {
+						id,
+						map,
+						name: episodeName(map, id) ?? label,
+						tier,
+						waves: waves || null,
+					});
+				}
+			}
+			return out;
+		},
+		STALE_MS
+	);
+
+interface RunsRow {
+	_id: SavedAs & { x1000: boolean };
+	runs: number;
+	seconds: number;
+	teams: unknown[];
+	waves: unknown;
+}
+
+/** Best time, runs and team sizes of each mission and difficulty. */
+const readRuns = () =>
+	NovusMissionCompletionModel.aggregate<RunsRow>([
+		{ $match: { ...RANKED, map: { $gt: "" } } },
+		// One row per player of a run: the run first.
+		{
+			$group: {
+				_id: "$sessionId",
+				map: { $first: "$map" },
+				popfile: { $first: "$popfile" },
+				seconds: { $first: "$time" },
+				team: { $first: "$teamSize" },
+				waves: { $first: "$waves" },
+				x1000: { $first: "$x1000" },
+			},
+		},
+		{
+			$group: {
+				_id: { map: "$map", popfile: "$popfile", x1000: "$x1000" },
+				runs: { $sum: 1 },
+				seconds: { $min: "$seconds" },
+				teams: { $addToSet: "$team" },
+				waves: { $max: "$waves" },
+			},
+		},
+		{ $limit: MAX_PAIRS },
+	]);
+
+/** Missions with a won wave: one nobody finished has wave records already. */
+const readWaveMissions = () =>
+	NovusWaveModel.aggregate<{ _id: SavedAs }>([
+		{ $match: { ...RANKED, map: { $gt: "" }, success: true } },
+		{ $group: { _id: { map: "$map", popfile: "$popfile" } } },
+		{ $limit: MAX_PAIRS },
+	]);
+
+const fastest = (a: number | null, b: number) => Math.min(a ?? b, b);
+const isNumber = (value: unknown): value is number => typeof value === "number";
+
+/** What was played of every mission, by id. */
+export const playedMissions = (): Promise<Map<string, Played>> =>
+	cached(
+		"mission-times:played",
+		RECORDS_CACHE_MS,
+		async () => {
+			const [runs, waves] = await Promise.all([readRuns(), readWaveMissions()]);
+			const out = new Map<string, Played>();
+			const played = ({ map, popfile }: SavedAs): Played => {
+				const id = missionId({ map, popfile });
+				const found = out.get(id) ?? {
+					bestSeconds: null,
+					map: mapKey(map),
+					runs: 0,
+					savedAs: [],
+					teams: { normal: [], x1000: [] },
+					waves: 0,
+					x1000BestSeconds: null,
+				};
+				out.set(id, found);
+				if (
+					!found.savedAs.some((s) => s.map === map && s.popfile === popfile)
+				) {
+					found.savedAs.push({ map, popfile });
+				}
+				return found;
+			};
+			for (const row of runs) {
+				const mission = played(row._id);
+				mission.runs += row.runs;
+				mission.waves = Math.max(
+					mission.waves,
+					isNumber(row.waves) ? row.waves : 0
+				);
+				const difficulty = row._id.x1000 ? "x1000" : "normal";
+				const best = row._id.x1000 ? "x1000BestSeconds" : "bestSeconds";
+				mission[best] = fastest(mission[best], row.seconds);
+				mission.teams[difficulty] = [
+					...new Set([
+						...mission.teams[difficulty],
+						...row.teams.filter(isNumber),
+					]),
+				].sort((a, b) => a - b);
+			}
+			for (const row of waves) {
+				played(row._id);
+			}
+			return out;
+		},
+		STALE_MS
+	);
+
+/** Every mission with its best times, by id. */
+export async function missionRecords(): Promise<
+	Map<string, MissionTimeMission>
+> {
+	const [listed, played] = await Promise.all([catalogue(), playedMissions()]);
+	const out = new Map<string, MissionTimeMission>();
+	for (const id of new Set([...played.keys(), ...listed.keys()])) {
+		const known = listed.get(id);
+		const runs = played.get(id);
+		const map = known?.map ?? runs?.map ?? "";
+		out.set(id, {
+			bestSeconds: runs?.bestSeconds ?? null,
+			id,
+			map,
+			name: known?.name ?? episodeName(map, id) ?? nameFromFile(map, id),
+			runs: runs?.runs ?? 0,
+			tier: known?.tier ?? "other",
+			waves: known?.waves ?? (runs?.waves || null),
+			x1000BestSeconds: runs?.x1000BestSeconds ?? null,
+		});
+	}
+	return out;
+}
+
+/* ---------------------------------- lists --------------------------------- */
+
+const byTier = (a: MissionTimeMission, b: MissionTimeMission) =>
+	Number(b.runs > 0) - Number(a.runs > 0) ||
+	MISSION_TIERS.indexOf(a.tier) - MISSION_TIERS.indexOf(b.tier) ||
+	a.name.localeCompare(b.name);
+
+/** A map's missions: those with times first, then easiest first. */
+export const missionsOfMap = (
+	records: ReadonlyMap<string, MissionTimeMission>,
+	map: string
+): MissionTimeMission[] =>
+	[...records.values()]
+		.filter((mission) => mission.map === mapKey(map))
+		.sort(byTier);
+
+function mapsOf(missions: Iterable<MissionTimeMission>): MissionTimeMap[] {
+	const maps = new Map<string, MissionTimeMap>();
+	for (const { map, runs } of missions) {
+		const row = maps.get(map) ?? { map, missions: 0, timed: 0 };
+		row.missions += 1;
+		row.timed += runs > 0 ? 1 : 0;
+		maps.set(map, row);
+	}
+	return [...maps.values()].sort(
+		(a, b) => b.timed - a.timed || a.map.localeCompare(b.map)
+	);
+}
+
+/** The missions of a map, or every mission with a ranked time. */
+export async function missionTimesList(
+	map?: string
+): Promise<MissionTimesList> {
+	const records = await missionRecords();
+	return {
+		items: map
+			? missionsOfMap(records, map)
+			: [...records.values()]
+					.filter((mission) => mission.runs > 0)
+					.sort((a, b) => b.runs - a.runs || a.id.localeCompare(b.id)),
+		map: map ? mapKey(map) : null,
+		maps: mapsOf(records.values()),
+	};
+}

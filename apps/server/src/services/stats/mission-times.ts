@@ -1,26 +1,32 @@
-// MvM mission times (#1443), Machine Attacks first: the fastest teams on each
-// mission. Read only, straight from the completion rows
-// (`novus_mission_completions`, one per player of a finished run); the
-// recorder is services/game/presentation-gamemodes/mvm.ts.
-//
-// The recorder decides which runs are ranked and says so in `unranked`: ""
-// is a ranked run, a word is the reason it is not (cheats, skipped, admin,
-// cash, settings, late). A row without the field is older than those rules
-// and never on a board. x1000 is a difficulty of its own, with its own boards.
+// The records of one MvM mission (#1443): the fastest teams with the waves of
+// their run, and the best time of each wave. Read only, straight from the
+// recorder's rows (`novus_mission_completions`, `novus_waves`: one per player).
+// Which missions there are, and what a ranked row is: ./mission-records.
 import type {
-	MissionTimeMission,
+	MissionRunWave,
 	MissionTimeRow,
 	MissionTimesBoard,
+	MissionWaveBest,
 } from "@hype/contracts/mission-times";
+import type { PlayerRef } from "@hype/contracts/stats";
 import {
 	type mongoose,
 	NovusMissionCompletionModel,
+	NovusWaveModel,
 	ProfileModel,
 } from "@hype/db";
-import { MVM_CHALLENGE_PACKS } from "@hype/game-contract";
 
-import { logEvent } from "../../lib/request-log";
-import { cached, STALE_MS } from "./cache";
+import { notFound } from "../../lib/http";
+import { listSeasons } from "../progression/seasons/seasons";
+import { missionNow } from "../servers/map-pools/renames";
+import { cached } from "./cache";
+import {
+	missionRecords,
+	missionsOfMap,
+	playedMissions,
+	RANKED,
+	type SavedAs,
+} from "./mission-records";
 import {
 	addNameTags,
 	PLAYER_PROJECTION,
@@ -28,68 +34,15 @@ import {
 	playerRef,
 } from "./player-ref";
 
+type Id = mongoose.Types.ObjectId;
+
 /** Teams on a board. */
 export const MISSION_TIME_ROWS = 25;
 /** The fastest completion rows read for a board (one per player of a run). */
 const MAX_ROWS = 5000;
-/** Map and difficulty pairs read for the list of missions. */
-const MAX_BESTS = 1000;
-/** The recorder's own limit: a run at it was cut to it (contract `durationSec`). */
-const MAX_SECONDS = 43_200;
-const RUNS_CACHE_MS = 5 * 60_000;
+/** Waves read for the best time of each. */
+const MAX_WAVES = 200;
 const BOARD_CACHE_MS = 60_000;
-const LIVE_CACHE_MS = 60_000;
-
-/* -------------------------------- missions -------------------------------- */
-
-/** The missions with a board, in play order. Each has maps of its own. */
-const MISSIONS = Object.entries(MVM_CHALLENGE_PACKS.ma.missions).map(
-	([id, { maps, name }]) => ({ id, maps, name })
-);
-
-/** For the site search. */
-export const MISSION_NAMES = MISSIONS.map(({ id, name }) => ({ id, name }));
-
-export const MISSION_TIME_IDS = MISSIONS.map((mission) => mission.id) as [
-	string,
-	...string[],
-];
-
-/**
- * The popfile of an episode's own mission (`mvm_ma_ep2_3_v4_int_default`).
- * Another mission on the same map is not that episode and has no board.
- */
-const OWN_POPFILE = /_default$/i;
-
-/**
- * The mission of a map (any version of it) and popfile, `null` when it has no
- * board.
- */
-export function missionOf(map: string, popfile: string): string | null {
-	const name = map.toLowerCase();
-	const found = MISSIONS.find((mission) =>
-		mission.maps.some((prefix) => name.startsWith(prefix))
-	);
-	return found && OWN_POPFILE.test(popfile) ? found.id : null;
-}
-
-/** The maps of a mission, every version, as an index can look them up. */
-const mapsOf = (missions: readonly { maps: readonly string[] }[]) => ({
-	$in: missions.flatMap(({ maps }) =>
-		maps.map((prefix) => new RegExp(`^${prefix}`))
-	),
-});
-
-/** The completion rows of ranked runs with a real time, on these missions. */
-const rankedRows = (missions: readonly { maps: readonly string[] }[]) => ({
-	map: mapsOf(missions),
-	popfile: OWN_POPFILE,
-	sessionId: { $type: "objectId" },
-	// Not missing, not unknown (-1), not cut to the recorder's limit.
-	time: { $gt: 1, $lt: MAX_SECONDS },
-	unranked: "",
-	x1000: { $type: "bool" },
-});
 
 /* ---------------------------------- order --------------------------------- */
 
@@ -99,7 +52,10 @@ export interface MissionRun {
 	/** The team at the finish, lowest SteamID first. */
 	players: { steamId: string; wavesPlayed?: number }[];
 	seconds: number;
+	/** The run's game, which its waves are saved under. */
+	sessionId: Id;
 	stars?: number;
+	teamSize: number;
 	/** Waves the mission has. */
 	waves?: number;
 }
@@ -120,7 +76,7 @@ export function bestPerTeam(runs: readonly MissionRun[]): MissionRun[] {
 	return [...best.values()].slice(0, MISSION_TIME_ROWS);
 }
 
-/* ---------------------------------- reads --------------------------------- */
+/* ---------------------------------- runs ---------------------------------- */
 
 /** A completion row's fields a run is made of. */
 interface RunRow {
@@ -128,20 +84,28 @@ interface RunRow {
 	creditGrade?: unknown;
 	stars?: unknown;
 	steamId: string;
+	teamSize?: unknown;
 	time: number;
 	waves?: unknown;
 	wavesPlayed?: unknown;
 }
 
+type NumberField = "stars" | "teamSize" | "waves";
+
 /** The first number a run's rows have in a field. */
-const numberIn = (rows: readonly RunRow[], key: "stars" | "waves") =>
-	rows.map((row) => row[key]).find((value) => typeof value === "number");
+const numberIn = (rows: readonly RunRow[], key: NumberField) =>
+	rows
+		.map((row) => row[key])
+		.find((value): value is number => typeof value === "number");
 
 /** One run from its rows. The recorder saves the same run fields on each. */
-export function toRun(rows: readonly [RunRow, ...RunRow[]]): MissionRun {
+export function toRun(
+	sessionId: Id,
+	rows: readonly [RunRow, ...RunRow[]]
+): MissionRun {
 	const [first] = rows;
-	const waves = numberIn(rows, "waves");
 	const stars = numberIn(rows, "stars");
+	const waves = numberIn(rows, "waves");
 	const grade = rows
 		.map((row) => row.creditGrade)
 		.find((value) => typeof value === "string" && value !== "");
@@ -160,22 +124,43 @@ export function toRun(rows: readonly [RunRow, ...RunRow[]]): MissionRun {
 			a.steamId.localeCompare(b.steamId)
 		),
 		seconds: first.time,
+		sessionId,
+		teamSize: numberIn(rows, "teamSize") ?? players.size,
 		...(typeof grade === "string" ? { creditGrade: grade } : {}),
 		...(stars === undefined ? {} : { stars }),
 		...(waves === undefined ? {} : { waves }),
 	};
 }
 
-/** The best runs of a mission at one difficulty. */
-async function readRuns(
-	mission: (typeof MISSIONS)[number],
-	x1000: boolean
-): Promise<MissionRun[]> {
+/** What a board shows of a mission. */
+interface Choice {
+	/** Every way the mission's rows name it. */
+	savedAs: SavedAs[];
+	/** Runs and waves of this time only. */
+	span: { $gte: Date; $lt: Date } | null;
+	team: number | null;
+	x1000: boolean;
+}
+
+const rowsOf = ({ savedAs, team, x1000 }: Choice) => ({
+	...RANKED,
+	$or: savedAs.map(({ map, popfile }) => ({ map, popfile })),
+	x1000,
+	...(team === null ? {} : { teamSize: team }),
+});
+
+/** The best run of each team. */
+async function readRuns(choice: Choice): Promise<MissionRun[]> {
 	const runs = await NovusMissionCompletionModel.aggregate<{
-		_id: mongoose.Types.ObjectId;
+		_id: Id;
 		rows: [RunRow, ...RunRow[]];
 	}>([
-		{ $match: { ...rankedRows([mission]), x1000 } },
+		{
+			$match: {
+				...rowsOf(choice),
+				...(choice.span ? { completedAt: choice.span } : {}),
+			},
+		},
 		{ $sort: { time: 1, completedAt: 1, _id: 1 } },
 		{ $limit: MAX_ROWS },
 		{
@@ -184,10 +169,10 @@ async function readRuns(
 				rows: {
 					$push: {
 						completedAt: "$completedAt",
-						// Stars and grade come with #1483: a missing field stays missing.
 						creditGrade: "$creditGrade",
 						stars: "$stars",
 						steamId: "$steamId",
+						teamSize: "$teamSize",
 						time: "$time",
 						waves: "$waves",
 						wavesPlayed: "$wavesPlayed",
@@ -196,137 +181,257 @@ async function readRuns(
 			},
 		},
 	]);
-	return bestPerTeam(runs.map((run) => toRun(run.rows)));
+	return bestPerTeam(runs.map((run) => toRun(run._id, run.rows)));
 }
 
-interface Bests {
-	normal: number | null;
-	x1000: number | null;
+/* ---------------------------------- waves --------------------------------- */
+
+/** A wave row's fields that are read. */
+interface WaveRow {
+	playedAt: Date;
+	sessionId: Id;
+	/** Saved since #1483. */
+	stars?: unknown;
+	steamId: string;
+	teamSize?: unknown;
+	time: number;
+	wave: number;
 }
 
-/** The fastest ranked time of every mission at each difficulty. */
-const missionBests = (): Promise<Map<string, Bests>> =>
-	cached(
-		"mission-times:bests",
-		RUNS_CACHE_MS,
-		async () => {
-			const rows = await NovusMissionCompletionModel.aggregate<{
-				_id: { map: string; popfile: string; x1000: boolean };
-				seconds: number;
-			}>([
-				{ $match: rankedRows(MISSIONS) },
-				{
-					$group: {
-						_id: { map: "$map", popfile: "$popfile", x1000: "$x1000" },
-						seconds: { $min: "$time" },
-					},
-				},
-				{ $limit: MAX_BESTS },
-			]);
-			const bests = new Map<string, Bests>(
-				MISSION_TIME_IDS.map((id) => [id, { normal: null, x1000: null }])
-			);
-			for (const { _id, seconds } of rows) {
-				const best = bests.get(missionOf(_id.map, _id.popfile) ?? "");
-				if (best) {
-					const key = _id.x1000 ? "x1000" : "normal";
-					best[key] = Math.min(best[key] ?? seconds, seconds);
-				}
-			}
-			return bests;
-		},
-		STALE_MS
-	);
+const WAVE_FIELDS = {
+	_id: 0,
+	playedAt: 1,
+	sessionId: 1,
+	stars: 1,
+	steamId: 1,
+	teamSize: 1,
+	time: 1,
+	wave: 1,
+} as const;
 
-/**
- * Whether any mission has a ranked time: the `missionTimes` switch of
- * GET /api/core/flags/switches, so no page links to boards that are all
- * empty. A failed read is false and is not cached.
- */
-export async function missionTimesLive(): Promise<boolean> {
-	try {
-		return await cached("mission-times:live", LIVE_CACHE_MS, async () => {
-			const found = await NovusMissionCompletionModel.aggregate([
-				{ $match: rankedRows(MISSIONS) },
-				{ $limit: 1 },
-				{ $project: { _id: 1 } },
-			]);
-			return found.length > 0;
-		});
-	} catch (error) {
-		logEvent("warn", { action: "mission_times.live_read_failed" }, error);
-		return false;
+const runWave = ({ stars, time, wave }: WaveRow): MissionRunWave => ({
+	seconds: time,
+	wave,
+	...(typeof stars === "number" ? { stars } : {}),
+});
+
+/** The waves played in a run's game. */
+interface Game {
+	/** Each lost try once: its wave and when it ended. */
+	lost: Set<string>;
+	won: Map<number, MissionRunWave>;
+}
+
+/** The waves of each run, by its game. */
+async function wavesOf(
+	runs: readonly MissionRun[]
+): Promise<Map<string, Game>> {
+	const rows = await NovusWaveModel.find(
+		{ sessionId: { $in: runs.map((run) => run.sessionId) } },
+		{ ...WAVE_FIELDS, success: 1 }
+	)
+		// A wave won twice in a game counts as it was won last.
+		.sort({ playedAt: 1 })
+		.lean<(WaveRow & { success?: boolean })[]>();
+	const games = new Map<string, Game>();
+	for (const row of rows) {
+		const id = String(row.sessionId);
+		const game = games.get(id) ?? { lost: new Set(), won: new Map() };
+		games.set(id, game);
+		if (row.success) {
+			game.won.set(row.wave, runWave(row));
+		} else {
+			// A row per player, saved with the same moment.
+			game.lost.add(`${row.wave}:${row.playedAt.getTime()}`);
+		}
 	}
+	return games;
+}
+
+interface BestWave extends MissionRunWave {
+	completedAt: Date;
+	players: { steamId: string }[];
+	teamSize: number;
+}
+
+/** The best ranked time of each wave, with the players who won it. */
+async function readBestWaves(choice: Choice): Promise<BestWave[]> {
+	const bests = await NovusWaveModel.aggregate<{
+		_id: number;
+		playedAt: Date;
+		sessionId: Id;
+	}>([
+		{
+			$match: {
+				...rowsOf(choice),
+				success: true,
+				...(choice.span ? { playedAt: choice.span } : {}),
+			},
+		},
+		{ $sort: { time: 1, playedAt: 1, _id: 1 } },
+		{
+			$group: {
+				_id: "$wave",
+				playedAt: { $first: "$playedAt" },
+				sessionId: { $first: "$sessionId" },
+			},
+		},
+		{ $sort: { _id: 1 } },
+		{ $limit: MAX_WAVES },
+	]);
+	if (bests.length === 0) {
+		return [];
+	}
+	const rows = await NovusWaveModel.find(
+		{
+			$or: bests.map(({ _id, playedAt, sessionId }) => ({
+				playedAt,
+				sessionId,
+				success: true,
+				wave: _id,
+			})),
+		},
+		WAVE_FIELDS
+	).lean<WaveRow[]>();
+	return bests.flatMap(({ _id }) => {
+		const team = rows.filter((row) => row.wave === _id);
+		const [first] = team;
+		if (!first) {
+			return [];
+		}
+		return [
+			{
+				...runWave(first),
+				completedAt: first.playedAt,
+				players: team
+					.map(({ steamId }) => ({ steamId }))
+					.sort((a, b) => a.steamId.localeCompare(b.steamId)),
+				teamSize:
+					typeof first.teamSize === "number" ? first.teamSize : team.length,
+			},
+		];
+	});
 }
 
 /* ---------------------------------- board --------------------------------- */
 
-/** The rows of a board with the player cards of each team. */
-async function boardRows(
-	runs: readonly MissionRun[]
-): Promise<MissionTimeRow[]> {
-	const steamIds = new Set(
-		runs.flatMap((run) => run.players.map((player) => player.steamId))
-	);
+/** One card per player, shared by all their runs and waves. */
+async function playerCards(
+	steamIds: ReadonlySet<string>
+): Promise<Map<string, PlayerRef>> {
 	const profiles = await ProfileModel.find({ steamId: { $in: [...steamIds] } })
 		.select(PLAYER_PROJECTION)
 		.lean<ProfileLean[]>();
-	// One card per player, shared by all their runs.
-	const cards = new Map(
-		profiles.map((profile) => [
-			profile.steamId,
-			{ player: playerRef(profile), profile },
-		])
-	);
-	await addNameTags([...cards.values()]);
-	return runs.map(({ completedAt, players, ...run }, index) => ({
-		...run,
-		completedAt: completedAt.toISOString(),
-		players: players.map((player) => ({
-			...player,
-			player: cards.get(player.steamId)?.player ?? null,
-		})),
-		rank: index + 1,
+	const cards = profiles.map((profile) => ({
+		player: playerRef(profile),
+		profile,
 	}));
+	await addNameTags(cards);
+	return new Map(cards.map(({ player }) => [player.steamId, player]));
+}
+
+/** The runs and the best waves of a choice, with their player cards. */
+async function readBoard(
+	choice: Choice,
+	decorate: (players: PlayerRef[]) => Promise<unknown>
+): Promise<{ items: MissionTimeRow[]; waves: MissionWaveBest[] }> {
+	if (choice.savedAs.length === 0) {
+		return { items: [], waves: [] };
+	}
+	const [runs, waves] = await Promise.all([
+		readRuns(choice),
+		readBestWaves(choice),
+	]);
+	const everyone = [...runs, ...waves].flatMap((run) =>
+		run.players.map((player) => player.steamId)
+	);
+	const [cards, games] = await Promise.all([
+		playerCards(new Set(everyone)),
+		wavesOf(runs),
+	]);
+	await decorate([...cards.values()]);
+	const withCards = <T extends { steamId: string }>(players: readonly T[]) =>
+		players.map((player) => ({
+			...player,
+			player: cards.get(player.steamId) ?? null,
+		}));
+	return {
+		items: runs.map(({ completedAt, players, sessionId, ...run }, index) => {
+			const game = games.get(String(sessionId));
+			return {
+				...run,
+				completedAt: completedAt.toISOString(),
+				lostTries: game?.lost.size ?? 0,
+				players: withCards(players),
+				rank: index + 1,
+				waveTimes: [...(game?.won.values() ?? [])].sort(
+					(a, b) => a.wave - b.wave
+				),
+			};
+		}),
+		waves: waves.map((wave) => ({
+			...wave,
+			completedAt: wave.completedAt.toISOString(),
+			players: withCards(wave.players),
+		})),
+	};
 }
 
 /**
- * The board of a mission at a difficulty. Without a mission it is the first
- * one somebody has a time on (the first of all while nobody has). The x1000
- * board shows when it is asked for, or when the mission has only x1000 times;
- * never on a mission without any. `decorate` adds the name tags and marks of
- * the route once per cached board.
+ * The records of a mission (404 for one nobody knows). x1000 runs show when
+ * they are asked for, or when the mission has only x1000 times. `decorate`
+ * adds the name tags and marks of the route once per cached board.
  */
 export async function missionTimesBoard(
-	wanted: { mission?: string; x1000?: boolean },
-	decorate: (rows: MissionTimeRow[]) => Promise<unknown>
+	wanted: {
+		mission: string;
+		season?: number;
+		team?: number;
+		x1000?: boolean;
+	},
+	decorate: (players: PlayerRef[]) => Promise<unknown>
 ): Promise<MissionTimesBoard> {
-	const bests = await missionBests();
-	const missions = MISSIONS.map(
-		({ id, name }): MissionTimeMission => ({
-			bestSeconds: bests.get(id)?.normal ?? null,
-			id,
-			name,
-			x1000BestSeconds: bests.get(id)?.x1000 ?? null,
-		})
-	);
-	const mission =
-		missions.find((m) => m.id === wanted.mission) ??
-		missions.find((m) => m.bestSeconds !== null) ??
-		missions.find((m) => m.x1000BestSeconds !== null) ??
-		(missions[0] as MissionTimeMission);
+	const id = missionNow(wanted.mission).toLowerCase();
+	const [records, allPlayed, seasons] = await Promise.all([
+		missionRecords(),
+		playedMissions(),
+		listSeasons(),
+	]);
+	const mission = records.get(id);
+	const season = seasons.find((s) => s.number === wanted.season);
+	if (!mission) {
+		throw notFound("No such mission");
+	}
+	if (wanted.season !== undefined && !season) {
+		throw notFound("No such season");
+	}
+	const played = allPlayed.get(id);
+	const team = wanted.team ?? null;
 	const x1000 =
-		mission.x1000BestSeconds !== null &&
-		(wanted.x1000 ?? mission.bestSeconds === null);
-	const played = MISSIONS.find((m) => m.id === mission.id);
-	const items = await cached(
-		`mission-times:board:${mission.id}:${x1000 ? "x1000" : "normal"}`,
+		wanted.x1000 ??
+		(mission.bestSeconds === null && mission.x1000BestSeconds !== null);
+	const board = await cached(
+		`mission-times:board:${id}:${x1000}:${team}:${season?.number ?? "all"}`,
 		BOARD_CACHE_MS,
-		async () => {
-			const rows = await boardRows(played ? await readRuns(played, x1000) : []);
-			await decorate(rows);
-			return rows;
-		}
+		() =>
+			readBoard(
+				{
+					savedAs: played?.savedAs ?? [],
+					span: season ? { $gte: season.startsAt, $lt: season.endsAt } : null,
+					team,
+					x1000,
+				},
+				decorate
+			)
 	);
-	return { items, mission, missions, x1000 };
+	return {
+		...board,
+		mission,
+		missions: missionsOfMap(records, mission.map),
+		season: season?.number ?? null,
+		seasons: seasons.map(({ name, number }) => ({ name, number })),
+		team,
+		teams: played?.teams[x1000 ? "x1000" : "normal"] ?? [],
+		x1000,
+	};
 }

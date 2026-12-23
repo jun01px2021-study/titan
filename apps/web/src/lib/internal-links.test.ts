@@ -262,11 +262,7 @@ describe("internal links", () => {
 
 describe("sections that are switched off", () => {
 	const off = defaultFeatureFlags();
-	const HELD = [
-		...FEATURE_SWITCH_PATHS.factions,
-		...FEATURE_SWITCH_PATHS.hud,
-		...FEATURE_SWITCH_PATHS.missionTimes,
-	];
+	const HELD = [...FEATURE_SWITCH_PATHS.factions, ...FEATURE_SWITCH_PATHS.hud];
 	const isHeld = (href: string) =>
 		HELD.some((path) => href === path || href.startsWith(`${path}/`));
 
@@ -282,12 +278,7 @@ describe("sections that are switched off", () => {
 		expect(
 			links.filter((link) => isHeld(link.href) && isNavVisible(link, root, off))
 		).toEqual([]);
-		const switches = {
-			factions: false,
-			hud: false,
-			missionTimes: false,
-			servers: false,
-		};
+		const switches = { factions: false, hud: false, servers: false };
 		expect(sitemapPaths(switches, off).filter(isHeld)).toEqual([]);
 	});
 
@@ -304,10 +295,6 @@ describe("sections that are switched off", () => {
 		// visitor away after the switch is on.
 		for (const [layout, gate] of [
 			["(site)/studio/hud/layout.tsx", "getFeatureSwitches()).hud"],
-			[
-				"(site)/leaderboards/missions/layout.tsx",
-				"getFeatureSwitches()).missionTimes",
-			],
 		] as const) {
 			const source = readFileSync(join(APP, layout), "utf8");
 			expect(source).toContain(gate);

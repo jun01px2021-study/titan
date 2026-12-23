@@ -15,7 +15,7 @@ import { isLive } from "../challenges/rules";
 import { catalogNames } from "../item-catalog";
 import { mapKey } from "../maps/keys";
 import { mapCatalog, toSummary } from "../maps/list";
-import { MISSION_NAMES, missionTimesLive } from "../stats/mission-times";
+import { missionRecords } from "../stats/mission-records";
 import { dayOf, type NamedRow, registerNameSource } from "./search-names";
 
 /** Several aliases of one command stand in one field. */
@@ -136,14 +136,13 @@ registerNameSource({
 	cost: 6,
 	key: "missions",
 	load: async () =>
-		(await missionTimesLive())
-			? MISSION_NAMES.map(({ id, name }) => ({
-					description: "Fastest times",
-					href: `/leaderboards/missions?mission=${id}`,
-					id,
-					name,
-				}))
-			: [],
+		[...(await missionRecords()).values()].map(({ id, map, name }) => ({
+			description: `Fastest times on ${map}`,
+			href: `/leaderboards/missions/${encodeURIComponent(id)}`,
+			id,
+			keywords: [map, id],
+			name,
+		})),
 	order: 36,
 	title: "Missions",
 });

@@ -1,5 +1,5 @@
-// HTTP-level checks of GET /api/stats/leaderboards/missions (#1443): open to
-// everybody, cacheable, one mission at a time, and a plain empty board.
+// HTTP-level checks of GET /api/stats/leaderboards/missions and its board
+// (#1443): open to everybody, cacheable, as documented, and plain when empty.
 //   cd apps/server && bun test src/routes/stats-missions.routes.test.ts
 import {
 	afterAll,
@@ -9,7 +9,10 @@ import {
 	expect,
 	test,
 } from "bun:test";
-import type { MissionTimesBoard } from "@hype/contracts/mission-times";
+import type {
+	MissionTimesBoard,
+	MissionTimesList,
+} from "@hype/contracts/mission-times";
 
 import {
 	clearTestDatabase,
@@ -20,21 +23,22 @@ import {
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { mongoose, NovusMissionCompletionModel, ProfileModel } = await import(
-	"@hype/db"
-);
+const { mongoose, NovusMissionCompletionModel, NovusWaveModel, ProfileModel } =
+	await import("@hype/db");
 const { createApp } = await import("../app");
 const { clearCache } = await import("../services/stats/cache");
-const { missionTimesResponse } = await import("./stats/schemas");
+const { missionTimesListResponse, missionTimesResponse } = await import(
+	"./stats/schemas"
+);
 
 const app = createApp();
 const PATH = "/api/stats/leaderboards/missions";
+const BOARD = `${PATH}/board?mission=mvm_coaltown`;
 const PLAYER = "76561198700000001";
 const NO_PROFILE = "76561198700000002";
 
-const get = (query = "") => app.request(`${PATH}${query}`);
-const read = async (query = "") =>
-	(await (await get(query)).json()) as MissionTimesBoard;
+const read = async <T>(path: string) =>
+	(await (await app.request(path)).json()) as T;
 
 beforeAll(async () => {
 	await mongoose.connect(SERVER_TEST_DB_URL);
@@ -49,48 +53,88 @@ afterAll(async () => {
 beforeEach(async () => {
 	clearCache();
 	await Promise.all(
-		[NovusMissionCompletionModel, ProfileModel].map((model) =>
+		[NovusMissionCompletionModel, NovusWaveModel, ProfileModel].map((model) =>
 			model.collection.deleteMany({})
 		)
 	);
 });
 
-/** A ranked run of Escape (ep2, one wave) by both players. */
+/** A ranked run of Crash Course (one wave) by both players. */
 async function saveRun(seconds: number, extra: object = {}) {
-	const sessionId = new mongoose.Types.ObjectId();
-	const completedAt = new Date(Date.now() - 60_000);
+	const shared = {
+		map: "mvm_coaltown",
+		popfile: "",
+		sessionId: new mongoose.Types.ObjectId(),
+		teamSize: 2,
+		time: seconds,
+		unranked: "",
+		x1000: false,
+		...extra,
+	};
+	const at = new Date(Date.now() - 60_000);
+	const players = [PLAYER, NO_PROFILE];
 	await NovusMissionCompletionModel.collection.insertMany(
-		[PLAYER, NO_PROFILE].map((steamId) => ({
-			completedAt,
-			map: "mvm_ma_ep2_3_v4",
-			popfile: "mvm_ma_ep2_3_v4_int_default",
-			sessionId,
+		players.map((steamId) => ({
+			...shared,
+			completedAt: at,
 			steamId,
-			teamSize: 2,
-			time: seconds,
-			unranked: "",
 			waves: 1,
 			wavesPlayed: 1,
-			x1000: false,
-			...extra,
+		}))
+	);
+	await NovusWaveModel.collection.insertMany(
+		players.map((steamId) => ({
+			...shared,
+			playedAt: at,
+			steamId,
+			success: true,
+			wave: 1,
 		}))
 	);
 }
 
 describe("GET /leaderboards/missions", () => {
+	test("a map's missions without a time are a 200", async () => {
+		const res = await app.request(`${PATH}?map=mvm_coaltown`);
+		expect(res.status).toBe(200);
+		expect(res.headers.get("cache-control")).toStartWith("public");
+		const body = (await res.json()) as MissionTimesList;
+		expect(() => missionTimesListResponse.parse(body)).not.toThrow();
+		expect(body.items.length).toBeGreaterThan(0);
+		expect(body.items.every((m) => m.bestSeconds === null)).toBe(true);
+	});
+
+	test("without a map the missions with a time", async () => {
+		expect((await read<MissionTimesList>(PATH)).items).toEqual([]);
+		clearCache();
+		await saveRun(420);
+		const { items } = await read<MissionTimesList>(PATH);
+		expect(items.map((m) => [m.id, m.bestSeconds])).toEqual([
+			["mvm_coaltown", 420],
+		]);
+	});
+});
+
+describe("GET /leaderboards/missions/board", () => {
 	test("an empty board is a 200 with no rows", async () => {
-		const res = await get();
+		const res = await app.request(BOARD);
 		expect(res.status).toBe(200);
 		expect(res.headers.get("cache-control")).toStartWith("public");
 		const body = (await res.json()) as MissionTimesBoard;
 		expect(body.items).toEqual([]);
-		expect(body.mission.id).toBe("ep1");
+		expect(body.mission.name).toBe("Crash Course");
 	});
 
-	test.each(["?mission=ep99", "?mission=ep2&x1000=yes"])(
+	test("a mission nobody knows is a 404", async () => {
+		const res = await app.request(`${PATH}/board?mission=mvm_nowhere`);
+		expect(res.status).toBe(404);
+		expect(await res.json()).toMatchObject({ error: { code: "NOT_FOUND" } });
+	});
+
+	test.each([`${PATH}/board`, `${BOARD}&x1000=yes`, `${BOARD}&team=0`])(
 		"%s is a 400",
-		async (query) => {
-			const res = await get(query);
+		async (path) => {
+			const res = await app.request(path);
 			expect(res.status).toBe(400);
 			expect(await res.json()).toMatchObject({
 				error: { code: "VALIDATION_ERROR" },
@@ -98,24 +142,18 @@ describe("GET /leaderboards/missions", () => {
 		}
 	);
 
-	test("unranked runs and rows without the field stay out", async () => {
-		await saveRun(100, { unranked: "settings" });
-		await saveRun(101, { unranked: undefined });
-		expect((await read("?mission=ep2")).items).toEqual([]);
-	});
-
 	test("?x1000=1 is the board of x1000 runs", async () => {
 		await saveRun(420);
 		await saveRun(500, { creditGrade: "B", stars: 2, x1000: true });
-		const body = await read("?mission=ep2&x1000=1");
+		const body = await read<MissionTimesBoard>(`${BOARD}&x1000=1`);
 		expect(() => missionTimesResponse.parse(body)).not.toThrow();
 		expect(body.x1000).toBe(true);
 		expect(body.items.map((r) => r.seconds)).toEqual([500]);
-		const normal = await read("?mission=ep2");
+		const normal = await read<MissionTimesBoard>(BOARD);
 		expect(normal.items.map((r) => r.seconds)).toEqual([420]);
 	});
 
-	test("the best time of a team, as documented", async () => {
+	test("the best time of a team and of a wave, as documented", async () => {
 		await ProfileModel.create({
 			name: "Ada",
 			steamId: PLAYER,
@@ -123,22 +161,21 @@ describe("GET /leaderboards/missions", () => {
 		});
 		await saveRun(420);
 		await saveRun(312);
-		const body = await read("?mission=ep2");
+		const body = await read<MissionTimesBoard>(`${BOARD}&team=2`);
 		expect(() => missionTimesResponse.parse(body)).not.toThrow();
-		expect(body.mission).toEqual({
-			bestSeconds: 312,
-			id: "ep2",
-			name: "Escape",
-			x1000BestSeconds: null,
-		});
 		expect(body.items).toHaveLength(1);
-		expect(body.items[0]).toMatchObject({ rank: 1, seconds: 312 });
+		expect(body.items[0]).toMatchObject({
+			lostTries: 0,
+			rank: 1,
+			seconds: 312,
+			waveTimes: [{ seconds: 312, wave: 1 }],
+		});
+		expect(body.waves.map((w) => [w.wave, w.seconds])).toEqual([[1, 312]]);
 		expect(
 			body.items[0]?.players.map((p) => [p.steamId, p.player?.name ?? null])
 		).toEqual([
 			[PLAYER, "Ada"],
 			[NO_PROFILE, null],
 		]);
-		expect((await read("?mission=ep3")).items).toEqual([]);
 	});
 });

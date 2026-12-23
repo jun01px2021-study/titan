@@ -13,7 +13,6 @@ import { readLanding } from "./landing-reads";
 const SWITCHES: FeatureSwitches = {
 	factions: false,
 	hud: true,
-	missionTimes: true,
 	servers: true,
 };
 const HOME = { stats: { totalUsers: 42 } } as HomeResponse;

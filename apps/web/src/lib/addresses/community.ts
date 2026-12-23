@@ -28,7 +28,13 @@ function forumFeed(query: URLSearchParams, pathname: string): string | null {
 	return slug ? `${pathname}/${slug}` : pathname;
 }
 
-/** Old addresses (#1637) of news, votes, the workshop, events, titles, the forum and servers. */
+/** `?mission=mvm_coaltown` of the MvM records. */
+function missionRecords(query: URLSearchParams, pathname: string) {
+	const mission = query.get("mission");
+	return mission ? `${pathname}/${encodeURIComponent(mission)}` : null;
+}
+
+/** Old addresses (#1637) of news, votes, the workshop, events, titles, the forum, MvM records and servers. */
 export const COMMUNITY_ADDRESSES: readonly AddressRule[] = [
 	pageByKey("/updates", "type", UPDATE_TYPE_PATHS),
 	pageByKey(VOTES_PAGES.all.path, "scope", { mine: VOTES_PAGES.mine.path }),
@@ -52,6 +58,11 @@ export const COMMUNITY_ADDRESSES: readonly AddressRule[] = [
 		weekly: TITLES_PAGES.weekly.path,
 	}),
 	{ from: FORUM, keys: ["feed"], to: forumFeed },
+	{
+		from: "/leaderboards/missions",
+		keys: ["mission", "map"],
+		to: missionRecords,
+	},
 	pageByKey(
 		"/servers",
 		"region",

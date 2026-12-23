@@ -1,8 +1,10 @@
-// Wire shapes of the MvM mission times board (#1443):
-// GET /api/stats/leaderboards/missions.
+// Wire shapes of the MvM records (#1443):
+// GET /api/stats/leaderboards/missions (the missions) and
+// GET /api/stats/leaderboards/missions/board (the runs of one).
+import type { MissionTier } from "./staff-map-pools";
 import type { PlayerRef } from "./stats";
 
-/** A player of a finished run. */
+/** A player of a finished run or a won wave. */
 export interface MissionTimePlayer {
 	/** `null` for a SteamID with no site profile. */
 	player: PlayerRef | null;
@@ -11,40 +13,103 @@ export interface MissionTimePlayer {
 	wavesPlayed?: number;
 }
 
+/** A won wave of one run. */
+export interface MissionRunWave {
+	/** Wave start to wave end, of the try that won it. */
+	seconds: number;
+	/** Absent when the wave was saved without them. */
+	stars?: number;
+	wave: number;
+}
+
 /** One finished run: a team's best time on the mission. */
 export interface MissionTimeRow {
 	/** ISO time the mission was finished. */
 	completedAt: string;
 	/** The run's credit grade; absent when the run was saved without one. */
 	creditGrade?: string;
+	/** Tries of a wave the team lost. They are not in the time. */
+	lostTries: number;
 	/** The team at the finish. */
 	players: MissionTimePlayer[];
 	rank: number;
-	/** First wave start to the end of the mission, breaks and retries included. */
+	/** The won waves added up: no breaks, no lost tries. */
 	seconds: number;
 	/** The run's stars; absent when the run was saved without them. */
 	stars?: number;
+	/** Players of the run: what `team` picks. */
+	teamSize: number;
 	/** Waves the mission has; absent when the run was saved without them. */
 	waves?: number;
+	/** Each won wave of the run, in order. */
+	waveTimes: MissionRunWave[];
 }
 
-/** A mission of the picker. */
+/** The best ranked time of one wave of a mission. */
+export interface MissionWaveBest extends MissionRunWave {
+	/** ISO time the wave was won. */
+	completedAt: string;
+	players: MissionTimePlayer[];
+	teamSize: number;
+}
+
+/** A mission with records, or one that waits for its first. */
 export interface MissionTimeMission {
 	/** The fastest ranked time at normal difficulty, `null` without one. */
 	bestSeconds: number | null;
+	/** Its popfile name, lower case: `mvm_coaltown_advanced`. */
 	id: string;
+	/** Map name, lower case. */
+	map: string;
 	name: string;
+	/** Ranked runs, both difficulties. */
+	runs: number;
+	tier: MissionTier;
+	/** `null` when nobody knows it yet. */
+	waves: number | null;
 	/** The fastest ranked time at x1000, `null` when nobody finished it there. */
 	x1000BestSeconds: number | null;
 }
 
-/** GET /api/stats/leaderboards/missions: the fastest 25 teams on a mission. */
+/** A map with missions. */
+export interface MissionTimeMap {
+	map: string;
+	missions: number;
+	/** Of them, the missions with a ranked time. */
+	timed: number;
+}
+
+/** GET /api/stats/leaderboards/missions. */
+export interface MissionTimesList {
+	/** The map's missions; without a map every mission with a ranked time. */
+	items: MissionTimeMission[];
+	map: string | null;
+	/** Every map with missions, the ones with times first. */
+	maps: MissionTimeMap[];
+}
+
+/** A season to pick. */
+export interface MissionTimeSeason {
+	name: string;
+	number: number;
+}
+
+/** GET /api/stats/leaderboards/missions/board: the fastest 25 teams. */
 export interface MissionTimesBoard {
 	items: MissionTimeRow[];
-	/** The mission shown. */
 	mission: MissionTimeMission;
-	/** Every mission with a board, in play order. */
+	/** Every mission of the same map. */
 	missions: MissionTimeMission[];
+	/** The season shown, `null` for all time. */
+	season: number | null;
+	/** Every season to pick, newest first. */
+	seasons: MissionTimeSeason[];
+	/** The team size shown, `null` for any. */
+	team: number | null;
+	/** Team sizes with ranked runs at this difficulty. */
+	teams: number[];
+	/** The best time of each wave, at the same choices. */
+	waves: MissionWaveBest[];
 	/** The board shown is the one of x1000 runs, a difficulty of its own. */
 	x1000: boolean;
 }

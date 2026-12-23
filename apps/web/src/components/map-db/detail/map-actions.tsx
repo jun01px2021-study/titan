@@ -2,7 +2,14 @@
 
 import { linkTargetProps } from "@hype/contracts/own-site";
 import { Button } from "@hype/ui/components/button";
-import { DownloadIcon, ExternalLinkIcon, PlugIcon } from "lucide-react";
+import {
+	DownloadIcon,
+	ExternalLinkIcon,
+	PlugIcon,
+	TimerIcon,
+} from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { DownloadStatus, fileClick } from "@/components/core/file-download";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
@@ -14,7 +21,7 @@ const WORKSHOP_ID = /^\d{1,20}$/;
 
 /**
  * The row under the hero: Join the best server running the map, who is on
- * it now, when it was added and the .bsp download.
+ * it now, when it was added, its MvM records and the .bsp download.
  */
 export function MapActions({
 	join,
@@ -22,6 +29,7 @@ export function MapActions({
 	serversNow,
 	addedAt,
 	downloadUrl,
+	recordsHref,
 	workshopId,
 }: {
 	join: { href: string; label: string } | null;
@@ -29,6 +37,8 @@ export function MapActions({
 	serversNow: number;
 	addedAt: string | null;
 	downloadUrl: string | null;
+	/** The best times of its missions; null on a map without missions. */
+	recordsHref: Route | null;
 	workshopId: string | null;
 }) {
 	const workshop =
@@ -79,6 +89,17 @@ export function MapActions({
 						prefix="Added"
 						withTitle
 					/>
+				) : null}
+				{recordsHref ? (
+					<Button
+						nativeButton={false}
+						render={<Link href={recordsHref} />}
+						size="sm"
+						variant="outline"
+					>
+						<TimerIcon />
+						MvM records
+					</Button>
 				) : null}
 				{workshop ? (
 					<Button

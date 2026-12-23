@@ -46,6 +46,10 @@ const MOVED: readonly (readonly [string, string])[] = [
 	],
 	["/forum/category/7?feed=solved", "/forum/category/7/solved"],
 	["/forum/category/7?feed=overview", "/forum/category/7"],
+	[
+		"/leaderboards/missions?mission=mvm_coaltown&team=1&x1000=1",
+		"/leaderboards/missions/mvm_coaltown?team=1&x1000=1",
+	],
 	["/servers?region=asia", "/servers/asia"],
 	["/servers?region=mars&connect=1.2.3.4", "/servers?connect=1.2.3.4"],
 ];
@@ -63,6 +67,7 @@ const KEPT = [
 	"/forum/search?q=medic",
 	"/forum/new?feed=trending",
 	"/forum/thread/7?feed=trending",
+	"/leaderboards/missions?map=mvm_coaltown",
 	"/servers?favourites=1",
 ];
 

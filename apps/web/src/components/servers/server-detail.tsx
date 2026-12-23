@@ -27,6 +27,7 @@ import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PageHeader } from "@/components/site/page-header";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { missionMapHref } from "@/components/stats/mission-times";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { api } from "@/lib/api-client";
 import { serverDetailKey } from "@/lib/live/query-keys";
@@ -100,7 +101,18 @@ function ServerFacts({ server }: { server: ServerView }) {
 								: "-"
 						}
 					/>
-					<Fact label="Mission" value={s?.mission ? s.missionName : "-"} />
+					<Fact
+						label="Mission"
+						value={
+							s?.mission ? (
+								<Link className="hover:underline" href={missionMapHref(s.map)}>
+									{s.missionName}
+								</Link>
+							) : (
+								"-"
+							)
+						}
+					/>
 					<Fact label="Status" value={s?.status || "-"} />
 					<Fact label="Location" value={placeText(server)} />
 					<Fact label="Host" value={server.host || "-"} />

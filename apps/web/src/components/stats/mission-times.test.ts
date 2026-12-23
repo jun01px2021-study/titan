@@ -1,65 +1,61 @@
-// The MvM mission times page (#1443): its links, labels and extra columns.
+// The MvM records page (#1443): its links, labels and extra columns.
 import { describe, expect, test } from "bun:test";
 import type { MissionTimeRow } from "@hype/contracts/mission-times";
 
 import {
+	bestTime,
 	joinedMidway,
-	missionLabel,
+	missionMapHref,
 	missionTimesHref,
 	runColumns,
+	teamLabel,
 } from "./mission-times";
 
 const row = (extra: Partial<MissionTimeRow> = {}): MissionTimeRow => ({
 	completedAt: "2026-12-20T10:00:00.000Z",
+	lostTries: 0,
 	players: [],
 	rank: 1,
 	seconds: 252,
+	teamSize: 1,
+	waveTimes: [],
 	...extra,
 });
 
-describe("mission picker", () => {
-	test("each mission has its own address", () => {
-		expect(String(missionTimesHref("ep12b1"))).toBe(
-			"/leaderboards/missions?mission=ep12b1"
-		);
-		expect(String(missionTimesHref("ep2", true))).toBe(
-			"/leaderboards/missions?mission=ep2&x1000=1"
-		);
-		expect(String(missionTimesHref("ep2", false))).toBe(
-			"/leaderboards/missions?mission=ep2&x1000=0"
+describe("addresses", () => {
+	test("a map, in any case the game names it", () => {
+		expect(String(missionMapHref("MVM_Coaltown"))).toBe(
+			"/leaderboards/missions?map=mvm_coaltown"
 		);
 	});
 
-	test("the best time stands behind the name when there is one", () => {
-		const mission = {
-			bestSeconds: null,
-			id: "ep2",
-			name: "Escape",
-			x1000BestSeconds: null,
-		};
-		expect(missionLabel({ ...mission, bestSeconds: 252 }, false)).toBe(
-			"Escape (04:12)"
+	test("a mission, with only what was chosen", () => {
+		expect(String(missionTimesHref("mvm_coaltown"))).toBe(
+			"/leaderboards/missions/mvm_coaltown"
 		);
-		expect(missionLabel(mission, false)).toBe("Escape");
-		expect(missionLabel(mission, true)).toBe("Escape");
+		expect(
+			String(
+				missionTimesHref("mvm_coaltown", { season: 3, team: 1, x1000: true })
+			)
+		).toBe("/leaderboards/missions/mvm_coaltown?season=3&team=1&x1000=1");
+		expect(
+			String(missionTimesHref("mvm_coaltown", { team: null, x1000: false }))
+		).toBe("/leaderboards/missions/mvm_coaltown?x1000=0");
+	});
+});
+
+describe("labels", () => {
+	test("one player is solo", () => {
+		expect(teamLabel(1)).toBe("Solo");
+		expect(teamLabel(4)).toBe("4 players");
 	});
 
-	test("the x1000 time says so, and stands on the board the mission opens", () => {
-		const both = {
-			bestSeconds: 252,
-			id: "ep2",
-			name: "Escape",
-			x1000BestSeconds: 312,
-		};
-		expect(missionLabel(both, false)).toBe("Escape (04:12)");
-		expect(missionLabel(both, true)).toBe("Escape (x1000, 05:12)");
-		// No x1000 time: the normal board opens. No normal time: the x1000 one.
-		expect(missionLabel({ ...both, x1000BestSeconds: null }, true)).toBe(
-			"Escape (04:12)"
+	test("the best time says when it is an x1000 one", () => {
+		expect(bestTime({ bestSeconds: 252, x1000BestSeconds: 200 })).toBe("04:12");
+		expect(bestTime({ bestSeconds: null, x1000BestSeconds: 312 })).toBe(
+			"05:12 (x1000)"
 		);
-		expect(missionLabel({ ...both, bestSeconds: null }, false)).toBe(
-			"Escape (x1000, 05:12)"
-		);
+		expect(bestTime({ bestSeconds: null, x1000BestSeconds: null })).toBeNull();
 	});
 });
 
@@ -67,30 +63,30 @@ describe("joined midway", () => {
 	const player = { player: null, steamId: "76561198700000001" };
 
 	test("a player of fewer waves than the run had", () => {
-		expect(
-			joinedMidway({ ...player, wavesPlayed: 7 }, row({ waves: 10 }))
-		).toBe("Joined midway, 7 of 10 waves");
+		expect(joinedMidway({ ...player, wavesPlayed: 7 }, 10)).toBe(
+			"Joined midway, 7 of 10 waves"
+		);
 	});
 
 	test("nothing for the whole run, or when the waves are unknown", () => {
-		expect(
-			joinedMidway({ ...player, wavesPlayed: 10 }, row({ waves: 10 }))
-		).toBeNull();
-		expect(joinedMidway(player, row({ waves: 10 }))).toBeNull();
-		expect(joinedMidway({ ...player, wavesPlayed: 7 }, row())).toBeNull();
+		expect(joinedMidway({ ...player, wavesPlayed: 10 }, 10)).toBeNull();
+		expect(joinedMidway(player, 10)).toBeNull();
+		expect(joinedMidway({ ...player, wavesPlayed: 7 }, undefined)).toBeNull();
 	});
 });
 
-describe("stars and credit grade", () => {
-	test("no column until a run was saved with one", () => {
-		expect(runColumns([])).toEqual({ creditGrade: false, stars: false });
-		expect(runColumns([row()])).toEqual({ creditGrade: false, stars: false });
-		expect(runColumns([row(), row({ stars: 0 })])).toEqual({
-			creditGrade: false,
+describe("extra columns", () => {
+	test("none until a run was saved with it", () => {
+		const none = { creditGrade: false, lostTries: false, stars: false };
+		expect(runColumns([])).toEqual(none);
+		expect(runColumns([row()])).toEqual(none);
+		expect(runColumns([row(), row({ stars: 1 })])).toEqual({
+			...none,
 			stars: true,
 		});
-		expect(runColumns([row({ creditGrade: "A" })])).toEqual({
+		expect(runColumns([row({ creditGrade: "A", lostTries: 2 })])).toEqual({
 			creditGrade: true,
+			lostTries: true,
 			stars: false,
 		});
 	});

@@ -67,9 +67,16 @@ export const LEADERBOARD_PAGES: readonly LeaderboardPage[] = [
 	{
 		href: "/leaderboards/missions",
 		icon: TimerIcon,
-		keywords: ["mvm", "machine attacks", "mission times", "fastest teams"],
+		keywords: [
+			"mvm",
+			"machine attacks",
+			"mission times",
+			"wave times",
+			"record times",
+			"fastest teams",
+		],
 		plain: true,
-		title: "Mission times",
+		title: "MvM records",
 	},
 	{
 		href: "/leaderboards/titles",

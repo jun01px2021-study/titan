@@ -1,74 +1,118 @@
-import type { MissionTimesBoard } from "@hype/contracts/mission-times";
-import type { Metadata } from "next";
+import type { MissionTimesList } from "@hype/contracts/mission-times";
+import type { Metadata, Route } from "next";
+import Link from "next/link";
+
+import { docsUrl } from "@/components/core/docs-link";
+import { prettyMap } from "@/components/servers/rotation-model";
+import { BackLink } from "@/components/site/back-link";
 import { PageHeader } from "@/components/site/page-header";
-import { MissionDifficulty } from "@/components/stats/mission-difficulty";
-import { MissionPicker } from "@/components/stats/mission-picker";
+import { MissionCards, MissionMaps } from "@/components/stats/mission-cards";
+import { MissionHeading } from "@/components/stats/mission-heading";
+import { MissionServers } from "@/components/stats/mission-servers";
 import {
 	MISSION_TIMES_PATH,
-	missionTimesHref,
+	missionMapHref,
 } from "@/components/stats/mission-times";
-import { MissionTimesTable } from "@/components/stats/mission-times-table";
 import { apiGetPublic } from "@/lib/api";
 import { orNotFound } from "@/lib/page-read";
 import { type PageSearchParams, paramOf } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
 
 const API = "/api/stats/leaderboards/missions";
+const TITLE = "MvM records";
 
 interface Props {
 	searchParams: Promise<PageSearchParams>;
 }
 
-/** The asked mission ("" without one) and its board (`?x1000=1`: at x1000). */
-async function load(searchParams: Props["searchParams"]) {
-	const params = await searchParams;
-	const asked = paramOf(params, "mission");
-	const x1000 = paramOf(params, "x1000");
-	const board = await orNotFound(
-		apiGetPublic<MissionTimesBoard>(API, {
-			...(asked ? { mission: asked } : {}),
-			...(x1000 ? { x1000 } : {}),
-		})
-	);
-	return { asked, board };
-}
+const loadList = (map: string) =>
+	orNotFound(apiGetPublic<MissionTimesList>(API, map ? { map } : {}));
 
 export async function generateMetadata({
 	searchParams,
 }: Props): Promise<Metadata> {
-	const { asked, board } = await load(searchParams);
-	const { mission, x1000 } = board;
-	const name = x1000 ? `${mission.name} (x1000)` : mission.name;
-	let path: string = MISSION_TIMES_PATH;
-	if (asked) {
-		path = missionTimesHref(asked, x1000 || undefined);
+	const map = paramOf(await searchParams, "map");
+	if (map) {
+		return pageMetadata({
+			description: `The MvM missions of ${prettyMap(map)} on Titan with their best times.`,
+			path: missionMapHref(map),
+			title: `${prettyMap(map)}: ${TITLE}`,
+		});
 	}
 	return pageMetadata({
 		description:
-			"The fastest teams on the Machine Attacks missions of Titan, with their time, players and date.",
-		path,
-		title: asked ? `Mission times: ${name}` : "Mission times",
+			"The fastest teams on every MvM mission played on Titan, and the best time of each wave.",
+		path: MISSION_TIMES_PATH,
+		title: TITLE,
 	});
 }
 
-export default async function MissionTimesPage({ searchParams }: Props) {
-	const { board } = await load(searchParams);
-	const { items, mission, missions, x1000 } = board;
-	const name = x1000 ? `${mission.name} at x1000` : mission.name;
+/** The missions of one map: what `!times` opens. */
+async function MapMissions({ map }: { map: string }) {
+	const { items } = await loadList(map);
+	return (
+		<>
+			<BackLink href={MISSION_TIMES_PATH}>All maps</BackLink>
+			<PageHeader
+				description="Pick a mission for its fastest teams and the best time of each wave."
+				title={prettyMap(map)}
+			/>
+			<div className="space-y-8">
+				{items.length > 0 ? (
+					<MissionCards missions={items} />
+				) : (
+					<p className="rounded-lg bg-muted/60 px-4 py-8 text-center text-muted-foreground text-sm">
+						No MvM mission on this map.
+					</p>
+				)}
+				<MissionServers map={map} />
+			</div>
+		</>
+	);
+}
+
+async function Overview() {
+	const { items, maps } = await loadList("");
 	return (
 		<>
 			<PageHeader
-				description="The 25 fastest teams on each Machine Attacks mission. The clock runs from the first wave to the end of the mission, breaks and retries included."
-				title="Mission times"
+				description={
+					<>
+						The fastest teams on every MvM mission, solo or together, and the
+						best time of each wave.{" "}
+						<Link
+							className="underline underline-offset-2"
+							href={docsUrl("community/leaderboards") as Route}
+						>
+							Which runs count
+						</Link>
+					</>
+				}
+				title={TITLE}
 			/>
-			<MissionPicker missions={missions} selected={mission.id} x1000={x1000} />
-			<MissionDifficulty mission={mission} x1000={x1000} />
-			<MissionTimesTable
-				caption={`Fastest teams on ${name}`}
-				empty={`No ranked times on ${name} yet.`}
-				key={`${mission.id}:${x1000}`}
-				rows={items}
-			/>
+			<div className="space-y-8">
+				{items.length > 0 ? (
+					<section aria-labelledby="missions-timed">
+						<MissionHeading id="missions-timed">
+							Missions with times
+						</MissionHeading>
+						<MissionCards missions={items} withMap />
+					</section>
+				) : (
+					<p className="rounded-lg bg-muted/60 px-4 py-8 text-center text-muted-foreground text-sm">
+						No ranked run yet. Finish a mission to set the first time.
+					</p>
+				)}
+				<section aria-labelledby="missions-maps">
+					<MissionHeading id="missions-maps">All maps</MissionHeading>
+					<MissionMaps maps={maps} />
+				</section>
+			</div>
 		</>
 	);
+}
+
+export default async function MvmRecordsPage({ searchParams }: Props) {
+	const map = paramOf(await searchParams, "map");
+	return map ? <MapMissions map={map} /> : <Overview />;
 }

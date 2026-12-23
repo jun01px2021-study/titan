@@ -20711,16 +20711,7 @@
 				"operationId": "get_api_core_flags_switches",
 				"responses": {
 					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {"factions":{"type":"boolean"},"hud":{"type":"boolean"},"missionTimes":{"type":"boolean"},"servers":{"type":"boolean"}},
-									"required": ["factions","hud","missionTimes","servers"],
-									"additionalProperties": false
-								}
-							}
-						},
+						"content": {"application/json":{"schema":{"type":"object","properties":{"factions":{"type":"boolean"},"hud":{"type":"boolean"},"servers":{"type":"boolean"}},"required":["factions","hud","servers"],"additionalProperties":false}}},
 						"description": "Success"
 					},
 					"default": {
@@ -20729,7 +20720,7 @@
 					}
 				},
 				"tags": ["core"],
-				"summary": "Feature switches (factions, HUD builder, mission times, server list; on or off)"
+				"summary": "Feature switches (factions, HUD builder, server list; on or off)"
 			}
 		},
 		"/api/core/format/preview": {
@@ -68845,8 +68836,67 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"bestSeconds": {"description":"The fastest time at normal difficulty; null without one","type":["number","null"]},
+													"id": {"type":"string","description":"The mission's popfile name, lower case"},
+													"map": {"type":"string"},
+													"name": {"type":"string"},
+													"runs": {"type":"number","description":"Ranked runs, both difficulties"},
+													"tier": {"type":"string","enum":["normal","intermediate","advanced","expert","666","other"]},
+													"waves": {"description":"null when it is not known","type":["number","null"]},
+													"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
+												},
+												"required": ["bestSeconds","id","map","name","runs","tier","waves","x1000BestSeconds"],
+												"additionalProperties": false
+											}
+										},
+										"map": {"type":["string","null"]},
+										"maps": {
+											"type": "array",
+											"items": {"type":"object","properties":{"map":{"type":"string"},"missions":{"type":"number"},"timed":{"type":"number","description":"Missions with a ranked time"}},"required":["map","missions","timed"],"additionalProperties":false},
+											"description": "Every map with missions, the ones with times first"
+										}
+									},
+									"required": ["items","map","maps"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": ["VALIDATION_ERROR"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["stats"],
+				"summary": "MvM missions with their best times",
+				"description": "With `map` its missions, the ones with a ranked time first; without it every mission with a ranked time, the most played first. `maps` is every map with missions. A map without missions is an empty list. Only ranked runs count: no cheats, skipped waves, staff help, extra cash or changed settings, and started at wave 1. The runs of a mission: /api/stats/leaderboards/missions/board.",
+				"parameters": [{"in":"query","name":"map","required":false,"schema":{"description":"Map name; without it every mission with a ranked time","type":"string","minLength":1,"maxLength":200}}]
+			}
+		},
+		"/api/stats/leaderboards/missions/board": {
+			"get": {
+				"operationId": "get_api_stats_leaderboards_missions_board",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
 													"completedAt": {"type":"string","description":"ISO time the mission was finished"},
 													"creditGrade": {"description":"Absent when the run was saved without one","type":"string"},
+													"lostTries": {"type":"number","description":"Tries of a wave the team lost; they are not in the time"},
 													"players": {
 														"type": "array",
 														"items": {
@@ -68908,11 +68958,22 @@
 														"description": "The team at the finish"
 													},
 													"rank": {"type":"number"},
-													"seconds": {"type":"number","description":"First wave to the end of the mission, breaks included"},
+													"seconds": {"type":"number","description":"The won waves added up: no breaks, no lost tries"},
 													"stars": {"description":"Absent when the run was saved without them","type":"number"},
-													"waves": {"description":"Waves the mission has","type":"number"}
+													"teamSize": {"type":"number"},
+													"waves": {"description":"Waves the mission has","type":"number"},
+													"waveTimes": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {"seconds":{"type":"number","description":"Wave start to wave end, of the try that won it"},"stars":{"description":"Absent when the wave was saved without them","type":"number"},"wave":{"type":"number"}},
+															"required": ["seconds","wave"],
+															"additionalProperties": false
+														},
+														"description": "The won waves of the run, in order"
+													}
 												},
-												"required": ["completedAt","players","rank","seconds"],
+												"required": ["completedAt","lostTries","players","rank","seconds","teamSize","waveTimes"],
 												"additionalProperties": false
 											}
 										},
@@ -68920,13 +68981,16 @@
 											"type": "object",
 											"properties": {
 												"bestSeconds": {"description":"The fastest time at normal difficulty; null without one","type":["number","null"]},
-												"id": {"type":"string"},
+												"id": {"type":"string","description":"The mission's popfile name, lower case"},
+												"map": {"type":"string"},
 												"name": {"type":"string"},
+												"runs": {"type":"number","description":"Ranked runs, both difficulties"},
+												"tier": {"type":"string","enum":["normal","intermediate","advanced","expert","666","other"]},
+												"waves": {"description":"null when it is not known","type":["number","null"]},
 												"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
 											},
-											"required": ["bestSeconds","id","name","x1000BestSeconds"],
-											"additionalProperties": false,
-											"description": "The mission shown"
+											"required": ["bestSeconds","id","map","name","runs","tier","waves","x1000BestSeconds"],
+											"additionalProperties": false
 										},
 										"missions": {
 											"type": "array",
@@ -68934,18 +68998,101 @@
 												"type": "object",
 												"properties": {
 													"bestSeconds": {"description":"The fastest time at normal difficulty; null without one","type":["number","null"]},
-													"id": {"type":"string"},
+													"id": {"type":"string","description":"The mission's popfile name, lower case"},
+													"map": {"type":"string"},
 													"name": {"type":"string"},
+													"runs": {"type":"number","description":"Ranked runs, both difficulties"},
+													"tier": {"type":"string","enum":["normal","intermediate","advanced","expert","666","other"]},
+													"waves": {"description":"null when it is not known","type":["number","null"]},
 													"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
 												},
-												"required": ["bestSeconds","id","name","x1000BestSeconds"],
+												"required": ["bestSeconds","id","map","name","runs","tier","waves","x1000BestSeconds"],
 												"additionalProperties": false
 											},
-											"description": "Every mission with a board, in play order"
+											"description": "Every mission of the same map"
+										},
+										"season": {"description":"null for all time","type":["number","null"]},
+										"seasons": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"number":{"type":"number"}},"required":["name","number"],"additionalProperties":false}},
+										"team": {"description":"null for any team size","type":["number","null"]},
+										"teams": {"type":"array","items":{"type":"number"},"description":"Team sizes with ranked runs at this difficulty"},
+										"waves": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"seconds": {"type":"number","description":"Wave start to wave end, of the try that won it"},
+													"stars": {"description":"Absent when the wave was saved without them","type":"number"},
+													"wave": {"type":"number"},
+													"completedAt": {"type":"string","description":"ISO time the wave was won"},
+													"players": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"player": {
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"avatar": {"type":"string"},
+																				"faction": {
+																					"description": "The player's faction tag chip; null or absent when in no faction",
+																					"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
+																				},
+																				"flair": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {
+																								"backdrop": {"type":"string"},
+																								"badge": {"type":"string"},
+																								"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
+																								"banner": {"type":"string"},
+																								"effect": {"type":"string"},
+																								"frame": {"type":"string"},
+																								"hat": {"type":"string"},
+																								"nameStyle": {"type":"string"},
+																								"nameplate": {"type":"string"},
+																								"theme": {"type":"string"},
+																								"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
+																							},
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"guild": {
+																					"description": "The player's guild tag chip; null or absent when in no guild",
+																					"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
+																				},
+																				"name": {"type":"string"},
+																				"nameColor": {"type":"string"},
+																				"steamId": {"type":"string"}
+																			},
+																			"required": ["avatar","name","nameColor","steamId"],
+																			"additionalProperties": false
+																		},
+																		{"type":"null"}
+																	],
+																	"description": "null for a SteamID with no site profile"
+																},
+																"steamId": {"type":"string"},
+																"wavesPlayed": {"description":"Fewer than the run's waves: they joined midway","type":"number"}
+															},
+															"required": ["player","steamId"],
+															"additionalProperties": false
+														}
+													},
+													"teamSize": {"type":"number"}
+												},
+												"required": ["seconds","wave","completedAt","players","teamSize"],
+												"additionalProperties": false
+											},
+											"description": "The best time of each wave"
 										},
 										"x1000": {"type":"boolean","description":"The board shown is the one of x1000 runs"}
 									},
-									"required": ["items","mission","missions","x1000"],
+									"required": ["items","mission","missions","season","seasons","team","teams","waves","x1000"],
 									"additionalProperties": false
 								}
 							}
@@ -68957,31 +69104,24 @@
 						"description": "`VALIDATION_ERROR`",
 						"x-error-codes": ["VALIDATION_ERROR"]
 					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
 					"default": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "Error (`{ error: { code, message, details? } }`)"
 					}
 				},
 				"tags": ["stats"],
-				"summary": "Fastest teams on an MvM mission (top 25)",
-				"description": "The best time of each team on one Machine Attacks mission, faster first, then the earlier run. The clock runs from the first wave to the end of the mission, breaks and retries included. Only ranked runs count: no cheats, skipped waves, staff help, extra cash or changed settings, and started at wave 1. x1000 is a difficulty of its own, with its own board. A player whose `wavesPlayed` is below the run's `waves` joined midway. `stars` and `creditGrade` are only on runs saved with them.",
+				"summary": "Fastest teams on an MvM mission (top 25), and on each wave",
+				"description": "The best time of each team on one MvM mission, faster first, then the earlier run, and in `waves` the best time of each wave. The time is the won waves added up, so breaks and lost tries do not count; `lostTries` says how many tries were lost. Only ranked runs count, see /api/stats/leaderboards/missions. x1000 is a difficulty of its own, with its own board. `waveTimes` has the waves of a run. A player whose `wavesPlayed` is below the run's `waves` joined midway. `stars` and `creditGrade` are only on what was saved with them.",
 				"parameters": [
-					{
-						"in": "query",
-						"name": "mission",
-						"required": false,
-						"schema": {
-							"description": "Machine Attacks mission id; without it the first mission with a time",
-							"type": "string",
-							"enum": ["ep1","ep2","ep3","ep4","ep5","ep6","ep7","ep8","ep9","ep10","ep10b","ep11","ep12","ep12b1","ep12b2","ep12b3","ep13","ep14","ep15","ep16","ep16b"]
-						}
-					},
-					{
-						"in": "query",
-						"name": "x1000",
-						"required": false,
-						"schema": {"description":"1: the x1000 board, on a mission that has x1000 runs; 0: normal difficulty. Without it x1000 only when the mission has no other times","type":"string","enum":["0","1"]}
-					}
+					{"in":"query","name":"mission","required":true,"schema":{"type":"string","minLength":1,"maxLength":200,"description":"The mission's popfile name"}},
+					{"in":"query","name":"season","required":false,"schema":{"description":"Season number; without it all time","type":"integer","minimum":1,"maximum":1000}},
+					{"in":"query","name":"team","required":false,"schema":{"description":"Players of the run (1: solo); without it any team size","type":"integer","minimum":1,"maximum":100}},
+					{"in":"query","name":"x1000","required":false,"schema":{"description":"1: the x1000 board; 0: normal difficulty. Without it x1000 only when the mission has no other times","type":"string","enum":["0","1"]}}
 				]
 			}
 		},

@@ -4,6 +4,7 @@ import type { ServerView } from "@/components/servers/types";
 import { serverName } from "@/components/servers/utils";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
+import { missionMapHref } from "@/components/stats/mission-times";
 
 import { modePainting } from "../mode-meta";
 import { buildHeatLayers } from "./heat";
@@ -83,6 +84,7 @@ export function MapPage({
 						: null
 				}
 				playersNow={detail.playersNow}
+				recordsHref={detail.mode === "mvm" ? missionMapHref(detail.name) : null}
 				serversNow={detail.serversNow}
 				workshopId={detail.workshopId}
 			/>
