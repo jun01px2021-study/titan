@@ -315,7 +315,7 @@ public Action Command_Melon(int client, int args)
 	EmitSoundToAll(sound, _, _, _, _, _, GetRandomInt(50, 200));
 	char name[MAX_NAME_LENGTH * 4];
 	TitanChat_StyledName(client, name, sizeof(name), "\x079ACD32");
-	PrintToChatAll("%s\x079ACD32 %s a melon.", name, g_sMelonVerbs[GetRandomInt(0, sizeof(g_sMelonVerbs) - 1)]);
+	Titan_PrintNamed(0, "%s\x079ACD32 %s a melon.", name, g_sMelonVerbs[GetRandomInt(0, sizeof(g_sMelonVerbs) - 1)]);
 	Fun_Used(client);
 	return Plugin_Handled;
 }
@@ -328,7 +328,7 @@ public Action Command_Like(int client, int args)
 	}
 	char name[MAX_NAME_LENGTH * 4];
 	TitanChat_StyledName(client, name, sizeof(name), "\x071E90FF");
-	PrintToChatAll("%s\x071E90FF %s the like button.", name, g_sLikeVerbs[GetRandomInt(0, sizeof(g_sLikeVerbs) - 1)]);
+	Titan_PrintNamed(0, "%s\x071E90FF %s the like button.", name, g_sLikeVerbs[GetRandomInt(0, sizeof(g_sLikeVerbs) - 1)]);
 	Fun_Used(client);
 	return Plugin_Handled;
 }
@@ -343,11 +343,11 @@ public Action Command_PayRespect(int client, int args)
 	TitanChat_StyledName(client, name, sizeof(name), "\x07C8CBC2");
 	if (GetRandomInt(0, 1) == 0)
 	{
-		PrintToChatAll("%s\x07C8CBC2 paid their respects.", name);
+		Titan_PrintNamed(0, "%s\x07C8CBC2 paid their respects.", name);
 	}
 	else
 	{
-		PrintToChatAll("%s\x07C8CBC2 pressed F to pay respects.", name);
+		Titan_PrintNamed(0, "%s\x07C8CBC2 pressed F to pay respects.", name);
 	}
 	char sound[PLATFORM_MAX_PATH];
 	FormatEx(sound, sizeof(sound), "player/taunt_v0%d.wav", GetRandomInt(1, 7));
