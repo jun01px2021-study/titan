@@ -4489,7 +4489,7 @@
 													"default": {"type":"boolean"},
 													"description": {"type":"string"},
 													"enabled": {"type":"boolean"},
-													"key": {"type":"string","enum":["crossServerChat","botWithdrawals"]},
+													"key": {"type":"string","enum":["crossServerChat","botWithdrawals","wearLoadouts"]},
 													"updatedAt": {"type":["string","null"]},
 													"updatedBy": {"type":["string","null"]}
 												},
@@ -4529,7 +4529,7 @@
 										"default": {"type":"boolean"},
 										"description": {"type":"string"},
 										"enabled": {"type":"boolean"},
-										"key": {"type":"string","enum":["crossServerChat","botWithdrawals"]},
+										"key": {"type":"string","enum":["crossServerChat","botWithdrawals","wearLoadouts"]},
 										"updatedAt": {"type":["string","null"]},
 										"updatedBy": {"type":["string","null"]}
 									},
@@ -4548,7 +4548,7 @@
 				"tags": ["admin"],
 				"summary": "Turn a feature flag on or off",
 				"parameters": [
-					{"in":"path","name":"key","required":true,"schema":{"type":"string","enum":["crossServerChat","botWithdrawals"]}},
+					{"in":"path","name":"key","required":true,"schema":{"type":"string","enum":["crossServerChat","botWithdrawals","wearLoadouts"]}},
 					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
 				],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"}},"required":["enabled"]}}},"required":true},
@@ -19954,6 +19954,41 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/commerce/checkouts/{checkoutId}": {
+			"get": {
+				"operationId": "get_api_commerce_checkouts_checkoutId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"slug":{"type":"string","enum":["titan-plus","giftcard","exp-pack","exchange"]},"state":{"type":"string","enum":["waiting","paid","delivered","failed","refunded"]}},
+									"required": ["slug","state"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`CHECKOUT_NOT_FOUND`",
+						"x-error-codes": ["CHECKOUT_NOT_FOUND"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["commerce"],
+				"summary": "Status of your card checkout",
+				"description": "Where one of your own card checkouts stands, by the checkout id in the return address. waiting: the payment has not reached us yet. paid: a TF2 order is paid and staff still send the items. delivered, failed and refunded are final.",
+				"parameters": [{"in":"path","name":"checkoutId","required":true,"schema":{"type":"string","pattern":"^[\\w-]{1,100}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/commerce/exchange": {
 			"get": {
 				"operationId": "get_api_commerce_exchange",
@@ -23126,7 +23161,9 @@
 				"operationId": "get_api_core_flags",
 				"responses": {
 					"200": {
-						"content": {"application/json":{"schema":{"type":"object","propertyNames":{"type":"string","enum":["crossServerChat","botWithdrawals"]},"additionalProperties":{"type":"boolean"},"required":["crossServerChat","botWithdrawals"]}}},
+						"content": {
+							"application/json": {"schema":{"type":"object","propertyNames":{"type":"string","enum":["crossServerChat","botWithdrawals","wearLoadouts"]},"additionalProperties":{"type":"boolean"},"required":["crossServerChat","botWithdrawals","wearLoadouts"]}}
+						},
 						"description": "Success"
 					},
 					"default": {
@@ -38135,6 +38172,120 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/players/{steamId64}/tf2-loadouts": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_tf2_loadouts",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"enabled": {"type":"boolean"},
+										"loadouts": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"classType": {"type":"integer","minimum":1,"maximum":9},
+													"items": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"australium": {"type":"boolean"},
+																"defindex": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"festive": {"type":"boolean"},
+																"keptWeapon": {"type":"boolean"},
+																"killstreak": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"killstreaker": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"paint": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"paint2": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"sheen": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																"spells": {
+																	"type": "array",
+																	"items": {
+																		"type": "object",
+																		"properties": {"attribute":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"value":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+																		"required": ["attribute","value"],
+																		"additionalProperties": false
+																	}
+																},
+																"style": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"unusual": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"wear": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+															},
+															"required": ["australium","defindex","festive","keptWeapon","killstreak","killstreaker","paint","paint2","sheen","skin","slot","spells","style","unusual","wear"],
+															"additionalProperties": false
+														}
+													},
+													"name": {"type":"string"},
+													"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"}
+												},
+												"required": ["classType","items","name","slug"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["enabled","loadouts"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "TF2 loadouts the player wears",
+				"description": "The TF2 loadout the player wears on each class, looks only. Every item has every field: 0 or false is none, `style` -1. `keptWeapon` marks a slot where a kept MvM weapon wins. `enabled` false: loadouts are off on every server, give nothing. Read it again when the `loadout` section changes. The player must be on the calling server.",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/players/{steamId64}/tf2-loadouts/saved": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_tf2_loadouts_saved",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"loadouts": {
+											"maxItems": 50,
+											"type": "array",
+											"items": {"type":"object","properties":{"active":{"type":"boolean"},"name":{"type":"string"},"slug":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},"required":["active","name","slug"],"additionalProperties":false}
+										}
+									},
+									"required": ["loadouts"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "Saved TF2 loadouts of one class",
+				"description": "The player's own saved loadouts of one class (`classType`, TF2's class number), last edited first, for the `!loadout` menu. The player must be on the calling server.",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"query","name":"classType","required":true,"schema":{"type":"number"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/players/{steamId64}/today": {
 			"get": {
 				"operationId": "get_api_game_v1_players_steamId64_today",
@@ -38798,6 +38949,110 @@
 				},
 				"tags": ["game"],
 				"parameters": [{"in":"query","name":"map","required":true,"schema":{"type":"string","pattern":"^[A-Za-z0-9_.-]{1,128}$"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/tf2-loadout": {
+			"post": {
+				"operationId": "post_api_game_v1_tf2_loadout",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"enabled": {"type":"boolean"},
+										"loadouts": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"classType": {"type":"integer","minimum":1,"maximum":9},
+													"items": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"australium": {"type":"boolean"},
+																"defindex": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"festive": {"type":"boolean"},
+																"keptWeapon": {"type":"boolean"},
+																"killstreak": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"killstreaker": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"paint": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"paint2": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"sheen": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																"spells": {
+																	"type": "array",
+																	"items": {
+																		"type": "object",
+																		"properties": {"attribute":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"value":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+																		"required": ["attribute","value"],
+																		"additionalProperties": false
+																	}
+																},
+																"style": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"unusual": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"wear": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+															},
+															"required": ["australium","defindex","festive","keptWeapon","killstreak","killstreaker","paint","paint2","sheen","skin","slot","spells","style","unusual","wear"],
+															"additionalProperties": false
+														}
+													},
+													"name": {"type":"string"},
+													"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"}
+												},
+												"required": ["classType","items","name","slug"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["enabled","loadouts"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": ["FORBIDDEN"]
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`WRONG_CLASS`",
+						"x-error-codes": ["WRONG_CLASS"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "Pick the TF2 loadout of a class",
+				"description": "Wears one of the player's own saved loadouts on its class, or with `slug` null their own Steam items again. Answers what `GET /players/:id/tf2-loadouts` does. The player must be on the calling server.",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"classType":{"type":"integer","minimum":1,"maximum":9},"slug":{"anyOf":[{"type":"string","pattern":"^[0-9A-Za-z]{10}$"},{"type":"null"}]},"steamId":{"type":"string"}},
+								"required": ["classType","slug","steamId"]
+							}
+						}
+					},
+					"required": true
+				},
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}
@@ -85256,10 +85511,39 @@
 																		"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 																		"festive": {"type":"boolean"},
 																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
 																		"sheen": {"type":"integer","minimum":1,"maximum":7},
 																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
 																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																		"spells": {
+																			"minItems": 1,
+																			"maxItems": 3,
+																			"type": "array",
+																			"items": {
+																				"type": "string",
+																				"enum": [
+																					"die-job",
+																					"chromatic-corruption",
+																					"putrescent-pigmentation",
+																					"spectral-spectrum",
+																					"sinister-staining",
+																					"team-spirit-footprints",
+																					"headless-horseshoes",
+																					"gangreen-footprints",
+																					"corpse-gray-footprints",
+																					"violent-violet-footprints",
+																					"rotten-orange-footprints",
+																					"bruised-purple-footprints",
+																					"voices-from-below",
+																					"exorcism",
+																					"squash-rockets",
+																					"gourd-grenades",
+																					"sentry-quad-pumpkins",
+																					"spectral-flame"
+																				]
+																			}
+																		},
 																		"style": {"type":"integer","minimum":0,"maximum":64},
 																		"unusual": {"type":"integer","minimum":1,"maximum":100000},
 																		"wear": {"type":"number","enum":[1,2,3,4,5]}
@@ -85348,10 +85632,39 @@
 															"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 															"festive": {"type":"boolean"},
 															"killstreak": {"type":"integer","minimum":1,"maximum":3},
+															"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 															"paint": {"type":"integer","minimum":0,"maximum":16777215},
 															"sheen": {"type":"integer","minimum":1,"maximum":7},
 															"skin": {"type":"integer","minimum":0,"maximum":1000000},
 															"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+															"spells": {
+																"minItems": 1,
+																"maxItems": 3,
+																"type": "array",
+																"items": {
+																	"type": "string",
+																	"enum": [
+																		"die-job",
+																		"chromatic-corruption",
+																		"putrescent-pigmentation",
+																		"spectral-spectrum",
+																		"sinister-staining",
+																		"team-spirit-footprints",
+																		"headless-horseshoes",
+																		"gangreen-footprints",
+																		"corpse-gray-footprints",
+																		"violent-violet-footprints",
+																		"rotten-orange-footprints",
+																		"bruised-purple-footprints",
+																		"voices-from-below",
+																		"exorcism",
+																		"squash-rockets",
+																		"gourd-grenades",
+																		"sentry-quad-pumpkins",
+																		"spectral-flame"
+																	]
+																}
+															},
 															"style": {"type":"integer","minimum":0,"maximum":64},
 															"unusual": {"type":"integer","minimum":1,"maximum":100000},
 															"wear": {"type":"number","enum":[1,2,3,4,5]}
@@ -85419,10 +85732,39 @@
 														"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 														"festive": {"type":"boolean"},
 														"killstreak": {"type":"integer","minimum":1,"maximum":3},
+														"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 														"paint": {"type":"integer","minimum":0,"maximum":16777215},
 														"sheen": {"type":"integer","minimum":1,"maximum":7},
 														"skin": {"type":"integer","minimum":0,"maximum":1000000},
 														"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+														"spells": {
+															"minItems": 1,
+															"maxItems": 3,
+															"type": "array",
+															"items": {
+																"type": "string",
+																"enum": [
+																	"die-job",
+																	"chromatic-corruption",
+																	"putrescent-pigmentation",
+																	"spectral-spectrum",
+																	"sinister-staining",
+																	"team-spirit-footprints",
+																	"headless-horseshoes",
+																	"gangreen-footprints",
+																	"corpse-gray-footprints",
+																	"violent-violet-footprints",
+																	"rotten-orange-footprints",
+																	"bruised-purple-footprints",
+																	"voices-from-below",
+																	"exorcism",
+																	"squash-rockets",
+																	"gourd-grenades",
+																	"sentry-quad-pumpkins",
+																	"spectral-flame"
+																]
+															}
+														},
 														"style": {"type":"integer","minimum":0,"maximum":64},
 														"unusual": {"type":"integer","minimum":1,"maximum":100000},
 														"wear": {"type":"number","enum":[1,2,3,4,5]}
@@ -85525,10 +85867,39 @@
 															"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 															"festive": {"type":"boolean"},
 															"killstreak": {"type":"integer","minimum":1,"maximum":3},
+															"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 															"paint": {"type":"integer","minimum":0,"maximum":16777215},
 															"sheen": {"type":"integer","minimum":1,"maximum":7},
 															"skin": {"type":"integer","minimum":0,"maximum":1000000},
 															"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+															"spells": {
+																"minItems": 1,
+																"maxItems": 3,
+																"type": "array",
+																"items": {
+																	"type": "string",
+																	"enum": [
+																		"die-job",
+																		"chromatic-corruption",
+																		"putrescent-pigmentation",
+																		"spectral-spectrum",
+																		"sinister-staining",
+																		"team-spirit-footprints",
+																		"headless-horseshoes",
+																		"gangreen-footprints",
+																		"corpse-gray-footprints",
+																		"violent-violet-footprints",
+																		"rotten-orange-footprints",
+																		"bruised-purple-footprints",
+																		"voices-from-below",
+																		"exorcism",
+																		"squash-rockets",
+																		"gourd-grenades",
+																		"sentry-quad-pumpkins",
+																		"spectral-flame"
+																	]
+																}
+															},
 															"style": {"type":"integer","minimum":0,"maximum":64},
 															"unusual": {"type":"integer","minimum":1,"maximum":100000},
 															"wear": {"type":"number","enum":[1,2,3,4,5]}
@@ -85612,10 +85983,39 @@
 															"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 															"festive": {"type":"boolean"},
 															"killstreak": {"type":"integer","minimum":1,"maximum":3},
+															"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 															"paint": {"type":"integer","minimum":0,"maximum":16777215},
 															"sheen": {"type":"integer","minimum":1,"maximum":7},
 															"skin": {"type":"integer","minimum":0,"maximum":1000000},
 															"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+															"spells": {
+																"minItems": 1,
+																"maxItems": 3,
+																"type": "array",
+																"items": {
+																	"type": "string",
+																	"enum": [
+																		"die-job",
+																		"chromatic-corruption",
+																		"putrescent-pigmentation",
+																		"spectral-spectrum",
+																		"sinister-staining",
+																		"team-spirit-footprints",
+																		"headless-horseshoes",
+																		"gangreen-footprints",
+																		"corpse-gray-footprints",
+																		"violent-violet-footprints",
+																		"rotten-orange-footprints",
+																		"bruised-purple-footprints",
+																		"voices-from-below",
+																		"exorcism",
+																		"squash-rockets",
+																		"gourd-grenades",
+																		"sentry-quad-pumpkins",
+																		"spectral-flame"
+																	]
+																}
+															},
 															"style": {"type":"integer","minimum":0,"maximum":64},
 															"unusual": {"type":"integer","minimum":1,"maximum":100000},
 															"wear": {"type":"number","enum":[1,2,3,4,5]}
@@ -85691,10 +86091,39 @@
 														"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 														"festive": {"type":"boolean"},
 														"killstreak": {"type":"integer","minimum":1,"maximum":3},
+														"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 														"paint": {"type":"integer","minimum":0,"maximum":16777215},
 														"sheen": {"type":"integer","minimum":1,"maximum":7},
 														"skin": {"type":"integer","minimum":0,"maximum":1000000},
 														"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+														"spells": {
+															"minItems": 1,
+															"maxItems": 3,
+															"type": "array",
+															"items": {
+																"type": "string",
+																"enum": [
+																	"die-job",
+																	"chromatic-corruption",
+																	"putrescent-pigmentation",
+																	"spectral-spectrum",
+																	"sinister-staining",
+																	"team-spirit-footprints",
+																	"headless-horseshoes",
+																	"gangreen-footprints",
+																	"corpse-gray-footprints",
+																	"violent-violet-footprints",
+																	"rotten-orange-footprints",
+																	"bruised-purple-footprints",
+																	"voices-from-below",
+																	"exorcism",
+																	"squash-rockets",
+																	"gourd-grenades",
+																	"sentry-quad-pumpkins",
+																	"spectral-flame"
+																]
+															}
+														},
 														"style": {"type":"integer","minimum":0,"maximum":64},
 														"unusual": {"type":"integer","minimum":1,"maximum":100000},
 														"wear": {"type":"number","enum":[1,2,3,4,5]}
@@ -85768,10 +86197,39 @@
 															"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 															"festive": {"type":"boolean"},
 															"killstreak": {"type":"integer","minimum":1,"maximum":3},
+															"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 															"paint": {"type":"integer","minimum":0,"maximum":16777215},
 															"sheen": {"type":"integer","minimum":1,"maximum":7},
 															"skin": {"type":"integer","minimum":0,"maximum":1000000},
 															"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+															"spells": {
+																"minItems": 1,
+																"maxItems": 3,
+																"type": "array",
+																"items": {
+																	"type": "string",
+																	"enum": [
+																		"die-job",
+																		"chromatic-corruption",
+																		"putrescent-pigmentation",
+																		"spectral-spectrum",
+																		"sinister-staining",
+																		"team-spirit-footprints",
+																		"headless-horseshoes",
+																		"gangreen-footprints",
+																		"corpse-gray-footprints",
+																		"violent-violet-footprints",
+																		"rotten-orange-footprints",
+																		"bruised-purple-footprints",
+																		"voices-from-below",
+																		"exorcism",
+																		"squash-rockets",
+																		"gourd-grenades",
+																		"sentry-quad-pumpkins",
+																		"spectral-flame"
+																	]
+																}
+															},
 															"style": {"type":"integer","minimum":0,"maximum":64},
 															"unusual": {"type":"integer","minimum":1,"maximum":100000},
 															"wear": {"type":"number","enum":[1,2,3,4,5]}
@@ -85894,6 +86352,137 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/tf2/creations/loadouts/active": {
+			"get": {
+				"operationId": "get_api_tf2_creations_loadouts_active",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"active": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"class":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},"name":{"type":"string","minLength":1,"maxLength":80},"slug":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},
+												"required": ["class","name","slug"],
+												"additionalProperties": false
+											}
+										},
+										"enabled": {"type":"boolean"}
+									},
+									"required": ["active","enabled"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tf2-creations"],
+				"summary": "The loadouts I wear on Titan's servers, one per class",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"put": {
+				"operationId": "put_api_tf2_creations_loadouts_active",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"active": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"class":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},"name":{"type":"string","minLength":1,"maxLength":80},"slug":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},
+												"required": ["class","name","slug"],
+												"additionalProperties": false
+											}
+										},
+										"enabled": {"type":"boolean"}
+									},
+									"required": ["active","enabled"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": ["FORBIDDEN"]
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tf2-creations"],
+				"summary": "Wear one of my loadouts on Titan's servers",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"slug":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},"required":["slug"],"additionalProperties":false}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/tf2/creations/loadouts/active/{class}": {
+			"delete": {
+				"operationId": "delete_api_tf2_creations_loadouts_active_class",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"active": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"class":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},"name":{"type":"string","minLength":1,"maxLength":80},"slug":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},
+												"required": ["class","name","slug"],
+												"additionalProperties": false
+											}
+										},
+										"enabled": {"type":"boolean"}
+									},
+									"required": ["active","enabled"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tf2-creations"],
+				"summary": "Wear my own Steam items on this class again",
+				"parameters": [
+					{"in":"path","name":"class","required":true,"schema":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/tf2/creations/loadouts/mine": {
 			"get": {
 				"operationId": "get_api_tf2_creations_loadouts_mine",
@@ -85947,10 +86536,39 @@
 																		"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 																		"festive": {"type":"boolean"},
 																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
 																		"sheen": {"type":"integer","minimum":1,"maximum":7},
 																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
 																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																		"spells": {
+																			"minItems": 1,
+																			"maxItems": 3,
+																			"type": "array",
+																			"items": {
+																				"type": "string",
+																				"enum": [
+																					"die-job",
+																					"chromatic-corruption",
+																					"putrescent-pigmentation",
+																					"spectral-spectrum",
+																					"sinister-staining",
+																					"team-spirit-footprints",
+																					"headless-horseshoes",
+																					"gangreen-footprints",
+																					"corpse-gray-footprints",
+																					"violent-violet-footprints",
+																					"rotten-orange-footprints",
+																					"bruised-purple-footprints",
+																					"voices-from-below",
+																					"exorcism",
+																					"squash-rockets",
+																					"gourd-grenades",
+																					"sentry-quad-pumpkins",
+																					"spectral-flame"
+																				]
+																			}
+																		},
 																		"style": {"type":"integer","minimum":0,"maximum":64},
 																		"unusual": {"type":"integer","minimum":1,"maximum":100000},
 																		"wear": {"type":"number","enum":[1,2,3,4,5]}
@@ -86043,10 +86661,39 @@
 																		"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 																		"festive": {"type":"boolean"},
 																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
 																		"sheen": {"type":"integer","minimum":1,"maximum":7},
 																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
 																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																		"spells": {
+																			"minItems": 1,
+																			"maxItems": 3,
+																			"type": "array",
+																			"items": {
+																				"type": "string",
+																				"enum": [
+																					"die-job",
+																					"chromatic-corruption",
+																					"putrescent-pigmentation",
+																					"spectral-spectrum",
+																					"sinister-staining",
+																					"team-spirit-footprints",
+																					"headless-horseshoes",
+																					"gangreen-footprints",
+																					"corpse-gray-footprints",
+																					"violent-violet-footprints",
+																					"rotten-orange-footprints",
+																					"bruised-purple-footprints",
+																					"voices-from-below",
+																					"exorcism",
+																					"squash-rockets",
+																					"gourd-grenades",
+																					"sentry-quad-pumpkins",
+																					"spectral-flame"
+																				]
+																			}
+																		},
 																		"style": {"type":"integer","minimum":0,"maximum":64},
 																		"unusual": {"type":"integer","minimum":1,"maximum":100000},
 																		"wear": {"type":"number","enum":[1,2,3,4,5]}
@@ -87005,10 +87652,39 @@
 														"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 														"festive": {"type":"boolean"},
 														"killstreak": {"type":"integer","minimum":1,"maximum":3},
+														"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 														"paint": {"type":"integer","minimum":0,"maximum":16777215},
 														"sheen": {"type":"integer","minimum":1,"maximum":9007199254740991},
 														"skin": {"type":"integer","minimum":0,"maximum":1000000},
 														"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+														"spells": {
+															"minItems": 1,
+															"maxItems": 3,
+															"type": "array",
+															"items": {
+																"type": "string",
+																"enum": [
+																	"die-job",
+																	"chromatic-corruption",
+																	"putrescent-pigmentation",
+																	"spectral-spectrum",
+																	"sinister-staining",
+																	"team-spirit-footprints",
+																	"headless-horseshoes",
+																	"gangreen-footprints",
+																	"corpse-gray-footprints",
+																	"violent-violet-footprints",
+																	"rotten-orange-footprints",
+																	"bruised-purple-footprints",
+																	"voices-from-below",
+																	"exorcism",
+																	"squash-rockets",
+																	"gourd-grenades",
+																	"sentry-quad-pumpkins",
+																	"spectral-flame"
+																]
+															}
+														},
 														"style": {"type":"integer","minimum":0,"maximum":64},
 														"unusual": {"type":"integer","minimum":1,"maximum":100000},
 														"wear": {"type":"number","enum":[1,2,3,4,5]},
@@ -87103,10 +87779,39 @@
 														"defindex": {"type":"integer","minimum":0,"maximum":1000000},
 														"festive": {"type":"boolean"},
 														"killstreak": {"type":"integer","minimum":1,"maximum":3},
+														"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
 														"paint": {"type":"integer","minimum":0,"maximum":16777215},
 														"sheen": {"type":"integer","minimum":1,"maximum":9007199254740991},
 														"skin": {"type":"integer","minimum":0,"maximum":1000000},
 														"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+														"spells": {
+															"minItems": 1,
+															"maxItems": 3,
+															"type": "array",
+															"items": {
+																"type": "string",
+																"enum": [
+																	"die-job",
+																	"chromatic-corruption",
+																	"putrescent-pigmentation",
+																	"spectral-spectrum",
+																	"sinister-staining",
+																	"team-spirit-footprints",
+																	"headless-horseshoes",
+																	"gangreen-footprints",
+																	"corpse-gray-footprints",
+																	"violent-violet-footprints",
+																	"rotten-orange-footprints",
+																	"bruised-purple-footprints",
+																	"voices-from-below",
+																	"exorcism",
+																	"squash-rockets",
+																	"gourd-grenades",
+																	"sentry-quad-pumpkins",
+																	"spectral-flame"
+																]
+															}
+														},
 														"style": {"type":"integer","minimum":0,"maximum":64},
 														"unusual": {"type":"integer","minimum":1,"maximum":100000},
 														"wear": {"type":"number","enum":[1,2,3,4,5]},
