@@ -481,6 +481,7 @@ Config file: `cfg/sourcemod/titan-robotweapons.cfg`.
 | `titan_robotweapons_chance` | `0.03` | 0 … 1 | Chance (0-1) that a regular robot drops its weapon when killed |
 | `titan_robotweapons_giant_chance` | `0.25` | 0 … 1 | Chance (0-1) that a giant robot drops its weapon when killed |
 | `titan_robotweapons_lifetime` | `30` | 5 … 300 | Seconds a dropped robot weapon stays on the ground |
+| `titan_robotweapons_loadout` | `1` | 0 … 2 | Custom weapons picked in the titan.tf loadout (#1349): 0 off, 1 on MvM maps, 2 on every map |
 
 ## titan-autoplay
 

@@ -16,6 +16,7 @@ import { ItemGridSkeleton } from "./item-tile";
 import { EmptyPoolNote, SlotTile } from "./loadout-slot-tile";
 import type { LoadoutSlotView } from "./types";
 import { useClearPreset, useLoadout, useSetActivePreset } from "./use-loadout";
+import { WeaponLoadout } from "./weapon-loadout";
 
 /* The item picker is a dialog: a chunk of its own, loaded on first open. */
 const SlotPicker = dynamic(
@@ -27,8 +28,9 @@ const SlotPicker = dynamic(
 const CHAT_BUBBLE_GROUP = "Chat Bubbles";
 
 /**
- * loadout.php: 8 presets of every in-game slot with item picker. The site
- * look is the Loadout's Site part (components/loadout/site-look.tsx).
+ * loadout.php: 8 presets of every in-game slot with item picker, and the
+ * weapons kept in MvM per class (weapon-loadout.tsx). The site look is the
+ * Loadout's Site part (components/loadout/site-look.tsx).
  */
 export function LoadoutManager() {
 	const [tab, setTab] = useState<number | null>(null);
@@ -161,6 +163,11 @@ export function LoadoutManager() {
 						<EmptyPoolNote slots={slots} />
 					</section>
 				))}
+				{query.data ? (
+					<div className="md:col-span-2">
+						<WeaponLoadout preset={preset} />
+					</div>
+				) : null}
 			</div>
 
 			{pickerMounted ? (
