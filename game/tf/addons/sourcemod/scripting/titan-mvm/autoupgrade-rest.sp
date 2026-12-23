@@ -7,11 +7,17 @@
 // what it takes but does nothing there is left out (AutoLists_Useless). Canteen charges are not in here:
 // the plan fills an empty canteen, and one the player filled stays.
 //
+// Jump height is left out, here and in the plans: it changes how a player moves, and TF2 takes no upgrade
+// back once the station's panel is closed, so players could not get rid of it (titantf/titan#1586). A player
+// who wants it buys it at the station or in !upgrades.
+//
 // Then the player reads "everything is maxed" once in chat. It is said again only after more was bought,
 // such as after a lost wave took upgrades back. Canteen charges do not count for that.
 //
 // Log lines (grep "autoupgrade:"): the buys and skips of autoupgrade-spend.sp, with reason=rest level<l>, and
 //   autoupgrade: <steamid> <class> everything is maxed on this <stock|MA|custom> list, cash=<n>
+
+#define AUTO_LEFT_OUT "increased jump height"
 
 static bool s_bRestBought[MAXPLAYERS + 1];   // something was bought since "everything is maxed" was said
 
@@ -48,6 +54,7 @@ void AutoRest_Spend(int client, int class, ArrayList plan, const char[] kind, in
 			g_hAutoList.GetArray(i, entry);
 			strcopy(step.attr, sizeof(step.attr), entry.attr);
 			if (entry.group != AutoUpgrade_GroupOf(step.slot) || AutoRest_Earlier(i, entry)
+				|| (step.slot == AUTO_SLOT_PLAYER && StrEqual(entry.attr, AUTO_LEFT_OUT, false))
 				|| AutoRest_InPlan(plan, step) || AutoLists_Useless(step.attr, step.slot, weapon, clip)
 				|| !AutoUpgrade_CanTake(client, step, reason, sizeof(reason)))
 			{

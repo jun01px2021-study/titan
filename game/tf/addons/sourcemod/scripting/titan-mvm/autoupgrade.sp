@@ -29,7 +29,8 @@
 //
 // The last steps of each plan are extras, the rest of what suits the class: on TF2's own list they wait
 // until the steps before them are maxed. The canteen is filled when it is empty, with one kind of charge.
-// After the plan, the cash goes to every other upgrade the player's items take (autoupgrade-rest.sp).
+// After the plan, the cash goes to every other upgrade the player's items take (autoupgrade-rest.sp),
+// except jump height, which it never buys.
 //
 // The station's list is the one TF2 uses now: its stock list, or a custom list such as the Machine
 // Attacks lists (scripts/ma_pu) that episodes 7 and 8 switch to. A plan step the list does not have
