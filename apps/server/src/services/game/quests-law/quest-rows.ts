@@ -6,7 +6,7 @@ import { QUESTS, type QuestReward } from "@hype/game-contract";
 
 import type { ClientSession, ObjectId } from "../core/types";
 import { type BattlepassStatus, battlepassOpen } from "./battlepass";
-import { doableQuest } from "./outlive-quests";
+import { playerQuest } from "./quest-text";
 
 export const QUEST_STATUS = {
 	active: 0,
@@ -85,7 +85,7 @@ export async function loadActive(
 			code: def?.code ?? "",
 			def: def ? { retired: def.retired ?? false, type: def.type ?? "" } : null,
 			pq,
-			quest: quest ? doableQuest(def?.code ?? "", quest) : null,
+			quest: quest ? playerQuest(def?.code ?? "", quest) : null,
 		};
 	});
 }

@@ -62,6 +62,7 @@ import {
 	taskFilterOn,
 	turnInPlayerJob,
 } from "./player-jobs";
+import { refuseRobotTasks } from "./players-only";
 import { grantResolved } from "./rewards";
 import { taskObjectives } from "./task-objective";
 
@@ -114,7 +115,7 @@ export async function loadContractsSection(
 			score: Math.max(0, Math.floor(run.score ?? 0)),
 			status: run.status === "complete" ? "complete" : "active",
 			tasks: tasks.map((t, i) => ({
-				filter: taskFilterOn(t, ctx.server),
+				filter: taskFilterOn(t, ctx.server, modules),
 				goal: Math.max(0, Math.floor(t.goal ?? 0)),
 				id: String(t._id),
 				module: modules.get(String(t.lawModuleId)) ?? "",
@@ -448,16 +449,18 @@ export async function applyContractCounters(
 		ctx.session
 	);
 	const boost = await contractBoostFactor(ctx, run._id, Boolean(info.player));
+	const may = await refuseRobotTasks(ctx, entries, tasks, modules);
 	const { changed, ignored, progress, score } = accumulate(
 		ctx,
 		run,
 		info,
 		tasks,
 		modules,
-		entries,
+		may.allowed,
 		window,
 		boost
 	);
+	ignored.push(...may.refused);
 	await saveTaskProgress(tasks, changed, progress, ctx.session);
 	const complete =
 		info.scoreGoal > 0

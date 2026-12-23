@@ -10,7 +10,8 @@ import type {
 import type { z } from "zod";
 
 import type { EventCtx } from "../core/registry";
-import { unix } from "./caps";
+import { taskLaw } from "./bot-tasks";
+import { moduleCodes, unix } from "./caps";
 import {
 	type ContractInfo,
 	contractInfos,
@@ -171,6 +172,7 @@ export async function contractOfferDetail(
 		rewardViewsOf(info),
 		ranked ? rankRules() : null,
 	]);
+	const modules = await moduleCodes(templates.map((t) => t.lawModuleId));
 	const goal = templates.reduce((n, t) => n + Math.max(0, t.goal ?? 0), 0);
 	return {
 		...summary(group, info, goal),
@@ -181,7 +183,7 @@ export async function contractOfferDetail(
 		rewards,
 		tasks: templates.map((t) => ({
 			goal: Math.max(0, Math.floor(t.goal ?? 0)),
-			name: t.description ?? "",
+			name: taskLaw(t, modules.get(String(t.lawModuleId)) ?? "").text,
 		})),
 	};
 }

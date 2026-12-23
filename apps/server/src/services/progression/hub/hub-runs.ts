@@ -16,6 +16,7 @@ import {
 	type RewardView,
 } from "@hype/game-contract";
 
+import { taskLaw } from "../../game/challenges-contracts/bot-tasks";
 import { moduleCodes } from "../../game/challenges-contracts/caps";
 import {
 	contractsConfig,
@@ -32,7 +33,6 @@ import {
 import { liveOfferGroups } from "../../game/challenges-contracts/contract-offers";
 import { dropFeeCents } from "../../game/challenges-contracts/contracts";
 import { authorFor } from "../../game/challenges-contracts/guild-author";
-import { filterOf } from "../../game/challenges-contracts/law";
 import {
 	type RankViewer,
 	rankClears,
@@ -86,21 +86,13 @@ async function lookups(
 
 function taskOf(t: TaskRow, look: Lookups): HubTask {
 	const module = look.modules.get(String(t.lawModuleId)) ?? "";
-	const data = (t.data ?? {}) as {
-		gamemode?: string;
-		map?: string;
-		parameters?: string;
-	};
+	const { filter, text } = taskLaw(t, module);
 	return {
 		goal: Math.max(0, Math.floor(t.goal ?? 0)),
 		id: String(t._id),
-		label: t.description?.trim() ? t.description : null,
+		label: text.trim() ? text : null,
 		progress: Math.max(0, Math.floor(t.progress ?? 0)),
-		rule: ruleOf(
-			module,
-			filterOf({ filter: t.filter, ...data }),
-			look.descriptions
-		),
+		rule: ruleOf(module, filter, look.descriptions),
 	};
 }
 

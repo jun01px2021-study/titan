@@ -1,0 +1,57 @@
+// The rule and words of a challenge or a contract task as players get them:
+// only real players count as enemies unless the task is about robots, and the
+// text says so (@hype/contracts/law-bots, titantf/titan#1607). The game
+// sections, the counters and the website read both through here, so they
+// always agree.
+import { botTask } from "@hype/contracts/law-bots";
+import type { LawFilter } from "@hype/game-contract";
+
+import { filterOf, type LawSource } from "./law";
+
+/**
+ * A challenge: the note goes in its name, or in its description when the name
+ * does not say what to do. `max` is the longest name in bytes.
+ */
+export function challengeLaw(
+	challenge: LawSource & { description?: string | null; name: string },
+	module: string,
+	max?: number
+): { description: string; filter: LawFilter; name: string } {
+	const { name } = challenge;
+	const description = challenge.description ?? "";
+	const stored = filterOf(challenge);
+	const named = botTask({
+		about: description,
+		filter: stored,
+		max,
+		module,
+		text: name,
+	});
+	if (named.text !== name) {
+		return { description, filter: named.filter, name: named.text };
+	}
+	const told = botTask({
+		about: name,
+		filter: stored,
+		module,
+		text: description,
+	});
+	return { description: told.text, filter: named.filter, name };
+}
+
+/** A contract task: `text` is its goal line, "" when staff wrote none. */
+export function taskLaw(
+	task: { data?: unknown; description?: string | null; filter?: unknown },
+	module: string
+): { filter: LawFilter; text: string } {
+	const data = (task.data ?? {}) as {
+		gamemode?: string;
+		map?: string;
+		parameters?: string;
+	};
+	return botTask({
+		filter: filterOf({ filter: task.filter, ...data }),
+		module,
+		text: task.description ?? "",
+	});
+}

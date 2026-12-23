@@ -135,7 +135,10 @@ describe("contracts", () => {
 		const active = await activeSection(A);
 		expect(active?.name).toBe("Street Sweeper");
 		expect(active?.author).toBe("Saxton Hale");
-		expect(active?.tasks.map((t) => t.name)).toEqual(["Damage", "Kills"]);
+		expect(active?.tasks.map((t) => t.name)).toEqual([
+			"Damage (real players)",
+			"Kills (real players)",
+		]);
 		expect(active?.tasks[1]?.module).toBe("kill");
 		expect(active?.rewards.map((r) => r.kind).sort()).toEqual([
 			"credits",
@@ -296,7 +299,9 @@ describe("contracts", () => {
 			const finishAndTurnIn = async (offerId: string) => {
 				await accept(A, offerId);
 				const active = await activeSection(A);
-				const kills = active?.tasks.find((t) => t.name === "Kills");
+				const kills = active?.tasks.find(
+					(t) => t.name === "Kills (real players)"
+				);
 				counters(A, { [`contract:${active?.runId}:${kills?.id}`]: 11 });
 				await suite.sim.flush();
 				// A finished contract that is not turned in gives nothing.
@@ -330,7 +335,7 @@ describe("contracts", () => {
 		await accept(A, offerIds[0] as string);
 		const active = await activeSection(A);
 		expect(active?.kind).toBe("score");
-		const kills = active?.tasks.find((t) => t.name === "Kills");
+		const kills = active?.tasks.find((t) => t.name === "Kills (real players)");
 		counters(A, { [`contract:${active?.runId}:${kills?.id}`]: 2 });
 		const step = await suite.sim.flush();
 		expect(step.responses[0]?.body?.hot[A]?.["contracts.active.score"]).toBe(
@@ -395,8 +400,8 @@ describe("contracts", () => {
 		);
 		const d = ContractOfferDetailSchema.parse(await detail.json());
 		expect(d.tasks).toEqual([
-			{ goal: 500, name: "Damage" },
-			{ goal: 5, name: "Kills" },
+			{ goal: 500, name: "Damage (real players)" },
+			{ goal: 5, name: "Kills (real players)" },
 		]);
 		expect(d.rewards.map((r) => r.label)).toContain("20 Credits");
 		const missing = await suite.sim.request(

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { botTask } from "@hype/contracts/law-bots";
 
 import { ruleNotes } from "./law-notes";
 import { describeRule, weaponName } from "./law-words";
@@ -25,24 +26,27 @@ describe("describeRule", () => {
 			}),
 			25
 		);
-		expect(words.sentence).toBe("Kill 25 Medics as Soldier");
+		expect(words.sentence).toBe("Kill 25 Medics as Soldier (bots count)");
 		expect(words.classes).toEqual(["soldier"]);
 		expect(words.counted).toEqual([
 			"Adds 1 each time it happens.",
 			"You play Soldier.",
 			"The target is a Medic.",
+			"Bots count too.",
 		]);
 	});
 
 	test("one is singular, large numbers get separators", () => {
-		expect(describeRule(rule("kill"), 1).sentence).toBe("Kill 1 enemy");
+		expect(describeRule(rule("kill"), 1).sentence).toBe(
+			"Kill 1 enemy (bots count)"
+		);
 		expect(describeRule(rule("capture_point"), 4).sentence).toBe(
 			"Capture 4 control points"
 		);
 		expect(
 			describeRule(rule("damage", null, { moduleClass: "amount" }), 20_000)
 				.sentence
-		).toBe("Deal 20,000 damage to enemies");
+		).toBe("Deal 20,000 damage to enemies (bots count)");
 	});
 
 	test("robots, teammates and several classes", () => {
@@ -52,7 +56,7 @@ describe("describeRule", () => {
 		expect(
 			describeRule(rule("kill", { target: { classes: ["sniper", "spy"] } }), 10)
 				.sentence
-		).toBe("Kill 10 Snipers or Spies");
+		).toBe("Kill 10 Snipers or Spies (bots count)");
 		expect(
 			describeRule(
 				rule("kill_crit", {
@@ -64,13 +68,37 @@ describe("describeRule", () => {
 				5
 			).sentence
 		).toBe(
-			"Kill 5 enemies with critical hits as Soldier or Demoman with the Rocket Launcher"
+			"Kill 5 enemies with critical hits as Soldier or Demoman with the Rocket Launcher (bots count)"
+		);
+	});
+
+	test("a rule for real players says bots don't count (#1607)", () => {
+		const words = describeRule(rule("kill", { target: { kind: "human" } }), 20);
+		expect(words.sentence).toBe("Kill 20 real players");
+		expect(words.counted).toEqual([
+			"Adds 1 each time it happens.",
+			"The target is a real player.",
+			"Bots don't count.",
+		]);
+	});
+
+	test("the players-only rule says where nothing counts (#1607)", () => {
+		const { filter } = botTask({
+			filter: {} as LawFilter,
+			module: "assist",
+			text: "Get assists",
+		});
+		const words = describeRule(rule("assist", filter), 10);
+		expect(words.sentence).toEndWith("(real players)");
+		expect(words.notes).toEqual([]);
+		expect(words.counted.at(-1)).toBe(
+			"Bots don't count, and nothing counts in MvM, Machine Attacks or Attack on Teufort."
 		);
 	});
 
 	test("outlive names the modes it counts in, unless the rule does (#1491)", () => {
 		const open = describeRule(rule("outlive"), 20);
-		expect(open.sentence).toBe("Outlive 20 enemies");
+		expect(open.sentence).toBe("Outlive 20 enemies (bots count)");
 		expect(open.notes).toHaveLength(1);
 		expect(open.notes[0]).toStartWith("Modes without respawns: ");
 		expect(open.notes[0]).toContain("Deathrun");

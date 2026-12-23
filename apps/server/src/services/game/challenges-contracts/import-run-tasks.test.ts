@@ -212,7 +212,7 @@ describe("importLegacyOpenRuns", () => {
 			status: "active",
 		});
 		expect(active?.tasks.map((t) => [t.name, t.progress, t.goal])).toEqual([
-			["Damage", 500, 500],
+			["Damage (real players)", 500, 500],
 			["Kills", 3, 5],
 		]);
 		// the legacy accept time keeps the legacy deadline

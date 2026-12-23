@@ -68,8 +68,9 @@ const TEAMS: Record<string, string> = {
 
 const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** A game mode as the rules name it, capitalised ("Payload"). */
-export const modeLabel = upperFirst;
+/** A game mode as the rules name it, capitalised, without its `*` marks. */
+export const modeLabel = (mode: string): string =>
+	upperFirst(mode.replaceAll("*", "").trim());
 const or = (items: string[]) => items.join(" or ");
 
 function placeNotes(filter: LawFilter): string[] {
@@ -84,10 +85,10 @@ function placeNotes(filter: LawFilter): string[] {
 		notes.push(`Not on ${or(filter.maps.none.map(mapWords))}`);
 	}
 	if (filter.gamemodes?.any?.length) {
-		notes.push(`Mode: ${or(filter.gamemodes.any.map(upperFirst))}`);
+		notes.push(`Mode: ${or(filter.gamemodes.any.map(modeLabel))}`);
 	}
 	if (filter.gamemodes?.none?.length) {
-		notes.push(`Not in ${or(filter.gamemodes.none.map(upperFirst))}`);
+		notes.push(`Not in ${or(filter.gamemodes.none.map(modeLabel))}`);
 	}
 	for (const [key, cmp] of Object.entries(filter.counts ?? {})) {
 		notes.push(`${OPS[cmp.op]} ${cmp.value} ${COUNT_LABELS[key] ?? key}`);

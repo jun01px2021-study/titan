@@ -30,21 +30,26 @@ import type {
 	EventCtx,
 	SectionLoadCtx,
 } from "../core/registry";
+import { challengeLaw } from "./bot-tasks";
 import { clampDelta, goalCap, isObjectId, moduleCodes, unix } from "./caps";
 import { type GameServerAt, keepForServer } from "./game-fit";
-import { filterOf } from "./law";
 import { payRewards } from "./payout";
 import { setTracked } from "./player-tracking";
+import { refuseRobotPlace } from "./players-only";
 import type { NoticeReward } from "./rewards";
 import { counterMap, snapshotMap } from "./session-map";
 
 type Id = mongoose.Types.ObjectId;
+
+/** The longest name the game keeps (`name[64]`), in bytes. */
+const GAME_NAME_BYTES = 63;
 
 /* --------------------------------- section --------------------------------- */
 
 interface ActiveRow {
 	challenge: {
 		_id: Id;
+		description?: string | null;
 		filter?: unknown;
 		lawModuleId?: Id | null;
 		map?: string | null;
@@ -103,6 +108,7 @@ async function activeRows(
 		ChallengeModel.find(
 			{ _id: { $in: rows.map((r) => r.challengeId) } },
 			{
+				description: 1,
 				filter: 1,
 				lawModuleId: 1,
 				map: 1,
@@ -180,20 +186,24 @@ export async function loadChallengesSection(
 		tags: ctx.server.tags,
 	});
 	return {
-		items: rows.map(({ challenge, row, set }) => ({
-			categoryId: String(set.categoryId),
-			challengeId: String(challenge._id),
-			expiresAt: unix(set.expiresAt),
-			filter: filterOf(challenge),
-			goal: Math.max(0, Math.floor(challenge.points)),
-			id: String(row._id),
-			module: modules.get(String(challenge.lawModuleId)) ?? "",
-			name: challenge.name,
-			pinned: row.pinned,
-			progress: Math.max(0, Math.floor(row.progress)),
-			setId: String(set._id),
-			setName: set.name,
-		})),
+		items: rows.map(({ challenge, row, set }) => {
+			const module = modules.get(String(challenge.lawModuleId)) ?? "";
+			const law = challengeLaw(challenge, module, GAME_NAME_BYTES);
+			return {
+				categoryId: String(set.categoryId),
+				challengeId: String(challenge._id),
+				expiresAt: unix(set.expiresAt),
+				filter: law.filter,
+				goal: Math.max(0, Math.floor(challenge.points)),
+				id: String(row._id),
+				module,
+				name: law.name,
+				pinned: row.pinned,
+				progress: Math.max(0, Math.floor(row.progress)),
+				setId: String(set._id),
+				setName: set.name,
+			};
+		}),
 	};
 }
 
@@ -362,7 +372,6 @@ export async function applyChallengeCounters(
 ): Promise<{ ignored: string[] }> {
 	const userId = ctx.userId as Id;
 	const steamId = ctx.steamId as string;
-	const ignored: string[] = [];
 	const { modules, rows } = await activeRows(
 		userId,
 		ctx.occurredAt,
@@ -374,6 +383,18 @@ export async function applyChallengeCounters(
 		ctx.session
 	);
 	const byId = new Map(rows.map((r, i) => [String(r.row._id), { i, r }]));
+	const moduleOf = ({ challenge }: ActiveRow) =>
+		modules.get(String(challenge.lawModuleId)) ?? "";
+	const { allowed, refused } = await refuseRobotPlace(
+		ctx,
+		"challenges",
+		entries,
+		({ parts }) => {
+			const r = byId.get(parts[0] ?? "")?.r;
+			return r && challengeLaw(r.challenge, moduleOf(r)).filter;
+		}
+	);
+	const ignored = [...refused];
 	let touched = false;
 	const hot: [string, number][] = [];
 	// Progress writes go out in one bulkWrite (was one updateOne per entry).
@@ -400,7 +421,7 @@ export async function applyChallengeCounters(
 		await flush();
 		await completeChallenge(ctx, userId, r);
 	};
-	for (const entry of entries) {
+	for (const entry of allowed) {
 		const [id] = entry.parts;
 		const found =
 			entry.parts.length === 1 && isObjectId(id) ? byId.get(id) : undefined;
@@ -409,7 +430,7 @@ export async function applyChallengeCounters(
 			continue;
 		}
 		const { i, r } = found;
-		const module = modules.get(String(r.challenge.lawModuleId)) ?? "";
+		const module = moduleOf(r);
 		const goal = Math.max(0, Math.floor(r.challenge.points));
 		const delta = clampDelta(
 			ctx,

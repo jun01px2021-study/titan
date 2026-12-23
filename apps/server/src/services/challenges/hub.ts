@@ -18,6 +18,8 @@ import {
 } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
+import { challengeLaw } from "../game/challenges-contracts/bot-tasks";
+import { moduleCodes } from "../game/challenges-contracts/caps";
 import { dropSpent } from "../item-rewards/campaign";
 import { countActiveChallenges } from "./activation";
 import { packArt } from "./mvm-pack-art";
@@ -59,6 +61,7 @@ interface ChallengeDoc {
 	description?: string | null;
 	/** Titan Law filter and the legacy columns it is read from (step rules). */
 	filter?: unknown;
+	lawModuleId?: Id | null;
 	map?: string | null;
 	name: string;
 	parameters?: string | null;
@@ -304,45 +307,47 @@ export async function buildHub(
 	}).lean<SetDoc[]>();
 	const setIds = sets.map((s) => s._id);
 
-	const [
-		challenges,
-		rows,
-		requirements,
-		setRewardMap,
-		activeCount,
-		hosts,
-		events,
-	] = await Promise.all([
-		ChallengeModel.find(
-			{ setId: { $in: setIds } },
-			{
-				description: 1,
-				filter: 1,
-				map: 1,
-				name: 1,
-				parameters: 1,
-				points: 1,
-				position: 1,
-				setId: 1,
-				unlockAt: 1,
-			}
-		).lean<ChallengeDoc[]>(),
-		UserChallengeModel.find(
-			{ userId },
-			{ challengeId: 1, pinned: 1, progress: 1, setId: 1, status: 1 }
-		).lean<RowDoc[]>(),
-		ChallengeRequirementModel.find(
-			{ setId: { $in: setIds } },
-			{ requiredSetId: 1, setId: 1 }
-		).lean<RequirementDoc[]>(),
-		setRewards(setIds),
-		countActiveChallenges(userId, now),
-		userViews(sets.map((s) => s.authorId)),
-		EventModel.find(
-			{ _id: { $in: sets.flatMap((s) => (s.eventId ? [s.eventId] : [])) } },
-			{ banner: 1, title: 1 }
-		).lean<EventDoc[]>(),
-	]);
+	const [stored, rows, requirements, setRewardMap, activeCount, hosts, events] =
+		await Promise.all([
+			ChallengeModel.find(
+				{ setId: { $in: setIds } },
+				{
+					description: 1,
+					filter: 1,
+					lawModuleId: 1,
+					map: 1,
+					name: 1,
+					parameters: 1,
+					points: 1,
+					position: 1,
+					setId: 1,
+					unlockAt: 1,
+				}
+			).lean<ChallengeDoc[]>(),
+			UserChallengeModel.find(
+				{ userId },
+				{ challengeId: 1, pinned: 1, progress: 1, setId: 1, status: 1 }
+			).lean<RowDoc[]>(),
+			ChallengeRequirementModel.find(
+				{ setId: { $in: setIds } },
+				{ requiredSetId: 1, setId: 1 }
+			).lean<RequirementDoc[]>(),
+			setRewards(setIds),
+			countActiveChallenges(userId, now),
+			userViews(sets.map((s) => s.authorId)),
+			EventModel.find(
+				{ _id: { $in: sets.flatMap((s) => (s.eventId ? [s.eventId] : [])) } },
+				{ banner: 1, title: 1 }
+			).lean<EventDoc[]>(),
+		]);
+
+	// Names and texts say who counts, as the game shows them (#1607).
+	const modules = await moduleCodes(stored.map((c) => c.lawModuleId));
+	const challenges = stored.map((c): ChallengeDoc => {
+		const module = modules.get(String(c.lawModuleId)) ?? "";
+		const { description, name } = challengeLaw(c, module);
+		return { ...c, description, name };
+	});
 
 	const [rewardMap, lockedBy, art] = await Promise.all([
 		challengeRewards(

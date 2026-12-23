@@ -14,7 +14,6 @@ import {
 	QuestModel,
 	QuestReportModel,
 } from "@hype/db";
-import { pick } from "@hype/db/lib/fair";
 import { isObjectIdString } from "@hype/db/lib/text";
 import {
 	LawFilterSchema,
@@ -28,6 +27,7 @@ import {
 	QuestsSectionSchema,
 } from "@hype/game-contract";
 import { setTracked } from "../challenges-contracts/player-tracking";
+import { refuseRobotPlace } from "../challenges-contracts/players-only";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -35,8 +35,8 @@ import type {
 } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
 import { type BattlepassStatus, battlepassStatus } from "./battlepass";
-import { doableQuest, neverCounts } from "./outlive-quests";
 import { completeQuest, settleFull } from "./quest-complete";
+import { offerQuest } from "./quest-offers";
 import {
 	type ActiveQuest,
 	isHard,
@@ -113,15 +113,16 @@ export async function loadQuestsSection(
 
 /** A random enabled quest the player does not hold (optionally of a gamemode type). */
 async function pickQuest(
+	ctx: EventCtx,
 	exclude: readonly ObjectId[],
-	type: { eq?: string; ne?: string } | null,
-	session: ClientSession
+	type: { eq?: string; ne?: string } | null
 ): Promise<{
 	_id: ObjectId;
 	description: string;
 	points: number;
 	reward: number;
 } | null> {
+	const { session } = ctx;
 	const defFilter: Record<string, unknown> = {
 		code: { $ne: "" },
 		retired: { $ne: true },
@@ -139,7 +140,6 @@ async function pickQuest(
 		.limit(5000)
 		.lean<{ code: string; questId: ObjectId }[]>();
 	const codes = new Map(defs.map((d) => [String(d.questId), d.code]));
-	const codeOf = (id: ObjectId) => codes.get(String(id)) ?? "";
 	const excluded = new Set(exclude.map(String));
 	const ids = defs
 		.map((d) => d.questId)
@@ -162,20 +162,19 @@ async function pickQuest(
 				reward?: number;
 			}[]
 		>();
-	const candidates = enabled.filter(
-		(row) => !neverCounts(codeOf(row._id), row.filter)
+	const q = await offerQuest(
+		ctx,
+		enabled,
+		(row) => codes.get(String(row._id)) ?? ""
 	);
-	if (candidates.length === 0) {
-		return null;
-	}
-	const picked = pick(candidates);
-	const q = doableQuest(codeOf(picked._id), picked);
-	return {
-		_id: q._id,
-		description: q.description ?? "",
-		points: q.points ?? 0,
-		reward: q.reward ?? 0,
-	};
+	return (
+		q && {
+			_id: q._id,
+			description: q.description ?? "",
+			points: q.points ?? 0,
+			reward: q.reward ?? 0,
+		}
+	);
 }
 
 async function insertQuest(
@@ -233,7 +232,7 @@ export async function dropCheck(
 			continue;
 		}
 		// biome-ignore lint/performance/noAwaitInLoops: sequential picks must not repeat a quest
-		const next = await pickQuest(held, null, session);
+		const next = await pickQuest(ctx, held, null);
 		await PlayerQuestModel.updateOne(
 			{ _id: a.pq._id, status: QUEST_STATUS.active },
 			{ $set: { status: QUEST_STATUS.retired } },
@@ -257,7 +256,7 @@ export async function dropCheck(
 		!lastDropAt ||
 		at.getTime() - lastDropAt.getTime() >= QUESTS.dropIntervalSeconds * MS;
 	if (due && activeCount < QUESTS.maxActive) {
-		const next = await pickQuest(held, null, session);
+		const next = await pickQuest(ctx, held, null);
 		if (next) {
 			const claimed = await GameQuestStateModel.updateOne(
 				{ lastDropAt, userId: owner.userId },
@@ -366,7 +365,15 @@ export async function applyQuestCounters(
 			shown: visible(await loadActive(owner, ctx.session)),
 			window,
 		};
-		for (const e of progressEntries) {
+		const { allowed, refused } = await refuseRobotPlace(
+			ctx,
+			"quests",
+			progressEntries,
+			({ parts }) =>
+				run.shown.find((s) => String(s.pq._id) === parts[0])?.quest?.filter
+		);
+		ignored.push(...refused);
+		for (const e of allowed) {
 			// biome-ignore lint/performance/noAwaitInLoops: one transaction, ordered writes
 			if (!(await applyQuestEntry(ctx, run, e))) {
 				ignored.push(e.key);
@@ -453,9 +460,9 @@ export async function replaceQuest(
 		{ session }
 	).lean<{ questId: ObjectId }[]>();
 	const next = await pickQuest(
+		ctx,
 		held.map((h) => h.questId),
-		payload.mode === "same" ? { eq: type } : { ne: type },
-		session
+		payload.mode === "same" ? { eq: type } : { ne: type }
 	);
 	if (!next) {
 		return ctx.reject(

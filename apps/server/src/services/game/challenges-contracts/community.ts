@@ -7,6 +7,7 @@
 //   into the week after commit (./community-fold.ts), which also runs the
 //   challenges package's `completeCommunityChallenge` when the goal is reached
 //   (it rewards every contributor once; the `pkg-challenges` job is the backstop).
+import { toldTask } from "@hype/contracts/law-bots";
 import {
 	CommunityChallengeContributionModel,
 	CommunityChallengeModel,
@@ -57,14 +58,22 @@ export async function loadCommunityServerSection(): Promise<CommunityServerSecti
 		lawOf(week.challengeId),
 		pendingCommunityPoints(week._id),
 	]);
+	const module = law?.module ?? "";
+	const filter = filterOf({ filter: law?.filter });
+	// The goal counts as it is stored; its name says who counts (#1607).
+	const name = toldTask({
+		filter,
+		module,
+		text: challenge?.name ?? "Community goal",
+	});
 	return {
 		week: {
 			expiresAt: unix(week.expiresAt),
-			filter: filterOf({ filter: law?.filter }),
+			filter,
 			goal: week.goal,
 			id: String(week._id),
-			module: law?.module ?? "",
-			name: challenge?.name ?? "Community goal",
+			module,
+			name,
 			number: week.week,
 			progress: Math.floor(week.progress + pending),
 		},

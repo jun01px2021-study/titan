@@ -30,7 +30,7 @@ import {
 
 import { buildHub as buildChallengeHub } from "../../challenges/hub";
 import type { RewardView } from "../../challenges/views";
-import { filterOf } from "../../game/challenges-contracts/law";
+import { challengeLaw } from "../../game/challenges-contracts/bot-tasks";
 import { isoOf, moduleDescriptions, ruleOf } from "./hub-parts";
 
 type Id = mongoose.Types.ObjectId;
@@ -63,7 +63,14 @@ async function challengeRules(ids: string[]): Promise<Map<string, Rule>> {
 	}
 	const rows = await ChallengeModel.find(
 		{ _id: { $in: ids } },
-		{ filter: 1, lawModuleId: 1, map: 1, parameters: 1 }
+		{
+			description: 1,
+			filter: 1,
+			lawModuleId: 1,
+			map: 1,
+			name: 1,
+			parameters: 1,
+		}
 	).lean();
 	const moduleIds = [
 		...new Set(rows.flatMap((r) => (r.lawModuleId ? [r.lawModuleId] : []))),
@@ -74,13 +81,11 @@ async function challengeRules(ids: string[]): Promise<Map<string, Rule>> {
 	).lean();
 	const codes = new Map(modules.map((m) => [String(m._id), m.code]));
 	return new Map(
-		rows.map((r) => [
-			String(r._id),
-			{
-				filter: filterOf(r),
-				module: codes.get(String(r.lawModuleId)) ?? "",
-			},
-		])
+		rows.map((r): [string, Rule] => {
+			const module = codes.get(String(r.lawModuleId)) ?? "";
+			const { filter } = challengeLaw(r, module);
+			return [String(r._id), { filter, module }];
+		})
 	);
 }
 

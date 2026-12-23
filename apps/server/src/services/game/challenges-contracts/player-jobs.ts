@@ -19,8 +19,8 @@ import {
 import { taskCountsOn } from "../../player-contracts/targets";
 import type { EventCtx } from "../core/registry";
 import type { GameServerCtx } from "../core/types";
+import { taskLaw } from "./bot-tasks";
 import type { ContractInfo } from "./contract-info";
-import { filterOf } from "./law";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -32,22 +32,24 @@ export const playerJobsAllowed = (server: Pick<GameServerCtx, "trust">) =>
 const OTHER_SERVER: LawFilter = { gamemodes: { any: ["!other-server"] }, v: 1 };
 
 /**
- * The filter a server gets for a run task: its stored law, or one that never
+ * The filter a server gets for a run task: its law as players read it
+ * (./bot-tasks.ts; `modules` has the law codes by module id), or one that never
  * matches when the task names servers and this server is not one of them.
  */
 export function taskFilterOn(
-	t: { data?: unknown; filter?: unknown },
-	server: Pick<GameServerCtx, "_id">
+	t: {
+		data?: unknown;
+		description?: string | null;
+		filter?: unknown;
+		lawModuleId?: Id | null;
+	},
+	server: Pick<GameServerCtx, "_id">,
+	modules: ReadonlyMap<string, string>
 ): LawFilter {
 	if (!taskCountsOn(t.data, server._id)) {
 		return OTHER_SERVER;
 	}
-	const data = (t.data ?? {}) as {
-		gamemode?: string;
-		map?: string;
-		parameters?: string;
-	};
-	return filterOf({ filter: t.filter, ...data });
+	return taskLaw(t, modules.get(String(t.lawModuleId)) ?? "").filter;
 }
 
 function rejectWhenOff(ctx: EventCtx): void {

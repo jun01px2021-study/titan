@@ -7,6 +7,13 @@
 import type { LawRule, LawTargetFilter, TfClassName } from "./contracts-hub";
 
 import { LAST_LIFE_MODES } from "./game-modes";
+import {
+	botRule,
+	isPlayersOnly,
+	ROBOT_MODES,
+	withBotNote,
+	withoutRobotModes,
+} from "./law-bots";
 import { ruleNotes } from "./law-notes";
 import { fullNumber as formatNumber } from "./number-format";
 
@@ -99,6 +106,9 @@ function targetWords(target: LawTargetFilter | undefined): Words {
 	if (target?.sameTeam) {
 		return w("teammate");
 	}
+	if (target?.kind === "human") {
+		return w("real player");
+	}
 	return w("enemy", "enemies");
 }
 
@@ -145,6 +155,30 @@ export interface RuleWords {
 	sentence: string;
 }
 
+/** The sentence with who counts as an enemy, and that in words (#1607). */
+function whoCounts(
+	{ filter, module }: LawRule,
+	text: string
+): Pick<RuleWords, "counted" | "sentence"> {
+	const rule = filter ?? {};
+	const bots = botRule({ filter: rule, module, text });
+	const sentence = bots ? withBotNote(text, bots, module) : text;
+	if (isPlayersOnly(rule)) {
+		const modes = orList([...ROBOT_MODES]);
+		return {
+			counted: [`Bots don't count, and nothing counts in ${modes}.`],
+			sentence,
+		};
+	}
+	if (!bots) {
+		return { counted: [], sentence };
+	}
+	return {
+		counted: [bots === "any" ? "Bots count too." : "Bots don't count."],
+		sentence,
+	};
+}
+
 /** The objective of a rule with this goal, in words. */
 export function describeRule(rule: LawRule, goal: number): RuleWords {
 	const phrase: Phrase | undefined = Object.hasOwn(PHRASES, rule.module)
@@ -152,10 +186,11 @@ export function describeRule(rule: LawRule, goal: number): RuleWords {
 		: undefined;
 	const target = targetWords(rule.filter?.target);
 	const unit = rule.moduleClass === "amount" ? w("point") : w("time");
-	const sentence = phrase
+	const text = phrase
 		? phrase(goal, target) + actorWords(rule)
 		: `${rule.moduleDescription || rule.module}${actorWords(rule)}: ${amount(goal, unit)}`;
-	const notes = ruleNotes(rule.filter);
+	const who = whoCounts(rule, text);
+	const notes = ruleNotes(rule.filter && withoutRobotModes(rule.filter));
 	// It counts in these modes alone, so a rule that names none says which.
 	if (rule.module === "outlive" && !rule.filter?.gamemodes?.any?.length) {
 		notes.push(`Modes without respawns: ${LAST_LIFE_MODES.join(", ")}`);
@@ -179,8 +214,14 @@ export function describeRule(rule: LawRule, goal: number): RuleWords {
 			`The target is ${target.one === "enemy" ? "an" : "a"} ${target.one}.`
 		);
 	}
+	counted.push(...who.counted);
 	for (const note of notes) {
 		counted.push(`${note}.`);
 	}
-	return { classes: self?.classes ?? [], counted, notes, sentence };
+	return {
+		classes: self?.classes ?? [],
+		counted,
+		notes,
+		sentence: who.sentence,
+	};
 }
