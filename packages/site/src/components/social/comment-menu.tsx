@@ -24,11 +24,18 @@ import { CommentMenuButton } from "./comment-menu-button";
 import type { CommentSource } from "./comment-source";
 import { errorToast } from "./feedback";
 import type { FeedComment } from "./types";
+import { countShare } from "./view-source";
 
-async function copy(text: string, done: string, failed: string) {
+async function copy(
+	text: string,
+	done: string,
+	failed: string,
+	onCopied?: () => void
+) {
 	try {
 		await navigator.clipboard.writeText(text);
 		toast.success(done);
+		onCopied?.();
 	} catch {
 		toast.error(failed);
 	}
@@ -76,7 +83,9 @@ export function CommentMenu({
 				copy(
 					`${platform().origin()}${source.href(comment.id)}`,
 					"Link copied",
-					"Could not copy the link"
+					"Could not copy the link",
+					// A forum reply is no post of the feed.
+					source.report === "comment" ? () => countShare(comment.id) : undefined
 				),
 		},
 	];

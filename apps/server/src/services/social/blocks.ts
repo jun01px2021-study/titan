@@ -22,6 +22,7 @@ import { log } from "evlog";
 import { type AuthorSummary, loadAuthors } from "./authors";
 import { SocialError } from "./errors";
 import { userBySteamId } from "./follows";
+import { countUnfollows } from "./profile-insights/unfollows";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -68,12 +69,18 @@ async function addBlock(blockerId: ObjectId, blockedId: ObjectId) {
 			throw error;
 		}
 	});
-	await FollowModel.deleteMany({
+	const between = {
 		$or: [
 			{ followeeId: blockedId, followerId: blockerId },
 			{ followeeId: blockerId, followerId: blockedId },
 		],
-	});
+	};
+	const follows = await FollowModel.find(
+		between,
+		"createdAt followeeId"
+	).lean();
+	await FollowModel.deleteMany(between);
+	await countUnfollows(follows);
 }
 
 /**

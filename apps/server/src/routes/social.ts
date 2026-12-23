@@ -16,6 +16,7 @@ import { linkCardRoutes } from "./social/link-cards";
 import { newsRoutes } from "./social/news";
 import { playerCardRoutes } from "./social/players";
 import { profileBanRoutes } from "./social/profile-bans";
+import { profileInsightRoutes } from "./social/profile-insights";
 import { profileRoutes } from "./social/profiles";
 import { rssRoutes } from "./social/rss";
 import { socialStaffRoutes } from "./social/staff";
@@ -27,6 +28,8 @@ export const socialRoutes = new Hono<AppEnv>()
 	// Edit history and comment edits (#908).
 	.route("/", editRoutes)
 	.route("/", insightRoutes)
+	// A player's own Insights page (#924).
+	.route("/insights", profileInsightRoutes)
 	.route("/", blogRoutes)
 	.route("/", newsRoutes)
 	.route("/", linkCardRoutes)

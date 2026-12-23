@@ -88,6 +88,11 @@ const SECTIONS: LegalDocSection[] = [
 							"Running those features",
 						],
 						[
+							"Views of posts and profiles: the day, the country of the request, where the view came from, profile links clicked, and a code for the visitor that changes every day",
+							"Your visits to titan.tf",
+							"Insights: players see how many people viewed them, never who",
+						],
+						[
 							"Optional settings: contact email (never shown to other players), username, trade URLs, birthday as day and month only, timezone, privacy settings",
 							"You, in Settings",
 							"The features they belong to",
@@ -337,6 +342,7 @@ const SECTIONS: LegalDocSection[] = [
 							"Staff applications and their votes",
 							"Deleted 12 months after the application is decided. Applications still being decided stay.",
 						],
+						["Profile views", "30 days, then only daily totals"],
 						[
 							"Join and leave history, notifications, posts and other content, ban history, wallet history, payment records",
 							"No automatic deletion today",
@@ -487,7 +493,7 @@ export default function PrivacyPage() {
 			}
 			sections={SECTIONS}
 			title="Privacy Policy"
-			updated="2026-12-17"
+			updated="2026-12-23"
 		/>
 	);
 }

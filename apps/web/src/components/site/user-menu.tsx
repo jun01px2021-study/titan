@@ -25,6 +25,7 @@ import {
 import { useSidebar } from "@hype/ui/components/sidebar";
 import { cn } from "@hype/ui/lib/utils";
 import {
+	ChartColumnIcon,
 	CheckIcon,
 	ChevronRightIcon,
 	CircleUserRoundIcon,
@@ -270,6 +271,15 @@ function AccountDropdown({
 						</span>
 						Change avatar
 					</DropdownMenuItem>
+					<DropdownMenuItem
+						className={MENU_ROW}
+						onClick={() => router.push("/insights" as Route)}
+					>
+						<span className={MENU_TILE}>
+							<ChartColumnIcon />
+						</span>
+						Insights
+					</DropdownMenuItem>
 					<AccountSubmenus only={["account"]} viewer={me.user} />
 					{hasRole(me.twoStep?.role ?? me.user.role, "mod") ? (
 						<DropdownMenuItem
@@ -395,6 +405,16 @@ function AccountSheet({ face, me, onAvatar, trigger }: MenuProps) {
 						</span>
 						Change avatar
 					</button>
+					<Link
+						className={SHEET_ROW}
+						href={"/insights" as Route}
+						onClick={close}
+					>
+						<span className={MENU_TILE}>
+							<ChartColumnIcon />
+						</span>
+						Insights
+					</Link>
 					<StudioSheetLink
 						className={SHEET_ROW}
 						onNavigate={close}

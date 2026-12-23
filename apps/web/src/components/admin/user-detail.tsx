@@ -8,11 +8,14 @@ import { Button } from "@hype/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
 	BanIcon,
+	ChartColumnIcon,
 	LogOutIcon,
 	ShieldCheckIcon,
 	ShieldIcon,
 	TrophyIcon,
 } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { CopyButton } from "@/components/core/copy-button";
@@ -216,6 +219,16 @@ function ActionsBar({
 	return (
 		<div className="flex flex-wrap gap-2" ref={actionsRef}>
 			<ViewProfileButton steamId={user.steamId} />
+			{user.steamId ? (
+				<Button
+					nativeButton={false}
+					render={<Link href={`/insights?player=${user.steamId}` as Route} />}
+					variant="outline"
+				>
+					<ChartColumnIcon />
+					Insights
+				</Button>
+			) : null}
 			{canModerate && !user.banned ? (
 				<Button
 					data-ban-toggle

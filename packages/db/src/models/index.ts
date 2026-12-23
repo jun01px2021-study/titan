@@ -84,6 +84,8 @@ export * from "./platform";
 export * from "./player-contracts";
 // What each player tracks on the in-game side panel, in order (#748).
 export * from "./player-tracking";
+// Who saw a player's posts and profile, and the daily totals (#924).
+export * from "./profile-insights";
 export * from "./progression";
 // Quests, quest drops and quest reports.
 export * from "./quests";

@@ -29,6 +29,7 @@ import { NewsSettingsDialog } from "./news/news-settings-dialog";
 import { postHref } from "./post-href";
 import { PostOptionsDialog } from "./post-options";
 import type { FeedPost } from "./types";
+import { countShare } from "./view-source";
 
 interface MenuState {
 	/** Staff removing someone else's post. */
@@ -172,6 +173,7 @@ export function PostMenu({
 				`${platform().origin()}${postHref(post.id)}`
 			);
 			toast.success("Link copied");
+			countShare(post.id);
 		} catch {
 			toast.error("Could not copy the link");
 		}

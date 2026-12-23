@@ -51,6 +51,10 @@ const COMPARE_LABEL = {
 export const postLabels = (own: boolean) =>
 	own ? POST_CHART_LABELS : STAFF_POST_CHART_LABELS;
 
+/** The Insights page of the whole profile (#924), on this post or reply. */
+export const allInsightsHref = (postId?: string) =>
+	(postId ? `/insights?post=${postId}` : "/insights") as Route;
+
 export const insightsHref = (postId: string) =>
 	`/activity/${postId}/insights` as Route;
 
@@ -183,13 +187,21 @@ export function InsightFilters({
 }
 
 /** Who sees these numbers, said to the author (`own`) or to staff. */
-export function PrivateNote({ own }: { own: boolean }) {
+export function PrivateNote({
+	children,
+	own,
+}: {
+	/** Other words, such as whose numbers staff look at. */
+	children?: ReactNode;
+	own: boolean;
+}) {
 	return (
 		<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
 			<LockIcon aria-hidden className="size-3" />
-			{own
-				? "Only you and staff can see these numbers."
-				: "Only the author and staff can see these numbers."}
+			{children ??
+				(own
+					? "Only you and staff can see these numbers."
+					: "Only the author and staff can see these numbers.")}
 		</p>
 	);
 }

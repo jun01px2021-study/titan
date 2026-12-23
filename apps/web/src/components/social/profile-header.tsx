@@ -5,6 +5,7 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	CalendarDaysIcon,
+	ChartColumnIcon,
 	LinkIcon,
 	MapPinIcon,
 	MessageSquareIcon,
@@ -39,6 +40,7 @@ import {
 } from "@/components/social/donor-level-chip";
 import { FollowsYouBadge } from "@/components/social/follow-button";
 import { MemberCardBadge } from "@/components/social/member-card/member-card-chip";
+import { ProfileViewCounter } from "@/components/social/profile-view-counter";
 import {
 	RoleLevelChips,
 	roleLevelsOf,
@@ -113,6 +115,7 @@ function LinkedAccountChips({ links }: { links: ProfileLinks | undefined }) {
 				<a
 					aria-label={`GitHub: ${links.github.login}`}
 					className={cn(CHIP, "hover:bg-muted")}
+					data-profile-link="github"
 					href={links.github.url}
 					rel="noopener noreferrer nofollow"
 					target="_blank"
@@ -129,6 +132,60 @@ function LinkedAccountChips({ links }: { links: ProfileLinks | undefined }) {
 				</span>
 			) : null}
 		</>
+	);
+}
+
+/** The buttons under the banner: the owner's own, or what a visitor can do. */
+function HeaderActions({
+	canEdit,
+	name,
+	own,
+	serverIp,
+	steamId,
+}: {
+	canEdit: boolean;
+	name: string;
+	own: boolean;
+	serverIp: string;
+	steamId: string;
+}) {
+	return (
+		<div className="flex min-w-0 flex-wrap items-center justify-end gap-2 pt-3">
+			{own ? (
+				<Button
+					nativeButton={false}
+					render={<Link href={"/insights" as Route} />}
+					size="sm"
+					variant="outline"
+				>
+					<ChartColumnIcon /> Insights
+				</Button>
+			) : null}
+			{canEdit ? (
+				<ProfileEdit />
+			) : (
+				<>
+					<ProfileMoreMenu name={name} serverIp={serverIp} steamId={steamId} />
+					{/* No direct messages on Titan: a message goes on the player's wall. */}
+					<Button
+						nativeButton={false}
+						render={
+							<Link
+								href={`/u/${steamId}?tab=comments#profile-tabs` as Route}
+								title={`Leave ${name} a message on their profile`}
+							/>
+						}
+						size="sm"
+						variant="outline"
+					>
+						<MessageSquareIcon />
+						{/* Icon only on phones, like X, so the row stays one line. */}
+						<span className="max-sm:sr-only">Message</span>
+					</Button>
+					<ProfileFollow name={name} steamId={steamId} />
+				</>
+			)}
+		</div>
 	);
 }
 
@@ -172,6 +229,7 @@ export function ProfileHeader({
 	return (
 		// Edge to edge on phones, like X; a rounded banner from md up.
 		<header className="-mx-[calc(1rem+var(--page-side,0rem))] md:mx-0">
+			{view?.isOwner ? null : <ProfileViewCounter steamId={user.steamId} />}
 			<ProfileBanner
 				background={view?.background}
 				className="h-32 sm:h-44 md:h-56 md:rounded-xl"
@@ -219,38 +277,13 @@ export function ProfileHeader({
 							</span>
 						) : null}
 					</div>
-					<div className="flex min-w-0 flex-wrap items-center justify-end gap-2 pt-3">
-						{view?.canEdit ? (
-							<ProfileEdit />
-						) : (
-							<>
-								<ProfileMoreMenu
-									name={user.name}
-									serverIp={presence?.serverIp ?? ""}
-									steamId={user.steamId}
-								/>
-								{/* No direct messages on Titan: a message goes on the player's wall. */}
-								<Button
-									nativeButton={false}
-									render={
-										<Link
-											href={
-												`/u/${user.steamId}?tab=comments#profile-tabs` as Route
-											}
-											title={`Leave ${user.name} a message on their profile`}
-										/>
-									}
-									size="sm"
-									variant="outline"
-								>
-									<MessageSquareIcon />
-									{/* Icon only on phones, like X, so the row stays one line. */}
-									<span className="max-sm:sr-only">Message</span>
-								</Button>
-								<ProfileFollow name={user.name} steamId={user.steamId} />
-							</>
-						)}
-					</div>
+					<HeaderActions
+						canEdit={Boolean(view?.canEdit)}
+						name={user.name}
+						own={Boolean(view?.isOwner)}
+						serverIp={presence?.serverIp ?? ""}
+						steamId={user.steamId}
+					/>
 				</div>
 				<div className="mt-3 min-w-0 space-y-3">
 					<div className="min-w-0">
@@ -312,7 +345,9 @@ export function ProfileHeader({
 						/>
 					) : null}
 					{view?.bio.html ? (
-						<Prose className="max-w-2xl" html={view.bio.html} />
+						<div data-profile-bio="">
+							<Prose className="max-w-2xl" html={view.bio.html} />
+						</div>
 					) : null}
 					<p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-sm">
 						<MemberCardBadge card={card} own={Boolean(view?.isOwner)} />
@@ -338,6 +373,7 @@ export function ProfileHeader({
 							<Meta icon={<LinkIcon />}>
 								<Link
 									className={LINK}
+									data-profile-link="custom"
 									href={`/profiles/${view.customUrl}` as Route}
 								>
 									titan.tf/profiles/{view.customUrl}
@@ -347,6 +383,7 @@ export function ProfileHeader({
 						<Meta icon={<SteamIcon />}>
 							<a
 								className={LINK}
+								data-profile-link="steam"
 								href={steamProfileUrl(user.steamId)}
 								rel="noopener noreferrer"
 								target="_blank"
