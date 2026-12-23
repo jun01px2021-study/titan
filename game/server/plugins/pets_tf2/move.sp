@@ -88,14 +88,14 @@ void Move_Start(int client, int pet)
 	g_Move[client] = fresh;
 	Anim_Forget(client);
 
-	SetEntityMoveType(pet, MOVETYPE_NOCLIP);
 	Move_Poses(pet);
 }
 
 /** The poses of the pet's model, also after it got another model. */
 void Move_Poses(int pet)
 {
-	// The engine's own SetMoveType also tells it to move the entity. A pose value of 0 is not the middle for a
+	// The engine's own SetMoveType (8 = noclip) also tells it to move the entity, but only when the type changes:
+	// never write it first with SetEntityMoveType, or the pet is not carried and jumps. A pose value of 0 is not the middle for a
 	// networked pose, so every pose is set: straight ahead, and running where the model has a run pose.
 	SetVariantString("self.SetMoveType(8, 0);for(local i=0;i<24;i++)self.SetPoseParameter(i,0.0);"
 		... "local m=self.LookupPoseParameter(\"move_x\");if(m>=0)self.SetPoseParameter(m,1.0)");

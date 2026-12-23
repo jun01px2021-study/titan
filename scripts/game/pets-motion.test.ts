@@ -134,6 +134,11 @@ describe("pets.cfg movement and animations", () => {
 		}
 	});
 
+	test("the engine carries the pet: only its own SetMoveType sets the move type", () => {
+		expect(MOVE).toContain("self.SetMoveType(8, 0)");
+		expect(MOVE).not.toContain("SetEntityMoveType(pet");
+	});
+
 	test("the pigeon is a pigeon", () => {
 		expect(pet(20).get("name")).toContain("Pigeon");
 		expect(pet(20).get("model")).toBe("models/pigeon.mdl");
