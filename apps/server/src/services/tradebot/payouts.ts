@@ -37,6 +37,12 @@ import {
 	sendingAllowed,
 	WITHDRAWAL,
 } from "./payout-order";
+import {
+	assertRequirements,
+	nextApproved,
+	steamBansOf,
+	stillAllowed,
+} from "./payout-requirements";
 import { TRADE_STATUS_COMPLETE } from "./records";
 
 const DAY_MS = 86_400_000;
@@ -86,21 +92,23 @@ export async function claimPayout(
 	if (!(await sendingAllowed(config, now))) {
 		return null;
 	}
+	const next = await nextApproved();
+	if (!next) {
+		return null;
+	}
+	// May ask Steam, so before the transaction.
+	const steam = await steamBansOf(next);
 	try {
 		return await withTransaction(async (session) => {
-			const order = await ExchangeOrderModel.findOne(
-				{ ...WITHDRAWAL, "payout.state": "approved" },
-				null,
-				{ session }
-			)
-				.sort({ "payout.approvedAt": 1 })
-				.lean<PayoutOrderLean>();
-			if (!order) {
+			const order = await nextApproved(session);
+			// Another one came first since: the bot's next question takes it.
+			if (!(order && String(order._id) === String(next._id))) {
 				return null;
 			}
 			let target: BotPayoutOrder;
 			try {
 				target = await payoutTarget(order, config, session);
+				await assertRequirements(order, steam, now, session);
 			} catch (error) {
 				if (!(error instanceof TradebotError)) {
 					throw error;
@@ -133,8 +141,9 @@ export async function claimPayout(
 }
 
 /**
- * The bot's last question before it makes the offer: still switched on, and
- * still the bot's to send (staff may have taken it back since the claim)?
+ * The bot's last question before it makes the offer: still switched on, still
+ * the bot's to send (staff may have taken it back since the claim), and does
+ * the player still meet every requirement? It changes nothing.
  */
 export async function payoutReady(
 	orderId: string,
@@ -144,13 +153,13 @@ export async function payoutReady(
 	if (!(await sendingAllowed(config, now))) {
 		return { ready: false };
 	}
-	const claimed = await ExchangeOrderModel.exists({
+	const claimed = await ExchangeOrderModel.findOne({
 		_id: orderId,
 		...WITHDRAWAL,
 		"payout.state": "sending",
 		"payout.tradeOfferId": { $exists: false },
-	});
-	return { ready: claimed !== null };
+	}).lean<PayoutOrderLean>();
+	return { ready: claimed !== null && (await stillAllowed(claimed, now)) };
 }
 
 /** The offer exists on Steam (not confirmed yet). 409 = the bot must cancel it. */

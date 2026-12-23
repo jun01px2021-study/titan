@@ -4,6 +4,7 @@ import type {
 	BotPayoutRow,
 	BotPayoutState,
 } from "@hype/contracts/bot-exchange";
+import { withdrawalRequirementText } from "@hype/contracts/withdrawal-limits";
 import { Badge } from "@hype/ui/components/badge";
 import { TableCell, TableRow } from "@hype/ui/components/table";
 import type { ReactNode } from "react";
@@ -40,13 +41,25 @@ function owedAmounts({ credits, gems }: BotPayoutRow["owed"]): ReactNode {
 	);
 }
 
+/** The requirements the player does not meet now, as one line, or null. */
+const missingText = (row: BotPayoutRow): string | null =>
+	row.missing.length > 0
+		? row.missing.map((r) => withdrawalRequirementText(r).title).join("; ")
+		: null;
+
 function PlayerFlags({ row }: { row: BotPayoutRow }) {
 	const owed = owedAmounts(row.owed);
+	const missing = missingText(row);
 	return (
 		<>
 			{row.banned ? <Badge variant="destructive">banned</Badge> : null}
 			{owed ? (
 				<div className="text-destructive text-xs">owes {owed}</div>
+			) : null}
+			{missing ? (
+				<div className="max-w-60 whitespace-normal text-destructive text-xs">
+					not met: {missing}
+				</div>
 			) : null}
 		</>
 	);
@@ -65,6 +78,11 @@ function BotState({ row }: { row: BotPayoutRow }) {
 			{row.reason ? (
 				<div className="text-muted-foreground text-xs">{row.reason}</div>
 			) : null}
+			{row.reason === "REQUIREMENTS" && row.missing.length === 0 ? (
+				<div className="max-w-60 whitespace-normal text-xs">
+					Nothing is missing by the last check. It can go to the bot again.
+				</div>
+			) : null}
 			{row.steamCheck ? (
 				<div className="max-w-60 whitespace-normal text-xs">
 					Check the bot's sent offers on Steam, then close it from the orders
@@ -78,9 +96,13 @@ function BotState({ row }: { row: BotPayoutRow }) {
 /** What staff should know about the player before the bot sends the metal. */
 function approveText(row: BotPayoutRow): ReactNode {
 	const owed = owedAmounts(row.owed);
+	const missing = missingText(row);
 	return (
 		<>
 			{row.banned ? "This player is banned. " : null}
+			{missing
+				? `Not met: ${missing}. The bot will not send it and it comes back to staff. `
+				: null}
 			{owed ? <>This player owes {owed}. </> : null}
 			The bot sends this metal to the player's trade link. Staff still confirm
 			the offer in the Steam app.

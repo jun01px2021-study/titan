@@ -21,6 +21,7 @@ import {
 	WITHDRAWAL,
 } from "./payout-order";
 import { payoutPlayers } from "./payout-players";
+import { missingRequirements } from "./payout-requirements";
 import {
 	APPROVABLE,
 	isApprovable,
@@ -151,9 +152,10 @@ export async function adminListPayouts(
 		.sort({ _id: -1 })
 		.limit(limit)
 		.lean<PayoutOrderLean[]>();
-	const [enabled, playerOf] = await Promise.all([
+	const [enabled, playerOf, missingOf] = await Promise.all([
 		sendingAllowed(config, now),
 		payoutPlayers(rows, now),
+		missingRequirements(rows, now),
 	]);
 	return {
 		enabled,
@@ -164,6 +166,7 @@ export async function adminListPayouts(
 				r.status === "pending" && isApprovable(r.payout) && !isOwn(r, viewerId),
 			date: orderDate(r).toISOString(),
 			id: String(r._id),
+			missing: missingOf(r._id),
 			offerIds: payoutOfferIds(r.payout),
 			reason: r.payout?.reason ?? null,
 			refined: Math.floor(r.amount / SCRAP_PER_REFINED),

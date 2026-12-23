@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { BOT_ITEMS } from "./bot-exchange-limits";
 import { METAL_ORDER_MAX_REFINED } from "./exchange-hub";
+import { withdrawalRequirementSchema } from "./withdrawal-requirements";
 
 export {
 	BOT_ITEM_NAMES,
@@ -95,6 +96,7 @@ export const BOT_PAYOUT_RETRY_REASONS = [
 	"BOT_ESCROW",
 	"NO_METAL",
 	"NOT_PREPARED",
+	"REQUIREMENTS",
 ] as const;
 
 /** What the bot must send: this much Refined Metal, to this account, nothing else. */
@@ -135,6 +137,8 @@ export const botPayoutRowSchema = z.object({
 	canApprove: z.boolean(),
 	date: z.iso.datetime(),
 	id: z.string(),
+	/** Withdrawal requirements the player does not meet now (open orders only). */
+	missing: z.array(withdrawalRequirementSchema),
 	name: z.string(),
 	/** Every Steam offer known for it. */
 	offerIds: z.array(z.string()),

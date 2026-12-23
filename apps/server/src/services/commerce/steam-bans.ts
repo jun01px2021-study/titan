@@ -61,6 +61,16 @@ function readAnswer(body: unknown, steamId: string): boolean | null {
 const stateOf = (banned: boolean): SteamBanState =>
 	banned ? "banned" : "clean";
 
+/** The last stored answers, of any age, by SteamID64. Never asks Steam. */
+export async function storedSteamBans(
+	steamIds: string[]
+): Promise<Map<string, SteamBanState>> {
+	const rows = await SteamBanCheckModel.find({
+		steamId: { $in: steamIds },
+	}).lean<{ banned: boolean; steamId: string }[]>();
+	return new Map(rows.map((r) => [r.steamId, stateOf(r.banned)]));
+}
+
 /** An account's Steam bans, at most `maxAgeMs` old. */
 export async function steamBanState(
 	steamId: string | null | undefined,
