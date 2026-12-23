@@ -35,7 +35,7 @@ import { type ClassItems, createClassItems } from "../tf2/catalog/class-items";
 import { tf2JsonSource } from "../tf2/catalog/source";
 import { LOADOUT_PRESETS } from "./catalog";
 import { InventoryError, itemNotFound } from "./errors";
-import { itemStats } from "./item-stats";
+import { weaponStats } from "./item-stats";
 import type { Owner } from "./items";
 import { RARITY_HIGH_FIRST } from "./queries";
 import { assertNotWrapped, NOT_WRAPPED } from "./wrapped";
@@ -191,7 +191,7 @@ export async function getWeaponLoadout(userId: Id): Promise<WeaponLoadout> {
 		serial: w.serial,
 		slot: w.slot,
 		source: w.source,
-		stats: itemStats(w.attrs),
+		stats: weaponStats(w),
 		wear: w.wear,
 	}));
 	const presets = Array.from({ length: LOADOUT_PRESETS }, (_, preset) => ({

@@ -72,6 +72,7 @@
     "game:taunts": "bun scripts/game/gen-taunts.ts",
     "game:test": "bun test scripts/game",
     "game:unusuals": "bun scripts/game/gen-unusuals.ts",
+    "game:weapon-base-stats": "bun scripts/game/gen-weapon-base-stats.ts",
     "postinstall": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./apps/native/ && varlock codegen --path ./packages/db/",
     "mcp:install": "bun install --frozen-lockfile --ignore-scripts --cwd tools/mcp",
     "mcp:smoke": "bun tools/mcp/smoke.ts",

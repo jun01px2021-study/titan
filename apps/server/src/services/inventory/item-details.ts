@@ -28,7 +28,7 @@ import { isSellable, type StoreItemLike, toItemDefView } from "./catalog";
 import { COLLECTION_SECTIONS, inCollectionBook } from "./collection-sections";
 import { type PaintRead, paintView, type WeaponRead } from "./copy-marks";
 import type { HistoryViewer } from "./history-players";
-import { itemStats } from "./item-stats";
+import { weaponStats } from "./item-stats";
 import { keptLevel } from "./levels";
 
 /** The fields of a copy the details are read from, wherever the copy is. */
@@ -43,6 +43,7 @@ export interface DetailsCopy {
 		| (WeaponRead & {
 				attrs?: readonly { id: number; value: number }[] | null;
 				classType: number;
+				defindex?: number | null;
 				slot: number;
 		  })
 		| null;
@@ -125,7 +126,7 @@ function weaponDetails(weapon: DetailsCopy["weapon"]): ItemWeapon | null {
 	return {
 		fits: cls ? `${cls} ${slot.toLowerCase()}` : slot,
 		source: weapon.source,
-		stats: itemStats(weapon.attrs),
+		stats: weaponStats(weapon),
 	};
 }
 

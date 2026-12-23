@@ -2,7 +2,7 @@
 // a value that goes the other way, and the ones TF2 never shows.
 import { describe, expect, test } from "bun:test";
 
-import { itemStats } from "./item-stats";
+import { itemStats, weaponStats } from "./item-stats";
 
 const one = (id: number, value: number) => itemStats([{ id, value }])[0];
 
@@ -53,5 +53,31 @@ describe("itemStats", () => {
 			{ id: 2, value: 1.5 },
 		]);
 		expect(lines.map((line) => line.tone)).toEqual(["good", "bad"]);
+	});
+});
+
+describe("weaponStats", () => {
+	const texts = (attrs: { id: number; value: number }[]) =>
+		weaponStats({ attrs, defindex: 45 }).map((line) => line.text);
+
+	test("adds what the TF2 weapon has by itself", () => {
+		// The Force-A-Nature: faster, more pellets, less damage, two shots.
+		const lines = texts([{ id: 411, value: 3 }]);
+		expect(lines).toContain("+50% faster firing speed");
+		expect(lines).toContain("-10% damage penalty");
+		expect(lines).toContain("-66% clip size");
+		expect(lines).toContain("+3 degrees random projectile deviation");
+	});
+
+	test("the copy's own value of a stat counts", () => {
+		const lines = texts([{ id: 6, value: 0.2 }]);
+		expect(lines).toContain("+80% faster firing speed");
+		expect(lines).not.toContain("+50% faster firing speed");
+	});
+
+	test("a weapon without stats of its own has only the copy's", () => {
+		const attrs = [{ id: 2, value: 1.5 }];
+		expect(weaponStats({ attrs, defindex: 15 })).toEqual(itemStats(attrs));
+		expect(weaponStats({ attrs: null, defindex: null })).toEqual([]);
 	});
 });

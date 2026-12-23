@@ -13,6 +13,7 @@
 import type { ItemStat } from "@hype/contracts/item-details";
 
 import table from "./tf2-attributes.json";
+import baseStats from "./weapon-base-stats.json";
 
 type Kind =
 	| "add"
@@ -134,4 +135,31 @@ export function itemStats(
 		}
 	}
 	return [...lines.values()].sort((a, b) => ORDER[a.tone] - ORDER[b.tone]);
+}
+
+/** The stats the TF2 weapon with this item number has by itself. */
+function baseStatsOf(defindex: number): { id: number; value: number }[] {
+	const line = (baseStats as Record<string, string>)[String(defindex)] ?? "";
+	return line
+		.split(" ")
+		.filter((pair) => pair !== "")
+		.map((pair) => {
+			const [id, value] = pair.split("=");
+			return { id: Number(id), value: Number(value) };
+		});
+}
+
+/**
+ * Every stat of a kept weapon. The copy is saved with only the stats that were
+ * set on it, so the TF2 weapon's own ones are added; where both have the same
+ * stat the copy's counts, as in the game.
+ */
+export function weaponStats(weapon: {
+	attrs?: readonly { id: number; value: number }[] | null;
+	defindex?: number | null;
+}): ItemStat[] {
+	const attrs = weapon.attrs ?? [];
+	const set = new Set(attrs.map((attr) => Number(attr.id)));
+	const own = baseStatsOf(weapon.defindex ?? -1);
+	return itemStats([...attrs, ...own.filter((attr) => !set.has(attr.id))]);
 }
