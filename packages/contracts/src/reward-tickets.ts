@@ -7,13 +7,7 @@
 // the web pages (/bank/tickets, /admin/commerce/tickets).
 import { z } from "zod";
 
-/** Defaults until staff save the settings (admin, Economy > Tickets). */
-export const REWARD_TICKET_DEFAULTS = {
-	perReport: 1,
-	perWorkshop: 3,
-	redeemCost: 10,
-	redeemDays: 7,
-} as const;
+export { REWARD_TICKET_DEFAULTS } from "./reward-ticket-limits";
 
 export const REWARD_TICKET_LIMITS = {
 	maxAdjust: 1000,

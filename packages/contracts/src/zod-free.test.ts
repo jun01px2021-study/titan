@@ -30,6 +30,7 @@ const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
 
 describe("zod-free contract entry points", () => {
 	for (const file of [
+		"bot-exchange-limits.ts",
 		"chat-limits.ts",
 		"collector-levels.ts",
 		"colour-codes.ts",
@@ -42,16 +43,20 @@ describe("zod-free contract entry points", () => {
 		"item-text-rules.ts",
 		"link-cards.ts",
 		"market-limits.ts",
+		"member-card-limits.ts",
 		"money.ts",
 		"news-limits.ts",
 		"news-text.ts",
 		"held-maps.ts",
 		"player-setting-types.ts",
+		"profile-insight-limits.ts",
 		"rebirth.ts",
 		"request-id.ts",
+		"reward-ticket-limits.ts",
 		"servers-limits.ts",
 		"social-limits.ts",
 		"staff-server-place.ts",
+		"tf2-shared/steam-id64.ts",
 		"umc-cycle.ts",
 	]) {
 		test(`${file} has no imports`, () => {
@@ -144,6 +149,16 @@ describe("zod-free contract entry points", () => {
 			"./held-maps",
 			"./staff-map-pools",
 			"./staff-mission-pools",
+		]);
+	});
+
+	test("tf2-player-query.ts imports only the Steam ID check (import free)", () => {
+		const source = readFileSync(
+			new URL("tf2-player-query.ts", import.meta.url),
+			"utf8"
+		);
+		expect([...source.matchAll(IMPORT_RE)].map((m) => m[1])).toEqual([
+			"./tf2-shared/steam-id64",
 		]);
 	});
 

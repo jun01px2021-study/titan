@@ -1,10 +1,10 @@
 // Pure rules of the trade bot panel on /bank (unit-tested in view.test.ts).
+import type { BotOrderRequest } from "@hype/contracts/bot-exchange";
 import {
 	BOT_ITEM_NAMES,
 	type BotItem,
-	type BotOrderRequest,
 	type BotProduct,
-} from "@hype/contracts/bot-exchange";
+} from "@hype/contracts/bot-exchange-limits";
 
 import { formatCreditsFull, formatNumberFull } from "@/lib/format";
 
