@@ -21235,6 +21235,7 @@
 										"values": {
 											"type": "object",
 											"properties": {
+												"lowPerformance": {"type":"boolean","description":"Low Performance Mode. For a slow PC: hides pets, trails, snow, fireworks and the effects of robots and titles, for you only. The website has its own, in Customization. Used by: game."},
 												"thirdPerson": {"type":"boolean","description":"Third Person. Used by: game."},
 												"pyroVision": {"type":"boolean","description":"Pyrovision. Used by: game."},
 												"hideEffects": {"type":"boolean","description":"Particle Effects. Show custom particle effects. True is off. Used by: game."},
@@ -21358,6 +21359,7 @@
 												"launchOptions": {"type":"string","maxLength":512,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"Launch Options. Added when the launcher starts TF2. Used by: launcher."}
 											},
 											"required": [
+												"lowPerformance",
 												"thirdPerson",
 												"pyroVision",
 												"hideEffects",
@@ -21523,6 +21525,7 @@
 										"values": {
 											"type": "object",
 											"properties": {
+												"lowPerformance": {"type":"boolean","description":"Low Performance Mode. For a slow PC: hides pets, trails, snow, fireworks and the effects of robots and titles, for you only. The website has its own, in Customization. Used by: game."},
 												"thirdPerson": {"type":"boolean","description":"Third Person. Used by: game."},
 												"pyroVision": {"type":"boolean","description":"Pyrovision. Used by: game."},
 												"hideEffects": {"type":"boolean","description":"Particle Effects. Show custom particle effects. True is off. Used by: game."},
@@ -21646,6 +21649,7 @@
 												"launchOptions": {"type":"string","maxLength":512,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"Launch Options. Added when the launcher starts TF2. Used by: launcher."}
 											},
 											"required": [
+												"lowPerformance",
 												"thirdPerson",
 												"pyroVision",
 												"hideEffects",
@@ -21794,6 +21798,7 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"lowPerformance": {"type":"boolean","description":"Low Performance Mode. For a slow PC: hides pets, trails, snow, fireworks and the effects of robots and titles, for you only. The website has its own, in Customization. Used by: game."},
 									"thirdPerson": {"type":"boolean","description":"Third Person. Used by: game."},
 									"pyroVision": {"type":"boolean","description":"Pyrovision. Used by: game."},
 									"hideEffects": {"type":"boolean","description":"Particle Effects. Show custom particle effects. True is off. Used by: game."},
@@ -22601,6 +22606,7 @@
 									"loadoutPreset": {"type":"integer","minimum":0,"maximum":7},
 									"logo": {"type":"boolean"},
 									"lootSounds": {"type":"boolean"},
+									"lowPerformance": {"type":"boolean"},
 									"missionProgress": {"type":"boolean"},
 									"missionStats": {"type":"boolean"},
 									"missions": {"type":"boolean"},
