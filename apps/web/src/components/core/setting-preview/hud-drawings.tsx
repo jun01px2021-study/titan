@@ -239,13 +239,13 @@ function Progress({ id, on }: DrawingProps) {
 	);
 }
 
-const CLOCKS = ["Wave 3 1:05", "Run 12:31"] as const;
+const CLOCKS = ["12:34 (+1:05)", "1:05", "12:34"] as const;
 
-/** The clock in MvM: the wave's time, the run's, or both. */
+/** The clock in MvM: the run's time with the wave's in brackets, or one of them, over the wave. */
 function MvmTimer({ id, on, value }: DrawingProps) {
 	// The choice of the clock has no Off: its first option is both.
 	const clock = id === "mvmTimerClock" ? Number(value) : 0;
-	const lines = clock === 0 ? CLOCKS : CLOCKS.slice(clock - 1, clock);
+	const lines = [CLOCKS[clock] ?? CLOCKS[0], "[Wave 5]"];
 	return (
 		<GameScreen weapon={false}>
 			<Part
@@ -375,38 +375,62 @@ function SideRow({ id, on }: DrawingProps) {
 	);
 }
 
-/** The lines of the MvM times, and the setting that hides each. */
-const MVM_TIMES = [
-	{ id: "mvmTimesPr", text: "PR 1:05" },
-	{ id: "mvmTimesWr", text: "WR 0:58" },
-	{ id: "mvmTimesStars", text: "5 stars" },
-] as const;
+/** A piece of the MvM times: its line, and the setting that hides it. */
+interface MvmTime {
+	id?: string;
+	row: number;
+	text: string;
+	w: number;
+	x: number;
+}
 
-/** Your best time, the best on Titan and the stars: all, or one of them. */
+/** As in the game: the wave over the mission, each with its stars, PR and WR. */
+const MVM_TIMES: readonly MvmTime[] = [
+	{ row: 0, text: "Wave 5", w: 28, x: 15 },
+	{ id: "mvmTimesStars", row: 0, text: "★★★★ 1:30", w: 61, x: 46 },
+	{ id: "mvmTimesPr", row: 1, text: "PR 2:31 (-1:26)", w: 92, x: 15 },
+	{ id: "mvmTimesWr", row: 2, text: "WR 2:05 (-1:00)", w: 92, x: 15 },
+	{ row: 3, text: "Mission", w: 28, x: 15 },
+	{ id: "mvmTimesStars", row: 3, text: "★★★★★ 36:00", w: 61, x: 46 },
+	{ id: "mvmTimesPr", row: 4, text: "PR 48:10 (-35:36)", w: 92, x: 15 },
+	{ id: "mvmTimesWr", row: 5, text: "WR 41:02 (-28:28)", w: 92, x: 15 },
+];
+
+const MVM_PANEL = { h: 68, w: 96, x: 12, y: 3 };
+
+/** The times to beat and the stars you still get: all, or one kind of them. */
 function MvmTimes({ id, on }: DrawingProps) {
-	const words = MVM_TIMES.map((line, index) => (
-		<Word key={line.id} middle x={89} y={16 + index * 15}>
-			{line.text}
+	const word = ({ row, text, x }: MvmTime) => (
+		<Word key={text} x={x} y={12.5 + row * 11}>
+			{text}
 		</Word>
-	));
+	);
 	if (id === "mvmTimes") {
 		return (
 			<GameScreen weapon={false}>
-				<Part {...RIGHT} h={45} on={on}>
-					{words}
+				<Part {...MVM_PANEL} on={on}>
+					{MVM_TIMES.map(word)}
 				</Part>
 			</GameScreen>
 		);
 	}
 	return (
 		<GameScreen weapon={false}>
-			{MVM_TIMES.map((line, index) =>
+			<Box {...MVM_PANEL} className="fill-background" />
+			{MVM_TIMES.map((line) =>
 				line.id === id ? (
-					<Part {...RIGHT} h={14} key={line.id} on={on} y={6 + index * 15}>
-						{words[index]}
+					<Part
+						h={10}
+						key={line.text}
+						on={on}
+						w={line.w}
+						x={line.x - 2}
+						y={4.5 + line.row * 11}
+					>
+						{word(line)}
 					</Part>
 				) : (
-					words[index]
+					word(line)
 				)
 			)}
 		</GameScreen>
