@@ -71773,7 +71773,7 @@
 					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`BALANCE_CHANGED`; `BALANCE_SAME`",
+						"description": "`BALANCE_CHANGED`: Somebody saved a newer version of the list; `BALANCE_SAME`: The list is like this already",
 						"x-error-codes": ["BALANCE_CHANGED","BALANCE_SAME"]
 					},
 					"default": {
@@ -71807,7 +71807,7 @@
 											"required": ["attributes","id"]
 										}
 									},
-									"note": {"default":"","type":"string","maxLength":300}
+									"note": {"type":"string","maxLength":300}
 								},
 								"required": ["base","changes"]
 							}
@@ -71858,7 +71858,7 @@
 					},
 					"409": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
-						"description": "`BALANCE_CHANGED`; `BALANCE_SAME`",
+						"description": "`BALANCE_CHANGED`: Somebody saved a newer version of the list; `BALANCE_SAME`: The list is like this already",
 						"x-error-codes": ["BALANCE_CHANGED","BALANCE_SAME"]
 					},
 					"default": {
