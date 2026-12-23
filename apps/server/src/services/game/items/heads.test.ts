@@ -48,6 +48,7 @@ describe("items.head.keep", () => {
 			weaponKey: "head:giant:3",
 		}).lean();
 		expect(def).toMatchObject({
+			image: "art/items/robot-head-soldier-giant.webp",
 			isGiftable: true,
 			isMarketable: true,
 			isTradable: true,

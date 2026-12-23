@@ -172,11 +172,22 @@ class MdlGlbTest(unittest.TestCase):
         for found, middle in zip(root["translation"], (2, 6, 0)):
             self.assertAlmostEqual(found, -middle * 0.0254)
 
+    def test_faces_are_turned_the_gltf_way(self):
+        self.assertEqual(mdl_glb._outward([0, 1, 2, 3, 4, 5]), [0, 2, 1, 3, 5, 4])
+
     def test_bind_matrices_are_the_inverse_rest(self):
         acc = self.gltf["accessors"][self.gltf["skins"][0]["inverseBindMatrices"]]
         view = self.gltf["bufferViews"][acc["bufferView"]]
         head = struct.unpack_from("<16f", self.bin, view["byteOffset"] + 64)
         self.assertEqual(head[12:16], (0, -10, 0, 1))
+
+    def test_glass_is_seen_through(self):
+        read = {"materials/models/glass.vmt": VMT.replace(b"$phong", b"$additive")}.get
+        glass = mdl_glb._material("glass", ["models"], read, mdl_glb._Textures(None, read, 64, []), [])
+        self.assertEqual(glass["alphaMode"], "BLEND")
+        self.assertEqual(glass["pbrMetallicRoughness"]["baseColorFactor"][3], mdl_glb.GLASS_OPACITY)
+        solid, = self.gltf["materials"]
+        self.assertNotIn("baseColorFactor", solid["pbrMetallicRoughness"])
 
     def test_material_and_extras(self):
         mat, = self.gltf["materials"]

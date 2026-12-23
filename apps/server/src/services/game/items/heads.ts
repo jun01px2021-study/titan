@@ -8,6 +8,7 @@
 // - it is a game drop: item history and drops feed with origin `drop`, and
 //   one found-items entry (method `drop`) in the event transaction.
 import type { ItemQuality } from "@hype/contracts/items";
+import { robotHeadPicture } from "@hype/contracts/robot-heads";
 import { StoreItemModel } from "@hype/db";
 import {
 	itemsHeadKeep,
@@ -54,9 +55,6 @@ const SIZE_PREFIX: Readonly<Record<RobotHeadSize, string>> = {
 	robot: "",
 };
 
-/** The trophy plaque the bounty heads use (#52). */
-const HEAD_IMAGE = "art/items/bounty-head.webp";
-
 /** The definition key of a head. Every Sentry Buster has the same head. */
 const robotHeadKey = (head: RobotHead): string =>
 	head.size === "buster"
@@ -101,7 +99,7 @@ async function ensureHeadDef(
 		[
 			{
 				description: `The head of a ${robot}, taken from its wreck in Mann vs. Machine.`,
-				image: HEAD_IMAGE,
+				image: robotHeadPicture(head.size, head.classType),
 				isGiftable: true,
 				isMarketable: true,
 				isTradable: true,

@@ -4,8 +4,9 @@
 // dialog, the inventory inspect window and the market item page: the sound
 // player, the chat box, the text item in its game spot, a merc running with
 // the trail or wearing the emote or AFK sprite, a title above your character,
-// or an Unusual copy's effect, as itemPreviewKind decides. Kinds with no preview
-// render nothing, and their places show the normal picture and no Preview button.
+// a robot head's own model, or an Unusual copy's effect, as itemPreviewKind
+// decides. Kinds with no preview render nothing, and their places show the
+// normal picture and no Preview button.
 import {
 	buildingTitleText,
 	isBuildingTitleItemType,
@@ -46,6 +47,12 @@ const UnusualBackdrop = dynamic(() =>
 
 const UnusualPicture = dynamic(() =>
 	import("./unusual-picture").then((m) => m.UnusualPicture)
+);
+
+// The 3D head: loaded when its preview opens.
+const RobotHeadStage = dynamic(
+	() => import("./robot-head-stage").then((m) => m.RobotHeadStage),
+	{ loading: () => <div className="tf2-skin-stage" />, ssr: false }
 );
 
 /** The game's dark panel the full previews sit on, in both site themes. */
@@ -117,6 +124,28 @@ function EffectItemPreview({
 		/>
 	);
 	return className ? <div className={className}>{effect}</div> : effect;
+}
+
+/**
+ * A robot head as the game's own model. The hover card's picture is already
+ * this model: moving over an inventory never loads 3D.
+ */
+function HeadPreview({
+	item,
+	compact,
+	className,
+}: {
+	item: PreviewItem;
+	compact: boolean;
+	className?: string;
+}) {
+	return compact ? null : (
+		<RobotHeadStage
+			className={className}
+			image={item.image}
+			name={plainText(item.name)}
+		/>
+	);
 }
 
 /**
@@ -195,6 +224,9 @@ export function ItemPreview({
 	}
 	if (kind === "unusual") {
 		return <UnusualPreview className={className} item={item} />;
+	}
+	if (kind === "model") {
+		return <HeadPreview className={className} compact={compact} item={item} />;
 	}
 	if (kind === "effect") {
 		return <EffectItemPreview className={className} item={item} />;

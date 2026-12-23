@@ -168,6 +168,10 @@ class _Textures:
         return self.done[key]
 
 
+# How much of a pane of glass ($additive) is seen: its texture is opaque.
+GLASS_OPACITY = 0.35
+
+
 def _material(name, folders, read, textures, warnings):
     def text(path):
         data = read(path)
@@ -194,6 +198,8 @@ def _material(name, folders, read, textures, warnings):
     out = {"name": path, "pbrMetallicRoughness": pbr}
     if kv.get("$translucent") == "1" or kv.get("$additive") == "1":
         out["alphaMode"] = "BLEND"
+        if kv.get("$additive") == "1":  # glass: the game adds it to what is behind it
+            pbr["baseColorFactor"] = [1, 1, 1, GLASS_OPACITY]
     elif kv.get("$alphatest") == "1":
         out["alphaMode"] = "MASK"
         out["alphaCutoff"] = float(kv.get("$alphatestreference") or 0.5)
@@ -219,6 +225,12 @@ def _centre(gltf):
         (min(b["min"][axis] for b in bounds) + max(b["max"][axis] for b in bounds)) / 2
         for axis in range(3)
     ]
+
+
+def _outward(indices):
+    """The triangles the glTF way round: the game lists a face clockwise, glTF
+    counter-clockwise, and a viewer hides the faces that are the wrong way."""
+    return [indices[at + corner] for at in range(0, len(indices), 3) for corner in (0, 2, 1)]
 
 
 def convert(read, model_path, size=1024, centre=False):
@@ -275,7 +287,7 @@ def convert(read, model_path, size=1024, centre=False):
                     "WEIGHTS_0": glb.accessor(part.weights, "VEC4", 4),
                 }
                 wide = UINT if count > 65535 else USHORT
-                indices = glb.accessor(part.indices, "SCALAR", 1, wide, INDEX_BUFFER)
+                indices = glb.accessor(_outward(part.indices), "SCALAR", 1, wide, INDEX_BUFFER)
                 primitives.append(
                     {
                         "attributes": attributes,

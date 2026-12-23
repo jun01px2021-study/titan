@@ -77,6 +77,16 @@ describe("itemPreviewKind", () => {
 		expect(hasItemPreview({ function: fn, name, type })).toBe(kind !== "none");
 	});
 
+	test("a robot head shows its model, once it has its own picture", () => {
+		const head = { name: "Giant Soldier Robot Head", type: "Robot Head" };
+		const image = "art/items/robot-head-soldier-giant.webp";
+		expect(itemPreviewKind({ ...head, image })).toBe("model");
+		expect(typeMayPreview(head.type)).toBe(true);
+		expect(
+			itemPreviewKind({ ...head, image: "art/items/bounty-head.webp" })
+		).toBe("none");
+	});
+
 	test("every item kind of the item editor is covered", () => {
 		const types = new Set(cases.map(([type]) => type));
 		for (const kind of ITEM_KINDS) {

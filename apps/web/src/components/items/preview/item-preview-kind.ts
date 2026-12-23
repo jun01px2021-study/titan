@@ -7,6 +7,7 @@ import { isAfkSprite, isAfkSpriteItemType } from "@hype/contracts/afk-sprites";
 import { itemEffectOf } from "@hype/contracts/item-effects";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { isTitleItemType } from "@hype/contracts/player-titles";
+import { robotHeadLookOf } from "@hype/contracts/robot-heads";
 import {
 	SITE_ITEM_TYPE,
 	SITE_THEME_TYPE,
@@ -40,6 +41,7 @@ import { isChatItem } from "./chat-lines";
  * - `unusual`: a copy with an effect (#1727) whose kind has none of the
  *   previews above: a building title over its building, else the item's picture,
  *   with the effect around it.
+ * - `model`: a robot head as the game's own model, turning (#1718).
  * - `none`: the normal picture only.
  */
 export type ItemPreviewKind =
@@ -52,6 +54,7 @@ export type ItemPreviewKind =
 	| "title"
 	| "site"
 	| "unusual"
+	| "model"
 	| "none";
 
 export interface PreviewSubject {
@@ -100,6 +103,8 @@ export function spritePicture(item: PreviewSubject): boolean {
 	return fileName(fn) !== "" && fileName(fn) === fileName(image);
 }
 
+const ROBOT_HEAD_TYPE = "Robot Head";
+
 /** Kinds that never get a preview, whatever their type says. */
 const NO_PREVIEW_KINDS = new Set([
 	"consumable",
@@ -122,6 +127,9 @@ function plainPreviewKind(item: PreviewSubject): ItemPreviewKind {
 	}
 	if (isAfkSpriteItemType(type)) {
 		return isAfkSprite(fn) ? "afk" : "none";
+	}
+	if (type === ROBOT_HEAD_TYPE) {
+		return robotHeadLookOf(item.image) ? "model" : "none";
 	}
 	if (NO_PREVIEW_KINDS.has(itemKindOf(type, fn))) {
 		return "none";
@@ -163,6 +171,7 @@ export function typeMayPreview(type: string | null | undefined): boolean {
 		isTitleItemType(t) ||
 		t === SITE_ITEM_TYPE ||
 		t === SITE_THEME_TYPE ||
+		t === ROBOT_HEAD_TYPE ||
 		t.includes("Name Tag") ||
 		itemEffectOf(t) !== null
 	);

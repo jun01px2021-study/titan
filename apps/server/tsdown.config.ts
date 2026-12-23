@@ -34,6 +34,9 @@ export default defineConfig({
 	// (#1434, rerunnable, dry run by default);
 	// backfill-weapon-rarity gives the custom weapons kept before #1656 the
 	// rarity of their stats (rerunnable, dry run by default);
+	// backfill-kept-trade-flags opens trading, gifts and the market for the robot
+	// heads and custom weapons made before #1718, and backfill-robot-head-pictures
+	// gives those heads their own picture (both rerunnable, dry run by default);
 	// two-step switches staff two-step sign-in on or off and resets a lost
 	// device, the owner's too (#484, dry run by default);
 	// pay-missed-levels pays the level-up rewards missed when several levels came
@@ -52,7 +55,10 @@ export default defineConfig({
 		"backfill-discord-bans": "./src/scripts/backfill-discord-bans.ts",
 		"backfill-item-levels": "./src/scripts/backfill-item-levels.ts",
 		"backfill-legend-titles": "./src/scripts/backfill-legend-titles.ts",
+		"backfill-kept-trade-flags": "./src/scripts/backfill-kept-trade-flags.ts",
 		"backfill-medal-items": "./src/scripts/backfill-medal-items.ts",
+		"backfill-robot-head-pictures":
+			"./src/scripts/backfill-robot-head-pictures.ts",
 		"backfill-weapon-rarity": "./src/scripts/backfill-weapon-rarity.ts",
 		"collectable-usable-fix": "./src/scripts/collectable-usable-fix.ts",
 		"email-test-send": "./src/scripts/email-test-send.ts",
