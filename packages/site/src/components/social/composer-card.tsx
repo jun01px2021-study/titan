@@ -122,8 +122,10 @@ export function ComposerCard({
 			<AuthorAvatar
 				author={{
 					avatar: me.data.profile?.avatar || me.data.user.image || "",
+					flair: me.data.flair,
 					name: me.data.user.name,
 					plus: false,
+					steamId: me.data.user.steamId ?? undefined,
 				}}
 				size="lg"
 			/>

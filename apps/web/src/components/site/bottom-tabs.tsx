@@ -14,7 +14,6 @@ import type { Route } from "next";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 
-import { ClassSilhouette } from "@/components/core/class-avatar";
 import { countWords, RowCount } from "@/components/site/nav-row";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { MAIN_TABS } from "@/config/main-tabs";
@@ -25,7 +24,6 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
 import { useNavMarks } from "@/hooks/use-nav-marks";
 import { useNavPlaces } from "@/hooks/use-nav-places";
-import { smallAvatar } from "@/lib/avatar";
 import { FESTIVE_NAV, festiveNavAt } from "@/lib/festive-nav";
 import { navId } from "@/lib/nav-layout";
 import type { NewBadgeId } from "@/lib/new-badges/registry";
@@ -62,25 +60,19 @@ const NEW_ROWS: (NavItem & { newBadge: NewBadgeId })[] = navGroups.flatMap(
 		)
 );
 
-/** The signed-in player's picture, or their class silhouette without one. */
-function AccountPicture({
-	avatar,
-	name,
-}: {
-	avatar: string | undefined;
-	name: string;
-}) {
-	if (!avatar) {
-		return <ClassSilhouette className="size-8" seed={name} />;
+// The signed-in player's picture with hat, frame, backdrop and streak (#1604):
+// loaded only when signed in, so signed-out visitors never download flair art.
+const PhoneAccountPicture = dynamic(
+	() => import("./phone-account-picture").then((m) => m.PhoneAccountPicture),
+	{
+		loading: () => (
+			<span
+				aria-hidden="true"
+				className="block size-8 rounded-full bg-foreground/10"
+			/>
+		),
 	}
-	return (
-		<span
-			aria-hidden="true"
-			className="block size-8 rounded-full bg-brand bg-center bg-cover"
-			style={{ backgroundImage: `url("${avatar}")` }}
-		/>
-	);
-}
+);
 
 /**
  * The signed-out second slot on the right, where the avatar sits once signed
@@ -149,7 +141,6 @@ export function BottomTabs() {
 	const { data: me, isPending } = useMe();
 	const { openMobile, setOpenMobile } = useSidebar();
 	const unread = me?.unreadNotifications ?? 0;
-	const avatar = smallAvatar(me?.user.image);
 	const serversActive = !openMobile && isActivePath(pathname, PLAY_HREF);
 	const flags = useFlags();
 	const { isHidden } = useNavPlaces();
@@ -215,7 +206,7 @@ export function BottomTabs() {
 				>
 					<PhoneBarFace active={openMobile}>
 						{me ? (
-							<AccountPicture avatar={avatar} name={me.user.name} />
+							<PhoneAccountPicture me={me} />
 						) : (
 							<PhoneBarIcon active={openMobile} icon={MenuIcon} />
 						)}

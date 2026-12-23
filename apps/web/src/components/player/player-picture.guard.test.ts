@@ -25,9 +25,9 @@ const OWN_PICTURE =
 const PICTURE = /<PlayerPicture\b/;
 const LEVEL = /<(?:PlayerLevels?|AuthorLevel|CareerLevelChip|LevelPill)\b/;
 
-/** `player={{ ... }}` written out on the spot, with what is in it. */
+/** `player={{ ... }}` or `author={{ ... }}` written out on the spot. */
 const PLAYER_LITERAL =
-	/<PlayerPicture\b(?:(?!\/>)[\s\S])*?\bplayer=\{\{([^{}]*)\}\}/g;
+	/<(?:AuthorAvatar|PlayerPicture)\b(?:(?!\/>)[\s\S])*?\b(?:author|player)=\{\{([^{}]*)\}\}/g;
 /** The flair, the id it is read by, or a whole player spread in. */
 const WEARS = /\b(?:flair|steamId)\b|\.\.\./;
 const drawsBare = (text: string) =>
@@ -83,6 +83,8 @@ const NO_LEVEL_ALLOWED: Record<string, string> = {
 		"three tiny faces of the goal's top helpers, decorative, no names",
 	"apps/web/src/components/servers/player-faces.tsx":
 		"a stack of tiny faces: the level is in each face's title",
+	"apps/web/src/components/site/phone-account-picture.tsx":
+		"the phone bar's own account button: the level is inside the drawer it opens",
 	"packages/site/src/components/social/author-marks.tsx":
 		"the tiny face on a like: the author's level is in the same post",
 };
@@ -137,6 +139,9 @@ describe("player pictures", () => {
 			drawsBare(
 				'<PlayerPicture\n\tclassName="size-7"\n\tplayer={{ avatar, name }}\n/>'
 			)
+		).toBe(true);
+		expect(
+			drawsBare("<AuthorAvatar author={{ avatar, name, plus: false }} />")
 		).toBe(true);
 		expect(matching(drawsBare)).toEqual(Object.keys(NO_FLAIR_ALLOWED).sort());
 	});

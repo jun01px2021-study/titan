@@ -160,8 +160,10 @@ export function FloatingComposer({
 							<AuthorAvatar
 								author={{
 									avatar: viewer.profile?.avatar || viewer.user.image || "",
+									flair: viewer.flair,
 									name: viewer.user.name,
 									plus: false,
+									steamId: viewer.user.steamId ?? undefined,
 								}}
 								className="size-7"
 							/>
