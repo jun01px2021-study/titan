@@ -150,6 +150,7 @@ Related: [Getting started docs](https://titan.tf/docs/getting-started) · [Comma
 - **Custom item sounds** download in game when you allow custom downloads in TF2 (Options, Multiplayer, Allow all custom files from server), or ahead of time with Titan Launcher from [Downloads](/downloads). This switch is on the website only.
 - **Auto convert gems** turns the gems you earn on the servers into credits straight away.
 - The **Titan+** chat prefix needs an active [Titan+](/plus), and staff prefixes need a staff role.
+- **Season Rank**, **Season High**, **Season Badge**, **Rebirth** and **Guild Tag** join the chat prefix list once you have one to show.
 - The in-game HUD page can also hide your HUD, health, chat or crosshair. Those toggles are not saved to your account.
 
 Related: [In-game settings docs](https://titan.tf/docs/getting-started/in-game-settings) · [Commands](/commands)
@@ -157,7 +158,7 @@ Related: [In-game settings docs](https://titan.tf/docs/getting-started/in-game-s
 		featured: false,
 		legacy: false,
 		number: 102,
-		revised: "2026-12-10T20:30:00.000Z",
+		revised: "2026-12-23T12:00:00.000Z",
 		slug: "getting-started-in-game-settings",
 		title: "How do I change my in-game settings?",
 	},

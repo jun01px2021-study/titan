@@ -2,7 +2,7 @@
 // OnPlayerSectionUpdated). Formatting a chat line never calls a titan-api getter.
 //
 // Cross-domain snapshot paths read here (§12): profile.* (profile.adminBadge: adminbadge.sp), social.*, wallet.*,
-// stats.*, dodgeball.*, inventory.perks.spoiler, plus.customTitle(Color),
+// stats.*, dodgeball.*, inventory.perks.spoiler, plus.customTitle(Color), plus.chatPrefixColor,
 // profile.plus.active and the loadout slots `chatdye`, `namedye`, `nametag`,
 // `nametagpost` (nametags.sp) and the text items `prefixdivider`, `deadtag`,
 // `spectatortag`, the messages (item-messages.sp) and the chat bubbles
@@ -78,7 +78,7 @@ static void Cache_Hex(int client, const char[] path, char[] out, int maxlen)
 	}
 }
 
-/** Effective chat prefix: `chatPrefix` setting ("-1".."25"), else legacy `levelTiers`. */
+/** Effective chat prefix: `chatPrefix` setting ("-1".."31"), else legacy `levelTiers`. */
 int Cache_ReadPrefix(int client)
 {
 	char value[8];
@@ -96,6 +96,43 @@ int Cache_ReadPrefix(int client)
 		return tiers;
 	}
 	return CHAT_PREFIX_LEVEL_TIER;
+}
+
+/**
+ * The text of the chosen prefix when it is one the player earns (season place,
+ * rebirths, guild tag, season badge: social.prefixes.<need>, #814), and the
+ * Titan+ colour of the prefix. Both follow the choice, so they are read with
+ * the settings.
+ */
+static void Cache_ReadOwnPrefix(int client)
+{
+	g_Cache[client].ownPrefix[0] = '\0';
+	g_Cache[client].ownPrefixColor[0] = '\0';
+	g_Cache[client].prefixColor[0] = '\0';
+	if (g_Cache[client].plus)
+	{
+		Cache_Hex(client, "plus.chatPrefixColor", g_Cache[client].prefixColor, sizeof(ChatCache::prefixColor));
+	}
+	int def = TitanSettings_Find("chatPrefix");
+	int row = def == -1 ? -1 : TitanSettings_OptionRow(def, g_Cache[client].prefix);
+	if (row == -1 || g_TitanSettingOptions[row].need[0] == '\0')
+	{
+		return;
+	}
+	char path[48], text[64];
+	Format(path, sizeof(path), "social.prefixes.%s.text", g_TitanSettingOptions[row].need);
+	if (!TitanAPI_GetString(client, path, text, sizeof(text)))
+	{
+		return;
+	}
+	Titan_CleanNameText(text);
+	strcopy(g_Cache[client].ownPrefix, sizeof(ChatCache::ownPrefix), text);
+	Format(path, sizeof(path), "social.prefixes.%s.color", g_TitanSettingOptions[row].need);
+	Cache_Hex(client, path, g_Cache[client].ownPrefixColor, sizeof(ChatCache::ownPrefixColor));
+	if (g_Cache[client].ownPrefixColor[0] == '\0')
+	{
+		strcopy(g_Cache[client].ownPrefixColor, sizeof(ChatCache::ownPrefixColor), "FFFFFF");
+	}
 }
 
 void Cache_Load(int client)
@@ -412,6 +449,7 @@ void Cache_RefreshSettings(int client)
 		return; // the kept copy of the last map: its own settings until titan-api has the player
 	}
 	g_Cache[client].prefix = Cache_ReadPrefix(client);
+	Cache_ReadOwnPrefix(client);
 	g_Cache[client].shortPrefix = Cache_Setting(client, "shortChatPrefix", false);
 	g_Cache[client].globalChat = Cache_Setting(client, "globalChat", true);
 	g_Cache[client].hideChat = Cache_Setting(client, "hideChat", false);

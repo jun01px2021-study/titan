@@ -28,10 +28,24 @@ export type SettingSectionId =
 	| "right"
 	| "sounds";
 
+/**
+ * What a chat prefix shows of the player, by its name in the game's
+ * `social.prefixes`: an option that needs one is only offered to a player who
+ * has it (#814).
+ */
+export type ChatPrefixNeed =
+	| "guild"
+	| "rebirth"
+	| "seasonBadge"
+	| "seasonHigh"
+	| "seasonRank";
+
 export interface SettingOption<V extends number | string = number | string> {
 	/** Left out when everyone may pick it. */
 	access?: SettingAccess;
 	label: string;
+	/** Only a player who has this may pick it. */
+	needs?: ChatPrefixNeed;
 	value: V;
 }
 
@@ -124,7 +138,7 @@ export const CHAT_PREFIXES: readonly SettingOption<number>[] = [
 	{ label: "Level Tier", value: 1 },
 	{ label: "Level", value: 2 },
 	{ label: "XP", value: 3 },
-	{ label: "Rank", value: 4 },
+	{ label: "Career Rank", value: 4 },
 	{ label: "National Rank", value: 5 },
 	{ label: "Credits", value: 6 },
 	{ label: "Gems", value: 7 },
@@ -149,6 +163,12 @@ export const CHAT_PREFIXES: readonly SettingOption<number>[] = [
 	// Everyone may pick it; the tag shows for a Contributor, "I ♥ Contributors"
 	// for the rest, like YouTuber (#814, #1342).
 	{ label: "Contributor", value: 26 },
+	// What a player has earned (#814), as ready text from the API.
+	{ label: "Season Rank", needs: "seasonRank", value: 27 },
+	{ label: "Season High", needs: "seasonHigh", value: 28 },
+	{ label: "Rebirth", needs: "rebirth", value: 29 },
+	{ label: "Guild Tag", needs: "guild", value: 30 },
+	{ label: "Season Badge", needs: "seasonBadge", value: 31 },
 ];
 
 /** Colour names of the old site; `grey` is its word for "no colour". */

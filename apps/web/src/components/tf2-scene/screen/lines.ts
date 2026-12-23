@@ -142,7 +142,21 @@ export interface ChatPlayer {
 	plus: boolean;
 	/** The chatPrefix setting. */
 	prefix: number;
+	/** The Titan+ colour of the prefix (chatPrefixColor); its own when unset. */
+	prefixColor?: string;
 	team: Team;
+}
+
+/** Format_PaintPrefix: the special tags (YouTube to Contributor) keep their colours. */
+const keepsColours = (prefix: number) => prefix >= 19 && prefix <= 26;
+
+function paintedPrefix(player: ChatPlayer): Run[] {
+	const runs = prefixRuns(player.prefix, player) ?? [];
+	const color =
+		player.plus && !keepsColours(player.prefix)
+			? hexOf(player.prefixColor)
+			: null;
+	return color ? runs.map(({ text }) => ({ color, text })) : runs;
 }
 
 /**
@@ -151,7 +165,7 @@ export interface ChatPlayer {
  * is not used in game.
  */
 export function chatNameRuns(player: ChatPlayer): Run[] {
-	const runs: Run[] = [...(prefixRuns(player.prefix, player) ?? [])];
+	const runs = [...paintedPrefix(player)];
 	if (player.plus) {
 		runs.push({ color: PLUS_PINK, text: "❤" });
 	}

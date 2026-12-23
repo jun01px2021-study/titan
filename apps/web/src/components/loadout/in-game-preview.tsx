@@ -79,6 +79,7 @@ export function InGamePreview({
 			name: player.name,
 			plus: player.plus,
 			prefix,
+			prefixColor: String(values.chatPrefixColor),
 			team,
 		},
 		"gg"

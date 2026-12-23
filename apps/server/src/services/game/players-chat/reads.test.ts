@@ -84,6 +84,9 @@ describe("social section", () => {
 			national: 2,
 			nationalTotal: 2,
 		});
+		// The earned chat prefixes (#814): none of them yet.
+		expect(social.prefixes.rebirth).toEqual({ color: "", text: "" });
+		expect(social.prefixes.guild.text).toBe("");
 		expect(social.weeklyRewards).toEqual({
 			h10: false,
 			h25: false,

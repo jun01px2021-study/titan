@@ -97,6 +97,8 @@ const profileSchema = new Schema(
 				{ _id: false }
 			),
 		},
+		/** Titan+ colour of the chat prefix in game, six hex digits (#373). */
+		chatPrefixColor: { default: "", type: String },
 		country: { default: "", type: String }, // country
 
 		// Balances (see CURRENCY_FIELDS) — mutate ONLY via @hype/db/lib/wallet

@@ -2,12 +2,12 @@
 // "titan-plus", §16 rows 165–172, 211–212). Replaces the legacy
 // titan/plus/** (tag.sp, trail/custom.sp, trail/lost.sp, fakemessage.sp,
 // variable.sp; menu.sp was dead code) and is the sole owner of
-// titan/command/plus.sp (sm_t / sm_tag / sm_tcolor / sm_ctrail / sm_ctc /
+// titan/command/plus.sp (sm_t / sm_tag / sm_tcolor / sm_pcolor / sm_ctrail / sm_ctc /
 // sm_th / sm_targethud / sm_hudcolor / sm_fakeitem / sm_lt / sm_lost /
 // sm_losttrail / sm_losttrails).
 //
 // No SQL: values come from the public snapshot section `plus` (customTitle,
-// customTitleColor, trailType, trailColor, targetHudColor, lostTrails.*),
+// customTitleColor, chatPrefixColor, trailType, trailColor, targetHudColor, lostTrails.*),
 // cached on load / section update. Every change is a `plus.set` event (per-key
 // last-write-wins against website edits, Titan+ checked server-side);
 // `plus.lostTrails.copy` copies another player's lost trails. Changes apply

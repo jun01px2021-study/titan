@@ -49,6 +49,7 @@ const SPECIAL = new Set<string>(LOST_TRAIL_SPECIAL);
 /** Profile-backed fields: payload field → { profile path, plusUpdatedAt key }. */
 const PROFILE_FIELDS = {
 	hudColor: { key: "targetHudColor", path: "gameSettings.targetHudColor" },
+	prefixColor: { key: "chatPrefixColor", path: "chatPrefixColor" },
 	tag: { key: "customTitle", path: "customTitle" },
 	tagColor: { key: "customTitleColor", path: "customTitleColor" },
 	trailColor: { key: "trailColor", path: "trailColor" },
@@ -260,6 +261,7 @@ export async function loadPlus(
 	).lean<{ lostTrails?: Partial<Record<LostTrailPoint, unknown>> }>();
 	const trailType = Number(profile?.trailType ?? 0);
 	return PlusSectionSchema.parse({
+		chatPrefixColor: hex(profile?.chatPrefixColor),
 		customTitle:
 			typeof profile?.customTitle === "string"
 				? profile.customTitle.slice(0, PLUS_TAG_MAX)

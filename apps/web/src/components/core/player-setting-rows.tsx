@@ -176,16 +176,31 @@ export function ColourInput({
 type ChoiceSetting = Extract<ListedSetting, { type: "choice" | "integer" }>;
 type RangeSetting = Extract<ListedSetting, { type: "integer" }>;
 
-/** Every option of a choice; locked ones say why. */
+/**
+ * Every option of a choice; locked ones say why. One the player still has to
+ * earn (a guild tag, a season badge) is left out until they have it, unless it
+ * is the saved one.
+ */
 function optionsOf(
 	setting: Extract<ListedSetting, { type: "choice" }>,
-	lockedOptions: readonly (number | string)[]
+	lockedOptions: readonly (number | string)[],
+	current: number | string
 ) {
-	return setting.options.map(({ access, label, value }) =>
-		lockedOptions.includes(value)
-			? { disabled: true, label, note: lockReason(access), value }
-			: { label, value }
-	);
+	return setting.options
+		.filter(
+			({ needs, value }) =>
+				!(needs && lockedOptions.includes(value)) || value === current
+		)
+		.map(({ access, label, needs, value }) =>
+			lockedOptions.includes(value)
+				? {
+						disabled: true,
+						label,
+						note: needs ? "You have none now" : lockReason(access),
+						value,
+					}
+				: { label, value }
+		);
 }
 
 /** Base UI hands a one-thumb slider's value over as a number or a list. */
@@ -275,7 +290,7 @@ export function SettingSelect({
 			aria-label={label}
 			disabled={disabled}
 			onChange={onChange}
-			options={optionsOf(setting, lockedOptions)}
+			options={optionsOf(setting, lockedOptions, value)}
 			value={value}
 		/>
 	);

@@ -27,6 +27,7 @@ import {
 } from "./player-setting-types";
 
 export {
+	type ChatPrefixNeed,
 	PLAYER_SETTING_SECTIONS,
 	type PlayerSetting,
 	type SettingAccess,
@@ -298,6 +299,11 @@ export const PLAYER_SETTINGS = [
 		"plus",
 		GAME,
 		[
+			colour(
+				"chatPrefixColor",
+				"Chat Prefix Colour",
+				"Colour of your chat prefix in game, for stats, ranks and tags. In game: !pcolor."
+			),
 			pick("trailType", "Trail", 0, [
 				"Disabled",
 				"Solid",

@@ -38,6 +38,8 @@ const TrailType = z.number().int().min(0).max(3);
 const LostTrails = z.object(keyedShape(LOST_TRAIL_POINTS, z.string().max(64)));
 
 export const PlusSectionSchema = z.object({
+	/** Colour of the chat prefix; empty for its own (#373). */
+	chatPrefixColor: z.string().max(6),
 	customTitle: z.string().max(PLUS_TAG_MAX),
 	customTitleColor: z.string().max(6),
 	lostTrails: LostTrails,
@@ -49,7 +51,7 @@ export type PlusSection = z.infer<typeof PlusSectionSchema>;
 
 export const plusSection = defineSection({
 	description:
-		"Titan+ customisation: chat tag and colour, custom trail type/colour, lost trails per attachment point, target HUD colour. Read by titan-chat (`plus.customTitle`) and titan-hud.",
+		"Titan+ customisation: chat tag and colour, chat prefix colour, custom trail type/colour, lost trails per attachment point, target HUD colour. Read by titan-chat (`plus.customTitle`) and titan-hud.",
 	domain: "presentation-gamemodes",
 	name: "plus",
 	schema: PlusSectionSchema,
@@ -59,6 +61,7 @@ export const plusSection = defineSection({
 export const PlusSetPayload = z.discriminatedUnion("field", [
 	z.object({ field: z.literal("tag"), value: cleanString(PLUS_TAG_MAX) }),
 	z.object({ field: z.literal("tagColor"), value: HexColor }),
+	z.object({ field: z.literal("prefixColor"), value: HexColor }),
 	z.object({
 		field: z.literal("trailType"),
 		value: TrailType,
@@ -78,7 +81,7 @@ export type PlusSetPayload = z.infer<typeof PlusSetPayload>;
 export const plusSet = defineEvent({
 	class: "settings",
 	description:
-		"Set one Titan+ customisation (tag, tag colour, custom trail type/colour, target HUD colour, a lost trail). Requires an active Titan+ (`PLUS_REQUIRED`); text is cleaned, colours are hex, particles allow-listed. Per-key last-write-wins against `Profile.plusUpdatedAt`.",
+		"Set one Titan+ customisation (tag, tag colour, chat prefix colour, custom trail type/colour, target HUD colour, a lost trail). Requires an active Titan+ (`PLUS_REQUIRED`); text is cleaned, colours are hex, particles allow-listed. Per-key last-write-wins against `Profile.plusUpdatedAt`.",
 	domain: "presentation-gamemodes",
 	emitters: ["titan-plus"],
 	limits: { perPlayerPerMinute: 30 },

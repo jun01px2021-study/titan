@@ -277,7 +277,7 @@ static void Format_Special(bool eligible, const char[] tag, const char[] fan, ch
 	}
 }
 
-/** The prefix part of `FormatChatRank` for `prefix` (1..26). */
+/** The prefix part of `FormatChatRank` for `prefix` (1..31). */
 void Format_Prefix(int client, int prefix, char[] out, int maxlen)
 {
 	char value[48];
@@ -385,7 +385,53 @@ void Format_Prefix(int client, int prefix, char[] out, int maxlen)
 			}
 		}
 		case 26: Format_Special(g_Cache[client].contributor, CHAT_CONTRIBUTOR_TAG, "Contributors", out, maxlen);
+		case 27, 28, 29, 30, 31: Format_Own(client, out, maxlen);
 	}
+}
+
+/** Season Rank, Season High, Rebirth, Guild Tag, Season Badge (#814); the level tier for a player who has none (any more). */
+static void Format_Own(int client, char[] out, int maxlen)
+{
+	if (g_Cache[client].ownPrefix[0] == '\0')
+	{
+		Format_LevelTier(g_Cache[client].level, g_Cache[client].rebirths, out, maxlen);
+		return;
+	}
+	Format(out, maxlen, "\x07%s%s %s| ", g_Cache[client].ownPrefixColor, g_Cache[client].ownPrefix, C_WHITE);
+}
+
+/**
+ * The Titan+ prefix colour (plus.chatPrefixColor, #373): the prefix loses its
+ * own colours and shows in this one. The special tags (19..26: YouTube to
+ * Contributor) keep their colours, which say what they are.
+ */
+static void Format_PaintPrefix(int client, int prefix, char[] text, int maxlen)
+{
+	if (g_Cache[client].prefixColor[0] == '\0' || text[0] == '\0' || (prefix >= 19 && prefix <= 26))
+	{
+		return;
+	}
+	char plain[128];
+	int w = 0;
+	for (int r = 0; text[r] != '\0' && w < sizeof(plain) - 1; r++)
+	{
+		int digits = text[r] == '\x07' ? 6 : text[r] == '\x08' ? 8 : 0;
+		if (digits == 0)
+		{
+			if (text[r] != '\x01')
+			{
+				plain[w++] = text[r];
+			}
+			continue;
+		}
+		while (digits > 0 && text[r + 1] != '\0')
+		{
+			r++;
+			digits--;
+		}
+	}
+	plain[w] = '\0';
+	Format(text, maxlen, "\x07%s%s%s", g_Cache[client].prefixColor, plain, C_WHITE);
 }
 
 /**
@@ -443,5 +489,6 @@ void Format_ChatName(int client, char[] out, int maxlen)
 		choice = GetRandomInt(1, 18);
 	}
 	Format_Prefix(client, choice, prefix, sizeof(prefix));
+	Format_PaintPrefix(client, choice, prefix, sizeof(prefix));
 	Format(out, maxlen, "%s%s", prefix, name);
 }

@@ -158,6 +158,11 @@ static bool Settings_IsServed(int client, int def)
 		bool own;
 		return Settings_UpgradeOrder(client, own);
 	}
+	if (StrEqual(g_TitanSettings[def].key, "chatPrefixColor"))
+	{
+		char color[16];
+		return g_bApi && TitanAPI_GetString(client, "plus.chatPrefixColor", color, sizeof(color));
+	}
 	static const char keys[][] = {
 		"sidePanel", "buildingHats", "footprints", "killstreakAmount", "killstreakSheen", "killstreakEffect", "saySounds", "saySoundsChat",
 		"skinWeapons", "tradeAds", "seasonalMusic", "afkServerOffer", "lowPerformance"

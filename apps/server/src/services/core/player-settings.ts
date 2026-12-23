@@ -10,6 +10,7 @@ import { hasRole } from "@hype/auth";
 import { DomainError } from "@hype/contracts/errors";
 import { FEED_SETTING_KEYS } from "@hype/contracts/feed-settings";
 import {
+	type ChatPrefixNeed,
 	PLAYER_SETTING_DEFAULTS,
 	PLAYER_SETTINGS,
 	type PlayerSetting,
@@ -18,6 +19,7 @@ import {
 	type PlayerSettingsResponse,
 	type PlayerSettingValues,
 	type SettingAccess,
+	type SettingOption,
 } from "@hype/contracts/player-settings";
 import { type mongoose, ProfileModel } from "@hype/db";
 
@@ -28,6 +30,8 @@ export type SettingsProfile = object;
 
 /** What decides which settings a player may use. `plus` already counts staff (`isPlus`). */
 export interface SettingsViewer {
+	/** What they have for the chat prefixes with a `needs` (chat-prefixes.ts); none when left out. */
+	held?: ReadonlySet<ChatPrefixNeed>;
 	plus: boolean;
 	role: string | null | undefined;
 }
@@ -59,6 +63,7 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 		"launcherSettings.autoUpdateContent",
 		"settingsUpdatedAt.autoUpdateContent"
 	),
+	chatPrefixColor: at("chatPrefixColor", "plusUpdatedAt.chatPrefixColor"),
 	customTitle: at("customTitle", "plusUpdatedAt.customTitle"),
 	customTitleColor: at("customTitleColor", "plusUpdatedAt.customTitleColor"),
 	fullWidth: at("settings.fullWidth", "settingsUpdatedAt.fullWidth"),
@@ -270,16 +275,31 @@ export const mayUse = (
 	return access === "plus" ? viewer.plus : hasRole(viewer.role, access);
 };
 
+/** May this player pick this option: its access, and what it shows of them (#814). */
+const mayPick = (
+	{ access, needs }: SettingOption,
+	viewer: SettingsViewer
+): boolean =>
+	mayUse(access, viewer) &&
+	(needs === undefined || viewer.held?.has(needs) === true);
+
 const lockedOptionsOf = (setting: PlayerSetting, viewer: SettingsViewer) =>
 	setting.type === "choice"
 		? setting.options
-				.filter((option) => !mayUse(option.access, viewer))
+				.filter((option) => !mayPick(option, viewer))
 				.map((option) => option.value)
 		: [];
 
+/** Does this chat prefix show something only some players have? Then `held` counts. */
+export const prefixNeeds = (value: number): boolean =>
+	CHAT_PREFIX?.type === "choice" &&
+	CHAT_PREFIX.options.some(
+		(option) => option.value === value && option.needs !== undefined
+	);
+
 /**
- * May this player store this chat prefix? The option's access in the shared
- * list, the rule of the website, the !settings menu and the chat line (#729).
+ * May this player store this chat prefix? The option's access and needs in the
+ * shared list, the rule of the website, the !settings menu and the chat line (#729).
  * A value that is not an option is not locked: reading falls back to the default.
  */
 export const mayPickChatPrefix = (

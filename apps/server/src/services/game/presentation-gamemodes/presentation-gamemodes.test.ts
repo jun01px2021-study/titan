@@ -35,8 +35,6 @@ import {
 	DodgeballSectionSchema,
 	dodgeballElo,
 	type EventResult,
-	LOST_TRAIL_PARTICLES,
-	LOST_TRAIL_SPECIAL,
 	type LwwResult,
 	PlusSectionSchema,
 	RESPAWN_EFFECTS_FREE,
@@ -49,14 +47,21 @@ import {
 
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import { createSimServer, type SimServer } from "../testing/sim";
+import { createSimServer } from "../testing/sim";
 import { resetDodgeballCaches } from "./dodgeball";
 import { popfileSuffix } from "./mvm";
-
-const A = "76561198000004321";
-const B = "76561198000000001";
-const C = "76561198000000002";
-const D = "76561198000000003";
+import {
+	A,
+	B,
+	C,
+	D,
+	givePlus,
+	join,
+	ok,
+	rejected,
+	run,
+	section,
+} from "./presentation-gamemodes.fixtures";
 
 let app: App;
 
@@ -77,60 +82,6 @@ beforeEach(async () => {
 	await clearGameDb();
 	resetDodgeballCaches();
 });
-
-/* --------------------------------- helpers --------------------------------- */
-
-/** Connect players, corroborate them with a heartbeat and apply the sessions. */
-async function join(sim: SimServer, players: readonly string[]) {
-	for (const p of players) {
-		sim.connect(p, `Name ${p.slice(-2)}`);
-	}
-	await sim.heartbeat();
-	await sim.drain();
-}
-
-async function givePlus(steamId: string, days = 30) {
-	await ProfileModel.updateOne(
-		{ steamId },
-		{ $set: { plusUntil: new Date(Date.now() + days * 86_400_000) } }
-	);
-}
-
-/** Emit one event, flush, and return its result. */
-async function run(
-	sim: SimServer,
-	type: string,
-	steamId: string | null,
-	payload: Record<string, unknown>,
-	flush: Parameters<SimServer["flush"]>[0] = {}
-): Promise<EventResult> {
-	const row = sim.emit(type, steamId, payload);
-	const res = await sim.flush(flush);
-	const r = res.results.get(sim.eventId(row.seq));
-	if (!r) {
-		throw new Error(`no result for ${type}`);
-	}
-	return r;
-}
-
-const ok = <T>(r: EventResult): T => {
-	if (r.status !== "applied" && r.status !== "duplicate") {
-		throw new Error(`${r.status} ${r.code ?? ""} ${r.message ?? ""}`);
-	}
-	return r.result as T;
-};
-
-const rejected = (r: EventResult, code: string) => {
-	expect(r.status).toBe("rejected");
-	expect(r.code).toBe(code);
-};
-
-async function section(sim: SimServer, steamId: string, name: string) {
-	const snap = await sim.snapshot(steamId, { sections: [name] });
-	expect(snap.status).toBe(200);
-	const sections = (snap.body?.sections ?? {}) as Record<string, unknown>;
-	return sections[name];
-}
 
 /* -------------------------------- cosmetics -------------------------------- */
 
@@ -271,167 +222,6 @@ describe("cosmetics.set", () => {
 			key: "bodyColor",
 		});
 		expect(await GameCosmeticsModel.countDocuments({ steamId: A })).toBe(1);
-	});
-});
-
-/* ----------------------------------- plus ---------------------------------- */
-
-describe("plus.set and plus.lostTrails.copy", () => {
-	test("every field needs Titan+", async () => {
-		const sim = await createSimServer(app);
-		await join(sim, [A]);
-		rejected(
-			await run(sim, "plus.set", A, { field: "tag", value: "Boss" }),
-			"PLUS_REQUIRED"
-		);
-	});
-
-	test("tag, colours, trail and target HUD colour land in the plus section", async () => {
-		const sim = await createSimServer(app);
-		await join(sim, [A]);
-		await givePlus(A);
-		ok(
-			await run(sim, "plus.set", A, {
-				field: "tag",
-				value: "  The\u0007 Boss  ",
-			})
-		);
-		ok(await run(sim, "plus.set", A, { field: "tagColor", value: "#ff8800" }));
-		ok(await run(sim, "plus.set", A, { field: "trailType", value: 2 }));
-		ok(await run(sim, "plus.set", A, { field: "trailColor", value: "00ff00" }));
-		const hud = ok<{ applied: string[] }>(
-			await run(sim, "plus.set", A, { field: "hudColor", value: "abcdef80" })
-		);
-		expect(hud.applied).toEqual(["targetHudColor"]);
-		rejected(
-			await run(sim, "plus.set", A, { field: "tagColor", value: "ff880080" }),
-			"INVALID_PAYLOAD"
-		);
-		rejected(
-			await run(sim, "plus.set", A, { field: "trailType", value: 9 }),
-			"INVALID_PAYLOAD"
-		);
-		const body = PlusSectionSchema.parse(await section(sim, A, "plus"));
-		expect(body).toMatchObject({
-			customTitle: "The Boss",
-			customTitleColor: "FF8800",
-			targetHudColor: "ABCDEF80",
-			trailColor: "00FF00",
-			trailType: 2,
-		});
-		const settings = (await section(sim, A, "settings")) as Record<
-			string,
-			unknown
-		>;
-		expect(settings.targetHudColor).toBe("ABCDEF80");
-	});
-
-	test("lost trails: one point, apply-to-all, special and allow-lists", async () => {
-		const sim = await createSimServer(app);
-		await join(sim, [A]);
-		await givePlus(A);
-		ok(
-			await run(sim, "plus.set", A, {
-				field: "lostTrail",
-				point: "all",
-				value: LOST_TRAIL_PARTICLES[3],
-			})
-		);
-		ok(
-			await run(sim, "plus.set", A, {
-				field: "lostTrail",
-				point: "back",
-				value: "Random",
-			})
-		);
-		ok(
-			await run(sim, "plus.set", A, {
-				field: "lostTrail",
-				point: "special",
-				value: LOST_TRAIL_SPECIAL[0],
-			})
-		);
-		rejected(
-			await run(sim, "plus.set", A, {
-				field: "lostTrail",
-				point: "special",
-				value: LOST_TRAIL_PARTICLES[0],
-			}),
-			"INVALID_VALUE"
-		);
-		rejected(
-			await run(sim, "plus.set", A, {
-				field: "lostTrail",
-				point: "lFoot",
-				value: "explosion_nuke",
-			}),
-			"INVALID_VALUE"
-		);
-		const body = PlusSectionSchema.parse(await section(sim, A, "plus"));
-		expect(body.lostTrails).toEqual({
-			back: "Random",
-			lFoot: LOST_TRAIL_PARTICLES[3],
-			lHand: LOST_TRAIL_PARTICLES[3],
-			rFoot: LOST_TRAIL_PARTICLES[3],
-			rHand: LOST_TRAIL_PARTICLES[3],
-			special: LOST_TRAIL_SPECIAL[0],
-		});
-	});
-
-	test("last-write-wins against Profile.plusUpdatedAt (website edit newer)", async () => {
-		const sim = await createSimServer(app);
-		await join(sim, [A]);
-		await givePlus(A);
-		await ProfileModel.updateOne(
-			{ steamId: A },
-			{
-				$set: {
-					customTitle: "Website",
-					"plusUpdatedAt.customTitle": new Date(Date.now() + 60_000),
-				},
-			}
-		);
-		const r = ok<{ applied: string[]; ignored: string[] }>(
-			await run(sim, "plus.set", A, { field: "tag", value: "Game" })
-		);
-		expect(r).toEqual({ applied: [], ignored: ["customTitle"] });
-		const p = await ProfileModel.findOne({ steamId: A }).lean();
-		expect(p?.customTitle).toBe("Website");
-	});
-
-	test("copy takes the five particle points of a present player", async () => {
-		const sim = await createSimServer(app);
-		await join(sim, [A, B]);
-		await givePlus(A);
-		await givePlus(B);
-		ok(
-			await run(sim, "plus.set", B, {
-				field: "lostTrail",
-				point: "all",
-				value: LOST_TRAIL_PARTICLES[7],
-			})
-		);
-		ok(
-			await run(sim, "plus.set", A, {
-				field: "lostTrail",
-				point: "special",
-				value: LOST_TRAIL_SPECIAL[1],
-			})
-		);
-		const r = ok<{ lostTrails: Record<string, string> }>(
-			await run(sim, "plus.lostTrails.copy", A, { fromSteamId: B })
-		);
-		expect(r.lostTrails.lFoot).toBe(LOST_TRAIL_PARTICLES[7]);
-		expect(r.lostTrails.back).toBe(LOST_TRAIL_PARTICLES[7]);
-		expect(r.lostTrails.special).toBe(LOST_TRAIL_SPECIAL[1]);
-		rejected(
-			await run(sim, "plus.lostTrails.copy", A, { fromSteamId: A }),
-			"INVALID_TARGET"
-		);
-		rejected(
-			await run(sim, "plus.lostTrails.copy", A, { fromSteamId: C }),
-			"NOT_PRESENT"
-		);
 	});
 });
 

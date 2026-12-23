@@ -123,6 +123,15 @@ describe("chat line", () => {
 			{ color: "#B8383B", text: "Ann" },
 		]);
 	});
+	test("a Titan+ prefix colour paints the prefix, never a special tag", () => {
+		const painted = { ...player, prefixColor: "8cc152" };
+		expect(chatNameRuns(painted).slice(0, 2)).toEqual([
+			{ color: "#8CC152", text: "Lvl 5 " },
+			{ color: "#8CC152", text: "| " },
+		]);
+		expect(chatNameRuns({ ...painted, plus: false })[0]?.color).toBe("#B0C3D9");
+		expect(chatNameRuns({ ...painted, prefix: 21 })[0]?.color).toBe("#EF4293");
+	});
 	test("an unset tag colour is white; BLU name colour", () => {
 		const runs = chatNameRuns({
 			...player,

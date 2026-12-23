@@ -8,6 +8,7 @@ import {
 } from "@hype/db";
 import type { SocialSection } from "@hype/game-contract";
 
+import { chatPrefixTexts } from "../../core/chat-prefixes";
 import {
 	countryCode,
 	countryName,
@@ -127,7 +128,7 @@ export async function refreshRank(
 
 export async function loadSocial(ctx: SectionLoadCtx): Promise<SocialSection> {
 	const now = new Date();
-	const [social, unread, weekSeconds, rank] = await Promise.all([
+	const [social, unread, weekSeconds, rank, prefixes] = await Promise.all([
 		GamePlayerSocialModel.findOne({ steamId: ctx.steamId }).lean<{
 			contentInstalledAt?: Date | null;
 			creator?: { twitch?: string; youtube?: string };
@@ -141,6 +142,11 @@ export async function loadSocial(ctx: SectionLoadCtx): Promise<SocialSection> {
 			: 0,
 		secondsSince(ctx.steamId, now, 7),
 		cachedRank(ctx.steamId, now),
+		chatPrefixTexts({
+			rebirth: ctx.profile?.rebirth,
+			steamId: ctx.steamId,
+			userId: ctx.userId,
+		}),
 	]);
 	const profile = ctx.profile as
 		| (typeof ctx.profile & {
@@ -157,6 +163,7 @@ export async function loadSocial(ctx: SectionLoadCtx): Promise<SocialSection> {
 			youtube: social?.creator?.youtube ?? "",
 		},
 		discordInvited: Boolean(social?.discordInvitedAt),
+		prefixes,
 		rank,
 		unreadNotifications: unread,
 		weeklyHours: hoursOf(weekSeconds),
@@ -179,10 +186,21 @@ export function registerSocialSection(): void {
 		},
 		sections: ["social"],
 	});
-	// Weekly reward flags reset by the `reset-weekly-rewards` job.
+	// A player who joins a guild (or gets it with a new one) may show its tag
+	// (#814). Leaving, and a season's end, show with the next load.
+	registerRevWatch({
+		collection: "guild_members",
+		fields: ["guildId"],
+		keyOf: (doc) => {
+			const userId = idOf(doc.userId);
+			return userId ? { userId } : null;
+		},
+		sections: ["social"],
+	});
+	// Weekly reward flags reset by the `reset-weekly-rewards` job; a rebirth.
 	registerRevWatch({
 		collection: "profiles",
-		fields: ["weekly"],
+		fields: ["rebirth", "weekly"],
 		keyOf: (doc) => {
 			const steamId = idOf(doc.steamId);
 			return steamId ? { steamId } : null;

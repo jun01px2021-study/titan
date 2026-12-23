@@ -70,6 +70,7 @@ enum struct TitanSettingOption
 	int value;
 	char label[48];
 	TitanSettingAccess access;
+	char need[16];                // social.prefixes.<need> the player must have ("" = nothing)
 }
 `;
 
@@ -105,6 +106,22 @@ stock bool TitanSettings_MayUse(int client, TitanSettingAccess access)
 		rank = TitanAccess_Plus;
 	}
 	return rank >= access;
+}
+
+/** May this player pick this option: its access, and what it shows of them (#814). */
+stock bool TitanSettings_MayPick(int client, int row)
+{
+	if (!TitanSettings_MayUse(client, g_TitanSettingOptions[row].access))
+	{
+		return false;
+	}
+	if (g_TitanSettingOptions[row].need[0] == '\\0')
+	{
+		return true;
+	}
+	char path[48], text[64];
+	Format(path, sizeof(path), "social.prefixes.%s.text", g_TitanSettingOptions[row].need);
+	return TitanAPI_GetString(client, path, text, sizeof(text)) && text[0] != '\\0';
 }
 
 /** Row in g_TitanSettingOptions of a choice's value, or -1. */
@@ -149,7 +166,7 @@ stock int TitanSettings_Next(int client, int def, int value)
 			for (int i = 1; i <= count; i++)
 			{
 				int next = first + (at + i) % count;
-				if (TitanSettings_MayUse(client, g_TitanSettingOptions[next].access))
+				if (TitanSettings_MayPick(client, next))
 				{
 					return g_TitanSettingOptions[next].value;
 				}
@@ -253,12 +270,14 @@ export function renderSettingsInclude(
 				]);
 			})
 	);
-	const optionRows = options.map(({ access = "everyone", label, value }) => {
-		if (typeof value !== "number") {
-			throw new Error(`${label}: the game needs numbers as option values`);
+	const optionRows = options.map(
+		({ access = "everyone", label, needs = "", value }) => {
+			if (typeof value !== "number") {
+				throw new Error(`${label}: the game needs numbers as option values`);
+			}
+			return row([value, text(label, 48), ACCESS[access], text(needs, 16)]);
 		}
-		return row([value, text(label, 48), ACCESS[access]]);
-	});
+	);
 	return [
 		HEADER,
 		TYPES,

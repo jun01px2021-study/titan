@@ -7,11 +7,11 @@
 #define NAME_TAG_MAX 160 // a name tag with its colour codes (nametags.sp, #1139)
 #define NAME_TAG_GRADIENT_MAX 80 // "<sweep|pulse> <seconds> <RRGGBB>...", up to 8 stops (#1357)
 
-/** Chat prefix choices (legacy settings `leveltiers` / `iChatPrefix`): -1 off, 0 random, 1..26. */
+/** Chat prefix choices (legacy settings `leveltiers` / `iChatPrefix`): -1 off, 0 random, 1..31. */
 #define CHAT_PREFIX_OFF -1
 #define CHAT_PREFIX_RANDOM 0
 #define CHAT_PREFIX_LEVEL_TIER 1
-#define CHAT_PREFIX_MAX 26
+#define CHAT_PREFIX_MAX 31
 
 /** Legacy colours (morecolors titan palette). */
 #define C_DEFAULT "\x01"
@@ -110,6 +110,10 @@ enum struct ChatCache
 	char specTagColor[TITAN_FX_COLOR_LEN];
 	// settings
 	int prefix;
+	// The earned prefixes 27..31 (social.prefixes, #814): the text and colour of the chosen one, "" when the player has none
+	char ownPrefix[64];
+	char ownPrefixColor[8];
+	char prefixColor[8]; // plus.chatPrefixColor (Titan+): one colour for the whole prefix, "" = its own
 	bool shortPrefix;
 	bool globalChat;
 	bool hideChat;

@@ -21,6 +21,7 @@ enum struct PlusState
 	bool plus;
 	char tag[PLUS_TAG_MAX];
 	char tagColor[PLUS_HEX_MAX];
+	char prefixColor[PLUS_HEX_MAX];
 	int trailType;
 	char trailColor[PLUS_HEX_MAX];
 	char hudColor[PLUS_HUD_MAX];
@@ -76,6 +77,7 @@ void Plus_Load(int client)
 	g_Plus[client].plus = active;
 	TitanAPI_GetString(client, "plus.customTitle", g_Plus[client].tag, sizeof(PlusState::tag));
 	TitanAPI_GetString(client, "plus.customTitleColor", g_Plus[client].tagColor, sizeof(PlusState::tagColor));
+	TitanAPI_GetString(client, "plus.chatPrefixColor", g_Plus[client].prefixColor, sizeof(PlusState::prefixColor));
 	TitanAPI_GetString(client, "plus.trailColor", g_Plus[client].trailColor, sizeof(PlusState::trailColor));
 	TitanAPI_GetString(client, "plus.targetHudColor", g_Plus[client].hudColor, sizeof(PlusState::hudColor));
 	int trailType = 0;

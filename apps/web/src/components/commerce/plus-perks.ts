@@ -48,9 +48,9 @@ export const GAME_PERKS: Perk[] = [
 	},
 	{
 		art: "/art/tf2/description-tag.webp",
-		command: "!tag, !tcolor",
+		command: "!tag, !tcolor, !pcolor",
 		description:
-			"Create your very own chat tag that will appear beside your name in chat, and it's up to you to decide its color.",
+			"Create your very own chat tag that will appear beside your name in chat, and it's up to you to decide its color and the color of your chat prefix.",
 		rarity: "epic",
 		title: "Custom tag",
 	},

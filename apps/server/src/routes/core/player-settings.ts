@@ -22,9 +22,11 @@ import {
 } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { shownRole } from "../../lib/staff-buttons";
+import { heldPrefixesOf } from "../../services/core/chat-prefixes";
 import {
 	assertMayChange,
 	playerSettingsView,
+	type SettingsViewer,
 	savePlayerSettings,
 } from "../../services/core/player-settings";
 import { isPlus } from "../../services/core/settings";
@@ -124,10 +126,15 @@ const answerSchema = z.object({
 	values: z.object(shapeOf("output")),
 });
 
-const viewerOf = (c: Context<AppEnv>) => {
+async function viewerOf(c: Context<AppEnv>): Promise<SettingsViewer> {
 	const { role } = currentUser(c);
-	return { plus: isPlus(currentProfile(c), shownRole(role)), role };
-};
+	const profile = currentProfile(c);
+	return {
+		held: await heldPrefixesOf(profile),
+		plus: isPlus(profile, shownRole(role)),
+		role,
+	};
+}
 
 export const playerSettingsRoutes = new Hono<AppEnv>()
 	/** GET /api/core/player-settings → every setting, saved or default. */
@@ -142,7 +149,8 @@ export const playerSettingsRoutes = new Hono<AppEnv>()
 			tags: ["core"],
 		}),
 		requireUser,
-		(c) => c.json(playerSettingsView(currentProfile(c), viewerOf(c)))
+		async (c) =>
+			c.json(playerSettingsView(currentProfile(c), await viewerOf(c)))
 	)
 	/**
 	 * PATCH /api/core/player-settings { <key>: value, … } → the same answer as
@@ -156,7 +164,8 @@ export const playerSettingsRoutes = new Hono<AppEnv>()
 			errors: [
 				{
 					code: "SETTING_LOCKED",
-					description: "Needs Titan+ or a staff role; `details.keys`",
+					description:
+						"Needs Titan+, a staff role or what the chat prefix shows; `details.keys`",
 					status: 403,
 				},
 				{ code: "PROFILE_NOT_FOUND", status: 404 },
@@ -170,7 +179,7 @@ export const playerSettingsRoutes = new Hono<AppEnv>()
 		validate("json", patchSchema),
 		async (c) => {
 			const patch = c.req.valid("json");
-			const viewer = viewerOf(c);
+			const viewer = await viewerOf(c);
 			assertMayChange(patch, viewer);
 			const profile = await savePlayerSettings(currentProfile(c)._id, patch);
 			if (!profile) {

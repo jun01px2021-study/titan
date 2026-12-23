@@ -97,6 +97,7 @@ These show when you play on a Titan server.
 | --- | --- |
 | **Custom title** | Your chat tag, up to 32 characters |
 | **Custom title colour** | A 6-digit hex colour |
+| **Chat prefix colour** | A 6-digit hex colour for the prefix before your name, such as your level or rank |
 | **Trail colour** | A 6-digit hex colour |
 | **Target HUD colour** | A 6-digit hex colour. Add 2 more digits for its opacity, such as FF69B480 for half see-through. The site has an **Opacity** slider for it |
 | **Trail** | **Disabled**, **Solid**, **Thick Outline** or **Thin Outline** |
@@ -105,7 +106,7 @@ Leave a colour empty to use the default. Clear **Custom title** to remove your t
 
 ## Changing it in game
 
-Several settings also have chat commands, such as \`!tag\`, \`!tcolor\`, \`!hudcolor\`, \`!ctrail\` and \`!ctc\`. See [How do I set a custom tag?](/help/article/24) and the [command list](https://titan.tf/docs/commands).
+Several settings also have chat commands, such as \`!tag\`, \`!tcolor\`, \`!pcolor\`, \`!hudcolor\`, \`!ctrail\` and \`!ctc\`. See [How do I set a custom tag?](/help/article/24) and the [command list](https://titan.tf/docs/commands).
 
 ## Good to know
 
@@ -117,7 +118,7 @@ Related: [What is Titan+?](/help/article/19), [Titan+ docs](https://titan.tf/doc
 		featured: false,
 		legacy: false,
 		number: 147,
-		revised: "2026-12-21T12:00:00.000Z",
+		revised: "2026-12-23T12:00:00.000Z",
 		slug: "plus-settings",
 		title: "How do I change my Titan+ settings?",
 	},
@@ -132,6 +133,7 @@ Related: [What is Titan+?](/help/article/19), [Titan+ docs](https://titan.tf/doc
 | \`!tag <text>\` or \`!t <text>\` | Sets your tag to the text |
 | \`!tag\` | Asks you for the new tag. Type it in chat within 30 seconds, or type \`cancel\` to keep your current tag |
 | \`!tcolor <hex>\` | Sets the tag colour |
+| \`!pcolor <hex>\` | Sets the colour of your chat prefix, such as your level or rank. \`!pcolor\` alone resets it |
 
 The colour is a 6-digit hex code without the \`#\`, for example \`!tcolor FF69B4\` for pink. If the code is not valid, you get "The hex value you have provided is invalid." Any colour picker that shows hex codes works, including the one in your browser or image editor.
 
@@ -155,7 +157,7 @@ Related: [Commands](https://titan.tf/docs/commands), [Titan+ docs](https://titan
 		featured: false,
 		legacy: true,
 		number: 24,
-		revised: "2026-12-21T12:00:00.000Z",
+		revised: "2026-12-23T12:00:00.000Z",
 		slug: "plus-tag-customization",
 		title: "How do I set a custom tag and tag colour with Titan+?",
 	},
@@ -170,7 +172,7 @@ Related: [Commands](https://titan.tf/docs/commands), [Titan+ docs](https://titan
 - Exclusive pink tag and a **Titan+** status on the HUD
 - Reserved slots: the last free slots of every server are kept for Titan+ members and staff, so you can join when it is full for everyone else
 - +1 gem on every gem drop
-- Custom tag with \`!tag\` and \`!tcolor\`
+- Custom tag with \`!tag\` and \`!tcolor\`, and the colour of your chat prefix with \`!pcolor\`
 - Target HUD colour with \`!hudcolor\`
 - Trails+ with \`!ctrail\` and \`!ctc\`
 - Up to 8 Daily contracts at once instead of 5. If your Titan+ ends, you keep the ones you have
@@ -206,7 +208,7 @@ Related: [Titan+ docs](https://titan.tf/docs/economy/titan-plus), [Can I refund 
 		featured: true,
 		legacy: true,
 		number: 19,
-		revised: "2026-12-23T07:40:00.000Z",
+		revised: "2026-12-23T12:00:00.000Z",
 		slug: "plus-what-is-titan-plus",
 		title: "What is Titan+?",
 	},

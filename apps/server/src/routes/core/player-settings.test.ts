@@ -126,7 +126,9 @@ describe("GET /api/core/player-settings", () => {
 		expect(view.saved).toEqual([]);
 		expect(view.updatedAt).toEqual({});
 		expect(view.lockedSettings).toContain("nameColor");
-		expect(view.lockedOptions.chatPrefix).toEqual([21, 22, 23, 24, 25]);
+		expect(view.lockedOptions.chatPrefix).toEqual([
+			21, 22, 23, 24, 25, 27, 28, 29, 30, 31,
+		]);
 	});
 
 	test("choices stored before the list are read as they are", async () => {
@@ -272,7 +274,7 @@ describe("PATCH /api/core/player-settings", () => {
 			{ snow: false, volume: 33.5 },
 			{ radioVolume: 0 },
 			{ snow: "false" },
-			{ chatPrefix: 27 },
+			{ chatPrefix: 32 },
 			{ appearance: "pink" },
 			{ launchOptions: "x".repeat(513) },
 			{ launchOptions: "-novid\n-console" },
@@ -283,6 +285,21 @@ describe("PATCH /api/core/player-settings", () => {
 			expect([body, res.status]).toEqual([body, 400]);
 		}
 		expect((await read(user)).saved).toEqual([]);
+	});
+
+	test("an earned chat prefix needs what it shows (#814)", async () => {
+		const none = await makeUser();
+		const res = await call("PATCH", PATH, none, { chatPrefix: 29 });
+		expect(res.status).toBe(403);
+		const reborn = await makeUser({
+			rebirth: { at: new Date(), count: 2, spentXp: 0 },
+		});
+		expect((await read(reborn)).lockedOptions.chatPrefix).toEqual([
+			21, 22, 23, 24, 25, 27, 28, 30, 31,
+		]);
+		const saved = await call("PATCH", PATH, reborn, { chatPrefix: 29 });
+		expect(saved.status).toBe(200);
+		expect((await read(reborn)).values.chatPrefix).toBe(29);
 	});
 
 	test("Titan+ settings need Titan+, and one locked key saves nothing", async () => {

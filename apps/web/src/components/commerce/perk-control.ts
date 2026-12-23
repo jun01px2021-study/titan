@@ -16,7 +16,10 @@ type PerkTitle = (typeof SITE_PERK_TITLES)[number];
 
 const CONTROLS: Readonly<Record<PerkTitle, PerkControl | null>> = {
 	"Custom banner": { card: "profile" },
-	"Custom tag": { card: "in-game", keys: ["customTitle", "customTitleColor"] },
+	"Custom tag": {
+		card: "in-game",
+		keys: ["customTitle", "customTitleColor", "chatPrefixColor"],
+	},
 	"Custom URL": { card: "profile" },
 	"Name color": { card: "profile" },
 	"Target HUD": { card: "in-game", keys: ["targetHudColor"] },

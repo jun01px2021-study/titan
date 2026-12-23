@@ -10,10 +10,12 @@ import {
 	playerSettingsSet,
 } from "@hype/game-contract";
 
+import { heldPrefixesOf, type PrefixPlayer } from "../../core/chat-prefixes";
 import {
 	chatPrefixOf,
 	isFilledIn,
 	mayPickChatPrefix,
+	prefixNeeds,
 	type SettingsViewer,
 } from "../../core/player-settings";
 import { isPlus } from "../../core/settings";
@@ -22,6 +24,7 @@ import {
 	registerRevWatch,
 	registerSnapshotSection,
 } from "./registry";
+import type { ClientSession, ObjectId } from "./types";
 
 /** Default of every key: the shared list, and the fields only the game has. */
 const DEFAULTS = GameSettingsSchema.parse({
@@ -87,6 +90,25 @@ export function prefixIn(key: string, value: unknown): number | null {
 	return null;
 }
 
+/** Who picks the chat prefixes of a patch; what they hold is read only for a prefix that needs it (#814). */
+async function prefixViewer(
+	userId: ObjectId | null,
+	profile: (PrefixPlayer & { plusUntil?: Date | null }) | null,
+	prefixes: readonly number[],
+	session: ClientSession
+): Promise<SettingsViewer> {
+	const user = await UserModel.findById(userId, { role: 1 }, { session }).lean<{
+		role?: string;
+	}>();
+	return {
+		...(profile && prefixes.some(prefixNeeds)
+			? { held: await heldPrefixesOf(profile) }
+			: {}),
+		plus: isPlus(profile, user?.role),
+		role: user?.role,
+	};
+}
+
 export function registerSettings(): void {
 	registerEvent(playerSettingsSet, async (ctx, payload, session) => {
 		if (!ctx.userId) {
@@ -94,9 +116,20 @@ export function registerSettings(): void {
 		}
 		const profile = await ProfileModel.findOne(
 			{ userId: ctx.userId },
-			{ gameSettingsUpdatedAt: 1, plusUntil: 1 },
+			{
+				gameSettingsUpdatedAt: 1,
+				plusUntil: 1,
+				rebirth: 1,
+				steamId: 1,
+				userId: 1,
+			},
 			{ session }
-		).lean<{ gameSettingsUpdatedAt?: unknown; plusUntil?: Date | null }>();
+		).lean<
+			PrefixPlayer & {
+				gameSettingsUpdatedAt?: unknown;
+				plusUntil?: Date | null;
+			}
+		>();
 		const entries = Object.entries(payload.patch);
 		// A choice carried over from a game server's own storage counts from when
 		// the player made it, so the newest one wins whichever server is first (#1494).
@@ -106,15 +139,13 @@ export function registerSettings(): void {
 				: new Date(Math.min(payload.at * 1000, ctx.occurredAt.getTime()));
 		// A game server may only store a chat prefix the player may pick, by the
 		// rule of the website and the !settings menu (#729); others are ignored.
-		let viewer: SettingsViewer | null = null;
-		if (entries.some(([key, value]) => prefixIn(key, value) !== null)) {
-			const user = await UserModel.findById(
-				ctx.userId,
-				{ role: 1 },
-				{ session }
-			).lean<{ role?: string }>();
-			viewer = { plus: isPlus(profile, user?.role), role: user?.role };
-		}
+		const prefixes = entries
+			.map(([key, value]) => prefixIn(key, value))
+			.filter((value) => value !== null);
+		const viewer =
+			prefixes.length > 0
+				? await prefixViewer(ctx.userId, profile, prefixes, session)
+				: null;
 		const applied: string[] = [];
 		const ignored: string[] = [];
 		const $set: Record<string, unknown> = {};

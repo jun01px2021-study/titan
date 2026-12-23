@@ -122,6 +122,7 @@ export function register(): void {
 	registerRevWatch({
 		collection: "profiles",
 		fields: [
+			"chatPrefixColor",
 			"customTitle",
 			"customTitleColor",
 			"trailColor",

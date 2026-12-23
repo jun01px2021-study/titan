@@ -1,7 +1,7 @@
 // titan-chat: chat prefix choice and preview (legacy titan/chat/prefix.sp).
 // The !settings → Chat menu of titan-players runs `sm_chatprefix` /
 // `sm_chatprefix short`; the choice is stored in the `chatPrefix` setting
-// ("-1" off, "0" random, "1".."26"; legacy `leveltiers`). Names and who may
+// ("-1" off, "0" random, "1".."31"; legacy `leveltiers`). Names and who may
 // pick them come from the shared settings list (titan/settings.inc); the chat
 // line shows a special tag by the same rule (Format_PrefixAllowed, #729).
 
