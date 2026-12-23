@@ -165,6 +165,8 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
+      # A pull request leaves runners free for main (20 in all, #991).
+      max-parallel: ${{ github.event_name == 'pull_request' && 3 || 9 }}
       matrix:
         group: [0, 1, 2, 3, 4, 5, 6, 7, 8] # scripts/ci/test-group.sh: 0 = plans, security, packages; 1-8 = 3 server shards of 24 each
     steps:
@@ -678,43 +680,30 @@ jobs:
       # copied node_modules fail the job; .grype.yaml holds accepted ones.
       - name: Scan hype-server
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with:
-          sbom: ${{ runner.temp }}/sbom/hype-server.cdx.json
-          only-fixed: true
-          severity-cutoff: high
-          output-format: table
+        with: { sbom: "${{ runner.temp }}/sbom/hype-server.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }
       - name: Scan hype-web
         if: ${{ !cancelled() }}
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with:
-          sbom: ${{ runner.temp }}/sbom/hype-web.cdx.json
-          only-fixed: true
-          severity-cutoff: high
-          output-format: table
+        with: { sbom: "${{ runner.temp }}/sbom/hype-web.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }
       - name: Scan hype-docs
         if: ${{ !cancelled() }}
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with:
-          sbom: ${{ runner.temp }}/sbom/hype-docs.cdx.json
-          only-fixed: true
-          severity-cutoff: high
-          output-format: table
+        with: { sbom: "${{ runner.temp }}/sbom/hype-docs.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }
       - name: Scan hype-trade-bot
         if: ${{ !cancelled() }}
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with:
-          sbom: ${{ runner.temp }}/sbom/hype-trade-bot.cdx.json
-          only-fixed: true
-          severity-cutoff: high
-          output-format: table
+        with: { sbom: "${{ runner.temp }}/sbom/hype-trade-bot.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }
       - name: Scan hype-discord-bot
         if: ${{ !cancelled() }}
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with:
-          sbom: ${{ runner.temp }}/sbom/hype-discord-bot.cdx.json
-          only-fixed: true
-          severity-cutoff: high
-          output-format: table
+        with: { sbom: "${{ runner.temp }}/sbom/hype-discord-bot.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }
+
+  # The release images of a push to main, built next to its checks: a green
+  # commit always has them and no commit builds them twice (#991).
+  images:
+    name: Release images
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/release-images.yml
 
   # The deploy signal (autoship, #991). Biome, scans, full-only suites: CI OK.
   ship-ok:
@@ -735,7 +724,7 @@ jobs:
   ci-ok:
     name: CI OK
     if: always()
-    needs: [changes, types, secrets, audit, test, game-probe, chaos, build, native-bundle, extension-e2e, e2e, e2e-docs, native-e2e, ops-smoke, docker-images, ship-ok]
+    needs: [changes, types, secrets, audit, test, game-probe, chaos, build, native-bundle, extension-e2e, e2e, e2e-docs, native-e2e, ops-smoke, docker-images, images, ship-ok]
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:

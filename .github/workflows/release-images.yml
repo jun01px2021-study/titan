@@ -10,12 +10,10 @@ name: Release images
 # Rollback on the box (one command): titan-ops/hype-ship.sh --rollback (fetches the previous version's artifacts
 # when the box no longer has its images).
 #
-# A build starts with the CI run of a main commit and builds the same commit (#991): built on the push, the newest
-# waiting image build and the newest waiting CI run were often two different commits, and the green one had no images.
+# ci.yml calls this for every push to main it checks (job images, #991): built on the push itself, the newest waiting
+# image build and the newest waiting CI run were often two different commits, and the green one had no images.
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [in_progress]
+  workflow_call:
   # By hand, or from the deploy PC when a green commit has no images.
   workflow_dispatch:
     inputs:
@@ -24,27 +22,20 @@ on:
         required: false
         default: ""
 
-# The deploy PC finds a commit's build by this name (a workflow_run run carries the branch head, not its commit).
-run-name: Release images ${{ inputs.sha || github.event.workflow_run.head_sha || github.sha }}
+# The deploy PC finds a build it asked for by this name.
+run-name: Release images ${{ inputs.sha || github.sha }}
 
 permissions:
   contents: read
 
 # One build per commit. CI runs on main take turns, so at most two commits build side by side.
 concurrency:
-  group: release-images-${{ inputs.sha || github.event.workflow_run.head_sha || github.sha }}
+  group: release-images-${{ inputs.sha || github.sha }}
   cancel-in-progress: false
 
 jobs:
   image:
     name: Image ${{ matrix.app }}
-    # Only the first try of a CI run for a push to main in this repository, never a pull request's.
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.run_attempt == 1)
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 30
     strategy:
@@ -83,7 +74,7 @@ jobs:
       # Full commit history without file trees: the build number (HYPE_BUILD) is the commit count, as on the pool.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.sha || github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ inputs.sha || github.sha }}
           fetch-depth: 0
           filter: tree:0
           persist-credentials: false
