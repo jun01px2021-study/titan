@@ -75,7 +75,8 @@ jobs:
           ITEMS: ${{ inputs.items }}
         # ITEMS is split into ids on purpose.
         run: bun apps/web/scripts/wardrobe-art/render-wardrobe-art.ts --out "$RUNNER_TEMP/item-art/wardrobe" $ITEMS
-      - if: ${{ !cancelled() }}
+      # Also after a time-out: the pictures that did come out.
+      - if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: item-art

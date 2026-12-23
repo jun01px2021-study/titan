@@ -182,7 +182,11 @@ async function stand() {
 	}
 	const pixel = await (act ? standMerc(act) : standHead(effect ?? 0));
 	page.draw = (ms) => {
-		tick(ms);
+		if (!act) {
+			// An effect moves on by a twentieth of a second at most.
+			tick(ms / 2);
+		}
+		tick(act ? ms : ms / 2);
 		// In the same task as the frame: the canvas is cleared after it.
 		return read(pixel);
 	};

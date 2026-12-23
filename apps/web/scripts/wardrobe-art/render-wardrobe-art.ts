@@ -13,7 +13,7 @@
 // It stops when a figure runs into the edge of the canvas, so no hand, foot
 // or flame is ever cut off. A new item needs its animation in
 // components/wardrobe/wardrobe-acts.ts first. After new pictures, raise
-// WARDROBE_ART in packages/contracts/src/wardrobe-catalog.ts: browsers keep
+// DRAWING in packages/contracts/src/wardrobe-art.ts: browsers keep
 // the old ones.
 //
 // The models come from titan.tf, so this runs on GitHub Actions:
@@ -31,7 +31,7 @@ import { bestLoop, crossFade, type Frame } from "./loops";
 const SITE = "https://titan.tf";
 /** What the page may read through this server: models and the item data. */
 const REMOTE = ["/assets/", "/api/tf2-data/files/"];
-const LOAD_MS = 5 * 60_000;
+const LOAD_MS = 2 * 60_000;
 /** The longest side of a still and of a moving picture, in pixels. */
 const STILL = 720;
 const LOOP = 440;
@@ -123,12 +123,16 @@ async function open(id: string, scale: number) {
 	page.setDefaultTimeout(LOAD_MS);
 	page.on("pageerror", (e) => console.error(e));
 	await page.goto(`http://127.0.0.1:${server.port}/?item=${id}`);
-	await page.waitForFunction("window.ready || window.failed");
+	// By the clock: the page keeps its frames for the script, so waiting for
+	// one of them never ends.
+	await page.waitForFunction("window.ready || window.failed", undefined, {
+		polling: 250,
+	});
 	const failed = await page.evaluate(
 		() => (window as unknown as ArtPage).failed
 	);
 	if (failed) {
-		throw new Error(`${id}: ${failed}`);
+		throw new Error(failed);
 	}
 	return {
 		close: () => page.close(),
@@ -138,10 +142,10 @@ async function open(id: string, scale: number) {
 				ms
 			);
 			if (!cut) {
-				throw new Error(`${id}: an empty picture`);
+				throw new Error("an empty picture");
 			}
 			if (cut.edge) {
-				throw new Error(`${id}: the figure runs into the edge`);
+				throw new Error("the figure runs into the edge");
 			}
 			return cut;
 		},
@@ -240,7 +244,7 @@ async function moving(item: WardrobeItem, file: string) {
 	const frames = extra > 0 ? crossFade(all, extra) : bestLoop(all, FPS);
 	const [first] = frames;
 	if (!first) {
-		throw new Error(`${item.id}: no frames`);
+		throw new Error("no frames");
 	}
 	const { size } = await sharp(
 		Buffer.concat(frames.map((frame) => frame.data)),
@@ -278,7 +282,7 @@ async function still(item: WardrobeItem, file: string) {
 	const skip = Math.round((STILL_AT[item.id] ?? 0) * FPS);
 	const [frame] = await framed(await film(item.id, 1, skip), STILL);
 	if (!frame) {
-		throw new Error(`${item.id}: no picture`);
+		throw new Error("no picture");
 	}
 	const { size } = await asSharp(frame)
 		.webp({ alphaQuality: 95, effort: 6, quality: 84 })
@@ -302,7 +306,9 @@ try {
 			}
 		} catch (e) {
 			// The others still come out, for review.
-			failures.push(String((e as Error).message));
+			const why = `${item.id}: ${(e as Error).message}`;
+			console.error(why);
+			failures.push(why);
 		}
 	}
 	await Promise.all(
