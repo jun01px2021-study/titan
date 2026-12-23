@@ -1,8 +1,8 @@
 # Idle server
 
 A server to leave the game open on (titantf/titan#1530). titan-mvm-2, before that HK 2 MvM, is the
-first one since 23 Dec 2026. It runs `achievement_engineer` and nothing else,
-on the 32-bit `srcds_run` like every other server (the 64-bit one crashed it and ran without the anti-cheat).
+first one since 23 Dec 2026. It runs `achievement_engineer` and `ach_idle_superbox_v1` (`rotations/idle.txt`; with no
+time limit the map changes only by a vote or an admin), on the 32-bit `srcds_run` like every other server (the 64-bit one crashed it and ran without the anti-cheat).
 
 `TITAN_IDLE=1` writes `titan_idle 1` to `server.cfg`. titan-server (`titan-server/idle.sp`) then:
 
