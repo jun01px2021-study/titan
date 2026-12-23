@@ -42,6 +42,8 @@
 // cash: MvM cash past TF2's 30,000 cap (CTFPlayer::AddCurrency detour, #1381). cash-keep: cash given
 // by Set Cash or a Cash Pack stays after a lost wave (TitanMvm_GiveCash, #1327). cash-carry and
 // cash-carry-pure: a Cash Pack used in setup carries over when the mission changes first (#1539).
+// bullets and bullet-limit: a gun fires at most 3 times its bullets, with the same damage. On Machine Attacks maps
+// ma-weapon-bans does it instead (#1453).
 // upgrade-net: a big upgrade buy no longer overflows the player's connection (#900).
 // upgrade-refund: a full refund gives the kit once, not once for each upgrade step (#1675).
 // inspect-cash: the real cash of the player you inspect, in chat (#1327).
@@ -140,6 +142,8 @@
 #include "titan-mvm/cash-keep.sp"
 #include "titan-mvm/cash-carry-pure.sp"
 #include "titan-mvm/cash-carry.sp"
+#include "titan-mvm/bullets.sp"
+#include "titan-mvm/bullet-limit.sp"
 #include "titan-mvm/upgrade-net.sp"
 #include "titan-mvm/upgrade-refund.sp"
 #include "titan-mvm/inspect-cash.sp"
@@ -259,9 +263,14 @@ public void OnPluginStart()
 	Timer_Init();
 	Episode_Init();
 	Guide_Init();
+	Bullets_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Mvm_ResetClient(client);
+		if (IsClientInGame(client))
+		{
+			Bullets_ClientIn(client);
+		}
 		if (g_bApi && Mvm_IsHuman(client) && TitanAPI_IsPlayerLoaded(client))
 		{
 			Mvm_LoadSettings(client);
@@ -363,6 +372,12 @@ public void OnPluginEnd()
 	Rating_OnPluginEnd();
 	Guide_OnPluginEnd();
 	UpLists_OnPluginEnd();
+	Bullets_End();
+}
+
+public void OnClientPutInServer(int client)
+{
+	Bullets_ClientIn(client);
 }
 
 public void OnClientDisconnect_Post(int client)
@@ -398,6 +413,7 @@ public void OnClientDisconnect(int client)
 	Timer_OnDisconnect(client);
 	RatingTimes_OnDisconnect(client);
 	Guide_OnDisconnect(client);
+	Bullets_Forget(client);
 	Mvm_ResetClient(client);
 }
 
