@@ -32,6 +32,7 @@ interface PayoutLean {
 	sentAt?: Date;
 	state: BotPayoutState;
 	steamWaitSince?: Date;
+	steamWaitTriedAt?: Date;
 	tradeId?: string;
 	tradeOfferId?: string;
 	tradeStatus?: number;
@@ -41,6 +42,23 @@ export type PayoutOrderLean = Omit<ExchangeOrderLean, "payout"> & {
 	payout?: PayoutLean | null;
 	steamId?: string;
 };
+
+/**
+ * The bot asks every minute while it runs and may send. After this long without
+ * a try it is something else that holds the line up, not Steam.
+ */
+export const STEAM_TRY_MAX_AGE_MS = 10 * 60_000;
+
+/** Since when Steam does not answer about an order the bot keeps trying. */
+export const steamWaitSince = (
+	payout: PayoutLean | null | undefined,
+	now: Date
+): Date | null =>
+	payout?.steamWaitSince &&
+	payout.steamWaitTriedAt &&
+	now.getTime() - payout.steamWaitTriedAt.getTime() < STEAM_TRY_MAX_AGE_MS
+		? payout.steamWaitSince
+		: null;
 
 /** A withdrawal nobody has finished yet. */
 export const WITHDRAWAL = { status: "pending", type: "Withdraw Gems" } as const;

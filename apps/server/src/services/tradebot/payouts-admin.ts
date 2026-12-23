@@ -18,7 +18,9 @@ import {
 	PAYOUT_SENDING_MAX_MS,
 	type PayoutOrderLean,
 	payoutTarget,
+	STEAM_TRY_MAX_AGE_MS,
 	sendingAllowed,
+	steamWaitSince,
 	WITHDRAWAL,
 } from "./payout-order";
 import { payoutPlayers } from "./payout-players";
@@ -196,7 +198,7 @@ export async function adminListPayouts(
 			state: r.payout?.state ?? null,
 			steamCheck: r.payout?.state === "review" && needsSteamCheck(r.payout),
 			steamId: r.steamId ?? "",
-			steamWaitSince: isoOrNull(r.payout?.steamWaitSince),
+			steamWaitSince: isoOrNull(steamWaitSince(r.payout, now)),
 			tradeOfferId: r.payout?.tradeOfferId ?? null,
 			userId: String(r.userId),
 		})),
@@ -211,6 +213,7 @@ export const STEAM_WAIT_MAX_MS = 30 * 60_000;
 /**
  * Approved withdrawals the bot cannot take because Steam has not answered about
  * the player's bans for a long time. The whole line stands still behind one.
+ * Only while the bot keeps asking: without a recent try it is not Steam.
  */
 export const countPayoutsWaitingForSteam = async (
 	config: TradebotConfig,
@@ -222,6 +225,9 @@ export const countPayoutsWaitingForSteam = async (
 				"payout.state": "approved",
 				"payout.steamWaitSince": {
 					$lte: new Date(now.getTime() - STEAM_WAIT_MAX_MS),
+				},
+				"payout.steamWaitTriedAt": {
+					$gt: new Date(now.getTime() - STEAM_TRY_MAX_AGE_MS),
 				},
 			})
 		: 0;

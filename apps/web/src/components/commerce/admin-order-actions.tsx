@@ -58,8 +58,10 @@ interface OrdersPreview {
 /** What the staff member confirmed in the dialog, for the server to check. */
 export interface OrderConfirmations {
 	checkedOnSteam: boolean;
-	/** What was not met when staff ticked "Deliver it anyway". */
-	seenRequirements: Pick<WithdrawalRequirementFacts, "key" | "state">[];
+	/** What was not met, by order, when staff ticked "Deliver it anyway". */
+	seenRequirements: (Pick<WithdrawalRequirementFacts, "key" | "state"> & {
+		orderId: string;
+	})[];
 }
 
 export function useOrderAction(onDone: () => void) {
@@ -87,16 +89,13 @@ export function useOrderAction(onDone: () => void) {
 	});
 }
 
-/** Each unmet requirement once, as the server compares it. */
+/** What is not met of each order, as the server compares it. */
 const requirementsShown = (
 	unmet: UnmetWithdrawal[]
-): OrderConfirmations["seenRequirements"] => [
-	...new Map(
-		unmet
-			.flatMap((u) => u.missing)
-			.map(({ key, state }) => [`${key}:${state}`, { key, state }] as const)
-	).values(),
-];
+): OrderConfirmations["seenRequirements"] =>
+	unmet.flatMap(({ id, missing }) =>
+		missing.map(({ key, state }) => ({ key, orderId: id, state }))
+	);
 
 const ACTION_VERB: Record<Action, string> = {
 	deliver: "Mark delivered",

@@ -35,6 +35,8 @@ export const exchangePayoutSchema = new Schema(
 		steamCheckedById: { ref: "User", type: ObjectId },
 		/** Next in line, and Steam has not answered about the account since then. */
 		steamWaitSince: { type: Date },
+		/** The last time the bot asked for it and Steam did not answer. */
+		steamWaitTriedAt: { type: Date },
 		tradeId: { type: String },
 		tradeOfferId: { type: String },
 		/** Last ETradeStatus seen for the trade (3 = Complete). */

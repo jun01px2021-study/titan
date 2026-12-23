@@ -32,6 +32,7 @@ import {
 	type PayoutOrderLean,
 	payoutTarget,
 	sendingAllowed,
+	steamWaitSince,
 	WITHDRAWAL,
 } from "./payout-order";
 import {
@@ -69,36 +70,49 @@ async function sentToday(
 	return (row?.scrap ?? 0) / SCRAP_PER_REFINED;
 }
 
+/** Steam answered, or it no longer matters whether it does. */
+const NO_STEAM_WAIT = {
+	"payout.steamWaitSince": "",
+	"payout.steamWaitTriedAt": "",
+} as const;
+
 /** The order is no longer something the bot may send: staff look at it. */
 const toReview = (orderId: ObjectId, reason: string, session: ClientSession) =>
 	ExchangeOrderModel.updateOne(
 		{ _id: orderId, ...WITHDRAWAL, "payout.state": "approved" },
 		{
 			$set: { "payout.reason": reason, "payout.state": "review" },
-			$unset: { "payout.steamWaitSince": "" },
+			$unset: NO_STEAM_WAIT,
 		},
 		{ session }
 	);
 
-/** Steam did not answer: the order keeps its place, and staff see since when. */
-const waitForSteam = (orderId: ObjectId, now: Date, session: ClientSession) =>
+/**
+ * Steam did not answer: the order keeps its place, and staff see since when.
+ * After a break (switched off, bot away) the wait starts again.
+ */
+const waitForSteam = (
+	order: PayoutOrderLean,
+	now: Date,
+	session: ClientSession
+) =>
 	ExchangeOrderModel.updateOne(
+		{ _id: order._id, ...WITHDRAWAL, "payout.state": "approved" },
 		{
-			_id: orderId,
-			...WITHDRAWAL,
-			"payout.state": "approved",
-			"payout.steamWaitSince": { $exists: false },
+			$set: {
+				"payout.steamWaitSince": steamWaitSince(order.payout, now) ?? now,
+				"payout.steamWaitTriedAt": now,
+			},
 		},
-		{ $set: { "payout.steamWaitSince": now } },
 		{ session }
 	);
 
-/** Steam answered, but the day has no room for the order yet. */
-const waitForRoom = (orderId: ObjectId, session: ClientSession) =>
+/** Steam answered, but the order has to wait for something else. */
+const waitForTurn = (orderId: ObjectId, session?: ClientSession) =>
 	ExchangeOrderModel.updateOne(
 		{ _id: orderId, "payout.steamWaitSince": { $exists: true } },
-		{ $unset: { "payout.steamWaitSince": "" } },
-		{ session }
+		{ $unset: NO_STEAM_WAIT },
+		session ? { session } : {}
 	);
 
 /**
@@ -132,7 +146,7 @@ export async function claimPayout(
 			try {
 				target = await payoutTarget(order, config, session);
 				if (!(await assertRequirements(order, steam, now, session))) {
-					await waitForSteam(order._id, now, session);
+					await waitForSteam(order, now, session);
 					return null; // stays approved
 				}
 			} catch (error) {
@@ -144,14 +158,14 @@ export async function claimPayout(
 			}
 			const today = await sentToday(now, order._id, session);
 			if (today + orderValue(order) > config.payouts.dailyRefined) {
-				await waitForRoom(order._id, session);
+				await waitForTurn(order._id, session);
 				return null; // stays approved; taken once the day has room again
 			}
 			const { modifiedCount } = await ExchangeOrderModel.updateOne(
 				{ _id: order._id, ...WITHDRAWAL, "payout.state": "approved" },
 				{
 					$set: { "payout.claimedAt": now, "payout.state": "sending" },
-					$unset: { "payout.steamWaitSince": "" },
+					$unset: NO_STEAM_WAIT,
 				},
 				{ session }
 			);
@@ -159,6 +173,8 @@ export async function claimPayout(
 		});
 	} catch (error) {
 		if (isDuplicateKey(error)) {
+			// The claim, and that Steam had answered, were rolled back together.
+			await waitForTurn(next._id);
 			throw wrapError(
 				error,
 				409,

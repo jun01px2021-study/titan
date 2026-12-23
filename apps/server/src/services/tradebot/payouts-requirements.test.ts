@@ -236,39 +236,83 @@ describe("when the bot takes a withdrawal", () => {
 		expect((await claimPayout(config, NOW))?.orderId).toBe(o.id);
 	});
 
-	test("staff hear about it when Steam has not answered for long", async () => {
-		const o = await approved();
+	describe("staff hear about it when Steam has not answered for long", () => {
+		const MIN = 60_000;
 		const later = (ms: number) => new Date(NOW.getTime() + ms);
 		const waiting = (ms: number, c = config) =>
 			countPayoutsWaitingForSteam(c, later(ms));
-		const sinceOf = async () => (await orderOf(o.id))?.payout?.steamWaitSince;
-		await steamSays(o.steamId, new Error("down"));
-		await claimPayout(config, NOW);
-		await claimPayout(config, later(60_000));
-		// The first try counts, not the latest.
-		expect(await sinceOf()).toEqual(NOW);
-		const { items } = await adminListPayouts(config, NOW, staff.id);
-		expect(items[0]?.steamWaitSince).toBe(NOW.toISOString());
-		expect(await waiting(STEAM_WAIT_MAX_MS - 1)).toBe(0);
-		expect(await waiting(STEAM_WAIT_MAX_MS)).toBe(1);
-		// Switched off, the bot does not ask: nobody has to look.
-		expect(
-			await waiting(STEAM_WAIT_MAX_MS, { ...config, enabled: false })
-		).toBe(0);
-		// Steam answers, but the day has no room: no longer Steam's fault.
-		steam.clear();
-		const full = {
-			...config,
-			payouts: { ...config.payouts, dailyRefined: 5 },
+		const sinceOf = async (o: Order) =>
+			(await orderOf(o.id))?.payout?.steamWaitSince;
+		const listed = async (ms: number) =>
+			(await adminListPayouts(config, later(ms), staff.id)).items[0]
+				?.steamWaitSince;
+		/** The bot asks at each of these minutes, and Steam does not answer. */
+		const triesAt = async (o: Order, minutes: number[]) => {
+			await steamSays(o.steamId, new Error("down"));
+			for (const minute of minutes) {
+				// biome-ignore lint/performance/noAwaitInLoops: one question after the other
+				expect(await claimPayout(config, later(minute * MIN))).toBeNull();
+			}
 		};
-		expect(await claimPayout(full, later(120_000))).toBeNull();
-		expect(await sinceOf()).toBeUndefined();
-		await steamSays(o.steamId, new Error("down"));
-		await claimPayout(config, later(180_000));
-		expect(await sinceOf()).toEqual(later(180_000));
-		steam.clear();
-		expect((await claimPayout(config, later(240_000)))?.orderId).toBe(o.id);
-		expect(await sinceOf()).toBeUndefined();
+
+		test("counted from the first try, while the bot keeps asking", async () => {
+			const o = await approved();
+			await triesAt(o, [0, 9, 18, 27]);
+			expect(await sinceOf(o)).toEqual(NOW);
+			expect(await listed(28 * MIN)).toBe(NOW.toISOString());
+			expect(await waiting(STEAM_WAIT_MAX_MS - 1)).toBe(0);
+			expect(await waiting(STEAM_WAIT_MAX_MS)).toBe(1);
+			// Switched off, the bot does not ask: nobody has to look.
+			expect(
+				await waiting(STEAM_WAIT_MAX_MS, { ...config, enabled: false })
+			).toBe(0);
+		});
+
+		test("not when the bot stopped asking, and the wait starts again after it", async () => {
+			const o = await approved();
+			await triesAt(o, [0, 1]);
+			expect(await waiting(STEAM_WAIT_MAX_MS)).toBe(0);
+			expect(await listed(STEAM_WAIT_MAX_MS)).toBeNull();
+			await triesAt(o, [120]);
+			expect(await sinceOf(o)).toEqual(later(120 * MIN));
+			expect(await waiting(121 * MIN)).toBe(0);
+		});
+
+		test("not when Steam answers and the day has no room", async () => {
+			const o = await approved();
+			await triesAt(o, [0]);
+			steam.clear();
+			const full = {
+				...config,
+				payouts: { ...config.payouts, dailyRefined: 5 },
+			};
+			expect(await claimPayout(full, later(MIN))).toBeNull();
+			expect((await orderOf(o.id))?.payout).not.toHaveProperty(
+				"steamWaitSince"
+			);
+			expect((await orderOf(o.id))?.payout).not.toHaveProperty(
+				"steamWaitTriedAt"
+			);
+			await triesAt(o, [2]);
+			expect(await sinceOf(o)).toEqual(later(2 * MIN));
+			steam.clear();
+			expect((await claimPayout(config, later(3 * MIN)))?.orderId).toBe(o.id);
+			expect(await sinceOf(o)).toBeUndefined();
+		});
+
+		test("not when Steam answers while another one is being sent", async () => {
+			const first = await approved();
+			expect((await claimPayout(config, NOW))?.orderId).toBe(first.id);
+			const second = await approved();
+			await triesAt(second, [0]);
+			expect(await sinceOf(second)).toEqual(NOW);
+			steam.clear();
+			await expect(claimPayout(config, later(MIN))).rejects.toMatchObject({
+				code: "PAYOUT_BUSY",
+			});
+			expect((await orderOf(second.id))?.payout?.state).toBe("approved");
+			expect(await sinceOf(second)).toBeUndefined();
+		});
 	});
 
 	test("no answer from Steam and a missing level: it goes to staff", async () => {

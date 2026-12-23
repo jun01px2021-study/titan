@@ -140,15 +140,19 @@ export async function unmetByPlayer(
 
 /**
  * 409 until staff say that they saw what is not met. Something that turned up
- * since (Steam answered with a ban, say) is shown to them first.
+ * since (Steam answered with a ban, or the player placed another withdrawal)
+ * is shown to them first.
  */
 export function assertUnmetSeen(
 	unmet: UnmetWithdrawal[],
 	seen: SeenRequirements = []
 ): void {
-	const isSeen = (r: WithdrawalRequirement) =>
-		seen.some((s) => s.key === r.key && s.state === r.state);
-	if (!unmet.every((u) => u.missing.every(isSeen))) {
+	const known = new Set(
+		seen.map((s) => `${s.orderId.toLowerCase()}:${s.key}:${s.state}`)
+	);
+	const isSeen = ({ id, missing }: UnmetWithdrawal) =>
+		missing.every((r) => known.has(`${id}:${r.key}:${r.state}`));
+	if (!unmet.every(isSeen)) {
 		throw new CommerceError(
 			409,
 			"REQUIREMENTS_NOT_MET",

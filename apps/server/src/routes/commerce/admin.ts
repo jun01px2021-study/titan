@@ -301,8 +301,8 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 	 * A withdrawal the bot may have made an offer for needs `checkedOnSteam`
 	 * (409 STEAM_CHECK_REQUIRED with the offers known).
 	 * Delivering one whose player does not meet the requirements needs
-	 * `seenRequirements`, everything staff were shown (409 REQUIREMENTS_NOT_MET
-	 * when there is more), and is logged.
+	 * `seenRequirements`, everything staff were shown by order (409
+	 * REQUIREMENTS_NOT_MET when there is more), and is logged.
 	 */
 	.post(
 		"/orders/:action",

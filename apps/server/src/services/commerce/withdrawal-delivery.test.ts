@@ -120,7 +120,10 @@ describe("a withdrawal delivered by hand", () => {
 		expect(await statusOf(orderId)).toBe("pending");
 		await processOrders(
 			"deliver",
-			{ orderId, seenRequirements: [{ key: "level", state: "missing" }] },
+			{
+				orderId,
+				seenRequirements: [{ key: "level", orderId, state: "missing" }],
+			},
 			staff
 		);
 		expect(await statusOf(orderId)).toBe("delivered");
@@ -144,7 +147,7 @@ describe("a withdrawal delivered by hand", () => {
 
 	test("something that turned up since is shown first", async () => {
 		const { orderId, steamId, userId } = await withdrawal();
-		const level = { key: "level", state: "missing" } as const;
+		const level = { key: "level", orderId, state: "missing" } as const;
 		await dropLevel(userId);
 		await SteamBanCheckModel.deleteMany({});
 		steamIsDown = true;
@@ -157,8 +160,12 @@ describe("a withdrawal delivered by hand", () => {
 			checkedAt: new Date(),
 			steamId,
 		});
-		const unchecked = { key: "steamBan", state: "unknown" } as const;
-		const banned = { key: "steamBan", state: "missing" } as const;
+		const unchecked = {
+			key: "steamBan",
+			orderId,
+			state: "unknown",
+		} as const;
+		const banned = { key: "steamBan", orderId, state: "missing" } as const;
 		await expect(
 			processOrders(
 				"deliver",
@@ -173,6 +180,31 @@ describe("a withdrawal delivered by hand", () => {
 			staff
 		);
 		expect(await statusOf(orderId)).toBe("delivered");
+	});
+
+	test("one placed after staff looked is not delivered with the others", async () => {
+		const { orderId, userId } = await withdrawal();
+		await dropLevel(userId);
+		const target = { userId: String(userId) };
+		const seenOf = async () =>
+			(await previewOrders("deliver", target)).unmet.flatMap((u) =>
+				u.missing.map(({ key, state }) => ({ key, orderId: u.id, state }))
+			);
+		const seen = await seenOf();
+		await ProfileModel.updateOne({ userId }, { $set: { score: 25_000 } });
+		const { order } = await withdrawGems(userId, 2, crypto.randomUUID());
+		await dropLevel(userId);
+		await expect(
+			processOrders("deliver", { ...target, seenRequirements: seen }, staff)
+		).rejects.toMatchObject({ code: "REQUIREMENTS_NOT_MET", status: 409 });
+		expect(await statusOf(orderId)).toBe("pending");
+		expect(await statusOf(order.id)).toBe("pending");
+		await processOrders(
+			"deliver",
+			{ ...target, seenRequirements: await seenOf() },
+			staff
+		);
+		expect(await statusOf(order.id)).toBe("delivered");
 	});
 
 	test("can always be refunded or marked failed", async () => {

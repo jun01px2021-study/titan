@@ -11,6 +11,8 @@ import {
 	WITHDRAWAL_REQUIREMENT_STATES,
 } from "./withdrawal-limits";
 
+const OBJECT_ID = /^[a-f0-9]{24}$/i;
+
 export const withdrawalSettingsSchema = z.object({
 	dailyMax: z.number().int().min(0).max(1000),
 	dailyPerLevel: z.number().int().min(0).max(100),
@@ -46,10 +48,17 @@ export const withdrawalRequirementSchema = z.object({
 });
 export type WithdrawalRequirement = z.infer<typeof withdrawalRequirementSchema>;
 
-/** What staff saw was not met before they delivered a withdrawal anyway. */
+/**
+ * What staff saw was not met before they delivered withdrawals anyway, for
+ * each order they were shown: a later one was not part of that answer.
+ */
 export const seenRequirementsSchema = z
-	.array(withdrawalRequirementSchema.pick({ key: true, state: true }))
-	.max(WITHDRAWAL_REQUIREMENT_KEYS.length * 2);
+	.array(
+		withdrawalRequirementSchema
+			.pick({ key: true, state: true })
+			.extend({ orderId: z.string().regex(OBJECT_ID, "Invalid id") })
+	)
+	.max(2000);
 export type SeenRequirements = z.infer<typeof seenRequirementsSchema>;
 
 /** GET /api/commerce/exchange/requirements */

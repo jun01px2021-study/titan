@@ -246,7 +246,7 @@ export interface OrderTarget {
 	/** Staff saw on Steam that no offer of the bot is open or accepted. */
 	checkedOnSteam?: boolean;
 	orderId?: string;
-	/** The unmet withdrawal requirements staff saw and deliver in spite of. */
+	/** The unmet requirements staff saw, by order, and deliver in spite of. */
 	seenRequirements?: SeenRequirements;
 	/** Only this queue type (the queue row's type); omit for every type. */
 	type?: ExchangeOrderType;
