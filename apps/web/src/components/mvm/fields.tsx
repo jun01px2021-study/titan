@@ -30,12 +30,12 @@ import { TOUCH_ROW } from "./touch";
 
 const TOUCH_PICK = "w-full max-sm:h-11! pointer-coarse:h-11!";
 
-/** The columns fields stand in. */
-export const FIELD_GRID = "grid gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-3";
-
-/** The same beside a robot's preview: by the room there is, not the screen. */
-export const ROBOT_GRID =
+/** The columns fields stand in, by the room there is and not the screen. */
+export const FIELD_GRID =
 	"grid gap-x-4 gap-y-5 @md:grid-cols-2 @3xl:grid-cols-3";
+
+/** The same beside a robot's preview. */
+export const ROBOT_GRID = FIELD_GRID;
 
 export function Hint({ children }: { children: ReactNode }) {
 	return <p className="text-muted-foreground text-xs">{children}</p>;

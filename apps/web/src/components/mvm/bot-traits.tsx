@@ -35,7 +35,7 @@ export function FlagsField({
 				: [...bot.attributes, flag],
 		});
 	return (
-		<div className="grid gap-x-4 gap-y-5 lg:grid-cols-2">
+		<div className="grid @lg:grid-cols-2 gap-x-4 gap-y-5">
 			{groups.map((group) => (
 				<fieldset className="grid min-w-0 content-start" key={group.title}>
 					<legend className="mb-2">

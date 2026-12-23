@@ -141,7 +141,7 @@ export function AttributeRows({
 				<FieldLabel {...look} />
 			</legend>
 			{rows.length > 0 ? (
-				<ul className="grid gap-1.5 lg:grid-cols-2">
+				<ul className="grid @xl:grid-cols-2 gap-1.5">
 					{rows.map((row) => (
 						<li
 							className="flex min-w-0 items-start gap-2 rounded-lg bg-tint p-2.5"

@@ -275,12 +275,12 @@ function EntryCard({
 						)}
 					/>
 				</button>
-				<div className="max-sm:hidden">{actions}</div>
+				<div className="@max-md:hidden">{actions}</div>
 			</div>
 			<CheckNotes checks={open ? looseChecks(own) : own} />
 			{open ? (
 				<>
-					<div className="sm:hidden">{actions}</div>
+					<div className="@md:hidden">{actions}</div>
 					<CheckPlaceProvider value={{ entryId: entry.id }}>
 						<EntryFields entry={entry} onChange={onChange} />
 					</CheckPlaceProvider>

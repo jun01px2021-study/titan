@@ -37,7 +37,7 @@ export function OutputControl({ look, node, onChange }: KeyControlProps) {
 			<legend className="mb-1.5">
 				<FieldLabel {...look} />
 			</legend>
-			<div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
+			<div className="grid @md:grid-cols-2 gap-x-3 gap-y-4">
 				<NameField
 					{...target}
 					group="map"

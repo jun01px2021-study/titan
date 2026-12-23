@@ -164,7 +164,7 @@ export function WavePanel({
 						waveId={wave.id}
 					/>
 				</div>
-				<div className="grid gap-5 sm:grid-cols-2">
+				<div className="grid @md:grid-cols-2 gap-5">
 					<NumberField
 						group="timer"
 						hint="Seconds before the next wave starts on its own."

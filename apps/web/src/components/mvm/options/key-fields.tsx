@@ -121,7 +121,7 @@ function EntryCard({
 	open: boolean;
 }) {
 	return (
-		<li className="min-w-0 lg:col-span-2" data-key={info.key}>
+		<li className="@xl:col-span-2 min-w-0" data-key={info.key}>
 			<NamedRow
 				icon={<OptionIcon group={info.group} />}
 				kind={entryKind(info)}
@@ -160,7 +160,7 @@ function KeyCard({
 		<li
 			className={cn(
 				"flex min-w-0 items-start gap-2 rounded-lg bg-tint p-2.5",
-				WIDE.has(info.type) && "lg:col-span-2"
+				WIDE.has(info.type) && "@xl:col-span-2"
 			)}
 			data-key={info.key}
 		>
@@ -318,7 +318,7 @@ export function KeyFields({
 	return (
 		<div className="grid min-w-0 gap-3">
 			{cards.length > 0 ? (
-				<ul className="grid grid-flow-row-dense gap-1.5 lg:grid-cols-2">
+				<ul className="grid grid-flow-row-dense @xl:grid-cols-2 gap-1.5">
 					{cards.map(({ at, info, node }) => {
 						const card = {
 							info,

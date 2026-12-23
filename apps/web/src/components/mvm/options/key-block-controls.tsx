@@ -149,13 +149,13 @@ export function PairsControl({ info, look, node, onChange }: KeyControlProps) {
 			pairs.map((pair, other) => (other === at ? { ...pair, ...patch } : pair))
 		);
 	return (
-		<fieldset className="grid min-w-0 gap-3 sm:gap-1.5">
+		<fieldset className="grid min-w-0 @md:gap-1.5 gap-3">
 			<legend className="mb-1.5">
 				<FieldLabel {...look} />
 			</legend>
 			{pairs.map((pair, at) => (
 				<div
-					className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+					className="grid @md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5"
 					// biome-ignore lint/suspicious/noArrayIndexKey: the pairs have no id, and both parts can be typed over
 					key={at}
 				>
@@ -167,7 +167,7 @@ export function PairsControl({ info, look, node, onChange }: KeyControlProps) {
 						word={nameWord}
 					/>
 					<PairPart
-						className="max-sm:col-start-1 max-sm:row-start-2"
+						className="@max-md:col-start-1 @max-md:row-start-2"
 						label={`${look.label}, ${valueWord} ${at + 1}`}
 						onChange={(text) => set(at, { value: text })}
 						type={value}

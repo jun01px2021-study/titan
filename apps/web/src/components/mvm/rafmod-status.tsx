@@ -68,7 +68,7 @@ export function RafmodStatus({
 				</span>
 			</FieldLabel>
 			{options.length > 0 ? (
-				<ul className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+				<ul className="grid @md:grid-cols-2 gap-x-4 gap-y-2">
 					{(all ? options : options.slice(0, SHORT_LIST)).map((option) => (
 						<OptionRow
 							key={`${option.use.kind}:${option.use.name}`}

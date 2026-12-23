@@ -1,7 +1,8 @@
 "use client";
 
-// The open mission (#919, #1303): the waves as a strip, the picked wave below
-// it, the mission's settings and support, and its checks and file beside them.
+// The open mission (#919, #1303): the waves as a strip with the picked wave
+// below it, and beside them the mission's settings, its support, its checks and
+// its file.
 // Every change goes through one history, for undo and redo (#1618).
 
 import { withFix } from "@hype/contracts/mvm/check-fix";
@@ -21,16 +22,14 @@ import { insertAfter, moveItem } from "@/lib/mvm/reorder";
 import { withStockBases } from "@/lib/mvm/robot-picks";
 
 import { CheckedField, CheckFixProvider } from "./check-notes";
-import { ChecksPanel } from "./checks-panel";
 import { EditBar } from "./edit-bar";
 import { MissionSceneProvider, useSceneOf } from "./mission-scene";
+import { MissionDrawer, MissionSide, useBeside } from "./mission-side";
 import { PieceToolsProvider, usePressedPiece, useReveal } from "./piece";
 import { PresetTargetProvider } from "./preset-source";
-import { SettingsCard } from "./settings-card";
 import { ShortcutsHelp } from "./shortcuts-help";
 import { CarryLabel, SquadCarryProvider, WaveDrops } from "./squad-carry";
 import { SelectBar, SquadSelectionProvider } from "./squad-select";
-import { SupportCard } from "./support-card";
 import { useEditorKeys } from "./use-editor-keys";
 import { useGroupActions } from "./use-group-actions";
 import { useMissionClipboard } from "./use-mission-clipboard";
@@ -54,6 +53,7 @@ export function MissionEditor({
 	const [adding, setAdding] = useState(false);
 	const [helping, setHelping] = useState(false);
 	const history = useMissionHistory(mission, onChange);
+	const beside = useBeside();
 	const { waves } = mission;
 	const change = (next: Mission) =>
 		history.change(withRafmodNeed(mission, withStockBases(mission, next)));
@@ -190,63 +190,59 @@ export function MissionEditor({
 											waves={waves}
 										/>
 									</EditBar>
-									<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-										<div className="grid min-w-0 grid-cols-1 gap-6">
-											<section
-												aria-label="Waves"
-												className="grid min-w-0 grid-cols-1 gap-4"
-											>
-												<CheckedField field="waves">
-													<WaveStrip
-														onAdd={addWave}
-														onOrder={setWaves}
-														onSelect={setPicked}
-														selected={wave?.id}
-														waves={waves}
-													/>
-												</CheckedField>
-												{wave ? (
-													<WavePanel
-														adding={adding}
-														count={waves.length}
-														index={at}
-														key={wave.id}
-														onAdding={setAdding}
-														onChange={(next) =>
-															setWaves(
-																waves.map((other) =>
-																	other.id === wave.id ? next : other
-																)
+									<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]">
+										<section
+											aria-label="Waves"
+											className="@container grid min-w-0 grid-cols-1 gap-4"
+										>
+											{beside ? null : (
+												<MissionDrawer mission={mission} onChange={change} />
+											)}
+											<CheckedField field="waves">
+												<WaveStrip
+													onAdd={addWave}
+													onOrder={setWaves}
+													onSelect={setPicked}
+													selected={wave?.id}
+													waves={waves}
+												/>
+											</CheckedField>
+											{wave ? (
+												<WavePanel
+													adding={adding}
+													count={waves.length}
+													index={at}
+													key={wave.id}
+													onAdding={setAdding}
+													onChange={(next) =>
+														setWaves(
+															waves.map((other) =>
+																other.id === wave.id ? next : other
 															)
-														}
-														onDuplicate={() => add(withNewIds(wave), at)}
-														onMove={(to) => {
-															setPicked(wave.id);
-															setWaves(moveItem(waves, at, to));
-														}}
-														onRemove={() => {
-															setPicked(
-																(waves[at + 1] ?? waves[at - 1])?.id ?? null
-															);
-															setWaves(
-																waves.filter((other) => other.id !== wave.id)
-															);
-														}}
-														wave={wave}
-													/>
-												) : null}
-											</section>
-											<SettingsCard mission={mission} onChange={change} />
-											<SupportCard
-												entries={mission.missions}
-												onChange={(missions) =>
-													change({ ...mission, missions })
-												}
-											/>
-										</div>
-										<aside className="min-w-0 lg:sticky lg:top-20">
-											<ChecksPanel mission={mission} />
-										</aside>
+														)
+													}
+													onDuplicate={() => add(withNewIds(wave), at)}
+													onMove={(to) => {
+														setPicked(wave.id);
+														setWaves(moveItem(waves, at, to));
+													}}
+													onRemove={() => {
+														setPicked(
+															(waves[at + 1] ?? waves[at - 1])?.id ?? null
+														);
+														setWaves(
+															waves.filter((other) => other.id !== wave.id)
+														);
+													}}
+													wave={wave}
+												/>
+											) : null}
+										</section>
+										<MissionSide
+											beside={beside}
+											mission={mission}
+											onChange={change}
+										/>
 									</div>
 								</div>
 								<ShortcutsHelp onOpenChange={setHelping} open={helping} />
