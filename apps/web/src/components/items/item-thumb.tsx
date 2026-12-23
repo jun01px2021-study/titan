@@ -51,6 +51,7 @@ export function ItemThumb({
 				className
 			)}
 			data-quality={frame["data-quality"]}
+			ref={frame.ref}
 			style={{ ...frame.style, height: size, padding, width: size }}
 		>
 			<ItemImg

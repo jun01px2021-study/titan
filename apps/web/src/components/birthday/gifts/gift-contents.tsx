@@ -24,6 +24,7 @@ export function GiftItemTile({
 				className
 			)}
 			data-quality={frame["data-quality"]}
+			ref={frame.ref}
 			style={{ ...frame.style, height: size, width: size }}
 		>
 			<ItemImg

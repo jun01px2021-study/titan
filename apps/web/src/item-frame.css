@@ -13,7 +13,9 @@
  * stronger and the picture grows a little. Mythic cycles its rule through
  * pink, yellow and blue, as it did. The rarities above it have an effect of
  * their own (#1430): `--frame-fx` is drawn over the fade, and the rule moves
- * between `--rule-a` and `--rule-b`. `--q` is the quality colour (itemFrame()
+ * between `--rule-a` and `--rule-b`. An effect that stands still is soft on
+ * every side: no stripes and no edge that looks like a stuck reflection
+ * (#1612). `--q` is the quality colour (itemFrame()
  * in components/items/item-image.tsx). A tile takes the old corner, 15px on
  * its 93px tile; a card that names its own `rounded-*` keeps that.
  */
@@ -91,14 +93,21 @@
 		--rule-a: #c887ec;
 		--rule-b: #f7e6ff;
 	}
-	/* A sheen across the tile. */
+	/* A glow in two opposite corners. */
 	.item-frame[data-quality="exotic"] {
-		--frame-fx: linear-gradient(
-			135deg,
-			rgb(255 90 170 / 35%),
-			transparent 45% 65%,
-			rgb(146 27 84 / 45%)
-		);
+		--frame-fx:
+			radial-gradient(
+				85% 85% at 0% 0%,
+				rgb(255 90 170 / 38%),
+				rgb(255 90 170 / 12%) 50%,
+				transparent
+			),
+			radial-gradient(
+				85% 85% at 100% 100%,
+				rgb(146 27 84 / 50%),
+				rgb(146 27 84 / 16%) 50%,
+				transparent
+			);
 		--rule-a: #921b54;
 		--rule-b: #ff5aaa;
 	}
@@ -110,18 +119,67 @@
 	}
 	/* Mist. */
 	.item-frame[data-quality="lost"] {
-		--frame-fx: linear-gradient(
-			transparent 35%,
-			rgb(11 178 212 / 30%) 55%,
-			transparent 75%
-		);
+		--frame-fx:
+			radial-gradient(
+				75% 32% at 28% 72%,
+				rgb(11 178 212 / 36%),
+				rgb(11 178 212 / 12%) 50%,
+				transparent
+			),
+			radial-gradient(
+				70% 28% at 80% 50%,
+				rgb(120 225 240 / 28%),
+				rgb(120 225 240 / 9%) 50%,
+				transparent
+			);
 		--rule-a: #0bb2d4;
 		--rule-b: #b5f3ff;
 	}
-	/* Its fade and the moving rule alone: no pattern over the picture (#1612). */
+	/*
+	 * Polished metal: one soft band of light glides over the tile, then rests
+	 * for five seconds (#1612). It passes behind the picture, moves by transform
+	 * alone, and is only there while the tile is on screen (`data-shine`, set by
+	 * packages/site/src/lib/item-shine.ts).
+	 */
 	.item-frame[data-quality="titanium"] {
+		--shine: 150 162 184;
 		--rule-a: #eb4b4b;
 		--rule-b: #e4e8ee;
+		position: relative;
+		overflow: clip;
+		isolation: isolate;
+	}
+	.dark .item-frame[data-quality="titanium"] {
+		--shine: 226 232 242;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.item-frame[data-quality="titanium"][data-shine]::before {
+			position: absolute;
+			inset: 0 auto 0 0;
+			z-index: -1;
+			width: 45%;
+			pointer-events: none;
+			content: "";
+			background-image: linear-gradient(
+				90deg,
+				transparent,
+				rgb(var(--shine) / 9%) 25%,
+				rgb(var(--shine) / 30%) 50%,
+				rgb(var(--shine) / 9%) 75%,
+				transparent
+			);
+			transform: translateX(-150%) skewX(-12deg);
+			animation: item-frame-shine 6.5s ease-in-out infinite;
+		}
+	}
+	@keyframes item-frame-shine {
+		0% {
+			transform: translateX(-150%) skewX(-12deg);
+		}
+		24%,
+		100% {
+			transform: translateX(275%) skewX(-12deg);
+		}
 	}
 	@keyframes item-frame-rule {
 		0%,

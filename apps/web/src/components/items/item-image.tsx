@@ -17,6 +17,7 @@ import {
 } from "react";
 
 import { artSources } from "@/lib/art-src";
+import { shineRef } from "@/lib/item-shine";
 import { itemImageUrl, normalizeQuality, qualityColor } from "@/lib/items";
 
 import { isPaintCanType } from "../paint/paint-look";
@@ -290,12 +291,17 @@ function useItemArt({
  * at the bottom and a 2px rule of that colour under it (`.item-frame`,
  * item-frame.css). Spread it on the tile next to the `item-frame` class:
  * `<span className="item-frame …" {...itemFrame(item.quality)} />`.
- * `data-quality` is there for Mythic, whose rule cycles through three colours.
+ * `data-quality` is there for the effects of the higher rarities, and `ref`
+ * for the shine of Titanium, which runs only on screen.
  */
-export const itemFrame = (quality: string | null | undefined) => ({
-	"data-quality": (normalizeQuality(quality) ?? "Common").toLowerCase(),
-	style: { "--q": qualityColor(quality) } as CSSProperties,
-});
+export const itemFrame = (quality: string | null | undefined) => {
+	const known = (normalizeQuality(quality) ?? "Common").toLowerCase();
+	return {
+		"data-quality": known,
+		ref: shineRef(known),
+		style: { "--q": qualityColor(quality) } as CSSProperties,
+	};
+};
 
 /** Small rarity dot. */
 export function QualityDot({

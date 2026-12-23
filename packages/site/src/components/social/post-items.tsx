@@ -7,6 +7,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { type CSSProperties, Suspense } from "react";
 
+import { shineRef } from "@/lib/item-shine";
 import { type ItemCardProps, itemSlots } from "@/lib/item-slots";
 import { platform } from "@/lib/platform";
 import type { SystemEvent } from "./types";
@@ -30,6 +31,7 @@ function PlainTile({
 		<span
 			className="item-frame relative flex size-10 items-center justify-center overflow-hidden p-0.5"
 			data-quality={quality.toLowerCase()}
+			ref={shineRef(quality)}
 			style={{ "--q": qualityColor(quality) } as CSSProperties}
 			title={picture ? item.name : undefined}
 		>
