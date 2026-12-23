@@ -61,9 +61,11 @@ export function CommandsList({
 				{groups.map((group) => (
 					<TableBody key={group.category}>
 						<TableRow className="hover:bg-transparent">
+							{/* It spans the phone's columns; the empty cell adds the alias
+							 * column. A wider span leaves a phone an unused column. */}
 							<th
 								className="px-4 pt-6 pb-2 text-left font-semibold text-base"
-								colSpan={canEdit ? 4 : 3}
+								colSpan={canEdit ? 3 : 2}
 								scope="rowgroup"
 							>
 								{group.category}{" "}
@@ -71,6 +73,7 @@ export function CommandsList({
 									{countLabel(group.items.length, "command")}
 								</span>
 							</th>
+							<TableCell className="hidden md:table-cell" />
 						</TableRow>
 						{group.items.map((command) => (
 							<TableRow key={command.id}>
