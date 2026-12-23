@@ -12,6 +12,7 @@ import {
 	idlePick,
 	idleServerName,
 	idleServers,
+	TAKE_OVER,
 } from "./idle-mode";
 import {
 	keys,
@@ -56,6 +57,25 @@ export function useIdleServerName({
 	return idle ? idleServerName(servers.data, saved, auto) : null;
 }
 
+/** What to know while it runs without a problem. */
+function runningNote({
+	canStop,
+	kept,
+}: Pick<ReturnType<typeof usePlay>, "canStop" | "kept">): string | null {
+	if (!canStop) {
+		return "To stop it, press Stop on TF2 in your Steam library.";
+	}
+	return kept ? "Stop leaves TF2 open." : null;
+}
+
+/** The line for a TF2 without a problem: on, or on its way to, `server`. */
+function whereLine(joining: boolean, server: string | null): string {
+	if (joining) {
+		return server ? `Joining ${server}` : "Joining a server";
+	}
+	return server ? `Running on ${server}` : "Running";
+}
+
 export function useIdleMode(play: ReturnType<typeof usePlay>) {
 	const servers = useServers();
 	const signedIn = Boolean(useAccount().data);
@@ -63,29 +83,43 @@ export function useIdleMode(play: ReturnType<typeof usePlay>) {
 	const start = useCommand("start_idle", [keys.settings]);
 	const picked = useSyncExternalStore(subscribe, readChosen);
 	const joinable = idleServers(servers.data);
-	const pick = idlePick(joinable, picked, saved, signedIn);
+	/** TF2 is open and the launcher can hand it to Idle mode (Windows). */
+	const open = play.running && play.canStop;
+	const pick = idlePick(joinable, picked, saved, signedIn, open);
 	const busy = play.idle === "starting" || start.isPending;
-	const manual = play.canStop
-		? null
-		: "To stop it, press Stop on TF2 in your Steam library.";
-	const doubt = idleDoubt(play.idle, play.canStop);
+	const doubt = idleDoubt(
+		play.idle,
+		play.canStop,
+		servers.data?.find((server) => server.serverId === saved)
+	);
+	const joining = play.idle === "joining";
+	const on = joining || doubt !== null || play.idle === "running";
+	const runningOn = idleServerName(servers.data, saved, play.auto);
 	return {
 		/** What Auto says about the server it is on. */
 		autoLines: play.auto && !doubt ? autoLines(play.auto) : [],
 		/** Start was pressed and TF2 isn't open yet. */
 		busy,
-		canStart: !(busy || play.running) && pick !== null,
+		canStart: !busy && (open || !play.running) && pick !== null,
+		/** Stop closes TF2, or ends the wait for one Steam doesn't open. */
+		canStop: on && (play.canStop || play.idle === "late"),
 		choose,
-		/** What is wrong with the TF2 that runs, in two or three words. */
-		doubt: doubt?.label ?? null,
 		joinable,
 		loading: servers.isPending,
 		/** Why Start or Stop can't be pressed now. */
 		note: play.idle
-			? (doubt?.note ?? manual)
-			: idleBlocker(play.running, servers.isPending, joinable.length),
+			? (doubt?.note ?? runningNote(play))
+			: (idleBlocker(
+					play.running && !open,
+					servers.isPending,
+					joinable.length
+				) ?? (open ? TAKE_OVER : null)),
+		/** Idle mode has a TF2, or waits too long for one: Stop goes here. */
+		on,
+		open,
 		pick,
-		runningOn: idleServerName(servers.data, saved, play.auto),
+		/** Start goes beside Stop, as "Try again". */
+		retry: doubt?.retry ?? false,
 		/** Auto needs an account. */
 		signedIn,
 		start: (onStarted?: () => void) => {
@@ -93,5 +127,8 @@ export function useIdleMode(play: ReturnType<typeof usePlay>) {
 				start.mutate({ serverId: pick }, { onSuccess: () => onStarted?.() });
 			}
 		},
+		tone: doubt || joining ? ("warn" as const) : ("ok" as const),
+		/** Where it runs, or what is wrong instead. */
+		where: doubt?.label ?? whereLine(joining, runningOn),
 	};
 }

@@ -9,6 +9,9 @@
 // - `idle-auto`: the same, with Auto on SEA #3 (needs `signed-in`);
 // - `idle-no-server`: Idle mode's TF2 opened, but got no server to join;
 // - `idle-unknown`: the options it got can't be read;
+// - `idle-late`, `idle-joining`, `idle-not-joined`, `idle-left`: Steam hasn't
+//   opened TF2 yet; on its way; never got there; was there;
+// - `idle-kept`: Idle mode took over a TF2 that was open (Stop leaves it);
 // - `stop-refused`: TF2 runs as administrator, so Stop can't close it;
 // - `no-stop`: the system has no Stop (Linux).
 
@@ -22,7 +25,11 @@ import type { GameStatus, Settings } from "./types";
 const GAME_MS = 900;
 
 const DOUBTS: Record<string, IdlePhase> = {
+	"idle-joining": "joining",
+	"idle-late": "late",
+	"idle-left": "left",
 	"idle-no-server": "noServer",
+	"idle-not-joined": "notJoined",
 	"idle-unknown": "unknown",
 };
 
@@ -83,9 +90,12 @@ export function createGameMock(
 ) {
 	const doubt = Object.entries(DOUBTS).find(([name]) => scenarios.has(name));
 	const autoNow = scenarios.has("idle-auto");
-	const idleNow = Boolean(doubt) || autoNow || scenarios.has("idle");
-	const opened: IdlePhase = doubt?.[1] ?? "running";
-	let running = idleNow || RUNNING.some((name) => scenarios.has(name));
+	let kept = scenarios.has("idle-kept");
+	const idleNow = Boolean(doubt) || autoNow || kept || scenarios.has("idle");
+	let opened: IdlePhase = doubt?.[1] ?? "running";
+	let running =
+		(idleNow && opened !== "late") ||
+		RUNNING.some((name) => scenarios.has(name));
 	let idle: IdlePhase | null = idleNow ? opened : null;
 	let auto = autoNow ? AUTO_RUN : null;
 	if (idleNow) {
@@ -96,6 +106,7 @@ export function createGameMock(
 			running = next;
 			idle = next && idle ? opened : null;
 			auto = idle ? auto : null;
+			kept = idle ? kept : false;
 		}, GAME_MS);
 		return null;
 	};
@@ -104,10 +115,11 @@ export function createGameMock(
 		launch_tf2: () => {
 			idle = null;
 			auto = null;
+			kept = false;
 			return later(true);
 		},
 		start_idle: ({ serverId }: { serverId: string }) => {
-			if (running) {
+			if (running && scenarios.has("no-stop")) {
 				throw fail("GAME_RUNNING", "TF2 is running. Close it and try again.");
 			}
 			if (serverId === AUTO && !scenarios.has("signed-in")) {
@@ -124,7 +136,10 @@ export function createGameMock(
 			}
 			settings.idleServer = serverId;
 			auto = serverId === AUTO ? AUTO_RUN : null;
-			idle = "starting";
+			// A TF2 the player had open stays theirs.
+			kept = running && (kept || idle === null || idle === "noServer");
+			opened = "running";
+			idle = running ? "joining" : "starting";
 			return later(true);
 		},
 		stop_tf2: () => {
@@ -134,12 +149,19 @@ export function createGameMock(
 					"TF2 runs as administrator, so Windows doesn't let the launcher close it. Close it in the game."
 				);
 			}
+			if (kept) {
+				idle = null;
+				auto = null;
+				kept = false;
+				return null;
+			}
 			return later(false);
 		},
 		tf2_state: () => ({
 			auto,
 			canStop: !scenarios.has("no-stop"),
 			idle,
+			kept,
 			running,
 		}),
 	} satisfies {

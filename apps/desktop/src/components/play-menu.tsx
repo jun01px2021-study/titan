@@ -125,7 +125,11 @@ function ChoiceRow({
 }
 
 /** A server's map and how full it is. */
-function ServerFacts({ map, players }: Pick<IdleRow, "map" | "players">) {
+function ServerFacts({
+	full,
+	map,
+	players,
+}: Pick<IdleRow, "full" | "map" | "players">) {
 	return (
 		<>
 			{map ? (
@@ -140,6 +144,7 @@ function ServerFacts({ map, players }: Pick<IdleRow, "map" | "players">) {
 					<span className="sr-only">Players</span> {players}
 				</span>
 			) : null}
+			{full ? <span className="shrink-0">Full</span> : null}
 		</>
 	);
 }
@@ -177,16 +182,17 @@ function ServerChoice({
 				>
 					{autoNote(idle.signedIn)}
 				</ChoiceRow>
-				{idleRows(idle.joinable).map(({ id, map, name, players }) => (
+				{idleRows(idle.joinable, idle.open).map((row) => (
 					<ChoiceRow
-						checked={idle.pick === id}
+						checked={idle.pick === row.id}
+						disabled={row.full}
 						icon={ServerIcon}
-						id={id}
-						key={id}
-						name={name}
-						onPick={() => idle.choose(id)}
+						id={row.id}
+						key={row.id}
+						name={row.name}
+						onPick={() => idle.choose(row.id)}
 					>
-						<ServerFacts map={map} players={players} />
+						<ServerFacts full={row.full} map={row.map} players={row.players} />
 					</ChoiceRow>
 				))}
 			</div>
@@ -197,10 +203,10 @@ function ServerChoice({
 /** Idle mode (#1211) in the menu: pick a server and Start, or where it runs and Stop. */
 function IdleSection({ onDone, play }: { onDone: () => void; play: Play }) {
 	const idle = useIdleMode(play);
-	const { doubt } = idle;
-	const on = doubt !== null || play.idle === "running";
+	const { on, retry } = idle;
 	const stopLabel = play.stopping ? "Stopping…" : "Stop Idle mode";
-	const where = idle.runningOn ? `Running on ${idle.runningOn}` : "Running";
+	const readyLabel = retry ? "Try again" : "Start Idle mode";
+	const startLabel = idle.busy ? "Starting…" : readyLabel;
 	return (
 		<section
 			aria-labelledby="play-menu-idle"
@@ -216,12 +222,10 @@ function IdleSection({ onDone, play }: { onDone: () => void; play: Play }) {
 			</p>
 			{on ? (
 				<p className="mt-2.5 flex items-center gap-2 rounded-xl bg-muted/50 px-3 py-2.5 font-medium text-[13px]">
-					<Dot tone={doubt ? "warn" : "ok"} />
-					<span className="min-w-0 truncate">{doubt ?? where}</span>
+					<Dot tone={idle.tone} />
+					<span className="min-w-0 truncate">{idle.where}</span>
 				</p>
-			) : (
-				<ServerChoice disabled={idle.busy || play.running} idle={idle} />
-			)}
+			) : null}
 			{idle.autoLines.map((line) => (
 				<p className="mt-2 text-muted-foreground text-xs" key={line}>
 					{line}
@@ -230,24 +234,31 @@ function IdleSection({ onDone, play }: { onDone: () => void; play: Play }) {
 			{idle.note ? (
 				<p className="mt-2 text-muted-foreground text-xs">{idle.note}</p>
 			) : null}
-			{on ? null : (
+			{!on || retry ? (
+				<ServerChoice
+					disabled={idle.busy || (play.running && !idle.open)}
+					idle={idle}
+				/>
+			) : null}
+			{!on || retry ? (
 				<Button
 					className="mt-3 w-full rounded-full"
 					disabled={!idle.canStart}
 					onClick={() => idle.start(onDone)}
 				>
 					<PlayIcon data-icon="inline-start" />
-					{idle.busy ? "Starting…" : "Start Idle mode"}
+					{startLabel}
 				</Button>
-			)}
-			{on && play.canStop ? (
+			) : null}
+			{idle.canStop ? (
 				<Button
-					className="mt-3 w-full rounded-full"
+					className={cn("w-full rounded-full", retry ? "mt-2" : "mt-3")}
 					disabled={play.stopping}
 					onClick={() => {
 						play.stop();
 						onDone();
 					}}
+					variant={retry ? "outline" : "default"}
 				>
 					<SquareIcon className="fill-current" data-icon="inline-start" />
 					{stopLabel}

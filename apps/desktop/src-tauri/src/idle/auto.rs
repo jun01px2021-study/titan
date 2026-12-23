@@ -152,7 +152,7 @@ pub fn quit(app: &AppHandle) {
     });
 }
 
-async fn signed_in(state: &AppState) -> bool {
+pub(super) async fn signed_in(state: &AppState) -> bool {
     let site = state.settings.read().await.site_origin();
     state.session.read().await.as_ref().is_some_and(|session| session.origin == site)
 }

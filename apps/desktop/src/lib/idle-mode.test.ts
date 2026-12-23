@@ -53,8 +53,16 @@ describe("Idle mode", () => {
 				note: "Goes where players are needed, for extra XP",
 				value: AUTO,
 			},
-			{ label: "Titan SEA #1 — MvM", note: "Coal Town · 6/6", value: "sea1" },
+			{
+				disabled: true,
+				label: "Titan SEA #1 — MvM",
+				note: "Coal Town · 6/6",
+				value: "sea1",
+			},
 		]);
+		// TF2 that is open may be on the full server already.
+		expect(idleOptions([first], true, true)[1]?.disabled).toBe(false);
+		expect(idleOptions([second], true)[1]?.disabled).toBe(false);
 		const [signedOut, unnamed] = idleOptions(
 			[{ ...first, state: null }],
 			false
@@ -69,6 +77,7 @@ describe("Idle mode", () => {
 	test("the menu's rows have the name, map and players apart", () => {
 		expect(idleRows([first])).toEqual([
 			{
+				full: true,
 				id: "sea1",
 				map: "Coal Town",
 				name: "Titan SEA #1 — MvM",
@@ -76,14 +85,21 @@ describe("Idle mode", () => {
 			},
 		]);
 		expect(idleRows([{ ...first, state: null }])).toEqual([
-			{ id: "sea1", map: null, name: "titan.tf SEA | MvM", players: null },
+			{
+				full: false,
+				id: "sea1",
+				map: null,
+				name: "titan.tf SEA | MvM",
+				players: null,
+			},
 		]);
 	});
 
 	test("says plainly what TF2 opened without", () => {
 		expect(idleDoubt("noServer", true)).toEqual({
 			label: "Not on a server",
-			note: "TF2 opened without the server to join, so you are not idling. Stop it and start Idle mode again.",
+			note: "TF2 opened without the server to join, so you are not idling. Try again, or pick another server.",
+			retry: true,
 		});
 		expect(idleDoubt("noServer", false)?.note).toEndWith(
 			"Close it and start Idle mode again."
@@ -91,15 +107,37 @@ describe("Idle mode", () => {
 		expect(idleDoubt("unknown", false)?.note).toEndWith(
 			"If a normal game opened, close it and start Idle mode again."
 		);
-		for (const sure of ["running", "starting", null] as const) {
+		for (const sure of ["running", "starting", "joining", null] as const) {
 			expect(idleDoubt(sure, true)).toBeNull();
 		}
+	});
+
+	test("says why a server wasn't joined, and when to try again", () => {
+		const note = (server?: Server) => idleDoubt("notJoined", true, server);
+		expect(note(first)?.note).toEndWith(
+			"The server is full now. Pick another one."
+		);
+		expect(note(offline)?.note).toContain("The server is offline now.");
+		expect(note(locked)?.note).toContain("The server has a password now.");
+		for (const open of [note(second), note(), idleDoubt("left", true)]) {
+			expect(open?.note).toEndWith("Try again, or pick another server.");
+			expect(open?.retry).toBe(true);
+		}
+		// Steam hasn't opened TF2, so a start works anywhere.
+		expect(idleDoubt("late", false)?.retry).toBe(true);
+		// Elsewhere than on Windows a TF2 that is open can't be taken over.
+		expect(idleDoubt("notJoined", false)).toMatchObject({ retry: false });
+		expect(idleDoubt("unknown", true)?.retry).toBe(false);
 	});
 
 	test("offers the pick, else the last server, never one it can't join", () => {
 		const servers = idleServers([first, second, locked]);
 		expect(idlePick(servers, "sea2", "sea1", true)).toBe("sea2");
-		expect(idlePick(servers, null, "sea1", true)).toBe("sea1");
+		expect(idlePick(servers, null, "sea2", true)).toBe("sea2");
+		// Full, unless TF2 is open and may be there already.
+		expect(idlePick(servers, "sea1", "sea2", true)).toBe("sea2");
+		expect(idlePick(servers, null, "sea1", true)).toBeNull();
+		expect(idlePick(servers, null, "sea1", true, true)).toBe("sea1");
 		expect(idlePick(servers, null, "locked", true)).toBeNull();
 		expect(idlePick(servers, "gone", undefined, true)).toBeNull();
 		expect(idlePick([], null, "sea1", true)).toBeNull();
@@ -110,7 +148,7 @@ describe("Idle mode", () => {
 		expect(idlePick(servers, AUTO, "sea1", true)).toBe(AUTO);
 		expect(idlePick(servers, null, AUTO, true)).toBe(AUTO);
 		expect(idlePick(servers, "sea2", AUTO, true)).toBe("sea2");
-		expect(idlePick(servers, AUTO, "sea1", false)).toBe("sea1");
+		expect(idlePick(servers, AUTO, "sea2", false)).toBe("sea2");
 		expect(idlePick([], AUTO, undefined, true)).toBeNull();
 	});
 

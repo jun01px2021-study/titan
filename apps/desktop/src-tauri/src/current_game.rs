@@ -34,11 +34,16 @@ pub enum Place {
 
 /// `GET /api/core/me/game`.
 #[derive(Debug, Deserialize)]
-struct MyGame {
-    address: Option<String>,
+pub struct MyGame {
+    pub address: Option<String>,
     /// The name of one of titan.tf's servers.
     server: Option<String>,
-    state: Place,
+    pub state: Place,
+}
+
+/// Where titan.tf sees the signed-in player's TF2.
+pub async fn my_game(state: &AppState) -> AppResult<MyGame> {
+    api::get_json(state, "/core/me/game").await
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -113,7 +118,7 @@ pub async fn server_info(addr: SocketAddr, wait: Duration) -> Option<ServerInfo>
 /// Asked every few seconds while TF2 runs and the launcher is in front.
 #[tauri::command]
 pub async fn current_game(state: State<'_, AppState>) -> AppResult<CurrentGame> {
-    let game: MyGame = api::get_json(&state, "/core/me/game").await?;
+    let game = my_game(&state).await?;
     // Only an address in numbers: nothing is looked up.
     let addr = game.address.as_deref().and_then(|address| address.parse().ok());
     let info = match addr {

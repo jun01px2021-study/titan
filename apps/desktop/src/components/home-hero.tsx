@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { FolderIcon, ImageIcon, PlayIcon, SquareIcon } from "lucide-react";
 
 import { useFavorites } from "../lib/favorites";
-import { usePlay } from "../lib/game-run";
+import { stopTip, usePlay } from "../lib/game-run";
 import { bestServer, heroScene } from "../lib/home";
 import { SCENES } from "../lib/home-assets";
 import { useCommand, useGame, useServers } from "../lib/queries";
@@ -96,7 +96,7 @@ function HeroPlay({
 					data-hold-tip=""
 					disabled={play.stopping}
 					onClick={play.stop}
-					title="Closes TF2, like its X"
+					title={stopTip(play)}
 				>
 					<SquareIcon className="fill-current" data-icon="inline-start" />
 					Stop

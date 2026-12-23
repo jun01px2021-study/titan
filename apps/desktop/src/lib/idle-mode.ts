@@ -49,6 +49,14 @@ export function autoLines({ boost, reason }: AutoRun): string[] {
 export const canIdleOn = (server: Server): boolean =>
 	server.live && !server.state?.locked;
 
+/** No seat is left (`is_full` in idle.rs). */
+const isFull = ({ state }: Server): boolean =>
+	Boolean(state && state.slots > 0 && state.players >= state.slots);
+
+/** TF2 that is open may be on the full server already, so that row stays. */
+const canPick = (server: Server, open: boolean): boolean =>
+	open || !isFull(server);
+
 export const idleServers = (servers: readonly Server[] | undefined): Server[] =>
 	(servers ?? []).filter(canIdleOn);
 
@@ -58,7 +66,8 @@ const nameOf = (server: Server): string =>
 /** The picker's rows: Auto, then each server's name, its map and how full it is. */
 export const idleOptions = (
 	servers: readonly Server[],
-	signedIn: boolean
+	signedIn: boolean,
+	open = false
 ): PickOption[] => [
 	{
 		disabled: !signedIn,
@@ -67,6 +76,7 @@ export const idleOptions = (
 		value: AUTO,
 	},
 	...servers.map((server) => ({
+		disabled: !canPick(server, open),
 		label: nameOf(server),
 		note: server.state?.mapName
 			? `${server.state.mapName} · ${server.state.players}/${server.state.slots}`
@@ -76,6 +86,8 @@ export const idleOptions = (
 ];
 
 export interface IdleRow {
+	/** No seat is left, so it can't be picked. */
+	full: boolean;
 	id: string;
 	/** The map's name, or null while the server doesn't say. */
 	map: string | null;
@@ -85,8 +97,9 @@ export interface IdleRow {
 }
 
 /** The same servers as rows of PLAY's menu, each part in its own place. */
-export const idleRows = (servers: readonly Server[]): IdleRow[] =>
+export const idleRows = (servers: readonly Server[], open = false): IdleRow[] =>
 	servers.map((server) => ({
+		full: !canPick(server, open),
 		id: server.serverId,
 		map: server.state?.mapName || null,
 		name: nameOf(server),
@@ -95,11 +108,23 @@ export const idleRows = (servers: readonly Server[]): IdleRow[] =>
 			: null,
 	}));
 
-/** The phases in which TF2 runs but Idle mode isn't sure to work. */
+/** The phases in which Idle mode doesn't work, or isn't sure to. */
 const DOUBTS = {
+	late: {
+		label: "Waiting for Steam",
+		why: "TF2 hasn't started yet. Check Steam for a message.",
+	},
+	left: {
+		label: "No longer on a server",
+		why: "TF2 left the server, so you are not idling.",
+	},
 	noServer: {
 		label: "Not on a server",
 		why: "TF2 opened without the server to join, so you are not idling.",
+	},
+	notJoined: {
+		label: "Not on a server yet",
+		why: "TF2 is open, but it hasn't joined the server.",
 	},
 	unknown: {
 		label: "Server not checked",
@@ -107,39 +132,88 @@ const DOUBTS = {
 	},
 } as const;
 
-/** What to say instead of "Running", or null while there is no doubt. */
-export function idleDoubt(
-	idle: IdlePhase | null,
-	canStop: boolean
-): { label: string; note: string } | null {
-	if (idle === null || idle === "running" || idle === "starting") {
+export interface IdleDoubt {
+	label: string;
+	note: string;
+	/** Start works from here, as "Try again". */
+	retry: boolean;
+}
+
+/** What the server list says about a server that wasn't joined. */
+function whyNot(server: Server | undefined): string | null {
+	if (!server) {
 		return null;
 	}
-	const { label, why } = DOUBTS[idle];
-	const stop = canStop ? "Stop" : "Close";
-	const act =
-		idle === "unknown"
-			? `If a normal game opened, ${stop.toLowerCase()}`
-			: stop;
-	return { label, note: `${why} ${act} it and start Idle mode again.` };
+	if (!server.live) {
+		return "The server is offline now.";
+	}
+	if (server.state?.locked) {
+		return "The server has a password now.";
+	}
+	return isFull(server) ? "The server is full now." : null;
+}
+
+/**
+ * What to say instead of "Running", or null while there is no doubt.
+ * `server`: the one Idle mode was sent to, for a better reason.
+ */
+export function idleDoubt(
+	idle: IdlePhase | null,
+	canStop: boolean,
+	server?: Server
+): IdleDoubt | null {
+	if (idle === null || !(idle in DOUBTS)) {
+		return null;
+	}
+	const { label, why } = DOUBTS[idle as keyof typeof DOUBTS];
+	if (idle === "unknown") {
+		const stop = canStop ? "stop" : "close";
+		return {
+			label,
+			note: `${why} If a normal game opened, ${stop} it and start Idle mode again.`,
+			retry: false,
+		};
+	}
+	if (idle === "late") {
+		return { label, note: `${why} You can also try again.`, retry: true };
+	}
+	if (!canStop) {
+		return {
+			label,
+			note: `${why} Close it and start Idle mode again.`,
+			retry: false,
+		};
+	}
+	const reason = idle === "noServer" ? null : whyNot(server);
+	return {
+		label,
+		note: reason
+			? `${why} ${reason} Pick another one.`
+			: `${why} Try again, or pick another server.`,
+		retry: true,
+	};
 }
 
 /**
  * The server the row offers: the one picked here, else the last one Idle
  * mode started on, while it can still be joined; else none, so a start
  * never goes somewhere the player didn't choose. Auto counts as such a pick
- * while the player is signed in and a server can be joined.
+ * while the player is signed in and a server can be joined. A full server
+ * counts only for a TF2 that is `open`.
  */
 export function idlePick(
 	servers: readonly Server[],
 	chosen: string | null,
 	saved: string | undefined,
-	signedIn: boolean
+	signedIn: boolean,
+	open = false
 ): string | null {
 	const can = (id: string | null | undefined) =>
 		id === AUTO
 			? signedIn && servers.length > 0
-			: servers.some((server) => server.serverId === id);
+			: servers.some(
+					(server) => server.serverId === id && canPick(server, open)
+				);
 	return [chosen, saved].find(can) ?? null;
 }
 
@@ -156,7 +230,11 @@ export function idleServerName(
 	return server ? nameOf(server) : null;
 }
 
-/** Why Start can't be pressed now, or null. */
+/** Under Start while TF2 is open already. */
+export const TAKE_OVER =
+	"TF2 is open. Idle mode joins with it and minimizes it. Stop then leaves TF2 open.";
+
+/** Why Start can't be pressed now, or null. `running`: TF2 that the launcher can't minimize. */
 export function idleBlocker(
 	running: boolean,
 	loading: boolean,

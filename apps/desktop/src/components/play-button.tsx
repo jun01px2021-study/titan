@@ -7,7 +7,7 @@ import { cn } from "cn";
 import { ChevronUpIcon, SquareIcon, ZapIcon } from "lucide-react";
 import { useState } from "react";
 
-import { usePlay } from "../lib/game-run";
+import { stopTip, usePlay } from "../lib/game-run";
 import { idleDoubt } from "../lib/idle-mode";
 import { useIdleServerName } from "../lib/use-idle-mode";
 import { Dot } from "./page";
@@ -17,7 +17,8 @@ const GAME = "Team Fortress 2";
 
 /** The two lines on the button, and its tooltip. */
 function words(play: ReturnType<typeof usePlay>, server: string | null) {
-	const { idle, running, status, stopping } = play;
+	const { idle, kept, running, status, stopping } = play;
+	const closing = kept ? "Stopping" : "Closing";
 	if (idle === "starting") {
 		return {
 			line: "Starting…",
@@ -30,14 +31,21 @@ function words(play: ReturnType<typeof usePlay>, server: string | null) {
 		return {
 			line: doubt.label,
 			tip: doubt.note,
-			title: stopping ? "Closing" : "Idle mode",
+			title: stopping ? closing : "Idle mode",
+		};
+	}
+	if (idle === "joining") {
+		return {
+			line: server ?? "Joining…",
+			tip: server ? `Idle mode joins ${server}` : "Idle mode joins a server",
+			title: stopping ? closing : "Idle mode",
 		};
 	}
 	if (idle) {
 		return {
 			line: server ?? "Running",
 			tip: server ? `Idle mode runs on ${server}` : "Idle mode runs",
-			title: stopping ? "Closing" : "Idle mode",
+			title: stopping ? closing : "Idle mode",
 		};
 	}
 	const now = stopping ? "Closing" : "Playing";
@@ -69,7 +77,7 @@ function StopButton({
 			data-tip-side={rail ? "right" : undefined}
 			disabled={play.stopping}
 			onClick={play.stop}
-			title={play.idle ? "Stops Idle mode" : "Closes TF2, like its X"}
+			title={stopTip(play)}
 			type="button"
 		>
 			<SquareIcon aria-hidden="true" className="size-3 fill-current" />
@@ -83,8 +91,12 @@ function StopButton({
 
 /** The dot's colour on the lightning. */
 const DOT = {
+	joining: "bg-warning",
+	late: "bg-warning",
+	left: "bg-warning",
 	none: "bg-brand",
 	noServer: "bg-warning",
+	notJoined: "bg-warning",
 	running: "bg-success",
 	starting: "bg-warning",
 	unknown: "bg-warning",
@@ -190,7 +202,7 @@ export function PlayButton({
 	const { line, tip, title } = words(play, useIdleServerName(play));
 	// TF2 runs or Idle mode starts: the same block, quiet.
 	const quiet = running || idle !== null;
-	const stoppable = running && play.canStop;
+	const stoppable = (running && play.canStop) || idle === "late";
 
 	return (
 		<div

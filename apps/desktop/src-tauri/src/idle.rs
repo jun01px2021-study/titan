@@ -7,11 +7,19 @@
 //! options the player saved in Steam stay as they are. Once TF2 is up,
 //! Windows is asked which options it got ([`observe`], #1593). When the
 //! server is missing, or Windows won't tell, the launcher says so and logs it
-//! (never the player's own options).
+//! (never the player's own options). After that [`keep`] watches it.
+//!
+//! A TF2 that is open already is not refused (#1593, Windows): Idle mode
+//! takes it over ([`take_over`]). It joins like a click on Join, or stays when
+//! it is on that server, and goes down to the taskbar. Stop then leaves the
+//! game open, because the player opened it.
+//!
+//! It starts small and light: a window of 640 by 480 at 30 frames a second.
+//! TF2 saves that size as the player's own, so [`borrow`] notes the player's
+//! first and puts them back; when it can't, TF2 starts at the player's size.
 //!
 //! Not `-textmode`: such a TF2 is in insecure mode, and VAC-secured servers,
-//! so all of ours, refuse it (#1593). Nor `-w`/`-h` or another video option:
-//! TF2 saves the size as the player's own.
+//! so all of ours, refuse it (#1593).
 //!
 //! TF2 on a server may answer an X with a question nobody sees, so Stop
 //! ([`stop`], Windows) first posts `WM_CLOSE` to every top-level window of
@@ -26,30 +34,37 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
+use self::borrow::Lent;
 use crate::error::{AppError, AppResult};
 use crate::launcher::{self, Server};
 use crate::state::AppState;
 use crate::steam::running;
+use crate::{current_game, join};
 
 /// Low priority, so other programs go first; no intro video, sound,
-/// controller, startup sound or in-game browser. All of them are Valve's own
-/// launch options, and TF2 saves none of them.
-pub const IDLE_OPTIONS: &str = "-low -novid -nosound -nojoy -nostartupsound -nobrowser";
+/// controller, startup sound or in-game browser, and few frames. All of them
+/// are Valve's own launch options, and TF2 saves none of them.
+pub const IDLE_OPTIONS: &str = "-low -novid -nosound -nojoy -nostartupsound -nobrowser +fps_max 30";
 
 /// How long an idle TF2 gets to close by itself before it is ended.
 pub const CLOSE_GRACE_MS: u32 = 10_000;
 
 /// Past this, a start Steam never turned into a running TF2 is forgotten.
-/// Steam has started TF2 as late as two minutes after the click.
-const START_WINDOW: Duration = Duration::from_secs(180);
+/// Steam may update TF2 first, or wait for an answer to its own question.
+const START_WINDOW: Duration = Duration::from_secs(15 * 60);
 
-/// How often [`minimize_once_open`] looks for TF2's window.
-const WINDOW_EVERY: Duration = Duration::from_millis(500);
+/// Past this the player hears that Steam is slow, and can try again or stop.
+const LATE_AFTER: Duration = Duration::from_secs(60);
 
 /// The launch options for idling on `address`, or an error when the address
-/// is not a plain `host[:port]` (so nothing else can ride along).
-pub fn idle_options(address: &str) -> AppResult<String> {
-    Ok(format!("{IDLE_OPTIONS} +connect {}", launcher::validate_address(address)?))
+/// is not a plain `host[:port]` (so nothing else can ride along). `lent`:
+/// what [`borrow`] gives back afterwards.
+fn idle_options(address: &str, lent: Lent) -> AppResult<String> {
+    let address = launcher::validate_address(address)?;
+    let small = if lent.screen { borrow::SMALL } else { "" };
+    let log = if lent.log { "-condebug" } else { "" };
+    let all = [small, log, IDLE_OPTIONS, "+connect", address];
+    Ok(all.into_iter().filter(|option| !option.is_empty()).collect::<Vec<_>>().join(" "))
 }
 
 /// Every live titan server that has no password can be idled on.
@@ -57,13 +72,26 @@ pub fn can_idle_on(server: &Server) -> bool {
     server.live && !server.state.as_ref().is_some_and(|state| state.locked)
 }
 
+/// No seat is left. A server that doesn't say is not full.
+pub fn is_full(server: &Server) -> bool {
+    server.state.as_ref().is_some_and(|state| state.slots > 0 && state.players >= state.slots)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum IdlePhase {
     /// Steam was asked to start it; TF2 isn't running yet.
     Starting,
-    /// The TF2 running now got the server to join.
+    /// The same, for longer than it should take.
+    Late,
+    /// TF2 runs and titan.tf doesn't see it on a server yet.
+    Joining,
+    /// TF2 is on a server, or got one to join and nobody can say more.
     Running,
+    /// TF2 had its time to join and is still in its menus.
+    NotJoined,
+    /// It was on a server and isn't any more.
+    Left,
     /// TF2 runs, but did not get the server to join: an ordinary game.
     NoServer,
     /// TF2 runs; which options it got can't be read here.
@@ -74,8 +102,36 @@ pub enum IdlePhase {
 enum Phase {
     /// Since when, and the server it is for.
     Starting(Instant, String),
-    /// It runs, and what [`check`] found.
-    Open(Got),
+    /// It runs.
+    Open(Open),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Open {
+    /// What [`check`] found.
+    got: Got,
+    /// The player had this TF2 open already, so Stop leaves it open.
+    kept: bool,
+    seat: Seat,
+}
+
+impl Open {
+    fn started(got: Got) -> Self {
+        Self { got, kept: false, seat: Seat::Unasked }
+    }
+}
+
+/// Whether titan.tf sees TF2 on a server ([`keep`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Seat {
+    /// Not asked, or nobody knows (signed out, Steam doesn't say).
+    Unasked,
+    Joining,
+    In,
+    /// Never joined.
+    Out,
+    /// Joined, then gone.
+    Left,
 }
 
 /// Whether the TF2 that runs really got the server to join.
@@ -133,7 +189,7 @@ fn next(phase: Option<Phase>, running: bool, now: Instant, look: impl FnOnce() -
                 Look::Line(line) => check(&line, &address),
             };
             note(got, &address);
-            Some(Phase::Open(got))
+            Some(Phase::Open(Open::started(got)))
         }
         (phase, true) => Some(phase),
         (Phase::Starting(at, address), false) if now.duration_since(at) < START_WINDOW => {
@@ -143,12 +199,19 @@ fn next(phase: Option<Phase>, running: bool, now: Instant, look: impl FnOnce() -
     }
 }
 
-fn shown(phase: Option<&Phase>) -> Option<IdlePhase> {
+fn shown(phase: Option<&Phase>, now: Instant) -> Option<IdlePhase> {
     phase.map(|phase| match phase {
+        Phase::Starting(at, _) if now.duration_since(*at) >= LATE_AFTER => IdlePhase::Late,
         Phase::Starting(..) => IdlePhase::Starting,
-        Phase::Open(Got::Server) => IdlePhase::Running,
-        Phase::Open(Got::NoServer) => IdlePhase::NoServer,
-        Phase::Open(Got::Unknown) => IdlePhase::Unknown,
+        Phase::Open(Open { got: Got::NoServer, .. }) => IdlePhase::NoServer,
+        Phase::Open(open) => match (open.seat, open.got) {
+            (Seat::In, _) => IdlePhase::Running,
+            (Seat::Joining, _) => IdlePhase::Joining,
+            (Seat::Out, _) => IdlePhase::NotJoined,
+            (Seat::Left, _) => IdlePhase::Left,
+            (Seat::Unasked, Got::Unknown) => IdlePhase::Unknown,
+            (Seat::Unasked, _) => IdlePhase::Running,
+        },
     })
 }
 
@@ -160,8 +223,28 @@ fn with_phase<T>(f: impl FnOnce(&mut Option<Phase>) -> T) -> T {
 /// What Idle mode is doing, given whether TF2 runs now (`play::tf2_state`).
 pub fn observe(running: bool) -> Option<IdlePhase> {
     with_phase(|phase| {
-        *phase = next(phase.take(), running, Instant::now(), look);
-        shown(phase.as_ref())
+        let now = Instant::now();
+        *phase = next(phase.take(), running, now, look);
+        shown(phase.as_ref(), now)
+    })
+}
+
+/// Where the idle TF2 stands; `None` until it is open.
+fn seat() -> Option<Seat> {
+    with_phase(|phase| match phase {
+        Some(Phase::Open(open)) => Some(open.seat),
+        _ => None,
+    })
+}
+
+/// Notes what [`keep`] learned; false when Idle mode ended meanwhile.
+fn sit(seat: Seat) -> bool {
+    with_phase(|phase| match phase {
+        Some(Phase::Open(open)) => {
+            open.seat = seat;
+            true
+        }
+        _ => false,
     })
 }
 
@@ -186,44 +269,48 @@ pub fn is_running() -> bool {
     with_phase(|phase| matches!(phase, Some(Phase::Open(_))))
 }
 
-/// Whether the idle TF2 opened without its server.
-pub fn is_lost() -> bool {
-    with_phase(|phase| matches!(phase, Some(Phase::Open(Got::NoServer))))
+/// Whether the idle TF2 was the player's own: Stop leaves it open.
+pub fn is_kept() -> bool {
+    with_phase(|phase| matches!(phase, Some(Phase::Open(Open { kept: true, .. }))))
 }
 
-/// PLAY started TF2 as usual: it is not an idle client.
+/// Whether the idle TF2 opened without its server.
+pub fn is_lost() -> bool {
+    with_phase(|phase| matches!(phase, Some(Phase::Open(Open { got: Got::NoServer, .. }))))
+}
+
+/// The TF2 that runs or starts is not an idle client, or no longer: PLAY
+/// started it, or Stop left it to the player.
 pub fn forget() {
     with_phase(|phase| *phase = None);
     auto::end();
 }
 
-/// Minimizes TF2's window once, as soon as it opens (Windows). The player can
-/// open it from the taskbar after that. Gives up when Idle mode is over.
-async fn minimize_once_open() {
-    let until = Instant::now() + START_WINDOW;
-    while is_on() && Instant::now() < until {
-        match tokio::task::spawn_blocking(crate::play::minimize_window).await {
-            Ok(false) => tokio::time::sleep(WINDOW_EVERY).await,
-            Ok(true) | Err(_) => return,
-        }
-    }
+/// The launcher quits. TF2 stays where it is, at its own speed again.
+pub fn quit(app: &AppHandle) {
+    #[cfg(target_os = "windows")]
+    win::wake();
+    borrow::quit(app);
+    auto::quit(app);
 }
 
 /// Starts TF2 for idling on the server `server_id` names, from the live
 /// list (never an address the UI sends), and remembers the pick. With
-/// [`auto::PICK`] titan.tf names the server.
+/// [`auto::PICK`] titan.tf names the server. A TF2 that is open already is
+/// taken over ([`take_over`]) where the launcher can see its window.
 #[tauri::command]
 pub async fn start_idle(app: AppHandle, state: State<'_, AppState>, server_id: String) -> AppResult<()> {
-    if tokio::task::spawn_blocking(running::tf2_running).await? == Some(true) {
+    let open = tokio::task::spawn_blocking(running::tf2_running).await? == Some(true);
+    if open && !cfg!(target_os = "windows") {
         return Err(AppError::GameRunning);
     }
     auto::end();
     let servers = launcher::fetch_servers(&state).await?;
     if server_id != auto::PICK {
-        return start_on(&app, &state, &servers, &server_id, &server_id).await;
+        return start_on(&app, &state, &servers, &server_id, &server_id, open).await;
     }
     let first = auto::first(&state, &servers).await?;
-    let started = start_on(&app, &state, &servers, first.server_id(), &server_id).await;
+    let started = start_on(&app, &state, &servers, first.server_id(), &server_id, open).await;
     if started.is_ok() {
         auto::follow(&app, first);
     } else {
@@ -232,14 +319,41 @@ pub async fn start_idle(app: AppHandle, state: State<'_, AppState>, server_id: S
     started
 }
 
-/// Starts TF2 on `server_id`; `pick` is what the player chose.
-async fn start_on(app: &AppHandle, state: &AppState, servers: &[Server], server_id: &str, pick: &str) -> AppResult<()> {
+/// Whether titan.tf sees the open TF2 on `server` already.
+async fn is_there(state: &AppState, server: &Server) -> bool {
+    match current_game::my_game(state).await {
+        Ok(game) => game.address.is_some_and(|at| is_at(server, &at)),
+        Err(_) => false,
+    }
+}
+
+/// Whether `at` is one of the ways to write the server's address.
+fn is_at(server: &Server, at: &str) -> bool {
+    at == server.address || at == server.connect_target() || server.connect_url.rsplit('/').next() == Some(at)
+}
+
+/// Starts TF2 on `server_id`, or sends the one that is `open` there; `pick`
+/// is what the player chose.
+async fn start_on(
+    app: &AppHandle,
+    state: &AppState,
+    servers: &[Server],
+    server_id: &str,
+    pick: &str,
+    open: bool,
+) -> AppResult<()> {
     let server = servers
         .iter()
         .find(|server| server.server_id == server_id && can_idle_on(server))
         .ok_or_else(|| AppError::invalid("That server is offline or locked now. Pick another one."))?;
-    let address = server.connect_target().to_owned();
-    let ask = launcher::start(&idle_options(&address)?)?;
+    let there = open && is_there(state, server).await;
+    // titan.tf looks at the seats itself when it picks.
+    if pick != auto::PICK && !there && is_full(server) {
+        return Err(AppError::invalid("That server is full now. Pick another one, or try again later."));
+    }
+    // In numbers, so TF2 has no name to look up; it can try the name itself.
+    let target = server.connect_target();
+    let address = join::in_numbers(target).await.unwrap_or_else(|_| target.to_owned());
     {
         let mut settings = state.settings.write().await;
         if settings.idle_server.as_deref() != Some(pick) {
@@ -247,15 +361,35 @@ async fn start_on(app: &AppHandle, state: &AppState, servers: &[Server], server_
             settings.save(&state.settings_path).await?;
         }
     }
+    if open {
+        return take_over(app, state, &address, there).await;
+    }
+    let ask = launcher::start(&idle_options(&address, borrow::before_start(state).await)?)?;
     log::info!("idle mode: starting TF2 for {address}");
     with_phase(|phase| *phase = Some(Phase::Starting(Instant::now(), address)));
+    borrow::watch(app);
     let opened = launcher::open(app, state, ask).await;
     if opened.is_err() {
         forget();
-    } else if cfg!(target_os = "windows") {
-        tauri::async_runtime::spawn(minimize_once_open());
+    } else {
+        keep::watch(app);
     }
     opened
+}
+
+/// Idles with the TF2 that is open: sends it to `address` unless it is
+/// `there`, like a click on Join. [`keep`] minimizes it.
+async fn take_over(app: &AppHandle, state: &AppState, address: &str, there: bool) -> AppResult<()> {
+    // "Try again" with Idle mode's own TF2: Stop still closes that one.
+    let own = is_running() && !is_kept() && !is_lost();
+    log::info!("idle mode: takes over the open TF2 for {address}; on that server already: {there}");
+    if !there {
+        join::connect(app, state, address, join::Place::Idle).await?;
+    }
+    let seat = if there { Seat::In } else { Seat::Unasked };
+    with_phase(|phase| *phase = Some(Phase::Open(Open { got: Got::Server, kept: !own, seat })));
+    keep::watch(app);
+    Ok(())
 }
 
 /// How Stop went.
@@ -309,6 +443,8 @@ fn is_tf2_exe(name: &str) -> bool {
 /// falls back to closing the game window like PLAY's Stop.
 #[cfg(target_os = "windows")]
 pub fn stop() -> AppResult<()> {
+    // It saves its settings on the way out: at its own speed.
+    win::wake();
     match stop_with(&mut win::WindowsGame)? {
         Stopped::NotFound => crate::play::close_window(),
         Stopped::Closed => {
@@ -328,6 +464,9 @@ pub fn stop() -> AppResult<()> {
 }
 
 pub mod auto;
+pub mod borrow;
+mod console;
+mod keep;
 #[cfg(target_os = "windows")]
 mod win;
 

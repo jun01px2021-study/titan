@@ -1,16 +1,19 @@
 use super::*;
 
+/// Everything Idle mode may start TF2 with.
+const ALL: Lent = Lent { screen: true, log: true };
+
 #[test]
 fn options_are_valves_own_and_end_in_connect() {
     assert_eq!(
-        idle_options("203.0.113.10:27015").expect("ok"),
-        "-low -novid -nosound -nojoy -nostartupsound -nobrowser +connect 203.0.113.10:27015"
+        idle_options("203.0.113.10:27015", ALL).expect("ok"),
+        "-windowed -w 640 -h 480 -condebug -low -novid -nosound -nojoy -nostartupsound -nobrowser +fps_max 30 +connect 203.0.113.10:27015"
     );
     assert_eq!(
-        idle_options(" sea3.titan.tf:27015 ").expect("ok"),
-        "-low -novid -nosound -nojoy -nostartupsound -nobrowser +connect sea3.titan.tf:27015"
+        idle_options(" sea3.titan.tf:27015 ", Lent::default()).expect("ok"),
+        "-low -novid -nosound -nojoy -nostartupsound -nobrowser +fps_max 30 +connect sea3.titan.tf:27015"
     );
-    assert!(idle_options("[2001:db8::1]:27015").is_ok());
+    assert!(idle_options("[2001:db8::1]:27015", ALL).is_ok());
 }
 
 #[test]
@@ -25,24 +28,34 @@ fn nothing_else_rides_along_with_the_address() {
         "+connect",
         "203.0.113.10:0",
     ] {
-        assert!(idle_options(bad).is_err(), "{bad:?}");
+        assert!(idle_options(bad, ALL).is_err(), "{bad:?}");
     }
 }
 
 #[test]
 fn goes_through_steams_applaunch() {
-    let ask = launcher::start(&idle_options("203.0.113.10:27015").expect("ok")).expect("start");
+    let ask = launcher::start(&idle_options("203.0.113.10:27015", Lent::default()).expect("ok")).expect("start");
     assert_eq!(
         ask.steam_args().join(" "),
-        "-applaunch 440 -low -novid -nosound -nojoy -nostartupsound -nobrowser +connect 203.0.113.10:27015"
+        "-applaunch 440 -low -novid -nosound -nojoy -nostartupsound -nobrowser +fps_max 30 +connect 203.0.113.10:27015"
     );
 }
 
+/// What TF2 saves as the player's own is only there when it is given back
+/// afterwards (`borrow`); what VAC refuses, never.
 #[test]
-fn nothing_vac_refuses_or_tf2_saves_as_the_players_own() {
-    for option in ["-insecure", "-textmode", "-w", "-h", "-windowed", "-fullscreen", "-dxlevel", "+fps_max"] {
-        assert!(!IDLE_OPTIONS.split(' ').any(|word| word == option), "{option}");
+fn nothing_vac_refuses_and_a_size_only_when_it_is_given_back() {
+    let has = |lent: Lent, option: &str| {
+        idle_options("203.0.113.10:27015", lent).expect("ok").split(' ').any(|word| word == option)
+    };
+    for option in ["-insecure", "-textmode", "-fullscreen", "-dxlevel"] {
+        assert!(!has(ALL, option), "{option}");
     }
+    for option in ["-windowed", "-w", "-h"] {
+        assert!(has(ALL, option), "{option}");
+        assert!(!has(Lent { screen: false, log: true }, option), "{option}");
+    }
+    assert!(!has(Lent { screen: true, log: false }, "-condebug"));
 }
 
 #[test]
@@ -53,6 +66,35 @@ fn says_whether_the_server_arrived() {
     assert_eq!(check(&line(&format!("+Connect \"{AT}\" -console")), AT), Got::Server);
     for options in ["", "-windowed -console", "-low +connect", "-low +connect 203.0.113.11:27015", AT] {
         assert_eq!(check(&line(options), AT), Got::NoServer, "{options}");
+    }
+}
+
+#[test]
+fn a_full_server_is_known_by_its_seats() {
+    let seats = |players: u32, slots: u32| -> Server {
+        serde_json::from_value(serde_json::json!({
+            "id": "#1", "serverId": "a", "alias": "", "address": "203.0.113.10:27015",
+            "live": true, "state": { "players": players, "slots": slots },
+        }))
+        .expect("server")
+    };
+    assert!(is_full(&seats(24, 24)));
+    assert!(!is_full(&seats(23, 24)));
+    assert!(!is_full(&seats(0, 0)), "a server that doesn't say");
+    assert!(!is_full(&server(true, None)));
+}
+
+#[test]
+fn knows_the_server_tf2_is_on_by_any_of_its_addresses() {
+    let server: Server = serde_json::from_value(serde_json::json!({
+        "id": "#1", "serverId": "a", "alias": "", "address": "idle.example.test:27015",
+        "connectUrl": "steam://connect/203.0.113.10:27015", "live": true, "state": null,
+    }))
+    .expect("server");
+    assert!(is_at(&server, "idle.example.test:27015"));
+    assert!(is_at(&server, "203.0.113.10:27015"));
+    for other in ["", "203.0.113.10:27016", "203.0.113.11:27015"] {
+        assert!(!is_at(&server, other), "{other}");
     }
 }
 
@@ -83,21 +125,41 @@ fn the_idle_client_is_known_until_it_closes() {
     // Waiting for Steam, then for the process, then running, then closed.
     assert_eq!(next(start.clone(), false, now + Duration::from_secs(5), never), start);
     assert_eq!(next(start.clone(), true, now, || Look::NotYet), start);
-    assert_eq!(next(start.clone(), true, now, idle), Some(Phase::Open(Got::Server)));
+    let open = |got| Some(Phase::Open(Open::started(got)));
+    assert_eq!(next(start.clone(), true, now, idle), open(Got::Server));
     // No server, or nothing to read: said so, never "running".
-    assert_eq!(next(start.clone(), true, now, lost), Some(Phase::Open(Got::NoServer)));
-    assert_eq!(next(start.clone(), true, now, || Look::Unknown), Some(Phase::Open(Got::Unknown)));
+    assert_eq!(next(start.clone(), true, now, lost), open(Got::NoServer));
+    assert_eq!(next(start.clone(), true, now, || Look::Unknown), open(Got::Unknown));
     // Each stays so, without another look, until TF2 closes.
     for (got, name) in [(Got::Server, "running"), (Got::NoServer, "noServer"), (Got::Unknown, "unknown")] {
-        let open = Some(Phase::Open(got));
+        let open = open(got);
         assert_eq!(next(open.clone(), true, now, never), open);
         assert_eq!(next(open.clone(), false, now, never), None);
-        assert_eq!(serde_json::to_value(shown(open.as_ref())).expect("json"), name);
+        assert_eq!(serde_json::to_value(shown(open.as_ref(), now)).expect("json"), name);
     }
     // A start that never ran is forgotten; a TF2 nobody started here is not idle.
     assert_eq!(next(start.clone(), false, now + START_WINDOW, never), None);
     assert_eq!(next(None, true, now, never), None);
-    assert_eq!(shown(start.as_ref()), Some(IdlePhase::Starting));
+    // Until then it says when Steam takes too long.
+    assert_eq!(shown(start.as_ref(), now), Some(IdlePhase::Starting));
+    assert_eq!(shown(start.as_ref(), now + LATE_AFTER), Some(IdlePhase::Late));
+}
+
+#[test]
+fn says_where_the_open_tf2_stands() {
+    let at = |got, seat| shown(Some(&Phase::Open(Open { got, kept: false, seat })), Instant::now());
+    for got in [Got::Server, Got::Unknown] {
+        for (seat, name) in [
+            (Seat::Joining, "joining"),
+            (Seat::In, "running"),
+            (Seat::Out, "notJoined"),
+            (Seat::Left, "left"),
+        ] {
+            assert_eq!(serde_json::to_value(at(got, seat)).expect("json"), name);
+        }
+        // An ordinary game may be on any server: it doesn't idle.
+        assert_eq!(at(Got::NoServer, Seat::In), Some(IdlePhase::NoServer));
+    }
 }
 
 #[test]

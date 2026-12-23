@@ -164,6 +164,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     updater::spawn_background_checks(app.handle());
     content::queue::spawn_auto_update(app.handle());
     content::shared::spawn_join(app.handle());
+    idle::borrow::resume(app.handle());
     unload::spawn_watch(app.handle());
     offline::spawn_watch(app.handle());
     notices::spawn(app.handle());
@@ -358,8 +359,9 @@ pub fn run() {
         // Nobody is left to answer a click (#1532).
         if let tauri::RunEvent::Exit = &_event {
             notices::stop(_app);
-            // titan.tf gets the player's moves back (#1691).
-            idle::auto::quit(_app);
+            // titan.tf gets the player's moves back (#1691), TF2 its speed and
+            // the player's screen size (#1593).
+            idle::quit(_app);
         }
         // macOS: clicking the Dock icon brings back a window hidden to the tray.
         #[cfg(target_os = "macos")]

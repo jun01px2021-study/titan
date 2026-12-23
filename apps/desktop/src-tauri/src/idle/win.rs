@@ -1,4 +1,7 @@
-//! Idle mode's look at the running TF2, and its Stop, through Windows.
+//! Idle mode's look at the running TF2, its low power and its Stop, through
+//! Windows.
+
+use std::sync::{Mutex, PoisonError};
 
 use windows_sys::Wdk::System::Threading::NtQueryInformationProcess;
 use windows_sys::Win32::Foundation::{
@@ -8,7 +11,10 @@ use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
 use windows_sys::Win32::System::Threading::{
-    OpenProcess, TerminateProcess, WaitForSingleObject, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
+    GetPriorityClass, OpenProcess, ProcessPowerThrottling, SetPriorityClass, SetProcessInformation, TerminateProcess,
+    WaitForSingleObject, ABOVE_NORMAL_PRIORITY_CLASS, BELOW_NORMAL_PRIORITY_CLASS, HIGH_PRIORITY_CLASS,
+    NORMAL_PRIORITY_CLASS, PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+    PROCESS_POWER_THROTTLING_STATE, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION, PROCESS_SYNCHRONIZE,
     PROCESS_TERMINATE,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -127,6 +133,88 @@ fn windows_tells_a_process_its_own_command_line() {
     let program = std::env::current_exe().expect("exe");
     let name = program.file_stem().expect("name").to_string_lossy().into_owned();
     assert!(line.contains(&name), "{line}");
+}
+
+/// The TF2s that [`rest`] slowed down, each with the priority it had when
+/// that was changed. `None` while TF2 runs at its own speed.
+static RESTING: Mutex<Option<Vec<(u32, Option<u32>)>>> = Mutex::new(None);
+
+/// Windows' efficiency mode for one process; off hands the choice back to
+/// Windows. Older Windows versions refuse it, which changes nothing.
+fn save_power(process: &Owned, on: bool) -> bool {
+    let bits = if on { PROCESS_POWER_THROTTLING_EXECUTION_SPEED } else { 0 };
+    let state = PROCESS_POWER_THROTTLING_STATE {
+        Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+        ControlMask: bits,
+        StateMask: bits,
+    };
+    // SAFETY: `state` is ours, its size is passed along and it outlives the
+    // call; the handle is open with PROCESS_SET_INFORMATION access.
+    unsafe {
+        SetProcessInformation(
+            process.0,
+            ProcessPowerThrottling,
+            (&raw const state).cast(),
+            std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
+        ) != 0
+    }
+}
+
+/// Opens a process to change how fast it runs. That access can't read or
+/// write the game's memory.
+fn open_speed(id: u32) -> Option<Owned> {
+    // SAFETY: no pointers; a null handle is checked below.
+    let handle = unsafe { OpenProcess(PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION, 0, id) };
+    (!handle.is_null()).then(|| Owned(handle))
+}
+
+fn slow_down(id: u32) -> (u32, Option<u32>) {
+    let Some(process) = open_speed(id) else {
+        log::warn!("idle mode: Windows doesn't let the launcher slow TF2 down");
+        return (id, None);
+    };
+    let saves = save_power(&process, true);
+    // SAFETY: the handle is open with the access both calls need.
+    let was = unsafe { GetPriorityClass(process.0) };
+    let lower = matches!(was, NORMAL_PRIORITY_CLASS | ABOVE_NORMAL_PRIORITY_CLASS | HIGH_PRIORITY_CLASS)
+        // SAFETY: as above.
+        && unsafe { SetPriorityClass(process.0, BELOW_NORMAL_PRIORITY_CLASS) } != 0;
+    log::info!("idle mode: TF2 rests; power saving {saves}, priority lowered {lower}");
+    (id, lower.then_some(was))
+}
+
+/// Lets TF2 use less power, until [`wake`]. Only the running process
+/// changes: TF2 saves nothing of it. Called often, it acts once.
+pub fn rest() {
+    let mut resting = RESTING.lock().unwrap_or_else(PoisonError::into_inner);
+    if resting.is_none() {
+        *resting = Some(tf2_ids().into_iter().map(slow_down).collect());
+    }
+}
+
+/// Gives TF2 its own speed back.
+pub fn wake() {
+    let mut resting = RESTING.lock().unwrap_or_else(PoisonError::into_inner);
+    let Some(slowed) = resting.take() else { return };
+    // Windows may have given the number to another program since.
+    let open = tf2_ids();
+    for (id, was) in slowed.into_iter().filter(|(id, _)| open.contains(id)) {
+        let Some(process) = open_speed(id) else { continue };
+        save_power(&process, false);
+        if let Some(was) = was {
+            // SAFETY: the handle is open with PROCESS_SET_INFORMATION access.
+            unsafe { SetPriorityClass(process.0, was) };
+        }
+        log::info!("idle mode: TF2 runs at its own speed again");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn a_process_can_save_power_and_stop_again() {
+    let own = open_speed(std::process::id()).expect("our own process");
+    assert!(save_power(&own, true));
+    assert!(save_power(&own, false));
 }
 
 /// The top-level windows of one process, gathered by [`each_window`].

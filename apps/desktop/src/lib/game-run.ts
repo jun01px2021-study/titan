@@ -34,14 +34,26 @@ export interface GameRun {
 	canStop: boolean;
 	/** Idle mode's TF2 (#1211), and whether it got the options it needs. */
 	idle?: IdlePhase | null;
+	/** The player had that TF2 open already, so Stop leaves it open. */
+	kept?: boolean;
 	running: boolean;
 }
 
 /**
- * What Windows says about the TF2 that Idle mode started. `noServer`: it
- * got no server to join; `unknown`: its options can't be read here (idle.rs).
+ * Where Idle mode's TF2 stands (idle.rs). `late`: Steam hasn't opened it yet;
+ * `joining`: titan.tf doesn't see it on a server yet; `notJoined`: it had its
+ * time to join; `left`: it was on a server; `noServer`: it opened without the
+ * server to join; `unknown`: its options can't be read here.
  */
-export type IdlePhase = "noServer" | "running" | "starting" | "unknown";
+export type IdlePhase =
+	| "joining"
+	| "late"
+	| "left"
+	| "noServer"
+	| "notJoined"
+	| "running"
+	| "starting"
+	| "unknown";
 
 /** Part of `Commands` in types.ts. */
 export interface GameCommands {
@@ -80,15 +92,28 @@ export function gameStatusText(
 	return patchVersion ? `TF2 · patch ${patchVersion}` : "TF2 found";
 }
 
+/** Stop's tooltip: what it does to the TF2 that is open. */
+export function stopTip({ idle, kept }: Pick<GameRun, "idle" | "kept">) {
+	if (!idle) {
+		return "Closes TF2, like its X";
+	}
+	return kept ? "Stops Idle mode. TF2 stays open." : "Stops Idle mode";
+}
+
+/** Whether Stop is done; a TF2 the player had opened stays open. */
+export const hasStopped = (kept: boolean, run: GameRun): boolean =>
+	!run.idle && (kept || !run.running);
+
 /** Asks TF2 to close (Idle mode's is ended if it ignores that) and stays pending until Steam says it has. */
 async function stopAndWait(client: QueryClient) {
+	const kept = client.getQueryData<GameRun>(keys.gameRun)?.kept ?? false;
 	await call("stop_tf2");
 	const giveUp = Date.now() + CLOSE_MS;
 	while (Date.now() < giveUp) {
 		// biome-ignore lint/performance/noAwaitInLoops: one look after another
 		const run = await readRun();
 		client.setQueryData(keys.gameRun, run);
-		if (!run.running) {
+		if (hasStopped(kept, run)) {
 			return;
 		}
 		await wait(500);
@@ -138,6 +163,7 @@ export function usePlay() {
 		auto: run.data?.auto ?? null,
 		canStop: run.data?.canStop ?? false,
 		idle: run.data?.idle ?? null,
+		kept: run.data?.kept ?? false,
 		launch: () => launch.mutate(undefined),
 		launching: launch.isPending,
 		running: run.data?.running ?? false,

@@ -53,6 +53,8 @@ pub enum Place {
     Tray,
     /// Idle mode's Auto moves on (`idle::auto`).
     Auto,
+    /// Idle mode takes over the TF2 that is open (`idle::take_over`).
+    Idle,
 }
 
 impl Place {
@@ -61,6 +63,7 @@ impl Place {
             Self::Window => "the window",
             Self::Tray => "the tray",
             Self::Auto => "Auto",
+            Self::Idle => "Idle mode",
         }
     }
 }
@@ -127,6 +130,11 @@ async fn dns(name: String, port: u16) -> std::io::Result<Vec<SocketAddr>> {
     Ok(tokio::net::lookup_host((name, port)).await?.collect())
 }
 
+/// `address` for TF2's own `+connect` (Idle mode), without a name to look up.
+pub async fn in_numbers(address: &str) -> AppResult<String> {
+    numeric(validate_address(address)?, dns).await
+}
+
 /// Steam's note, read off the async threads (the registry or a file).
 async fn is_running() -> Option<bool> {
     tokio::task::spawn_blocking(tf2_running).await.ok().flatten()
@@ -152,7 +160,7 @@ fn with_join(options: &str, join: Option<&str>) -> String {
 pub async fn connect(app: &AppHandle, state: &AppState, address: &str, from: Place) -> AppResult<()> {
     let click = next_click();
     log::info!("join #{click} from {}: {address:?}", from.name());
-    if !matches!(from, Place::Auto) {
+    if !matches!(from, Place::Auto | Place::Idle) {
         // The player picked a server: Auto must not move them off it.
         crate::idle::auto::end();
     }
@@ -168,6 +176,9 @@ async fn join(app: &AppHandle, state: &AppState, address: &str, click: u32) -> A
     let url = connect_url(&target)?;
     let running = is_running().await;
     log::info!("join #{click}: asking Steam for {target}; {}", told(running));
+    if running != Some(true) {
+        crate::idle::borrow::before_play(state).await;
+    }
     open(app, state, Ask::Link(url)).await?;
     log::info!("join #{click}: handed to Steam");
     if running == Some(false) {
@@ -203,6 +214,9 @@ async fn play(app: &AppHandle, state: &AppState, click: u32) -> AppResult<()> {
     let with = crate::game_settings::play_options(state, &own, running).await;
     let options = with_join(with.as_deref().unwrap_or(&own), join.as_deref());
     let ask = start(&options)?;
+    if running != Some(true) {
+        crate::idle::borrow::before_play(state).await;
+    }
     // A TF2 started by PLAY is not Idle mode's, whatever ran before.
     crate::idle::forget();
     open(app, state, ask).await?;

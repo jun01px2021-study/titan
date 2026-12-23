@@ -18,8 +18,9 @@ import { Row } from "./settings-rows";
 export function IdleModeRow() {
 	const play = usePlay();
 	const idle = useIdleMode(play);
-	const { busy, doubt, joinable, note, runningOn, signedIn } = idle;
-	const where = runningOn ? `Running on ${runningOn}` : "Running";
+	const { busy, joinable, note, on, open, retry, signedIn } = idle;
+	const readyLabel = retry ? "Try again" : "Start";
+	const startLabel = busy ? "Starting…" : readyLabel;
 
 	return (
 		<Row
@@ -37,31 +38,20 @@ export function IdleModeRow() {
 			id="idle-mode"
 			setting="idle-mode"
 		>
-			{doubt || play.idle === "running" ? (
-				<>
-					<Badge variant="secondary">
-						<Dot tone={doubt ? "warn" : "ok"} />
-						{doubt ?? where}
-					</Badge>
-					{play.canStop ? (
-						<Button
-							disabled={play.stopping}
-							onClick={play.stop}
-							variant="outline"
-						>
-							<SquareIcon className="fill-current" data-icon="inline-start" />
-							{play.stopping ? "Stopping…" : "Stop"}
-						</Button>
-					) : null}
-				</>
-			) : (
+			{on ? (
+				<Badge variant="secondary">
+					<Dot tone={idle.tone} />
+					{idle.where}
+				</Badge>
+			) : null}
+			{!on || retry ? (
 				<>
 					<OptionSelect
 						className="w-72"
-						disabled={busy || play.running || joinable.length === 0}
+						disabled={busy || (play.running && !open) || joinable.length === 0}
 						id="idle-mode"
 						onValueChange={idle.choose}
-						options={idleOptions(joinable, signedIn)}
+						options={idleOptions(joinable, signedIn, open)}
 						placeholder={idle.loading ? "Loading servers…" : "Pick a server"}
 						value={idle.pick ?? ""}
 					/>
@@ -71,10 +61,16 @@ export function IdleModeRow() {
 						variant="outline"
 					>
 						<PlayIcon data-icon="inline-start" />
-						{busy ? "Starting…" : "Start"}
+						{startLabel}
 					</Button>
 				</>
-			)}
+			) : null}
+			{idle.canStop ? (
+				<Button disabled={play.stopping} onClick={play.stop} variant="outline">
+					<SquareIcon className="fill-current" data-icon="inline-start" />
+					{play.stopping ? "Stopping…" : "Stop"}
+				</Button>
+			) : null}
 		</Row>
 	);
 }

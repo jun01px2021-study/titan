@@ -135,6 +135,9 @@ for (const theme of THEMES) {
 for (const [scenario, label, note] of [
 	["idle-no-server", "Not on a server", /without the server to join/u],
 	["idle-unknown", "Server not checked", /can't see here whether/u],
+	["idle-late", "Waiting for Steam", /Check Steam for a message/u],
+	["idle-not-joined", "Not on a server yet", /hasn't joined the server/u],
+	["idle-left", "No longer on a server", /left the server/u],
 ] as const) {
 	test(`${scenario}: the button, the menu and Settings say so`, async ({
 		page,
@@ -157,6 +160,38 @@ for (const [scenario, label, note] of [
 		await expect(play(page)).toBeVisible();
 	});
 }
+
+test("a join that failed is one click to try again", async ({ page }) => {
+	await open(page, "downloads", [
+		"no-auto-update",
+		"signed-in",
+		"idle-not-joined",
+	]);
+	await idling(page).click();
+	const menu = playMenu(page);
+	await expect(menu.getByRole("radio", { name: SERVER })).toBeChecked();
+	await menu.getByRole("button", { name: "Try again" }).click();
+	await expect(menu).toHaveCount(0);
+	await expect(idling(page)).toContainText(SERVER);
+	await idling(page).click();
+	await expect(menu.getByText(`Running on ${SERVER}`)).toBeVisible();
+	await expect(menu.getByRole("button", { name: "Try again" })).toHaveCount(0);
+});
+
+test("on its way to the server it says so", async ({ page }) => {
+	await open(page, "downloads", ["no-auto-update", "idle-joining"]);
+	await idling(page).click();
+	await expect(playMenu(page).getByText(`Joining ${SERVER}`)).toBeVisible();
+});
+
+test("a full server can't be picked", async ({ page }) => {
+	await open(page, "downloads", ["no-auto-update"]);
+	await play(page).click();
+	const menu = playMenu(page);
+	await expect(menu.getByRole("radio", { name: /#1/u })).toBeDisabled();
+	await expect(menu.getByText("Full", { exact: true })).toBeVisible();
+	await expect(menu.getByRole("radio", { name: SERVER })).toBeEnabled();
+});
 
 test("Settings and the menu show the same Idle mode", async ({ page }) => {
 	await open(page, "settings", ["no-auto-update"]);
@@ -205,9 +240,9 @@ test("the menu works with the keyboard", async ({ page }) => {
 	await page.keyboard.press("Tab");
 	await expect(menu.getByRole("button", { name: /^Servers/u })).toBeFocused();
 	await page.keyboard.press("Tab");
-	// Signed out, Auto is off: the first server is next.
-	await expect(menu.getByRole("radio", { name: /#1/u })).toBeFocused();
-	await page.keyboard.press("ArrowDown");
+	// Signed out, Auto is off, and #1 is full: the first free server is next.
+	await expect(menu.getByRole("radio", { name: SERVER })).toBeFocused();
+	await page.keyboard.press("Space");
 	await expect(menu.getByRole("radio", { name: SERVER })).toBeChecked();
 	await page.keyboard.press("Shift+Tab");
 	await page.keyboard.press("Enter");
@@ -215,10 +250,33 @@ test("the menu works with the keyboard", async ({ page }) => {
 	await expect(menu).toHaveCount(0);
 });
 
-test("while TF2 runs, the menu can't start it or Idle mode", async ({
+test("Idle mode takes over a TF2 that is open, and Stop leaves it open", async ({
 	page,
 }) => {
 	await open(page, "downloads", ["no-auto-update", "playing"]);
+	await expect(state(page)).toHaveText("Playing");
+	await sidebar(page)
+		.getByRole("button", { name: /^Playing/u })
+		.click();
+	const menu = playMenu(page);
+	await expect(menu.getByRole("button", { name: /^Play/u })).toBeDisabled();
+	await expect(menu.getByText(/^TF2 is open\./u)).toBeVisible();
+	await menu.getByRole("radio", { name: SERVER }).check();
+	await shot(page, "take-over");
+	await menu.getByRole("button", { name: "Start Idle mode" }).click();
+	await expect(state(page)).toHaveText("Idle mode");
+	await idling(page).click();
+	await expect(menu.getByText(`Running on ${SERVER}`)).toBeVisible();
+	await expect(menu.getByText("Stop leaves TF2 open.")).toBeVisible();
+	await shot(page, "taken-over");
+	await menu.getByRole("button", { name: /^Stop Idle mode/u }).click();
+	await expect(state(page)).toHaveText("Playing");
+});
+
+test("where the launcher can't minimize TF2, it has to be closed first", async ({
+	page,
+}) => {
+	await open(page, "downloads", ["no-auto-update", "playing", "no-stop"]);
 	await expect(state(page)).toHaveText("Playing");
 	await sidebar(page)
 		.getByRole("button", { name: /^Playing/u })
