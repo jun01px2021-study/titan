@@ -280,18 +280,18 @@ describe("only the legends still standing get turns (#1614)", () => {
 	});
 
 	test("the turns before the rule started stay as they ran", () => {
-		const before = utc("2026-12-23T07:30:00");
+		const before = utc("2026-12-23T06:55:00");
 		expect(rotationTurnAt(before, three).slot).toBe(3);
 		expect(rotationTurnAt(before, three).endsAt).toEqual(
 			ROTATION_STANDING_FROM
 		);
-		expect(day("2026-12-23T08:00:00", three)).toEqual([
+		expect(day("2026-12-23T07:00:00", three)).toEqual([
 			"1 00:00-03:25",
 			"2 03:25-06:51",
-			"4 08:00-12:00",
-			"5 12:00-16:00",
-			"6 16:00-20:00",
-			"7 20:00-00:00",
+			"4 07:00-11:15",
+			"5 11:15-15:30",
+			"6 15:30-19:45",
+			"7 19:45-00:00",
 		]);
 	});
 });

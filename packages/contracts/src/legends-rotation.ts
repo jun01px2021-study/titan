@@ -29,7 +29,7 @@ export const ROTATION_DAY_MS = 86_400_000;
  * From this moment a defeated legend has no turn (#1614). One that fell
  * earlier leaves the rotation here, so the turns before it stay as they ran.
  */
-export const ROTATION_STANDING_FROM = new Date("2026-12-23T08:00:00.000Z");
+export const ROTATION_STANDING_FROM = new Date("2026-12-23T07:00:00.000Z");
 
 /** What the rotation reads of a legend. One that is not listed is standing. */
 export interface LegendFall {
