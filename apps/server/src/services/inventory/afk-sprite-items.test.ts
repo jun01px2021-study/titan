@@ -101,6 +101,19 @@ describe("AFK Sprite items", () => {
 		}
 	});
 
+	test("an offer with the pitch of the old Snowed In art gets the new one", async () => {
+		await ensureReleasedItems(AFK_SPRITE_ITEMS);
+		await ensureAfkSpriteOffers(DURING_CHRISTMAS);
+		const snowedIn = AFK_SPRITE_OFFERS.find((o) => o.sprite === "SnowGlobe");
+		await SupplyOfferModel.updateOne(
+			{ _id: snowedIn?.id },
+			{ pitch: "A snow globe for the long break. Gone when Christmas ends." }
+		);
+		await ensureAfkSpriteOffers(DURING_CHRISTMAS);
+		const offer = await SupplyOfferModel.findById(snowedIn?.id).lean();
+		expect(offer?.pitch).toBe(snowedIn?.pitch ?? "");
+	});
+
 	test("the Christmas design is not put on sale after Christmas", async () => {
 		await ensureReleasedItems(AFK_SPRITE_ITEMS);
 		expect(await ensureAfkSpriteOffers(AFTER_CHRISTMAS)).toBe(1);

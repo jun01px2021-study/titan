@@ -3,8 +3,8 @@
 // slot, so the moon is not an item. An AFK Sprite is a normal item of type
 // "AFK Sprite" named "AFK Sprite: <design>"; its `function` is one of
 // AFK_SPRITES. titan-effects/afk_sprite.sp draws
-// materials/Titan2/Content/Misc/AFK_<function>.vmt, and the moon on a server
-// that does not have the file.
+// materials/Titan2/Content/Misc/AFK_<file>.vmt (its s_AfkFiles names the file
+// of each design), and the moon on a server that does not have it.
 //
 // Pure data and functions: web, native and the server import this file.
 

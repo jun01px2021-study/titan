@@ -91,18 +91,23 @@ export const AFK_SPRITE_OFFERS: readonly AfkOffer[] = [
 		currency: "credits",
 		endsAt: new Date(CHRISTMAS_2026.until),
 		id: "a1435000000000000000502e",
-		pitch: "A snow globe for the long break. Gone when Christmas ends.",
+		pitch: "Snowed in to the chin, lights still on. Gone when Christmas ends.",
 		price: 500,
 		sprite: "SnowGlobe",
 	},
 ];
 
+/** The pitch of the art before it was redrawn: an offer that still has it gets the new one. */
+const OLD_SNOWED_IN_PITCH =
+	"A snow globe for the long break. Gone when Christmas ends.";
+
 /** Hours from an order to its delivery. */
 const DELIVERY_HOURS = 72;
 
 /**
- * Puts the two Supply Store designs on sale, once: an offer that exists is
- * never touched, so staff can change or end it. Returns how many were made.
+ * Puts the two Supply Store designs on sale, once: an offer that exists stays
+ * as it is, so staff can change or end it; only the pitch of the old Snowed In
+ * art is replaced. Returns how many were made.
  */
 export async function ensureAfkSpriteOffers(now = new Date()): Promise<number> {
 	const open = AFK_SPRITE_OFFERS.filter((o) => !o.endsAt || o.endsAt > now);
@@ -138,6 +143,10 @@ export async function ensureAfkSpriteOffers(now = new Date()): Promise<number> {
 					},
 				},
 				{ setDefaultsOnInsert: true, upsert: true }
+			);
+			await SupplyOfferModel.updateOne(
+				{ _id: id, pitch: OLD_SNOWED_IN_PITCH },
+				{ $set: { pitch } }
 			);
 			return result.upsertedCount;
 		})

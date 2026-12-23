@@ -141,16 +141,22 @@ describe("AFK sprite in titan-effects", () => {
 	});
 
 	test("the plugin knows every design of the site, and the servers get its files (#1435)", () => {
-		const start = sprite.indexOf("static const char s_AfkSprites[][]");
-		expect(start).toBeGreaterThan(-1);
-		const list = sprite.slice(start, sprite.indexOf("\n};", start));
-		const names = [...list.matchAll(/"([A-Za-z_]+)"/g)].map((m) => m[1] ?? "");
-		expect(names).toEqual([...AFK_SPRITE_KEYS]);
+		const listOf = (declaration: string) => {
+			const start = sprite.indexOf(declaration);
+			expect(start).toBeGreaterThan(-1);
+			const list = sprite.slice(start, sprite.indexOf("\n};", start));
+			return [...list.matchAll(/"([A-Za-z_]+)"/g)].map((m) => m[1] ?? "");
+		};
+		expect(listOf("static const char s_AfkSprites[][]")).toEqual([
+			...AFK_SPRITE_KEYS,
+		]);
+		const files = listOf("static const char s_AfkFiles[");
+		expect(new Set(files).size).toBe(AFK_SPRITE_KEYS.length);
 		const content = readFileSync(
 			join(SCRIPTING, "../configs/titan/content-defaults.txt"),
 			"utf8"
 		);
-		for (const name of ["Moon", ...AFK_SPRITE_KEYS]) {
+		for (const name of ["Moon", ...files]) {
 			for (const ext of ["vmt", "vtf"]) {
 				expect(content).toContain(
 					`  materials/Titan2/Content/Misc/AFK_${name}.${ext}\n`

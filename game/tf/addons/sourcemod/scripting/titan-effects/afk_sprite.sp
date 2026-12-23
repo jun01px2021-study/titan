@@ -1,7 +1,7 @@
 // titan-effects: the AFK sprite's art (#833) and the one a player equipped
 // (#1435). The moon is everyone's, with nothing in the `afksprite` slot. The
-// other designs are items of type "AFK Sprite" whose function names the file,
-// materials/Titan2/Content/Misc/AFK_<function>.vmt. All of them are default
+// other designs are items of type "AFK Sprite" whose function names the design;
+// its art is materials/Titan2/Content/Misc/AFK_<file>.vmt. All of them are default
 // Titan content (configs/titan/content-defaults.txt), so clients fetch them on
 // join or have them from Titan Launcher. A design this server does not have
 // shows the moon. The sprite is drawn and removed here when the player goes
@@ -18,6 +18,12 @@ static const char s_AfkSprites[][] =
 	"Classic_Outline", "Coffee", "Cutout", "Doctor", "Fishing", "Hourglass",
 	"Pyroland", "Sandvich", "Sentry", "Snore", "SnowGlobe", "Toolbox"
 };
+/** The file of each design, in the same order. New art gets a new file name: players keep a file under its name. */
+static const char s_AfkFiles[sizeof(s_AfkSprites)][] =
+{
+	"Classic_Outline", "CoffeeHat", "Cutout", "Doctor", "Fishing", "HourglassBars",
+	"Pyroland", "Sandvich", "Sentry", "Snore", "SnowedIn", "Toolbox"
+};
 /** Its files are on this server and precached for this map. */
 static bool s_bAfkLoaded[sizeof(s_AfkSprites)];
 
@@ -32,8 +38,8 @@ void AfkSprite_OnMapStart()
 	char texture[PLATFORM_MAX_PATH];
 	for (int i = 0; i < sizeof(s_AfkSprites); i++)
 	{
-		FormatEx(material, sizeof(material), "%s%s.vmt", EMOTE_AFK_PREFIX, s_AfkSprites[i]);
-		FormatEx(texture, sizeof(texture), "%s%s.vtf", EMOTE_AFK_PREFIX, s_AfkSprites[i]);
+		FormatEx(material, sizeof(material), "%s%s.vmt", EMOTE_AFK_PREFIX, s_AfkFiles[i]);
+		FormatEx(texture, sizeof(texture), "%s%s.vtf", EMOTE_AFK_PREFIX, s_AfkFiles[i]);
 		s_bAfkLoaded[i] = AfkSprite_HasFiles(material, texture) && PrecacheModel(material, true) > 0;
 		if (s_bAfkLoaded[i])
 		{
@@ -58,7 +64,7 @@ void AfkSprite_For(int client, char[] sprite, int maxlen)
 	{
 		if (s_bAfkLoaded[i] && StrEqual(g_sAfkSprite[client], s_AfkSprites[i]))
 		{
-			FormatEx(sprite, maxlen, "%s%s.vmt", EMOTE_AFK_PREFIX, s_AfkSprites[i]);
+			FormatEx(sprite, maxlen, "%s%s.vmt", EMOTE_AFK_PREFIX, s_AfkFiles[i]);
 			return;
 		}
 	}
