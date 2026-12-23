@@ -5,8 +5,9 @@
  * (packages/site/src/components/player/player-picture.tsx), so a picture never
  * misses the hat, the fire or the flair again (#432), and a page that uses it
  * shows the career level too. A picture is given the flair or the SteamID64 it
- * is read by, so the same player looks the same everywhere (#1604). If this fails: use PlayerPicture with PlayerLevel
- * beside the name. A new entry in a list below needs a reason like the others.
+ * is read by, so the same player looks the same everywhere, the launcher
+ * included (#1604). If this fails: use PlayerPicture with PlayerLevel beside
+ * the name. A new entry in a list below needs a reason like the others.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -14,7 +15,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const ROOT = join(import.meta.dir, "../../../../..");
-const SOURCES = ["apps/web/src", "packages/site/src"];
+const SOURCES = ["apps/desktop/src", "apps/web/src", "packages/site/src"];
 const TEST_FILE = /\.test\.tsx$/;
 const COMMENTS = /\/\*[\s\S]*?\*\/|(^|\s)\/\/[^\n]*/g;
 
@@ -64,6 +65,8 @@ const OWN_PICTURE_ALLOWED: Record<string, string> = {
 };
 
 const NO_LEVEL_ALLOWED: Record<string, string> = {
+	"apps/desktop/src/components/chat-author.tsx":
+		"the launcher's one picture; its rows put their own LevelChip by the name",
 	"apps/web/src/components/challenges/past-weeks.tsx":
 		"a past week's top players: a row of small faces with no names beside them",
 	"apps/web/src/components/events/event-co-hosts-field.tsx":

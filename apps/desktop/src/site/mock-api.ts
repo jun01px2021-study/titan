@@ -1,7 +1,8 @@
 // Browser-only stand-in for the site's API behind `site_api` (vite dev and
 // the e2e suite, like lib/mock.ts): a small feed held in memory, so the Feed
 // page can be used and screenshotted. `?mock=signed-in` signs the viewer in;
-// `?mock=feed-pictures` adds posts with pictures on other hosts.
+// `?mock=feed-pictures` adds posts with pictures on other hosts;
+// `?mock=worn-look` gives players a hat and a play streak.
 import type { SiteAnswer, SiteCall } from "./answer";
 
 const NOW = Date.parse("2026-12-16T12:00:00Z");
@@ -233,7 +234,20 @@ function write(request: SiteCall, route: string): SiteAnswer | null {
 	return null;
 }
 
+/** `?mock=worn-look` (#1604): the account and a player of the chat dressed up. */
+const WORN_STREAKS = { "76561198000000000": 12, "76561198000000001": 5 };
+const WORN_LEVELS = {
+	"76561198000000000": { flair: { hat: "hat-party" }, level: 42 },
+	"76561198000000001": { flair: { hat: "hat-halo" }, level: 17 },
+};
+
 function read(route: string, query: URLSearchParams): SiteAnswer | null {
+	if (route === "/api/social/streaks") {
+		return json(200, { streaks: mocked("worn-look") ? WORN_STREAKS : {} });
+	}
+	if (route === "/api/social/levels") {
+		return json(200, { levels: mocked("worn-look") ? WORN_LEVELS : {} });
+	}
 	if (route === "/api/core/viewer") {
 		return json(200, signedIn() ? viewer() : null);
 	}
