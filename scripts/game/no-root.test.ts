@@ -7,10 +7,26 @@ import { join } from "node:path";
 const GAME = join(import.meta.dir, "..", "..", "game");
 const DIRS = ["tf/addons/sourcemod/scripting", "server/plugins"];
 const OVERRIDES = "tf/addons/sourcemod/configs/admin_overrides.cfg";
+/** Dev Cmds (#1765): root on purpose, the group titan-owners allows its commands to owners. */
+const OWNERS_ONLY = "server/plugins/sm_dev_cmds.sp";
+const STAFF_LIST = "docs/game/live-commands/third-party.md";
+const OFF = [
+	"sm_unload",
+	"sm_renew",
+	"sm_adm",
+	"sm_cheats",
+	"sm_pos",
+	"sm_prop",
+	"e",
+	"cv",
+];
 
 /** Calls whose flags decide who gets in. A mask such as `ADMFLAG_GENERIC | ADMFLAG_ROOT` in other code is fine. */
 const CALLS =
 	/\b(RegAdminCmd|CheckCommandAccess|CheckAccess|AddCommandOverride)\s*\(/g;
+const DEV_CMD = /^\s*DevCmd\("([^"]+)"/gm;
+/** setup-admins.sh reads the Dev Cmds names with this pattern. */
+const COMMAND_NAME = /^sm_[a-z]+$/;
 const PAREN = /[()]/;
 const ROOT_FLAG = /\bADMFLAG_ROOT\b|\bAdmin_Root\b/;
 const PLUGIN_SOURCE = /\.(sp|inc)$/;
@@ -50,7 +66,9 @@ describe("no command asks for root (#1762)", () => {
 	test("commands and access checks in the plugin sources", () => {
 		const files = DIRS.flatMap(sources);
 		expect(files.length).toBeGreaterThan(100);
-		const root = files.flatMap((file) =>
+		expect(files).toContain(OWNERS_ONLY);
+		const checked = files.filter((file) => file !== OWNERS_ONLY);
+		const root = checked.flatMap((file) =>
 			accessCalls(readFileSync(join(GAME, file), "utf8"))
 				.filter(({ text }) => asksForRoot(text))
 				.map(({ line }) => `${file}:${line}`)
@@ -64,6 +82,20 @@ describe("no command asks for root (#1762)", () => {
 		const overrides = lines.filter((line) => OVERRIDE.test(line));
 		expect(overrides.length).toBeGreaterThan(20);
 		expect(overrides.filter((line) => ROOT_OVERRIDE.test(line))).toEqual([]);
+	});
+
+	test("every Dev Cmds command is for owners and is in the staff list (#1765)", () => {
+		const source = readFileSync(join(GAME, OWNERS_ONLY), "utf8");
+		const names = [...source.matchAll(DEV_CMD)].flatMap((m) => m[1] ?? []);
+		expect(names.length).toBeGreaterThan(80);
+		expect(names.filter((name) => !COMMAND_NAME.test(name))).toEqual([]);
+		for (const off of OFF) {
+			expect(names).not.toContain(off);
+			expect(source).not.toContain(`RegAdminCmd("${off}"`);
+		}
+		const list = readFileSync(join(GAME, "..", STAFF_LIST), "utf8");
+		const row = (name: string) => `| \`${name}\` | admin | owners |`;
+		expect(names.filter((name) => !list.includes(row(name)))).toEqual([]);
 	});
 
 	test("the check finds a root flag, also over two lines, and no masks or comments", () => {

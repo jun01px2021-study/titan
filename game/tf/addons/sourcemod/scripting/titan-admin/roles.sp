@@ -199,6 +199,8 @@ static void Roles_CheckLive(int client)
 	delete payload;
 }
 
+#define OWNERS_GROUP "titan-owners" // game/server/setup-admins.sh
+
 /** Merge the website flags into the client's admin (creating a temp admin when needed). */
 void Roles_Apply(int client)
 {
@@ -274,6 +276,11 @@ void Roles_Apply(int client)
 	{
 		admin.ImmunityLevel = immunity;
 	}
+	GroupId owners = StrEqual(role, "root") ? FindAdmGroup(OWNERS_GROUP) : INVALID_GROUP_ID;
+	if (owners != INVALID_GROUP_ID)
+	{
+		admin.InheritGroup(owners); // no flags: it allows the owners' commands (#1765)
+	}
 }
 
 /** The admin cache was rebuilt (sm_reloadadmins): our temp admins are gone, re-apply. */
@@ -337,6 +344,14 @@ int Roles_CommandFlags(const char[] name, int registered)
 	return GetCommandOverride(name, Override_Command, flags) ? flags : registered;
 }
 
+/** A command only owners have (#1765): it asks for root and the group titan-owners allows it. */
+bool Roles_IsOwnerCommand(const char[] name)
+{
+	GroupId owners = FindAdmGroup(OWNERS_GROUP);
+	OverrideRule rule;
+	return owners != INVALID_GROUP_ID && owners.GetCommandOverride(name, Override_Command, rule) && rule == Command_Allow;
+}
+
 /** Admin commands (any flag) `client` may use. */
 static int Roles_ReachableCommands(int client)
 {
@@ -358,9 +373,9 @@ static int Roles_ReachableCommands(int client)
 
 /**
  * sm_adminflags (#1312): no one holds root (z) here and every admin reaches
- * every admin command. One line per admin in game (Titan+ only players are
- * skipped), the commands that still need root, and a summary that also goes
- * to the SourceMod log.
+ * every admin command but the owners' (#1765). One line per admin in game
+ * (Titan+ only players are skipped), the commands that still need root, and a
+ * summary that also goes to the SourceMod log.
  */
 public Action Command_AdminFlags(int client, int args)
 {
@@ -375,7 +390,7 @@ public Action Command_AdminFlags(int client, int args)
 	{
 		ReplyToCommand(client, "adminflags: group titan-admins not loaded");
 	}
-	int adminCommands, rootCommands;
+	int adminCommands, rootCommands, ownerCommands;
 	CommandIterator it = new CommandIterator();
 	while (it.Next())
 	{
@@ -388,6 +403,11 @@ public Action Command_AdminFlags(int client, int args)
 		adminCommands++;
 		if ((flags & ADMFLAG_ROOT) != 0)
 		{
+			if (Roles_IsOwnerCommand(name))
+			{
+				ownerCommands++;
+				continue;
+			}
 			rootCommands++;
 			Format(rootOnly, sizeof(rootOnly), "%s%s%s", rootOnly, rootOnly[0] != '\0' ? ", " : "", name);
 		}
@@ -418,6 +438,7 @@ public Action Command_AdminFlags(int client, int args)
 			target, letters, admin != INVALID_ADMIN_ID ? admin.ImmunityLevel : 0, role,
 			(bits & ADMFLAG_ROOT) != 0 ? "yes" : "no", Roles_ReachableCommands(target), adminCommands);
 	}
+	ReplyToCommand(client, "adminflags: commands for owners only %d", ownerCommands);
 	ReplyToCommand(client, "adminflags: commands needing root %d%s%s", rootCommands, rootCommands > 0 ? ": " : "", rootOnly);
 	ReplyToCommand(client, "adminflags: summary admins %d, root holders %d, admin commands %d, needing root %d",
 		admins, rootHolders, adminCommands, rootCommands);

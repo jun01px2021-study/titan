@@ -256,7 +256,7 @@ rm -rf "$BUILD.new"; mkdir -p "$BUILD.new/plugins"
 bash "$G/scripts/vendor.sh" fetch compiler "$BUILD.new/sm" >>"$LOG" 2>&1
 SPCOMP=$BUILD.new/sm/addons/sourcemod/scripting/spcomp64
 INC=$BUILD.new/sm/addons/sourcemod/scripting/include
-own=(titan-mapfetch titan-chattag); own+=(brofist); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-lock)
+own=(titan-mapfetch titan-chattag); own+=(brofist sm_dev_cmds); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-lock)
 [[ $TITAN_MODE == x1000 ]] && own+=(tf2x1000 tf2attributes)   # tf2attributes 1.7.5.1, unload fix (#885)
 [[ $TITAN_GAMEMODES != 0 ]] && own+=(titan-mapconfigs); [[ ${TITAN_IDLE:-0} == 1 ]] && own+=(achievement_strange tf2attributes)   # idle server only (IDLE-SERVER.md)
 # MvM (titantf/titan#603): the old titan MvM votes /voterestart, /wave <n> and /ready (+ !votespeed,

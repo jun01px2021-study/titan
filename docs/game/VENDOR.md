@@ -137,6 +137,8 @@ step for the active ones (start with `tf2attributes`, `tf_econ_data`,
 The same goes for `preventnsfwsprays.smx`: `game/server/plugins/preventnsfwsprays.sp` replaces it, and
 `customvotes`, `extendmap`, `pose`, `tradechat` and `votemute` there replace the old Hub's builds, all built by
 `setup.sh`, so their chat lines have the titan.tf tag and the players' name loadouts (titantf/titan#1729).
+`sm_dev_cmds.sp` is Silvers' Dev Cmds 1.55 (GPL-3.0-or-later, https://forums.alliedmods.net/showthread.php?t=187566),
+on every server for owners only (titantf/titan#1765). The top of the file lists what is changed.
 
 ## Vendored SourcePawn includes (`game/vendor/includes.json`)
 

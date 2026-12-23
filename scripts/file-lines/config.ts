@@ -70,6 +70,10 @@ export const EXEMPT: readonly { glob: string; why: string }[] = [
 		why: "vendored third-party code: Pelipoika's Building Hats 2.0, ported to the new syntax with removed-building checks (#885)",
 	},
 	{
+		glob: "game/server/plugins/sm_dev_cmds.sp",
+		why: "vendored third-party code: Silvers' Dev Cmds 1.55 (GPL-3.0), for owners only, with names that do not clash (#1765)",
+	},
+	{
 		glob: "game/server/plugins/include/nativevotes.inc",
 		why: "vendored third-party code: NativeVotes 1.1's include (Powerlord, GPL-3.0), two returns fixed for SourceMod 1.12",
 	},

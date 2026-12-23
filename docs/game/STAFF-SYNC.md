@@ -41,7 +41,8 @@ in `services/admin/staff.ts`), whatever letters the grant holds; root also gets 
 the `titan-admins` group (`game/server/setup-admins.sh`) is `a` to `t` too. Mods keep the letters
 of their grant. The commands that needed root now need an admin flag (`m` rcon for server
 internals, `i` config for events and reloads, `n` cheats for spawning and god mode, `g` for
-`sm_restartmap`). Proof on a server: `sm_adminflags` (server console or rcon) prints each admin's
+`sm_restartmap`). Dev Cmds (`sm_ent`, `sm_scmd`, ...) is the exception: only an account with the site role
+`root` may use it, through the group `titan-owners` that titan-admin adds it to (#1765). Proof on a server: `sm_adminflags` (server console or rcon) prints each admin's
 flags and how many admin commands they can use, and logs
 `adminflags: summary admins N, root holders 0, admin commands N, needing root 0`. On the website mods and up may ban and
 unban players they outrank (unchanged).

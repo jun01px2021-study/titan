@@ -1,7 +1,7 @@
 <!-- Hand-made snapshot of the live server on 2026-12-21, not generated: see README.md in this folder. -->
 # SourceMod, UMC and third-party plugins (live server)
 
-No one holds root (`z`) on the game servers (titantf/titan#1312): the commands these plugins register with root show the flag that now reaches them, from `game/tf/addons/sourcemod/configs/admin_overrides.cfg` or (Building Hats) the plugin source.
+No one holds root (`z`) on the game servers (titantf/titan#1312): the commands these plugins register with root show the flag that now reaches them, from `game/tf/addons/sourcemod/configs/admin_overrides.cfg` or (Building Hats) the plugin source. Dev Cmds keeps root: only the group `titan-owners` may use its commands (titantf/titan#1765).
 
 The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party plugins in the live server's `sm plugins list`. The Source column says where each was read; "inferred" rows were not read from the plugin's own source.
 
@@ -330,3 +330,93 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 | Command | Type | Flag | Description | Source |
 | --- | --- | --- | --- | --- |
 | `sm_smite` | admin | `f` | Slay with lightning | inferred (source not read) |
+
+## Dev Cmds
+
+| Command | Type | Flag | Description | Source |
+| --- | --- | --- | --- | --- |
+| `sm_devrefresh` | admin | owners | Refresh plugins (same as 'sm plugins refresh'). Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_round` | admin | owners | Executes 'mp_restartgame 1' to restart round. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_devcheats` | admin | owners | Toggles sv_cheats. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_logit` | admin | owners | <text> Logs specified text to 'sourcemod/logs/sm_logit.txt'. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_gametime` | admin | owners | Displays the GetGameTime() float. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_uptime` | admin | owners | Displays how long the server has been up. Maybe inaccurate if server hibernation is active. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_playtime` | admin | owners | Displays how long players have been playing on the server. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_changes` | admin | owners | Displays how many map changes have occurred. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_createent` | admin | owners | <classname> Creates and removes the entity classname, reports success. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_cv` | admin | owners | <cvar> [value] Get/Set cvar value without the notify flag. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_e` | admin | owners | <command> [args] Executes a cheat command. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_ccmd` | admin | owners | <#userid or name> <command> [args] Executes a client command on the target you specify. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_fcmd` | admin | owners | <#userid or name> <command> [args] Executes a fake client command on the target you specify. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_scmd` | admin | owners | Executes a server command. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_rngc` | admin | owners | <0-100> <command string> chance out of 100 to execute the command string, client command. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_rngf` | admin | owners | <0-100> <command string> chance out of 100 to execute the command string, fake client command. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_rngs` | admin | owners | <0-100> <command string> chance out of 100 to execute the command string, server command. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_views` | admin | owners | Saves your current position and eye angles. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_viewr` | admin | owners | Teleports you to the saved position and eye angles. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_devpos` | admin | owners | Displays your position vector. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_aimpos` | admin | owners | Displays the position vector where your crosshair is aiming. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_setang` | admin | owners | <#userid or name> <vector ang> Teleport someone to the x y z angles vector specified. Place ? to ignore an XYZ vector and use the targets current value. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_setpos` | admin | owners | <#userid or name> <vector pos> Teleport someone to the x y z origin vector specified. Place ? to ignore an XYZ vector and use the targets current value. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_bringents` | admin | owners | <classname> [distance] Teleport specified entities by classname to around the player. e.g. sm_bringents weapon_rifle. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_tele` | admin | owners | <#userid or name> [x y z vector pos] Teleport specified targets to aim location or to the x y z origin vector specified. Place ? to ignore an XYZ vector and use the targets current value. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_tel` | admin | owners | <vector pos> [vector ang] Teleport yourself to the x y z vector specified. Place ? to ignore an XYZ vector and use the targets current value. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_range` | admin | owners | [entity] Shows how far away an object is that you're aiming at, or optional arg to specify an entity index. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_devnear` | admin | owners | Lists all nearby entities within the specified range. Usage: sm_devnear [range]. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_dist` | admin | owners | Enter twice to measure distance between the origins you stand on. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_distdir` | admin | owners | Get distance between you and end point of direction you are looking at (considering collision). Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_distfloor` | admin | owners | Get distance between you and floor below you (considering collision). Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_distroof` | admin | owners | Get distance between you and roof above your head (considering collision). Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_size` | admin | owners | Get sizes (Width, Length, Height) of your player. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_sizee` | admin | owners | Get sizes (Width, Length, Height) of the entity you are looking at. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_devdel` | admin | owners | Deletes the entity your crosshair is over. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_dele` | admin | owners | <entity> Deletes the entity you specify. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_delents` | admin | owners | <classname> Delete all the entities of a specific classname. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_ent` | admin | owners | Displays info about the entity your crosshair is over. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_ente` | admin | owners | <entity> Displays info about the entity you specify. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_addy` | admin | owners | Displays the entity address for the entity your crosshair is over. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_addye` | admin | owners | <entity> Displays the entity address for the entity you specify. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_vertex` | admin | owners | [entity] Displays vMaxs and vMins bounding box about the specified entity or aimed at entity. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_devbox` | admin | owners | [entity] Displays a beam box around the specified entity or aimed at entity for 10 seconds. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_find` | admin | owners | <classname> List entity indexes from the given classname. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_findname` | admin | owners | <targetname> List entity indexes from a partial targetname. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_count` | admin | owners | Displays a list of all spawned entity classnames and count. Optional sm_count <classname>. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_modlist` | admin | owners | Saves a list of all the models used on the current map to 'sourcemod/logs/models_<MAPNAME>.txt'. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_collision` | admin | owners | [entity] Toggles collision on the aimed entity or specified entity index. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_movetype` | admin | owners | [entity] Set the MoveType of an entity. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_anim` | admin | owners | [sequence] Show aimed entities animation sequence number until toggled again or your own if not aimed at entity. Optionally, it can set sequence. Checks every frame and reports changes. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_weapons` | admin | owners | [client index] Lists players weapons and indexes. Either yourself, or aim target or optional index via cmd args. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_wearables` | admin | owners | [client index] Lists players cosmetics indexes and definitions. Either yourself with no args, or aim target or optional index via cmd args. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_attachments` | admin | owners | [#userid or name] or [entity index] Displays a list of attachments on the specified clients. No args = self. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_viewmodel` | admin | owners | [#userid or name] returns a clients viewmodel entity index, or no args = self. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_delweps` | admin | owners | [#userid or name] delete weapons from targeted clients, or no args = self. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_getspeed` | admin | owners | <#userid or name> Get the speed of the specified clients. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_clients` | admin | owners | Lists client indexes/userids and some other data. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_users` | admin | owners | Prints the total amount of bots and clients who had connected and the last UserID to have connected. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_ice` | admin | owners | [entity] Freeze / unfreeze aim target or specified entity. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_damage` | admin | owners | <client index> Track damage info deal to this client or by this client. -1 or empty to track everybody. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_solid` | admin | owners | <flags> Returns the SolidType_t flags from a flag value. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_solidf` | admin | owners | <flags> Returns the SolidFlags_t flags from a flag value. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_dmg` | admin | owners | <flags> Returns the SDKHooks DamageType from a flag value. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_setdmg` | admin | owners | <target index> <damage amount> [damage type enum] [inflictor index] Deal damage to an entity. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_val` | admin | owners | <bit value> e.g: sm_val 1<<20. Returns: 1048576. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_bit` | admin | owners | <bit value> e.g: sm_bit 1048577. Returns: (1<<0); (1<<20). Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_hexcols` | admin | owners | Print a list of hex colors to chat. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_gamerules` | admin | owners | <prop> [value] Affects the gamerules proxy. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_devprop` | admin | owners | <prop> [value] Affects the entity you aim at. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_propent` | admin | owners | <entity> or <#userid or name> <prop> [val] Affects the specified entity. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_propself` | admin | owners | <prop> [value] Affects yourself. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_propi` | admin | owners | <prop> [value] Affects yourself. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_input` | admin | owners | <input> [param] [activator] [caller] Makes the entity you're aiming at accept an Input. Optionally give a param, e.g. sm_input color '255 0 0'. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_inputent` | admin | owners | <entity or targetname> <input> [param] [activator] [caller] Makes the specified entity accept an Input. Optionally give a param, e.g. sm_inputent 5 color '255 0 0'. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_inputme` | admin | owners | <input> [param] [activator] [caller] Makes you accept an entity Input. Optionally give a param, e.g. sm_inputme color '255 0 0'. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_output` | admin | owners | <output> Watches the specified output on the entity aimed at. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_outputent` | admin | owners | <entity> <output> Watches the specified entity and specified output. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_outputme` | admin | owners | <output> Watches the specified output on yourself. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_outputstop` | admin | owners | Stops watching all entity outputs. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_emit` | admin | owners | <sound path and filename> Plays a sound from your client. For testing sounds. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_listens` | admin | owners | Toggle to start/stop listening to sounds being played. Displays messages in chat to everyone. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_watchents` | admin | owners | Toggle to watch which entities are being spawned. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_newbot` | admin | owners | Create new bot client. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_part` | admin | owners | <name> Displays a particle you specify. Automatically removed after 5 seconds. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |
+| `sm_parti` | admin | owners | <name> Displays a particle where you are pointing. Automatically removed after 5 seconds. Owners only. | `game/server/plugins/sm_dev_cmds.sp` |

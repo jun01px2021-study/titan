@@ -1714,5 +1714,509 @@
 		"category": "Staff",
 		"command": "sm_smite",
 		"description": "Slay with lightning. Staff only (admin flag f)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_devrefresh",
+		"description": "Refresh plugins (same as 'sm plugins refresh'). Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_round",
+		"description": "Executes 'mp_restartgame 1' to restart round. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_devcheats",
+		"description": "Toggles sv_cheats. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_logit <text>",
+		"description": "<text> Logs specified text to 'sourcemod/logs/sm_logit.txt'. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_gametime",
+		"description": "Displays the GetGameTime() float. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_uptime",
+		"description": "Displays how long the server has been up. Maybe inaccurate if server hibernation is active. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_playtime",
+		"description": "Displays how long players have been playing on the server. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_changes",
+		"description": "Displays how many map changes have occurred. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_createent <classname>",
+		"description": "<classname> Creates and removes the entity classname, reports success. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_cv <cvar> [value]",
+		"description": "<cvar> [value] Get/Set cvar value without the notify flag. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_e <command> [args]",
+		"description": "<command> [args] Executes a cheat command. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_ccmd <#userid or name> <command> [args]",
+		"description": "<#userid or name> <command> [args] Executes a client command on the target you specify. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_fcmd <#userid or name> <command> [args]",
+		"description": "<#userid or name> <command> [args] Executes a fake client command on the target you specify. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_scmd",
+		"description": "Executes a server command. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_rngc <0-100> <command string>",
+		"description": "<0-100> <command string> chance out of 100 to execute the command string, client command. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_rngf <0-100> <command string>",
+		"description": "<0-100> <command string> chance out of 100 to execute the command string, fake client command. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_rngs <0-100> <command string>",
+		"description": "<0-100> <command string> chance out of 100 to execute the command string, server command. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_views",
+		"description": "Saves your current position and eye angles. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_viewr",
+		"description": "Teleports you to the saved position and eye angles. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_devpos",
+		"description": "Displays your position vector. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_aimpos",
+		"description": "Displays the position vector where your crosshair is aiming. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_setang <#userid or name> <vector ang>",
+		"description": "<#userid or name> <vector ang> Teleport someone to the x y z angles vector specified. Place ? to ignore an XYZ vector and use the targets current value. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_setpos <#userid or name> <vector pos>",
+		"description": "<#userid or name> <vector pos> Teleport someone to the x y z origin vector specified. Place ? to ignore an XYZ vector and use the targets current value. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_bringents <classname> [distance]",
+		"description": "<classname> [distance] Teleport specified entities by classname to around the player. e.g. sm_bringents weapon_rifle. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_tele <#userid or name> [x y z vector pos]",
+		"description": "<#userid or name> [x y z vector pos] Teleport specified targets to aim location or to the x y z origin vector specified. Place ? to ignore an XYZ vector and use the targets current value. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_tel <vector pos> [vector ang]",
+		"description": "<vector pos> [vector ang] Teleport yourself to the x y z vector specified. Place ? to ignore an XYZ vector and use the targets current value. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_range [entity]",
+		"description": "[entity] Shows how far away an object is that you're aiming at, or optional arg to specify an entity index. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_devnear [range]",
+		"description": "Lists all nearby entities within the specified range. Usage: sm_devnear [range]. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_dist",
+		"description": "Enter twice to measure distance between the origins you stand on. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_distdir",
+		"description": "Get distance between you and end point of direction you are looking at (considering collision). Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_distfloor",
+		"description": "Get distance between you and floor below you (considering collision). Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_distroof",
+		"description": "Get distance between you and roof above your head (considering collision). Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_size",
+		"description": "Get sizes (Width, Length, Height) of your player. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_sizee",
+		"description": "Get sizes (Width, Length, Height) of the entity you are looking at. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_devdel",
+		"description": "Deletes the entity your crosshair is over. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_dele <entity>",
+		"description": "<entity> Deletes the entity you specify. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_delents <classname>",
+		"description": "<classname> Delete all the entities of a specific classname. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_ent",
+		"description": "Displays info about the entity your crosshair is over. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_ente <entity>",
+		"description": "<entity> Displays info about the entity you specify. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_addy",
+		"description": "Displays the entity address for the entity your crosshair is over. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_addye <entity>",
+		"description": "<entity> Displays the entity address for the entity you specify. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_vertex [entity]",
+		"description": "[entity] Displays vMaxs and vMins bounding box about the specified entity or aimed at entity. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_devbox [entity]",
+		"description": "[entity] Displays a beam box around the specified entity or aimed at entity for 10 seconds. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_find <classname>",
+		"description": "<classname> List entity indexes from the given classname. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_findname <targetname>",
+		"description": "<targetname> List entity indexes from a partial targetname. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_count <classname>",
+		"description": "Displays a list of all spawned entity classnames and count. Optional sm_count <classname>. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_modlist <MAPNAME>",
+		"description": "Saves a list of all the models used on the current map to 'sourcemod/logs/models_<MAPNAME>.txt'. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_collision [entity]",
+		"description": "[entity] Toggles collision on the aimed entity or specified entity index. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_movetype [entity]",
+		"description": "[entity] Set the MoveType of an entity. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_anim [sequence]",
+		"description": "[sequence] Show aimed entities animation sequence number until toggled again or your own if not aimed at entity. Optionally, it can set sequence. Checks every frame and reports changes. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_weapons [client index]",
+		"description": "[client index] Lists players weapons and indexes. Either yourself, or aim target or optional index via cmd args. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_wearables [client index]",
+		"description": "[client index] Lists players cosmetics indexes and definitions. Either yourself with no args, or aim target or optional index via cmd args. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_attachments [#userid or name] [entity index]",
+		"description": "[#userid or name] or [entity index] Displays a list of attachments on the specified clients. No args = self. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_viewmodel [#userid or name]",
+		"description": "[#userid or name] returns a clients viewmodel entity index, or no args = self. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_delweps [#userid or name]",
+		"description": "[#userid or name] delete weapons from targeted clients, or no args = self. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_getspeed <#userid or name>",
+		"description": "<#userid or name> Get the speed of the specified clients. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_clients",
+		"description": "Lists client indexes/userids and some other data. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_users",
+		"description": "Prints the total amount of bots and clients who had connected and the last UserID to have connected. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_ice [entity]",
+		"description": "[entity] Freeze / unfreeze aim target or specified entity. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_damage <client index>",
+		"description": "<client index> Track damage info deal to this client or by this client. -1 or empty to track everybody. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_solid <flags>",
+		"description": "<flags> Returns the SolidType_t flags from a flag value. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_solidf <flags>",
+		"description": "<flags> Returns the SolidFlags_t flags from a flag value. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_dmg <flags>",
+		"description": "<flags> Returns the SDKHooks DamageType from a flag value. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_setdmg <target index> <damage amount> [damage type enum] [inflictor index]",
+		"description": "<target index> <damage amount> [damage type enum] [inflictor index] Deal damage to an entity. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_val <bit value>",
+		"description": "<bit value> e.g: sm_val 1<<20. Returns: 1048576. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_bit <bit value>",
+		"description": "<bit value> e.g: sm_bit 1048577. Returns: (1<<0); (1<<20). Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_hexcols",
+		"description": "Print a list of hex colors to chat. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_gamerules <prop> [value]",
+		"description": "<prop> [value] Affects the gamerules proxy. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_devprop <prop> [value]",
+		"description": "<prop> [value] Affects the entity you aim at. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_propent <entity> <#userid or name> <prop> [val]",
+		"description": "<entity> or <#userid or name> <prop> [val] Affects the specified entity. Owners only. Staff only."
+	},
+	{
+		"alias": "sm_propi",
+		"category": "Staff",
+		"command": "sm_propself <prop> [value]",
+		"description": "<prop> [value] Affects yourself. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_input <input> [param] [activator] [caller]",
+		"description": "<input> [param] [activator] [caller] Makes the entity you're aiming at accept an Input. Optionally give a param, e.g. sm_input color '255 0 0'. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_inputent <entity or targetname> <input> [param] [activator] [caller]",
+		"description": "<entity or targetname> <input> [param] [activator] [caller] Makes the specified entity accept an Input. Optionally give a param, e.g. sm_inputent 5 color '255 0 0'. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_inputme <input> [param] [activator] [caller]",
+		"description": "<input> [param] [activator] [caller] Makes you accept an entity Input. Optionally give a param, e.g. sm_inputme color '255 0 0'. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_output <output>",
+		"description": "<output> Watches the specified output on the entity aimed at. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_outputent <entity> <output>",
+		"description": "<entity> <output> Watches the specified entity and specified output. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_outputme <output>",
+		"description": "<output> Watches the specified output on yourself. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_outputstop",
+		"description": "Stops watching all entity outputs. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_emit <sound path and filename>",
+		"description": "<sound path and filename> Plays a sound from your client. For testing sounds. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_listens",
+		"description": "Toggle to start/stop listening to sounds being played. Displays messages in chat to everyone. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_watchents",
+		"description": "Toggle to watch which entities are being spawned. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_newbot",
+		"description": "Create new bot client. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_part <name>",
+		"description": "<name> Displays a particle you specify. Automatically removed after 5 seconds. Owners only. Staff only."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_parti <name>",
+		"description": "<name> Displays a particle where you are pointing. Automatically removed after 5 seconds. Owners only. Staff only."
 	}
 ]
