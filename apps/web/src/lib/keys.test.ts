@@ -100,7 +100,7 @@ const RAW_ENTER_ALLOWED = new Set([
 	"components/core/micro/hold-button.tsx",
 	"components/social/photo-stack/stack-ring.tsx",
 	"components/badges/badge-trigger.tsx",
-	"components/items/picker/picker-toolbar.tsx",
+	"components/items/picker/picker-search.tsx",
 	"components/market/posts/item-search.tsx",
 	"components/core/mention-picker/use-mention-picker.tsx",
 ]);

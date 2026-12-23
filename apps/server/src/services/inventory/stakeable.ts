@@ -99,10 +99,10 @@ export async function searchedStakeableRows(
 	if (!(search?.trim() && oldest) || newest.length < max) {
 		return newest;
 	}
-	const [locked, found] = await Promise.all([
+	const [locked, found] = (await Promise.all([
 		unstakeableItemIds(move),
 		StoreItemModel.distinct("_id", itemSearchFilter(search)),
-	]);
+	])) as [ObjectId[], ObjectId[]];
 	const older = await InventoryItemModel.find(
 		{
 			...stakeableFilter(userId),
