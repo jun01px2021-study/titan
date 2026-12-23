@@ -138,7 +138,10 @@ for (const [scenario, label, note] of [
 		await expect(menu.getByText(note)).toBeVisible();
 		await expect(menu.getByText(/^Running/u)).toHaveCount(0);
 		await shot(page, scenario);
-		await menu.getByRole("button", { name: "Stop Idle mode" }).click();
+		// Exact: the Play row above says "Stop Idle mode first".
+		await menu
+			.getByRole("button", { exact: true, name: "Stop Idle mode" })
+			.click();
 		await expect(play(page)).toBeVisible();
 	});
 }

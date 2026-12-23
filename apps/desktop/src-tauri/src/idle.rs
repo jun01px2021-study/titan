@@ -80,6 +80,10 @@ enum Got {
 
 /// What Windows says about the TF2 that runs.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(
+    not(any(target_os = "windows", test)),
+    expect(dead_code, reason = "only Windows says more than `Unknown`")
+)]
 enum Look {
     /// Steam says it runs, but its process isn't there yet.
     NotYet,

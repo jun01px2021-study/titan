@@ -11,7 +11,8 @@ const EVENTS = /^Events\s*, something to claim$/u;
 
 test("rows count what is new on titan.tf", async ({ page }) => {
 	const problems = watch(page);
-	await open(page, "home", ["no-auto-update", "news"]);
+	// Only an account has news: signed out there is nothing to count.
+	await open(page, "home", ["no-auto-update", "signed-in", "news"]);
 	const nav = page.getByRole("navigation", { name: "Pages" });
 	// Trades and the Outpost have no row of their own here.
 	const market = nav.getByRole("button", { name: MARKET });
