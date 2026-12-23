@@ -1,5 +1,5 @@
 // titan-seasonal: fireworks when RED wins an MvM mission (titantf/titan#1328),
-// the New Year's fireworks (fireworks.sp, #1243) around the RED team: a full
+// the old MvM fireworks (fireworks.sp) around the RED team: a full
 // opening, then a light rhythm until the mission or the map changes (#1524).
 //
 // When a mission counts as won, once per win:

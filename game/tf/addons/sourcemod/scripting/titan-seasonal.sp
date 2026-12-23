@@ -19,9 +19,10 @@
 // Modules (titan-seasonal/*.sp): globals, calendar, halloween, zombiemob, spells,
 // horde (and how its zombies die: zombieremains, zombiedeath, zombieblood, #1512), boss, sky,
 // weather (snow, fog, storm and ash, #1131, #1299), fools, rickmay, gamemodes,
-// the New Year countdown (newyear_pure, newyear, fireworks: #1243), Merry Christmas
-// in the sky on 25 December (christmas_pure, christmas: #1611) and the MvM
-// victory fireworks (fireworks_pure, fireworks_victory, victory: #1328, #1524). Natives
+// the New Year countdown and show (newyear_pure, newyear, newyear_fx, newyear_show:
+// #1243, #1540), Merry Christmas in the sky on 25 December (christmas_pure,
+// christmas: #1611) and the MvM victory fireworks (fireworks_pure, fireworks,
+// fireworks_victory, victory: #1328, #1524). Natives
 // (include <titan/seasonal>): TitanSeasonal_CanStartWeather /
 // TitanSeasonal_StartWeather, the Weather Machine consumable of
 // titan-consumables (weather.sp, #1064, #1299).
@@ -78,6 +79,8 @@
 #include "titan-seasonal/gamemodes.sp"
 #include "titan-seasonal/fireworks.sp"
 #include "titan-seasonal/fireworks_victory.sp"
+#include "titan-seasonal/newyear_fx.sp"
+#include "titan-seasonal/newyear_show.sp"
 #include "titan-seasonal/newyear.sp"
 #include "titan-seasonal/christmas.sp"
 #include "titan-seasonal/victory.sp"
@@ -199,6 +202,7 @@ public void OnMapStart()
 public void OnMapEnd()
 {
 	Fireworks_OnMapEnd();
+	NewYear_OnMapEnd();
 	Christmas_End();
 }
 
@@ -214,7 +218,7 @@ public void OnPluginEnd()
 	ZombieRemains_OnPluginEnd(); // bodies, parts and the ragdoll count
 	TitanSpots_Cleanup(); // the spot finder's script entity
 	Fireworks_Stop(true, "stopped: plugin unloaded"); // no shell or particle left without its timer
-	NewYear_OnPluginEnd(); // the sky clock
+	NewYear_OnPluginEnd(); // the sky clock and the show
 	Christmas_End(); // the letters in the sky
 	Weather_OnPluginEnd(); // the precipitation and our fog
 }

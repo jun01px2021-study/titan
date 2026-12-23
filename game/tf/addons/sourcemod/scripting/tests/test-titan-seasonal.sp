@@ -1,7 +1,7 @@
 // Tests of titan-seasonal's holiday calendar logic (titan-seasonal/pure.sp):
 // the bootstrap paths and what a forced `titan_force_holiday` value switches
 // on; and the New Year midnights round the world (titan-seasonal/newyear_pure.sp,
-// #1243); and Christmas Day (titan-seasonal/christmas_pure.sp, #1611);
+// #1243) and what their show may do (#1540); and Christmas Day (titan-seasonal/christmas_pure.sp, #1611);
 // and the MvM victory fireworks (titan-seasonal/fireworks_pure.sp,
 // #1524). Run by `bun run game:test:sm`.
 #pragma semicolon 1
@@ -34,6 +34,12 @@ public void OnPluginStart()
 	Tests_Run("New Year calendar", Test_NewYearCalendar);
 	Tests_Run("New Year next midnight", Test_NewYearNextMidnight);
 	Tests_Run("New Year places", Test_NewYearPlaces);
+	Tests_Run("New Year show length", Test_NewYearShowLength);
+	Tests_Run("New Year show stages", Test_NewYearStages);
+	Tests_Run("New Year light bursts", Test_NewYearPartyDay);
+	Tests_Run("New Year budget", Test_NewYearBudget);
+	Tests_Run("New Year effects", Test_NewYearEffects);
+	Tests_Run("New Year ledger", Test_NewYearLedger);
 	Tests_Run("Christmas window", Test_ChristmasWindow);
 	Tests_Run("Christmas next window", Test_ChristmasNextWindow);
 	Tests_Run("Christmas colours", Test_ChristmasColours);
@@ -157,12 +163,14 @@ void Test_NewYearNextMidnight()
 	int tokyo = TEST_NY_2027 - 9 * 3600;
 	AssertTrue("10 s after Tokyo", NY_NextMidnight(tokyo + 10, at, hours, year));
 	AssertEq("still Tokyo while it lingers", hours, 9);
-	AssertTrue("50 s after Tokyo", NY_NextMidnight(tokyo + 50, at, hours, year));
+	AssertTrue("still on a longest show's last second", NY_NextMidnight(tokyo + NY_LINGER_MAX - 1, at, hours, year));
+	AssertEq("still Tokyo", hours, 9);
+	AssertTrue("after Tokyo", NY_NextMidnight(tokyo + NY_LINGER_MAX, at, hours, year));
 	AssertEq("then Singapore", hours, 8);
 	AssertTrue("1 Jan 11:59 UTC", NY_NextMidnight(TEST_NY_2027 + 11 * 3600 + 59 * 60, at, hours, year));
 	AssertEq("last zone", hours, -12);
 	AssertEq("last midnight", at, TEST_NY_2027 + 12 * 3600);
-	AssertFalse("after the last", NY_NextMidnight(TEST_NY_2027 + 12 * 3600 + 100, at, hours, year));
+	AssertFalse("after the last", NY_NextMidnight(TEST_NY_2027 + 12 * 3600 + NY_LINGER_MAX, at, hours, year));
 }
 
 void Test_NewYearPlaces()
@@ -186,6 +194,125 @@ void Test_NewYearPlaces()
 	AssertStrEq("west label", text, "UTC-5");
 }
 
+void Test_NewYearShowLength()
+{
+	AssertEq("UTC+8 is the longest", NY_ShowSeconds(8, false), NY_SHOW_LONGEST);
+	AssertEq("Tokyo is a big one", NY_ShowSeconds(9, false), NY_SHOW_BIG);
+	AssertEq("New York too", NY_ShowSeconds(-5, false), NY_SHOW_BIG);
+	AssertEq("Kiritimati", NY_ShowSeconds(14, false), NY_SHOW);
+	AssertEq("Baker Island", NY_ShowSeconds(-12, false), NY_SHOW);
+	for (int hours = NY_FIRST_ZONE; hours >= NY_LAST_ZONE; hours--)
+	{
+		AssertTrue("none longer than UTC+8's", NY_ShowSeconds(hours, false) <= NY_SHOW_LONGEST);
+		AssertEq("MvM gets half", NY_ShowSeconds(hours, true), NY_ShowSeconds(hours, false) / 2);
+		AssertTrue("room for every stage", NY_ShowSeconds(hours, true) > NY_OPENING + NY_FINALE);
+	}
+}
+
+static void AssertStage(const char[] what, NyStage got, NyStage want)
+{
+	AssertEq(what, view_as<int>(got), view_as<int>(want));
+}
+
+void Test_NewYearStages()
+{
+	AssertStage("on the stroke", NY_StageAt(0, 60), NyStage_Opening);
+	AssertStage("the opening's last second", NY_StageAt(NY_OPENING - 1, 60), NyStage_Opening);
+	AssertStage("the middle", NY_StageAt(NY_OPENING, 60), NyStage_Steady);
+	AssertStage("before the finale", NY_StageAt(59 - NY_FINALE, 60), NyStage_Steady);
+	AssertStage("the finale", NY_StageAt(60 - NY_FINALE, 60), NyStage_Finale);
+	AssertStage("its last second", NY_StageAt(59, 60), NyStage_Finale);
+	AssertStage("over", NY_StageAt(60, 60), NyStage_Over);
+	AssertStage("no show", NY_StageAt(5, 0), NyStage_Over);
+
+	AssertEq("the opening is full", NY_StageBudget(1000, NyStage_Opening), 800);
+	AssertEq("the middle is steady", NY_StageBudget(1000, NyStage_Steady), 400);
+	AssertEq("the finale takes it all", NY_StageBudget(1000, NyStage_Finale), 1000);
+	AssertEq("nothing after it", NY_StageBudget(1000, NyStage_Over), 0);
+
+	AssertEq("eleven: none yet", NY_CountBursts(NY_COUNT + 1), 0);
+	AssertEq("ten", NY_CountBursts(10), 1);
+	AssertEq("five", NY_CountBursts(5), 2);
+	AssertEq("one", NY_CountBursts(1), 4);
+	AssertEq("nought is the show's", NY_CountBursts(0), 0);
+	for (int left = NY_COUNT; left > 1; left--)
+	{
+		AssertTrue("grows with the count", NY_CountBursts(left - 1) >= NY_CountBursts(left));
+	}
+}
+
+void Test_NewYearPartyDay()
+{
+	AssertFalse("30 Dec", NY_PartyDay(TEST_NY_2027 - 86401));
+	AssertTrue("31 Dec 00:00 UTC", NY_PartyDay(TEST_NY_2027 - 86400));
+	AssertTrue("1 Jan 00:00 UTC", NY_PartyDay(TEST_NY_2027));
+	AssertTrue("1 Jan 23:59 UTC", NY_PartyDay(TEST_NY_2027 + 86399));
+	AssertFalse("2 Jan", NY_PartyDay(TEST_NY_2027 + 86400));
+	AssertTrue("a light burst is over before the next", float(NY_LIGHT_MIN) > NY_FX_LIFE_MAX);
+}
+
+void Test_NewYearBudget()
+{
+	AssertEq("a few players", NY_Budget(8, 0, false, false, 1.0), NY_BUDGET);
+	AssertEq("a full server", NY_Budget(32, 0, false, false, 1.0), 400);
+	AssertEq("a hundred players", NY_Budget(100, 0, false, false, 1.0), 400);
+	AssertTrue("more players, less for each", NY_Budget(24, 0, false, false, 1.0) < NY_Budget(12, 0, false, false, 1.0));
+	AssertEq("robots count like players", NY_Budget(6, 18, false, false, 1.0), NY_Budget(24, 0, false, false, 1.0));
+	AssertEq("MvM in a quiet moment", NY_Budget(6, 0, true, false, 1.0), NY_BUDGET_MVM);
+	for (int heads = 0; heads <= 40; heads++)
+	{
+		AssertTrue("MvM is the lightest", NY_Budget(heads, 0, true, false, 1.0) < NY_Budget(100, 0, false, false, 1.0));
+	}
+	AssertEq("less in the snow", NY_Budget(8, 0, false, true, 1.0), 600);
+	AssertEq("half the intensity", NY_Budget(8, 0, false, false, 0.5), 500);
+	AssertEq("intensity 0 is no effects", NY_Budget(8, 0, false, false, 0.0), 0);
+	AssertEq("never past twice", NY_Budget(8, 0, false, false, 50.0), 2 * NY_BUDGET);
+}
+
+void Test_NewYearEffects()
+{
+	char name[64];
+	for (int fx = 0; fx < NY_FX; fx++)
+	{
+		NY_FxName(fx, name, sizeof(name));
+		AssertTrue("has a name", name[0] != '\0');
+		AssertEq("never the looping one", StrContains(name, "utaunt_firework_teamcolor"), -1);
+		AssertTrue("ends by itself", NY_FxLife(fx) > 0.0 && NY_FxLife(fx) <= NY_FX_LIFE_MAX);
+		AssertTrue("fits a full server's budget", NY_FxWeight(fx) > 0 && NY_FxWeight(fx) <= NY_Budget(100, 0, false, false, 1.0));
+	}
+	for (int kind = NY_KIND_BIG; kind <= NY_KIND_RAIN; kind++)
+	{
+		for (int roll = 0; roll < 8; roll++)
+		{
+			int fx = NY_PickFx(kind, NY_BUDGET, roll);
+			AssertTrue("every kind has effects", fx != -1);
+			AssertEq("and only its own", NY_FxKind(fx), kind);
+		}
+		AssertEq("no room, no effect", NY_PickFx(kind, 0, 3), -1);
+	}
+	int fits = NY_PickFx(NY_KIND_BIG, 90, 7);
+	AssertTrue("one that fits the room left", fits != -1 && NY_FxWeight(fits) <= 90);
+	AssertTrue("sparks fit the busiest MvM", NY_PickFx(NY_KIND_SPARK, NY_Budget(6, 22, true, true, 1.0), 0) != -1);
+}
+
+void Test_NewYearLedger()
+{
+	float ends[4];
+	int weights[4];
+	AssertEq("nothing alive", NY_Alive(ends, 4, 100.0), 0);
+	AssertTrue("the first fits", NY_Take(ends, weights, 4, 100.0, 120, 2.0, 250));
+	AssertTrue("the second too", NY_Take(ends, weights, 4, 100.0, 100, 4.0, 250));
+	AssertFalse("the third is over the budget", NY_Take(ends, weights, 4, 100.0, 32, 5.0, 250));
+	AssertEq("two alive", NY_Alive(ends, 4, 101.0), 2);
+	AssertEq("their particles", NY_Load(ends, weights, 4, 101.0), 220);
+	AssertEq("the first is gone", NY_Load(ends, weights, 4, 102.0), 100);
+	AssertTrue("room again", NY_Take(ends, weights, 4, 102.0, 32, 5.0, 250));
+	AssertEq("all gone", NY_Alive(ends, 4, 107.0), 0);
+	for (int i = 0; i < 4; i++)
+	{
+		AssertTrue("a slot for each", NY_Take(ends, weights, 4, 200.0, 1, 5.0, 250));
+	}
+	AssertFalse("no slot left", NY_Take(ends, weights, 4, 200.0, 1, 5.0, 250));
 #define TEST_XMAS_START 1798106400 // 2026-12-24 10:00 UTC
 #define TEST_XMAS_END   1798286400 // 2026-12-26 12:00 UTC
 

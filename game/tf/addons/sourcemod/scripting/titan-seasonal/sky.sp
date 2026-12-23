@@ -1,5 +1,5 @@
 // titan-seasonal: where the sky is on this map, for the New Year sky clock and
-// fireworks (newyear.sp, fireworks.sp, titantf/titan#1243) and the Christmas
+// shells (newyear.sp, newyear_show.sp, titantf/titan#1243) and the Christmas
 // words (christmas.sp, titantf/titan#1611). The snow needs no
 // sky check of ours any more: the client draws precipitation under open sky
 // only (weather.sp, titantf/titan#1131).

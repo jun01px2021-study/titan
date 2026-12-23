@@ -1,9 +1,18 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
-import { useSnowFalling } from "@/hooks/use-seasonal-theme";
+import { useLook } from "@/hooks/use-look";
+import {
+	usePrefersReducedMotion,
+	useSnowFalling,
+} from "@/hooks/use-seasonal-theme";
+import {
+	NEW_YEAR_QUERY,
+	newYearWait,
+	readNewYearPreview,
+} from "@/lib/new-year-gate";
 import {
 	parseSeasonOverride,
 	resolveSeason,
@@ -17,6 +26,16 @@ import {
 const Snowfall = dynamic(() => import("./snowfall").then((m) => m.Snowfall), {
 	ssr: false,
 });
+
+// The New Year look and its fireworks: a chunk of its own, loaded only around
+// the turn of the year or for a preview.
+const NewYear = dynamic(
+	() => import("@/components/new-year/new-year").then((m) => m.NewYear),
+	{ ssr: false }
+);
+
+/** A tab left open looks at the date again this often. */
+const RECHECK_MS = 12 * 3_600_000;
 
 function readPreview(): string | null {
 	try {
@@ -67,9 +86,48 @@ function useSeasonPreview() {
 	}, []);
 }
 
-/** Season preview and the falling snow, for every page of the site. */
+/**
+ * Whether to load the New Year: 31 December or 1 January somewhere on Earth, or
+ * a `?new-year=` preview. Not in the game's panel, where the server's own show
+ * plays behind it.
+ */
+function useNewYearNear(): boolean {
+	const [near, setNear] = useState(false);
+	useEffect(() => {
+		if (document.documentElement.hasAttribute("data-ingame")) {
+			return;
+		}
+		const query = new URLSearchParams(window.location.search);
+		if (query.has(NEW_YEAR_QUERY) || readNewYearPreview()) {
+			setNear(true);
+			return;
+		}
+		let timer = 0;
+		const check = () => {
+			const wait = newYearWait(Date.now());
+			if (wait === 0) {
+				setNear(true);
+			} else {
+				timer = window.setTimeout(check, Math.min(wait, RECHECK_MS));
+			}
+		};
+		check();
+		return () => window.clearTimeout(timer);
+	}, []);
+	return near;
+}
+
+/** Season preview, the falling snow and the New Year, for every page. */
 export function SeasonalLayer() {
 	useSeasonPreview();
 	const falling = useSnowFalling();
-	return falling ? <Snowfall /> : null;
+	const newYear = useNewYearNear();
+	const { look } = useLook();
+	const reducedMotion = usePrefersReducedMotion();
+	return (
+		<>
+			{falling ? <Snowfall /> : null}
+			{newYear && !look.quiet && !reducedMotion ? <NewYear /> : null}
+		</>
+	);
 }

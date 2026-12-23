@@ -2343,6 +2343,14 @@
 			"plugin": "titan-seasonal"
 		},
 		{
+			"default": "1.0",
+			"description": "How much of the New Year fireworks and confetti each player is sent (1 = normal, 0 = countdown only)",
+			"max": "2",
+			"min": "0",
+			"name": "titan_newyear_intensity",
+			"plugin": "titan-seasonal"
+		},
+		{
 			"default": "1",
 			"description": "New Year countdown and fireworks on 31 Dec / 1 Jan as each time zone reaches midnight (1 = on)",
 			"max": "1",

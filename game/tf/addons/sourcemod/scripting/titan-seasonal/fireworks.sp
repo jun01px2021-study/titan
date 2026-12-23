@@ -1,36 +1,31 @@
 // titan-seasonal: fireworks, the old MvM victory fireworks
 // (Plugins/_inactive/fireworks_mvm.sp, fired on mvm_mission_complete) brought
-// back for two shows that share this code:
-//   - the New Year (titantf/titan#1243, newyear.sp): over the whole play area
-//     under the sky until the given time;
-//   - an MvM mission won (titantf/titan#1328, victory.sp, and its test command
-//     sm_fireworks_test): around the RED team only, a full opening, then a
-//     light, steady rhythm until the mission or the map changes (#1524).
-// Every 0.3 to 0.8 s a few flare shells go up from the ground and burst into a
-// stock particle.
+// back for an MvM mission won (titantf/titan#1328, victory.sp, and its test
+// command sm_fireworks_test): around the RED team only, a full opening, then a
+// light, steady rhythm until the mission or the map changes (#1524). Every 0.35
+// to 0.8 s of the opening a few flare shells go up from the ground and burst
+// into a stock particle. The New Year has its own show, without entities
+// (newyear_show.sp, #1540); it shares the burst sound and the edict count here.
 //
 // Changed from the old plugin: no custom sounds to download (stock flare
 // launch and detonator sounds instead of sound/fireworks/*.mp3), no particle
-// list or per-map position file (a fixed list of stock effects; sky.sp's play
-// area for the New Year, the living RED players or RED's spawn for a victory),
-// and the shells pass through everything (noclip, not solid), so they never
-// hit a player, a building or the sky.
+// list or per-map position file (a fixed list of stock effects, the living RED
+// players or RED's spawn), and the shells pass through everything (noclip, not
+// solid), so they never hit a player, a building or the sky.
 //
-// Crash safety (both shows): every shell and particle is tracked by entity
-// reference and removed by its own timer; at most FW_MAX_LIVE of them are alive
-// at once (a victory: VICTORY_MAX_LIVE and VICTORY_MAX_BURSTS in its opening,
-// then VICTORY_STEADY_LIVE, one firework, so the last one is gone before the
-// next goes up); each launch first counts the edicts and nothing goes up past
-// FW_EDICT_CEILING (or the engine limit less TITAN_ENTITY_RESERVE, the lower),
-// and every entity is checked again (Titan_CanSpawnEntity). A victory show
-// stops, its entities removed, on a round restart, a failed wave, another
-// mission, a new wave or its setup (victory.sp) and an unload; it waits while
-// nobody is on RED. Timers never outlive the map. The caps: fireworks_pure.sp;
-// the victory show itself: fireworks_victory.sp.
+// Crash safety: every shell and particle is tracked by entity reference and
+// removed by its own timer; at most VICTORY_MAX_LIVE of them are alive at once
+// (VICTORY_MAX_BURSTS in the opening, then VICTORY_STEADY_LIVE, one firework,
+// so the last one is gone before the next goes up); each launch first counts
+// the edicts and nothing goes up past FW_EDICT_CEILING (or the engine limit
+// less TITAN_ENTITY_RESERVE, the lower), and every entity is checked again
+// (Titan_CanSpawnEntity). The show stops, its entities removed, on a round
+// restart, a failed wave, another mission, a new wave or its setup (victory.sp)
+// and an unload; it waits while nobody is on RED. Timers never outlive the map.
+// The caps: fireworks_pure.sp; the show itself: fireworks_victory.sp.
 
 #define FW_FLARE_CLASS     "tf_projectile_flare"
-#define FW_MAX_SHELLS      12      // New Year: shells in the air at once
-#define FW_MAX_LIVE        48      // any show: shells and burst particles alive at once
+#define FW_MAX_LIVE        48      // slots for the shells and burst particles alive
 #define FW_EDICT_CEILING   1800    // no new firework with more edicts than this in use
 #define FW_GLOW_LIFE       0.5
 #define FW_SOUND_LAUNCH    "weapons/flare_detonator_launch.wav"
@@ -54,9 +49,7 @@ int g_iFwSkipped;           // fireworks this show left out for edicts, the cap 
 static Handle s_hFwTimer;
 static int s_iFwLive[FW_MAX_LIVE] = { INVALID_ENT_REFERENCE, ... }; // every shell and particle up, by reference
 
-// The running show: the New Year's (over the play area) or a victory's (near RED).
-bool g_bFwNearRed;
-bool g_bFwSteady;           // a victory past its opening
+bool g_bFwSteady;           // the show is past its opening
 int g_iFwMaxShells;
 int g_iFwMaxLive;
 
@@ -78,29 +71,10 @@ void Fireworks_OnMapStart()
 	Titan_PrecacheParticle("lowV_impactglow");
 }
 
-/** Shells launched by the last (or current) show. */
-int Fireworks_Launched()
+/** A victory show is on. */
+bool Fireworks_Running()
 {
-	return g_iFwLaunched;
-}
-
-/** New Year fireworks over the play area until unix time `until` (a running show is extended). */
-void Fireworks_Start(int until)
-{
-	if (g_iFwUntil != 0 && g_bFwNearRed)
-	{
-		Fireworks_LogDone("taken over by the New Year fireworks");
-	}
-	if (g_iFwUntil == 0 || g_bFwNearRed)
-	{
-		g_iFwLaunched = 0;
-		g_iFwSkipped = 0;
-	}
-	g_bFwNearRed = false;
-	g_bFwSteady = false;
-	g_iFwMaxShells = FW_MAX_SHELLS;
-	g_iFwMaxLive = FW_MAX_LIVE;
-	Fireworks_Run(until);
+	return g_iFwUntil != 0;
 }
 
 /** Edicts in use now, counting the ones freed in the last second (Titan_LockedEdicts). */
@@ -131,18 +105,11 @@ void Fireworks_Next(float delay)
 }
 
 /** Ends the show; with `clear` its shells and particles go at once (a round restart). */
-void Fireworks_Stop(bool clear = false, const char[] why = "")
+void Fireworks_Stop(bool clear, const char[] why)
 {
-	if (g_iFwUntil != 0 && g_bFwNearRed)
+	if (g_iFwUntil != 0)
 	{
-		if (why[0] == '\0')
-		{
-			Fireworks_LogDone("stopped");
-		}
-		else
-		{
-			Fireworks_LogDone(why);
-		}
+		Fireworks_LogDone(why);
 	}
 	g_iFwUntil = 0;
 	if (!clear)
@@ -155,34 +122,13 @@ void Fireworks_Stop(bool clear = false, const char[] why = "")
 	}
 }
 
-/** The New Year ends its own show only (a victory show runs on). */
-void Fireworks_StopNewYear()
-{
-	if (!g_bFwNearRed)
-	{
-		Fireworks_Stop();
-	}
-}
-
 public Action Timer_Fireworks(Handle timer)
 {
 	s_hFwTimer = null;
-	if (g_iFwUntil == 0)
-	{
-		return Plugin_Stop;
-	}
-	if (g_bFwNearRed)
+	if (g_iFwUntil != 0)
 	{
 		Fireworks_VictoryTick();
-		return Plugin_Stop;
 	}
-	if (GetTime() >= g_iFwUntil)
-	{
-		g_iFwUntil = 0;
-		return Plugin_Stop;
-	}
-	Fireworks_Salvo(GetRandomInt(1, 4));
-	Fireworks_Next(GetRandomFloat(0.3, 0.7));
 	return Plugin_Stop;
 }
 
@@ -276,8 +222,7 @@ static bool Fireworks_Launch()
 		return false;
 	}
 	float pos[3], burstZ;
-	bool spot = g_bFwNearRed ? Victory_LaunchSpot(pos, burstZ) : Sky_LaunchSpot(pos, burstZ);
-	if (!spot || !Titan_CanSpawnEntity())
+	if (!Victory_LaunchSpot(pos, burstZ) || !Titan_CanSpawnEntity())
 	{
 		return false;
 	}
@@ -302,7 +247,7 @@ static bool Fireworks_Launch()
 	float top = GetRandomFloat(pos[2] + (burstZ - pos[2]) * 0.55, burstZ);
 	float flight = (top - pos[2]) / FW_SPEED;
 	flight = flight < 0.3 ? 0.3 : (flight > 2.5 ? 2.5 : flight);
-	if (!g_bFwNearRed || !g_bFwSteady)
+	if (!g_bFwSteady)
 	{
 		Fireworks_Sound(FW_SOUND_LAUNCH, SNDLEVEL_SCREAMING, 0.6, GetRandomInt(90, 110), pos);
 	}
@@ -329,7 +274,7 @@ public Action Timer_FireworkBurst(Handle timer, int ref)
 	Fireworks_Remove(ref);
 	Fireworks_Particle(g_sFireworkBursts[GetRandomInt(0, sizeof(g_sFireworkBursts) - 1)], pos, FW_BURST_LIFE);
 	Fireworks_Particle("lowV_impactglow", pos, FW_GLOW_LIFE);
-	if (!g_bFwNearRed || !g_bFwSteady)
+	if (!g_bFwSteady)
 	{
 		Fireworks_Sound(FW_SOUND_BURST, SNDLEVEL_GUNFIRE, 1.0, GetRandomInt(85, 115), pos);
 	}
@@ -357,14 +302,9 @@ public Action Timer_FireworkFade(Handle timer, int ref)
 	return Plugin_Stop;
 }
 
-/** New Year: heard over the whole map, as before. A victory: only by the players near it. */
+/** Heard only by the players near it. */
 static void Fireworks_Sound(const char[] sample, int level, float volume, int pitch, const float pos[3])
 {
-	if (!g_bFwNearRed)
-	{
-		EmitSoundToAll(sample, SOUND_FROM_WORLD, SNDCHAN_AUTO, level, SND_NOFLAGS, volume, pitch, _, pos);
-		return;
-	}
 	int clients[MAXPLAYERS];
 	int count = 0;
 	for (int client = 1; client <= MaxClients; client++)

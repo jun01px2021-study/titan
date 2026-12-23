@@ -1,0 +1,94 @@
+/*
+ * The New Year on titan.tf (#1540), part of its own chunk: the light look of
+ * 31 December and 1 January (`data-new-year` on <html>) and the line under the
+ * fireworks. Colours are tokens; nothing here takes room on the page.
+ */
+:root {
+	/* Fireworks and confetti (lib/fireworks.ts): deep enough for a white page. */
+	--ny-0: oklch(0.72 0.16 76);
+	--ny-1: oklch(0.6 0.23 22);
+	--ny-2: oklch(0.6 0.25 350);
+	--ny-3: oklch(0.55 0.24 295);
+	--ny-4: oklch(0.6 0.17 240);
+	--ny-5: oklch(0.63 0.17 155);
+}
+
+:root.dark {
+	--ny-0: oklch(0.86 0.15 86);
+	--ny-1: oklch(0.72 0.19 25);
+	--ny-2: oklch(0.76 0.19 350);
+	--ny-3: oklch(0.74 0.17 300);
+	--ny-4: oklch(0.8 0.13 225);
+	--ny-5: oklch(0.86 0.18 152);
+}
+
+/* The season's red and green turn midnight blue and gold (seasonal.css). */
+html:root[data-season][data-new-year] {
+	--season-snow-glint: var(--ny-0);
+	--season-gift: oklch(0.42 0.12 268);
+	--season-gift-shade: oklch(0.33 0.1 268);
+	--season-ribbon: oklch(0.74 0.14 82);
+	--season-gold: oklch(0.9 0.11 92);
+	--season-board: oklch(0.38 0.11 268);
+}
+
+/* A gold glow and a few twinkles behind the top of the page. */
+.new-year-glow {
+	position: fixed;
+	inset: 0 0 auto;
+	z-index: -10;
+	height: min(26rem, 60svh);
+	pointer-events: none;
+	background: radial-gradient(
+		70% 100% at 50% 0,
+		color-mix(in oklab, var(--ny-0) 20%, transparent),
+		transparent
+	);
+}
+.new-year-glow::before,
+.new-year-glow::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background-image:
+		radial-gradient(circle at 12% 18%, var(--ny-0) 1.5px, transparent 2.5px),
+		radial-gradient(circle at 47% 9%, var(--ny-0) 1px, transparent 2px),
+		radial-gradient(circle at 78% 26%, var(--ny-0) 1.5px, transparent 2.5px);
+	background-size: 19rem 100%;
+	opacity: 0.25;
+	animation: new-year-twinkle 4s ease-in-out infinite alternate;
+}
+.new-year-glow::after {
+	background-position: 8rem 5rem;
+	animation-delay: -4s;
+}
+@keyframes new-year-twinkle {
+	to {
+		opacity: 0.9;
+	}
+}
+
+.new-year-line {
+	animation: new-year-line 600ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes new-year-line {
+	from {
+		opacity: 0;
+		transform: translateY(1rem) scale(0.96);
+	}
+}
+
+/* The site does not load any of this then; a guard all the same. */
+@media (prefers-reduced-motion: reduce) {
+	.new-year-glow::before,
+	.new-year-glow::after,
+	.new-year-line {
+		animation: none;
+	}
+}
+@media print {
+	.new-year-glow,
+	.new-year-show {
+		display: none;
+	}
+}
