@@ -7,9 +7,12 @@ import { InventoryItemModel, StoreItemModel } from "@hype/db";
 import { InventoryPageSchema, InventoryQuery } from "@hype/game-contract";
 
 import { inventoryDetail, inventoryPage } from "../game/items/reads";
+import { createListing } from "../market/listings";
 import { acceptOffer } from "../market/trades";
+import { openChest } from "./chests";
 import { giftWrapState, unwrapItem, wrapItem } from "./gift-wrap";
 import { ensureGiftWrapItem, GIFT_WRAP_ID } from "./gift-wrap-item";
+import { GOLDEN_KEY_FUNCTION } from "./golden-key";
 import {
 	actor,
 	eventsOf,
@@ -21,8 +24,10 @@ import {
 	sendTrade,
 	setupHistoryDb,
 } from "./history-test-helpers";
-import { sellItem } from "./items";
+import { deleteItem, sellItem } from "./items";
+import { equipItem } from "./loadout";
 import { inspectItem, listInventory } from "./queries";
+import { applyItem } from "./use";
 
 setupHistoryDb();
 
@@ -218,5 +223,39 @@ describe("what Gift Wrap refuses", () => {
 		await wrapItem(dana, id);
 		expect(await codeOf(sellItem(dana, id))).toBe("ITEM_WRAPPED");
 		expect((await seen(id, dana))?.wrap?.self).toBe(true);
+	});
+
+	test("a present is never worn, listed, deleted or opened", async () => {
+		const dana = await makePlayer("Dana");
+		const { hat, id } = await hatAndWraps(dana);
+		await wrapItem(dana, id);
+		expect(await codeOf(equipItem(dana, id, 0, 5))).toBe("ITEM_WRAPPED");
+		expect(await codeOf(createListing(actor(dana), id, 700))).toBe(
+			"ITEM_WRAPPED"
+		);
+		expect(await codeOf(deleteItem(dana, id))).toBe("ITEM_WRAPPED");
+		expect(await codeOf(openChest(dana, id))).toBe("ITEM_WRAPPED");
+		expect(await wrapsLeft(dana, hat._id)).toBe(1);
+		expect((await seen(id, dana))?.wrap?.self).toBe(true);
+	});
+
+	test("a present is never used up, and a refused use changes nothing", async () => {
+		const dana = await makePlayer("Dana");
+		await hatAndWraps(dana);
+		const key = await makeStoreItem({
+			function: GOLDEN_KEY_FUNCTION,
+			name: "Golden Key",
+			type: "Consumable",
+		});
+		await StoreItemModel.updateOne(
+			{ _id: key._id },
+			{ $set: { isTradable: true } }
+		);
+		const { id } = await giveCopy(dana, key._id);
+		await wrapItem(dana, id);
+		expect(await codeOf(applyItem(dana, id))).toBe("ITEM_WRAPPED");
+		// Had the first try armed the key, this one would say so instead.
+		expect(await codeOf(applyItem(dana, id))).toBe("ITEM_WRAPPED");
+		expect(await wrapsLeft(dana, key._id)).toBe(1);
 	});
 });
