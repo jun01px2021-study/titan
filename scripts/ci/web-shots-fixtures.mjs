@@ -8,6 +8,7 @@
 
 import { safeTry, wallet } from "./web-shots-balances.mjs";
 import { equip } from "./web-shots-equip.mjs";
+import { chestItem, contractItem, DUD_NUKE } from "./web-shots-item-card.mjs";
 import { notifications } from "./web-shots-notifications.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
 import { wornAvatar } from "./web-shots-worn-avatar.mjs";
@@ -21,6 +22,7 @@ const ITEMS = {
 		name: "Golden Key",
 		quality: "Rare",
 	},
+	nuke: DUD_NUKE,
 	strange: {
 		image: `${TF2_ICONS}/weapons/c_models/c_pickaxe/c_pickaxe.webp`,
 		name: "The Escape Plan",
@@ -107,10 +109,10 @@ function advent(reward, startsOpen = false) {
 }
 
 const santaItem = (look) => ({
+	itemId: `test-item-${look}`,
 	...ITEMS[look],
 	id: `test-copy-${look}`,
-	itemId: `test-item-${look}`,
-	type: look === "card" ? "Consumable" : "Cosmetic",
+	type: ["card", "nuke"].includes(look) ? "Consumable" : "Cosmetic",
 	valueCents: 5000,
 });
 
@@ -286,24 +288,9 @@ function marketBuy() {
 	};
 }
 
-const chestItem = (name, quality, art) => ({
-	description: "",
-	function: "",
-	image: `art/items/${art}.webp`,
-	itemId: `test-item-${art}`,
-	legacyId: null,
-	levelRange: { max: 100, min: 1 },
-	limited: false,
-	name,
-	price: 0,
-	quality,
-	sale: 0,
-	type: "Consumable",
-});
-
 /** What the test chests give, best first. */
 const CHEST_PULLS = [
-	chestItem("Dud Nuke", "Epic", "dud-nuke"),
+	{ ...chestItem("Dud Nuke", "Epic", "dud-nuke"), itemId: DUD_NUKE.itemId },
 	chestItem("Encore Ticket", "Rare", "encore-ticket"),
 	chestItem("Gift Wrap", "Uncommon", "gift-wrap"),
 	chestItem("Deflator", "Rare", "deflator"),
@@ -466,6 +453,7 @@ export const FIXTURES = {
 	"advent-token": advent([{ amount: 25, kind: "gems" }]),
 	"advent-unusual": advent([adventItem("unusual")]),
 	"chest-open": chestOpen,
+	"contract-item": contractItem,
 	equip: equip(TEST_VIEWER),
 	inventory,
 	"market-buy": marketBuy,
@@ -473,6 +461,7 @@ export const FIXTURES = {
 	"safe-try": safeTry(TEST_VIEWER),
 	santa: santa(["unusual", "strange", "card"]),
 	"santa-hat": santaHat(TEST_VIEWER),
+	"santa-nuke": santa(["nuke"], true),
 	"santa-opened": santa(["unusual", "strange", "card"], true),
 	"shop-buy": shopBuy,
 	wallet: wallet(TEST_VIEWER),
