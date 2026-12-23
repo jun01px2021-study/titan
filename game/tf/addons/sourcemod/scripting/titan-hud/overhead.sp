@@ -14,7 +14,9 @@
 //   entity per letter, each its own colour along the gradient, which moves
 //   left to right each tick (#1321, overhead-letters.sp); a pulse turns the
 //   whole title through the stops;
-// - sent only to players within 2500 units (x1000 maps are wide), to the
+// - sent only to players within 2500 units (x1000 maps are wide) and not
+//   within 64, where it would fill the screen (#1615: the aim text shows it
+//   then, overhead-view.sp), to the
 //   wearer only in third person or while taunting (in first person it would
 //   sit in their view), never to a spectator watching through the wearer's
 //   eyes; removed while they are cloaked, disguised or invisible (#1446);
@@ -29,6 +31,7 @@
 // blue here instead of their title while it runs (event-host.sp, #836).
 
 #define OVERHEAD_RANGE      2500.0
+#define OVERHEAD_CLOSE      64.0    // a viewer this close would have the title fill their screen (#1615)
 #define OVERHEAD_TICK       0.2
 #define OVERHEAD_DIM_TIME   3.0
 #define OVERHEAD_DIM_ALPHA  170
@@ -351,7 +354,6 @@ public Action Timer_Overhead(Handle timer)
 			GetClientAbsOrigin(i, origin[i]);
 		}
 	}
-	float range = OVERHEAD_RANGE * OVERHEAD_RANGE;
 	for (int owner = 1; owner <= MaxClients; owner++)
 	{
 		int text = Overhead_Entity(owner);
@@ -373,14 +375,7 @@ public Action Timer_Overhead(Handle timer)
 		OverheadSize_Follow(owner, text);
 		for (int v = 1; v <= MaxClients; v++)
 		{
-			if (v == owner)
-			{
-				g_bOverheadNear[owner][v] = Overhead_ThirdPerson(owner);
-				continue;
-			}
-			g_bOverheadNear[owner][v] = viewer[v]
-				&& GetVectorDistance(origin[owner], origin[v], true) <= range
-				&& !Overhead_InEyes(v, owner);
+			g_bOverheadNear[owner][v] = viewer[v] && OverheadView_Sees(owner, v, GetVectorDistance(origin[owner], origin[v], true));
 		}
 		if (OverheadLetters_Count(owner) > 0)
 		{
@@ -403,13 +398,6 @@ public Action Timer_Overhead(Handle timer)
 		Overhead_LogSent();
 	}
 	return Plugin_Continue;
-}
-
-/** The wearer sees their own title only from outside: third person or a taunt. */
-static bool Overhead_ThirdPerson(int client)
-{
-	return GetEntProp(client, Prop_Send, "m_nForceTauntCam") != 0
-		|| TF2_IsPlayerInCondition(client, TFCond_Taunting);
 }
 
 /**
@@ -459,14 +447,6 @@ static void Overhead_LogSent()
 		LogMessage("Titles: \"%s\" above %N was drawn for %d other players in the last minute%s%s",
 			g_sOverheadText[owner], owner, sent, self ? " and for the wearer in third person" : "", shimmer);
 	}
-}
-
-/** `viewer` spectates `owner` in first person (the title would sit in their view). */
-static bool Overhead_InEyes(int viewer, int owner)
-{
-	return !IsPlayerAlive(viewer)
-		&& GetEntProp(viewer, Prop_Send, "m_iObserverMode") == OBS_MODE_IN_EYE
-		&& GetEntPropEnt(viewer, Prop_Send, "m_hObserverTarget") == owner;
 }
 
 public Action Overhead_Transmit(int entity, int viewer)

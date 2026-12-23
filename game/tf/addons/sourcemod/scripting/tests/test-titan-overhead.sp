@@ -30,7 +30,7 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
 	Tests_Begin("titan-overhead");
-	Tests_Run("normal size keeps the old title", Test_Normal);
+	Tests_Run("normal size", Test_Normal);
 	Tests_Run("same gap at every size", Test_Gap);
 	Tests_Run("sizes and limits", Test_Limits);
 	Tests_Run("icon sizes are ones TF2 can send", Test_Icon);
@@ -48,8 +48,9 @@ static bool Near(float a, float b)
 
 void Test_Normal()
 {
-	AssertTrue("height 92", Near(Titan_OverheadTextHeight(1.0, false), 92.0));
-	AssertTrue("text size 12", Near(Titan_OverheadTextSize(1.0), 12.0));
+	AssertTrue("height 86.75", Near(Titan_OverheadTextHeight(1.0, false), 86.75));
+	AssertTrue("the letters end below the third person crosshair", Titan_OverheadTextTop(1.0, false) < 95.0);
+	AssertTrue("text size 7.5", Near(Titan_OverheadTextSize(1.0), 7.5));
 	AssertTrue("emote size 32", Near(Titan_OverheadIconSize(1.0), 32.0));
 }
 
@@ -69,9 +70,9 @@ void Test_Gap()
 
 void Test_Limits()
 {
-	AssertTrue("0.5 stays readable", Near(Titan_OverheadTextSize(0.5), 9.0));
-	AssertTrue("1.75 grows", Near(Titan_OverheadTextSize(1.75), 21.0));
-	AssertTrue("3.0 is capped", Near(Titan_OverheadTextSize(3.0), 24.0));
+	AssertTrue("0.5 stays readable", Near(Titan_OverheadTextSize(0.5), 5.625));
+	AssertTrue("1.75 grows", Near(Titan_OverheadTextSize(1.75), 13.125));
+	AssertTrue("3.0 is capped", Near(Titan_OverheadTextSize(3.0), 15.0));
 	AssertTrue("emote at 0.5", Near(Titan_OverheadIconSize(0.5), 24.0));
 	AssertTrue("emote at 3.0", Near(Titan_OverheadIconSize(3.0), 64.0));
 }

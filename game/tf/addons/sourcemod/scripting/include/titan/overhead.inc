@@ -31,9 +31,10 @@
 
 #define TITAN_OVERHEAD_STAND_HULL 82.0 // the game's player hull at scale 1.0
 #define TITAN_OVERHEAD_DUCK_HULL 62.0
-#define TITAN_OVERHEAD_GAP 8.8         // head top to the letters or the icon
-#define TITAN_OVERHEAD_STACK_GAP 2.0   // text to the icon above it
-#define TITAN_OVERHEAD_TITLE_SIZE 12.0 // a title's text size at scale 1.0
+#define TITAN_OVERHEAD_GAP 4.0         // head top to the letters or the icon
+#define TITAN_OVERHEAD_STACK_GAP 4.0   // text to the icon above it
+#define TITAN_OVERHEAD_TITLE_SIZE 7.5  // a title's text size at scale 1.0, as the names over legends and charged robots.
+                                       // In third person the crosshair is about 98 units up: a title ends below it (#1615)
 #define TITAN_OVERHEAD_ICON_SIZE 32.0  // an emote's or the AFK sprite's size at scale 1.0
 #define TITAN_OVERHEAD_ICON_STEP 0.25  // TF2 sends a sprite's scale in steps of this,
 #define TITAN_OVERHEAD_ICON_MOST 64.0  // up to this
@@ -81,7 +82,7 @@ stock float Titan_OverheadTextSize(float scale, float textBase = TITAN_OVERHEAD_
 	return textBase * Titan_OverheadFactor(scale);
 }
 
-/** Where that text's origin goes: 92 units for a title over a standing player of normal size. */
+/** Where that text's origin goes: 86.75 units for a title over a standing player of normal size. */
 stock float Titan_OverheadTextHeight(float scale, bool ducked, float textBase = TITAN_OVERHEAD_TITLE_SIZE)
 {
 	return Titan_OverheadHeadTop(scale, ducked) + TITAN_OVERHEAD_GAP
