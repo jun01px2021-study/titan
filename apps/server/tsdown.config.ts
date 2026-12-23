@@ -32,6 +32,8 @@ export default defineConfig({
 	// the SourceBans bans lifted on 14 Dec 2026 back (#600, dry run by default);
 	// settle-full-quests completes and pays daily contracts stuck at their goal
 	// (#1434, rerunnable, dry run by default);
+	// backfill-weapon-rarity gives the custom weapons kept before #1656 the
+	// rarity of their stats (rerunnable, dry run by default);
 	// two-step switches staff two-step sign-in on or off and resets a lost
 	// device, the owner's too (#484, dry run by default);
 	// pay-missed-levels pays the level-up rewards missed when several levels came
@@ -44,6 +46,7 @@ export default defineConfig({
 		"backfill-discord-bans": "./src/scripts/backfill-discord-bans.ts",
 		"backfill-item-levels": "./src/scripts/backfill-item-levels.ts",
 		"backfill-medal-items": "./src/scripts/backfill-medal-items.ts",
+		"backfill-weapon-rarity": "./src/scripts/backfill-weapon-rarity.ts",
 		"collectable-usable-fix": "./src/scripts/collectable-usable-fix.ts",
 		"email-test-send": "./src/scripts/email-test-send.ts",
 		"gallery-import": "./src/scripts/gallery-import.ts",

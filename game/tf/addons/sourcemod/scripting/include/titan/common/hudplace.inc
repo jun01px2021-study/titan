@@ -10,6 +10,23 @@
 #define TITAN_HUD_TOP_Y 0.18
 /** News for a few seconds under that: level-ups, the Team Contract, a wait for the server, a REM. */
 #define TITAN_HUD_NEWS_Y 0.26
-/** The name of the custom weapon a player switches to (titan/weapon-name), between the health and the ammo; a long one above them. */
+/**
+ * The name of the custom weapon a player switches to (titan/weapon-name). In Mann vs. Machine between the health and
+ * the ammo, a long one above them. Other maps have their flags, control points or cart there, from 67% of the height
+ * down (stock HUD): the name goes over the crosshair, under the news.
+ */
 #define TITAN_HUD_WEAPON_Y      0.88
-#define TITAN_HUD_WEAPON_LONG_Y 0.80
+#define TITAN_HUD_WEAPON_LONG_Y 0.76
+#define TITAN_HUD_WEAPON_GOAL_Y 0.38
+/** A name longer than this reaches the health or the ammo on a 4:3 screen. */
+#define TITAN_HUD_WEAPON_SHORT  48
+
+/** The height for a weapon's name of `length` characters. */
+stock float TitanHud_WeaponY(bool mvm, int length)
+{
+	if (!mvm)
+	{
+		return TITAN_HUD_WEAPON_GOAL_Y;
+	}
+	return length > TITAN_HUD_WEAPON_SHORT ? TITAN_HUD_WEAPON_LONG_Y : TITAN_HUD_WEAPON_Y;
+}

@@ -16,8 +16,9 @@ that element cannot: which Legend it is and its stage, your damage (titantf/tita
 | --- | --- | --- |
 | 0.18 | `TITAN_HUD_TOP_Y` | what stays while you play, two lines: the Legend. After a mission: its rating |
 | 0.26 | `TITAN_HUD_NEWS_Y` | a few seconds of news: level-ups, Team Contract, a wait for the server, a REM, the New Year countdown |
-| 0.88 | `TITAN_HUD_WEAPON_Y` | 2.5 seconds after a switch to a custom weapon: its name in the color of its rarity (#1661), between the health and the ammo. TF2's own label there says the stock weapon's name, and a server cannot change it |
-| 0.80 | `TITAN_HUD_WEAPON_LONG_Y` | the same for a name of more than 48 characters, above the health and the ammo |
+| 0.88 | `TITAN_HUD_WEAPON_Y` | Mann vs. Machine, 2.5 seconds after a switch to a custom weapon: its name in the color of its rarity (#1661), between the health and the ammo. TF2's own label there says the stock weapon's name, and a server cannot change it |
+| 0.76 | `TITAN_HUD_WEAPON_LONG_Y` | the same for a name of more than 48 characters, above the health and the ammo |
+| 0.38 | `TITAN_HUD_WEAPON_GOAL_Y` | the same name on every other map: flags, control points and the cart are at the bottom there |
 
 - **Run timer** (MvM, #1653): in the game's hint panel, as `Wave 3   1:05` and `Run   12:31`, without its sound; another
   plugin's hint stays 4 seconds first. The best times and stars are blocks of the side panel. A new plugin does not send

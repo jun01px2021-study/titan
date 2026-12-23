@@ -13,8 +13,6 @@
 #include <titan/weapon-rarity>
 
 #define TITAN_WEAPON_NAME_SECONDS 2.5
-/** A name longer than this reaches the health or the ammo on a 4:3 screen, so it stands above them. */
-#define TITAN_WEAPON_NAME_SHORT   48
 
 static Handle s_hWeaponName;
 
@@ -26,7 +24,7 @@ stock void TitanWeaponName_Show(int client, TitanWeaponRarity rarity, const char
 		s_hWeaponName = CreateHudSynchronizer();
 	}
 	int rgb = TitanRarity_Color(rarity);
-	SetHudTextParams(-1.0, strlen(title) > TITAN_WEAPON_NAME_SHORT ? TITAN_HUD_WEAPON_LONG_Y : TITAN_HUD_WEAPON_Y,
+	SetHudTextParams(-1.0, TitanHud_WeaponY(GameRules_GetProp("m_bPlayingMannVsMachine") != 0, strlen(title)),
 		TITAN_WEAPON_NAME_SECONDS, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, 255, 0, 0.0, 0.1, 0.4);
 	ShowSyncHudText(client, s_hWeaponName, "%s", title);
 }

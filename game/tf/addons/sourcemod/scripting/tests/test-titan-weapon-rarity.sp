@@ -7,6 +7,7 @@
 #include <sourcemod>
 
 #include "harness.sp"
+#include <titan/common/hudplace>
 #include <titan/weapon-rarity>
 
 public Plugin myinfo =
@@ -29,6 +30,7 @@ public void OnPluginStart()
 	Tests_Run("TitanRarity_OfWeapon", Test_OfWeapon);
 	Tests_Run("names", Test_Names);
 	Tests_Run("colours", Test_Colors);
+	Tests_Run("the place of the name on the screen", Test_Place);
 	Tests_End();
 }
 
@@ -168,4 +170,13 @@ void Test_Colors()
 	}
 	TitanRarity_Paint(TitanWeaponRarity_Exotic, title, text, sizeof(text));
 	AssertEq("a long name", strlen(text), 7 + 95 + 1);
+}
+
+/** The name a player sees when they switch to the weapon (#1661). */
+void Test_Place()
+{
+	AssertTrue("in MvM between the health and the ammo", TitanHud_WeaponY(true, 20) == TITAN_HUD_WEAPON_Y);
+	AssertTrue("a long one above them", TitanHud_WeaponY(true, TITAN_HUD_WEAPON_SHORT + 1) == TITAN_HUD_WEAPON_LONG_Y);
+	AssertTrue("on other maps off the goals at the bottom", TitanHud_WeaponY(false, 20) == TITAN_HUD_WEAPON_GOAL_Y);
+	AssertTrue("a long one too", TitanHud_WeaponY(false, 90) == TITAN_HUD_WEAPON_GOAL_Y);
 }
