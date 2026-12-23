@@ -360,6 +360,7 @@ No config file: set these in `server.cfg`.
 | `titan_mvm_charge_xp_cap` | `150` | 0 … 5000 | Most base XP one defender gets from charged robots a map (0 no cap) |
 | `titan_mvm_charge_glow` | `1` | 0 … 1 | Charged robots have an outline in their tier's colour, only while they are in view (0 off) |
 | `titan_mvm_charge_particles` | `4` | 0 … 24 | Most charged robots with fire over their whole body at once, strongest tiers first (0 off: the tint and outline stay) |
+| `titan_mvm_charge_name` | `1` | 0 … 1 | Charged robots have their name above their head in their tier's colour (0 off) |
 | `titan_mvm_charge_chaos` | `1` | 0 … 1 | Cursed robots (#883): a few charged robots are purple Cursed robots with two random traits (0 off: they are Australium) |
 | `titan_mvm_charge_volatile` | `25` | 1 … 100 | Volatile Cursed robots blow up for this percent of their max health at the centre, half at the edge |
 | `titan_mvm_charge_volatile_cap` | `75` | 0 … 100 | Most percent of a defender's max health one Volatile blast takes (0 no cap) |

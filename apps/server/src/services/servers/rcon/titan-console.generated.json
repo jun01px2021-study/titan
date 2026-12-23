@@ -1914,6 +1914,14 @@
 		},
 		{
 			"default": "1",
+			"description": "Charged robots have their name above their head in their tier's colour (0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_charge_name",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "1",
 			"description": "Cursed robots (#883): a few charged robots are purple Cursed robots with two random traits (0 off: they are Australium)",
 			"max": "1",
 			"min": "0",
