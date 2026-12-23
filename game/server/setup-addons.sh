@@ -26,6 +26,18 @@ addons_supply() {
 	fi
 }
 
+# TF2 loadouts from titan.tf go with the weapons kept from MvM (titantf/titan#1726), also on a server whose settings
+# file is older than them. TITAN_TF2LOADOUT=0 in that file keeps them off.
+addons_loadout() {
+	local all=" $TITAN_PLUGINS "
+	[[ ${TITAN_TF2LOADOUT:-1} == [01] ]] || { say "bad TITAN_TF2LOADOUT in $ENV (0 or 1)"; exit 2; }
+	if [[ ${TITAN_TF2LOADOUT:-1} == 0 ]]; then
+		TITAN_PLUGINS=${all// titan-tf2loadout / }
+	elif [[ $all != *" titan-tf2loadout "* && $all == *" titan-robotweapons "* ]]; then
+		TITAN_PLUGINS+=" titan-tf2loadout"
+	fi
+}
+
 addons_fetch() {
 	local u
 	# Every server: StAC 6.4.0 (sapphonie), the anti-cheat, with the extensions it needs (titantf/titan#614).

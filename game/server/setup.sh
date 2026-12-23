@@ -248,7 +248,7 @@ fi
 # RTD 2.5.5 and WarioWare v6 (game/server/setup-addons.sh): downloads here, installs in step 4. Default Titan content (setup-defaults.sh, #53).
 # shellcheck source=game/server/setup-addons.sh
 . "$G/server/setup-addons.sh"; . "$G/server/setup-defaults.sh"
-addons_supply; addons_fetch; defaults_fetch; defaults_install
+addons_supply; addons_loadout; addons_fetch; defaults_fetch; defaults_install
 
 # ------------------------------------------------------------------ 4. plugins
 BUILD=$R/build
