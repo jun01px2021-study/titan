@@ -123,10 +123,13 @@ export function CustomiseRail() {
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
 	}, []);
+	// As wide as the open rail from the start (the Quiet look has a rail of its
+	// own width): while the rail still opened, the text above the list wrapped
+	// anew and the rows jumped up under a drag that had begun.
 	return (
 		<section
 			aria-labelledby="customise-sidebar"
-			className="flex min-h-0 flex-1 flex-col"
+			className="flex min-h-0 min-w-64 flex-1 flex-col [[data-quiet]_&]:min-w-0"
 			ref={box}
 		>
 			<div className="shrink-0 px-2.5 pb-3">

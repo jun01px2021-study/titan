@@ -146,7 +146,10 @@ test("first data is server-rendered (shop, notifications, profile feed, inventor
 	expect(shop).not.toContain("unknown.gif");
 
 	const notifications = await html(user, "/notifications");
-	expect(notifications).toMatch(/divide-y rounded-lg border[^>]*>\s*<li/);
+	// A day's heading with its first row under it.
+	expect(notifications).toMatch(
+		/<section aria-label="[^"]+"[^>]*>\s*<h2[^>]*>[^<]*<\/h2>\s*<ul[^>]*>\s*<li/
+	);
 
 	// The tabs (and the activity feed in them) are in the shell, not in a
 	// streamed segment revealed later (`<div hidden id="S:…">`).

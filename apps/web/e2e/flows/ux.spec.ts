@@ -41,11 +41,11 @@ test("command palette opens by click and by Control+K without hitting the error 
 	await settle(page);
 
 	await page.getByRole("button", { name: /^Search/ }).click();
-	const input = page.getByPlaceholder(/^Search players/);
+	const input = page.getByPlaceholder(/^Search the whole site/);
 	await expect(input).toBeVisible();
 	await input.fill("dailies");
 	await expect(
-		page.getByRole("option", { name: /Dailies/i }).first()
+		page.getByRole("option", { name: /^Dailies/ }).first()
 	).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(input).toBeHidden();
@@ -53,7 +53,9 @@ test("command palette opens by click and by Control+K without hitting the error 
 	await page.keyboard.press("Control+k");
 	await expect(input).toBeVisible();
 	await input.fill("zzz-nothing");
-	await expect(page.getByRole("option", { name: /Search for/ })).toBeVisible();
+	await expect(
+		page.getByRole("option", { name: /^See all results for/ })
+	).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(input).toBeHidden();
 
