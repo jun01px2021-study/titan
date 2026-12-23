@@ -65,11 +65,11 @@ describe("our own gold and ice models (#1487, #1549)", () => {
 		const ours = dress.indexOf("SKIN_COPY_HIDE | SKIN_COPY_CAST");
 		expect(ours).toBeGreaterThan(0);
 		expect(dress.indexOf("kind == STATUE_GOLD")).toBeGreaterThan(ours);
-		const cover = body(
-			read("skin_weapons.sp"),
-			"static void SkinWeapons_Cover("
-		);
-		expect(cover).toContain("SkinCast_Of(weapon, model)");
+		const weapons = read("skin_weapons.sp");
+		const look = body(weapons, "static int SkinWeapons_Look(");
+		expect(look).toContain("SkinCast_Of(weapon, model)");
+		const cover = body(weapons, "static void SkinWeapons_Cover(");
+		expect(cover).toContain("SkinWeapons_Look(weapon, model, shown)");
 		expect(cover).toContain("s_iWorld[client]");
 		expect(cover).toContain("s_iView[client]");
 	});
