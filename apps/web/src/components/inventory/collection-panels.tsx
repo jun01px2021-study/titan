@@ -22,6 +22,7 @@ import {
 } from "@/components/items/ownership-line";
 import { formatNumber } from "@/lib/format";
 
+import { AutoSlotButton } from "./auto-slot-button";
 import { completionPercent, formatPercent, percentTone } from "./constants";
 import type { CollectionItem, CollectionSection } from "./types";
 
@@ -81,6 +82,7 @@ export function BookTile({
 }
 
 function BookPanel({
+	action,
 	aside,
 	children,
 	note,
@@ -88,6 +90,8 @@ function BookPanel({
 	subtitle,
 	title,
 }: {
+	/** A button above the items. */
+	action?: ReactNode;
 	/** The counts at the end of the heading. */
 	aside: ReactNode;
 	children: ReactNode;
@@ -121,7 +125,8 @@ function BookPanel({
 				{aside}
 				<ChevronDownIcon className="size-4 text-muted-foreground transition group-data-panel-open:rotate-180" />
 			</CollapsibleTrigger>
-			<CollapsibleContent className="border-t p-3">
+			<CollapsibleContent className="space-y-3 border-t p-3">
+				{action}
 				<ItemGrid>{children}</ItemGrid>
 			</CollapsibleContent>
 		</Collapsible>
@@ -133,6 +138,7 @@ export function SectionPanel({
 	canSlot,
 	filtering = false,
 	items,
+	onAutoSlot,
 	onSlot,
 	open = false,
 	wanted,
@@ -143,14 +149,23 @@ export function SectionPanel({
 	filtering?: boolean;
 	/** The items to show, of all of `section`'s. */
 	items: CollectionItem[];
+	/** Opens Auto slot (#1772) with this section chosen. */
+	onAutoSlot: () => void;
 	onSlot: (item: CollectionItem) => void;
 	open?: boolean;
 	/** The item a link opens this section at. */
 	wanted: string | null;
 }) {
 	const percent = completionPercent(section.count, section.total);
+	const ready =
+		canSlot && section.items.some((item) => item.available && !item.owned);
 	return (
 		<BookPanel
+			action={
+				ready ? (
+					<AutoSlotButton onClick={onAutoSlot} section={section.title} />
+				) : null
+			}
 			aside={
 				<>
 					{filtering ? (

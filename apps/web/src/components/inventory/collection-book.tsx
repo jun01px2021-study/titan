@@ -1,15 +1,7 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "@hype/ui/components/dialog";
 import {
 	Empty,
 	EmptyDescription,
@@ -19,7 +11,7 @@ import {
 } from "@hype/ui/components/empty";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
 	BookOpenIcon,
 	CheckIcon,
@@ -32,23 +24,19 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Num } from "@/components/core/num";
-import {
-	ItemGrid,
-	ItemGridSkeleton,
-	ItemTile,
-} from "@/components/items/item-tile";
+import { ItemGridSkeleton } from "@/components/items/item-tile";
 import { CollectorPanel } from "@/components/progression/collector-panel";
 import { PageHeader } from "@/components/site/page-header";
-import { QueryError, QueryState } from "@/components/site/query-state";
+import { QueryError } from "@/components/site/query-state";
 import { type CollectionView, collectionHref } from "@/config/collection-views";
 import { ApiError, api } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
-import { toast } from "@/lib/toast";
+import { AutoSlotButton } from "./auto-slot-button";
+import { type AutoSlotOpening, AutoSlotWindow } from "./auto-slot-window";
 import { BookSections } from "./book-sections";
 import { formatPercent, percentTone, visibleSections } from "./constants";
-import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
-
-import type { CollectionItem, CollectionResponse, InventoryRow } from "./types";
+import { INVENTORY_KEY } from "./hooks";
+import { SlotDialog } from "./slot-dialog";
+import type { CollectionItem, CollectionResponse } from "./types";
 
 /** Slotted of all, and why another player's copies are not told (#1666). */
 function BookTotal({ data }: { data: CollectionResponse }) {
@@ -60,6 +48,44 @@ function BookTotal({ data }: { data: CollectionResponse }) {
 				? `. ${name}'s inventory is private, so how many they have is hidden.`
 				: null}
 		</p>
+	);
+}
+
+/** The buttons of the page's header. */
+function BookActions({
+	href,
+	onAutoSlot,
+	view,
+}: {
+	/** The other view of this book. */
+	href: Route;
+	/** Null when the viewer can't slot here. */
+	onAutoSlot: (() => void) | null;
+	view: CollectionView;
+}) {
+	return (
+		<div className="flex flex-wrap gap-2">
+			{onAutoSlot ? <AutoSlotButton onClick={onAutoSlot} /> : null}
+			<Button
+				nativeButton={false}
+				render={<Link href={href} />}
+				size="sm"
+				variant="outline"
+			>
+				{view === "book" ? <CheckIcon /> : <BookOpenIcon />}
+				{view === "book" ? "Checklist" : "Collection Book"}
+			</Button>
+			{/* Every item, owned or not, with how to get it (#1078). */}
+			<Button
+				nativeButton={false}
+				render={<Link href="/items" />}
+				size="sm"
+				variant="ghost"
+			>
+				<LibraryBigIcon />
+				Item Catalog
+			</Button>
+		</div>
 	);
 }
 
@@ -76,6 +102,7 @@ export function CollectionBook({
 	// The item a link opens the book at (`?item=`, #1619).
 	const wanted = useSearchParams().get("item");
 	const [slotting, setSlotting] = useState<CollectionItem | null>(null);
+	const [autoSlot, setAutoSlot] = useState<AutoSlotOpening | null>(null);
 	const query = useQuery({
 		queryFn: () =>
 			api.get<CollectionResponse>(
@@ -132,27 +159,11 @@ export function CollectionBook({
 		<div className="space-y-3">
 			<PageHeader
 				actions={
-					<div className="flex flex-wrap gap-2">
-						<Button
-							nativeButton={false}
-							render={<Link href={other as Route} />}
-							size="sm"
-							variant="outline"
-						>
-							{view === "book" ? <CheckIcon /> : <BookOpenIcon />}
-							{view === "book" ? "Checklist" : "Collection Book"}
-						</Button>
-						{/* Every item, owned or not, with how to get it (#1078). */}
-						<Button
-							nativeButton={false}
-							render={<Link href="/items" />}
-							size="sm"
-							variant="ghost"
-						>
-							<LibraryBigIcon />
-							Item Catalog
-						</Button>
-					</div>
+					<BookActions
+						href={other as Route}
+						onAutoSlot={canSlot ? () => setAutoSlot({ section: null }) : null}
+						view={view}
+					/>
 				}
 				description={
 					view === "book"
@@ -174,8 +185,9 @@ export function CollectionBook({
 					<TriangleAlertIcon />
 					<AlertDescription>
 						Click a missing item to slot it in from your inventory. Items marked
-						with ! are in your backpack. Slotting permanently removes the item
-						from your inventory and awards XP.
+						with ! are in your backpack, and Auto slot adds many of them at
+						once. Slotting permanently removes the item from your inventory and
+						awards XP.
 					</AlertDescription>
 				</Alert>
 			) : null}
@@ -187,6 +199,7 @@ export function CollectionBook({
 			<BookSections
 				canSlot={canSlot}
 				key={view}
+				onAutoSlot={(section) => setAutoSlot({ section })}
 				onSlot={setSlotting}
 				sections={sections}
 				view={view}
@@ -194,81 +207,13 @@ export function CollectionBook({
 				weapons={data.weapons ?? NO_WEAPONS}
 			/>
 			<SlotDialog item={slotting} onClose={() => setSlotting(null)} />
+			{canSlot ? (
+				<AutoSlotWindow
+					onClose={() => setAutoSlot(null)}
+					opening={autoSlot}
+					sections={sections}
+				/>
+			) : null}
 		</div>
-	);
-}
-
-/** load_available_items_for_collection.php + slot_item.php */
-function SlotDialog({
-	item,
-	onClose,
-}: {
-	item: CollectionItem | null;
-	onClose: () => void;
-}) {
-	const invalidate = useInvalidateInventory();
-	const copies = useQuery({
-		enabled: Boolean(item),
-		queryFn: () =>
-			api.get<{ items: InventoryRow[] }>(
-				`/api/inventory/collection/available/${item?.itemId}`
-			),
-		queryKey: [...INVENTORY_KEY, "collection-available", item?.itemId],
-	});
-	const slot = useMutation({
-		mutationFn: (id: string) =>
-			api.post<{ reward: number }>(`/api/inventory/items/${id}/slot`),
-		onError: toastError,
-		onSuccess: (res) => {
-			toast.success(
-				`${item?.quality} ${plainText(item?.name)} was slotted into your collection book${
-					res.reward ? ` (+${formatNumber(res.reward)} XP)` : ""
-				}.`
-			);
-			onClose();
-			invalidate();
-		},
-	});
-
-	return (
-		<Dialog
-			onOpenChange={(open) => (open ? null : onClose())}
-			open={Boolean(item)}
-		>
-			<DialogContent className="sm:max-w-lg">
-				<DialogHeader>
-					<DialogTitle>Select item to slot</DialogTitle>
-					<DialogDescription className="text-destructive">
-						The selected item will be permanently removed from your backpack and
-						added to your collection book.
-					</DialogDescription>
-				</DialogHeader>
-				<QueryState
-					empty={
-						<p className="text-muted-foreground text-sm">
-							You do not have any items of this type to slot in.
-						</p>
-					}
-					error={copies.error}
-					errorTitle="Couldn't load your copies"
-					isEmpty={!copies.data?.items.length}
-					loading={copies.isPending}
-					onRetry={() => copies.refetch()}
-					skeleton={<ItemGridSkeleton count={4} />}
-				>
-					<ItemGrid>
-						{copies.data?.items.map((row) => (
-							<ItemTile
-								disabled={slot.isPending}
-								favourite={row.favourite}
-								item={row}
-								key={row.id}
-								onClick={() => slot.mutate(row.id)}
-							/>
-						))}
-					</ItemGrid>
-				</QueryState>
-			</DialogContent>
-		</Dialog>
 	);
 }

@@ -158,6 +158,7 @@ function stateFilter(
  */
 export function BookSections({
 	canSlot,
+	onAutoSlot,
 	onSlot,
 	sections,
 	view,
@@ -165,6 +166,8 @@ export function BookSections({
 	weapons,
 }: {
 	canSlot: boolean;
+	/** Opens Auto slot (#1772) with this section chosen. */
+	onAutoSlot: (section: string) => void;
 	onSlot: (item: CollectionItem) => void;
 	sections: CollectionSection[];
 	view: CollectionView;
@@ -231,6 +234,7 @@ export function BookSections({
 					filtering={filtering}
 					items={items}
 					key={`${section.key}-${open}`}
+					onAutoSlot={() => onAutoSlot(section.key)}
 					onSlot={onSlot}
 					open={open}
 					section={section}

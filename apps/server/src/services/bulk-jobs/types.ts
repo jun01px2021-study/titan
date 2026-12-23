@@ -7,6 +7,7 @@ import type {
 	BulkKind,
 	BulkStatus,
 } from "@hype/contracts/bulk-jobs";
+import type { AutoSlotRules } from "@hype/contracts/collection-auto-slot";
 import type { ChestResult, ItemDef } from "@hype/contracts/inventory";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import type { mongoose } from "@hype/db";
@@ -15,6 +16,17 @@ import type { Owner } from "../inventory/items";
 
 export type ObjectId = mongoose.Types.ObjectId;
 export type Session = mongoose.ClientSession;
+
+/** What was chosen (packages/db models/bulk-jobs.ts). */
+export interface BulkPick {
+	ids?: ObjectId[];
+	itemId?: ObjectId;
+	/** The item of each of `ids`, to name a copy that is gone (Auto slot). */
+	itemIds?: ObjectId[];
+	/** What an Auto slot must respect for every copy. */
+	rules?: AutoSlotRules;
+	series?: number;
+}
 
 /** One `bulk_jobs` row as the services read it (lean). */
 export interface BulkJobRow {
@@ -32,7 +44,7 @@ export interface BulkJobRow {
 	lockedUntil: Date;
 	lockToken: string | null;
 	nextAt: Date;
-	pick?: { ids?: ObjectId[]; itemId?: ObjectId; series?: number };
+	pick?: BulkPick;
 	play: ArcadePlayReward | null;
 	reel: boolean;
 	seen: boolean;
@@ -78,6 +90,12 @@ export interface BulkHandler {
 	 * with its reason. Any other error is trouble, and the group is retried.
 	 */
 	refused: (error: unknown) => error is Error & { code: string };
+	/** The job's detail with a skipped thing in it (kinds that name them). */
+	skipped?: (
+		job: BulkJobRow,
+		unit: string,
+		error: { message: string }
+	) => Promise<BulkDetail>;
 	/** Do `units` inside `session`, each exactly as its single action does. */
 	work: (
 		job: BulkJobRow,

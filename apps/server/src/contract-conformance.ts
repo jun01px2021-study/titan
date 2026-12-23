@@ -52,6 +52,7 @@ import type {
 	CoinflipLobby,
 	JackpotCurrent,
 } from "@hype/contracts/coinflip";
+import type { AutoSlotPreview } from "@hype/contracts/collection-auto-slot";
 import type { CheckoutResponse } from "@hype/contracts/commerce";
 import type {
 	Connections,
@@ -193,6 +194,15 @@ export type ContractConformance = [
 	Expect<Check<Json<"/bulk-jobs/:id/stop", "$post">, BulkJob>>,
 	Expect<Check<Json<"/inventory/cards/jobs", "$post">, BulkJobStart>>,
 	Expect<Check<Json<"/inventory/chests/jobs", "$post">, ChestJobStart>>,
+	Expect<
+		Check<Json<"/inventory/collection/auto-slot/jobs", "$post">, BulkJobStart>
+	>,
+	Expect<
+		Check<
+			Json<"/inventory/collection/auto-slot/preview", "$get">,
+			AutoSlotPreview
+		>
+	>,
 	Expect<
 		Check<Json<"/progression/hub/contracts/claim-jobs", "$post">, BulkJobStart>
 	>,

@@ -6,6 +6,8 @@ import {
 	bulkJobStartSchema,
 	chestJobStartSchema,
 } from "@hype/contracts/bulk-jobs-schemas";
+import { AUTO_SLOT_MAX } from "@hype/contracts/collection-auto-slot";
+import { autoSlotRulesSchema } from "@hype/contracts/collection-auto-slot-schemas";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -17,7 +19,11 @@ import {
 	validate,
 } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
-import { startCardsJob, startChestJob } from "../../services/bulk-jobs/start";
+import {
+	startCardsJob,
+	startChestJob,
+	startCollectionJob,
+} from "../../services/bulk-jobs/start";
 import { me } from "./shared";
 
 /** Hand-picked chests in one request; it has to fit the body limit. */
@@ -90,4 +96,27 @@ export const inventoryBulkRoutes = new Hono<AppEnv>()
 			})
 		),
 		async (c) => c.json(await startCardsJob(me(c), c.req.valid("json")))
+	)
+	.post(
+		"/collection/auto-slot/jobs",
+		describe({
+			description:
+				"Slots the confirmed copies into the collection book for good, as one saved job. Every copy is checked again right before it is used: one that is gone, in a trade or against `rules` by then is skipped and named in the job's detail, never swapped for another. The same `key` again, or a press while another Auto slot runs, answers that job with `started: false`.",
+			response: bulkJobStartSchema,
+			summary: "Slot copies into the collection book as one saved job",
+		}),
+		requireUser,
+		rateLimit({ key: "inventory.auto-slot-run", max: 20, windowMs: 60_000 }),
+		validate(
+			"json",
+			z.object({
+				copies: z
+					.array(z.object({ id: objectId, itemId: objectId }))
+					.min(1)
+					.max(AUTO_SLOT_MAX),
+				key: pressKey,
+				rules: autoSlotRulesSchema,
+			})
+		),
+		async (c) => c.json(await startCollectionJob(me(c), c.req.valid("json")))
 	);

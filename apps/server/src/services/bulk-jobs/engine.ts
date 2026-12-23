@@ -84,18 +84,23 @@ function withFailure(
 
 /** Skips one refused thing for good and keeps the reason. */
 async function skipUnit(
-	{ claim }: Work,
+	{ claim, handler }: Work,
 	unit: string,
 	error: { code: string; message: string }
 ): Promise<void> {
 	const job = await loadHeld(claim);
+	const detail = await handler.skipped?.(job, unit, error);
 	await saveStep(claim, {
 		// Only a chest or a run has an id; a card set is only a number.
 		...(mongoose.isObjectIdOrHexString(unit)
 			? { $push: { failedIds: new mongoose.Types.ObjectId(unit) } }
 			: {}),
 		// The whole list: the live stream looks for the field by its name.
-		$set: { failed: withFailure(job.failed, error), tries: 0 },
+		$set: {
+			failed: withFailure(job.failed, error),
+			tries: 0,
+			...(detail ? { detail: stored(detail) } : {}),
+		},
 	});
 }
 

@@ -37,6 +37,13 @@ const WORDS: Record<BulkKind, KindWords> = {
 		one: "chest",
 		other: "chests",
 	},
+	collection: {
+		doing: "Slotting items",
+		done: "slotted",
+		note: "They are in your collection book.",
+		one: "item",
+		other: "items",
+	},
 	contracts: {
 		doing: "Claiming contracts",
 		done: "claimed",
@@ -105,23 +112,35 @@ export function bulkNote(job: BulkJob): string | null {
 	return `${running ? "Best so far" : "Best"}: ${dropName(job.best)}`;
 }
 
-/** Why the rest did not go through, one line per reason. */
+/** What the job did not get to, once it ended. */
+function leftLines(job: BulkJob): string[] {
+	const { done } = WORDS[job.kind];
+	const left = bulkLeftCount(job);
+	if (left <= 0 || job.status === "running") {
+		return [];
+	}
+	const were = left === 1 ? "was" : "were";
+	return [
+		job.stopping
+			? `${amount(job.kind, left)} ${were} not ${done} because you pressed Stop.`
+			: `${amount(job.kind, left)} ${were} not ${done}: there was nothing left to work on.`,
+	];
+}
+
+/**
+ * Why the rest did not go through, one line per reason. An Auto slot (#1772)
+ * names each skipped copy with its reason instead.
+ */
 export function missedLines(job: BulkJob): string[] {
 	const { done } = WORDS[job.kind];
-	const lines = job.failed.map(
-		({ count, message }) =>
-			`${amount(job.kind, count)} could not be ${done}: ${message}`
-	);
-	const left = bulkLeftCount(job);
-	if (left > 0 && job.status !== "running") {
-		const were = left === 1 ? "was" : "were";
-		lines.push(
-			job.stopping
-				? `${amount(job.kind, left)} ${were} not ${done} because you pressed Stop.`
-				: `${amount(job.kind, left)} ${were} not ${done}: there was nothing left to work on.`
-		);
-	}
-	return lines;
+	const failed = job.kind === "collection" ? [] : job.failed;
+	return [
+		...failed.map(
+			({ count, message }) =>
+				`${amount(job.kind, count)} could not be ${done}: ${message}`
+		),
+		...leftLines(job),
+	];
 }
 
 /** The highest level a job took the player to: "You reached level 42." */

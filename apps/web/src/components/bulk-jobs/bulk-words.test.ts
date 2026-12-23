@@ -104,6 +104,17 @@ describe("the words of a bulk job (#1721)", () => {
 		]);
 	});
 
+	test("an Auto slot names its skipped copies, so they are not counted", () => {
+		const failed = [
+			{ code: "AUTO_SLOT_TRADE", count: 1, message: "It is in a trade." },
+		];
+		const slotted = job({ done: 3, failed, kind: "collection", total: 5 });
+		expect(bulkTitle(slotted)).toBe("Slotting items, 3 of 5");
+		expect(
+			missedLines({ ...slotted, status: "stopped", stopping: true })
+		).toEqual(["1 item was not slotted because you pressed Stop."]);
+	});
+
 	test("the highest level a job reached", () => {
 		expect(levelLine({ levelUps: [41, 42] })).toBe("You reached level 42.");
 		expect(levelLine({ levelUps: [] })).toBeNull();

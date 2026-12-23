@@ -4,15 +4,17 @@
  * one toast on every page and keeps the result until the player looked at it.
  *
  * Two shapes, one record:
- * - `chests`, `cards` (auto craft) and `contracts` (Claim all) are worked off
- *   in groups by the server; what they gave is in the drops list.
+ * - `chests`, `cards` (auto craft), `contracts` (Claim all) and `collection`
+ *   (Auto slot, ./collection-auto-slot) are worked off in groups by the
+ *   server; what they gave, or slotted, is in the drops list.
  * - `lottery` (auto buy) and `safe` (random tries) are one transaction; the
  *   answer of their own route is kept as the job's `detail`.
  *
  * - A kind's own route starts it: `POST /api/inventory/chests/jobs` (answer
- *   `ChestJobStart`), `POST /api/inventory/cards/jobs` (`CardsJobRequest`) and
+ *   `ChestJobStart`), `POST /api/inventory/cards/jobs` (`CardsJobRequest`),
+ *   `POST /api/inventory/collection/auto-slot/jobs` (`CollectionJobRequest`) and
  *   `POST /api/progression/hub/contracts/claim-jobs` (`ContractsJobRequest`),
- *   both `BulkJobStart`. Lottery and safe keep their routes and answers.
+ *   all three `BulkJobStart`. Lottery and safe keep their routes and answers.
  * - `GET /api/bulk-jobs`: the viewer's running jobs and finished ones they
  *   have not seen, newest first (`BulkJobList`). Live topic `bulk-jobs`.
  * - `GET /api/bulk-jobs/:id`: one job with its `detail` (`BulkJobView`).
@@ -23,6 +25,7 @@
  */
 import type { ArcadePlayReward } from "./arcade-play";
 import type { LotteryBatchResult, SafeBatchResult } from "./casino";
+import type { AutoSlotSkipped } from "./collection-auto-slot";
 import type { HubReward } from "./contracts-hub";
 import type {
 	ChestOpenRequest,
@@ -35,6 +38,7 @@ import type { UnusualEffectView } from "./unusual-effects";
 export const BULK_KINDS = [
 	"chests",
 	"cards",
+	"collection",
 	"contracts",
 	"lottery",
 	"safe",
@@ -104,11 +108,13 @@ export interface BulkJobList {
 
 /**
  * What the drops list cannot say: the kept answer of a one-transaction kind,
- * the cards an auto craft used up, all rewards of the claimed contracts
- * (their items are in the drops list as well). Null for chests.
+ * the cards an auto craft used up, the XP of an Auto slot and the copies it
+ * skipped, all rewards of the claimed contracts (their items are in the drops
+ * list as well). Null for chests.
  */
 export type BulkDetail =
 	| { kind: "cards"; used: CraftBatchItem[] }
+	| { kind: "collection"; skipped: AutoSlotSkipped[]; xp: number }
 	| { kind: "contracts"; rewards: HubReward[] }
 	| { kind: "lottery"; result: LotteryBatchResult }
 	| { kind: "safe"; result: SafeBatchResult };

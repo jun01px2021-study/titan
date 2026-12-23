@@ -8,6 +8,7 @@ import {
 	toastActionClass,
 } from "@hype/ui/components/toast-card";
 import {
+	BookCheckIcon,
 	DicesIcon,
 	LayersIcon,
 	type LucideIcon,
@@ -25,6 +26,7 @@ const TOAST_ID = "bulk-jobs";
 const ICONS: Record<BulkKind, LucideIcon> = {
 	cards: LayersIcon,
 	chests: PackageOpenIcon,
+	collection: BookCheckIcon,
 	contracts: ScrollTextIcon,
 	lottery: TicketIcon,
 	safe: DicesIcon,

@@ -19,6 +19,7 @@ import {
 	type ChestJobStart,
 } from "./bulk-jobs";
 import { lotteryBatchResultSchema, safeBatchResultSchema } from "./casino";
+import { autoSlotSkippedSchema } from "./collection-auto-slot-schemas";
 import { HubRewardSchema } from "./contracts-hub";
 import type { ChestResult } from "./inventory";
 import { itemCopyDefSchema, itemDefSchema } from "./inventory-schemas";
@@ -68,6 +69,11 @@ export const bulkDetailSchema = z.discriminatedUnion("kind", [
 		used: z.array(
 			z.object({ item: itemCopyDefSchema, quantity: z.number().int() })
 		),
+	}),
+	z.object({
+		kind: z.literal("collection"),
+		skipped: z.array(autoSlotSkippedSchema),
+		xp: z.number().int(),
 	}),
 	z.object({
 		kind: z.literal("contracts"),

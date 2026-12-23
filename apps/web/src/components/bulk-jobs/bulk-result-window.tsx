@@ -37,6 +37,7 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 import { InfiniteEnd, uniqueItems } from "@/components/site/infinite-list";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
+import { formatNumberFull } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
 import { isRunning, sumRewards } from "./bulk-model";
 import { bulkTitle, kindNote, levelLine, missedLines } from "./bulk-words";
@@ -46,6 +47,7 @@ import { bulkDropsKey, bulkJobKey, useMarkSeen } from "./use-bulk-jobs";
 const WITH_DROPS: ReadonlySet<BulkKind> = new Set([
 	"cards",
 	"chests",
+	"collection",
 	"contracts",
 ]);
 
@@ -141,11 +143,53 @@ function UsedCards({ used }: { used: CraftBatchItem[] }) {
 	);
 }
 
+/** The XP of an Auto slot (#1772) and each copy it left alone, with why. */
+function SlottedDetail({
+	skipped,
+	xp,
+}: Extract<BulkDetail, { kind: "collection" }>) {
+	return (
+		<>
+			{xp > 0 ? (
+				<p className="text-sm">You got {formatNumberFull(xp)} XP.</p>
+			) : null}
+			{skipped.length > 0 ? (
+				<div className="space-y-2 rounded-lg bg-muted p-3 text-sm">
+					<p className="font-medium">
+						Not slotted, nothing else was used instead
+					</p>
+					<ul
+						aria-label="Not slotted"
+						className="space-y-2 sm:max-h-[24vh] sm:overflow-y-auto"
+					>
+						{skipped.map(({ item, reason }) => (
+							<li className="flex items-center gap-2" key={item.itemId}>
+								<ItemTile item={item} size={32} />
+								<span className="min-w-0">
+									<span
+										className="font-medium"
+										style={{ color: qualityColor(item.quality) }}
+									>
+										<ColouredText text={shownName(item)} />
+									</span>{" "}
+									<span className="text-muted-foreground">{reason}</span>
+								</span>
+							</li>
+						))}
+					</ul>
+				</div>
+			) : null}
+		</>
+	);
+}
+
 /** What the items do not say, drawn by each page's own summary. */
 function Detail({ detail }: { detail: BulkDetail }) {
 	switch (detail.kind) {
 		case "cards":
 			return detail.used.length > 0 ? <UsedCards used={detail.used} /> : null;
+		case "collection":
+			return <SlottedDetail {...detail} />;
 		case "contracts":
 			return detail.rewards.length > 0 ? (
 				<p className="text-sm">

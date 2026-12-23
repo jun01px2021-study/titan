@@ -1,5 +1,12 @@
 // Collection book / checklist (load_collection.php,
 // load_available_items_for_collection.php).
+import {
+	AUTO_SLOT_KEEP_MAX,
+	AUTO_SLOT_NEVER,
+	AUTO_SLOT_ORDERS,
+} from "@hype/contracts/collection-auto-slot";
+import { autoSlotPreviewSchema } from "@hype/contracts/collection-auto-slot-schemas";
+import { ITEM_QUALITIES } from "@hype/contracts/items";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -7,14 +14,45 @@ import {
 	type AppEnv,
 	currentProfile,
 	notFound,
+	rateLimit,
 	requireUser,
 	validate,
 } from "../../lib/http";
+import { describe } from "../../lib/route-meta";
 import {
 	availableForCollection,
 	collectionBook,
 } from "../../services/inventory";
-import { findProfile, idParam, ownerView, privateInventory } from "./shared";
+import { autoSlotPreview } from "../../services/inventory/auto-slot";
+import {
+	findProfile,
+	idParam,
+	me,
+	ownerView,
+	privateInventory,
+} from "./shared";
+
+/** "a,b" as a list; "" is an empty one, and without it there is none. */
+const csv = <T extends z.ZodType<string, string>>(item: T) =>
+	z
+		.string()
+		.max(1000)
+		.transform((text) => text.split(",").filter(Boolean))
+		.pipe(z.array(item).max(50));
+
+const autoSlotQuery = z.object({
+	moreThan: z.coerce.number().int().min(0).max(AUTO_SLOT_KEEP_MAX).default(1),
+	// "none" switches every rule off; without it all of them hold.
+	never: z
+		.union([
+			z.literal("none").transform(() => []),
+			csv(z.enum(AUTO_SLOT_NEVER)),
+		])
+		.default([...AUTO_SLOT_NEVER]),
+	order: z.enum(AUTO_SLOT_ORDERS).default("lowest"),
+	qualities: csv(z.enum(ITEM_QUALITIES)).optional(),
+	sections: csv(z.string().max(60)).optional(),
+});
 
 export const collectionRoutes = new Hono<AppEnv>()
 	/** load_available_items_for_collection.php */
@@ -32,6 +70,30 @@ export const collectionRoutes = new Hono<AppEnv>()
 				throw notFound("Item not found.");
 			}
 			return c.json({ items });
+		}
+	)
+
+	/** What an Auto slot would use up (#1772). Changes nothing. */
+	.get(
+		"/collection/auto-slot/preview",
+		describe({
+			description:
+				"The one copy of each item missing from the player's collection book that these choices would use up, with its level and marks and the XP it pays. `sections`, `qualities` and `never` are comma-separated; `never=none` switches the optional rules off. Copies in a trade, gift wrapped or broken are never offered.",
+			response: autoSlotPreviewSchema,
+			summary: "Preview an Auto slot",
+		}),
+		requireUser,
+		rateLimit({ key: "inventory.auto-slot", max: 60, windowMs: 60_000 }),
+		validate("query", autoSlotQuery),
+		async (c) => {
+			const {
+				qualities = null,
+				sections = null,
+				...rest
+			} = c.req.valid("query");
+			return c.json(
+				await autoSlotPreview(me(c), { ...rest, qualities, sections })
+			);
 		}
 	)
 

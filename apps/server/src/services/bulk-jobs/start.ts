@@ -11,6 +11,7 @@ import {
 	type ChestJobStart,
 	type ContractsJobRequest,
 } from "@hype/contracts/bulk-jobs";
+import type { CollectionJobRequest } from "@hype/contracts/collection-auto-slot";
 import type { ChestResult } from "@hype/contracts/inventory";
 import { BulkJobModel, mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
@@ -22,7 +23,7 @@ import type { Owner } from "../inventory/items";
 import { setsLeft } from "./cards";
 import { newClaim } from "./claims";
 import { workJob } from "./engine";
-import type { BulkJobRow, ObjectId } from "./types";
+import type { BulkJobRow, BulkPick, ObjectId } from "./types";
 import { toBulkJob } from "./views";
 import { wakeWorker } from "./wake";
 
@@ -32,7 +33,7 @@ const START_ROUNDS = 3;
 /** What a press asks for, read from what the player owns. */
 interface Plan {
 	label?: string;
-	pick: { ids?: ObjectId[]; itemId?: ObjectId; series?: number };
+	pick: BulkPick;
 	/** Opened inside this request, for the reel. */
 	reel?: boolean;
 	total: number;
@@ -176,6 +177,36 @@ export async function startCardsJob(
 			total: Math.min(count ?? possible, possible),
 		};
 	});
+	return { job: toBulkJob(job), started };
+}
+
+/**
+ * `POST /api/inventory/collection/auto-slot/jobs`: the confirmed copies, one
+ * per item. The worker checks each of them (./collection.ts).
+ */
+export async function startCollectionJob(
+	owner: Owner,
+	{ copies, key, rules }: CollectionJobRequest
+): Promise<BulkJobStart> {
+	const press: Press = {
+		key,
+		kind: "collection",
+		userId: objectId(owner.userId),
+	};
+	// The book takes one of each item.
+	const chosen = [
+		...new Map(copies.map(({ id, itemId }) => [itemId, id])).entries(),
+	];
+	const { job, started } = await startJob(press, () =>
+		Promise.resolve({
+			pick: {
+				ids: chosen.map(([, id]) => objectId(id)),
+				itemIds: chosen.map(([itemId]) => objectId(itemId)),
+				rules,
+			},
+			total: chosen.length,
+		})
+	);
 	return { job: toBulkJob(job), started };
 }
 

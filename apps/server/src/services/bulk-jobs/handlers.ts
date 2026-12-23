@@ -5,12 +5,14 @@ import type { BulkKind } from "@hype/contracts/bulk-jobs";
 
 import { cardsHandler } from "./cards";
 import { chestsHandler } from "./chests";
+import { collectionHandler } from "./collection";
 import { contractsHandler } from "./contracts";
 import type { BulkHandler } from "./types";
 
 const HANDLERS: Partial<Record<BulkKind, BulkHandler>> = {
 	cards: cardsHandler,
 	chests: chestsHandler,
+	collection: collectionHandler,
 	contracts: contractsHandler,
 };
 

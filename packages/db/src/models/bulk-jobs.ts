@@ -49,11 +49,15 @@ const bulkJobSchema = new Schema(
 		nextAt: { default: () => new Date(), type: Date },
 		/**
 		 * What was chosen: `ids` (chests, contract runs), the next `total` chests
-		 * of `itemId` or of any kind, or a card `series`.
+		 * of `itemId` or of any kind, or a card `series`. An Auto slot (#1772)
+		 * keeps its `ids` with the item of each (`itemIds`) and its `rules`
+		 * (contracts AutoSlotRules).
 		 */
 		pick: {
 			ids: { default: undefined, type: [ObjectId] },
 			itemId: { type: ObjectId },
+			itemIds: { default: undefined, type: [ObjectId] },
+			rules: { type: Mixed },
 			series: { type: Number },
 		},
 		/** XP, gems and level-ups paid so far (contracts ArcadePlayReward). */
