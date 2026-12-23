@@ -30,6 +30,7 @@ const NO_CARD: Readonly<Record<string, string>> = {
 	"guilds/[tag]/manage": "for the guild's members",
 	"help/article/[number]/edit": EDITOR,
 	"market/posts/[id]/edit": EDITOR,
+	"outpost/[id]": "a trade closes within days: the Outpost's own card",
 	"profiles/[key]": REDIRECT,
 	"servers/sponsored/invoices/[number]": OWN,
 	"servers/sponsored/invoices/[number]/print": OWN,

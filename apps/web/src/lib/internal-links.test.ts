@@ -38,7 +38,7 @@ const DOCS_LINK =
 	/(?:docsUrl\(\s*|\bdocPath=|\w*DOCS_PATH\s*=\s*)["']([^"'$]+)["']/g;
 /** [text](/x) and href="/x" in MDX. */
 const MDX_LINK = /(?:\]\(|\bhref=")(\/(?!\/)[^)"\s]*)/g;
-/** Any address of ours with a query, a full one (https://titan.tf/x?y) too. */
+/** Any address of ours with a query, a full one (https://titan.tf/market?y) too. */
 const QUERY_LINK =
 	/["'`(](?:https:\/\/titan\.tf)?(\/[a-z](?:[\w/-]|\$\{[^}]*\})*)(\?[^"'`\s)]*)/gi;
 const FILLED_IN = /\$\{[^}]*\}/g;
