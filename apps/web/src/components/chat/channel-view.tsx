@@ -9,6 +9,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { ChevronDownIcon, HistoryIcon } from "lucide-react";
 import {
+	type ReactNode,
 	useCallback,
 	useEffect,
 	useLayoutEffect,
@@ -21,7 +22,6 @@ import { SkeletonOf } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
 import { scrollBehavior } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
-import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
 
 import { ChannelHeader } from "./channel-header";
@@ -89,18 +89,21 @@ function JumpToLatest({
  * the list's entry for the live numbers; null until the list has it.
  */
 export function ChannelView({
+	aboveComposer,
 	channelId,
 	channel,
 	variant = "page",
 	onBack,
 }: {
+	/** Between the messages and the message box: the sponsor line (#99). */
+	aboveComposer?: ReactNode;
 	channelId: string;
 	channel: ChatChannel | null;
 	variant?: "page" | "mini";
 	onBack?: () => void;
 }) {
 	const { data: me } = useMe();
-	const canModerate = hasRole(roleOf(me), "mod");
+	const canModerate = hasRole(me?.user.role, "mod");
 	const scroller = useRef<HTMLDivElement>(null);
 	const content = useRef<HTMLDivElement>(null);
 	const stickToBottom = useRef<boolean>(true);
@@ -312,6 +315,7 @@ export function ChannelView({
 			 * `status={ready ? <ChannelStatus status={feed.status} typists={feed.typists} /> : null}`
 			 * for the row above the message box.
 			 */}
+			{aboveComposer}
 			<Composer
 				channelId={channelId}
 				disabled={!ready}

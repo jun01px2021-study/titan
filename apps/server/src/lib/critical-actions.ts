@@ -86,6 +86,8 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"PATCH /api/support/admin/help/categories/:id",
 	"PATCH /api/support/help/articles/:number",
 	"POST /api/admin/seasonal-events",
+	"POST /api/admin/sponsor-lines",
+	"POST /api/admin/sponsor-lines/:id/remove",
 	"POST /api/events/:id/approve",
 	"POST /api/events/:id/restore",
 	"POST /api/events/calendar",
@@ -96,6 +98,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/support/admin/help/categories",
 	"POST /api/support/help/articles/:number/moderate",
 	"PUT /api/admin/seasonal-events/:id",
+	"PUT /api/admin/sponsor-lines/:id",
 	"DELETE /api/servers/admin/news/:id",
 	// Support tickets and bug reports.
 	"PATCH /api/support/admin/bug-reports/:number",
@@ -193,6 +196,7 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 	"site settings and jobs": [
 		"* /api/content/packs",
 		"* /api/content/packs/*",
+		"POST /api/admin/sponsor-lines/:id/approve",
 		"POST /api/jobs/*",
 		"PUT /api/admin/alerts/:key",
 		"PUT /api/admin/flags/:key",

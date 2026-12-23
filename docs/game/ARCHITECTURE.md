@@ -1717,8 +1717,7 @@ is in brackets where it is not obvious.
     `GET /couples/top?page&size` (the `!couples` menu), `GET /players/:id/couple` (the couple and open
     proposals, `Cache-Control: no-store`), `GET /players/:id/launcher` (private read: has a live launcher sign-in, and `outdatedPacks`: names of their outdated content packs, `null` without a report), `GET /events/upcoming`, `GET /chat/messages?after&wait` (long-poll ≤ 20 s; text pre-stripped of color markup), `GET /players/random-names`, `GET /stats/online`,
     `GET /players/:id/trade-post` (read only: the player's top open website trade post as short
-    phrases for titan-chat's `sm_wts` line; `post: null` when they have none),
-    `GET /players/:id/motd-link?redirect=` [sso] (GET wrapper of `POST /players/:id/motd-token`
+    phrases for titan-chat's `sm_wts` line; `post: null` when they have none), `GET /players/:id/sponsor-line` (private read, `Cache-Control: no-store`: the labelled sponsor line for titan-chat, `line: null` when none runs, for Titan+ members and players under 18), `GET /players/:id/motd-link?redirect=` [sso] (GET wrapper of `POST /players/:id/motd-token`
     for titan-api's read-only HTTP native: same rules, `Cache-Control: no-store`, token auth
     only — the one documented GET that mints a one-time token, see CONVENTIONS → Idempotency)
   - MOTD UI (menus, MOTD pages) on top of the foundation's token endpoints

@@ -119,6 +119,8 @@ export * from "./social-insights";
 export * from "./social-news";
 export * from "./social-pending-replies";
 export * from "./social-post-visibility";
+// The labelled sponsor line in the game chat and on the chat page (#99).
+export * from "./sponsor-lines";
 // Sponsored game servers by GameServer id (#672).
 export * from "./sponsored-servers";
 export * from "./staff-email";

@@ -513,6 +513,14 @@
 			"plugin": "titan-chat"
 		},
 		{
+			"default": "15",
+			"description": "Minutes before a player can read the sponsor line in chat again (0 = off)",
+			"max": "1440",
+			"min": "0",
+			"name": "titan_sponsor_line_minutes",
+			"plugin": "titan-chat"
+		},
+		{
 			"default": "0",
 			"description": "1 on the content-distributor server: joining marks the player's content pack as installed",
 			"max": "1",

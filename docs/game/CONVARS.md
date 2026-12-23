@@ -38,6 +38,7 @@ No config file: set these in `server.cfg`.
 | `titan_chat_spam_exempt` | `rtd,roll,rtv,rockthevote,nominate,timeleft,nextmap,currentmap,thetime,ff,motd` |  | Comma-separated words that run a command when typed without ! (RTD, map vote, info): a line starting with one never counts as spam |
 | `titan_discord_invite_code` | `VxPwYfXduh` |  | Discord invite code used for the %DISCORD% tip (public invite, not a secret) |
 | `titan_discord_advert_interval` | `300` | 0 … 3600 | Seconds between the Discord invite line in chat (invite code from titan_discord_invite_code; 0 = off, at least 60) |
+| `titan_sponsor_line_minutes` | `15` | 0 … 1440 | Minutes before a player can read the sponsor line in chat again (0 = off) |
 
 ## titan-content
 
