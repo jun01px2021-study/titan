@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Num } from "@/components/core/num";
 import { CollectorPanel } from "@/components/progression/collector-panel";
@@ -74,6 +75,8 @@ export function CollectionBook({
 	user: string;
 	view: CollectionView;
 }) {
+	// The item a link opens the book at (`?item=`, #1619).
+	const wanted = useSearchParams().get("item");
 	const [slotting, setSlotting] = useState<CollectionItem | null>(null);
 	const query = useQuery({
 		queryFn: () =>
@@ -126,6 +129,9 @@ export function CollectionBook({
 	const canSlot = data.owner.isOwner && view === "book";
 	const percent = data.total > 0 ? data.percent : null;
 	const sections = visibleSections(data.sections);
+	const opened = sections.find((section) =>
+		section.items.some((item) => item.itemId === wanted)
+	);
 
 	return (
 		<div className="space-y-3">
@@ -191,6 +197,7 @@ export function CollectionBook({
 					key={section.key}
 					onSlot={setSlotting}
 					section={section}
+					wanted={section === opened ? wanted : null}
 				/>
 			))}
 			<SlotDialog item={slotting} onClose={() => setSlotting(null)} />
@@ -198,18 +205,25 @@ export function CollectionBook({
 	);
 }
 
+/** Brings the tile a link asked for into view, once. */
+const showTile = (node: HTMLElement | null) =>
+	node?.scrollIntoView({ block: "center" });
+
 function SectionPanel({
 	section,
 	canSlot,
 	onSlot,
+	wanted,
 }: {
 	section: CollectionSection;
 	canSlot: boolean;
 	onSlot: (item: CollectionItem) => void;
+	/** The item a link opens this section at. */
+	wanted: string | null;
 }) {
 	const percent = completionPercent(section.count, section.total);
 	return (
-		<Collapsible className="rounded-lg bg-tint">
+		<Collapsible className="rounded-lg bg-tint" defaultOpen={wanted !== null}>
 			<CollapsibleTrigger className="group flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50">
 				<div className="min-w-0 flex-1">
 					<div className="flex items-center gap-2 font-medium text-sm">
@@ -258,20 +272,28 @@ function SectionPanel({
 			<CollapsibleContent className="border-t p-3">
 				<ItemGrid>
 					{section.items.map((item) => (
-						<ItemTile
-							badge={
-								item.available ? (
-									<span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-warning font-bold text-[10px] text-black">
-										!
-									</span>
-								) : null
-							}
-							item={item}
+						<span
+							className="inline-flex"
 							key={item.itemId}
-							missing={!item.owned}
-							onClick={canSlot && !item.owned ? () => onSlot(item) : undefined}
-							size="sm"
-						/>
+							ref={item.itemId === wanted ? showTile : undefined}
+						>
+							<ItemTile
+								badge={
+									item.available ? (
+										<span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-warning font-bold text-[10px] text-black">
+											!
+										</span>
+									) : null
+								}
+								item={item}
+								missing={!item.owned}
+								onClick={
+									canSlot && !item.owned ? () => onSlot(item) : undefined
+								}
+								selected={item.itemId === wanted}
+								size="sm"
+							/>
+						</span>
 					))}
 				</ItemGrid>
 			</CollapsibleContent>

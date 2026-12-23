@@ -55,12 +55,12 @@ const previewOf = (item: CatalogRow): PreviewItem => ({
 	typeExplanation: item.typeExplanation,
 });
 
-/** Where the shop sells the item: the gift shop or the shop's search for it. */
+/** Where the shop sells the item, opened there (#1619). */
 function shopHref(item: CatalogRow): string {
 	if (item.sources.includes("giftShop") && !item.sources.includes("shop")) {
-		return "/gifts";
+		return `/gifts?item=${item.id}`;
 	}
-	return `/shop?${new URLSearchParams({ q: plainText(item.name) })}`;
+	return `/shop?item=${item.id}`;
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -177,7 +177,7 @@ function ItemLinks({ item }: { item: CatalogRow }) {
 			) : null}
 			<Link
 				className={buttonVariants({ size: "sm", variant: "outline" })}
-				href="/collection"
+				href={`/collection?item=${item.id}` as Route}
 			>
 				<BookOpenIcon />
 				Collection book

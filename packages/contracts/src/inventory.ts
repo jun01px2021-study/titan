@@ -44,6 +44,8 @@ export interface InventoryRow extends ItemDef {
 	/** Whose head a Bounty Head copy is (#52); of the first copy when grouped. */
 	head?: BountyHead | null;
 	id: string;
+	/** The item is in the owner's collection book (#1619); sent to the owner only. */
+	inBook?: boolean;
 	/** This copy's level, rolled by the server at grant (null: no level). */
 	level?: number | null;
 	/**
@@ -101,6 +103,8 @@ export interface InventoryFacet {
  * are (#1547). A type or rarity that would list nothing is left out.
  */
 export interface InventoryFacets {
+	/** In the collection book, and not in it yet (#1619); your own inventory only. */
+	book?: { in: number; missing: number };
 	/** Rows that stay with their owner: medals and earned Flair. */
 	locked: number;
 	/** Rarest first. */

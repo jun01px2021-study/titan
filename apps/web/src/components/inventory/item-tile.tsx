@@ -11,7 +11,7 @@ import {
 } from "@hype/contracts/unusual-effects";
 import type { WeaponWear } from "@hype/contracts/weapon-wear";
 import { cn } from "@hype/ui/lib/utils";
-import { HeartIcon } from "lucide-react";
+import { BookCheckIcon, HeartIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { headLabel } from "@/components/bounty-heads/head-text";
 import { PopIcon } from "@/components/core/micro/pop-icon";
@@ -36,6 +36,8 @@ export interface TileItem {
 	/** Whose head a Bounty Head copy is (#52): drawn as the head itself. */
 	head?: BountyHead | null;
 	image: string;
+	/** The item is in your collection book (#1619): draws the book mark. */
+	inBook?: boolean;
 	/** Item definition id: the preview card reads what the tile lacks. */
 	itemId?: string | null;
 	level?: number | null;
@@ -144,6 +146,7 @@ const tileLabel = (item: TileItem, unseen: boolean): string =>
 		item.unusual ? unusualLine(item.unusual) : null,
 		item.wear ? wearText(item.wear) : null,
 		item.gift ? giftLabel(item.gift) : null,
+		item.inBook ? "in your book" : null,
 		unseen ? "new" : null,
 	]
 		.filter(Boolean)
@@ -177,6 +180,21 @@ function CornerWords({
 			{unusual ? <UnusualMark unusual={unusual} /> : null}
 		</span>
 	);
+}
+
+/** Top right, below the count: the item is in your collection book. */
+function InBookMark({ count, inBook }: { count?: number; inBook?: boolean }) {
+	return inBook ? (
+		<span
+			className={cn(
+				"absolute right-0.5 rounded bg-background/90 p-0.5 text-success",
+				count && count > 1 ? "top-5" : "top-0.5"
+			)}
+			title="In your book"
+		>
+			<BookCheckIcon aria-hidden className="size-3" />
+		</span>
+	) : null;
 }
 
 /**
@@ -277,6 +295,7 @@ export function ItemTile({
 					x{count}
 				</span>
 			) : null}
+			<InBookMark count={count} inBook={item.inBook} />
 			{badge}
 		</Tag>
 	);

@@ -113,7 +113,14 @@ export const itemRoutes = new Hono<AppEnv>()
 		validate(
 			"query",
 			z.object({
+				// In your collection book, or not in it yet (your own items, #1619).
+				book: z.enum(["in", "missing"]).optional(),
 				category: z.string().max(64).optional(),
+				// Copies of one item: its id or its legacy number.
+				item: z
+					.string()
+					.regex(/^(?:[a-f0-9]{24}|\d{1,9})$/i)
+					.optional(),
 				limit: z.coerce.number().int().min(1).max(500).default(200),
 				mode: z.enum(INVENTORY_MODES).default("inspect"),
 				order: z.coerce.number().int().min(1).max(8).default(1),

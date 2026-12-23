@@ -44,9 +44,9 @@ import {
 	type RevealOptions,
 	useBrandReveal,
 } from "@/components/items/brand-cards/brand-card-reveal";
-import { ItemHistoryLink } from "@/components/items/history/history-link";
 import { ItemDetailsBlock, WeaponStats } from "@/components/items/item-details";
 import { TypeExplanation } from "@/components/items/item-type-info";
+import { ItemPlaceLinks } from "@/components/items/places/item-place-links";
 import { asPresent } from "@/components/items/present";
 import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
 import {
@@ -244,7 +244,15 @@ export function InspectBody({
 			) : null}
 			<SoundPackNote item={preview.item} />
 			<TypeExplanation text={item.typeExplanation} />
-			<ItemHistoryLink className="w-fit" serial={item.serial} />
+			<ItemPlaceLinks
+				copy={item.id}
+				itemId={item.itemId}
+				name={item.name}
+				onDone={onDone}
+				place="window"
+				quality={item.quality}
+				serial={item.serial}
+			/>
 			<ShareInventoryButton item={item} />
 			{actions ? <ChemistryInventoryLink item={item} onDone={onDone} /> : null}
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />

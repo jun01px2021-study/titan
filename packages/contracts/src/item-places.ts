@@ -1,0 +1,41 @@
+/**
+ * GET /api/inventory/places/:itemId: where an item is on the site, for the
+ * links of the item popover and the item window (#1619). What everyone sees
+ * (the shop, the market) and the viewer's own part (copies, collection book).
+ */
+import { z } from "zod";
+
+export const itemPlacesSchema = z.object({
+	/**
+	 * The viewer's collection book. Null when signed out, and for an item the
+	 * book has no place for.
+	 */
+	book: z
+		.object({
+			/** The item is in the viewer's book already. */
+			collected: z.boolean(),
+			/**
+			 * The copy asked for, when it is the viewer's and can go in the book
+			 * now: `POST /api/inventory/items/:id/slot` uses it up.
+			 */
+			copyId: z.string().nullable(),
+			/** XP for adding it, before any XP boost. */
+			xp: z.number().int(),
+		})
+		.nullable(),
+	itemId: z.string(),
+	/** Null when the item can never be on the Marketplace. */
+	market: z
+		.object({
+			/** Copies for sale now. */
+			listed: z.number().int(),
+			/** The cheapest of them, in cents; null when none is for sale. */
+			lowest: z.number().int().nullable(),
+		})
+		.nullable(),
+	/** The viewer's copies (0 when signed out). */
+	owned: z.number().int(),
+	/** The shop page that opens this item; null when it is not for sale. */
+	shop: z.string().nullable(),
+});
+export type ItemPlaces = z.infer<typeof itemPlacesSchema>;

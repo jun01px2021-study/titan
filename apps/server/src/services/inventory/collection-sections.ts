@@ -127,6 +127,21 @@ export function sectionMembers(catalog: Map<string, CatalogItem>): BookDef[][] {
 	return members;
 }
 
+const bookIds = new WeakMap<Map<string, CatalogItem>, Set<string>>();
+
+/** Every item the book has a place for, in any section. */
+export function bookItemIds(catalog: Map<string, CatalogItem>): Set<string> {
+	const hit = bookIds.get(catalog);
+	if (hit) {
+		return hit;
+	}
+	const ids = new Set(
+		sectionMembers(catalog).flatMap((defs) => defs.map((d) => d.itemId))
+	);
+	bookIds.set(catalog, ids);
+	return ids;
+}
+
 /**
  * Owned and total per section, as the book view counts them (`count` and
  * `total` of each section of `collectionBook(userId, "book")`), without
@@ -145,4 +160,13 @@ export async function collectionSetCounts(userId: Id): Promise<CollectorSet[]> {
 		),
 		total: defs.length,
 	}));
+}
+
+/** The owner's book: what is in it and what it can hold (#1619). */
+export async function ownBookOf(userId: mongoose.Types.ObjectId) {
+	const [collected, catalog] = await Promise.all([
+		ownedCounts(CollectionSlotModel, userId),
+		storeCatalog(),
+	]);
+	return { collected, holds: bookItemIds(catalog) };
 }

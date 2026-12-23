@@ -7,6 +7,7 @@ import type {
 import { Button } from "@hype/ui/components/button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2Icon, StoreIcon } from "lucide-react";
+import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
@@ -92,9 +93,9 @@ export function OwnedLine({ item }: { item: CatalogRow }) {
 				You own {countLabel(data.copies, "copy", "copies")}.{" "}
 				<Link
 					className="font-medium underline underline-offset-4"
-					href="/inventory"
+					href={`/inventory?item=${item.id}` as Route}
 				>
-					Open your inventory
+					Open in your inventory
 				</Link>
 			</p>
 			<EquipButton

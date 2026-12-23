@@ -4,6 +4,7 @@
 import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import {
 	BankItemModel,
+	CollectionSlotModel,
 	InventoryItemModel,
 	ITEM_QUALITIES,
 	type mongoose,
@@ -22,6 +23,7 @@ import {
 	toItemDefView,
 } from "./catalog";
 import { type CatalogItem, storeCatalog } from "./catalog-cache";
+import { ownBookOf } from "./collection-sections";
 import {
 	type CopyMarks,
 	copyMarks,
@@ -50,6 +52,8 @@ export interface InventoryRow extends ItemDefView, CopyMarks {
 	favourite: boolean;
 	/** InventoryItem _id (first copy when grouped). */
 	id: string;
+	/** In the owner's collection book (#1619); sent to the owner only. */
+	inBook?: boolean;
 	/** This copy's level (absent when grouped or the item has no level). */
 	level?: number | null;
 	/** Arrived since its owner last looked (#226); sent to the owner only. */
@@ -348,23 +352,26 @@ function copyRows(copies: CopyRow[], defs: OwnedDef[]): PageRow[] {
 	return rows;
 }
 
+const isOwn = (ownerId: Id, viewer: HistoryViewer | null): boolean =>
+	viewer !== null && String(viewer.id) === String(ownerId);
+
 /** Only the owner is told which of their copies are new (#226). */
 const newMark = (
 	row: { unseen?: boolean | null },
 	ownerId: Id,
 	viewer: HistoryViewer | null
-) =>
-	row.unseen && viewer && String(viewer.id) === String(ownerId)
-		? { unseen: true }
-		: {};
+) => (row.unseen && isOwn(ownerId, viewer) ? { unseen: true } : {});
 
 /** load_inventory_items.php as a paginated JSON list (`viewer`: gift givers). */
 export async function listInventory(
 	userId: Id,
-	input: ListInventoryInput,
+	asked: ListInventoryInput,
 	viewer: HistoryViewer | null = null
 ) {
 	const owner = oid(userId);
+	// The book is the owner's own: nobody else filters by it or sees a mark.
+	const ownBook = isOwn(owner, viewer) ? await ownBookOf(owner) : null;
+	const input = { ...asked, book: ownBook ? asked.book : undefined, ownBook };
 	const match: Record<string, unknown> = {
 		...(await presentFilter(owner, input, viewer)),
 		userId: owner,
@@ -398,6 +405,9 @@ export async function listInventory(
 		count: row.count,
 		favourite: row.favourite,
 		id: row.id,
+		...(ownBook?.collected.has(row.item.id) && !hidesItem(marks[index]?.wrap)
+			? { inBook: true }
+			: {}),
 		...(row.level === undefined || hidesItem(marks[index]?.wrap)
 			? {}
 			: { level: row.level }),
@@ -441,6 +451,13 @@ export async function inspectItem(
 	const [marks] = await copyMarks([row], viewer);
 	const hidden = hidesItem(marks?.wrap);
 	const view = presentView(toItemDefView(item as StoreItemLike), marks?.wrap);
+	const inBook =
+		!hidden &&
+		isOwn(row.userId, viewer) &&
+		(await CollectionSlotModel.exists({
+			itemId: row.itemId,
+			userId: row.userId,
+		})) !== null;
 	return {
 		actions: {
 			equipSlots: slotsForType(view.type),
@@ -458,6 +475,7 @@ export async function inspectItem(
 			gift: marks?.gift ?? null,
 			head: marks?.head ?? null,
 			id: String(row._id),
+			...(inBook ? { inBook } : {}),
 			level: hidden ? null : (keptLevel(row.level) ?? null),
 			paint: marks?.paint ?? null,
 			serial: marks?.serial ?? null,

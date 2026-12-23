@@ -1,0 +1,135 @@
+// Where an item is on the site (#1619): the links of the item popover and the
+// item window. One read per item a player points at, so it asks for this one
+// item only; the shop and market rules are the ones those pages use.
+import type { ItemPlaces } from "@hype/contracts/item-places";
+import {
+	CollectionSlotModel,
+	InventoryItemModel,
+	type mongoose,
+	StoreItemModel,
+} from "@hype/db";
+
+import {
+	isCheatCode,
+	isExpPack,
+	isGiftCard,
+	isPlusGift,
+	isShopItem,
+	itemRefFilter,
+	type StoreItemLean,
+} from "../commerce/items";
+import { marketBlockReason } from "../market/tradable";
+import { storeCatalog } from "./catalog-cache";
+import { COLLECTION_REWARDS } from "./collection-data";
+import { bookItemIds } from "./collection-sections";
+import { oid } from "./owned-counts";
+import { listedByItem } from "./staff-items/facts";
+
+type ObjectId = mongoose.Types.ObjectId;
+
+/** The page that sells the item, opened on it; null when nothing does. */
+export function shopPlace(item: StoreItemLean): string | null {
+	const id = String(item._id);
+	if (isShopItem(item)) {
+		return `/shop?item=${id}`;
+	}
+	const gems =
+		isGiftCard(item) ||
+		isPlusGift(item) ||
+		isExpPack(item) ||
+		isCheatCode(item);
+	return gems ? `/gifts?item=${id}` : null;
+}
+
+const SERIAL_RE = /^\d{1,12}$/;
+
+/**
+ * The asked copy's id, when it is the viewer's copy of this item. A present
+ * is left out: its link would tell what is inside, and it must be unwrapped
+ * before it can be used up.
+ */
+async function ownCopy(
+	userId: ObjectId,
+	itemId: ObjectId,
+	copy: string | undefined
+): Promise<string | null> {
+	if (!copy) {
+		return null;
+	}
+	const key = SERIAL_RE.test(copy)
+		? { serial: Number(copy) }
+		: { _id: oid(copy) };
+	const row = await InventoryItemModel.findOne(
+		{ ...key, itemId, userId },
+		{ _id: 1, wrap: 1 }
+	).lean();
+	return row && !row.wrap ? String(row._id) : null;
+}
+
+/** The viewer's own part: their copies and their collection book. */
+async function ownPlaces(
+	userId: ObjectId,
+	item: StoreItemLean,
+	copy: string | undefined
+): Promise<Pick<ItemPlaces, "book" | "owned">> {
+	const [owned, slotted, catalog, copyId] = await Promise.all([
+		// A present someone else wrapped is not counted: it is still a secret.
+		InventoryItemModel.countDocuments({
+			itemId: item._id,
+			userId,
+			"wrap.by": { $in: [null, userId] },
+		}),
+		CollectionSlotModel.exists({ itemId: item._id, userId }),
+		storeCatalog([String(item._id)]),
+		ownCopy(userId, item._id, copy),
+	]);
+	const collected = slotted !== null;
+	if (!(collected || bookItemIds(catalog).has(String(item._id)))) {
+		return { book: null, owned };
+	}
+	return {
+		book: {
+			collected,
+			copyId: collected ? null : copyId,
+			xp: COLLECTION_REWARDS[item.quality ?? ""] ?? 0,
+		},
+		owned,
+	};
+}
+
+/**
+ * Every place of the item for this viewer (null: signed out). `ref` is an item
+ * id or its legacy number, `copy` a serial or an inventory id. Null when the
+ * item does not exist.
+ */
+export async function itemPlaces(
+	ref: string,
+	viewerId: ObjectId | null,
+	copy?: string
+): Promise<ItemPlaces | null> {
+	const item = await StoreItemModel.findOne(itemRefFilter(ref), {
+		function: 1,
+		name: 1,
+		price: 1,
+		quality: 1,
+		retiredAt: 1,
+		type: 1,
+	}).lean<StoreItemLean>();
+	if (!item) {
+		return null;
+	}
+	const itemId = String(item._id);
+	const [listed, own] = await Promise.all([
+		marketBlockReason(item) ? null : listedByItem([item._id]),
+		viewerId ? ownPlaces(viewerId, item, copy) : { book: null, owned: 0 },
+	]);
+	const market = listed?.get(itemId);
+	return {
+		...own,
+		itemId,
+		market: listed
+			? { listed: market?.n ?? 0, lowest: market?.lowest ?? null }
+			: null,
+		shop: shopPlace(item),
+	};
+}

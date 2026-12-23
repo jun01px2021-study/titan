@@ -1,5 +1,6 @@
-// The inventory page's type filter and its counts: a weapon kept from MvM is
-// stored as its own type and listed with the weapons (#1598).
+// The inventory page's filters and their counts: a weapon kept from MvM is
+// stored as its own type and listed with the weapons (#1598); one item, and
+// what is in the owner's collection book (#1619).
 import { describe, expect, test } from "bun:test";
 import { KEPT_WEAPON_ITEM_TYPE } from "@hype/game-contract";
 
@@ -41,5 +42,47 @@ describe("a weapon kept from MvM", () => {
 			{ count: 3, value: "Weapon" },
 			{ count: 4, value: "Trail" },
 		]);
+	});
+});
+
+describe("one item, and the collection book (#1619)", () => {
+	const known = (id: string, legacyId: number | null, name: string) =>
+		({ ...item(name, "Trail"), id, legacyId }) as CatalogItem;
+	const SPARKLES = "a".repeat(24);
+	const defs = [
+		{ count: 2, item: known(SPARKLES, 12, "Sparkles") },
+		{ count: 1, item: known("b".repeat(24), null, "Smoke") },
+		{ count: 5, item: known("c".repeat(24), 13, "Dust Trail") },
+	];
+	const ownBook = {
+		collected: new Set([SPARKLES]),
+		holds: new Set([SPARKLES, "b".repeat(24)]),
+	};
+	const listed = (query: Partial<PageFilters>) =>
+		pageDefs(defs, { ...filters, ...query }).map((def) => def.item.name);
+
+	test("lists the copies of one item, by its id or its old number", () => {
+		expect(listed({ item: SPARKLES.toUpperCase() })).toEqual(["Sparkles"]);
+		expect(listed({ item: "13" })).toEqual(["Dust Trail"]);
+		expect(listed({ item: "14" })).toEqual([]);
+	});
+
+	test("lists what is in the book, and what it still has a place for", () => {
+		expect(listed({ book: "in", ownBook })).toEqual(["Sparkles"]);
+		expect(listed({ book: "missing", ownBook })).toEqual(["Smoke"]);
+	});
+
+	test("counts both choices, whichever is on", () => {
+		expect(pageFacets(defs, { ...filters, ownBook }).book).toEqual({
+			in: 2,
+			missing: 1,
+		});
+		const facets = pageFacets(defs, { ...filters, book: "in", ownBook });
+		expect(facets.book).toEqual({ in: 2, missing: 1 });
+		expect(facets.types).toEqual([{ count: 2, value: "Trail" }]);
+	});
+
+	test("counts no book for another player's items", () => {
+		expect(pageFacets(defs, filters)).not.toHaveProperty("book");
 	});
 });

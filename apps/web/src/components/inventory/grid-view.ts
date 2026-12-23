@@ -11,7 +11,14 @@ export interface GridView extends GridFilters {
 
 /** True when a search or a filter besides the category is on. */
 export const isNarrowed = (view: GridView) =>
-	Boolean(view.search || view.fresh || view.quality || view.tradable);
+	Boolean(
+		view.search ||
+			view.fresh ||
+			view.quality ||
+			view.tradable ||
+			view.book ||
+			view.item
+	);
 
 /** The view the server page already fetched (see `initialPage`). */
 export const isFirstView = (view: GridView) =>
@@ -20,7 +27,9 @@ export const isFirstView = (view: GridView) =>
 	!isNarrowed(view);
 
 export const pageParams = (view: GridView, page: number) => ({
+	book: view.book || undefined,
 	category: view.category,
+	item: view.item || undefined,
 	limit: INVENTORY_FIRST_PAGE.limit,
 	mode: view.mode,
 	order: view.order,

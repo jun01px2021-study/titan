@@ -61,8 +61,12 @@ export function withCategory(query: string, category: string): string {
 
 /** The grid's search, sort and filters, besides the category. */
 export interface GridFilters {
+	/** In the collection book, not in it yet, or "" for both (#1619). */
+	book: "" | "in" | "missing";
 	/** Only the new items (#226). */
 	fresh: boolean;
+	/** One item, by id or number: where "Open in inventory" leads (#1619). */
+	item: string;
 	order: number;
 	/** A rarity; "" for all. */
 	quality: string;
@@ -71,13 +75,22 @@ export interface GridFilters {
 	tradable: boolean;
 }
 
+/** An item definition id, or the old numbers links still use. */
+const ITEM_REF = /^(?:[a-f0-9]{24}|\d{1,9})$/i;
+
+const bookFilter = (param: string | null): GridFilters["book"] =>
+	param === "in" || param === "missing" ? param : "";
+
 /** What an address asks for; a sort the site does not know is the default. */
 export function filtersFromParams(
 	params: Pick<URLSearchParams, "get">
 ): GridFilters {
 	const order = Number(params.get("sort"));
+	const item = params.get("item") ?? "";
 	return {
+		book: bookFilter(params.get("book")),
 		fresh: params.get("new") === "1",
+		item: ITEM_REF.test(item) ? item : "",
 		order: INVENTORY_ORDERS.some(([value]) => value === order)
 			? order
 			: INVENTORY_FIRST_PAGE.order,
@@ -90,6 +103,8 @@ export function filtersFromParams(
 /** `query` with the filters set, the defaults left out; the rest stays. */
 export function withFilters(query: string, filters: GridFilters): string {
 	return withParams(query, {
+		book: filters.book || null,
+		item: filters.item || null,
 		new: filters.fresh ? "1" : null,
 		q: filters.search.trim() || null,
 		rarity: filters.quality || null,

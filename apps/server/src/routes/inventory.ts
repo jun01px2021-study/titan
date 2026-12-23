@@ -16,6 +16,7 @@ import { foundRoutes } from "./inventory/found";
 import { itemTextRoutes } from "./inventory/item-text";
 import { itemRoutes } from "./inventory/items";
 import { loadoutRoutes } from "./inventory/loadout";
+import { placesRoutes } from "./inventory/places";
 import { redPacketRoutes } from "./inventory/red-packet";
 import { staffItemRoutes } from "./inventory/staff-items";
 
@@ -27,6 +28,7 @@ export const inventoryRoutes = new Hono<AppEnv>()
 	.route("/", collectionRoutes)
 	.route("/", foundRoutes)
 	.route("/", loadoutRoutes)
+	.route("/", placesRoutes)
 	.route("/", inventoryAdminRoutes)
 	// Staff Items manager and Item Editor: /api/inventory/admin/items*.
 	.route("/admin", staffItemRoutes);

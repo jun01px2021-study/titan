@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	categoryFromParam,
 	filtersFromParams,
+	type GridFilters,
 	inventoryCategories,
 	withCategory,
 	withFilters,
@@ -75,8 +76,10 @@ describe("the inventory's category in the address", () => {
 });
 
 describe("the inventory's search and filters in the address", () => {
-	const DEFAULTS = {
+	const DEFAULTS: GridFilters = {
+		book: "",
 		fresh: false,
+		item: "",
 		order: 1,
 		quality: "",
 		search: "",
@@ -89,6 +92,9 @@ describe("the inventory's search and filters in the address", () => {
 			{ ...DEFAULTS, order: 3, search: "party hat" },
 			{ ...DEFAULTS, fresh: true, order: 8, search: "50% & more" },
 			{ ...DEFAULTS, quality: "Mythic", tradable: true },
+			{ ...DEFAULTS, book: "in" as const },
+			{ ...DEFAULTS, book: "missing" as const, item: "42" },
+			{ ...DEFAULTS, item: "6b17c15cc0fdef37b62cd290" },
 		]) {
 			const address = withFilters("", filters);
 			expect(filtersFromParams(new URLSearchParams(address))).toEqual(filters);
@@ -118,6 +124,12 @@ describe("the inventory's search and filters in the address", () => {
 			quality: "Mythic",
 			tradable: false,
 		});
+	});
+
+	test("only a real item and a known book filter are read (#1619)", () => {
+		for (const query of ["item=hat&book=yes", "item=&book=", "item=12%20"]) {
+			expect(filtersFromParams(new URLSearchParams(query))).toEqual(DEFAULTS);
+		}
 	});
 
 	test("an unknown sort is the default one", () => {

@@ -6,15 +6,12 @@
 // own description, and how it looks or sounds in game (the compact
 // ItemPreview, the same choice as the dialogs make). Fields the place
 // showing the item did not have are read from the item catalog.
-import { catalogHref } from "@hype/contracts/item-catalog";
 import { DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
-import type { Route } from "next";
-import Link from "next/link";
+import { BookCheckIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
 import { GiftGlyph } from "../gift-badge";
-import { ItemHistoryLink } from "../history/history-link";
 import {
 	ItemDetailsBlock,
 	useItemDetails,
@@ -23,6 +20,8 @@ import {
 } from "../item-details";
 import { ItemImg } from "../item-image";
 import { PreviewNumbers } from "../item-numbers";
+import { ItemPlaceLinks } from "../places/item-place-links";
+import { useItemPlaces } from "../places/use-item-places";
 import { ItemPreview } from "./item-preview";
 import {
 	type PreviewItem,
@@ -97,6 +96,25 @@ function LineText({ text }: { text: string }) {
 	);
 }
 
+/** "Taunt · In your book" (#1619): both on the line under the name. */
+function KindLine({ inBook, kind }: { inBook: boolean; kind: string | null }) {
+	if (!(kind || inBook)) {
+		return null;
+	}
+	return (
+		<p className="item-tip-kind">
+			{kind}
+			{inBook ? (
+				<span className="whitespace-nowrap text-[#ebe2ca]">
+					{kind ? " · " : null}
+					<BookCheckIcon aria-hidden className="mr-1 inline size-3.5" />
+					In your book
+				</span>
+			) : null}
+		</p>
+	);
+}
+
 export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 	const item = useCatalogFill(given);
 	const color = previewNameColor(item);
@@ -105,6 +123,9 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 	const description = previewDescription(item);
 	// This copy's stats and what can be done with it (#1651).
 	const { details, loading } = useItemDetails(item.tf2 ? null : item.serial);
+	// Its places on the site, asked once for the mark and the links (#1619).
+	const placed = item.tf2 ? null : item.itemId;
+	const { data: places } = useItemPlaces(placed, item.serial);
 	return (
 		<div className="item-tip" style={{ "--q": color } as CSSProperties}>
 			<div aria-hidden className="item-tip-art">
@@ -113,7 +134,7 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 			<p className="item-tip-name" style={{ color }}>
 				<ColouredText text={previewTitle(item)} />
 			</p>
-			{kind ? <p className="item-tip-kind">{kind}</p> : null}
+			<KindLine inBook={Boolean(places?.book?.collected)} kind={kind} />
 			{loading && item.type === "Custom Weapon" ? (
 				<WeaponStatsLoading />
 			) : (
@@ -147,20 +168,16 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 			{item.itemId && !item.tf2 ? (
 				<PreviewNumbers itemId={item.itemId} />
 			) : null}
-			{/* This copy's own page (#1402); nothing without a serial. */}
-			<ItemHistoryLink
-				className="item-tip-extra mx-auto flex w-fit py-1 text-[#ebe2ca] text-xs"
-				serial={item.serial}
-			/>
-			{item.itemId && !item.tf2 ? (
-				// The item's public page: every way to get it (#1078).
-				<Link
-					className="item-tip-extra block underline-offset-4 hover:underline"
-					href={catalogHref({ id: item.itemId, name: item.name }) as Route}
-				>
-					See it in the Item Catalog
-				</Link>
-			) : null}
+			{item.tf2 ? null : (
+				<ItemPlaceLinks
+					copy={item.serial}
+					itemId={item.itemId}
+					name={item.name}
+					place="popover"
+					quality={item.quality}
+					serial={item.serial}
+				/>
+			)}
 		</div>
 	);
 }

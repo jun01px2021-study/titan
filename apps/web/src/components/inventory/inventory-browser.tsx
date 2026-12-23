@@ -1,5 +1,6 @@
 "use client";
 
+import { plainText } from "@hype/contracts/colour-codes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -14,7 +15,7 @@ import {
 	type UseInfiniteQueryResult,
 	useInfiniteQuery,
 } from "@tanstack/react-query";
-import { LockIcon, PackageIcon } from "lucide-react";
+import { LockIcon, PackageIcon, XIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -71,7 +72,9 @@ const ChestOpener = dynamic(
  * an item's history page (or a reload) shows the same items again (#1473).
  */
 function useFiltersInAddress({
+	book,
 	fresh,
+	item,
 	order,
 	quality,
 	search,
@@ -83,7 +86,9 @@ function useFiltersInAddress({
 	useEffect(() => {
 		const written = filtersFromParams(new URLSearchParams(params));
 		const query = withFilters(params, {
+			book,
 			fresh,
+			item,
 			order,
 			quality,
 			search,
@@ -95,7 +100,7 @@ function useFiltersInAddress({
 		) {
 			window.history.replaceState(null, "", `${pathname}${query}`);
 		}
-	}, [fresh, order, params, pathname, quality, search, tradable]);
+	}, [book, fresh, item, order, params, pathname, quality, search, tradable]);
 }
 
 /** The grid's items, page by page; the server page's first page to start with. */
@@ -241,6 +246,11 @@ export function InventoryBrowser({
 				<>
 					<div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
 						<span className="text-muted-foreground text-xs">{resultLabel}</span>
+						<OneItemChip
+							first={items[0]}
+							onClear={() => setFilters((now) => ({ ...now, item: "" }))}
+							wanted={filters.item}
+						/>
 						<NewItemsBar items={fresh} />
 					</div>
 					<QueryState
@@ -319,6 +329,30 @@ function inventoryTitle(owner: InventoryPage["owner"] | undefined): string {
 		return "Inventory";
 	}
 	return owner.isOwner ? "My Inventory" : `${owner.name}'s Inventory`;
+}
+
+/** Only one item is listed (`?item=`, #1619): which one, and back to all. */
+function OneItemChip({
+	first,
+	onClear,
+	wanted,
+}: {
+	first: InventoryRow | undefined;
+	onClear: () => void;
+	wanted: string;
+}) {
+	return wanted ? (
+		<Button
+			aria-label="Show every item again"
+			className="h-7 rounded-full px-2.5 text-xs"
+			onClick={onClear}
+			size="sm"
+			variant="secondary"
+		>
+			Only {first ? plainText(first.name) : "one item"}
+			<XIcon aria-hidden className="size-3.5" />
+		</Button>
+	) : null;
 }
 
 function NoItems({ narrowed }: { narrowed: boolean }) {

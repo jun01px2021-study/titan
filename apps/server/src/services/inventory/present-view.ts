@@ -61,6 +61,8 @@ export async function presentFilter(
 	const shop = input.mode === "sell" || input.mode === "delete";
 	const narrowed =
 		input.mode === "group" ||
+		input.book ||
+		input.item ||
 		input.search ||
 		input.quality ||
 		input.tradable ||

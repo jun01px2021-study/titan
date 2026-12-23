@@ -6,30 +6,35 @@
 import { HoverCardPrimitive } from "@hype/ui/components/hover-card";
 import { FLOATING_LAYER } from "@hype/ui/lib/layers";
 
+import { AddToBookHost } from "../places/add-to-book";
 import { ITEM_PREVIEW_ID, itemPreviewHandle } from "./handle";
 import { ItemPreviewCard } from "./item-preview-card";
 
 export function ItemPreviewHost() {
 	return (
-		<HoverCardPrimitive.Root handle={itemPreviewHandle}>
-			{({ payload }) => (
-				<HoverCardPrimitive.Portal>
-					<HoverCardPrimitive.Positioner
-						align="start"
-						className={`${FLOATING_LAYER} item-tip-positioner`}
-						collisionPadding={8}
-						side="right"
-						sideOffset={10}
-					>
-						<HoverCardPrimitive.Popup
-							className="item-tip-popup scroll-fade-y"
-							id={ITEM_PREVIEW_ID}
+		<>
+			<HoverCardPrimitive.Root handle={itemPreviewHandle}>
+				{({ payload }) => (
+					<HoverCardPrimitive.Portal>
+						<HoverCardPrimitive.Positioner
+							align="start"
+							className={`${FLOATING_LAYER} item-tip-positioner`}
+							collisionPadding={8}
+							side="right"
+							sideOffset={10}
 						>
-							{payload ? <ItemPreviewCard item={payload} /> : null}
-						</HoverCardPrimitive.Popup>
-					</HoverCardPrimitive.Positioner>
-				</HoverCardPrimitive.Portal>
-			)}
-		</HoverCardPrimitive.Root>
+							<HoverCardPrimitive.Popup
+								className="item-tip-popup scroll-fade-y"
+								id={ITEM_PREVIEW_ID}
+							>
+								{payload ? <ItemPreviewCard item={payload} /> : null}
+							</HoverCardPrimitive.Popup>
+						</HoverCardPrimitive.Positioner>
+					</HoverCardPrimitive.Portal>
+				)}
+			</HoverCardPrimitive.Root>
+			{/* Outlasts the card that asked. */}
+			<AddToBookHost />
+		</>
 	);
 }

@@ -19,6 +19,20 @@ import { INVENTORY_ORDERS } from "./constants";
 import { countedCategories } from "./type-counts";
 import type { InventoryFacets } from "./types";
 
+const BOOK_NAMES: Record<string, string> = {
+	in: "In your book",
+	missing: "Not in your book yet",
+};
+const bookName = (value: string) => BOOK_NAMES[value] ?? value;
+
+const bookFacets = (book: InventoryFacets["book"]) =>
+	book
+		? [
+				{ count: book.in, value: "in" },
+				{ count: book.missing, value: "missing" },
+			]
+		: [];
+
 interface ItemFiltersProps {
 	/** What each filter would list; undefined until the first page is in. */
 	facets: InventoryFacets | undefined;
@@ -26,7 +40,7 @@ interface ItemFiltersProps {
 	onChange: (change: Partial<GridFilters>) => void;
 }
 
-/** Rarity and "Tradable only", the same controls as the item picker. */
+/** Rarity, collection book and "Tradable only", the same controls as the item picker. */
 function ItemFilters({
 	facets,
 	filters,
@@ -47,6 +61,22 @@ function ItemFilters({
 					/>
 				</div>
 			</FilterField>
+			{facets?.book || filters.book ? (
+				<FilterField label="Collection book" show={inSheet}>
+					<div className={inSheet ? undefined : "w-48"}>
+						<FacetSelect
+							anyLabel="In the book or not"
+							display={bookName}
+							facets={bookFacets(facets?.book)}
+							label="Collection book"
+							onChange={(book) =>
+								onChange({ book: book as GridFilters["book"] })
+							}
+							value={filters.book}
+						/>
+					</div>
+				</FilterField>
+			) : null}
 			{mixed || filters.tradable ? (
 				<FilterPill
 					className={cn("shrink-0 text-xs", inSheet && "h-10 self-start px-4")}
@@ -90,6 +120,7 @@ export function InventoryFilters({
 	const active = [
 		category !== ANY,
 		view === "grid" && filters.quality,
+		view === "grid" && filters.book,
 		view === "grid" && filters.tradable,
 	].filter(Boolean).length;
 	return (
@@ -125,7 +156,7 @@ export function InventoryFilters({
 					active={active}
 					onClear={() => {
 						onCategory(ANY);
-						onChange({ quality: "", tradable: false });
+						onChange({ book: "", quality: "", tradable: false });
 					}}
 					showLabel={
 						view === "grid" && found !== undefined
