@@ -224,7 +224,9 @@ Action Tick(Handle timer)
 			FakeClientCommand(g_iSoldier, "sm_autoupgrade off");
 			Refund(g_iScout, "Scout");
 			Refund(g_iSoldier, "Soldier");
+			g_iStep = 40;
 		}
+		// 40 to 46 come before this one.
 		case 31:
 		{
 			if (!g_bOwn)
@@ -260,6 +262,53 @@ Action Tick(Handle timer)
 			Check(StrEqual(now, g_sFirst), "the game still names the map's first list (%s, now %s)", g_sFirst, now);
 			Check(g_iEvents == 0, "no list went to everybody (%d messages, last \"%s\")", g_iEvents, g_sEvent);
 			return End();
+		}
+
+		// What they bought stays after a respawn and after a lost wave.
+		case 40:
+		{
+			Shoot(g_iScout, "sc");
+			g_iWait = 2;
+		}
+		case 41:
+		{
+			BuyOne(g_iScout, "mvm_pu_scout");
+			BuyOne(g_iSoldier, g_bOwn ? "mvm_pu_soldier" : "mvm_pu_scout");
+			TF2_RespawnPlayer(g_iScout);
+			TF2_RespawnPlayer(g_iSoldier);
+			g_iWait = 2;
+		}
+		case 42:
+		{
+			StillHas(g_iScout, "a respawn");
+			StillHas(g_iSoldier, "a respawn");
+			ServerCommand("tf_mvm_checkpoint"); // as TF2 does after each won wave
+			g_iWait = 1;
+		}
+		case 43:
+		{
+			LoseWave();
+			g_iWait = 10;
+		}
+		case 44, 45:
+		{
+			static int waited;
+			bool back = GameRules_GetRoundState() != RoundState_TeamWin && Here(g_iScout) && Here(g_iSoldier);
+			if (!back && ++waited < 40)
+			{
+				g_iStep = 44;
+				return Plugin_Continue;
+			}
+			waited = 0;
+			g_iStep = 46;
+			g_iWait = 3;
+		}
+		case 46:
+		{
+			Check(!Fighting(), "the wave was lost");
+			StillHas(g_iScout, "a lost wave");
+			StillHas(g_iSoldier, "a lost wave");
+			g_iStep = 31;
 		}
 	}
 	return Plugin_Continue;

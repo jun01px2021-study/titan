@@ -228,3 +228,67 @@ void Refund(int bot, const char[] name)
 	LogMessage("UPTEST refund %s %s: %.2f ms for %d cash back, %.2f ms with nothing left (%d)", g_bOwn ? "own" : "off", name, took[0], back[0], took[1], back[1]);
 	Check(took[0] < 50.0, "a full refund of the %s takes %.2f ms, under 50", name, took[0]);
 }
+
+/* ------------------------------ what stays -------------------------------- */
+
+char g_sKept[MAXPLAYERS + 1][64];
+int g_iKeptSlot[MAXPLAYERS + 1];
+float g_flKept[MAXPLAYERS + 1];
+
+/** One upgrade for the primary weapon, to look for later. */
+void BuyOne(int bot, const char[] part)
+{
+	g_sKept[bot][0] = '\0';
+	ArrayList list = ReadList(part);
+	if (list == null || !Here(bot))
+	{
+		delete list;
+		return;
+	}
+	Clear(bot);
+	Entry entry;
+	Station(bot, true);
+	for (int place = 0; place < list.Length && g_sKept[bot][0] == '\0'; place++)
+	{
+		list.GetArray(place, entry, sizeof(entry));
+		if (entry.group != 0)
+		{
+			continue;
+		}
+		SetCash(bot, CASH);
+		Order(bot, 0, place, 1);
+		if (Cash(bot) != CASH)
+		{
+			strcopy(g_sKept[bot], sizeof(g_sKept[]), entry.attr);
+			g_iKeptSlot[bot] = 0;
+			g_flKept[bot] = Attribute(bot, 0, entry.attr);
+		}
+	}
+	Station(bot, false);
+	delete list;
+}
+
+void StillHas(int bot, const char[] after)
+{
+	if (g_sKept[bot][0] == '\0' || !Here(bot))
+	{
+		Check(false, "%N has nothing to look for after %s", bot, after);
+		return;
+	}
+	float now = Attribute(bot, g_iKeptSlot[bot], g_sKept[bot]);
+	Check(g_flKept[bot] != NO_ATTR && FloatAbs(now - g_flKept[bot]) < 0.001, "%N still has \"%s\" after %s: %f, bought %f", bot, g_sKept[bot], after, now, g_flKept[bot]);
+}
+
+/** The robots win the round. */
+void LoseWave()
+{
+	int win = CreateEntityByName("game_round_win");
+	if (win == -1)
+	{
+		return;
+	}
+	DispatchKeyValue(win, "TeamNum", "3");
+	DispatchKeyValue(win, "force_map_reset", "1");
+	DispatchSpawn(win);
+	AcceptEntityInput(win, "RoundWin");
+}
