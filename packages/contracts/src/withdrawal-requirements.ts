@@ -14,10 +14,12 @@ import {
 export const withdrawalSettingsSchema = z.object({
 	dailyMax: z.number().int().min(0).max(1000),
 	dailyPerLevel: z.number().int().min(0).max(100),
+	dailyPerReputation: z.number().int().min(0).max(100),
 	dailyRefined: z.number().int().min(0).max(1000),
 	minAccountDays: z.number().int().min(0).max(3650),
 	minLevel: z.number().int().min(0).max(500),
 	minPlayHours: z.number().int().min(0).max(10_000),
+	minReputation: z.number().int().min(-1000).max(1000),
 });
 export type WithdrawalSettings = z.infer<typeof withdrawalSettingsSchema>;
 

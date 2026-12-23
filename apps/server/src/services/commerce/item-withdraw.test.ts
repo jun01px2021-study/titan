@@ -51,6 +51,7 @@ import {
 	setPrice,
 } from "./testing/bot-stock";
 import { openWithdrawals } from "./testing/open-withdrawals";
+import { giveTestTradeBan, rateTestPlayer } from "./testing/trade-standing";
 
 setupTestDb("item-withdraw");
 beforeAll(openWithdrawals);
@@ -396,6 +397,33 @@ describe("ordering", () => {
 			await openWithdrawals();
 		}
 		expect(await gemsOf(player)).toBe(GUN_GEMS);
+	});
+
+	test("a trade ban or a reputation below the minimum gets no items", async () => {
+		await botHolds([scattergun("1")]);
+		const itemKey = await gunKey();
+		const banned = await makeUser({ gems: GUN_GEMS });
+		await giveTestTradeBan(banned, (await profileOf(banned))?.steamId ?? "");
+		const distrusted = await makeUser({ gems: GUN_GEMS });
+		await rateTestPlayer(distrusted, 1, "negative");
+		await WithdrawalSettingsModel.updateOne(
+			{ key: WITHDRAWAL_SETTINGS_KEY },
+			{ $set: { minReputation: 0 } }
+		);
+		try {
+			await expect(buy(banned, itemKey)).rejects.toMatchObject({
+				code: "REQUIREMENTS_NOT_MET",
+				details: { requirements: [{ key: "tradeBan" }] },
+			});
+			await expect(buy(distrusted, itemKey)).rejects.toMatchObject({
+				code: "REQUIREMENTS_NOT_MET",
+				details: { requirements: [{ key: "reputation" }] },
+			});
+		} finally {
+			await openWithdrawals();
+		}
+		expect(await gemsOf(banned)).toBe(GUN_GEMS);
+		expect(await gemsOf(distrusted)).toBe(GUN_GEMS);
 	});
 });
 

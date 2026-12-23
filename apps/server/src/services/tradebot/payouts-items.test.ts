@@ -33,6 +33,10 @@ import {
 	setPrice,
 } from "../commerce/testing/bot-stock";
 import { openWithdrawals } from "../commerce/testing/open-withdrawals";
+import {
+	giveTestTradeBan,
+	rateTestPlayer,
+} from "../commerce/testing/trade-standing";
 import { offerLink, scattergun } from "../tf2/trading/testing/board";
 import { DEFINDEX } from "../tf2/trading/testing/fixture-catalog";
 import { reservedAssetIds } from "./payout-order";
@@ -197,6 +201,41 @@ describe("handing it to the bot", () => {
 				reason: "REQUIREMENTS",
 				state: "review",
 			});
+		} finally {
+			await openWithdrawals();
+		}
+	});
+
+	test("a trade ban or a reputation below the minimum stops it at both checks", async () => {
+		await WithdrawalSettingsModel.updateOne(
+			{ key: WITHDRAWAL_SETTINGS_KEY },
+			{ $set: { minReputation: 0 } }
+		);
+		const changes = [
+			(o: Order) => giveTestTradeBan(o.userId, o.steamId),
+			(o: Order) => rateTestPlayer(o.userId, 1, "negative"),
+		];
+		try {
+			for (const change of changes) {
+				// biome-ignore lint/performance/noAwaitInLoops: one order holds the copies at a time
+				const order = await approved();
+				expect((await claim())?.orderId).toBe(order.id);
+				expect(await payoutReady(order.id, botConfig)).toEqual({ ready: true });
+				await change(order);
+				expect(await payoutReady(order.id, botConfig)).toEqual({
+					ready: false,
+				});
+				await ExchangeOrderModel.updateOne(
+					{ _id: order.id },
+					{ $set: { "payout.state": "approved" } }
+				);
+				expect(await claim()).toBeNull();
+				expect((await stored(order))?.payout).toMatchObject({
+					reason: "REQUIREMENTS",
+					state: "review",
+				});
+				await ExchangeOrderModel.deleteMany({});
+			}
 		} finally {
 			await openWithdrawals();
 		}

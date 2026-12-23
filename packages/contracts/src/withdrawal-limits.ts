@@ -6,11 +6,15 @@ export const WITHDRAWAL_DEFAULTS = {
 	dailyMax: 50,
 	/** More refined per 24 hours for each level above the minimum. */
 	dailyPerLevel: 1,
+	/** More refined per 24 hours for each point of trade reputation above 0. */
+	dailyPerReputation: 1,
 	/** Refined per 24 hours at the minimum level. */
 	dailyRefined: 10,
 	minAccountDays: 14,
 	minLevel: 25,
 	minPlayHours: 10,
+	/** Lowest trade reputation; 0 = not below zero. */
+	minReputation: 0,
 } as const;
 
 export const WITHDRAWAL_REQUIREMENT_KEYS = [
@@ -19,7 +23,9 @@ export const WITHDRAWAL_REQUIREMENT_KEYS = [
 	"playtime",
 	"accountAge",
 	"titanBan",
+	"tradeBan",
 	"steamBan",
+	"reputation",
 	"dailyLimit",
 ] as const;
 export type WithdrawalRequirementKey =
@@ -99,6 +105,21 @@ export function withdrawalRequirementText(r: WithdrawalRequirementFacts): {
 					? "You have no active ban."
 					: "You have an active ban on Titan.",
 				title: "No active ban on Titan",
+			};
+		case "tradeBan":
+			return {
+				detail: met
+					? "You have no trade ban."
+					: "You have a trade ban. See why and until when on titan.tf/trade-ban.",
+				title: "No trade ban on Titan",
+			};
+		case "reputation":
+			return {
+				detail: `Your trade reputation is ${have}.`,
+				title:
+					need === 0
+						? "Trade reputation not below zero"
+						: `Trade reputation of at least ${need}`,
 			};
 		case "steamBan":
 			if (r.state === "unknown") {

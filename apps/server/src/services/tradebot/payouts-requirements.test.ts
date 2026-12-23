@@ -17,6 +17,8 @@ import {
 	ServerPlaytimeModel,
 	SteamBanCheckModel,
 	StockModel,
+	TradeBanModel,
+	TradeRatingModel,
 	WithdrawalSettingsModel,
 } from "@hype/db";
 
@@ -24,6 +26,10 @@ import { withdrawGems } from "../commerce/exchange";
 import { setSteamBanReader } from "../commerce/steam-bans";
 import { makeUser, profileOf, setupTestDb } from "../commerce/test-helpers";
 import { cleanSteamAnswer } from "../commerce/testing/open-withdrawals";
+import {
+	giveTestTradeBan,
+	rateTestPlayer,
+} from "../commerce/testing/trade-standing";
 import {
 	PAYOUTS_NOT_BEFORE,
 	type TradebotConfig,
@@ -77,6 +83,8 @@ beforeEach(async () => {
 			ServerPlaytimeModel,
 			SteamBanCheckModel,
 			StockModel,
+			TradeBanModel,
+			TradeRatingModel,
 			WithdrawalSettingsModel,
 		].map((m) => m.collection.deleteMany({}))
 	);
@@ -140,6 +148,14 @@ const changes: [name: string, change: (o: Order) => Promise<unknown>][] = [
 		"a titan ban",
 		({ steamId }) =>
 			BanModel.create({ permanent: true, reason: "test", steamId }),
+	],
+	[
+		"a trade ban on titan",
+		({ steamId, userId }) => giveTestTradeBan(userId, steamId),
+	],
+	[
+		"a reputation below zero",
+		({ userId }) => rateTestPlayer(userId, 1, "negative"),
 	],
 	[
 		"a Steam trade ban",

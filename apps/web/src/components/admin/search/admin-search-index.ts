@@ -206,6 +206,15 @@ const FORM_SETTINGS: AdminSetting[] = [
 		title: "Withdrawals: account age",
 	},
 	{
+		anchor: "withdrawals-minReputation",
+		icon: PackageCheckIcon,
+		keywords: "trade score rating trust",
+		minRole: "admin",
+		page: "/admin/commerce/withdrawals",
+		sub: "Withdrawals · what a player needs",
+		title: "Withdrawals: trade reputation",
+	},
+	{
 		anchor: "withdrawals-dailyRefined",
 		icon: PackageCheckIcon,
 		keywords: "refined metal per day",
@@ -222,6 +231,15 @@ const FORM_SETTINGS: AdminSetting[] = [
 		page: "/admin/commerce/withdrawals",
 		sub: "Withdrawals · how the limit grows",
 		title: "Withdrawals: extra per level",
+	},
+	{
+		anchor: "withdrawals-dailyPerReputation",
+		icon: PackageCheckIcon,
+		keywords: "refined metal per day grow trade score rating",
+		minRole: "admin",
+		page: "/admin/commerce/withdrawals",
+		sub: "Withdrawals · how the limit grows",
+		title: "Withdrawals: extra per reputation point",
 	},
 	{
 		anchor: "withdrawals-dailyMax",

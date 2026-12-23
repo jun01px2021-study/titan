@@ -17,11 +17,13 @@ const withdrawalSettingsSchema = new Schema(
 	{
 		dailyMax: { min: 0, required: true, type: Number },
 		dailyPerLevel: { min: 0, required: true, type: Number },
+		dailyPerReputation: { min: 0, type: Number },
 		dailyRefined: { min: 0, required: true, type: Number },
 		key: { default: WITHDRAWAL_SETTINGS_KEY, type: String, unique: true },
 		minAccountDays: { min: 0, required: true, type: Number },
 		minLevel: { min: 0, required: true, type: Number },
 		minPlayHours: { min: 0, required: true, type: Number },
+		minReputation: { type: Number },
 		updatedBy: { default: null, ref: "User", type: ObjectId },
 	},
 	{ collection: "withdrawal_settings", timestamps: true }

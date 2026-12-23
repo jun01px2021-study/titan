@@ -1,6 +1,7 @@
 // Who may withdraw metal (titantf/titan#1695): Steam linked, a level, time
-// played on titan servers, an account age, no ban here or on Steam, and a
-// daily limit that grows with the level. Staff set the numbers
+// played on titan servers, an account age, no ban or trade ban here or on
+// Steam, a trade reputation that is not below zero, and a daily limit that
+// grows with the level and the reputation. Staff set the numbers
 // (./withdrawal-settings). One place decides, for the Bank page and for the
 // order itself.
 import {
@@ -24,6 +25,8 @@ import { activeBanFilter, userMirrorBanned } from "@hype/db/lib/bans";
 import { dateOrNull } from "@hype/db/lib/created-at";
 
 import { calculateLevel } from "../core/level";
+import { tradeBannedAmong } from "../core/trade-bans";
+import { tradeScoresOf } from "../market/trade-scores";
 import { SCRAP_PER_REFINED } from "./constants";
 import { CommerceError } from "./errors";
 import {
@@ -52,8 +55,11 @@ interface PlayerFacts {
 	/** Their open, failed and delivered withdrawals. */
 	orders: { amount: number; date: Date | null; id: string }[];
 	playSeconds: number;
+	/** Trade reputation (../market/trade-scores.ts). */
+	reputation: number;
 	score: number;
 	steamId: string;
+	tradeBanned: boolean;
 }
 
 type PlayerFactsOf = (userId: string | ObjectId) => PlayerFacts;
@@ -119,11 +125,20 @@ async function loadFacts(
 	).lean<
 		{ _id: ObjectId; amount: number; date?: Date | null; userId: ObjectId }[]
 	>();
+	const tradeBans = await tradeBannedAmong(
+		userIds.map((userId) => ({ userId })),
+		now,
+		session
+	);
+	const reputations = await tradeScoresOf(userIds, session);
 
 	const profileBy = new Map(profiles.map((p) => [String(p.userId), p]));
 	const userBy = new Map(users.map((u) => [String(u._id), u]));
 	const banned = new Set(bans.map((b) => b.steamId));
 	const secondsBy = new Map(playtimes.map((p) => [p.steamId, p.total ?? 0]));
+	const tradeBanned = new Set(
+		userIds.filter((_, i) => tradeBans[i]).map(String)
+	);
 	return (userId) => {
 		const id = String(userId);
 		const profile = profileBy.get(id);
@@ -141,18 +156,25 @@ async function loadFacts(
 					id: String(o._id),
 				})),
 			playSeconds: secondsBy.get(steamId) ?? 0,
+			reputation: reputations.get(id) ?? 0,
 			score: profile?.score ?? 0,
 			steamId,
+			tradeBanned: tradeBanned.has(id),
 		};
 	};
 }
 
-/** Refined this player may withdraw in 24 hours at this level. */
-const dailyLimitAt = (level: number, settings: WithdrawalSettings): number =>
+/** Refined this player may withdraw in 24 hours at this level and reputation. */
+const dailyLimitAt = (
+	level: number,
+	reputation: number,
+	settings: WithdrawalSettings
+): number =>
 	Math.min(
 		settings.dailyMax,
 		settings.dailyRefined +
-			settings.dailyPerLevel * Math.max(0, level - settings.minLevel)
+			settings.dailyPerLevel * Math.max(0, level - settings.minLevel) +
+			settings.dailyPerReputation * Math.max(0, reputation)
 	);
 
 /**
@@ -178,6 +200,12 @@ function usedBefore(
 	return scrap / SCRAP_PER_REFINED;
 }
 
+/** Requirements that still mean something at 0; any other one is off then. */
+const ZERO_COUNTS = new Set<WithdrawalRequirement["key"]>([
+	"dailyLimit",
+	"reputation",
+]);
+
 const metIf = (met: boolean): WithdrawalRequirementState =>
 	met ? "met" : "missing";
 
@@ -196,7 +224,7 @@ function requirementsOf(
 ): WithdrawalRequirement[] {
 	const level = calculateLevel(facts.score);
 	const used = usedBefore(facts, check, now);
-	const limit = dailyLimitAt(level, settings);
+	const limit = dailyLimitAt(level, facts.reputation, settings);
 	const days = facts.joinedAt
 		? Math.floor((now.getTime() - facts.joinedAt.getTime()) / DAY_MS)
 		: null;
@@ -228,7 +256,14 @@ function requirementsOf(
 			state: metIf(days === null || days >= settings.minAccountDays),
 		},
 		yesNo("titanBan", metIf(!facts.banned)),
+		yesNo("tradeBan", metIf(!facts.tradeBanned)),
 		yesNo("steamBan", STEAM_STATE[steam]),
+		{
+			have: facts.reputation,
+			key: "reputation",
+			need: settings.minReputation,
+			state: metIf(facts.reputation >= settings.minReputation),
+		},
 		{
 			have: used,
 			key: "dailyLimit",
@@ -240,7 +275,7 @@ function requirementsOf(
 	// a linked account there is nobody to ask Steam about.
 	return all.filter(
 		(r) =>
-			(r.need !== 0 || r.key === "dailyLimit") &&
+			(r.need !== 0 || ZERO_COUNTS.has(r.key)) &&
 			(linked || r.key !== "steamBan")
 	);
 }

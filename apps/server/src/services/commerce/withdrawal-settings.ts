@@ -14,17 +14,21 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import type { ClientSession } from "./types";
 
-interface SettingsRow extends Partial<WithdrawalSettings> {
-	updatedAt?: Date | null;
-}
+/** A row saved before a setting existed has no value for it. */
+type SettingsRow = {
+	[K in keyof WithdrawalSettings]?: number | null | undefined;
+} & { updatedAt?: Date | null };
 
 const pick = (row: SettingsRow | null): WithdrawalSettings => ({
 	dailyMax: row?.dailyMax ?? WITHDRAWAL_DEFAULTS.dailyMax,
 	dailyPerLevel: row?.dailyPerLevel ?? WITHDRAWAL_DEFAULTS.dailyPerLevel,
+	dailyPerReputation:
+		row?.dailyPerReputation ?? WITHDRAWAL_DEFAULTS.dailyPerReputation,
 	dailyRefined: row?.dailyRefined ?? WITHDRAWAL_DEFAULTS.dailyRefined,
 	minAccountDays: row?.minAccountDays ?? WITHDRAWAL_DEFAULTS.minAccountDays,
 	minLevel: row?.minLevel ?? WITHDRAWAL_DEFAULTS.minLevel,
 	minPlayHours: row?.minPlayHours ?? WITHDRAWAL_DEFAULTS.minPlayHours,
+	minReputation: row?.minReputation ?? WITHDRAWAL_DEFAULTS.minReputation,
 });
 
 async function readRow(session?: ClientSession): Promise<SettingsRow | null> {

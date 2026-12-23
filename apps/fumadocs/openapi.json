@@ -8653,13 +8653,15 @@
 									"properties": {
 										"dailyMax": {"type":"integer","minimum":0,"maximum":1000},
 										"dailyPerLevel": {"type":"integer","minimum":0,"maximum":100},
+										"dailyPerReputation": {"type":"integer","minimum":0,"maximum":100},
 										"dailyRefined": {"type":"integer","minimum":0,"maximum":1000},
 										"minAccountDays": {"type":"integer","minimum":0,"maximum":3650},
 										"minLevel": {"type":"integer","minimum":0,"maximum":500},
 										"minPlayHours": {"type":"integer","minimum":0,"maximum":10000},
+										"minReputation": {"type":"integer","minimum":-1000,"maximum":1000},
 										"updatedAt": {"type":["string","null"]}
 									},
-									"required": ["dailyMax","dailyPerLevel","dailyRefined","minAccountDays","minLevel","minPlayHours","updatedAt"],
+									"required": ["dailyMax","dailyPerLevel","dailyPerReputation","dailyRefined","minAccountDays","minLevel","minPlayHours","minReputation","updatedAt"],
 									"additionalProperties": false
 								}
 							}
@@ -8687,13 +8689,15 @@
 									"properties": {
 										"dailyMax": {"type":"integer","minimum":0,"maximum":1000},
 										"dailyPerLevel": {"type":"integer","minimum":0,"maximum":100},
+										"dailyPerReputation": {"type":"integer","minimum":0,"maximum":100},
 										"dailyRefined": {"type":"integer","minimum":0,"maximum":1000},
 										"minAccountDays": {"type":"integer","minimum":0,"maximum":3650},
 										"minLevel": {"type":"integer","minimum":0,"maximum":500},
 										"minPlayHours": {"type":"integer","minimum":0,"maximum":10000},
+										"minReputation": {"type":"integer","minimum":-1000,"maximum":1000},
 										"updatedAt": {"type":["string","null"]}
 									},
-									"required": ["dailyMax","dailyPerLevel","dailyRefined","minAccountDays","minLevel","minPlayHours","updatedAt"],
+									"required": ["dailyMax","dailyPerLevel","dailyPerReputation","dailyRefined","minAccountDays","minLevel","minPlayHours","minReputation","updatedAt"],
 									"additionalProperties": false
 								}
 							}
@@ -8716,13 +8720,15 @@
 								"properties": {
 									"dailyMax": {"type":"integer","minimum":0,"maximum":1000},
 									"dailyPerLevel": {"type":"integer","minimum":0,"maximum":100},
+									"dailyPerReputation": {"type":"integer","minimum":0,"maximum":100},
 									"dailyRefined": {"type":"integer","minimum":0,"maximum":1000},
 									"minAccountDays": {"type":"integer","minimum":0,"maximum":3650},
 									"minLevel": {"type":"integer","minimum":0,"maximum":500},
 									"minPlayHours": {"type":"integer","minimum":0,"maximum":10000},
+									"minReputation": {"type":"integer","minimum":-1000,"maximum":1000},
 									"reason": {"type":"string","minLength":3,"maxLength":500}
 								},
-								"required": ["dailyMax","dailyPerLevel","dailyRefined","minAccountDays","minLevel","minPlayHours","reason"]
+								"required": ["dailyMax","dailyPerLevel","dailyPerReputation","dailyRefined","minAccountDays","minLevel","minPlayHours","minReputation","reason"]
 							}
 						}
 					},
@@ -16603,9 +16609,13 @@
 											"checkedOnSteam": {"type":"boolean"},
 											"orderId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
 											"seenRequirements": {
-												"maxItems": 14,
+												"maxItems": 18,
 												"type": "array",
-												"items": {"type":"object","properties":{"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","steamBan","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]}},"required":["key","state"]}
+												"items": {
+													"type": "object",
+													"properties": {"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]}},
+													"required": ["key","state"]
+												}
 											}
 										},
 										"required": ["orderId"]
@@ -16615,9 +16625,13 @@
 										"properties": {
 											"checkedOnSteam": {"type":"boolean"},
 											"seenRequirements": {
-												"maxItems": 14,
+												"maxItems": 18,
 												"type": "array",
-												"items": {"type":"object","properties":{"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","steamBan","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]}},"required":["key","state"]}
+												"items": {
+													"type": "object",
+													"properties": {"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]}},
+													"required": ["key","state"]
+												}
 											},
 											"type": {"type":"string","enum":["Withdraw Gems","Buy Keys","Buy Refined"]},
 											"userId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
@@ -20680,7 +20694,7 @@
 												"type": "object",
 												"properties": {
 													"have": {"type":["number","null"]},
-													"key": {"type":"string","enum":["steam","level","playtime","accountAge","titanBan","steamBan","dailyLimit"]},
+													"key": {"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","dailyLimit"]},
 													"need": {"type":["number","null"]},
 													"state": {"type":"string","enum":["met","missing","unknown"]}
 												},
@@ -95099,7 +95113,7 @@
 															"type": "object",
 															"properties": {
 																"have": {"type":["number","null"]},
-																"key": {"type":"string","enum":["steam","level","playtime","accountAge","titanBan","steamBan","dailyLimit"]},
+																"key": {"type":"string","enum":["steam","level","playtime","accountAge","titanBan","tradeBan","steamBan","reputation","dailyLimit"]},
 																"need": {"type":["number","null"]},
 																"state": {"type":"string","enum":["met","missing","unknown"]}
 															},

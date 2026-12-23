@@ -88,6 +88,10 @@ describe("withdrawal requirements", () => {
 		expect(
 			(await put(admin, { ...next, minLevel: -1, reason: "safer" })).status
 		).toBe(400);
+		expect(
+			(await put(admin, { ...next, minReputation: -1001, reason: "safer" }))
+				.status
+		).toBe(400);
 		expect((await put(admin, { ...next, reason: "safer" })).status).toBe(200);
 		const { body } = await get<WithdrawalRequirementsResponse>(MINE, player);
 		expect(body.requirements.find((r) => r.key === "level")?.need).toBe(30);

@@ -27,6 +27,8 @@ const FIELDS: {
 	key: keyof WithdrawalSettings;
 	label: string;
 	max: number;
+	/** Lowest number allowed; 0 when it is left out. */
+	min?: number;
 }[] = [
 	{
 		hint: "Lowest Titan level. 0 turns this off.",
@@ -47,6 +49,13 @@ const FIELDS: {
 		max: 3650,
 	},
 	{
+		hint: "Lowest trade reputation. 0 means not below zero, -1000 lets everyone withdraw.",
+		key: "minReputation",
+		label: "Trade reputation",
+		max: 1000,
+		min: -1000,
+	},
+	{
 		hint: "Refined per player in 24 hours at the lowest level. 0 stops withdrawals at that level.",
 		key: "dailyRefined",
 		label: "Daily limit (refined)",
@@ -56,6 +65,12 @@ const FIELDS: {
 		hint: "More refined per 24 hours for each level above the lowest one.",
 		key: "dailyPerLevel",
 		label: "Extra per level (refined)",
+		max: 100,
+	},
+	{
+		hint: "More refined per 24 hours for each point of trade reputation above 0.",
+		key: "dailyPerReputation",
+		label: "Extra per reputation point (refined)",
 		max: 100,
 	},
 	{
@@ -71,10 +86,12 @@ type Draft = Record<keyof WithdrawalSettings, string>;
 const toDraft = (s: WithdrawalSettings): Draft => ({
 	dailyMax: String(s.dailyMax),
 	dailyPerLevel: String(s.dailyPerLevel),
+	dailyPerReputation: String(s.dailyPerReputation),
 	dailyRefined: String(s.dailyRefined),
 	minAccountDays: String(s.minAccountDays),
 	minLevel: String(s.minLevel),
 	minPlayHours: String(s.minPlayHours),
+	minReputation: String(s.minReputation),
 });
 
 function SettingsEditor({ data }: { data: WithdrawalSettingsResponse }) {
@@ -104,8 +121,9 @@ function SettingsEditor({ data }: { data: WithdrawalSettingsResponse }) {
 		FIELDS.map((f) => [f.key, Number.parseInt(draft[f.key], 10)])
 	) as WithdrawalSettings;
 	const valid =
-		FIELDS.every((f) => parsed[f.key] >= 0 && parsed[f.key] <= f.max) &&
-		reason.trim().length >= 3;
+		FIELDS.every(
+			(f) => parsed[f.key] >= (f.min ?? 0) && parsed[f.key] <= f.max
+		) && reason.trim().length >= 3;
 	const submit = (e: FormEvent) => {
 		e.preventDefault();
 		save.mutate({ ...parsed, reason: reason.trim() });
@@ -129,9 +147,9 @@ function SettingsEditor({ data }: { data: WithdrawalSettingsResponse }) {
 							</FieldLabel>
 							<Input
 								id={`withdrawals-${f.key}`}
-								inputMode="numeric"
+								inputMode={f.min ? "text" : "numeric"}
 								max={f.max}
-								min={0}
+								min={f.min ?? 0}
 								onChange={(e) =>
 									setDraft((d) => ({ ...d, [f.key]: e.target.value }))
 								}

@@ -18,10 +18,12 @@ export async function openWithdrawals(): Promise<void> {
 			$set: {
 				dailyMax: 1000,
 				dailyPerLevel: 0,
+				dailyPerReputation: 0,
 				dailyRefined: 1000,
 				minAccountDays: 0,
 				minLevel: 0,
 				minPlayHours: 0,
+				minReputation: -1000,
 			},
 		},
 		{ upsert: true }

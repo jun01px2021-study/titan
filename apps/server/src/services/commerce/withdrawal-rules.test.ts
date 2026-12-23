@@ -1,6 +1,7 @@
 // Who may withdraw metal (#1695): every requirement on its own, Steam that
 // does not answer, and what the daily limit counts.
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { WITHDRAWAL_DEFAULTS } from "@hype/contracts/withdrawal-limits";
 import type { WithdrawalRequirement } from "@hype/contracts/withdrawal-requirements";
 import {
 	BanModel,
@@ -11,6 +12,8 @@ import {
 	ServerPlaytimeModel,
 	SteamBanCheckModel,
 	StockModel,
+	TradeBanModel,
+	TradeRatingModel,
 	WithdrawalSettingsModel,
 } from "@hype/db";
 
@@ -25,6 +28,7 @@ import {
 	setupTestDb,
 } from "./test-helpers";
 import { cleanSteamAnswer } from "./testing/open-withdrawals";
+import { giveTestTradeBan, rateTestPlayer } from "./testing/trade-standing";
 import { checkWithdrawals, withdrawalRequirements } from "./withdrawal-rules";
 
 setupTestDb("withdrawal-rules");
@@ -79,6 +83,8 @@ beforeEach(async () => {
 			ServerPlaytimeModel,
 			SteamBanCheckModel,
 			StockModel,
+			TradeBanModel,
+			TradeRatingModel,
 			WithdrawalSettingsModel,
 		].map((m) => m.collection.deleteMany({}))
 	);
@@ -106,7 +112,9 @@ describe("each requirement at the order", () => {
 			"playtime",
 			"accountAge",
 			"titanBan",
+			"tradeBan",
 			"steamBan",
+			"reputation",
 			"dailyLimit",
 		]);
 		const { order } = await withdrawGems(userId, 10, key());
@@ -175,6 +183,18 @@ describe("each requirement at the order", () => {
 				}),
 		],
 		[
+			"a trade ban on titan",
+			"tradeBan",
+			"missing",
+			(p) => giveTestTradeBan(p.userId, p.steamId),
+		],
+		[
+			"a reputation below zero",
+			"reputation",
+			"missing",
+			(p) => rateTestPlayer(p.userId, 1, "negative"),
+		],
+		[
 			"a Steam trade ban",
 			"steamBan",
 			"missing",
@@ -237,6 +257,39 @@ describe("each requirement at the order", () => {
 				steamId: p.steamId,
 			},
 		]);
+		expect(await missingOf(p.userId)).toEqual([]);
+	});
+
+	test("an ended or lifted trade ban does not count", async () => {
+		const p = await player();
+		await giveTestTradeBan(p.userId, p.steamId, { expiresAt: ago(1) });
+		await giveTestTradeBan(p.userId, p.steamId, { liftedAt: ago(1) });
+		expect(await missingOf(p.userId)).toEqual([]);
+	});
+
+	test("staff set the lowest reputation, also below zero", async () => {
+		const p = await player();
+		const lowest = (minReputation: number) =>
+			WithdrawalSettingsModel.updateOne(
+				{ key: "withdrawals" },
+				{
+					$set: { ...WITHDRAWAL_DEFAULTS, minReputation },
+				},
+				{ upsert: true }
+			);
+		await rateTestPlayer(p.userId, 2, "negative");
+		await lowest(-2);
+		expect(await missingOf(p.userId)).toEqual([]);
+		await lowest(-1);
+		expect(await missingOf(p.userId)).toEqual([
+			{ have: -2, key: "reputation", need: -1, state: "missing" },
+		]);
+	});
+
+	test("a rating that does not count changes nothing", async () => {
+		const p = await player();
+		await rateTestPlayer(p.userId, 1, "negative");
+		await TradeRatingModel.updateMany({}, { $set: { counted: false } });
 		expect(await missingOf(p.userId)).toEqual([]);
 	});
 
@@ -313,6 +366,22 @@ describe("the daily limit", () => {
 		const high = await player({ score: 25_000 + 500 * 20_000 });
 		expect(await limitOf(low.userId)).toMatchObject({ have: 0, need: 15 });
 		expect(await limitOf(high.userId)).toMatchObject({ have: 0, need: 50 });
+	});
+
+	test("grows with the reputation, and a bad one does not lower it", async () => {
+		const good = await player();
+		const bad = await player();
+		const best = await player();
+		await rateTestPlayer(good.userId, 3, "positive");
+		await rateTestPlayer(bad.userId, 3, "negative");
+		await rateTestPlayer(best.userId, 60, "positive");
+		expect(await limitOf(good.userId)).toMatchObject({ need: 13 });
+		expect(await limitOf(bad.userId)).toMatchObject({ need: 10 });
+		expect(await limitOf(best.userId)).toMatchObject({ need: 50 });
+		await withdrawGems(good.userId, 13, key());
+		await expect(withdrawGems(good.userId, 1, key())).rejects.toMatchObject({
+			code: "REQUIREMENTS_NOT_MET",
+		});
 	});
 
 	test("counts a failed withdrawal: it can still be delivered", async () => {

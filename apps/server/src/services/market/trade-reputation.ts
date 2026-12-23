@@ -8,10 +8,7 @@ import type {
 	TradeRating,
 	TradeReputation,
 } from "@hype/contracts/trade-reputation";
-import {
-	type TradeRatingValue,
-	tradeScore,
-} from "@hype/contracts/trade-reputation-limits";
+import type { TradeRatingValue } from "@hype/contracts/trade-reputation-limits";
 import { ProfileModel, TradeOfferModel, TradeRatingModel } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
@@ -21,9 +18,9 @@ import {
 	loadUserSummaries,
 	MarketError,
 	type ObjectId,
-	type Session,
 	unknownUser,
 } from "./common";
+import { ratingSums, scoresOf } from "./trade-scores";
 
 /** Ratings a page of the list holds. */
 const PAGE = 10;
@@ -35,24 +32,6 @@ const none = (): TradeReputation => ({
 	score: 0,
 	trades: 0,
 });
-
-interface RatingSum {
-	_id: { ratedId: ObjectId; value: TradeRatingValue };
-	count: number;
-	points: number;
-}
-
-const ratingSums = (userIds: ObjectId[], session?: Session) =>
-	TradeRatingModel.aggregate<RatingSum>([
-		{ $match: { counted: true, ratedId: { $in: userIds } } },
-		{
-			$group: {
-				_id: { ratedId: "$ratedId", value: "$value" },
-				count: { $sum: 1 },
-				points: { $sum: "$points" },
-			},
-		},
-	]).session(session ?? null);
 
 /** Finished trades by player, counted on one side of the offers. */
 const finishedTrades = (side: "partnerId" | "senderId", userIds: ObjectId[]) =>
@@ -77,13 +56,10 @@ async function reputationsOf(
 		finishedTrades("senderId", userIds),
 		finishedTrades("partnerId", userIds),
 	]);
-	const points = new Map<string, number>();
-	for (const sum of sums) {
-		const id = String(sum._id.ratedId);
-		const row = out.get(id);
+	for (const { _id, count } of sums) {
+		const row = out.get(String(_id.ratedId));
 		if (row) {
-			row[sum._id.value] = sum.count;
-			points.set(id, (points.get(id) ?? 0) + sum.points);
+			row[_id.value] = count;
 		}
 	}
 	for (const { _id, count } of [...sent, ...received]) {
@@ -92,10 +68,10 @@ async function reputationsOf(
 			row.trades += count;
 		}
 	}
-	for (const [id, sum] of points) {
+	for (const [id, score] of scoresOf(sums)) {
 		const row = out.get(id);
 		if (row) {
-			row.score = tradeScore(sum);
+			row.score = score;
 		}
 	}
 	return out;
