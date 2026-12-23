@@ -39,6 +39,8 @@ const stylesOf = (app: string) =>
 const ASKS_THE_BROWSER = /prefers-reduced-motion/;
 const STARTS_3D =
 	/<MercStageView\b|\bcreate(?:Merc|Play)Stage\(|\bWebGLRenderer\(|getContext\(\s*["']webgl|import\("@hype\/tf-stage"\)/;
+const QUIET_PRESENT =
+	/\[data-quiet\] \.adv-stage \.pr-unwrap \*,[^}]*animation: none !important/;
 const GATE = /\buse(?:Still3d|Lite)\(|\bisLite\(|\bprefersReducedMotion\(/;
 
 /** Files that draw 3D for the one file that decides whether it may start. */
@@ -160,6 +162,14 @@ describe("low performance mode", () => {
 			expect(text).toContain("data-lite-plays=");
 			expect(text).not.toContain("prefersReducedMotion");
 		}
+	});
+
+	test("the quiet look opens the drawn Advent present at once", () => {
+		const present = readFileSync(
+			join(ROOT, "apps/web/src/components/xmas/advent/presents.css"),
+			"utf8"
+		);
+		expect(present).toMatch(QUIET_PRESENT);
 	});
 
 	test("the lists above name files that exist", () => {

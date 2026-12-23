@@ -264,3 +264,9 @@
 		animation: none !important;
 	}
 }
+
+/* The quiet look: the present is open at once, also when it is the drawn one. */
+[data-quiet] .adv-stage .pr-unwrap *,
+[data-quiet] .adv-stage .adv-rise {
+	animation: none !important;
+}
