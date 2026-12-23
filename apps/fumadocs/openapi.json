@@ -24289,6 +24289,32 @@
 													"id": {"type":"string"},
 													"message": {"type":"string"},
 													"read": {"type":"boolean"},
+													"rewards": {
+														"description": "What the notification paid, best first",
+														"type": "object",
+														"properties": {
+															"items": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"amount": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}],"description":"Cents of credits, or gems; null for an item"},
+																		"currency": {"anyOf":[{"type":"string","enum":["credits","gems"]},{"type":"null"}]},
+																		"image": {"type":["string","null"]},
+																		"itemId": {"type":["string","null"]},
+																		"name": {"type":"string"},
+																		"quality": {"type":["string","null"]},
+																		"type": {"type":["string","null"]}
+																	},
+																	"required": ["amount","currency","image","itemId","name","quality","type"],
+																	"additionalProperties": false
+																}
+															},
+															"text": {"type":"string","description":"The message without the list of rewards"}
+														},
+														"required": ["items","text"],
+														"additionalProperties": false
+													},
 													"title": {"type":"string"},
 													"type": {"type":"string"},
 													"viewed": {"type":"boolean"}
