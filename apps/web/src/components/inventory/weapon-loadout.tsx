@@ -327,18 +327,12 @@ export function WeaponLoadout({ preset }: { preset: number }) {
 			aria-labelledby="loadout-weapons"
 			className="space-y-3 rounded-lg bg-tint p-3"
 		>
-			<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-				<h3
-					className="font-medium text-muted-foreground text-xs uppercase tracking-wide"
-					id="loadout-weapons"
-				>
-					Weapons
-				</h3>
-				<p className="text-muted-foreground text-xs">
-					You get these on every Titan server when you spawn or resupply, but
-					not in ranked matches or modes with their own weapons.
-				</p>
-			</div>
+			<h3
+				className="font-medium text-muted-foreground text-xs uppercase tracking-wide"
+				id="loadout-weapons"
+			>
+				Weapons
+			</h3>
 			{isPending ? (
 				<LoadingPart label="Loading weapons" loading>
 					<div
