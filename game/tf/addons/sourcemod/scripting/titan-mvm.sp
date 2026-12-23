@@ -44,6 +44,7 @@
 // cash-carry-pure: a Cash Pack used in setup carries over when the mission changes first (#1539).
 // upgrade-net: a big upgrade buy no longer overflows the player's connection (#900).
 // inspect-cash: the real cash of the player you inspect, in chat (#1327).
+// upgrade-lists, -pure, -read and -players: each player their own upgrade list on Machine Attacks (#1675).
 // autoupgrade-carry: a slot's upgrades work on a robot, Legend or loadout weapon in it too (#1647).
 // Renown's robot features (#883), each with its own titan_mvm_* switch: charge,
 // charge-pure, charge-look, charge-name, charge-boost, charge-chaos and charge-storm (Overclocked, gold
@@ -236,6 +237,7 @@ public void OnPluginStart()
 	CashKeep_Init();
 	CashCarry_Init();
 	UpgradeNet_Init();
+	UpLists_Init();
 	Charge_Init();
 	Special_Init();
 	Boss_Init();
@@ -317,6 +319,7 @@ public void OnMapStart()
 public void OnConfigsExecuted()
 {
 	MaVanilla_OnConfigsExecuted();
+	UpLists_OnConfigsExecuted();
 }
 
 public void OnMapEnd()
@@ -351,6 +354,7 @@ public void OnPluginEnd()
 	Cash_OnPluginEnd();
 	Rating_OnPluginEnd();
 	Guide_OnPluginEnd();
+	UpLists_OnPluginEnd();
 }
 
 public void OnClientDisconnect_Post(int client)
@@ -382,6 +386,7 @@ public void OnClientDisconnect(int client)
 	Perks_OnDisconnect(client);
 	InspectCash_OnDisconnect(client);
 	UpgradeNet_OnDisconnect(client);
+	UpLists_OnDisconnect(client);
 	Timer_OnDisconnect(client);
 	RatingTimes_OnDisconnect(client);
 	Guide_OnDisconnect(client);
@@ -401,6 +406,7 @@ public Action OnClientCommandKeyValues(int client, KeyValues kv)
 		TitanAfk_Touch(client);
 	}
 	InspectCash_OnCommand(client, section);
+	UpLists_BeforeCommand(client, section, kv); // first: the others read the place TF2 gets
 	AutoCarry_BeforeCommand(client, section);
 	return Spells_OnCommand(client, section) ? Plugin_Handled : Plugin_Continue;
 }
@@ -411,6 +417,7 @@ public void OnClientCommandKeyValues_Post(int client, KeyValues kv)
 	if (kv.GetSectionName(section, sizeof(section)))
 	{
 		AutoCarry_AfterCommand(client, section);
+		UpLists_AfterCommand(client);
 	}
 }
 
@@ -439,6 +446,7 @@ public void OnEntityCreated(int entity, const char[] classname)
 	Boss_OnEntityCreated(entity, classname);
 	Mods_OnEntityCreated(entity, classname);
 	Perks_OnEntityCreated(entity, classname);
+	UpLists_OnEntityCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)

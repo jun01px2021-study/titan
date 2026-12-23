@@ -8,6 +8,8 @@
 //   autoupgrade: <steamid> <class> skip <n> gold copies of the Golden skin (item 169), upgrades bought on them: <n>
 //                        after a batch that bought something, once per life and number (#1594). The second
 //                        number is read from the copies; "not read" without tf2attributes
+//                        where each player has their own list (upgrade-lists.sp, #1675) a buy names the list it
+//                        is from instead: PREMIUM-list, Scout-list
 // <why>:
 //   cash                 costs more than the cash: first in line at the next cash. Later steps that fit are
 //                        bought meanwhile
@@ -98,6 +100,7 @@ bool AutoUpgrade_Spend(int client, int class)
 		AutoUpgrade_Decide(client, class, AUTO_STEP_NONE, false, AUTO_SLOT_NONE, "-", 0, start, "no-list");
 		return false;
 	}
+	g_iAutoView = UpLists_AutoView(client);
 	char kind[8], reason[32];
 	s_bAutoHeld[client] = AutoLists_Holds(g_iAutoListFor, class);
 	if (s_bAutoHeld[client])
@@ -185,14 +188,18 @@ int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, const char[
 {
 	int group = AutoUpgrade_GroupOf(step.slot), levels = 0, known = 0;
 	bool wants = false;
-	char why[32];
+	char why[40], from[16];
 	AutoEntry entry;
 	for (int i = 0; i < g_hAutoList.Length && !limited; i++)
 	{
 		g_hAutoList.GetArray(i, entry);
-		if (entry.group != group || !StrEqual(entry.attr, step.attr, false))
+		if (entry.group != group || !AutoUpgrade_Sees(entry) || !StrEqual(entry.attr, step.attr, false))
 		{
 			continue;
+		}
+		if (!UpLists_NameIn(entry.lists & g_iAutoView, from, sizeof(from)))
+		{
+			strcopy(from, sizeof(from), kind);
 		}
 		int cost = AutoUpgrade_Price(entry, step.slot, class);
 		while (!AutoUpgrade_IsRefused(client, step.slot, i))
@@ -230,11 +237,11 @@ int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, const char[
 			count++;
 			if (s >= AUTO_STEP_REST)
 			{
-				FormatEx(why, sizeof(why), "rest level%d %s-list", levels, kind);
+				FormatEx(why, sizeof(why), "rest level%d %s-list", levels, from);
 			}
 			else
 			{
-				FormatEx(why, sizeof(why), "step%d level%d %s-list", s + 1, levels, kind);
+				FormatEx(why, sizeof(why), "step%d level%d %s-list", s + 1, levels, from);
 			}
 			AutoUpgrade_Decide(client, class, s, true, step.slot, entry.attr, cash - AutoUpgrade_Cash(client), cash, why);
 		}
@@ -255,11 +262,11 @@ int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, const char[
 	return levels;
 }
 
-/** Once per class and list: how much of the plan the station sells. */
+/** Once per class and list, or set of own lists: how much of the plan the station sells. */
 static void AutoUpgrade_LogCover(int client, int class, ArrayList plan, const char[] kind)
 {
 	char key[16], list[24];
-	FormatEx(list, sizeof(list), "%d", g_iAutoListGen);
+	FormatEx(list, sizeof(list), "%d:%d", g_iAutoListGen, g_iAutoView);
 	if (!AutoUpgrade_IsNews(client, class, AUTO_STEP_COVER, list, key, sizeof(key)))
 	{
 		return;
@@ -339,6 +346,7 @@ void AutoUpgrade_Decide(int client, int class, int step, bool buy, int slot, con
 static void AutoUpgrade_Session(int client, bool begin)
 {
 	KeyValues kv;
+	UpLists_OwnCommand(true); // off again when the batch is over
 	if (begin)
 	{
 		AddNormalSoundHook(AutoUpgrade_HoldSound);
@@ -359,6 +367,7 @@ static void AutoUpgrade_Session(int client, bool begin)
 	delete kv;
 	if (!begin)
 	{
+		UpLists_OwnCommand(false);
 		RemoveNormalSoundHook(AutoUpgrade_HoldSound);
 		if (!s_bAutoZone)
 		{

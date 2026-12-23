@@ -10,12 +10,15 @@
 #define AUTO_GROUP_CANTEEN 2
 #define AUTO_MAX_BUYS 40
 #define AUTO_LIST_RETRY 10.0
+/** Stands for a file name where each player has their own list. */
+#define AUTO_POOL_PATH "each player's own lists"
 
 enum struct AutoEntry
 {
 	char attr[AUTO_ATTR_LEN];
 	int cost;
 	int group;
+	int lists;   // the lists that have it, one bit each (upgrade-lists.sp)
 }
 
 enum struct AutoStep
@@ -33,6 +36,7 @@ ArrayList g_hAutoList;          // the station's list: AutoEntry, in TF2's order
 ArrayList g_hAutoPlans[10];     // per TFClassType: AutoStep
 int g_iAutoListGen;             // goes up whenever g_hAutoList is read again
 int g_iAutoListFor;             // whose list it is: a TFClassType, AUTO_LIST_SHARED or AUTO_LIST_UNKNOWN
+int g_iAutoView = -1;           // what counts for the player whose cash is spent now: bits of AutoEntry.lists
 static StringMap s_hAutoUnknown;   // the unknown lists named in the log on this map
 static char s_sAutoListPath[PLATFORM_MAX_PATH];
 static char s_sAutoListEvent[PLATFORM_MAX_PATH];
@@ -71,11 +75,22 @@ void AutoUpgrade_OnFileChanged(Event event, const char[] name, bool dontBroadcas
  * system, as upgrade-menu.sp does: most Machine Attacks maps carry their lists inside the map file, and
  * reading those line by line gave nothing (#1327). TF2's own list is used only where the map names no
  * other: with another map list the upgrade indexes differ, so a list that cannot be read buys nothing.
- * It is tried again every AUTO_LIST_RETRY seconds.
+ * It is tried again every AUTO_LIST_RETRY seconds. Where each player has their own list (upgrade-lists.sp, #1675)
+ * it is every list of the map together, and g_iAutoView says which of them count for the player.
  */
 bool AutoUpgrade_Refresh()
 {
 	char path[PLATFORM_MAX_PATH];
+	if (UpLists_On())
+	{
+		FormatEx(path, sizeof(path), "%s (%d)", AUTO_POOL_PATH, UpLists_Gen());
+		if (!StrEqual(path, s_sAutoListPath))
+		{
+			strcopy(s_sAutoListPath, sizeof(s_sAutoListPath), path);
+			AutoUpgrade_ReadPool();
+		}
+		return g_hAutoList.Length > 0;
+	}
 	if (FindSendPropInfo("CTFGameRulesProxy", "m_pszCustomUpgradesFile") != -1)
 	{
 		GameRules_GetPropString("m_pszCustomUpgradesFile", path, sizeof(path));
@@ -111,6 +126,28 @@ bool AutoUpgrade_Refresh()
 		AutoUpgrade_LogList(path, parsed);
 	}
 	return g_hAutoList.Length > 0;
+}
+
+/** Every upgrade of the map's lists, in the order of the combined one that TF2's server has. */
+static void AutoUpgrade_ReadPool()
+{
+	AutoEntry entry;
+	float increment;
+	g_iAutoListFor = AUTO_LIST_SHARED; // nobody waits for a list: g_iAutoView leaves the other classes' ones out
+	g_iAutoListGen++;
+	g_hAutoList.Clear();
+	for (int i = 0; i < UpLists_Count(); i++)
+	{
+		UpLists_Entry(i, entry.attr, sizeof(entry.attr), increment, entry.cost, entry.group, entry.lists);
+		g_hAutoList.PushArray(entry);
+	}
+	LogMessage("autoupgrade: read %d upgrades from %s", g_hAutoList.Length, AUTO_POOL_PATH);
+}
+
+/** True when the upgrade is on a list that counts for the player whose cash is spent now. */
+bool AutoUpgrade_Sees(AutoEntry entry)
+{
+	return (entry.lists & g_iAutoView) != 0;
 }
 
 /** Says which list is in use, or why it gave nothing. */
@@ -153,7 +190,7 @@ static void AutoUpgrade_LogList(const char[] path, bool parsed)
 /** For the log: "MA" for the Machine Attacks lists (mvm_pu*.txt, scripts/ma_pu), "stock" for TF2's, else "custom". */
 void AutoUpgrade_ListKind(char[] out, int size)
 {
-	if (StrContains(s_sAutoListPath, "mvm_pu", false) != -1 || StrContains(s_sAutoListPath, "ma_pu", false) != -1)
+	if (UpLists_On() || StrContains(s_sAutoListPath, "mvm_pu", false) != -1 || StrContains(s_sAutoListPath, "ma_pu", false) != -1)
 	{
 		strcopy(out, size, "MA");
 	}
@@ -167,7 +204,7 @@ void AutoUpgrade_ListKind(char[] out, int size)
 	}
 }
 
-/** True when the station's list has the upgrade of a plan step. */
+/** True when the station's list has the upgrade of a plan step, for the player whose cash is spent now. */
 bool AutoUpgrade_ListHas(AutoStep step)
 {
 	int group = AutoUpgrade_GroupOf(step.slot);
@@ -175,7 +212,7 @@ bool AutoUpgrade_ListHas(AutoStep step)
 	for (int i = 0; i < g_hAutoList.Length; i++)
 	{
 		g_hAutoList.GetArray(i, entry);
-		if (entry.group == group && StrEqual(entry.attr, step.attr, false))
+		if (entry.group == group && AutoUpgrade_Sees(entry) && StrEqual(entry.attr, step.attr, false))
 		{
 			return true;
 		}
@@ -226,6 +263,7 @@ static void AutoUpgrade_ParseBlock(KeyValues kv, const char[] block, int group)
 			TrimString(entry.attr);
 			entry.cost = kv.GetNum("cost");
 			entry.group = kv.GetNum("ui_group", group);
+			entry.lists = -1;
 			g_hAutoList.PushArray(entry);
 		}
 		while (kv.GotoNextKey());

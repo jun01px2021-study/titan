@@ -16,8 +16,9 @@
 // and these lists are TF2 upgrade files the maps switch between, so it was not used.
 //
 // The upgrade index TF2 takes is the entry's place in its list: ItemUpgrades first, then
-// PlayerUpgrades (CMannVsMachineUpgradeManager). Players with a custom list get a one-line hint
-// the first time they step into a station on the map.
+// PlayerUpgrades (CMannVsMachineUpgradeManager). Where each player has their own list (upgrade-lists.sp, #1675)
+// the menu shows that player's lists together, and the index is the place in the combined list. Players with a
+// custom list get a one-line hint the first time they step into a station on the map.
 
 #include "autoupgrade-names.sp"
 
@@ -28,19 +29,11 @@
 #define UPGRADE_SLOT_PLAYER -1
 #define UPGRADE_SLOT_CANTEEN 9
 
-enum struct UpgradeEntry
-{
-	char attr[UPGRADE_MENU_ATTR_LEN];
-	float increment;
-	int cost;
-	int group;
-}
+#include "upgrade-menu-list.sp"
 
 static bool s_bUpgradeMenuReady;
-static ArrayList s_hUpgrades;
 static char s_sUpgradesPath[PLATFORM_MAX_PATH];
 static char s_sUpgradesEvent[PLATFORM_MAX_PATH];
-static int s_iUpgradesGen;
 static int s_iMenuSlot[MAXPLAYERS + 1];
 static int s_iMenuUser[MAXPLAYERS + 1];
 static bool s_bHinted[MAXPLAYERS + 1];
@@ -52,15 +45,15 @@ void UpgradeMenu_OnMapStart()
 	if (!s_bUpgradeMenuReady)
 	{
 		s_bUpgradeMenuReady = true;
-		s_hUpgrades = new ArrayList(sizeof(UpgradeEntry));
+		g_hUpgrades = new ArrayList(sizeof(UpgradeEntry));
 		RegConsoleCmd("sm_upgrades", Command_Upgrades, "Buy MvM upgrades from a menu while you stand in an upgrade station (custom upgrade lists, such as Machine Attacks)");
 		HookEventEx("upgrades_file_changed", UpgradeMenu_OnFileChanged);
 		HookEntityOutput("func_upgradestation", "OnStartTouch", UpgradeMenu_OnStationTouch);
 	}
 	s_sUpgradesPath[0] = '\0';
 	s_sUpgradesEvent[0] = '\0';
-	s_hUpgrades.Clear();
-	s_iUpgradesGen++;
+	g_hUpgrades.Clear();
+	g_iUpgradesGen++;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		s_bHinted[client] = false;
@@ -126,6 +119,16 @@ static void UpgradeMenu_Own(int client)
 static bool UpgradeMenu_Refresh()
 {
 	char path[PLATFORM_MAX_PATH];
+	if (UpLists_On())
+	{
+		FormatEx(path, sizeof(path), "the lists together (%d)", UpLists_Gen());
+		if (!StrEqual(path, s_sUpgradesPath))
+		{
+			strcopy(s_sUpgradesPath, sizeof(s_sUpgradesPath), path);
+			UpgradeMenu_ReadPool();
+		}
+		return g_hUpgrades.Length > 0;
+	}
 	if (FindSendPropInfo("CTFGameRulesProxy", "m_pszCustomUpgradesFile") != -1)
 	{
 		GameRules_GetPropString("m_pszCustomUpgradesFile", path, sizeof(path));
@@ -140,11 +143,11 @@ static bool UpgradeMenu_Refresh()
 	}
 	if (StrEqual(path, s_sUpgradesPath))
 	{
-		return s_hUpgrades.Length > 0;
+		return g_hUpgrades.Length > 0;
 	}
 	strcopy(s_sUpgradesPath, sizeof(s_sUpgradesPath), path);
-	s_hUpgrades.Clear();
-	s_iUpgradesGen++;
+	g_hUpgrades.Clear();
+	g_iUpgradesGen++;
 	KeyValues kv = new KeyValues("upgrades");
 	if (kv.ImportFromFile(path))
 	{
@@ -152,43 +155,8 @@ static bool UpgradeMenu_Refresh()
 		UpgradeMenu_ParseBlock(kv, "PlayerUpgrades", UPGRADE_GROUP_PLAYER);
 	}
 	delete kv;
-	LogMessage("titan-mvm: upgrade menu loaded %d upgrades from %s", s_hUpgrades.Length, path);
-	return s_hUpgrades.Length > 0;
-}
-
-/** As TF2 reads a block: an entry without all five keys ends the block. */
-static void UpgradeMenu_ParseBlock(KeyValues kv, const char[] block, int group)
-{
-	if (!kv.JumpToKey(block))
-	{
-		return;
-	}
-	if (kv.GotoFirstSubKey())
-	{
-		static const char required[][] = { "attribute", "icon", "increment", "cap", "cost" };
-		do
-		{
-			for (int i = 0; i < sizeof(required); i++)
-			{
-				if (kv.GetDataType(required[i]) == KvData_None)
-				{
-					kv.GoBack();
-					kv.GoBack();
-					return;
-				}
-			}
-			UpgradeEntry entry;
-			kv.GetString("attribute", entry.attr, sizeof(entry.attr));
-			TrimString(entry.attr);
-			entry.increment = kv.GetFloat("increment");
-			entry.cost = kv.GetNum("cost");
-			entry.group = kv.GetNum("ui_group", group);
-			s_hUpgrades.PushArray(entry);
-		}
-		while (kv.GotoNextKey());
-		kv.GoBack();
-	}
-	kv.GoBack();
+	LogMessage("titan-mvm: upgrade menu loaded %d upgrades from %s", g_hUpgrades.Length, path);
+	return g_hUpgrades.Length > 0;
 }
 
 static int UpgradeMenu_Slots(int client, int[] slots)
@@ -307,15 +275,16 @@ static void UpgradeMenu_ShowUpgrades(int client, int first)
 	Menu menu = new Menu(UpgradeMenu_OnUpgrade);
 	Titan_MenuTitle(menu, "%s ($%d)", name, UpgradeMenu_Cash(client));
 	menu.ExitBackButton = true;
+	int view = UpLists_MenuView(client);
 	UpgradeEntry entry;
-	for (int i = 0; i < s_hUpgrades.Length; i++)
+	for (int i = 0; i < g_hUpgrades.Length; i++)
 	{
-		s_hUpgrades.GetArray(i, entry);
-		if (entry.group != group)
+		g_hUpgrades.GetArray(i, entry);
+		if (entry.group != group || !(entry.lists & view))
 		{
 			continue;
 		}
-		FormatEx(info, sizeof(info), "%d:%d:%s", s_iUpgradesGen, i, entry.attr);
+		FormatEx(info, sizeof(info), "%d:%d:%s", g_iUpgradesGen, i, entry.attr);
 		UpgradeMenu_FormatStep(entry.increment, step, sizeof(step));
 		AutoName_Of(entry.attr, name, sizeof(name));
 		name[0] = CharToUpper(name[0]);
@@ -367,13 +336,14 @@ static void UpgradeMenu_Choose(int client, const char[] info)
 	int index = StringToInt(parts[1]);
 	int group = UpgradeMenu_GroupOf(s_iMenuSlot[client]);
 	UpgradeEntry entry;
-	if (StringToInt(parts[0]) != s_iUpgradesGen)
+	if (StringToInt(parts[0]) != g_iUpgradesGen)
 	{
+		int view = UpLists_MenuView(client);
 		index = -1;
-		for (int i = 0; i < s_hUpgrades.Length && index == -1; i++)
+		for (int i = 0; i < g_hUpgrades.Length && index == -1; i++)
 		{
-			s_hUpgrades.GetArray(i, entry);
-			if (entry.group == group && StrEqual(entry.attr, parts[2]))
+			g_hUpgrades.GetArray(i, entry);
+			if (entry.group == group && entry.lists & view && StrEqual(entry.attr, parts[2]))
 			{
 				index = i;
 			}
@@ -390,7 +360,7 @@ static void UpgradeMenu_Choose(int client, const char[] info)
 static void UpgradeMenu_Buy(int client, int index)
 {
 	UpgradeEntry entry;
-	s_hUpgrades.GetArray(index, entry);
+	g_hUpgrades.GetArray(index, entry);
 	int slot = s_iMenuSlot[client];
 	if (!IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Red || !GetEntProp(client, Prop_Send, "m_bInUpgradeZone"))
 	{
@@ -403,6 +373,7 @@ static void UpgradeMenu_Buy(int client, int index)
 		Titan_PrintToChat(client, "That costs $%d and you have $%d.", entry.cost, cash);
 		return;
 	}
+	UpLists_OwnCommand(true);
 	KeyValues kv = new KeyValues("MvM_UpgradesBegin");
 	FakeClientCommandKeyValues(client, kv);
 	delete kv;
@@ -418,6 +389,7 @@ static void UpgradeMenu_Buy(int client, int index)
 	kv.SetNum("num_upgrades", 0);
 	FakeClientCommandKeyValues(client, kv);
 	delete kv;
+	UpLists_OwnCommand(false);
 	int spent = cash - UpgradeMenu_Cash(client);
 	if (spent <= 0 && entry.cost > 0)
 	{
@@ -442,7 +414,7 @@ static void UpgradeMenu_RefusedKey(int client, int slot, int index, char[] key, 
 			item = GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
 		}
 	}
-	FormatEx(key, size, "%d:%d:%d:%d:%d", s_iUpgradesGen, view_as<int>(TF2_GetPlayerClass(client)), slot, item, index);
+	FormatEx(key, size, "%d:%d:%d:%d:%d", g_iUpgradesGen, view_as<int>(TF2_GetPlayerClass(client)), slot, item, index);
 }
 
 static bool UpgradeMenu_IsRefused(int client, int slot, int index)

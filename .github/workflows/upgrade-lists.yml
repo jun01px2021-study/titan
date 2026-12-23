@@ -1,0 +1,51 @@
+# Each player their own upgrade list on Machine Attacks (titantf/titan#1675), on a real TF2 server with bots: two classes
+# buy from their own lists in the same wave, and every map of the rotation gives its lists and signs. The runner is the
+# server: no players, gone when the job ends. It downloads the whole game (about 14 GB), so it runs only when the
+# station's files change, or by hand. Steps: game/tests/upgrade-lists.sh.
+name: Upgrade lists on a server
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - game/tests/upgrade-lists*
+      - game/tests/tf2-server.sh
+      - game/tf/addons/sourcemod/scripting/titan-mvm/upgrade-*.sp
+      - game/tf/addons/sourcemod/scripting/titan-mvm/autoupgrade*.sp
+      - game/custom/mvm/scripts/ma_pu/**
+      - game/server/rotations/mvm.txt
+      - .github/workflows/upgrade-lists.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upgrade-lists
+
+jobs:
+  server:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Episode 2 has its lists inside the map, episode 8 has the files of ma_pu.
+        part: [play mvm_ma_ep2_3_v4, play mvm_ma_ep8_3_v4, maps 1/2, maps 2/2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Buy on a server
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          read -r what which <<<"$PART"
+          sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/upgrade-lists.sh "$what" "$which" "$RUNNER_TEMP/upgrade-lists"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: upgrade-lists-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/upgrade-lists
+          retention-days: 14

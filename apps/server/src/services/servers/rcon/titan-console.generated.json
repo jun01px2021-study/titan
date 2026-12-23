@@ -1615,6 +1615,14 @@
 			"plugin": "titan-mvm"
 		},
 		{
+			"default": "0",
+			"description": "Machine Attacks: each player has their own upgrade list, and a sign changes it for that player only (0 one list for everybody, as the maps have it); from the next map on",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_own_lists",
+			"plugin": "titan-mvm"
+		},
+		{
 			"default": "1",
 			"description": "Scale robots to the number of human defenders on mvm_ maps (0 off)",
 			"max": "1",

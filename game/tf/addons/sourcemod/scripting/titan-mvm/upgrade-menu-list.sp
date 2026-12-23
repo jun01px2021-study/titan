@@ -1,0 +1,63 @@
+// titan-mvm: the upgrades the menu shows (upgrade-menu.sp), read from the station's file or from the lists of
+// upgrade-lists.sp (#1675).
+
+enum struct UpgradeEntry
+{
+	char attr[UPGRADE_MENU_ATTR_LEN];
+	float increment;
+	int cost;
+	int group;
+	int lists;   // the lists that have it, one bit each (upgrade-lists.sp)
+}
+
+ArrayList g_hUpgrades;   // UpgradeEntry
+int g_iUpgradesGen;      // goes up whenever g_hUpgrades is read again
+
+/** Every upgrade of the map's lists, in the order of the combined one. */
+void UpgradeMenu_ReadPool()
+{
+	UpgradeEntry entry;
+	g_hUpgrades.Clear();
+	g_iUpgradesGen++;
+	for (int i = 0; i < UpLists_Count(); i++)
+	{
+		UpLists_Entry(i, entry.attr, sizeof(entry.attr), entry.increment, entry.cost, entry.group, entry.lists);
+		g_hUpgrades.PushArray(entry);
+	}
+}
+
+/** As TF2 reads a block: an entry without all five keys ends the block. */
+void UpgradeMenu_ParseBlock(KeyValues kv, const char[] block, int group)
+{
+	if (!kv.JumpToKey(block))
+	{
+		return;
+	}
+	if (kv.GotoFirstSubKey())
+	{
+		static const char required[][] = { "attribute", "icon", "increment", "cap", "cost" };
+		do
+		{
+			for (int i = 0; i < sizeof(required); i++)
+			{
+				if (kv.GetDataType(required[i]) == KvData_None)
+				{
+					kv.GoBack();
+					kv.GoBack();
+					return;
+				}
+			}
+			UpgradeEntry entry;
+			kv.GetString("attribute", entry.attr, sizeof(entry.attr));
+			TrimString(entry.attr);
+			entry.increment = kv.GetFloat("increment");
+			entry.cost = kv.GetNum("cost");
+			entry.group = kv.GetNum("ui_group", group);
+			entry.lists = -1;
+			g_hUpgrades.PushArray(entry);
+		}
+		while (kv.GotoNextKey());
+		kv.GoBack();
+	}
+	kv.GoBack();
+}

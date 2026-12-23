@@ -141,6 +141,22 @@
 				}
 			}
 
+			// titan-mvm (#1675): a Machine Attacks map switches the upgrade list for everybody.
+			"CTFGameRulesProxy::InputSetCustomUpgradesFile"
+			{
+				"signature"	"CTFGameRulesProxy::InputSetCustomUpgradesFile"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"entity"
+				"arguments"
+				{
+					"inputdata"
+					{
+						"type"	"int"
+					}
+				}
+			}
+
 			// titan-mvm (#900): a full refund tells every player about each upgrade step, with cost 0.
 			"CMannVsMachineStats::PlayerEvent_Upgraded"
 			{
@@ -319,6 +335,19 @@
 			{
 				"library"	"server"
 				"linux"		"@g_MannVsMachineUpgrades"
+			}
+
+			// titan-mvm (#1675): each player their own upgrade list. 32-bit only as well.
+			"CMannVsMachineUpgradeManager::LoadUpgradesFileFromPath"
+			{
+				"library"	"server"
+				"linux"		"@_ZN28CMannVsMachineUpgradeManager24LoadUpgradesFileFromPathEPKc"
+			}
+
+			"CTFGameRulesProxy::InputSetCustomUpgradesFile"
+			{
+				"library"	"server"
+				"linux"		"@_ZN17CTFGameRulesProxy26InputSetCustomUpgradesFileER11inputdata_t"
 			}
 
 			"CPopulationManager::SendUpgradesToPlayer"

@@ -6,15 +6,28 @@
 // them from the FastDL (sv_downloadurl) once, before they reach episode 7. Players who do not
 // see every upgrade on the station panel buy from !upgrades (upgrade-menu.sp).
 // Players who turn on auto-upgrade (!settings > General) get their cash spent on a class plan (autoupgrade.sp, #817, #1327).
+// Each player has their own list on those maps (upgrade-lists.sp, #1675).
 
 #define UPGRADE_FILES_FOLDER "scripts/ma_pu"
 
 #include "upgrade-menu.sp"
 #include "autoupgrade.sp"
+#include "upgrade-lists.sp"
+
+/** Bots buy nothing on their own. On the test server they do (game/tests/upgrade-lists.sh); no release has that. */
+bool Upgrade_IsBot(int client)
+{
+#if defined TITAN_BOTS_BUY
+	return client < 1;
+#else
+	return IsFakeClient(client);
+#endif
+}
 
 void UpgradeFiles_OnMapStart()
 {
 	UpgradeMenu_OnMapStart();
+	UpLists_Reset();
 	AutoUpgrade_OnMapStart();
 	char map[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));

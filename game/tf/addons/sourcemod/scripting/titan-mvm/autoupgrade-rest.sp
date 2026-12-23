@@ -53,7 +53,7 @@ void AutoRest_Spend(int client, int class, ArrayList plan, const char[] kind, in
 		{
 			g_hAutoList.GetArray(i, entry);
 			strcopy(step.attr, sizeof(step.attr), entry.attr);
-			if (entry.group != AutoUpgrade_GroupOf(step.slot) || AutoRest_Earlier(i, entry)
+			if (entry.group != AutoUpgrade_GroupOf(step.slot) || !AutoUpgrade_Sees(entry) || AutoRest_Earlier(i, entry)
 				|| (step.slot == AUTO_SLOT_PLAYER && StrEqual(entry.attr, AUTO_LEFT_OUT, false))
 				|| AutoRest_InPlan(plan, step) || AutoLists_Useless(step.attr, step.slot, weapon, clip)
 				|| !AutoUpgrade_CanTake(client, step, reason, sizeof(reason)))
@@ -138,14 +138,14 @@ static int AutoRest_Slots(int client, int class, int slots[6])
 	return count;
 }
 
-/** True when the list named this upgrade before: AutoUpgrade_BuyStep tries all entries of a name at once. */
+/** True when the player's lists named this upgrade before: AutoUpgrade_BuyStep tries all entries of a name at once. */
 static bool AutoRest_Earlier(int index, AutoEntry entry)
 {
 	AutoEntry other;
 	for (int i = 0; i < index; i++)
 	{
 		g_hAutoList.GetArray(i, other);
-		if (other.group == entry.group && StrEqual(other.attr, entry.attr, false))
+		if (other.group == entry.group && AutoUpgrade_Sees(other) && StrEqual(other.attr, entry.attr, false))
 		{
 			return true;
 		}

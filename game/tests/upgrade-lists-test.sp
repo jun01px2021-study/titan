@@ -1,0 +1,331 @@
+// Test plugin of game/tests/upgrade-lists.sh (titantf/titan#1675): a Scout and a Soldier, both bots, at the upgrade
+// station of a Machine Attacks map, next to the real titan-mvm built with TITAN_BOTS_BUY. Never on a live server.
+//
+//   uptest own    each player has their own list
+//   uptest off    titan_mvm_own_lists 0: one list for everybody, as the maps have it
+//
+// The buys take the way of a real station click: MVM_Upgrade from the bot, with a place in the bot's own list. What the
+// place has to be comes from this file's own reading of the map's list. The checks are the cash TF2 takes and the
+// attribute on the weapon or player afterwards. Lines: "UPTEST ok: ...", "UPTEST FAIL: ...", at the end "UPTEST DONE".
+#pragma semicolon 1
+#pragma newdecls required
+
+#include <sourcemod>
+#include <sdktools>
+#include <sdkhooks>
+#include <tf2>
+#include <tf2_stocks>
+#include <entitylump>
+#include <profiler>
+
+#define CASH 30000
+#define NO_ATTR -777.0
+#define AUTO_SECONDS 15
+
+enum struct Entry
+{
+	char attr[64];
+	int cost;
+	int group;
+}
+
+bool g_bOwn;
+int g_iStep;
+int g_iWait;
+int g_iFails;
+int g_iEvents;
+int g_iScout;
+int g_iSoldier;
+int g_iOut = -1;      // takes a number from a script: its "speed"
+char g_sFirst[PLATFORM_MAX_PATH];
+char g_sEvent[PLATFORM_MAX_PATH];
+Handle g_hTimer;
+
+public Plugin myinfo =
+{
+	name = "Titan test: upgrade lists",
+	author = "Titan",
+	description = "Buys from two lists with two bots",
+	version = "1.0.0",
+	url = "https://titan.tf"
+};
+
+public void OnPluginStart()
+{
+	RegServerCmd("uptest", Command_Test);
+	HookEvent("upgrades_file_changed", OnListForAll);
+}
+
+public void OnMapStart()
+{
+	g_hTimer = null;
+	g_iScout = 0;
+	g_iSoldier = 0;
+	g_iOut = -1;
+}
+
+/** Only sees the message when it goes to everybody. */
+public void OnListForAll(Event event, const char[] name, bool dontBroadcast)
+{
+	g_iEvents++;
+	event.GetString("path", g_sEvent, sizeof(g_sEvent));
+}
+
+void Check(bool ok, const char[] format, any ...)
+{
+	char text[400];
+	VFormat(text, sizeof(text), format, 3);
+	g_iFails += ok ? 0 : 1;
+	LogMessage("UPTEST %s: %s", ok ? "ok" : "FAIL", text);
+}
+
+Action Command_Test(int args)
+{
+	char mode[8];
+	GetCmdArg(1, mode, sizeof(mode));
+	g_bOwn = StrEqual(mode, "own");
+	g_iStep = 0;
+	g_iWait = 0;
+	g_iFails = 0;
+	delete g_hTimer;
+	g_hTimer = CreateTimer(1.0, Tick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	return Plugin_Handled;
+}
+
+bool Here(int bot)
+{
+	return bot > 0 && IsClientInGame(bot) && IsPlayerAlive(bot);
+}
+
+Action Tick(Handle timer)
+{
+	if (g_iStep > 1)
+	{
+		Keep(g_iScout);
+		Keep(g_iSoldier);
+	}
+	if (g_iWait > 0)
+	{
+		g_iWait--;
+		return Plugin_Continue;
+	}
+	int step = g_iStep++;
+	switch (step)
+	{
+		case 0:
+		{
+			g_iScout = CreateFakeClient("Test Scout");
+			g_iSoldier = CreateFakeClient("Test Soldier");
+			g_iWait = 3;
+		}
+		case 1:
+		{
+			Join(g_iScout, TFClass_Scout);
+			Join(g_iSoldier, TFClass_Soldier);
+			g_iOut = CreateEntityByName("info_target");
+			DispatchSpawn(g_iOut);
+			g_iWait = 4;
+		}
+		case 2:
+		{
+			if (!Here(g_iScout) || !Here(g_iSoldier))
+			{
+				Check(false, "the bots are not in the game");
+				return End();
+			}
+			FakeClientCommand(g_iScout, "sm_autoupgrade off");
+			FakeClientCommand(g_iSoldier, "sm_autoupgrade off");
+			GameRules_GetPropString("m_pszCustomUpgradesFile", g_sFirst, sizeof(g_sFirst));
+			g_iEvents = 0;
+			if (!g_bOwn)
+			{
+				g_iStep = 20;
+				return Plugin_Continue;
+			}
+		}
+		case 3: BuyList(g_iScout, "mvm_pu_scout");
+		case 4: BuyList(g_iSoldier, "mvm_pu_soldier");
+		case 5:
+		{
+			Sell(g_iScout, "mvm_pu_scout");
+			Shoot(g_iScout, "p");
+			g_iWait = 2;
+		}
+		case 6:
+		{
+			BuyList(g_iScout, "mvm_pu");
+			BuyList(g_iSoldier, "mvm_pu_soldier"); // the Scout's sign did not change it
+			SetCash(g_iScout, CASH);
+			Station(g_iScout, true);
+			Order(g_iScout, 0, 999, 1);
+			Station(g_iScout, false);
+			Check(Cash(g_iScout) == CASH, "a place that is not in the list buys nothing");
+			// The screen is open: a sign waits.
+			Station(g_iScout, true);
+			Shoot(g_iScout, "me");
+			g_iWait = 2;
+		}
+		case 7: Station(g_iScout, false);
+		case 8: BuyList(g_iScout, "mvm_pu_medic");
+		case 9: BuyList(g_iSoldier, "mvm_pu_soldier");
+		case 10: g_iStep = 20;
+
+		// Auto-upgrade in a wave.
+		case 20:
+		{
+			Clear(g_iScout);
+			Clear(g_iSoldier);
+			SetCash(g_iScout, 0);
+			SetCash(g_iSoldier, 0);
+			StartWave();
+			g_iWait = 5;
+		}
+		case 21, 22, 23, 24, 25, 26:
+		{
+			if (!Fighting())
+			{
+				StartWave();
+				g_iWait = 8;
+				return Plugin_Continue;
+			}
+			g_iStep = 27;
+		}
+		case 27:
+		{
+			Check(Fighting(), "a wave is running");
+			// Another class's sign: with own lists it is nobody else's business.
+			Shoot(g_iScout, g_bOwn ? "sn" : "sc");
+			g_iWait = 1;
+		}
+		case 28:
+		{
+			LogMessage("UPTEST auto-upgrade starts in the wave");
+			FakeClientCommand(g_iScout, "sm_autoupgrade on");
+			FakeClientCommand(g_iSoldier, "sm_autoupgrade on");
+		}
+		case 29:
+		{
+			static int seconds;
+			seconds = seconds >= AUTO_SECONDS ? 0 : seconds;
+			SetEntProp(g_iScout, Prop_Send, "m_bInUpgradeZone", 1);
+			SetEntProp(g_iSoldier, Prop_Send, "m_bInUpgradeZone", 1);
+			SetCash(g_iScout, CASH);
+			SetCash(g_iSoldier, CASH);
+			if (++seconds < AUTO_SECONDS)
+			{
+				g_iStep = 29;
+			}
+		}
+		case 30:
+		{
+			Check(Fighting(), "still the same wave after auto-upgrade");
+			LogMessage("UPTEST auto-upgrade stops");
+			FakeClientCommand(g_iScout, "sm_autoupgrade off");
+			FakeClientCommand(g_iSoldier, "sm_autoupgrade off");
+			Refund(g_iScout, "Scout");
+			Refund(g_iSoldier, "Soldier");
+		}
+		case 31:
+		{
+			if (!g_bOwn)
+			{
+				Check(g_iEvents > 0 && StrContains(g_sEvent, "mvm_pu") != -1, "off: a sign changed the list for everybody (%d messages, last %s)", g_iEvents, g_sEvent);
+				return End();
+			}
+			TF2_SetPlayerClass(g_iScout, TFClass_Pyro);
+			TF2_RespawnPlayer(g_iScout);
+			g_iWait = 2;
+		}
+		case 32: BuyList(g_iScout, "mvm_pu_pyro");
+		case 33:
+		{
+			ServerCommand("tf_mvm_jump_to_wave 1"); // the round starts again, and the map makes its signs again
+			g_iWait = 8;
+		}
+		case 34:
+		{
+			if (!IsPlayerAlive(g_iSoldier))
+			{
+				TF2_RespawnPlayer(g_iSoldier);
+			}
+			Shoot(g_iSoldier, "po");
+			g_iWait = 2;
+		}
+		case 35:
+		{
+			BuyList(g_iSoldier, "mvm_pu_po");
+			Shoot(g_iSoldier, "pa", true);
+			char now[PLATFORM_MAX_PATH];
+			GameRules_GetPropString("m_pszCustomUpgradesFile", now, sizeof(now));
+			Check(StrEqual(now, g_sFirst), "the game still names the map's first list (%s, now %s)", g_sFirst, now);
+			Check(g_iEvents == 0, "no list went to everybody (%d messages, last \"%s\")", g_iEvents, g_sEvent);
+			return End();
+		}
+	}
+	return Plugin_Continue;
+}
+
+Action End()
+{
+	LogMessage("UPTEST DONE %s fails=%d", g_bOwn ? "own" : "off", g_iFails);
+	g_hTimer = null;
+	return Plugin_Stop;
+}
+
+void Join(int bot, TFClassType class)
+{
+	if (bot < 1)
+	{
+		return;
+	}
+	ChangeClientTeam(bot, 2);
+	TF2_SetPlayerClass(bot, class);
+	TF2_RespawnPlayer(bot);
+}
+
+/** The robots of the wave cannot end the test. */
+void Keep(int bot)
+{
+	if (Here(bot))
+	{
+		SetEntProp(bot, Prop_Data, "m_takedamage", 0);
+	}
+}
+
+bool Fighting()
+{
+	int resource = FindEntityByClassname(-1, "tf_objective_resource");
+	return GameRules_GetRoundState() == RoundState_RoundRunning && resource != -1 && !GetEntProp(resource, Prop_Send, "m_bMannVsMachineBetweenWaves");
+}
+
+void StartWave()
+{
+	FakeClientCommand(g_iScout, "tournament_player_readystate 1");
+	FakeClientCommand(g_iSoldier, "tournament_player_readystate 1");
+	GameRules_SetPropFloat("m_flRestartRoundTime", GetGameTime() + 1.0);
+}
+
+void Shoot(int bot, const char[] sign, bool press = false)
+{
+	char want[32], name[64];
+	FormatEx(want, sizeof(want), "upgrade_button_%s", sign);
+	int button = -1;
+	while ((button = FindEntityByClassname(button, "func_button")) != -1)
+	{
+		GetEntPropString(button, Prop_Data, "m_iName", name, sizeof(name));
+		if (StrEqual(name, want, false))
+		{
+			LogMessage("UPTEST %N %s %s", bot, press ? "presses" : "shoots", want);
+			if (press)
+			{
+				AcceptEntityInput(button, "Use", bot, bot);
+				return;
+			}
+			SDKHooks_TakeDamage(button, bot, bot, 10.0, DMG_BULLET, -1, NULL_VECTOR, NULL_VECTOR, false);
+			return;
+		}
+	}
+	Check(false, "the map has no sign %s", want);
+}
+
+#include "upgrade-lists-buys.sp"

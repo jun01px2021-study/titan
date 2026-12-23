@@ -34,7 +34,9 @@
 //
 // The station's list is the one TF2 uses now: its stock list, or a custom list such as the Machine
 // Attacks lists (scripts/ma_pu) that episodes 7 and 8 switch to. A plan step the list does not have
-// is skipped, and on another class's list nothing is bought (autoupgrade-lists.sp), so the plans name the stock upgrades and, after them, the Machine Attacks class
+// is skipped, and on another class's list nothing is bought (autoupgrade-lists.sp). On Machine Attacks each
+// player has their own list (upgrade-lists.sp, #1675): there it buys from PREMIUM and the class's own list,
+// whatever sign anybody shoots. So the plans name the stock upgrades and, after them, the Machine Attacks class
 // upgrades. Buys go through TF2's own upgrade command, as !upgrades does (upgrade-menu.sp), so TF2
 // keeps the prices, the caps and the checkpoint of a lost wave. After a class change or a weapon swap the
 // cash of the old upgrades comes back (autoupgrade-lost.sp); autoupgrade-refund.sp is the full refund.
@@ -55,6 +57,7 @@
 #define REQUIRE_EXTENSIONS
 
 #include "autoupgrade-say.sp"
+#include "autoupgrade-quest.sp"
 #include "autoupgrade-data.sp"
 #include "autoupgrade-items.sp"
 #include "autoupgrade-hint.sp"
@@ -66,9 +69,6 @@
 #define AUTO_SETTING "mvmAutoUpgrade"
 #define AUTO_LOAD_WAIT 20.0
 #define AUTO_OPEN 5.0
-
-// Of titan-missions (sidequest-noupgrades.sp), optional.
-native bool TitanMissions_NoUpgradesRunning();
 
 enum AutoChoice
 {
@@ -144,7 +144,7 @@ void AutoUpgrade_OnSpawn(Event event, const char[] name, bool dontBroadcast)
 {
 	int user = event.GetInt("userid");
 	int client = GetClientOfUserId(user);
-	if (client < 1 || IsFakeClient(client) || !Mvm_Playing())
+	if (client < 1 || Upgrade_IsBot(client) || !Mvm_Playing())
 	{
 		return;
 	}
@@ -201,6 +201,12 @@ void AutoUpgrade_OnRetry(Event event, const char[] name, bool dontBroadcast)
 	{
 		AutoUpgrade_ForgetAll(client);
 	}
+}
+
+/** From upgrade-lists.sp: this player has another list, so their cash may buy something now. */
+void AutoUpgrade_ListPicked(int client)
+{
+	s_iAutoCash[client] = -1;
 }
 
 /** Every player is tried again, upgrades TF2 turned down included. */
@@ -396,18 +402,12 @@ static void AutoUpgrade_Move(int client)
 	}
 }
 
-static bool AutoUpgrade_QuestBlocks()
-{
-	return GetFeatureStatus(FeatureType_Native, "TitanMissions_NoUpgradesRunning") == FeatureStatus_Available
-		&& TitanMissions_NoUpgradesRunning();
-}
-
 Action AutoUpgrade_Tick(Handle timer)
 {
 	bool carrying[MAXPLAYERS + 1];
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (IsClientInGame(client) && !IsFakeClient(client))
+		if (IsClientInGame(client) && !Upgrade_IsBot(client))
 		{
 			AutoUpgrade_Own(client);
 			AutoHint_Tick(client);
@@ -417,7 +417,7 @@ Action AutoUpgrade_Tick(Handle timer)
 	bool checked = false, between = false;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!IsClientInGame(client) || IsFakeClient(client))
+		if (!IsClientInGame(client) || Upgrade_IsBot(client))
 		{
 			continue;
 		}
