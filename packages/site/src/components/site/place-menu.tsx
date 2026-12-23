@@ -59,7 +59,7 @@ export default function PlaceMenu({
 		})),
 		...under.map(({ id, item: { icon: Icon, title: name }, slot }, index) => ({
 			heading: index === 0 ? "Move under…" : undefined,
-			icon: Icon ? <Icon aria-hidden="true" /> : null,
+			icon: Icon ? <Icon aria-hidden="true" className="size-4" /> : null,
 			id: `under.${id}`,
 			label: name,
 			onSelect: () => onMove(slot),

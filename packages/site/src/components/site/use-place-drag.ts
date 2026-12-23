@@ -62,6 +62,8 @@ export function usePlaceDrag(
 		const byGrip = pressed === grip;
 		if (
 			event.button !== 0 ||
+			// The row's open menu sits outside it, but its presses bubble here.
+			!row.contains(event.target as Node) ||
 			!(box && grip) ||
 			(pressed && !byGrip) ||
 			(!byGrip && event.pointerType !== "mouse")
