@@ -14,6 +14,7 @@ import {
 	mvmCashPackJackpot,
 	mvmCashPackLarge,
 } from "./cash-piles-scene.js";
+import { mvmCashTrolley } from "./cash-trolley-scene.js";
 import { chatMegaphone } from "./chat-megaphone-scene.js";
 import { congaLine } from "./conga-line-scene.js";
 import { contractBooster } from "./contract-booster-scene.js";
@@ -139,6 +140,7 @@ const items: Record<string, ItemArt> = {
 	"mvm-cash-pack-huge": mvmCashPackHuge,
 	"mvm-cash-pack-jackpot": mvmCashPackJackpot,
 	"mvm-cash-pack-large": mvmCashPackLarge,
+	"mvm-cash-trolley": mvmCashTrolley,
 	"mvm-tour-ticket": mvmTourTicket,
 	"necro-smash-everyone": necroSmashEveryone,
 	"party-pack": partyPack,
