@@ -242,7 +242,11 @@ static int Sheen_Arg()
 {
 	char which[8];
 	GetCmdArg(1, which, sizeof(which));
-	return StrEqual(which, "sheen") || StrEqual(which, "effect") ? which[0] : 0;
+	if (StrEqual(which, "sheen") || StrEqual(which, "effect"))
+	{
+		return which[0];
+	}
+	return 0;
 }
 
 static bool Sheen_Ready(int client)
