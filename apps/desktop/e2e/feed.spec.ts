@@ -70,7 +70,13 @@ for (const [width, height] of [
 		expect(box?.width ?? 0).toBeGreaterThan(560);
 		expect(box?.width ?? 0).toBeLessThanOrEqual(900);
 		await shot(page, `wide-${width}`);
-		// Scrolled, the tabs stay under the title.
+		// Scrolled, the tabs stay under the title. The few made-up posts are too
+		// short to scroll in a tall window, so the feed is made longer first.
+		await page
+			.getByRole("region", { name: "Posts" })
+			.evaluate((el: HTMLElement) => {
+				el.style.minHeight = "3000px";
+			});
 		await page
 			.locator("[data-slot='page-body']:visible")
 			.evaluate((el) => el.scrollTo({ behavior: "instant", top: 400 }));
