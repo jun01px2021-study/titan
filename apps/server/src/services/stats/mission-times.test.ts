@@ -76,26 +76,27 @@ const rowsOf = ({
 	}));
 
 /** One finished run, a row per player with the recorder's field names. */
-const saveRun = (seconds: number, saved: Saved = {}) =>
-	NovusMissionCompletionModel.collection.insertMany(
-		rowsOf(saved).map((row) => ({
-			completedAt: saved.at ?? ago(DAY),
-			time: seconds,
-			...row,
-		}))
+const saveRun = (seconds: number, saved: Saved = {}) => {
+	// One moment for the whole team, as the recorder saves it.
+	const completedAt = saved.at ?? ago(DAY);
+	return NovusMissionCompletionModel.collection.insertMany(
+		rowsOf(saved).map((row) => ({ completedAt, time: seconds, ...row }))
 	);
+};
 
 /** One wave, won unless `extra` says so. */
-const saveWave = (wave: number, seconds: number, saved: Saved = {}) =>
-	NovusWaveModel.collection.insertMany(
+const saveWave = (wave: number, seconds: number, saved: Saved = {}) => {
+	const playedAt = saved.at ?? ago(DAY);
+	return NovusWaveModel.collection.insertMany(
 		rowsOf(saved).map((row) => ({
-			playedAt: saved.at ?? ago(DAY),
+			playedAt,
 			success: true,
 			time: seconds,
 			wave,
 			...row,
 		}))
 	);
+};
 
 const board = (
 	mission: string,
