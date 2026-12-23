@@ -32,10 +32,13 @@ export interface Api {
 
 export async function openSession(
 	browser: Browser,
-	role: SessionRole
+	role: SessionRole,
+	/** `touch`: a finger, not a mouse, so nothing hovers (use `tap`). */
+	{ touch = false }: { touch?: boolean } = {}
 ): Promise<Session> {
 	const context = await browser.newContext({
 		baseURL: BASE_URL,
+		hasTouch: touch,
 		storageState: storageStateFor(role),
 	});
 	const page = await context.newPage();

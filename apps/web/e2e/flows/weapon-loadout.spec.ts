@@ -5,7 +5,13 @@
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
-import { expect, type Page, type TestInfo, test } from "@playwright/test";
+import {
+	expect,
+	type Locator,
+	type Page,
+	type TestInfo,
+	test,
+} from "@playwright/test";
 
 import { ROLE_USERS, WEB_DIR } from "../env";
 import { forceTheme } from "../fixtures";
@@ -60,20 +66,24 @@ test("a kept weapon shows its wear and goes in a class slot (#1349, #1599)", asy
 	giveWeapons();
 	for (const { size, theme } of VIEWS) {
 		const at = `${size.width}-${theme}`;
+		const touch = size.width < 768;
 		// biome-ignore lint/performance/noAwaitInLoops: one screen after the other
-		const { api, context, page } = await openSession(browser, "user");
+		const { api, context, page } = await openSession(browser, "user", {
+			touch,
+		});
+		const press = (target: Locator) => (touch ? target.tap() : target.click());
 		await page.setViewportSize(size);
 		await forceTheme(page, theme);
 		await clearRewards(api);
 
 		// The inventory: a bar on the tile, the words in the inspect window.
-		await page.goto("/inventory/me?search=Giant+Heavy");
+		await page.goto("/inventory/me?q=Giant+Heavy");
 		const tile = page.locator("main button", {
 			has: page.getByRole("img", { name: MINIGUN }),
 		});
 		await expect(tile.first().getByRole("meter")).toBeVisible();
 		await look(page, info, `1599-inventory-${at}`);
-		await tile.first().click();
+		await press(tile.first());
 		const inspect = page.getByRole("dialog").filter({ hasText: MINIGUN });
 		await expect(inspect.getByText(WEAR)).toBeVisible();
 		await look(page, info, `1599-inspect-${at}`);
@@ -84,14 +94,14 @@ test("a kept weapon shows its wear and goes in a class slot (#1349, #1599)", asy
 		const slot = weapons.getByRole("button", { name: /^Primary: / });
 		await slot.scrollIntoViewIfNeeded();
 		await expect(slot).toHaveAccessibleName(/1 kept weapon$/);
-		await slot.click();
+		await press(slot);
 		const picker = page.getByRole("dialog", { name: "Heavy: primary weapon" });
 		await expect(picker.getByText(WEAR)).toBeVisible();
 		await look(page, info, `1349-picker-${at}`);
 		const saved = page.waitForResponse(
 			(r) => r.url().endsWith(HEAVY_PRIMARY) && r.request().method() === "PUT"
 		);
-		await picker.getByText(MINIGUN).first().click();
+		await press(picker.getByText(MINIGUN).first());
 		expect((await saved).status()).toBe(200);
 		await page.reload();
 		await slot.scrollIntoViewIfNeeded();
