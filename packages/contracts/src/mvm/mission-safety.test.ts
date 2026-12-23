@@ -164,6 +164,32 @@ describe("missionSafetyChecks", () => {
 			"cannot control the map",
 		],
 		[
+			"a tank output on the relay of the other",
+			schedule(
+				tank("OnKilledOutput { Target boss_deploy_relay Action Trigger }")
+			),
+			"cannot control the map",
+		],
+		[
+			"a tank output that does more than trigger",
+			schedule(
+				tank("OnBombDroppedOutput { Target boss_deploy_relay Action Kill }")
+			),
+			"cannot control the map",
+		],
+		[
+			"a tank relay with a parameter",
+			schedule(
+				tank("OnKilledOutput { Target boss_dead_relay Action Trigger Param 1 }")
+			),
+			"cannot control the map",
+		],
+		[
+			"a tank relay on a robot",
+			schedule(bot("OnKilledOutput { Target boss_dead_relay Action Trigger }")),
+			"cannot control the map",
+		],
+		[
 			"MissionUnloadOutput",
 			schedule("MissionUnloadOutput { Target a Action Kill }"),
 			"cannot control the map",
@@ -290,6 +316,20 @@ describe("what the server writes", () => {
 		group({ spawner: { ...newBot(), ...over } });
 	const boss = (over: Partial<Tank>) =>
 		group({ spawner: { ...newTank(), ...over } });
+
+	test("a new tank tells the map when it dies and delivers", () => {
+		expect(messages(boss({}))).toEqual([]);
+		const written = exportPop(boss({}));
+		expect(written).toContain("boss_dead_relay");
+		expect(written).toContain("boss_deploy_relay");
+	});
+
+	test("a tank read without outputs gets none", () => {
+		const read = schedule(tank("Speed 75"));
+		expect(messages(read)).toEqual([]);
+		expect(exportPop(read)).not.toContain("boss_d");
+	});
+
 	const support = (over: Partial<MissionEntry>): Mission => ({
 		...newMission(),
 		missions: [{ ...newMissionEntry(), ...over }],

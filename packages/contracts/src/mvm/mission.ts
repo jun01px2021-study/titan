@@ -4,7 +4,7 @@
 // reads back exactly as it was written. Keys the editor has no field for,
 // rafmod's own included, are kept as KeyValues in `extra` and written as is.
 
-import type { KvNode } from "./keyvalues";
+import { block, type KvNode, pair } from "./keyvalues";
 
 export const BOT_CLASSES = [
 	"Scout",
@@ -223,8 +223,18 @@ export const newBot = (): Bot => ({
 	weaponRestrictions: "",
 });
 
+/** An output that triggers a relay of the map, as Valve's missions write it. */
+export const relay = (key: string, target: string): KvNode =>
+	block(key, [pair("Target", target), pair("Action", "Trigger")]);
+
+/** What a Valve tank tells the map: the hatch blows, or the tank is gone. */
+const tankRelays = (): KvNode[] => [
+	relay("OnKilledOutput", "boss_dead_relay"),
+	relay("OnBombDroppedOutput", "boss_deploy_relay"),
+];
+
 export const newTank = (): Tank => ({
-	extra: [],
+	extra: tankRelays(),
 	health: "20000",
 	id: newId(),
 	kind: "tank",

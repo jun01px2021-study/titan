@@ -190,6 +190,7 @@ export function readSpawner(node: KvNode): Spawner | null {
 	if (nodes && key === "tank") {
 		const tank: Tank = {
 			...newTank(),
+			extra: [],
 			health: "",
 			name: "",
 			speed: "",

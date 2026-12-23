@@ -9,6 +9,7 @@ import { type Mission, STOCK_BASES } from "./mission";
 import type { Check } from "./mission-checks";
 import {
 	type BlockKind,
+	type RelayRule,
 	ruleOf,
 	type ValueRule,
 	valueProblem,
@@ -105,10 +106,16 @@ function isRelay(node: KvNode, target: string): boolean {
 	);
 }
 
-const RELAYS = {
+/** The one relay of the map each of these outputs may trigger. */
+const RELAYS: Readonly<Record<RelayRule, string>> = {
+	deadRelay: "boss_dead_relay",
+	deployRelay: "boss_deploy_relay",
 	doneRelay: "wave_finished_relay",
 	startRelay: "wave_start_relay",
-} as const;
+};
+
+const isRelayRule = (rule: ValueRule): rule is RelayRule =>
+	typeof rule === "string" && rule in RELAYS;
 
 /** Why a key without a rule is refused in a block of this kind. */
 function refusal(kind: BlockKind, key: string): string {
@@ -133,7 +140,7 @@ function nodeProblem(
 		return refusal(kind, node.key);
 	}
 	const key = node.key.slice(0, SHOWN);
-	if (rule === "doneRelay" || rule === "startRelay") {
+	if (isRelayRule(rule)) {
 		return isRelay(node, RELAYS[rule])
 			? null
 			: `${key} may only trigger ${RELAYS[rule]}: a mission cannot control the map`;

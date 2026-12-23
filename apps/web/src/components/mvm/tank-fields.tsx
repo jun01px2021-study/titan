@@ -50,6 +50,11 @@ const skinOptions = (skin: string): readonly ChoiceOption<string>[] =>
 
 const NEW = newTank();
 
+/** The outputs every new tank has are not a change of the maker's. */
+const USUAL: ReadonlySet<string> = new Set(
+	NEW.extra.map((node) => JSON.stringify(node))
+);
+
 /** How many settings behind Advanced are not as a new tank has them. */
 const advancedCount = (
 	{ extra, name, startNode }: Tank,
@@ -57,7 +62,7 @@ const advancedCount = (
 ): number =>
 	(name && name !== NEW.name ? 1 : 0) +
 	(startNode && startNode !== usual ? 1 : 0) +
-	extra.length;
+	extra.filter((node) => !USUAL.has(JSON.stringify(node))).length;
 
 export function TankFields({
 	onChange,

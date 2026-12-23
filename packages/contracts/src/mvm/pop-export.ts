@@ -3,15 +3,16 @@
 // rafmod's included, follow the editor's own keys of the same block.
 
 import { block, type KvNode, kvWord, pair, writeKv } from "./keyvalues";
-import type {
-	AttributeRow,
-	Bot,
-	Mission,
-	MissionEntry,
-	Spawner,
-	Tank,
-	Wave,
-	WaveSpawn,
+import {
+	type AttributeRow,
+	type Bot,
+	type Mission,
+	type MissionEntry,
+	relay,
+	type Spawner,
+	type Tank,
+	type Wave,
+	type WaveSpawn,
 } from "./mission";
 
 /** The first line of a mission that needs the sigsegv-mvm extension. */
@@ -117,9 +118,6 @@ function waveSpawnNodes(spawn: WaveSpawn): KvNode[] {
 		...spawnerNodes(spawn.spawner),
 	];
 }
-
-const relay = (key: string, target: string): KvNode =>
-	block(key, [pair("Target", target), pair("Action", "Trigger")]);
 
 function waveNodes(wave: Wave): KvNode[] {
 	return [

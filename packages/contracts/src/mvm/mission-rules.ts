@@ -31,16 +31,22 @@ export type BlockKind =
 	| "wave"
 	| "waveSpawn";
 
+/** The outputs Valve's own missions have: of a wave, and of a tank. */
+export type RelayRule =
+	| "deadRelay"
+	| "deployRelay"
+	| "doneRelay"
+	| "startRelay";
+
 /**
- * `file` is a sound, script sound or icon name; `doneRelay` and `startRelay`
- * are the two outputs Valve's own missions have, word for word.
+ * `file` is a sound, script sound or icon name; a relay rule is an
+ * output of Valve's own missions, which may only trigger that one relay.
  */
 export type ValueRule =
-	| "doneRelay"
+	| RelayRule
 	| "file"
 	| "flag"
 	| "number"
-	| "startRelay"
 	| "text"
 	| { block: BlockKind }
 	| { choice: readonly string[] };
@@ -157,6 +163,8 @@ const RULES: Readonly<Record<BlockKind, Rules>> = {
 	tank: rules({
 		health: "number",
 		name: "text",
+		onbombdroppedoutput: "deployRelay",
+		onkilledoutput: "deadRelay",
 		skin: "number",
 		speed: "number",
 		startingpathtracknode: "text",
@@ -203,7 +211,7 @@ const isOneOf = (list: readonly string[], value: string) =>
 
 /** What is wrong with a plain value, after the key's name; null when fine. */
 export function valueProblem(
-	rule: Exclude<ValueRule, { block: BlockKind } | "doneRelay" | "startRelay">,
+	rule: Exclude<ValueRule, { block: BlockKind } | RelayRule>,
 	value: string
 ): string | null {
 	const text = value.trim();
