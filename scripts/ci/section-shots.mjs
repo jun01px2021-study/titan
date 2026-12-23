@@ -24,11 +24,30 @@ const SPACES = /\s+/;
 
 /**
  * Per picture: the page, what to do before the shot (`steps`, with the page),
- * the part of the page to show (`from`, a selector whose top left corner is
+ * the part of the page to show (`from`, else all of `main`: its top left corner is
  * the window's; `pad` px around it; `top` is a selector further down whose top
  * edge is taken instead), and where the window stands (`place`).
  */
 const SECTIONS = {
+	activity: { path: "/activity" },
+	arcade: { path: "/arcade" },
+	battlepass: { path: "/battlepass" },
+	calendar: { path: "/calendar" },
+	contracts: { path: "/contracts" },
+	downloads: { path: "/downloads" },
+	forum: { path: "/forum" },
+	giveaways: { path: "/arcade/giveaways" },
+	guilds: { path: "/guilds" },
+	inventory: { path: "/inventory" },
+	items: { path: "/items" },
+	leaderboards: { path: "/leaderboards" },
+	loadout: { path: "/loadout" },
+	maps: { path: "/maps" },
+	market: { path: "/market" },
+	outpost: { path: "/outpost" },
+	servers: { path: "/servers" },
+	shop: { path: "/shop" },
+	stats: { path: "/stats" },
 	"studio-film": {
 		from: "main .grid.gap-5",
 		path: "/studio/film",
@@ -57,6 +76,9 @@ const SECTIONS = {
 		// The waves, not the row of files and "Sign in to save" above them.
 		top: 'main button[aria-label="Undo"]',
 	},
+	trading: { path: "/trading" },
+	"weapon-votes": { path: "/workshop/balance" },
+	workshop: { path: "/workshop" },
 };
 
 const VIEW = { height: 900, width: 1280 };
@@ -77,8 +99,11 @@ const browser = await chromium.launch({
 	args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
 });
 
+/** Pictures lower down a list come in a little after the page. */
+const pause = (page) => page.waitForTimeout(4000);
+
 /** The page's interface as a PNG, from `from` to the window's right and bottom. */
-async function shootPage(name, { from, pad = PAD, path, steps, top }) {
+async function shootPage(name, { from = "main", pad = PAD, path, steps, top }) {
 	const context = await browser.newContext({
 		colorScheme: "dark",
 		deviceScaleFactor: 2,
@@ -94,7 +119,7 @@ async function shootPage(name, { from, pad = PAD, path, steps, top }) {
 			waitUntil: "domcontentloaded",
 		});
 		await page.waitForTimeout(SETTLE_MS);
-		await steps?.(page);
+		await (steps ?? pause)(page);
 		// The cards stay up all year: no snow caps and no garlands on them.
 		await page.evaluate(() => {
 			document.documentElement.removeAttribute("data-season");
