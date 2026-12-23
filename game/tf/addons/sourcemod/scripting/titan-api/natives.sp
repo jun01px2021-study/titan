@@ -109,10 +109,17 @@ public any Native_RefreshPlayer(Handle plugin, int numParams)
 	int client = GetNativeCell(1);
 	char sections[512];
 	GetNativeString(2, sections, sizeof(sections));
-	if (Players_HasSession(client))
+	if (!Players_HasSession(client))
 	{
-		Players_FetchSnapshot(client, sections);
+		return 0;
 	}
+	if (g_bSnapshotInFlight[client])
+	{
+		// The GET on its way may be older than this request: ask again after it (#1447).
+		Players_RefetchAfterInFlight(client, sections[0] == '\0' ? "*" : sections);
+		return 0;
+	}
+	Players_FetchSnapshot(client, sections);
 	return 0;
 }
 
