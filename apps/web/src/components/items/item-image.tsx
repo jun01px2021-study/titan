@@ -4,6 +4,7 @@ import { isBuildingTitleItemType } from "@hype/contracts/building-titles";
 import { itemEffectOf } from "@hype/contracts/item-effects";
 import { isTitleItemType } from "@hype/contracts/player-titles";
 import { siteFlairOfImage } from "@hype/contracts/site-items";
+import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
 import { PackageIcon } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -297,11 +298,19 @@ function useItemArt({
  * `<span className="item-frame …" {...itemFrame(item.quality)} />`.
  * `data-quality` is there for the effects of the higher rarities, and `ref`
  * for the shine of Titanium, which runs only on screen.
+ *
+ * A copy with an effect (#1449) hands it over too, and the frame gets the
+ * purple Unusual border inside its rarity colour (#1724):
+ * `{...itemFrame(item.quality, { unusual: item.unusual })}`.
  */
-export const itemFrame = (quality: string | null | undefined) => {
+export const itemFrame = (
+	quality: string | null | undefined,
+	{ unusual }: { unusual?: UnusualEffectView | null } = {}
+) => {
 	const known = (normalizeQuality(quality) ?? "Common").toLowerCase();
 	return {
 		"data-quality": known,
+		"data-unusual": unusual ? "" : undefined,
 		ref: shineRef(known),
 		style: { "--q": qualityColor(quality) } as CSSProperties,
 	};

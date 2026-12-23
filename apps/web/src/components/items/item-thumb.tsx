@@ -1,6 +1,9 @@
 "use client";
 
+import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
+
+import { UnusualMark } from "@/components/items/unusual-mark";
 
 import type { EffectItem } from "./effect-art";
 import { ItemImg, itemFrame } from "./item-image";
@@ -14,6 +17,8 @@ import type { ShownItem } from "./preview/preview-data";
  * the corner. One tile for every item list, so none shows a bare icon (#771).
  * `size` is the tile's side in CSS pixels; with `fill` the tile is as wide as
  * its box, and `size` is about how wide that is (it picks the picture).
+ * An Unusual copy has the purple border and its mark (#1724). The effect is
+ * the one of the item in `preview`; a tile without a card passes `unusual`.
  */
 export function ItemThumb({
 	alt = "",
@@ -27,6 +32,7 @@ export function ItemThumb({
 	priority,
 	quality,
 	size = 32,
+	unusual = preview ? preview.unusual : null,
 }: {
 	alt?: string;
 	className?: string;
@@ -41,8 +47,10 @@ export function ItemThumb({
 	priority?: boolean;
 	quality: string | null | undefined;
 	size?: number;
+	/** The effect of the copy it shows, when `preview` does not carry it. */
+	unusual?: UnusualEffectView | null;
 }) {
-	const frame = itemFrame(quality);
+	const frame = itemFrame(quality, { unusual });
 	const small = size < 48;
 	// In pixels of the tile itself: a percentage padding would be taken from
 	// the row's width and squeeze the picture out of a small tile.
@@ -61,6 +69,7 @@ export function ItemThumb({
 				className
 			)}
 			data-quality={frame["data-quality"]}
+			data-unusual={frame["data-unusual"]}
 			ref={frame.ref}
 			style={{ ...frame.style, ...box }}
 		>
@@ -74,6 +83,15 @@ export function ItemThumb({
 				quality={quality}
 				size={size}
 			/>
+			{unusual ? (
+				<UnusualMark
+					className={cn(
+						"absolute",
+						small ? "top-0 left-0 size-3 [&>svg]:size-2" : "top-0.5 left-0.5"
+					)}
+					unusual={unusual}
+				/>
+			) : null}
 			{count !== undefined && count > 1 ? (
 				<span
 					className={cn(

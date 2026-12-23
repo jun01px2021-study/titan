@@ -274,7 +274,9 @@ export function ItemTile({
 	const many = count !== undefined && count > 1 ? count : undefined;
 	const box = tileBox(size);
 	const small = box.side < SMALL;
-	const frame = itemFrame(missing ? null : item.quality);
+	const frame = itemFrame(missing ? null : item.quality, {
+		unusual: missing ? null : item.unusual,
+	});
 	return (
 		<Tag
 			aria-label={label ?? tileLabel(item, note, many)}

@@ -80,6 +80,7 @@ export function PlainTile({
 		<span
 			className="item-frame relative flex aspect-square w-full items-center justify-center overflow-hidden p-[5%]"
 			data-quality={quality.toLowerCase()}
+			data-unusual={item.unusual ? "" : undefined}
 			ref={shineRef(quality)}
 			style={{ "--q": qualityColor(quality) } as CSSProperties}
 			title={picture ? item.name : undefined}
