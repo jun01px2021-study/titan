@@ -25,6 +25,7 @@
 #define GIBS       "models/buildables/amplifier_test/gibs/amp_gib"
 #define MATERIALS  "materials/models/buildables/amplifier_test/amplifier"
 #define MAX_EDICTS 2048
+#define AMP_VERSION "2.7"
 #define DEADRINGER 32
 
 public Plugin myinfo =
@@ -32,7 +33,7 @@ public Plugin myinfo =
 	name        = "The Amplifier",
 	author      = "RainBolt Dash, Jumento M.D., Naris, FlaminSarge; Titan port",
 	description = "Engineers build an Amplifier in place of a Dispenser: crits or mini-crits for teammates near it",
-	version     = "2.6",
+	version     = AMP_VERSION,
 	url         = "https://titan.tf"
 };
 
@@ -54,6 +55,7 @@ ConVar g_cvAnnounce;
 
 ArrayList g_hAmps;          // entity references of the Amplifiers
 bool g_bOn[MAX_EDICTS];     // built and working
+bool g_bMoved[MAX_EDICTS];  // put down again after a carry
 bool g_bModel;              // the model is on this server
 bool g_bLogged;
 int g_iBeam;
@@ -192,6 +194,7 @@ public void OnBuilt(Event event, const char[] name, bool dontBroadcast)
 	int at = g_hAmps.FindValue(ref);
 	int builder = GetEntPropEnt(ent, Prop_Send, "m_hBuilder");
 	g_bOn[ent] = false;
+	g_bMoved[ent] = at != -1;
 	if (builder < 1 || builder > MaxClients || !IsClientInGame(builder) || !g_bWants[builder] || !MayBuild(builder))
 	{
 		if (at != -1)   // an Amplifier put down again as a Dispenser
@@ -219,7 +222,8 @@ int TeamSkin(int ent)
 	return GetEntProp(ent, Prop_Send, "m_iTeamNum") == view_as<int>(TFTeam_Blue) ? 1 : 0;
 }
 
-// Built: the Amplifier turns on.
+// Built: the Amplifier turns on. Only m_bBuilding tells: MvM finishes a carried building, and any building
+// between waves, at once and leaves m_flPercentageConstructed at 0 for good (titantf/titan#1709).
 public Action Timer_Finish(Handle timer, int ref)
 {
 	int ent = EntRefToEntIndex(ref);
@@ -227,12 +231,20 @@ public Action Timer_Finish(Handle timer, int ref)
 	{
 		return Plugin_Stop;
 	}
-	if (GetEntPropFloat(ent, Prop_Send, "m_flPercentageConstructed") < 1.0 || GetEntProp(ent, Prop_Send, "m_bBuilding") != 0)
+	if (GetEntProp(ent, Prop_Send, "m_bCarried") != 0)   // picked up again: the next placement starts its own timer
+	{
+		return Plugin_Stop;
+	}
+	if (GetEntProp(ent, Prop_Send, "m_bBuilding") != 0)
 	{
 		return Plugin_Continue;
 	}
 	g_bOn[ent] = true;
-	SetEntProp(ent, Prop_Send, "m_iUpgradeLevel", 1);
+	LevelOne(ent);
+	if (g_bMoved[ent])
+	{
+		LogMessage("Amplifier %d works again after a carry", ent);
+	}
 	if (g_bModel)
 	{
 		SetEntityModel(ent, MODEL_MDL);
@@ -343,6 +355,16 @@ void RunAmp(int amp, TFCond cond, bool mvm)
 	TE_SendToAll();
 }
 
+// Both levels: below its highest level the game upgrades a building again and refuses to let it be picked up.
+void LevelOne(int amp)
+{
+	if (GetEntProp(amp, Prop_Send, "m_iUpgradeLevel") != 1 || GetEntProp(amp, Prop_Send, "m_iHighestUpgradeLevel") != 1)
+	{
+		SetEntProp(amp, Prop_Send, "m_iUpgradeLevel", 1);
+		SetEntProp(amp, Prop_Send, "m_iHighestUpgradeLevel", 1);
+	}
+}
+
 // The game may upgrade it or reset its model (an x1000 wrench hit): it stays a level 1 Amplifier.
 void KeepAmp(int amp)
 {
@@ -350,10 +372,7 @@ void KeepAmp(int amp)
 	{
 		SetEntProp(amp, Prop_Send, "m_bDisabled", 1);
 	}
-	if (GetEntProp(amp, Prop_Send, "m_iUpgradeLevel") != 1)
-	{
-		SetEntProp(amp, Prop_Send, "m_iUpgradeLevel", 1);
-	}
+	LevelOne(amp);
 	if (g_bModel)
 	{
 		char model[PLATFORM_MAX_PATH];

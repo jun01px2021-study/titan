@@ -86,6 +86,6 @@ void LogState()
 	char name[16];
 	TFCond cond = Condition();
 	ConditionName(cond, name, sizeof(name));
-	LogMessage("Amplifier on %s: MvM %d, x1000 %d, condition %d (%s), model on server %d", map, IsMvM(), X1000On(), cond, name, g_bModel);
-	PrintToServer("[Amplifier] on %s: MvM %d, x1000 %d, condition %d (%s), model on server %d", map, IsMvM(), X1000On(), cond, name, g_bModel);
+	LogMessage("Amplifier %s on %s: MvM %d, x1000 %d, condition %d (%s), model on server %d", AMP_VERSION, map, IsMvM(), X1000On(), cond, name, g_bModel);
+	PrintToServer("[Amplifier] %s on %s: MvM %d, x1000 %d, condition %d (%s), model on server %d", AMP_VERSION, map, IsMvM(), X1000On(), cond, name, g_bModel);
 }
