@@ -32,7 +32,8 @@ export function SiteKindChips({
 		<fieldset
 			aria-label="Kind of item"
 			className={cn(
-				"relative flex gap-1.5",
+				// A fieldset is as wide as its longest row unless told otherwise.
+				"relative flex min-w-0 gap-1.5",
 				wrap
 					? "flex-wrap"
 					: "max-sm:page-bleed overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
