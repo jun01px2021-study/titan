@@ -5,6 +5,7 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import { BASE_URL, storageStateFor } from "../env";
 import { routeDemoCdn } from "../fixtures";
+import { quietNetwork } from "../quiet-network";
 import { loadSeedIds } from "../routes";
 import { openSession } from "./helpers";
 
@@ -13,9 +14,7 @@ test.describe.configure({ mode: "default" });
 const ERROR_BOUNDARY = "Something went wrong";
 
 async function settle(page: Page) {
-	await page
-		.waitForLoadState("networkidle", { timeout: 5000 })
-		.catch(() => undefined);
+	await quietNetwork(page, 5000);
 	await page.waitForTimeout(300);
 }
 

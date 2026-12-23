@@ -18,14 +18,13 @@ import {
 
 import { BASE_URL, type SessionRole, storageStateFor } from "../env";
 import { forceTheme, routeDemoCdn } from "../fixtures";
+import { quietNetwork } from "../quiet-network";
 import { loadSeedIds } from "../routes";
 
 const ids = () => loadSeedIds().routes;
 
 async function settle(page: Page) {
-	await page
-		.waitForLoadState("networkidle", { timeout: 6000 })
-		.catch(() => undefined);
+	await quietNetwork(page, 6000);
 	await page.waitForTimeout(300);
 }
 

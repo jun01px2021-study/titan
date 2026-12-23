@@ -5,6 +5,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { BASE_URL } from "../env";
 import { routeDemoCdn } from "../fixtures";
+import { quietNetwork } from "../quiet-network";
 import { type Api, openSession } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
@@ -38,10 +39,7 @@ const first = (page: Page) => nameOf(list(page).first());
 /** Opens the list; a seeded account can have gift dialogs waiting over it. */
 async function openList(page: Page, path = "/servers") {
 	await page.goto(path);
-	// The live stream stays open, so networkidle may never come: cap it.
-	await page
-		.waitForLoadState("networkidle", { timeout: 5000 })
-		.catch(() => undefined);
+	await quietNetwork(page, 5000);
 	// Off the sidebar: it opens over the list while the pointer is on it.
 	await page.mouse.move(1000, 400);
 	const gift = page.getByRole("dialog").getByRole("button", {

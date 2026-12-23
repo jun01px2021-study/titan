@@ -17,6 +17,7 @@ import {
 
 import { BASE_URL, type SessionRole, storageStateFor } from "../env";
 import { forceTheme, routeDemoCdn, type Theme } from "../fixtures";
+import { quietNetwork } from "../quiet-network";
 import { type Api, me, openSession } from "./helpers";
 
 test.describe.configure({ mode: "default" });
@@ -64,9 +65,7 @@ async function openView(browser: Browser, role: SessionRole, view: View) {
 }
 
 async function settle(page: Page) {
-	await page
-		.waitForLoadState("networkidle", { timeout: 5000 })
-		.catch(() => undefined);
+	await quietNetwork(page, 5000);
 	await page.waitForTimeout(400);
 }
 

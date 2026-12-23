@@ -12,6 +12,7 @@ import {
 
 import { HYDRATION_RE, SERVER_RENDER_RE } from "./checks";
 import { DEMO_CDN, WEB_DIR } from "./env";
+import { watchNetwork } from "./quiet-network";
 
 export type Theme = "light" | "dark";
 
@@ -49,6 +50,7 @@ const TYPES: Record<string, string> = {
 
 /** Serve `https://cdn.example.com/hype-demo/<path>` from apps/web/public/demo. */
 export async function routeDemoCdn(page: Page) {
+	watchNetwork(page);
 	await page.route(`${DEMO_CDN}/**`, async (route) => {
 		const path = new URL(route.request().url()).pathname.replace(
 			"/hype-demo/",
@@ -71,6 +73,7 @@ export async function routeDemoCdn(page: Page) {
 
 /** Force next-themes (localStorage `theme`) and the media query. */
 export async function forceTheme(page: Page, theme: Theme) {
+	watchNetwork(page);
 	await page.emulateMedia({ colorScheme: theme });
 	await page.addInitScript((t) => {
 		try {

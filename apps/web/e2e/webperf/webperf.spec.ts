@@ -30,6 +30,7 @@ import {
 } from "../checks";
 import { API_EVENTS_FILE, BASE_URL, storageStateFor } from "../env";
 import { routeDemoCdn } from "../fixtures";
+import { quietNetwork } from "../quiet-network";
 import { buildManifest, loadSeedIds } from "../routes";
 
 test.describe.configure({ mode: "default" });
@@ -77,9 +78,7 @@ async function phone(
 }
 
 async function settle(page: Page) {
-	await page
-		.waitForLoadState("networkidle", { timeout: 10_000 })
-		.catch(() => undefined);
+	await quietNetwork(page, 10_000);
 	await page.waitForTimeout(800);
 }
 

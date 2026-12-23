@@ -24,6 +24,7 @@ import {
 } from "./checks";
 import { RESULTS_DIR, SCREENSHOT_DIR } from "./env";
 import { expect, forceTheme, type Theme, test } from "./fixtures";
+import { quietNetwork } from "./quiet-network";
 import {
 	buildManifest,
 	EXPECTED,
@@ -104,9 +105,7 @@ for (const route of routes) {
 
 		const started = Date.now();
 		const response = await page.goto(route.path, { waitUntil: "load" });
-		await page
-			.waitForLoadState("networkidle", { timeout: 8000 })
-			.catch(() => undefined);
+		await quietNetwork(page, 8000);
 		// Let effects (queries, polling) settle and late console errors land.
 		await page.waitForTimeout(500);
 		const loadMs = Date.now() - started;

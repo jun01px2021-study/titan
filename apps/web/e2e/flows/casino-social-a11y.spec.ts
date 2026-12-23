@@ -5,6 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import { forceTheme, type Theme } from "../fixtures";
+import { quietNetwork } from "../quiet-network";
 import { openSession } from "./helpers";
 
 const THEMES: Theme[] = ["light", "dark"];
@@ -30,9 +31,7 @@ const A11Y_ROUTES = [
 ];
 
 async function settle(page: import("@playwright/test").Page) {
-	await page
-		.waitForLoadState("networkidle", { timeout: 8000 })
-		.catch(() => undefined);
+	await quietNetwork(page, 8000);
 	await page.waitForTimeout(500);
 }
 
