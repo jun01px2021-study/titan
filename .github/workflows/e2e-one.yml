@@ -10,6 +10,7 @@ run-name: E2E ${{ inputs.suite }} ${{ inputs.commit || 'main' }}
 #   gh workflow run e2e-one.yml --ref main -f suite=two-step   (with screenshots)
 #   gh workflow run e2e-one.yml --ref main -f suite=two-step -f commit=<live commit>
 #   gh workflow run e2e-one.yml --ref main -f suite=in-game    (with screenshots)
+#   gh workflow run e2e-one.yml --ref main -f suite=trade-trust -f commit=<live commit>
 #   gh workflow run e2e-one.yml --ref main -f suite=desktop -f grep="hat"
 on:
   workflow_dispatch:
@@ -18,7 +19,7 @@ on:
         description: Suite to run
         required: true
         type: choice
-        options: [native, docs, journeys, two-step, in-game, desktop]
+        options: [native, docs, journeys, two-step, trade-trust, in-game, desktop]
       grep:
         description: Only tests whose title matches (Playwright --grep)
         required: false
@@ -62,11 +63,13 @@ jobs:
         with:
           ref: ${{ inputs.commit || github.sha }}
       # The site is the older commit's, the walk is the newest one.
-      - name: Take the two-step walk from main
-        if: ${{ inputs.commit != '' && inputs.suite == 'two-step' }}
+      - name: Take the walk from main
+        if: ${{ inputs.commit != '' && (inputs.suite == 'two-step' || inputs.suite == 'trade-trust') }}
+        env:
+          SUITE: ${{ inputs.suite }}
         run: |
           git fetch --depth 1 origin "$GITHUB_SHA"
-          git checkout FETCH_HEAD -- apps/web/e2e/two-step
+          git checkout FETCH_HEAD -- "apps/web/e2e/$SUITE" apps/web/playwright.config.ts
           echo "Site $(git rev-parse HEAD), walk $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -107,6 +110,8 @@ jobs:
                 --project crawl-admin-light-1440 "${args[@]}" ;;
             two-step)
               E2E_TWO_STEP=1 bun run test:e2e -- --project two-step "${args[@]}" ;;
+            trade-trust)
+              E2E_TRADE_TRUST=1 bun run test:e2e -- --project trade-trust "${args[@]}" ;;
             in-game)
               bun run test:e2e -- --project in-game "${args[@]}" ;;
           esac
@@ -124,6 +129,7 @@ jobs:
             apps/web/e2e/.report-docs
             apps/web/e2e/.output
             apps/web/e2e/__screenshots__/two-step
+            apps/web/e2e/__screenshots__/trade-trust
             apps/web/e2e/__screenshots__/in-game
             apps/web/e2e/.results/crawl-results.json
             apps/desktop/live-shots

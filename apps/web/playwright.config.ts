@@ -58,6 +58,18 @@ const twoStepProjects = process.env.E2E_TWO_STEP
 		]
 	: [];
 
+// Trade ratings, reports and trade bans (e2e/trade-trust, #1695) leaves a demo
+// player with a trade ban: only when asked for, alone.
+const tradeTrustProjects = process.env.E2E_TRADE_TRUST
+	? [
+			{
+				name: "trade-trust",
+				testMatch: /e2e\/trade-trust\/[^/]+\.spec\.ts$/,
+				use: { ...devices["Desktop Chrome"], viewport: VIEWPORTS["1440"] },
+			},
+		]
+	: [];
+
 // Titan+ by card (e2e/polar) talks to Polar's sandbox: only when asked for, in
 // .github/workflows/polar-sandbox.yml.
 const polarProjects = process.env.E2E_POLAR
@@ -78,6 +90,7 @@ export default defineConfig({
 	projects: [
 		...crawlProjects,
 		...twoStepProjects,
+		...tradeTrustProjects,
 		...polarProjects,
 		{
 			// A player signed in from the game (e2e/in-game, #1561), at the
