@@ -36,13 +36,14 @@ int RobotWeapons_Equip(int client, const RobotWeaponItem item)
 	SetEntData(weapon, FindSendPropInfo(netClass, "m_iEntityQuality"), 6);
 	SetEntProp(weapon, Prop_Send, "m_bValidatedAttachedEntity", 1);
 	DispatchSpawn(weapon);
-	for (int i = 0; i < item.attrCount; i++)
-	{
-		TF2Attrib_SetByDefIndex(weapon, item.attrs[i], item.values[i]);
-	}
+	Equip_OwnStats(weapon, item);
 	Loadout_OnSlotTaken(client, item.slot);
 	TitanFound_ClearSlot(client, item.slot);
 	EquipPlayerWeapon(client, weapon);
+	// TF2 may have put upgrades bought for this item number on it already (a resupply, #1647). Back to its own
+	// stats, so TitanMvm_Carry puts each on once: twice went over TF2's limit, and that part was paid back.
+	TF2Attrib_RemoveAll(weapon);
+	Equip_OwnStats(weapon, item);
 	TitanX1000_Boost(client, weapon);   // #1601
 	TitanMvm_Carry(client, weapon);     // #1647, after the x1000 stats: an upgrade goes on top of them
 	if (HasEntProp(weapon, Prop_Send, "m_iPrimaryAmmoType"))
@@ -54,6 +55,15 @@ int RobotWeapons_Equip(int client, const RobotWeaponItem item)
 		}
 	}
 	return weapon;
+}
+
+/** The stats the weapon had on the robot, the giant or in the loadout. */
+static void Equip_OwnStats(int weapon, const RobotWeaponItem item)
+{
+	for (int i = 0; i < item.attrCount; i++)
+	{
+		TF2Attrib_SetByDefIndex(weapon, item.attrs[i], item.values[i]);
+	}
 }
 
 /** Which custom weapon of the player this entity is: ROBOTWEAPON_HELD, a loadout slot (0 to 2) or -1 for none. */

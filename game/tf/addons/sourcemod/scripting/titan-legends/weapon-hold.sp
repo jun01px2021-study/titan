@@ -136,6 +136,15 @@ bool WeaponHold_Spec(const LegendWeaponItem item, LegendWeaponSpec spec)
 	return spec.slot != -1;
 }
 
+/** The very stats the weapon had on the Legend. */
+static void WeaponHold_OwnStats(int item, const LegendWeaponItem held)
+{
+	for (int i = 0; i < held.attrCount; i++)
+	{
+		TF2Attrib_SetByDefIndex(item, held.attrs[i], held.values[i]);
+	}
+}
+
 /** The legend's weapon with its stats in the player's slot; -1 if it could not be made. */
 static int WeaponHold_Give(int client, const LegendWeaponItem held, LegendWeaponSpec spec)
 {
@@ -156,13 +165,14 @@ static int WeaponHold_Give(int client, const LegendWeaponItem held, LegendWeapon
 	SetEntData(item, FindSendPropInfo(netClass, "m_iEntityQuality"), 5);
 	SetEntProp(item, Prop_Send, "m_bValidatedAttachedEntity", 1);
 	DispatchSpawn(item);
-	for (int i = 0; i < held.attrCount; i++)
-	{
-		TF2Attrib_SetByDefIndex(item, held.attrs[i], held.values[i]);
-	}
+	WeaponHold_OwnStats(item, held);
 
 	TitanFound_ClearSlot(client, spec.slot);
 	EquipPlayerWeapon(client, item);
+	// TF2 may have put upgrades bought for this item number on it already (a resupply, #1647). Back to its own
+	// stats, so TitanMvm_Carry puts each on once: twice went over TF2's limit, and that part was paid back.
+	TF2Attrib_RemoveAll(item);
+	WeaponHold_OwnStats(item, held);
 	TitanX1000_Boost(client, item);   // #1601
 	TitanMvm_Carry(client, item);     // #1647, on top of all its own stats
 	if (HasEntProp(item, Prop_Send, "m_iPrimaryAmmoType"))
