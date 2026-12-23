@@ -5,7 +5,7 @@
 // with plain names starts with TITAN_TAG_NAMES.
 // Only the names of people in the game count, whole and in the same case. When a line has no room, the names lose
 // colours first, then they are plain in the team colour: a line is never cut for a name.
-// The server log gets each changed line once, with the plain names.
+// The server log gets each retagged line once, with the plain names.
 
 #define NAMES_MAX 4         // names changed in one line
 #define NAMES_SHORT 3       // a shorter name needs a colour in front of it: "a" is also a word
@@ -82,11 +82,18 @@ void Names_Put(char[] result, int maxlength, const char[] text, int body, const 
 	g_sNamesResult[0] = '\0';
 
 	int count = Names_Find(text, body, colour[0] != '\0');
+	char line[TEXT_MAX];
 	if (count == 0)
 	{
+		if (tick != g_iNamesLogTick)
+		{
+			g_iNamesLogTick = tick;
+			strcopy(line, sizeof(line), result);
+			Names_Strip(line);
+			LogMessage("Chat line: \"%s\" (no names, %d of %d bytes)", line, strlen(result), room);
+		}
 		return;
 	}
-	char line[TEXT_MAX];
 	int styled;
 	for (int limit = TITAN_CHAT_NAME_BYTES; ; limit -= NAMES_STEP)
 	{
