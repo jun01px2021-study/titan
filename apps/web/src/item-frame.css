@@ -159,14 +159,33 @@
 	 * light lies behind the picture, takes transform and opacity alone, and is
 	 * only there while the tile is on screen. `data-shine`, the pointer's place
 	 * and each tile's own pace come from packages/site/src/lib/item-shine.ts.
-	 * The item popover (item-preview.css) is made of the same metal.
+	 * The item popover (item-preview.css), the crate's cards (unbox-cards.css)
+	 * and the big reveal card (unbox-reveal.css) are made of the same metal.
 	 */
-	:is(.item-frame, .item-tip)[data-quality="titanium"] {
+	:is(.item-frame, .item-tip, .unbox-card, .ir-card)[data-quality="titanium"] {
 		--metal-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='84' viewBox='0 0 200 200' preserveAspectRatio='none'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .62' numOctaves='2' seed='7' stitchTiles='stitch' result='n'/%3E%3CfeColorMatrix in='n' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 3.2 0 0 0 -1.6' result='l'/%3E%3CfeColorMatrix in='n' values='0 0 0 0 .1 0 0 0 0 .12 0 0 0 0 .16 0 3.2 0 0 -1.6' result='d'/%3E%3CfeMerge%3E%3CfeMergeNode in='l'/%3E%3CfeMergeNode in='d'/%3E%3C/feMerge%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23g)' opacity='.22'/%3E%3C/svg%3E");
 		--metal-cool: 176 206 244;
 		--metal-warm: 255 214 178;
 		--metal-steel: 112 124 144;
 		--shine: 1;
+		--metal-light:
+			radial-gradient(
+				34% 60% at 42% 45%,
+				rgb(var(--metal-cool) / calc(var(--shine) * 0.7)),
+				transparent
+			),
+			radial-gradient(
+				34% 60% at 60% 52%,
+				rgb(var(--metal-warm) / calc(var(--shine) * 0.6)),
+				transparent
+			),
+			radial-gradient(
+				40% 62% at 50% 48%,
+				rgb(255 255 255 / calc(var(--shine) * 0.64)),
+				transparent
+			);
+	}
+	:is(.item-frame, .item-tip)[data-quality="titanium"] {
 		position: relative;
 		overflow: clip;
 		isolation: isolate;
@@ -197,8 +216,8 @@
 	.item-frame[data-quality="titanium"]:hover {
 		--shine-still: 0.85;
 	}
-	.dark .item-frame[data-quality="titanium"],
-	.item-tip[data-quality="titanium"] {
+	.dark :is(.item-frame, .unbox-card)[data-quality="titanium"],
+	:is(.item-tip, .ir-card)[data-quality="titanium"] {
 		--metal-steel: 128 140 160;
 		--shine: 0.5;
 		--shine-still: 0.22;
@@ -213,22 +232,7 @@
 			z-index: -1;
 			pointer-events: none;
 			content: "";
-			background-image:
-				radial-gradient(
-					34% 60% at 42% 45%,
-					rgb(var(--metal-cool) / calc(var(--shine) * 0.7)),
-					transparent
-				),
-				radial-gradient(
-					34% 60% at 60% 52%,
-					rgb(var(--metal-warm) / calc(var(--shine) * 0.6)),
-					transparent
-				),
-				radial-gradient(
-					40% 62% at 50% 48%,
-					rgb(255 255 255 / calc(var(--shine) * 0.64)),
-					transparent
-				);
+			background-image: var(--metal-light);
 			opacity: 0;
 			animation: item-frame-shine var(--shine-every, 12s) ease-in-out
 				var(--shine-wait, 1s) infinite;

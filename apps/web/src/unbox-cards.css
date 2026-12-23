@@ -281,6 +281,45 @@
 	.dark .unbox-card[data-tier="2"] .unbox-card-face::after {
 		opacity: 0.22;
 	}
+	/* Titanium: brushed steel and its slow light instead (item-frame.css). */
+	.unbox-card[data-quality="titanium"] {
+		--metal-edge: linear-gradient(
+			168deg,
+			#eef4fc,
+			#8d99ab 45%,
+			#c9d1dc 70%,
+			#d9b99c
+		);
+	}
+	.unbox-card[data-quality="titanium"] .unbox-card-face {
+		background:
+			var(--metal-grain),
+			radial-gradient(
+				95% 70% at 30% 16%,
+				rgb(255 255 255 / var(--shine-still)),
+				transparent
+			),
+			linear-gradient(
+				168deg,
+				rgb(var(--metal-cool) / 22%),
+				rgb(var(--metal-steel) / 32%) 52%,
+				rgb(var(--metal-warm) / 20%)
+			),
+			var(--card);
+	}
+	.unbox-card[data-quality="titanium"] .unbox-card-face::before {
+		background: var(--metal-edge);
+		animation: none;
+	}
+	.unbox-card[data-quality="titanium"] .unbox-card-face::after {
+		inset: -30%;
+		background: var(--metal-light);
+		border-radius: 0;
+		opacity: 0;
+		mask-image: none;
+		animation: item-frame-shine var(--shine-every, 12s) ease-in-out
+			var(--shine-wait, 1s) infinite;
+	}
 
 	/* Landing: a pop as it turns, bigger the rarer. */
 	.unbox-card[data-flipped]:not([data-still]) {
@@ -310,6 +349,9 @@
 			linear-gradient(#000 0 0);
 		mask-composite: exclude;
 		animation: unbox-card-ring 1000ms var(--micro-out) var(--delay, 0ms);
+	}
+	.unbox-card[data-quality="titanium"][data-flipped]:not([data-still])::after {
+		background: var(--metal-edge);
 	}
 	@keyframes unbox-pop {
 		45% {

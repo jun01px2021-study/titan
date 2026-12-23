@@ -14,6 +14,7 @@ import { itemKindLabel } from "@/components/items/item-type-info";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { TitanMark } from "@/components/site/logo";
 import { prefersReducedMotion } from "@/lib/a11y";
+import { shineRef } from "@/lib/item-shine";
 import { normalizeQuality, qualityColor } from "@/lib/items";
 import { playSfx, rarityTier, revealSfxFor } from "@/lib/sfx";
 
@@ -134,8 +135,9 @@ function useRolledLevel(
  * down with the Titan mark on its back, turns over to the item on ink lit in
  * its rarity colour, and the level rolls through the item's range before
  * landing on the copy's own. The rarity is the band at its foot; Sacred and
- * up wear the drifting 2026 foil. `calm` (Quiet look, reduced motion) fades
- * the face in with the level already there. Styles: unbox-reveal.css.
+ * up wear the drifting 2026 foil, Titanium its brushed steel. `calm` (Quiet
+ * look, reduced motion) fades the face in with the level already there.
+ * Styles: unbox-reveal.css.
  */
 export function ItemRevealCard({
 	item,
@@ -205,8 +207,10 @@ export function ItemRevealCard({
 		<div
 			className="ir-card"
 			data-calm={calm ? "" : undefined}
+			data-quality={quality.toLowerCase()}
 			data-size={size}
 			data-tier={tier}
+			ref={shineRef(quality)}
 			style={{ "--rar": qualityColor(item.quality) } as CSSProperties}
 		>
 			<div className="ir-flip">

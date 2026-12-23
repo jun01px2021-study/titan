@@ -5,6 +5,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
 import { TitanMark } from "@/components/site/logo";
+import { shineRef } from "@/lib/item-shine";
 import { qualityColor } from "@/lib/items";
 import { playSfx, rarityTier, revealSfxFor } from "@/lib/sfx";
 
@@ -46,7 +47,8 @@ function playFlipSound(quality: string) {
 /**
  * A face-down card that turns over to show an item. The back is the Titan
  * mark on dark card stock; the face is lit in the item's rarity colour, and
- * Sacred and up wear the drifting 2026 foil around the edge. It plays its
+ * Sacred and up wear the drifting 2026 foil around the edge, Titanium its
+ * brushed steel (item-frame.css). It plays its
  * reveal sound when it turns (not when it mounts already turned). Styles:
  * `.unbox-card` in unbox.css; reduced motion / Quiet cross-fade instead.
  */
@@ -103,9 +105,11 @@ export function RevealCard({
 		<div
 			className="unbox-card"
 			data-flipped={flipped ? "" : undefined}
+			data-quality={item.quality.toLowerCase()}
 			data-size={size}
 			data-still={still ? "" : undefined}
 			data-tier={tier}
+			ref={shineRef(item.quality)}
 			style={
 				{
 					"--delay": `${Math.max(0, Math.round(delayMs))}ms`,
