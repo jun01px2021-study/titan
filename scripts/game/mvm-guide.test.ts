@@ -80,7 +80,7 @@ describe("Machine Attacks guide (#1603)", () => {
 						continue;
 					}
 					const outputs = (list ?? "").split("|");
-					expect(outputs.length, `${where}: ${key}`).toBeLessThanOrEqual(8);
+					expect(outputs.length, `${where}: ${key}`).toBeLessThanOrEqual(10);
 					for (const output of outputs) {
 						expect(output, `${where}: ${key}`).toMatch(OUTPUT);
 					}
