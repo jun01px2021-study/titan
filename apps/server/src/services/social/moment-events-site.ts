@@ -133,7 +133,7 @@ export async function withdrawThing(
 export async function renameThing(
 	kind: ThingKind,
 	userId: Id,
-	{ id, name }: Required<NamedThing>,
+	{ id, name }: { id: string; name: string },
 	session?: MomentOptions["session"]
 ): Promise<void> {
 	const text = plainText(name).trim();
