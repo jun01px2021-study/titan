@@ -99,6 +99,7 @@ const ALLOWED: Record<string, string> = {
 	"POST /api/market/mysteryboxes/{id}/buy":
 		"public mystery box: anyone may buy",
 	"POST /api/social/blog/{id}/view": "view counter",
+	"POST /api/social/pages/{type}/{id}/comments": "public page: comment",
 	"POST /api/social/patches/{number}/view": "view counter",
 	"POST /api/social/posts/{id}/comments": "public post: comment",
 	"POST /api/workshop/submissions/{id}/comments": "public submission: comment",

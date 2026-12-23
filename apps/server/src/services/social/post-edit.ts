@@ -16,9 +16,10 @@ import { emptyContent, socialForbidden, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
 import { assertItemsShareable } from "./item-share";
 import { notifyMentions } from "./notify";
-import { getVisiblePost } from "./posts";
+import { checkPageText } from "./page-threads";
 import { recordRevision } from "./revisions";
 import type { Viewer } from "./viewer";
+import { getVisiblePost, getVisibleThread } from "./visible-post";
 
 const { ObjectId } = mongoose.Types;
 
@@ -135,8 +136,9 @@ export async function editComment(
 	if (String(before.authorId) !== viewer.id) {
 		throw socialForbidden("You can only edit your own comments");
 	}
-	const post = await getVisiblePost(String(before.postId), viewer, "write");
+	const post = await getVisibleThread(String(before.postId), viewer, "write");
 	if (contentText(before) !== content) {
+		checkPageText(post, content);
 		await assertItemsShareable(viewer.id, content, contentText(before));
 		await withTransaction(async (session) => {
 			const { quick } = await recordRevision({
@@ -170,6 +172,7 @@ export async function editComment(
 			authorName: viewer.name,
 			commentId: before._id,
 			context: before.replyToId ? "reply" : "comment",
+			onPage: Boolean(post.pageType),
 			postId: post._id,
 			previous: before.message ?? "",
 			text: content,

@@ -6,6 +6,7 @@ import {
 	PostModel,
 	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
+	WITH_PAGE_THREADS,
 } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { asShown } from "../../lib/staff-buttons";
@@ -77,7 +78,7 @@ async function postAuthorMarks(comments: CommentLean[]) {
 	const posts = await PostModel.find(
 		{ _id: { $in: [...postIds.values()] } },
 		"authorId",
-		{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK }
+		{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK, ...WITH_PAGE_THREADS }
 	).lean();
 	const authorOf = new Map<string, string>();
 	for (const post of posts) {

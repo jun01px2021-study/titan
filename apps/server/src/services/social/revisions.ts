@@ -17,6 +17,7 @@ import {
 	RevisionModel,
 	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
+	WITH_PAGE_THREADS,
 } from "@hype/db";
 import { guildPostAccess } from "../guilds/post-access";
 import { loadAuthors } from "./authors";
@@ -96,8 +97,8 @@ const notFound = () => socialNotFound("Not found");
 async function readablePost(postId: Id, viewer: Viewer | null) {
 	const post = await PostModel.findById(
 		postId,
-		"authorId createdAt deleted guestbookOfId guildId guildOnly legacyId legacyTextFixedAt legacyWallId message",
-		{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK }
+		"authorId createdAt deleted guestbookOfId guildId guildOnly legacyId legacyTextFixedAt legacyWallId message pageId pageType",
+		{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK, ...WITH_PAGE_THREADS }
 	).lean();
 	if (!post || (await guildPostAccess(post, viewer)) === "none") {
 		return null;

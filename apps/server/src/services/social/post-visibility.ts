@@ -25,7 +25,7 @@ import type { PostKind } from "@hype/db";
  * at least one of them holds a value (present, not null, not "", not 0: no
  * safe, lottery, challenge or month count is numbered 0, and 0 is what
  * `describeSystemPost()` falls back to). An empty list: the kind needs none
- * (user text, news items, a new safe).
+ * (user text, news items, a new safe, the row of a page's comments).
  */
 export const DISPLAY_FIELDS: Readonly<Record<PostKind, readonly string[]>> = {
 	achievement: ["payload.goals"],
@@ -55,6 +55,7 @@ export const DISPLAY_FIELDS: Readonly<Record<PostKind, readonly string[]>> = {
 	mystery_box: ["payload.boxId", "payload.name"],
 	news: [],
 	pack_done: ["payload.things"],
+	page: [],
 	patch: ["refId", "payload.patchId", "payload.legacyPatchId"],
 	plus_donation: ["payload.months"],
 	rare_drop: ["payload.items"],

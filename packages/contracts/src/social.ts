@@ -96,6 +96,16 @@ export const replyThreadResponseSchema = z.object({
 	rules: z.looseObject({ canReply: z.boolean() }),
 });
 
+/** GET /api/social/pages/:type/:id/comments (#1636): a page's comments. */
+export const pageCommentsResponseSchema = z.object({
+	following: z.array(z.string()),
+	items: z.array(commentRowSchema),
+	rules: z.looseObject({ canReply: z.boolean() }),
+});
+
+/** POST /api/social/pages/:type/:id/comments: the new comment. */
+export const addedCommentSchema = z.looseObject({ comment: commentRowSchema });
+
 /** POST /api/social/pending-replies/:id/approve: the comment it became. */
 export const approvedReplySchema = z.object({
 	comment: commentRowSchema,

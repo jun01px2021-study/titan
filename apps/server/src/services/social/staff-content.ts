@@ -18,6 +18,7 @@ import {
 	ReplyModel,
 	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
+	WITH_PAGE_THREADS,
 } from "@hype/db";
 import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
 import { pageResult } from "@hype/db/lib/pagination";
@@ -162,6 +163,7 @@ async function parentAuthors(docs: StaffContentDoc[]) {
 	const posts = await PostModel.find({ _id: { $in: postIds } }, "authorId", {
 		...WITH_GUILD_ONLY,
 		...WITH_GUESTBOOK,
+		...WITH_PAGE_THREADS,
 	}).lean<{ _id: ObjectIdT; authorId?: ObjectIdT | null }[]>();
 	return new Map(posts.map((p) => [String(p._id), p.authorId ?? null]));
 }

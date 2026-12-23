@@ -44,6 +44,8 @@ const FULL_DOC: LiveDoc = {
 	guestbookOfId: null,
 	guildOnly: "false",
 	number: 77,
+	/** Only the row of a page's comments has one. */
+	pageType: null,
 	partnerId: oid(0xb0),
 	/** Only a reply has one (REPLY_DOC). */
 	postId: null,
@@ -169,10 +171,11 @@ describe("the table", () => {
 describe("activity posts", () => {
 	const post = coll(PostModel);
 
-	test("a new guild-only post, reply or guestbook post tells nobody; every other post does", () => {
+	test("a new guild-only post, reply, guestbook post or page thread tells nobody; every other post does", () => {
 		expect(eventsFor(post, "insert", { postId: oid(0xd1) })).toEqual([]);
 		expect(eventsFor(post, "insert", { guestbookOfId: oid(0xa1) })).toEqual([]);
 		expect(eventsFor(post, "insert", { guildOnly: true })).toEqual([]);
+		expect(eventsFor(post, "insert", { pageType: "map" })).toEqual([]);
 		expect(eventsFor(post, "insert", {}).map(hintOf)).toMatchObject([
 			{ topic: "social" },
 		]);
@@ -190,7 +193,11 @@ describe("activity posts", () => {
 			id: undefined,
 			topic: "reply-counts",
 		};
-		for (const doc of [{ postId: oid(0xd1) }, { guildOnly: true }]) {
+		for (const doc of [
+			{ postId: oid(0xd1) },
+			{ guildOnly: true },
+			{ pageType: "map" },
+		]) {
 			expect(eventsFor(post, "update", doc).map(hintOf)).toEqual([
 				unnamed as never,
 			]);

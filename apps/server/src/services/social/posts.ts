@@ -34,22 +34,18 @@ import {
 	renderContentHtml,
 } from "./content-text";
 import { claimDaily, type DailyReward } from "./daily";
-import {
-	emptyContent,
-	SocialError,
-	socialForbidden,
-	socialNotFound,
-} from "./errors";
-import { isObjectIdString } from "./ids";
+import { emptyContent, SocialError, socialForbidden } from "./errors";
 import { assertItemsShareable } from "./item-share";
 import { loadNewsItems } from "./news/serialize";
 import { notifyMentions } from "./notify";
+import { loadPageLinks, type PageLink } from "./page-threads";
 import { type GuildLabel, loadPostGuilds, postGuildOf } from "./post-guilds";
 import { loadPostItems, type PostItems } from "./post-items";
 import { loadRefs, type Refs, refKey } from "./post-refs";
 import { replyAllowed, replyAudienceOf } from "./reply-rules";
 import { describeSystemPost, type SystemDescription } from "./system-posts";
 import { isModerator, type Viewer } from "./viewer";
+import { getVisiblePost } from "./visible-post";
 
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -83,6 +79,9 @@ export interface PostLean {
 	/** The author removed the link preview before posting (#237). */
 	linkCardOff?: boolean | null;
 	message?: string;
+	/** Kind "page": the page whose comments the row holds (#1636). */
+	pageId?: string | null;
+	pageType?: string | null;
 	payload?: unknown;
 	refId?: string | null;
 	replyAudience?: string | null;
@@ -125,12 +124,12 @@ export interface FeedPost {
 	message: string;
 	/** A news bot's item (kind "news", visible posts only), else null. */
 	news: NewsItem | null;
+	/** Kind "page": the page it holds the comments of (#1636), else null. */
+	page: PageLink | null;
 	/** Who may reply to and quote it (#788). */
 	replyAudience: ReplyAudience;
 	subscribed: boolean;
 }
-
-const validId = isObjectIdString;
 
 interface SerializeContext {
 	authors: Map<string, AuthorSummary>;
@@ -142,6 +141,8 @@ interface SerializeContext {
 	liked: Set<string>;
 	moderator: boolean;
 	news: Map<string, NewsItem>;
+	/** The pages of the rows of kind "page", by row id (#1636). */
+	pages: Map<string, PageLink>;
 	refs: Refs;
 	subscribed: Set<string>;
 	text: ContentRenderContext;
@@ -156,8 +157,10 @@ function permissionsFor(p: PostLean, ctx: SerializeContext, visible: boolean) {
 	const inTheirs = Boolean(
 		ctx.viewer && p.guestbookOfId && String(p.guestbookOfId) === ctx.viewer.id
 	);
+	// The row of a page's comments (#1636) is nobody's post.
+	const isPost = p.kind !== "page";
 	return {
-		canDelete: visible && (isOwner || inTheirs || ctx.moderator),
+		canDelete: visible && isPost && (isOwner || inTheirs || ctx.moderator),
 		canEdit: visible && isOwner && p.kind === "user",
 		canModerate: ctx.moderator,
 		// Legacy: owners can't report their own posts; daily raid posts can't be
@@ -165,6 +168,7 @@ function permissionsFor(p: PostLean, ctx: SerializeContext, visible: boolean) {
 		canReport:
 			Boolean(ctx.viewer) &&
 			!isOwner &&
+			isPost &&
 			p.kind !== "daily_raid" &&
 			p.kind !== "news",
 	};
@@ -179,12 +183,17 @@ function guestbookOf(p: PostLean, ctx: SerializeContext) {
 	return { name, steamId };
 }
 
+function authorOf(p: PostLean, ctx: SerializeContext) {
+	if (!p.authorId) {
+		return null;
+	}
+	const id = String(p.authorId);
+	return ctx.authors.get(id) ?? unknownAuthor(id);
+}
+
 function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 	const id = String(p._id);
-	const authorId = p.authorId ? String(p.authorId) : null;
-	const author = authorId
-		? (ctx.authors.get(authorId) ?? unknownAuthor(authorId))
-		: null;
+	const author = authorOf(p, ctx);
 	const key = refKey(p) ?? "";
 	const visible = (p.deleted ?? 0) === DELETED.visible;
 	const body = p.kind === "user" && visible ? contentText(p) : "";
@@ -219,6 +228,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 		linkCard: html && !p.linkCardOff ? cardLinkOf(html) : null,
 		message: body,
 		news: visible ? (ctx.news.get(id) ?? null) : null,
+		page: ctx.pages.get(id) ?? null,
 		replyAudience: replyAudienceOf(p),
 		subscribed: ctx.subscribed.has(id),
 	};
@@ -244,6 +254,7 @@ export async function serializePosts(
 		news,
 		text,
 		canReply,
+		pages,
 	] = await Promise.all([
 		loadAuthors(posts.flatMap((p) => [p.authorId, p.guestbookOfId])),
 		loadPostGuilds(posts),
@@ -266,6 +277,7 @@ export async function serializePosts(
 			)
 		),
 		replyAllowed(posts, viewer?.id ?? null),
+		loadPageLinks(posts),
 	]);
 	const ctx: SerializeContext = {
 		authors,
@@ -275,6 +287,7 @@ export async function serializePosts(
 		liked: new Set(liked.map((l) => String(l.postId))),
 		moderator: isModerator(asShown(viewer)),
 		news,
+		pages,
 		refs,
 		subscribed: new Set(subscribed.map((s) => String(s.postId))),
 		text,
@@ -284,37 +297,9 @@ export async function serializePosts(
 }
 
 export const POST_FIELDS =
-	"guestbookOfId guildId guildOnly guildPinnedAt homePinnedAt authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt legacyWallId approveReplies replyAudience linkCardOff";
+	"guestbookOfId guildId guildOnly guildPinnedAt homePinnedAt authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt legacyWallId approveReplies replyAudience linkCardOff pageId pageType";
 
 /* ---------------------------------- posts --------------------------------- */
-
-/**
- * Visible post or 404. A guild-only post is there for its members and staff
- * only; `need: "write"` (like, comment, follow) is for the members alone. One
- * in the guestbook of a private profile is there for the owner and staff.
- */
-export async function getVisiblePost(
-	postId: string,
-	viewer: Pick<Viewer, "id" | "role"> | null,
-	need: "read" | "write" = "read"
-) {
-	if (!validId(postId)) {
-		throw socialNotFound("Post not found");
-	}
-	const post = await PostModel.findOne(
-		{ _id: postId, deleted: DELETED.visible },
-		null,
-		{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK }
-	).lean();
-	const access = post ? await guildPostAccess(post, viewer) : "none";
-	if (!post || access === "none") {
-		throw socialNotFound("Post not found");
-	}
-	if (need === "write" && access === "read") {
-		throw socialForbidden("Only members of the guild can answer this post");
-	}
-	return post;
-}
 
 export interface CreatePostResult {
 	postId: string;
@@ -494,3 +479,5 @@ export async function setPostOptions(
 
 /** Deleting a post (author or staff) lives in ./removal. */
 export { deletePost } from "./removal";
+/** The visible post, or 404 (./visible-post). */
+export { getVisiblePost } from "./visible-post";

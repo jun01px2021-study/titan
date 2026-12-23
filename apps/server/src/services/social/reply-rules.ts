@@ -3,18 +3,20 @@
 // may change them later from the post's menu; every new reply (and quote,
 // #789) is checked here, so the API holds the line, not just the page. The
 // post of a patch note takes no new replies: those notes are an archive (#1421).
+// Neither does a closed page (#1636), such as a finished trade.
 import { PATCH_NOTES_ARCHIVED } from "@hype/contracts/release-notes";
 import type { ReplyAudience, ReplyRules } from "@hype/contracts/social";
 import { FollowModel, mongoose } from "@hype/db";
 import { mentionedUserIds } from "../core/mention-links";
 import { assertNotBlocked, blockedEitherWay } from "./block-checks";
 import { SocialError } from "./errors";
+import { type PageScope, pageOf } from "./page-threads";
 
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;
 
 /** The fields of a post the rule reads. */
-export interface ReplyScope {
+export interface ReplyScope extends PageScope {
 	_id: ObjectIdT;
 	approveReplies?: boolean | null;
 	authorId?: ObjectIdT | null;
@@ -31,6 +33,27 @@ export const replyAudienceOf = (post: ReplyScope): ReplyAudience =>
 
 /** Closed to everyone, staff included: the comments of an archived patch note. */
 const repliesClosed = (post: ReplyScope) => post.kind === "patch";
+
+/** Refusal of a comment on a page that takes no new ones (#1636). */
+export const commentsClosed = () =>
+	new SocialError(
+		409,
+		"COMMENTS_CLOSED",
+		"New comments are closed on this page"
+	);
+
+/** The ids of the rows among `posts` whose page takes no new comments. */
+async function onClosedPages(
+	posts: readonly ReplyScope[]
+): Promise<Set<string>> {
+	const threads = posts.filter((post) => post.pageType);
+	const pages = await Promise.all(threads.map(pageOf));
+	return new Set(
+		threads.flatMap((post, at) =>
+			pages[at] && !pages[at].closed ? [] : [String(post._id)]
+		)
+	);
+}
 
 /** Whose place a reply under the post is in: its author's, the guestbook's. */
 const hostsOf = (post: ReplyScope): ObjectIdT[] =>
@@ -85,7 +108,7 @@ export async function replyAllowed(
 		viewerId
 	);
 	const me = new ObjectId(viewerId);
-	const [iFollow, followMe, named, blocked] = await Promise.all([
+	const [iFollow, followMe, named, blocked, closed] = await Promise.all([
 		followers.length > 0
 			? FollowModel.find(
 					{ followeeId: { $in: followers }, followerId: me },
@@ -108,6 +131,7 @@ export async function replyAllowed(
 		),
 		// Nobody replies across a block, either way (#216).
 		blockedEitherWay(viewerId, posts.flatMap(hostsOf)),
+		onClosedPages(posts),
 	]);
 	const authorsIFollow = new Set(iFollow.map((f) => String(f.followeeId)));
 	const authorsFollowingMe = new Set(followMe.map((f) => String(f.followerId)));
@@ -129,6 +153,7 @@ export async function replyAllowed(
 	for (const post of posts) {
 		if (
 			repliesClosed(post) ||
+			closed.has(String(post._id)) ||
 			hostsOf(post).some((id) => blocked.has(String(id)))
 		) {
 			allowed.delete(String(post._id));
@@ -139,7 +164,8 @@ export async function replyAllowed(
 
 /**
  * Refuses a reply under an archived patch note (403 PATCH_NOTES_ARCHIVED) and
- * a reply or quote the post's setting does not allow (403 REPLY_LIMITED).
+ * a reply or quote the post's setting does not allow (403 REPLY_LIMITED), and
+ * a comment on a closed page (409 COMMENTS_CLOSED).
  * Otherwise says whether it waits for the author's approval
  * (never their own).
  */
@@ -153,6 +179,9 @@ export async function checkReply(
 			PATCH_NOTES_ARCHIVED,
 			"Patch notes are a read-only archive, so new comments are closed"
 		);
+	}
+	if ((await onClosedPages([post])).size > 0) {
+		throw commentsClosed();
 	}
 	for (const host of hostsOf(post)) {
 		if (String(host) !== viewerId) {
@@ -187,7 +216,7 @@ export async function replyRulesOf(
 	return {
 		approveReplies: Boolean(post.approveReplies),
 		canReply: allowed,
-		closed: repliesClosed(post),
+		closed: repliesClosed(post) || (await onClosedPages([post])).size > 0,
 		replyAudience: replyAudienceOf(post),
 		reviewsReplies: own,
 	};

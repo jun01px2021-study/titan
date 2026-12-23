@@ -216,29 +216,33 @@ const publicRoutes: LiveRoute[] = [
 		hints: (doc) =>
 			idOf(doc, "guildOnly") === "true" ||
 			idOf(doc, "postId") ||
-			idOf(doc, "guestbookOfId")
+			idOf(doc, "guestbookOfId") ||
+			idOf(doc, "pageType")
 				? []
 				: [{ topic: "social" }],
 		name: "social",
-		needs: ["guestbookOfId", "guildOnly", "postId"],
+		needs: ["guestbookOfId", "guildOnly", "pageType", "postId"],
 		operations: ANY_CHANGE,
 	},
 	{
 		collection: nameOf(PostModel),
 		fields: ["commentCount", "likeCount"],
 		// Only a post known to be for everyone is named. A reply may be under a
-		// guild-only post, so both only say "one of them moved", and a
-		// guestbook post tells nobody.
+		// guild-only post, and a page's comments (#1636) may be for a few, so
+		// all of these only say "one of them moved". A guestbook post tells
+		// nobody.
 		hints: (doc, change) => {
 			if (!doc || idOf(doc, "guestbookOfId")) {
 				return [];
 			}
-			return idOf(doc, "postId") || idOf(doc, "guildOnly") === "true"
+			return idOf(doc, "postId") ||
+				idOf(doc, "pageType") ||
+				idOf(doc, "guildOnly") === "true"
 				? [{ everyone: true, topic: "reply-counts" }]
 				: [{ topic: "post-counts", ...withId(keyOf(change)) }];
 		},
 		name: "social:counts",
-		needs: ["guestbookOfId", "guildOnly", "postId"],
+		needs: ["guestbookOfId", "guildOnly", "pageType", "postId"],
 		operations: ["update", "replace"],
 	},
 	{

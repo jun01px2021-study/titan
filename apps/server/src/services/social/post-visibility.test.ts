@@ -17,7 +17,7 @@ beforeEach(async () => {
 });
 
 const { ObjectId } = mongoose.Types;
-const NO_FIELDS = new Set<PostKind>(["user", "news", "safe_new"]);
+const NO_FIELDS = new Set<PostKind>(["user", "news", "page", "safe_new"]);
 const SYSTEM_KINDS = (Object.keys(DISPLAY_FIELDS) as PostKind[]).filter(
 	(kind) => !NO_FIELDS.has(kind)
 );

@@ -28,8 +28,8 @@ import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { loadAuthors, unknownAuthor } from "./authors";
 import { socialForbidden } from "./errors";
 import { isObjectIdString } from "./ids";
-import { getVisiblePost } from "./posts";
 import { insightsRole, type Viewer } from "./viewer";
+import { getVisiblePost, getVisibleThread } from "./visible-post";
 
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -59,7 +59,7 @@ async function readablePost(postId: string, viewer: Author | null) {
 	if (!reply) {
 		return getVisiblePost(postId, viewer);
 	}
-	await getVisiblePost(String(reply.postId), viewer);
+	await getVisibleThread(String(reply.postId), viewer);
 	return reply;
 }
 

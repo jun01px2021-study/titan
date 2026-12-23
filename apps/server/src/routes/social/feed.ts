@@ -1,5 +1,6 @@
 // Activity feed endpoints: posts, comments, likes, subscriptions, preview, home.
 
+import { COMMENT_PAGE_TYPES } from "@hype/contracts/comment-pages";
 import { POST_LIKES_PAGE, postLikesPageSchema } from "@hype/contracts/follows";
 import {
 	linkCardChoiceSchema,
@@ -7,19 +8,26 @@ import {
 } from "@hype/contracts/link-card-schemas";
 import { FEED_SCOPES } from "@hype/contracts/news";
 import {
+	addedCommentSchema,
 	approvedReplySchema,
 	COMMENT_MAX_LENGTH,
 	contentBodySchema,
 	droppedReplySchema,
 	likeBodySchema,
 	POST_MAX_LENGTH,
+	pageCommentsResponseSchema,
 	postOptionsBodySchema,
 	postOptionsResponseSchema,
 	replyOptionsSchema,
 	replyThreadResponseSchema,
 	subscriptionBodySchema,
 } from "@hype/contracts/social";
-import { PostModel, WITH_GUESTBOOK, WITH_GUILD_ONLY } from "@hype/db";
+import {
+	PostModel,
+	WITH_GUESTBOOK,
+	WITH_GUILD_ONLY,
+	WITH_PAGE_THREADS,
+} from "@hype/db";
 import { cursorQuerySchema, MAX_LIMIT } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -55,6 +63,10 @@ import {
 	listFeed,
 	listFeedAfter,
 } from "../../services/social/feed";
+import {
+	addPageComment,
+	listPageComments,
+} from "../../services/social/page-comments";
 import { approveReply, dropReply } from "../../services/social/pending-replies";
 import { editPost } from "../../services/social/post-edit";
 import { listPostLikers } from "../../services/social/post-likers";
@@ -77,6 +89,11 @@ import { actorOf, viewerOf } from "./context";
 
 const idParam = z.object({ id: objectId });
 const contentBody = contentBodySchema;
+/** A page that is no post: its kind, and its id, number or name (#1636). */
+const pageParam = z.object({
+	type: z.enum(COMMENT_PAGE_TYPES),
+	id: z.string().trim().min(1).max(100),
+});
 /** A comment, and optionally the comment it answers. */
 const commentBody = contentBody(COMMENT_MAX_LENGTH).extend({
 	replyTo: objectId.optional(),
@@ -171,6 +188,8 @@ export const feedRoutes = new Hono<AppEnv>()
 		const doc = await PostModel.findById(id, POST_FIELDS, {
 			...WITH_GUILD_ONLY,
 			...WITH_GUESTBOOK,
+			// The page of a comment thread (#1636): the client goes on to it.
+			...WITH_PAGE_THREADS,
 		}).lean();
 		// A system post whose text fields are missing would read "$0".
 		if (!(doc && isDisplayablePost(doc))) {
@@ -361,6 +380,41 @@ export const feedRoutes = new Hono<AppEnv>()
 			const { content, replyTo } = c.req.valid("json");
 			return c.json(
 				await addComment(actorOf(c), c.req.valid("param").id, content, replyTo),
+				201
+			);
+		}
+	)
+	/** GET /pages/:type/:id/comments: the comments of a page that is no post (#1636). */
+	.get(
+		"/pages/:type/:id/comments",
+		validate("param", pageParam),
+		describe({
+			response: pageCommentsResponseSchema,
+			summary: "Comments of a page",
+		}),
+		async (c) => {
+			const { id, type } = c.req.valid("param");
+			return c.json(await listPageComments(type, id, viewerOf(c)));
+		}
+	)
+	/** POST /pages/:type/:id/comments { content, replyTo? }. */
+	.post(
+		"/pages/:type/:id/comments",
+		describe({
+			response: addedCommentSchema,
+			status: 201,
+			summary: "Comment on a page",
+		}),
+		requireUser,
+		rateLimit({ key: "social.comment", max: 10, windowMs: 60_000 }),
+		idempotent(),
+		validate("param", pageParam),
+		validate("json", commentBody),
+		async (c) => {
+			const { id, type } = c.req.valid("param");
+			const { content, replyTo } = c.req.valid("json");
+			return c.json(
+				await addPageComment(actorOf(c), type, id, content, replyTo),
 				201
 			);
 		}

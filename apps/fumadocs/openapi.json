@@ -65824,6 +65824,87 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/social/pages/{type}/{id}/comments": {
+			"get": {
+				"operationId": "get_api_social_pages_type_id_comments",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"following": {"type":"array","items":{"type":"string"}},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"createdAt":{"type":"string"},"html":{"type":"string"},"id":{"type":"string"},"message":{"type":"string"},"postId":{"type":"string"}},
+												"required": ["createdAt","html","id","message","postId"],
+												"additionalProperties": {}
+											}
+										},
+										"rules": {"type":"object","properties":{"canReply":{"type":"boolean"}},"required":["canReply"],"additionalProperties":{}}
+									},
+									"required": ["following","items","rules"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Comments of a page",
+				"parameters": [
+					{"in":"path","name":"type","required":true,"schema":{"type":"string","enum":["trade","event","vote","workshop","collection","contract","coinflip","jackpot","lottery","map","item"]}},
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}}
+				]
+			},
+			"post": {
+				"operationId": "post_api_social_pages_type_id_comments",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"comment": {
+											"type": "object",
+											"properties": {"createdAt":{"type":"string"},"html":{"type":"string"},"id":{"type":"string"},"message":{"type":"string"},"postId":{"type":"string"}},
+											"required": ["createdAt","html","id","message","postId"],
+											"additionalProperties": {}
+										}
+									},
+									"required": ["comment"],
+									"additionalProperties": {}
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Comment on a page",
+				"parameters": [
+					{"in":"path","name":"type","required":true,"schema":{"type":"string","enum":["trade","event","vote","workshop","collection","contract","coinflip","jackpot","lottery","map","item"]}},
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","minLength":1,"maxLength":100}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"content":{"type":"string","minLength":1,"maxLength":2000},"replyTo":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["content"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/social/patches": {
 			"get": {
 				"operationId": "get_api_social_patches",

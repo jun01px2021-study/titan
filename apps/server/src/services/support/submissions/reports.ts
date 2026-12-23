@@ -15,6 +15,7 @@ import {
 	TradePostModel,
 	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
+	WITH_PAGE_THREADS,
 } from "@hype/db";
 import { type CursorQuery, cursorFilter } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -245,8 +246,8 @@ async function isReadable(
 		type === "comment"
 			? await PostModel.findById(
 					doc.postId,
-					"guestbookOfId guildId guildOnly",
-					{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK }
+					"guestbookOfId guildId guildOnly pageId pageType",
+					{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK, ...WITH_PAGE_THREADS }
 				).lean()
 			: doc;
 	const viewer = { id: actor.userId, role: actor.role };

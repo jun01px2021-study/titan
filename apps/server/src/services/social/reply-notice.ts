@@ -2,7 +2,7 @@
 import type { mongoose } from "@hype/db";
 import { inAudience } from "../guilds/post-access";
 import { blockersAmong } from "./block-checks";
-import { notify, snippet } from "./notify";
+import { commentHref, notify, snippet } from "./notify";
 import type { ReplyTarget } from "./reply-target";
 import type { Viewer } from "./viewer";
 
@@ -20,6 +20,8 @@ export async function notifyAnswered(reply: {
 	commentId: ObjectIdT;
 	content: string;
 	mentioned: readonly ObjectIdT[];
+	/** The comment is on a page that is no post (#1636). */
+	onPage: boolean;
 	postId: string;
 	target: ReplyTarget | null;
 	writer: Viewer;
@@ -39,7 +41,7 @@ export async function notifyAnswered(reply: {
 			message: `${writer.name} replied to you: "${snippet(reply.content)}"`,
 			payload: {
 				commentId: String(reply.commentId),
-				href: `/activity/${reply.postId}#comment-${String(reply.commentId)}`,
+				href: commentHref(reply, reply.commentId),
 				postId: reply.postId,
 			},
 			recipientId: target.authorId,

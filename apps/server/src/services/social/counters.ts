@@ -9,6 +9,7 @@ import {
 	ReplyModel,
 	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
+	WITH_PAGE_THREADS,
 } from "@hype/db";
 
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -36,7 +37,7 @@ const BATCH = 1000;
  * a post's commentCount = its visible comments (replies too), a comment's =
  * the visible replies right below it, likeCount = likes. Only rows whose
  * stored value is wrong are written, so a run with no drift writes nothing.
- * Guild-only posts are counted like every other. Idempotent.
+ * Guild-only posts and page threads are counted like every other. Idempotent.
  */
 export async function reindexSocialCounters(
 	log: (message: string) => void = () => undefined
@@ -75,7 +76,11 @@ export async function reindexSocialCounters(
 	};
 
 	const postsFixed = await fixAll(
-		PostModel.find({}, null, { ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK })
+		PostModel.find({}, null, {
+			...WITH_GUILD_ONLY,
+			...WITH_GUESTBOOK,
+			...WITH_PAGE_THREADS,
+		})
 			.select({ _id: 1, commentCount: 1, likeCount: 1 })
 			.lean<Counted[]>()
 			.cursor(),

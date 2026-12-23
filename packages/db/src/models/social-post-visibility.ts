@@ -24,14 +24,23 @@ export const WITH_REPLIES = { withReplies: true } as const;
  */
 export const WITH_GUESTBOOK = { withGuestbook: true } as const;
 
+/**
+ * Query option of a read that may return page threads (#1636): the rows that
+ * hold the comments of a page that is no post (an event, a map, a coinflip).
+ * Who may read one is up to that page (services/guilds/post-access).
+ */
+export const WITH_PAGE_THREADS = { withPageThreads: true } as const;
+
 const NOT_GUILD_ONLY = { guildOnly: { $ne: true } };
 /** `null` also matches a row without the field. */
 const NOT_A_REPLY = { postId: null };
 const NOT_IN_A_GUESTBOOK = { guestbookOfId: null };
+const NOT_A_PAGE_THREAD = { pageType: null };
 
 interface ReadOptions {
 	withGuestbook?: boolean;
 	withGuildOnly?: boolean;
+	withPageThreads?: boolean;
 	withReplies?: boolean;
 }
 
@@ -40,6 +49,7 @@ const hiddenBy = (options: ReadOptions): Record<string, unknown>[] => [
 	...(options.withGuildOnly === true ? [] : [NOT_GUILD_ONLY]),
 	...(options.withReplies === true ? [] : [NOT_A_REPLY]),
 	...(options.withGuestbook === true ? [] : [NOT_IN_A_GUESTBOOK]),
+	...(options.withPageThreads === true ? [] : [NOT_A_PAGE_THREAD]),
 ];
 
 /** Puts the clauses in front of a pipeline's own stages. */
@@ -64,12 +74,12 @@ function hideRows(this: Query<unknown, unknown>) {
 }
 
 /**
- * Guild-only posts, replies and guestbook posts are left out of every read of
- * the model by default: feeds, profiles, search, RSS, counts, populated refs
- * and pipelines. A new read is safe without knowing about them. Writes are not
- * filtered, so counters, staff removals and account deletion reach every
- * row; pipelines of other models that `$lookup` this collection match on
- * `guildOnly`, `postId` and `guestbookOfId` themselves.
+ * Guild-only posts, replies, guestbook posts and page threads are left out of
+ * every read of the model by default: feeds, profiles, search, RSS, counts,
+ * populated refs and pipelines. A new read is safe without knowing about them.
+ * Writes are not filtered, so counters, staff removals and account deletion
+ * reach every row; pipelines of other models that `$lookup` this collection
+ * match on `guildOnly`, `postId`, `guestbookOfId` and `pageType` themselves.
  */
 export function hideRestrictedPosts(schema: Schema): void {
 	for (const op of ["find", "findOne", "countDocuments", "distinct"] as const) {

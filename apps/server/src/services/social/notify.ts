@@ -60,12 +60,26 @@ export interface MentionPlace {
 	/** The comment or reply, when the mention is in one. */
 	commentId?: Id;
 	context: "post" | "comment" | "reply";
+	/** The comment is on a page that is no post (#1636). */
+	onPage?: boolean;
 	postId: Id;
 }
 
+/**
+ * The link of one comment: on the post it is under, or on its own page when it
+ * is on a page that is no post (#1636).
+ */
+export const commentHref = (
+	place: Pick<MentionPlace, "onPage" | "postId">,
+	commentId: Id
+): string =>
+	`/activity/${place.onPage ? `reply/${String(commentId)}` : String(place.postId)}#comment-${String(commentId)}`;
+
 /** The link a mention notification opens: the post, or the exact comment. */
 export const mentionHref = (place: MentionPlace): string =>
-	`/activity/${String(place.postId)}${place.commentId ? `#comment-${String(place.commentId)}` : ""}`;
+	place.commentId
+		? commentHref(place, place.commentId)
+		: `/activity/${String(place.postId)}`;
 
 /**
  * Tell each player a text mentions, once: never the author, never someone who

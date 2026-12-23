@@ -3,7 +3,7 @@
 import type { ReplyRules } from "@hype/contracts/social";
 import type { CommentFold } from "@hype/contracts/support";
 import { DELETED, mongoose, PendingReplyModel, ReplyModel } from "@hype/db";
-import { guildPostAccess } from "../guilds/post-access";
+import { type GuildPostScope, guildPostAccess } from "../guilds/post-access";
 import { withFolds } from "../support/reported-comments";
 import { blockedIdsOf, notByBlocked } from "./block-checks";
 import {
@@ -16,13 +16,15 @@ import {
 import { socialNotFound } from "./errors";
 import { followeeIds } from "./follows";
 import { isObjectIdString } from "./ids";
-import { type FeedPost, getVisiblePost, serializePosts } from "./posts";
-import { replyRulesOf } from "./reply-rules";
+import { type FeedPost, serializePosts } from "./posts";
+import { type ReplyScope, replyRulesOf } from "./reply-rules";
 import type { Viewer } from "./viewer";
+import { getVisibleThread } from "./visible-post";
 
 const { ObjectId } = mongoose.Types;
 
-type VisiblePost = Awaited<ReturnType<typeof getVisiblePost>>;
+/** What the list reads of the post, or of the row of a page (#1636). */
+type ListedPost = GuildPostScope & ReplyScope;
 type ListedComment = FeedComment & { fold?: CommentFold };
 
 /** The most comments one answer lists. */
@@ -42,7 +44,7 @@ const listed = async (
 	);
 
 /** Those by players the viewer blocked are left out (#216). */
-const visibleComments = async (post: VisiblePost, viewer: Viewer | null) =>
+const visibleComments = async (post: ListedPost, viewer: Viewer | null) =>
 	listed(
 		await ReplyModel.find({
 			deleted: DELETED.visible,
@@ -56,7 +58,7 @@ const visibleComments = async (post: VisiblePost, viewer: Viewer | null) =>
 	);
 
 /** Held replies the viewer may see: all for the post's author, else their own. */
-async function heldRepliesOf(post: VisiblePost, viewer: Viewer | null) {
+async function heldRepliesOf(post: ListedPost, viewer: Viewer | null) {
 	if (!viewer) {
 		return [];
 	}
@@ -73,7 +75,7 @@ async function heldRepliesOf(post: VisiblePost, viewer: Viewer | null) {
 
 /** What the viewer may do under a post, and which writers there they follow. */
 async function pageRules(
-	post: VisiblePost,
+	post: ListedPost,
 	viewer: Viewer | null,
 	comments: readonly FeedComment[]
 ): Promise<{ following: string[]; rules: ReplyRules }> {
@@ -95,15 +97,11 @@ async function pageRules(
 
 /** load_comments.php: visible comments, oldest first. */
 export async function listComments(postId: string, viewer: Viewer | null) {
-	return visibleComments(await getVisiblePost(postId, viewer), viewer);
+	return visibleComments(await getVisibleThread(postId, viewer), viewer);
 }
 
-/**
- * GET /posts/:id/comments: the comments, then the replies held for approval
- * that the viewer may see, and what the viewer may do there (#788).
- */
-export async function listCommentsPage(postId: string, viewer: Viewer | null) {
-	const post = await getVisiblePost(postId, viewer);
+/** The comments under a post the viewer may read, as its page lists them. */
+export async function commentsPageOf(post: ListedPost, viewer: Viewer | null) {
 	const [items, held] = await Promise.all([
 		visibleComments(post, viewer),
 		heldRepliesOf(post, viewer),
@@ -112,6 +110,14 @@ export async function listCommentsPage(postId: string, viewer: Viewer | null) {
 		...(await pageRules(post, viewer, items)),
 		items: [...items, ...held],
 	};
+}
+
+/**
+ * GET /posts/:id/comments: the comments, then the replies held for approval
+ * that the viewer may see, and what the viewer may do there (#788).
+ */
+export async function listCommentsPage(postId: string, viewer: Viewer | null) {
+	return await commentsPageOf(await getVisibleThread(postId, viewer), viewer);
 }
 
 type Row = CommentLean & { deleted?: number };
@@ -160,7 +166,7 @@ export async function readReplyThread(
 	if (!focus) {
 		throw socialNotFound("Comment not found");
 	}
-	const post = await getVisiblePost(String(focus.postId), viewer);
+	const post = await getVisibleThread(String(focus.postId), viewer);
 	const blocked = new Set((await blockedIdsOf(viewer?.id)).map(String));
 	if (blocked.has(String(focus.authorId))) {
 		throw socialNotFound("Comment not found");

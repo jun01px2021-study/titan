@@ -7,14 +7,17 @@
 // - for everyone else, the author after leaving included, it does not exist.
 // A post in a player's guestbook (#1552) follows that player's profile: on a
 // private one it is there for the owner and site moderators only.
+// The row of a page's comments (#1636) follows that page: whoever may open the
+// page reads and answers them, for anyone else they do not exist.
 // Database reads only, so the social services can import it.
 import { hasRole } from "@hype/auth";
 import { GuildMemberModel, type mongoose, ProfileModel } from "@hype/db";
+import { canReadPage, type PageScope, pageOf } from "../social/page-threads";
 
 type ObjectId = mongoose.Types.ObjectId;
 
 /** The fields of a post the rule reads. */
-export interface GuildPostScope {
+export interface GuildPostScope extends PageScope {
 	/** The player whose guestbook the post is in (#1552). */
 	guestbookOfId?: ObjectId | null;
 	guildId?: ObjectId | null;
@@ -67,6 +70,10 @@ export async function guildPostAccess(
 	post: GuildPostScope,
 	viewer: Reader | null
 ): Promise<GuildPostAccess> {
+	if (post.pageType) {
+		const page = await pageOf(post);
+		return page && canReadPage(page, viewer) ? "write" : "none";
+	}
 	if (
 		post.guestbookOfId &&
 		(await closedGuestbooks([post.guestbookOfId], viewer)).length > 0
@@ -88,11 +95,15 @@ export async function guildPostAccess(
 /**
  * The players a post may be announced to: null for a post anyone can read,
  * the members the guild has right now for a guild-only one, the owner alone
- * for one in the guestbook of a private profile.
+ * for one in the guestbook of a private profile, the readers of a page.
  */
 export async function guildPostAudience(
 	post: GuildPostScope
 ): Promise<ObjectId[] | null> {
+	if (post.pageType) {
+		const page = await pageOf(post);
+		return page ? page.readers : [];
+	}
 	if (
 		post.guestbookOfId &&
 		(await privateAmong([post.guestbookOfId])).length > 0

@@ -2,12 +2,14 @@
 // the same rules as the posts themselves: a removed one, one by a player the
 // reader blocked, a guild's own post they may not read and everything under
 // those are left out, exactly as an id that never existed. Guestbook posts
-// are left out too (the model hides them).
+// are left out too (the model hides them). The comments of a page (#1636) are
+// there for whoever may read the page.
 import {
 	DELETED,
 	mongoose,
 	PostModel,
 	WITH_GUILD_ONLY,
+	WITH_PAGE_THREADS,
 	WITH_REPLIES,
 } from "@hype/db";
 
@@ -32,6 +34,9 @@ interface CountedRow {
 	guildOnly?: boolean | null;
 	kind?: string | null;
 	likeCount?: number;
+	/** Set on the row of a page's comments (#1636). */
+	pageId?: string | null;
+	pageType?: string | null;
 	payload?: unknown;
 	/** Set on a comment: the post it is under. */
 	postId?: ObjectIdT | null;
@@ -39,7 +44,7 @@ interface CountedRow {
 }
 
 const FIELDS =
-	"commentCount guildId guildOnly kind likeCount payload postId refId";
+	"commentCount guildId guildOnly kind likeCount pageId pageType payload postId refId";
 
 /** The rows of `ids` that are not removed and not by a player in `blocked`. */
 async function rowsOf(
@@ -56,23 +61,31 @@ async function rowsOf(
 			...notByBlocked("authorId", blocked),
 		},
 		FIELDS,
-		{ ...WITH_GUILD_ONLY, ...WITH_REPLIES }
+		{ ...WITH_GUILD_ONLY, ...WITH_PAGE_THREADS, ...WITH_REPLIES }
 	).lean<CountedRow[]>();
 	return new Map(rows.map((row) => [String(row._id), row]));
 }
 
-/** Which of `posts` the viewer may read, asking once for each guild. */
+/** The guild or page who may read a post is up to; "" for a public post. */
+function placeOf(post: CountedRow): string {
+	if (post.pageType) {
+		return `${post.pageType}:${post.pageId}`;
+	}
+	return post.guildOnly ? String(post.guildId) : "";
+}
+
+/** Which of `posts` the viewer may read, asking once for each guild and page. */
 async function readablePosts(
 	posts: Iterable<CountedRow>,
 	viewer: Viewer | null
 ): Promise<Set<string>> {
-	const byGuild = new Map<string, ReturnType<typeof guildPostAccess>>();
+	const byPlace = new Map<string, ReturnType<typeof guildPostAccess>>();
 	const readable = new Set<string>();
 	await Promise.all(
 		[...posts].filter(isDisplayablePost).map(async (post) => {
-			const guild = post.guildOnly ? String(post.guildId) : "";
-			const access = byGuild.get(guild) ?? guildPostAccess(post, viewer);
-			byGuild.set(guild, access);
+			const place = placeOf(post);
+			const access = byPlace.get(place) ?? guildPostAccess(post, viewer);
+			byPlace.set(place, access);
 			if ((await access) !== "none") {
 				readable.add(String(post._id));
 			}

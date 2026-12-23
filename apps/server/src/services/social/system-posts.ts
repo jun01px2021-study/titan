@@ -218,7 +218,7 @@ interface PostOptions {
 	session?: mongoose.ClientSession | null;
 }
 
-type SystemKind = Exclude<PostKind, "user" | "news">;
+type SystemKind = Exclude<PostKind, "user" | "news" | "page">;
 
 /**
  * Publish a system post to the activity feed, and on the waiting list of the

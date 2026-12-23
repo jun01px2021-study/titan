@@ -12,11 +12,13 @@ import {
 	ReplyModel,
 	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
+	WITH_PAGE_THREADS,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
 import { mentionedUserIds } from "../core/mention-links";
 import {
+	type GuildPostScope,
 	guildPostAccess,
 	guildPostAudience,
 	inAudience,
@@ -40,13 +42,13 @@ import {
 } from "./errors";
 import { isObjectIdString } from "./ids";
 import { assertItemsShareable } from "./item-share";
-import { mentionHref, notify, notifyMentions, snippet } from "./notify";
+import { commentHref, notify, notifyMentions, snippet } from "./notify";
+import { checkPageText, pageOf } from "./page-threads";
 import {
 	recentlyNotified,
 	retryOnDuplicate,
 	setPostSubscription,
 } from "./post-reactions";
-import { getVisiblePost } from "./posts";
 import {
 	authorLabel,
 	type DeleteOptions,
@@ -59,6 +61,7 @@ import { notifyAnswered } from "./reply-notice";
 import { checkReply } from "./reply-rules";
 import { findReplyTarget, placeOf, type ReplyTarget } from "./reply-target";
 import { isModerator, type Viewer } from "./viewer";
+import { getVisibleThread } from "./visible-post";
 
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -69,7 +72,7 @@ export const MAX_SUBSCRIBER_FANOUT = 500;
 
 /* -------------------------------- comments -------------------------------- */
 
-type VisiblePost = Awaited<ReturnType<typeof getVisiblePost>>;
+type VisiblePost = Awaited<ReturnType<typeof getVisibleThread>>;
 
 /** The comment a player answers: visible, and neither blocked the other. */
 async function targetOf(
@@ -106,7 +109,8 @@ export async function addComment(
 	if (!content) {
 		throw emptyContent();
 	}
-	const post = await getVisiblePost(postId, viewer, "write");
+	const post = await getVisibleThread(postId, viewer, "write");
+	checkPageText(post, content);
 	// The post's reply setting (#788): refused, or held for its author.
 	const { awaitsApproval } = await checkReply(post, viewer.id);
 	await assertItemsShareable(viewer.id, content);
@@ -168,6 +172,27 @@ async function holdReply(
 	return comment;
 }
 
+/** What the players who follow a post, or own a page (#1636), hear. */
+async function newCommentNotice(
+	writer: Viewer,
+	post: VisiblePost,
+	comment: { _id: ObjectIdT; message?: string }
+) {
+	const page = await pageOf(post);
+	const postId = String(post._id);
+	const text = `"${snippet(comment.message ?? "")}"`;
+	return {
+		message: page
+			? `${writer.name} commented on ${page.title}: ${text}`
+			: `${writer.name} replied: ${text}`,
+		payload: {
+			commentId: String(comment._id),
+			href: commentHref({ onPage: Boolean(page), postId }, comment._id),
+			postId,
+		},
+	};
+}
+
 /**
  * Writes a comment and what follows it: the post's count, the daily task,
  * the Discord line, the notifications and the writer's subscription. Also
@@ -215,10 +240,13 @@ export async function publishComment(
 		return created;
 	});
 	// A guild-only post stays in the guild: no daily task, no Discord line, and
-	// only the members it has now hear about the comment.
+	// only the members it has now hear about the comment. A page few may read
+	// pays no daily task either, and no page has a Discord line (#1636).
 	const audience = await guildPostAudience(post);
-	const reward = post.guildOnly ? null : await claimDaily(viewer.id, "comment");
-	if (!post.guildOnly) {
+	const onPage = Boolean(post.pageType);
+	const kept = post.guildOnly || (onPage && audience !== null);
+	const reward = kept ? null : await claimDaily(viewer.id, "comment");
+	if (!(post.guildOnly || onPage)) {
 		announceReply({
 			authorName: viewer.name,
 			commentId: comment._id,
@@ -235,6 +263,7 @@ export async function publishComment(
 		commentId: comment._id,
 		content,
 		mentioned,
+		onPage,
 		postId,
 		target,
 		writer,
@@ -250,33 +279,30 @@ export async function publishComment(
 		.select("userId")
 		.limit(MAX_SUBSCRIBER_FANOUT)
 		.lean();
+	const notice = await newCommentNotice(viewer, post, comment);
 	await notify(
 		subscribers.map((s) => ({
-			message: `${viewer.name} replied: "${snippet(content)}"`,
-			payload: {
-				commentId: String(comment._id),
-				href: mentionHref({
-					commentId: comment._id,
-					context: "comment",
-					postId,
-				}),
-				postId,
-			},
+			...notice,
 			recipientId: s.userId,
 			senderId: authorId,
 			title: "New Comment",
 			type: "social.comment",
 		}))
 	);
-	const subscribing = setPostSubscription(viewer, postId, true);
-	// An approved reply's writer may have left a guild-only post's guild.
-	await (at.createdAt ? subscribing.catch(() => false) : subscribing);
+	// A page's comments are not followed (#1636): its owner hears of all of
+	// them, the others of the answers to their own.
+	if (!onPage) {
+		const subscribing = setPostSubscription(viewer, postId, true);
+		// An approved reply's writer may have left a guild-only post's guild.
+		await (at.createdAt ? subscribing.catch(() => false) : subscribing);
+	}
 	await notifyMentions({
 		audience,
 		authorId,
 		authorName: viewer.name,
 		commentId: comment._id,
 		context: target ? "reply" : "comment",
+		onPage,
 		postId,
 		text: content,
 	});
@@ -293,11 +319,14 @@ const findComment = async (commentId: string) =>
 		: null;
 
 /** What a comment's post says about who may read it (empty: the row is gone). */
-const scopeOf = async (comment: { postId: ObjectIdT }) =>
-	(await PostModel.findById(comment.postId, "guestbookOfId guildId guildOnly", {
-		...WITH_GUILD_ONLY,
-		...WITH_GUESTBOOK,
-	}).lean()) ?? {};
+const scopeOf = async (comment: {
+	postId: ObjectIdT;
+}): Promise<GuildPostScope> =>
+	(await PostModel.findById(
+		comment.postId,
+		"guestbookOfId guildId guildOnly pageId pageType",
+		{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK, ...WITH_PAGE_THREADS }
+	).lean()) ?? {};
 
 /** delete_comment.php (author → 1) + staff removal (2, written to the staff log). */
 export async function deleteComment(
@@ -366,7 +395,7 @@ export async function setCommentLike(
 	liked: boolean
 ): Promise<{ likeCount: number; liked: boolean }> {
 	const comment = await findComment(commentId);
-	const scope = comment ? await scopeOf(comment) : {};
+	const scope: GuildPostScope = comment ? await scopeOf(comment) : {};
 	const access = comment ? await guildPostAccess(scope, viewer) : "none";
 	if (!comment || access === "none") {
 		throw socialNotFound("Comment not found");
@@ -427,7 +456,10 @@ export async function setCommentLike(
 			{
 				message: `${viewer.name} liked your comment: "${snippet(contentPlainSource(comment))}"`,
 				payload: {
-					href: `/activity/${comment.postId}#comment-${commentId}`,
+					href: commentHref(
+						{ onPage: Boolean(scope.pageType), postId: comment.postId },
+						commentId
+					),
 					postId: String(comment.postId),
 					targetId: commentId,
 				},

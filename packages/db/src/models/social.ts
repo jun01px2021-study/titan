@@ -9,6 +9,7 @@
 // Legacy unix timestamps become `Date`s. Like/comment counters are
 // denormalised on the parent and maintained transactionally by the social
 // services (legacy computed them with COUNT(*) subqueries).
+import { COMMENT_PAGE_TYPES } from "@hype/contracts/comment-pages";
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
@@ -58,6 +59,7 @@ export const POST_KINDS = [
 	"guild_owner", // the guild was handed over: same payload
 	"coinflip_win", // big coinflips won: the last number, value and count
 	"jackpot_win", // big jackpots won: the last round, value and count
+	"page", // (new, #1636) no post: holds the comments of a page (`pageType`, `pageId`)
 	"unusual_drop", // Unusual items found or unboxed, with their effects
 	"weapon_kept", // weapons of giant robots and Legends kept
 	"season_place", // finished a season in the top 3: refId = the season number
@@ -149,6 +151,13 @@ const postSchema = new Schema(
 		loveRewardedAt: { type: Date },
 		/** Markdown for user posts; raw legacy payload for system posts. */
 		message: { default: "", type: String }, // message
+		/**
+		 * (new, #1636) Kind "page" only: whose comments the row holds, one row
+		 * per page (services/social/page-threads). Never changed. Every read
+		 * leaves these out unless it passes WITH_PAGE_THREADS.
+		 */
+		pageId: { type: String },
+		pageType: { enum: COMMENT_PAGE_TYPES, type: String },
 		/** Structured payload for system posts (parsed legacy message or set by the emitting package). */
 		payload: { type: Mixed },
 		/**
@@ -233,6 +242,11 @@ postSchema.index(
 postSchema.index(
 	{ guildId: 1, deleted: 1, createdAt: -1, _id: -1 },
 	{ partialFilterExpression: { guildId: { $exists: true } } }
+);
+/** One row per page with comments (#1636). */
+postSchema.index(
+	{ pageType: 1, pageId: 1 },
+	{ partialFilterExpression: { pageType: { $exists: true } }, unique: true }
 );
 /** A player's guestbook, newest first (#1552). */
 postSchema.index(

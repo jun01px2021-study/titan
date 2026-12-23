@@ -13,6 +13,7 @@ import {
 	PostModel,
 	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
+	WITH_PAGE_THREADS,
 	WITH_REPLIES,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
@@ -38,12 +39,15 @@ interface CountedPost {
 	guestbookOfId?: ObjectIdT | null;
 	guildId?: ObjectIdT | null;
 	guildOnly?: boolean | null;
+	/** Set on the row of a page's comments (#1636). */
+	pageId?: string | null;
+	pageType?: string | null;
 	/** Set on a reply (#1416): the feed post it is under. */
 	postId?: ObjectIdT | null;
 }
 
 const COUNTED_FIELDS =
-	"authorId createdAt guestbookOfId guildId guildOnly postId";
+	"authorId createdAt guestbookOfId guildId guildOnly pageId pageType postId";
 
 /** The feed posts the replies among `posts` are under; a removed one is out. */
 async function rootsOf(posts: CountedPost[]) {
@@ -52,7 +56,7 @@ async function rootsOf(posts: CountedPost[]) {
 		? await PostModel.find(
 				{ _id: { $in: ids }, deleted: DELETED.visible },
 				COUNTED_FIELDS,
-				{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK }
+				{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK, ...WITH_PAGE_THREADS }
 			).lean<CountedPost[]>()
 		: [];
 	return new Map(roots.map((p) => [String(p._id), p]));
