@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
+import { buttonVariants } from "@hype/ui/components/button";
 import { Spinner } from "@hype/ui/components/spinner";
 import { useQueryClient } from "@tanstack/react-query";
 import { ExternalLinkIcon } from "lucide-react";
@@ -63,16 +63,19 @@ export function SetupPrompt({ onDone }: { onDone: () => void }) {
 	}
 	return (
 		<div className="space-y-3">
-			<Button
-				className="h-11 w-full"
-				nativeButton={false}
+			<a
+				className={buttonVariants({
+					className: "h-11 w-full",
+					variant: opened ? "outline" : "default",
+				})}
+				href={ACTION_PATH}
 				onClick={() => setOpened(true)}
-				render={<a href={ACTION_PATH} rel="noopener" target="_blank" />}
-				variant={opened ? "outline" : "default"}
+				rel="noopener"
+				target="_blank"
 			>
 				<ExternalLinkIcon />
 				{opened ? "Open the setup again" : "Set it up"}
-			</Button>
+			</a>
 			<p
 				aria-live="polite"
 				className="flex items-center gap-2 text-muted-foreground text-sm"

@@ -5,7 +5,7 @@ import {
 	type SetupEmail,
 	type TwoStepStatus,
 } from "@hype/contracts/two-step";
-import { Button } from "@hype/ui/components/button";
+import { Button, buttonVariants } from "@hype/ui/components/button";
 import { FieldError } from "@hype/ui/components/field";
 import { KeyRoundIcon, MailIcon, SmartphoneIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
@@ -70,13 +70,12 @@ function Stage({
 
 function SteamButton({ back }: { back: string }) {
 	return (
-		<Button
-			className="h-11 w-full sm:w-auto"
-			nativeButton={false}
-			render={<a href={steamSignInUrl(back)} />}
+		<a
+			className={buttonVariants({ className: "h-11 w-full sm:w-auto" })}
+			href={steamSignInUrl(back)}
 		>
 			Sign in with Steam again
-		</Button>
+		</a>
 	);
 }
 

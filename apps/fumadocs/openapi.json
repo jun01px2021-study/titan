@@ -94142,77 +94142,79 @@
 			}
 		},
 		"/api/player-contracts/reward-items": {
-			"operationId": "get_api_player_contracts_reward_items",
-			"responses": {
-				"200": {
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {
-									"items": {
-										"type": "array",
+			"get": {
+				"operationId": "get_api_player_contracts_reward_items",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
 										"items": {
-											"type": "object",
-											"properties": {
-												"available": {
-													"anyOf": [
-														{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-														{"type":"null"}
-													]
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"available": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													},
+													"id": {"type":"string"},
+													"image": {"type":"string"},
+													"legacyItemId": {"type":["number","null"]},
+													"name": {"type":"string"},
+													"quality": {"type":"string"},
+													"type": {"type":"string"}
 												},
-												"id": {"type":"string"},
-												"image": {"type":"string"},
-												"legacyItemId": {"type":["number","null"]},
-												"name": {"type":"string"},
-												"quality": {"type":"string"},
-												"type": {"type":"string"}
-											},
-											"required": ["available","id","image","legacyItemId","name","quality","type"],
-											"additionalProperties": false
+												"required": ["available","id","image","legacyItemId","name","quality","type"],
+												"additionalProperties": false
+											}
+										},
+										"maxQuantity": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"source": {"type":"string","enum":["catalogue","inventory"]}
+									},
+									"required": ["items","maxQuantity","source"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
 										}
 									},
-									"maxQuantity": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-									"source": {"type":"string","enum":["catalogue","inventory"]}
-								},
-								"required": ["items","maxQuantity","source"],
-								"additionalProperties": false
+									"required": ["error"],
+									"type": "object"
+								}
 							}
-						}
-					},
-					"description": "Success"
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
 				},
-				"default": {
-					"content": {
-						"application/json": {
-							"schema": {
-								"properties": {
-									"error": {
-										"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
-										"required": ["code","message"],
-										"type": "object"
-									}
-								},
-								"required": ["error"],
-								"type": "object"
-							}
-						}
-					},
-					"description": "Error (`{ error: { code, message, details? } }`)"
-				}
-			},
-			"tags": ["player-contracts"],
-			"summary": "Items I can offer as a contract reward (staff: the reward catalogue)",
-			"parameters": [
-				{
-					"in": "query",
-					"name": "q",
-					"required": false,
-					"schema": {"default":"","type":"string","maxLength":100}
-				}
-			],
-			"security": [{"session":[]}],
-			"x-required-role": "user"
+				"tags": ["player-contracts"],
+				"summary": "Items I can offer as a contract reward (staff: the reward catalogue)",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "q",
+						"required": false,
+						"schema": {"default":"","type":"string","maxLength":100}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
 		},
 		"/api/progression/admin/campaigns": {
 			"post": {

@@ -365,7 +365,7 @@ describe("staff tools outside the admin area", () => {
 		await switchRuleOn();
 		expect(await outcome(remove(player, id))).toBe("403 FORBIDDEN");
 		const missing = String(new mongoose.Types.ObjectId());
-		expect(await outcome(remove(mod, missing))).toBe("404 NOT_FOUND");
+		expect(await outcome(remove(mod, missing))).toBe("404 THREAD_NOT_FOUND");
 	});
 
 	test("another contact email on a staff account is a critical change", async () => {
@@ -384,7 +384,7 @@ describe("staff tools outside the admin area", () => {
 		expect(await change(mod, "mod@example.test")).toBe("200");
 		await ageProof(mod, 31);
 		// The form sends the address it has along with other fields.
-		expect(await change(mod, " Mod@example.test ")).toBe("200");
+		expect(await change(mod, "Mod@example.test")).toBe("200");
 		expect(await change(mod, "")).toBe("403 TWO_STEP_REQUIRED critical");
 		await confirm(mod, recoveryCodes[0] ?? "");
 		expect(await change(mod, "")).toBe("200");

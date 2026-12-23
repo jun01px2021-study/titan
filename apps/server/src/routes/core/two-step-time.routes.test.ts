@@ -264,7 +264,7 @@ describe("switching it on", () => {
 		await expect(switchOn()).rejects.toThrow("on already");
 		const heard = (user: SessionUser) =>
 			NotificationModel.exists({
-				href: "/two-step",
+				"payload.href": "/two-step",
 				recipientId: user.id,
 				type: "security.two_step",
 			});
