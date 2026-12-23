@@ -316,7 +316,7 @@ static void NewYear_Hud(const char[] text, int r, int g, int b)
 	}
 	strcopy(last, sizeof(last), text);
 	lastSent = now;
-	SetHudTextParams(-1.0, 0.16, 1.2, r, g, b, 255, 0, 0.0, 0.0, 0.2);
+	SetHudTextParams(-1.0, TITAN_HUD_NEWS_Y, 1.2, r, g, b, 255, 0, 0.0, 0.0, 0.2);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (Seasonal_IsHuman(client))

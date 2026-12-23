@@ -1,0 +1,22 @@
+# HUD text of the game plugins
+
+The one rule: **no plugin text for what TF2's own HUD already shows.** TF2 has the clocks, the wave number, the
+robot icons, the credits, the boss or Tank bar and the players' health. A text next to one of them says only what
+that element cannot: which Legend it is and its stage, your damage (titantf/titan#1649).
+
+- **Clocks**: never as text. Attack on Teufort's own clock text is off (`aot_clock_hud 0`,
+  `game/custom/mvm/cfg/aot.cfg`).
+- **Boss health**: on TF2's boss bar. A Legend's text has its health, in percent, only while the bar shows
+  another boss, a Tank or another Legend.
+- **Places**: the top of the screen is TF2's. The wave panel, its icons and the boss or Tank bar end at about 17%
+  of the height, on the stock HUD and on custom ones. Centred text near the top uses the heights in
+  `include/titan/common/hudplace.inc`, never a number of its own:
+
+| Height | Name | For |
+| --- | --- | --- |
+| 0.18 | `TITAN_HUD_TOP_Y` | what stays while you play, two lines: the Legend. After a mission: its rating |
+| 0.26 | `TITAN_HUD_NEWS_Y` | a few seconds of news: level-ups, Team Contract, a wait for the server, a REM, the New Year countdown |
+
+- One line of HUD text is about 3.7% of the height. Count your lines before you pick a place.
+- Survival missions have no text of ours: TF2's wave panel shows them. Side objectives are on the side panel of
+  `titan-hud`, at the edge of the screen.

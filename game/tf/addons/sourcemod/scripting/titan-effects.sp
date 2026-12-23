@@ -28,6 +28,7 @@
 #include <titan/common/chat>
 #include <titan/version>
 #include <titan/common/entity>
+#include <titan/common/hudplace>
 #include <titan/common/string>
 #include <titan/common/tf2>
 #include <titan/hidden>

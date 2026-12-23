@@ -348,7 +348,7 @@ static void Wait_Draw()
 			bool item = StrEqual(wait.type, "store.use") || StrEqual(wait.type, "store.consume");
 			Format(note, sizeof(note), "\nThe server is slow. %s", item ? "Your item is safe." : "Nothing is lost.");
 		}
-		SetHudTextParams(-1.0, 0.15, WAIT_HUD_INTERVAL + 0.7, 255, 255, 255, 255);
+		SetHudTextParams(-1.0, TITAN_HUD_NEWS_Y, WAIT_HUD_INTERVAL + 0.7, 255, 255, 255, 255);
 		ShowSyncHudText(client, s_hWaitHud, "%s%s%s", wait.label, dots, note);
 		s_bWaitShown[client] = true;
 	}

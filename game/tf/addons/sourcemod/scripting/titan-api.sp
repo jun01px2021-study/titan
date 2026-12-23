@@ -26,6 +26,7 @@
 #include <titan/version>
 #include <titan/common/number>
 #include <titan/common/chat>
+#include <titan/common/hudplace>
 #undef REQUIRE_PLUGIN
 #include <titan/autoplay>
 #define REQUIRE_PLUGIN

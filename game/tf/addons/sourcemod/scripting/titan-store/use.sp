@@ -283,7 +283,7 @@ static void Use_StartAnimation(int client, UseKind kind)
 	}
 	if (!(GetClientButtons(client) & IN_SCORE))
 	{
-		SetHudTextParams(-1.0, 0.15, USE_ANIMATION_SECONDS, 255, 255, 255, 255);
+		SetHudTextParams(-1.0, TITAN_HUD_NEWS_Y, USE_ANIMATION_SECONDS, 255, 255, 255, 255);
 		ShowSyncHudText(client, g_hChestHud, "%s..", text);
 	}
 	if (GetFeatureStatus(FeatureType_Native, "TitanAPI_SetWaitText") == FeatureStatus_Available)

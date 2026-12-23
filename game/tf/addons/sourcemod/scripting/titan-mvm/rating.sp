@@ -333,7 +333,7 @@ static void Rating_Show(int client, const char[] clock, int stars, const char[] 
 		FormatEx(bonus, sizeof(bonus), "\n+%s bonus XP", number);
 		Titan_PrintToChat(client, "Your rating bonus: %s+%s XP%s on top of the mission's XP.", TITAN_COLOR_GOOD, number, TITAN_COLOR_DEFAULT);
 	}
-	SetHudTextParams(-1.0, 0.12, RATING_SHOW_SECONDS, 224, 218, 102, 255);
+	SetHudTextParams(-1.0, TITAN_HUD_TOP_Y, RATING_SHOW_SECONDS, 224, 218, 102, 255);
 	ShowSyncHudText(client, s_hRatingHud, "Mission done in %s\n%d of 5 stars, credits %s%s", clock, stars, grade, bonus);
 }
 

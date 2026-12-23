@@ -30,7 +30,7 @@ void Hud_Center(int client, const char[] text)
 	{
 		return;
 	}
-	SetHudTextParamsEx(-1.0, 0.2, 5.0, { 255, 255, 255, 255 }, { 0, 0, 0, 0 }, 2, 0.1, 0.1, 0.1);
+	SetHudTextParamsEx(-1.0, TITAN_HUD_NEWS_Y, 5.0, { 255, 255, 255, 255 }, { 0, 0, 0, 0 }, 2, 0.1, 0.1, 0.1);
 	ShowSyncHudText(client, g_hMissionHud, "%s", text);
 }
 

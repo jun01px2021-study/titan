@@ -388,9 +388,10 @@ static int Fight_HudSlot(int client)
 }
 
 /**
- * The legends' robot and pool on every human's HUD, once a second (the power
- * tick of the first legend out calls it): each human sees the legend they hit
- * last, else the one with the lowest health share, and how many are out.
+ * The legend's name, stage and "Your damage" on every human's HUD, once a second (the
+ * power tick of the first legend out calls it): each human sees the legend they hit last,
+ * else the one with the lowest health share, and how many are out. Its health is on TF2's
+ * boss bar; the text has it only while that bar shows another boss or legend (#1649).
  */
 void Fight_ShowHud(int ticking)
 {
@@ -410,11 +411,11 @@ void Fight_ShowHud(int ticking)
 	{
 		return;
 	}
-	char title[128], robot[16], robotMax[16], pool[16], phase[40], yours[16], more[40];
+	char title[128], health[24], phase[40], yours[16], more[40];
 	more[0] = '\0';
 	if (alive > 1)
 	{
-		FormatEx(more, sizeof(more), "\n%d legends are out", alive);
+		FormatEx(more, sizeof(more), " · %d legends are out", alive);
 	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -428,9 +429,11 @@ void Fight_ShowHud(int ticking)
 			continue;
 		}
 		Legends_Title(g_Boss[slot], title, sizeof(title));
-		Titan_FormatBigNumber(GetClientHealth(g_iBoss[slot]), robot, sizeof(robot));
-		Titan_FormatBigNumber(g_iBossRobotHealth[slot], robotMax, sizeof(robotMax));
-		Titan_FormatNumber(g_Boss[slot].health, pool, sizeof(pool));
+		health[0] = '\0';
+		if (!BossBar_Shows(g_iBoss[slot]))
+		{
+			FormatEx(health, sizeof(health), " · %d%% health", BossBar_Percent(g_iBoss[slot]));
+		}
 		Titan_FormatNumber(g_iBossDealt[slot][client], yours, sizeof(yours));
 		phase[0] = '\0';
 		if (g_Boss[slot].phaseLabel[0] != '\0')
@@ -439,13 +442,13 @@ void Fight_ShowHud(int ticking)
 		}
 		if (g_Boss[slot].blu)
 		{
-			SetHudTextParams(-1.0, 0.12, 1.1, 153, 204, 255, 255, 0, 0.0, 0.0, 0.0);
+			SetHudTextParams(-1.0, TITAN_HUD_TOP_Y, 1.1, 153, 204, 255, 255, 0, 0.0, 0.0, 0.0);
 		}
 		else
 		{
-			SetHudTextParams(-1.0, 0.12, 1.1, 255, 64, 64, 255, 0, 0.0, 0.0, 0.0);
+			SetHudTextParams(-1.0, TITAN_HUD_TOP_Y, 1.1, 255, 64, 64, 255, 0, 0.0, 0.0, 0.0);
 		}
-		ShowSyncHudText(client, g_hHud, "%s%s\nRobot %s / %s HP · Legend %s HP left\nYour damage: %s%s", title, phase, robot, robotMax, pool, yours, more);
+		ShowSyncHudText(client, g_hHud, "%s%s%s\nYour damage: %s%s", title, phase, health, yours, more);
 	}
 }
 

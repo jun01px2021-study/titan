@@ -239,7 +239,7 @@ void LevelUp_OnNotice(int client, JSONObject data)
 	int mode = g_iLevelUpMode[client];
 	if (Display_NotInScore(client) && (mode == 1 || mode == 3))
 	{
-		SetHudTextParamsEx(-1.0, 0.2, 5.0, { 255, 255, 255, 255 }, { 0, 0, 0, 0 }, 2, 0.1, 0.1, 0.1);
+		SetHudTextParamsEx(-1.0, TITAN_HUD_NEWS_Y, 5.0, { 255, 255, 255, 255 }, { 0, 0, 0, 0 }, 2, 0.1, 0.1, 0.1);
 		ShowSyncHudText(client, g_hLevelHud, "UNLOCKED %s", levelText);
 	}
 	int rank = -1;
@@ -444,7 +444,7 @@ void LevelUp_OnRebirth(int client, JSONObject data)
 	int mode = g_iLevelUpMode[client];
 	if (Display_NotInScore(client) && (mode == 1 || mode == 3))
 	{
-		SetHudTextParamsEx(-1.0, 0.2, 5.0, { 255, 255, 255, 255 }, { 0, 0, 0, 0 }, 2, 0.1, 0.1, 0.1);
+		SetHudTextParamsEx(-1.0, TITAN_HUD_NEWS_Y, 5.0, { 255, 255, 255, 255 }, { 0, 0, 0, 0 }, 2, 0.1, 0.1, 0.1);
 		ShowSyncHudText(client, g_hLevelHud, "REBORN: %s", name);
 	}
 	LevelUp_Sound(client, g_sRankSounds[sizeof(g_sRankSounds) - 1]);

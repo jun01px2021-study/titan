@@ -65,6 +65,7 @@
 #include <titan/common/chat>
 #include <titan/common/complete>
 #include <titan/common/entity>
+#include <titan/common/hudplace>
 #include <titan/common/model>
 #include <titan/common/particle>
 #include <sdkhooks>

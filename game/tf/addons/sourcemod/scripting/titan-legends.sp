@@ -77,6 +77,7 @@
 #include <titan/common/chat>
 #include <titan/version>
 #include <titan/common/entity>
+#include <titan/common/hudplace>
 #include <titan/common/number>
 #include <titan/common/particle>
 #include <titan/common/worldtext>
@@ -195,6 +196,7 @@ public void OnPluginStart()
 	Scale_Init();
 	Neutral_Init();
 	NeutralLog_Init();
+	LogMessage("legends: the screen text is name, stage and your damage under TF2's own bars, the health stays on the boss bar (#1649)");
 	Guest_Init(); // the special robots other plugins bring to normal servers (#1589)
 	Admin_Register();
 	Egg_Init();

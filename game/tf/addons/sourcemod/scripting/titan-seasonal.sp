@@ -44,6 +44,7 @@
 #include <titan/common/chat>
 #include <titan/version>
 #include <titan/common/entity>
+#include <titan/common/hudplace>
 #include <titan/common/motd>
 #include <titan/common/particle>
 #include <titan/common/shimmer-letters>
