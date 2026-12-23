@@ -304,7 +304,8 @@ export function WeaponLoadout({ preset }: { preset: number }) {
 					Weapons
 				</h3>
 				<p className="text-muted-foreground text-xs">
-					You get these on Titan MvM servers when you spawn or resupply.
+					You get these on every Titan server when you spawn or resupply, but
+					not in ranked matches or modes with their own weapons.
 				</p>
 			</div>
 			{isPending ? (

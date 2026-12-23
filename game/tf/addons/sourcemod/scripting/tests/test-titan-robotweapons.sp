@@ -10,7 +10,9 @@
 #include "harness.sp"
 #include "../titan-robotweapons/pure.sp"
 #include "../titan-robotweapons/copy-rules.sp"
+#include "../titan-robotweapons/pvp-rules.sp"
 #include "robotweapons-place.sp"
+#include "robotweapons-pvp.sp"
 #include <titan/letgo-rules>
 
 public Plugin myinfo =
@@ -56,6 +58,9 @@ public void OnPluginStart()
 	Tests_Run("TitanFound_MissionOf", Test_MissionOf);
 	Tests_Run("TitanFound_CleanName", Test_CleanName);
 	Tests_Run("TitanFound_Title", Test_Title);
+	Tests_Run("where loadout weapons are off", Test_PvpOff);
+	Tests_Run("Pvp_Limit", Test_PvpLimits);
+	Tests_Run("no one-shot the stock weapon has not", Test_PvpOneShot);
 	Tests_End();
 }
 

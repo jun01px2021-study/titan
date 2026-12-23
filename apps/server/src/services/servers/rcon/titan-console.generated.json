@@ -2774,7 +2774,7 @@
 		},
 		{
 			"default": "1",
-			"description": "Custom weapons picked in the titan.tf loadout (#1349): 0 off, 1 on MvM maps, 2 on every map",
+			"description": "Custom weapons picked in the titan.tf loadout (#1349): 0 off, 1 on but in modes with their own weapons and matches, 2 on everywhere",
 			"max": "2",
 			"min": "0",
 			"name": "titan_robotweapons_loadout",

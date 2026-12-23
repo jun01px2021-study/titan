@@ -24,8 +24,8 @@
 // their own weapon again (#1468).
 //
 // A kept weapon can be picked for its class and slot in the titan.tf loadout
-// (#1349): then the player has it from the spawn on, on every MvM map
-// (titan_robotweapons_loadout). The MvM upgrades of a slot work on any of these
+// (#1349): then the player has it from the spawn on, on every map but the ones
+// with their own weapons (pvp.sp, #1648). The MvM upgrades of a slot work on any of these
 // weapons in it (titan-mvm, autoupgrade-carry.sp, #1647).
 //
 // Server side only: a stock weapon entity with item attributes
@@ -35,7 +35,8 @@
 // Modules (titan-robotweapons/*.sp): pure and copy-rules (rules, tested), drop
 // (the weapon on the ground), hold (the robot weapon a player took), copies (the
 // wear of kept weapons, saved in the inventory), loadout and loadout-parse (the
-// weapons picked on titan.tf), equip (a custom weapon into the hands), regive (all of them after a spawn or resupply), wear (durability, the side
+// weapons picked on titan.tf), equip (a custom weapon into the hands), pvp and
+// pvp-rules (where loadout weapons are off, their limits against players), regive (all of them after a spawn or resupply), wear (durability, the side
 // panel), pickup (the pickup key, the titan inventory), letgo (the drop key and
 // !dropweapon).
 #pragma semicolon 1
@@ -57,6 +58,7 @@
 #include <titan/chat>
 #include <titan/found-weapon>
 #include <titan/hud>
+#include <titan/modes>
 #include <titan/stafftest>
 #include <titan/mvm-upgrades>
 #include <titan/weapon-name>
@@ -66,6 +68,7 @@
 
 #include "titan-robotweapons/pure.sp"
 #include "titan-robotweapons/copy-rules.sp"
+#include "titan-robotweapons/pvp-rules.sp"
 
 ConVar g_cvEnabled;
 ConVar g_cvChance;
@@ -80,6 +83,7 @@ bool g_bHud;
 #include "titan-robotweapons/hold.sp"
 #include "titan-robotweapons/copies.sp"
 #include "titan-robotweapons/loadout-parse.sp"
+#include "titan-robotweapons/pvp.sp"
 #include "titan-robotweapons/loadout.sp"
 #include "titan-robotweapons/equip.sp"
 #include "titan-robotweapons/regive.sp"
@@ -120,7 +124,7 @@ public void OnPluginStart()
 	g_cvLifetime = CreateConVar("titan_robotweapons_lifetime", "30",
 		"Seconds a dropped robot weapon stays on the ground", _, true, 5.0, true, 300.0);
 	g_cvLoadout = CreateConVar("titan_robotweapons_loadout", "1",
-		"Custom weapons picked in the titan.tf loadout (#1349): 0 off, 1 on MvM maps, 2 on every map", _, true, 0.0, true, 2.0);
+		"Custom weapons picked in the titan.tf loadout (#1349): 0 off, 1 on but in modes with their own weapons and matches, 2 on everywhere", _, true, 0.0, true, 2.0);
 	AutoExecConfig(true, "titan-robotweapons");
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
@@ -128,6 +132,7 @@ public void OnPluginStart()
 	g_bHud = LibraryExists("titan-hud");
 	Copies_Start();
 	Loadout_Start();
+	Pvp_Start();
 	Regive_Start();
 	Drop_Start();
 	Hold_Start();

@@ -45,6 +45,7 @@ public void Regive_OnInventory(Event event, const char[] name, bool dontBroadcas
 	if (RobotWeapons_IsHuman(client))
 	{
 		Regive_Schedule(client, true, s_bNoRefill[client]);
+		Loadout_TellRefused(client);
 	}
 }
 
@@ -58,7 +59,7 @@ public void TitanMvm_OnUpgradesRefunded(int client)
 }
 
 /** `own`: TF2 gave the player their own loadout just now. `limit`: no free ammo. */
-static void Regive_Schedule(int client, bool own, bool limit)
+void Regive_Schedule(int client, bool own, bool limit)
 {
 	bool old = Loadout_OnInventory(client, own);
 	Carry_Forget(client);
