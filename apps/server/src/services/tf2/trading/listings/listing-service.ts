@@ -42,6 +42,7 @@ import {
 	LIVE_FILTER,
 	publicFilter,
 } from "../posts/post-store";
+import { shareListing } from "./feed";
 
 /** The free text of a listing, held to the offer rule and the length caps. */
 function assertListingText(input: ListingUpdate): void {
@@ -153,6 +154,9 @@ export async function createListing(
 			asFilter<Tf2ListingDoc>({ _id: created._id })
 		);
 		throw alreadyListed(clash, input.haves);
+	}
+	if (input.shareToFeed !== false) {
+		await shareListing(created);
 	}
 	return created;
 }

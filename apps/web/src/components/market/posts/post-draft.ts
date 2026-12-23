@@ -28,6 +28,8 @@ export interface PostDraft {
 	/** Inventory item ids, in the order they were picked. */
 	hasItems: string[];
 	notes: string;
+	/** Tell the activity feed about it (#1369); for a new post only. */
+	shareToFeed: boolean;
 	wantCredits: string;
 	wantGems: string;
 	wantItems: MarketItem[];
@@ -41,6 +43,7 @@ export const EMPTY_DRAFT: PostDraft = {
 	hasGems: "",
 	hasItems: [],
 	notes: "",
+	shareToFeed: true,
 	wantCredits: "",
 	wantGems: "",
 	wantItems: [],
@@ -79,6 +82,7 @@ export function draftFromPost(post: TradePost): PostDraft {
 			.filter((entry) => !entry.gone)
 			.map((entry) => entry.inventoryItemId),
 		notes: post.notes,
+		shareToFeed: true,
 		wantCredits: dollars(amount("credits")),
 		wantGems: amount("gems") > 0 ? String(amount("gems")) : "",
 		wantItems: post.wants.flatMap((w) =>
@@ -199,6 +203,7 @@ export function draftToBody(draft: PostDraft): TradePostBody {
 		hasGems: gemsOf(draft.hasGems) ?? 0,
 		hasItems: draft.hasItems,
 		notes: draft.notes.trim(),
+		...(draft.shareToFeed ? {} : { shareToFeed: false }),
 		wants,
 	};
 }

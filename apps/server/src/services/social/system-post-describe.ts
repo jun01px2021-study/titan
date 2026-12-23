@@ -11,6 +11,7 @@ import type { PostKind } from "@hype/db";
 
 import { DESCRIBE_MOMENT } from "./moment-describe";
 import type { PostItems } from "./post-items";
+import type { PostTrade } from "./post-trades";
 import { count, fmt, money } from "./post-words";
 
 /** Ordinal suffix (legacy `ordinal()`): 1st, 2nd, 3rd, 11th... */
@@ -73,6 +74,8 @@ export interface SystemDescription {
 	items?: PostItems;
 	subtitle: string;
 	title: string;
+	/** The trades of a "posted a trade" post, as cards (#1369). */
+	trades?: PostTrade[];
 }
 
 export interface DescribeContext {
@@ -84,6 +87,8 @@ export interface DescribeContext {
 	/** A map or a photo behind the banner (./post-pictures.ts). */
 	picture?: string | null;
 	postId: string;
+	/** The trades it is about (./post-trades.ts); they replace its tiles. */
+	trades?: PostTrade[] | null;
 }
 
 /** Typed reads of a payload: a missing or mistyped value reads as "" / 0. */
@@ -396,6 +401,18 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 	}),
 };
 
+/** What cards of its trades change on a post: they say it all (#1369). */
+function withTrades(
+	payloadRaw: unknown,
+	trades: PostTrade[]
+): Pick<SystemDescription, "href" | "subtitle" | "trades"> {
+	const [only] = trades;
+	const isOne = trades.length === 1 && reader(payloadRaw).n("count") <= 1;
+	const isTf2 = trades.every(({ href }) => href.startsWith("/outpost"));
+	const board = isTf2 ? "/outpost" : "/market/posts";
+	return { href: (isOne && only?.href) || board, subtitle: "", trades };
+}
+
 /** Display headline for a system post (plain text; never HTML). */
 export function describeSystemPost(
 	kind: PostKind,
@@ -410,6 +427,9 @@ export function describeSystemPost(
 		...ctx,
 		actorName: ctx.actorName && plainText(ctx.actorName),
 	});
+	if (ctx.trades?.length) {
+		return { ...description, ...withTrades(payloadRaw, ctx.trades) };
+	}
 	return {
 		...description,
 		...(ctx.items && { items: ctx.items }),

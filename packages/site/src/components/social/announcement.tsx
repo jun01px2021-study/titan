@@ -16,6 +16,7 @@ import {
 } from "./announcement-kinds";
 import { AuthorAvatar } from "./author";
 import { ItemLink, MoreItems, moreItems } from "./post-items";
+import { TradeCards } from "./post-trades";
 import { SystemIcon } from "./system-icon";
 import type { FeedPost, SystemEvent } from "./types";
 
@@ -163,6 +164,9 @@ export function AnnouncementBanner({
 	const { big, lead, sub } = lines(style, headline(event.title), parts.text);
 	const banner = style.tier === "banner" && event.banner ? event.banner : null;
 	const item = bestItem(event);
+	const trades = event.trades ?? [];
+	// Nothing to open: the board has no more to say than the cards do.
+	const isOver = trades.length > 0 && trades.every(({ closed }) => closed);
 
 	return (
 		<div
@@ -181,7 +185,9 @@ export function AnnouncementBanner({
 			<div className="ann-copy">
 				<p className="ann-label">
 					<Mark post={post} tier={style.tier} />
-					<span className="ann-label-text">{style.label}</span>
+					<span className="ann-label-text">
+						{isOver ? "Trade closed" : style.label}
+					</span>
 				</p>
 				{lead ? <p className="ann-lead">{lead}</p> : null}
 				<p className="ann-title">
@@ -192,16 +198,19 @@ export function AnnouncementBanner({
 				<SmallLine event={event} text={sub} />
 				{parts.progress ? <Meter progress={parts.progress} /> : null}
 				{parts.note ? <p className="ann-sub">{parts.note}</p> : null}
-				<span aria-hidden="true" className="ann-action">
-					{style.action}
-					<ArrowRightIcon />
-				</span>
+				{isOver ? null : (
+					<span aria-hidden="true" className="ann-action">
+						{style.action}
+						<ArrowRightIcon />
+					</span>
+				)}
 				{item ? (
 					<div className="ann-item">
 						<ItemLink item={item} size={ITEM_SIZE[style.tier]} />
 					</div>
 				) : null}
 			</div>
+			{trades.length > 0 ? <TradeCards trades={trades} /> : null}
 		</div>
 	);
 }

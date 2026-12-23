@@ -77,6 +77,8 @@ export const tradePostBodySchema = z.object({
 	/** Inventory item ids of the poster. */
 	hasItems: z.array(postId).max(TRADE_POST_MAX_HAS).default([]),
 	notes: z.string().max(TRADE_POST_NOTES_MAX).default(""),
+	/** Tell the activity feed about a new post (#1369); an edit ignores it. */
+	shareToFeed: z.boolean().default(true),
 	wants: z.array(tradePostWantInputSchema).min(1).max(TRADE_POST_MAX_WANTS),
 });
 export type TradePostBody = z.input<typeof tradePostBodySchema>;

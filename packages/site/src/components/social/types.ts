@@ -67,6 +67,32 @@ export type SystemIcon =
 	| "check"
 	| "trophy";
 
+/** One thing of a trade: an item of titan, a TF2 item, or words (#1369). */
+export interface TradeThing {
+	count?: number;
+	/** The picture of a TF2 item. */
+	image?: string;
+	item?: ItemCardProps;
+	name: string;
+	/** The quality colour of a TF2 item. */
+	tone?: string;
+}
+
+export interface TradeSide {
+	list: TradeThing[];
+	/** Things that are not in the list. */
+	more: number;
+}
+
+/** A trade a player posted; both sides are empty when it is gone. */
+export interface PostTrade {
+	closed: boolean;
+	has: TradeSide;
+	href: string;
+	id: string;
+	wants: TradeSide;
+}
+
 export interface SystemEvent {
 	banner?: string;
 	href: string;
@@ -75,6 +101,8 @@ export interface SystemEvent {
 	items?: { list: ItemCardProps[]; more: number };
 	subtitle: string;
 	title: string;
+	/** The trades of a "posted a trade" post, as cards (#1369). */
+	trades?: PostTrade[];
 }
 
 export interface FeedPost {

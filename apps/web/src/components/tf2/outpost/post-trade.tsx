@@ -8,6 +8,8 @@
 import { MAX_NOTE_LENGTH, type OwnedItem } from "@hype/contracts/tf2-trading";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
+import { Label } from "@hype/ui/components/label";
+import { Switch } from "@hype/ui/components/switch";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownIcon, ArrowRightIcon } from "lucide-react";
@@ -240,6 +242,22 @@ export function PostTrade({
 					<FieldProblem id="trade-link-problem">
 						{problems.tradeOfferUrl}
 					</FieldProblem>
+				</div>
+				<div className="flex items-start gap-3">
+					<Switch
+						checked={draft.shareToFeed}
+						id="trade-share-to-feed"
+						onCheckedChange={(shareToFeed) => change({ shareToFeed })}
+					/>
+					<div className="space-y-0.5">
+						<Label htmlFor="trade-share-to-feed">
+							Share in the activity feed
+						</Label>
+						<p className="text-muted-foreground text-xs">
+							Your trade shows in the feed with what you have and want. Off: it
+							is only on the board.
+						</p>
+					</div>
 				</div>
 				<FieldProblem id="trade-post-problem">{failed}</FieldProblem>
 				<div className="flex flex-wrap gap-2">

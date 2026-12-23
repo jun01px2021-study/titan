@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { qualityHex } from "@hype/contracts/items";
-
-import { QUALITY_COLOR } from "@/components/tf2/outpost/qualities";
+import { QUALITY_COLOR } from "@hype/contracts/tf2-trading";
 
 import { rewardColour, rewardGlow, TOKEN_GLOW } from "./reward-colour";
 import { adventReward, santaReward } from "./reward-kind";

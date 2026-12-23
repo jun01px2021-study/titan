@@ -37,6 +37,8 @@ export interface PostInput {
 	hasGems: number;
 	hasItems: string[];
 	notes: string;
+	/** False keeps a new post out of the activity feed (#1369); not stored. */
+	shareToFeed?: boolean;
 	wants: PostWantInput[];
 }
 

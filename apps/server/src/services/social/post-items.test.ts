@@ -97,6 +97,11 @@ describe("storedItems of a trade", () => {
 		expect(storedItems(paid, "trade_posted")).toBeNull();
 	});
 
+	test("a TF2 item is none of titan's items", () => {
+		const tf2 = { things: [{ id: "a5", name: "Fancy Hat", tf2: true }] };
+		expect(storedItems({ ...tf2, total: 1 }, "trade_posted")).toBeNull();
+	});
+
 	test("the names of other events are no items", () => {
 		expect(storedItems({ things, total: 6 }, "thread_new")).toBeNull();
 	});

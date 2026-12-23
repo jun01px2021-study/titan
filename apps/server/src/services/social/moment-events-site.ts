@@ -54,7 +54,7 @@ export async function shareThings(
 	opts: MomentOptions = {}
 ): Promise<void> {
 	const things = about.flatMap((thing): NamedThing[] => {
-		const { effect, id, itemId, map, name, serial } = thing;
+		const { effect, id, itemId, map, name, serial, tf2 } = thing;
 		const text = plainText(name).trim();
 		return text
 			? [
@@ -65,6 +65,7 @@ export async function shareThings(
 						...(map && { map }),
 						name: text,
 						...(serial && { serial }),
+						...(tf2 && { tf2 }),
 					},
 				]
 			: [];

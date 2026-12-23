@@ -154,6 +154,7 @@ const toInput = (body: z.output<typeof tradePostBodySchema>): PostInput => ({
 	hasGems: body.hasGems,
 	hasItems: body.hasItems,
 	notes: body.notes,
+	shareToFeed: body.shareToFeed,
 	wants: body.wants.map(toWant),
 });
 

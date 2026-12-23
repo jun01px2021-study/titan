@@ -55500,6 +55500,7 @@
 									"hasGems": {"default":0,"type":"integer","minimum":0,"maximum":100000000},
 									"hasItems": {"default":[],"maxItems":16,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 									"notes": {"default":"","type":"string","maxLength":500},
+									"shareToFeed": {"default":true,"type":"boolean"},
 									"wants": {
 										"minItems": 1,
 										"maxItems": 16,
@@ -55920,6 +55921,7 @@
 									"hasGems": {"default":0,"type":"integer","minimum":0,"maximum":100000000},
 									"hasItems": {"default":[],"maxItems":16,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 									"notes": {"default":"","type":"string","maxLength":500},
+									"shareToFeed": {"default":true,"type":"boolean"},
 									"wants": {
 										"minItems": 1,
 										"maxItems": 16,
@@ -93977,6 +93979,7 @@
 								"properties": {
 									"haves": {"minItems":1,"maxItems":20,"type":"array","items":{"type":"string","pattern":"^\\d{1,20}$"}},
 									"note": {"type":"string","minLength":0,"maxLength":1000},
+									"shareToFeed": {"type":"boolean"},
 									"tradeOfferUrl": {"type":"string","maxLength":200,"pattern":"^https:\\/\\/steamcommunity\\.com\\/tradeoffer\\/new\\/\\?partner=(\\d{1,10})&token=([A-Za-z0-9_-]{8})$"},
 									"wants": {
 										"minItems": 1,

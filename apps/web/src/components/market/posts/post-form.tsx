@@ -107,6 +107,7 @@ export function PostForm({
 		hasSearch: `${id}-has-search`,
 		notes: `${id}-notes`,
 		offers: `${id}-allow-offers`,
+		share: `${id}-share-to-feed`,
 		wantCredits: `${id}-want-credits`,
 		wantGems: `${id}-want-gems`,
 		wantOffers: `${id}-want-offers`,
@@ -351,6 +352,22 @@ export function PostForm({
 						</p>
 					</div>
 				</div>
+				{initialPost ? null : (
+					<div className="flex items-start gap-3 rounded-lg bg-tint p-3">
+						<Switch
+							checked={draft.shareToFeed}
+							id={ids.share}
+							onCheckedChange={(shareToFeed) => patch({ shareToFeed })}
+						/>
+						<div className="space-y-0.5">
+							<Label htmlFor={ids.share}>Share in the activity feed</Label>
+							<p className="text-muted-foreground text-xs">
+								Your trade shows in the feed with what you have and want. Off:
+								it is only on the board.
+							</p>
+						</div>
+					</div>
+				)}
 			</Step>
 
 			<Step title="4. Preview">

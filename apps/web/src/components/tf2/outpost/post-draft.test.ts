@@ -2,7 +2,7 @@
 // want as it is shown before it is posted.
 import { describe, expect, test } from "bun:test";
 
-import type { CatalogItem } from "@hype/contracts/tf2-trading";
+import type { CatalogItem, OwnedItem } from "@hype/contracts/tf2-trading";
 
 import {
 	checkDraft,
@@ -60,6 +60,24 @@ const wantsOf = (wants: readonly DraftWant[]) => {
 	});
 	return "input" in checked ? checked.input.wants : checked.problems;
 };
+
+describe("the activity feed", () => {
+	test("only a trade that stays out of it says so", () => {
+		const shared = (shareToFeed: boolean) => {
+			const checked = checkDraft({
+				...EMPTY_DRAFT,
+				haves: [{ assetId: "1" } as OwnedItem],
+				shareToFeed,
+				tradeOfferUrl:
+					"https://steamcommunity.com/tradeoffer/new/?partner=1&token=abcdefgh",
+				wants: [oneOf(refined)],
+			});
+			return "input" in checked ? checked.input.shareToFeed : null;
+		};
+		expect(shared(true)).toBeUndefined();
+		expect(shared(false)).toBe(false);
+	});
+});
 
 describe("wanted items", () => {
 	test("a quantity, and an effect with its quality", () => {

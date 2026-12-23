@@ -72,6 +72,8 @@ export function withEffect(
 export interface TradeDraft {
 	haves: readonly OwnedItem[];
 	note: string;
+	/** Tell the activity feed about it (#1369). */
+	shareToFeed: boolean;
 	tradeOfferUrl: string;
 	wants: readonly DraftWant[];
 }
@@ -79,6 +81,7 @@ export interface TradeDraft {
 export const EMPTY_DRAFT: TradeDraft = {
 	haves: [],
 	note: "",
+	shareToFeed: true,
 	tradeOfferUrl: "",
 	wants: [],
 };
@@ -173,6 +176,7 @@ export function checkDraft(
 	const checked = listingInputSchema.safeParse({
 		haves: draft.haves.map((item) => item.assetId),
 		...(draft.note.trim() ? { note: draft.note } : {}),
+		...(draft.shareToFeed ? {} : { shareToFeed: false }),
 		tradeOfferUrl: draft.tradeOfferUrl,
 		wants: draft.wants.map(wantInput),
 	});

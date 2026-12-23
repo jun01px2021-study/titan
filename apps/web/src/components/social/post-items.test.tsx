@@ -9,7 +9,11 @@ import { TextCard } from "@/components/items/text-card";
 import { AnnouncementBanner } from "@/components/social/announcement";
 import { announcementStyle } from "@/components/social/announcement-kinds";
 import { ItemLink, MoreItems, moreItems } from "@/components/social/post-items";
-import type { FeedPost, SystemEvent } from "@/components/social/types";
+import type {
+	FeedPost,
+	PostTrade,
+	SystemEvent,
+} from "@/components/social/types";
 import { type ItemCardProps, itemSlots, setItemSlots } from "@/lib/item-slots";
 
 // A test before this one in the same run may have loaded the site's tile.
@@ -157,5 +161,38 @@ describe("AnnouncementBanner", () => {
 		const html = banner("weapon_kept", event());
 		expect(html).toContain("ann-art");
 		expect(html).not.toContain("data-item");
+	});
+});
+
+describe("the cards of a trade post", () => {
+	const side = (name: string) => ({ list: [{ name }], more: 2 });
+	const trade = (over: Partial<PostTrade> = {}): PostTrade => ({
+		closed: false,
+		has: { list: [{ item: hat, name: hat.name }], more: 0 },
+		href: "/market/posts/1",
+		id: "1",
+		wants: side("20 gems"),
+		...over,
+	});
+	const cards = (...trades: PostTrade[]) =>
+		banner("trade_posted", { ...event(), trades });
+
+	test("show what the trader has and wants, and open the trade", () => {
+		const html = cards(trade());
+		expect(html).toContain('href="/market/posts/1"');
+		expect(html).toContain('aria-label="Fancy Hat, Rare"');
+		expect(html).toContain("20 gems</span>");
+		expect(html).toContain("+2</span>");
+		expect(html).toContain("ann-action");
+	});
+
+	test("say so when it is closed or gone", () => {
+		const html = cards(trade({ closed: true }));
+		expect(html).toContain(">Closed</span>");
+		expect(html).not.toContain("ann-action");
+		const none = { list: [], more: 0 };
+		expect(cards(trade({ closed: true, has: none, wants: none }))).toContain(
+			"This trade is closed."
+		);
 	});
 });

@@ -144,11 +144,13 @@ export async function createPost(
 					throw new Error("Trade post insert failed");
 				}
 				const _id = doc._id as ObjectId;
-				await shareTradePost(
-					"trade_posted",
-					{ ...fields, _id, userId },
-					session
-				);
+				if (input.shareToFeed !== false) {
+					await shareTradePost(
+						"trade_posted",
+						{ ...fields, _id, userId },
+						session
+					);
+				}
 				return _id;
 			});
 			return await readOwn(actor, id);

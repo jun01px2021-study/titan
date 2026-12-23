@@ -43,6 +43,7 @@ import { type GuildLabel, loadPostGuilds, postGuildOf } from "./post-guilds";
 import { loadPostItems, type PostItems } from "./post-items";
 import { loadPostPictures } from "./post-pictures";
 import { loadRefs, type Refs, refKey } from "./post-refs";
+import { loadPostTrades, type PostTrade } from "./post-trades";
 import { assertCanPick, replyAllowed, replyAudienceOf } from "./reply-rules";
 import { describeSystemPost, type SystemDescription } from "./system-posts";
 import { isModerator, type Viewer } from "./viewer";
@@ -149,6 +150,8 @@ interface SerializeContext {
 	refs: Refs;
 	subscribed: Set<string>;
 	text: ContentRenderContext;
+	/** The trades of "posted a trade" posts, by post id (#1369). */
+	trades: Map<string, PostTrade[]>;
 	viewer: Viewer | null;
 }
 
@@ -219,6 +222,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 					patch: ctx.refs.patchBy.get(key) ?? null,
 					picture: ctx.pictures.get(id),
 					postId: id,
+					trades: ctx.trades.get(id),
 				})
 			: null,
 		guestbook: guestbookOf(p, ctx),
@@ -260,6 +264,7 @@ export async function serializePosts(
 		canReply,
 		pages,
 		pictures,
+		trades,
 	] = await Promise.all([
 		loadAuthors(posts.flatMap((p) => [p.authorId, p.guestbookOfId])),
 		loadPostGuilds(posts),
@@ -284,6 +289,7 @@ export async function serializePosts(
 		replyAllowed(posts, viewer?.id ?? null),
 		loadPageLinks(posts),
 		loadPostPictures(posts),
+		loadPostTrades(posts),
 	]);
 	const ctx: SerializeContext = {
 		authors,
@@ -298,6 +304,7 @@ export async function serializePosts(
 		refs,
 		subscribed: new Set(subscribed.map((s) => String(s.postId))),
 		text,
+		trades,
 		viewer,
 	};
 	return posts.map((p) => serializePost(p, ctx));

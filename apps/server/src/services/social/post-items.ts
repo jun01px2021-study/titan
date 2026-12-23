@@ -118,9 +118,11 @@ const NOT_ITEMS: ReadonlySet<unknown> = new Set([
 /** The rows a payload keeps of its items, and how many items there were. */
 function rowsOf(p: Record<string, unknown>, kind: unknown): [unknown, unknown] {
 	if (ITEM_THINGS.has(kind) && Array.isArray(p.things)) {
-		const things = p.things as (StoredRef | null)[];
+		const things = p.things as ((StoredRef & { tf2?: boolean }) | null)[];
 		const items = things.filter(
-			(row) => row?.itemId || row?.serial || !NOT_ITEMS.has(row?.name)
+			(row) =>
+				// A TF2 item is none of titan's, whatever its name (#1369).
+				!row?.tf2 && (row?.itemId || row?.serial || !NOT_ITEMS.has(row?.name))
 		);
 		return [items, wholeNumber(p.total) - (things.length - items.length)];
 	}
@@ -154,7 +156,7 @@ export function storedItems(
 const catalogHref = (itemId: string) =>
 	itemTargetHref({ place: "catalog", ref: itemId });
 
-const tile = (
+export const tile = (
 	item: LinkedItem,
 	href: string,
 	count = 1,
@@ -219,7 +221,7 @@ const together = (
 ): PostItem => ({ ...item, count, href: catalogHref(item.id) });
 
 /** Copies of one item as one tile; those with different effects are apart. */
-function groupTiles(tiles: readonly PostItem[]): PostItem[] {
+export function groupTiles(tiles: readonly PostItem[]): PostItem[] {
 	const groups = new Map<string, PostItem>();
 	for (const next of tiles) {
 		const key = groupKey(next, groups.size);

@@ -66,12 +66,15 @@ const havesSchema = z
 export const listingInputSchema = z.strictObject({
 	haves: havesSchema,
 	note: noteSchema.optional(),
+	/** False keeps the new listing out of the activity feed (#1369). */
+	shareToFeed: z.boolean().optional(),
 	tradeOfferUrl: tradeOfferUrlSchema,
 	wants: z.array(wantInputSchema).min(1).max(MAX_LISTING_WANTS),
 });
 export type ListingInput = z.infer<typeof listingInputSchema>;
 
 export const listingUpdateSchema = listingInputSchema
+	.omit({ shareToFeed: true })
 	.partial()
 	.refine((update) => Object.keys(update).length > 0, "Nothing to update");
 export type ListingUpdate = z.infer<typeof listingUpdateSchema>;

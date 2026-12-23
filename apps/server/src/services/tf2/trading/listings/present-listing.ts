@@ -14,7 +14,7 @@ import { type PostContext, presentPost } from "../posts/present";
  * metal (kind "currency") is what wants were before they had a quantity;
  * currency-wants.ts turns each into items.
  */
-interface StoredWant {
+export interface StoredWant {
 	item?: Extract<Want, { kind: "item" }>["item"] | null;
 	kind: Want["kind"] | "currency";
 	price?: Price | null;

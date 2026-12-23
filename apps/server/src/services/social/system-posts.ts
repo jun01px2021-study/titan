@@ -32,6 +32,8 @@ export interface NamedThing extends PostItemRef {
 	map?: string;
 	/** Without colour codes. */
 	name: string;
+	/** A TF2 item on the Outpost, not one of titan's (#1369). */
+	tf2?: true;
 }
 
 /** Small events of one kind in one post, the newest first. */

@@ -1,6 +1,27 @@
 // Sample posts of the newest moments (#1739): one per kind. Preview only.
-import type { FeedPost } from "@/components/social/types";
+import type {
+	FeedPost,
+	PostTrade,
+	SystemEvent,
+	TradeSide,
+} from "@/components/social/types";
 import { items, post } from "./sample-post";
+
+const TF2_ART = "/art/items/juggernaut-disc.webp";
+
+/** A side of a trade with this many sample items. */
+function tiles(count: number): TradeSide {
+	const { list = [], more = 0 } = items(count) ?? {};
+	return { list: list.map((item) => ({ item, name: item.name })), more };
+}
+
+const tradePost = (title: string, trade: PostTrade): SystemEvent => ({
+	href: trade.href,
+	icon: "box",
+	subtitle: "",
+	title,
+	trades: [trade],
+});
 
 export const SAMPLE_MOMENTS: FeedPost[] = [
 	post(
@@ -168,4 +189,51 @@ export const SAMPLE_MOMENTS: FeedPost[] = [
 		subtitle: "2 gold medals and 1 silver medal this week.",
 		title: "Tank Busters finished its guild contracts",
 	}),
+	post(
+		59,
+		"trade_posted",
+		tradePost("Trader Tess posted a trade", {
+			closed: false,
+			has: tiles(7),
+			href: "/market/posts",
+			id: "sample-titan",
+			wants: {
+				list: [{ name: "20 gems" }, { name: "Open to offers" }],
+				more: 0,
+			},
+		}),
+		"Trader Tess"
+	),
+	post(
+		60,
+		"trade_posted",
+		tradePost("Outpost Otto posted a trade", {
+			closed: false,
+			has: {
+				list: [
+					{ count: 2, image: TF2_ART, name: "Strange Medal", tone: "#cf6a32" },
+				],
+				more: 0,
+			},
+			href: "/outpost",
+			id: "sample-tf2",
+			wants: {
+				list: [{ image: TF2_ART, name: "Unusual Medal", tone: "#8650ac" }],
+				more: 0,
+			},
+		}),
+		"Outpost Otto"
+	),
+	post(
+		61,
+		"trade_posted",
+		tradePost("Trader Tess posted a trade", {
+			closed: true,
+			has: tiles(2),
+			href: "/market/posts",
+			id: "sample-closed",
+			wants: { list: [{ name: "1,500 credits" }], more: 0 },
+		}),
+		"Trader Tess"
+	),
 ];

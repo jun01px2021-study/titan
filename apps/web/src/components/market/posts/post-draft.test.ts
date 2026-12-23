@@ -202,6 +202,14 @@ describe("preview and edit", () => {
 		expect(preview).toMatchObject({ isOwner: true, status: "open", user });
 	});
 
+	test("a switched off feed is sent, a switched on one is the default", () => {
+		const wanted = { wantOffers: true };
+		expect(draftToBody(draft(wanted))).not.toHaveProperty("shareToFeed");
+		expect(
+			draftToBody(draft({ ...wanted, shareToFeed: false })).shareToFeed
+		).toBe(false);
+	});
+
 	test("editing starts from the post and drops items that left the inventory", () => {
 		const preview = draftToPreview(
 			draft({
@@ -228,6 +236,7 @@ describe("preview and edit", () => {
 			hasGems: "7",
 			hasItems: [INV_ID],
 			notes: "note",
+			shareToFeed: true,
 			wantCredits: "",
 			wantGems: "9",
 			wantItems: [item(ITEM_ID, "Key")],

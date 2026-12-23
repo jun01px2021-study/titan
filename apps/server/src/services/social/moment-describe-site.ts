@@ -115,7 +115,7 @@ const bigPurchase: Describe = ({ n, s }, ctx) => ({
 /** One kind of small event: its words for one and for many, and its pages. */
 export interface Things {
 	/** The page of one, from its id; the list when it has none. */
-	href?: (id: string) => string;
+	href?: (id: string, thing: Partial<NamedThing>) => string;
 	icon: SystemIcon;
 	list: string;
 	many: (times: string) => string;
@@ -141,9 +141,10 @@ export const things =
 			rows.every(({ itemId, serial }) => itemId || serial);
 		const names = told || only ? [] : all;
 		const single = only && oneOf ? oneOf(only) : one;
-		const id = times > 1 ? "" : (rows[0]?.id ?? "");
+		const [first] = rows;
+		const id = (times <= 1 && first?.id) || "";
 		return {
-			href: id && href ? href(encodeURIComponent(id)) : list,
+			href: id && href ? href(encodeURIComponent(id), first ?? {}) : list,
 			icon,
 			subtitle: names.length > 0 ? `${someOf(names, total)}.` : "",
 			title: `${who(ctx)} ${times > 1 ? many(fmt(times)) : single}`,
@@ -186,7 +187,7 @@ export const DESCRIBE_SITE_MOMENT = {
 		one: "started a forum thread",
 	}),
 	trade_posted: things({
-		href: (id) => `/market/posts/${id}`,
+		href: (id, { tf2 }) => (tf2 ? `/outpost/${id}` : `/market/posts/${id}`),
 		icon: "box",
 		list: "/market/posts",
 		many: (times) => `posted ${times} trades`,
