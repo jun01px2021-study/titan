@@ -238,6 +238,10 @@ stock void Casino_FailureText(TitanEventStatus status, const char[] code, char[]
 	{
 		strcopy(out, maxlen, "The target has left the server and is no longer valid.");
 	}
+	else if (StrEqual(code, "STAKES_CLOSED"))
+	{
+		strcopy(out, maxlen, "Bets with money are closed for now. You were not charged.");
+	}
 	else if (StrEqual(code, "FORBIDDEN_TYPE"))
 	{
 		strcopy(out, maxlen, "The casino is only available on official servers.");

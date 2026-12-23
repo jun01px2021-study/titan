@@ -13,6 +13,7 @@ import { mongoose } from "@hype/db";
 import { sweepTestDatabases } from "@hype/db/testing";
 
 import { setAgeChecksForTests } from "./lib/age-checks";
+import { setValueStakesForTests } from "./lib/value-stakes";
 import { SERVER_TEST_DB_URL } from "./testing/db";
 
 setDefaultTimeout(30_000);
@@ -20,6 +21,9 @@ setDefaultTimeout(30_000);
 // test them, so their test users need no age answer; age-gate tests turn
 // them on.
 setAgeChecksForTests(false);
+// Item and credit stakes (lib/value-stakes.ts) are open for the suites of the
+// games that hold them; the closed-stakes suites close them.
+setValueStakesForTests(true);
 
 const TEST_DB_NAME = /^hype_test/;
 

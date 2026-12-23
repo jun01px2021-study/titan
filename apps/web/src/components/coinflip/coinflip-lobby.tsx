@@ -1,5 +1,6 @@
 "use client";
 
+import { VALUE_STAKES_OPEN } from "@hype/contracts/casino-stakes";
 import { filterByWords, searchWords } from "@hype/contracts/search-words";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
@@ -40,6 +41,7 @@ import { PlayerChip, SideDot } from "./bits";
 import { coinflipSearchText } from "./coinflip-search";
 import { SIDE_LABEL } from "./lib";
 import { StakeItemDialog } from "./stake-item-dialog";
+import { StakesClosedNote } from "./stakes-closed-note";
 import type { CoinflipLobby, CoinflipSummary, Side } from "./types";
 
 function CoinflipRow({
@@ -53,7 +55,10 @@ function CoinflipRow({
 }) {
 	const href = `/arcade/coinflips/${cf.number}` as Route;
 	const joinable =
-		!cf.ended && viewerId !== null && cf.host?.userId !== viewerId;
+		VALUE_STAKES_OPEN &&
+		!cf.ended &&
+		viewerId !== null &&
+		cf.host?.userId !== viewerId;
 	return (
 		<li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
 			<div className="flex min-w-0 items-center gap-3 sm:w-52">
@@ -303,9 +308,11 @@ function LobbyState({
 				<Empty className="py-10">
 					<EmptyHeader>
 						<EmptyTitle>No coinflips yet</EmptyTitle>
-						<EmptyDescription>
-							Start one by wagering items from your inventory.
-						</EmptyDescription>
+						{VALUE_STAKES_OPEN ? (
+							<EmptyDescription>
+								Start one by wagering items from your inventory.
+							</EmptyDescription>
+						) : null}
 					</EmptyHeader>
 				</Empty>
 			) : null}
@@ -351,12 +358,16 @@ export function CoinflipLobbyView({
 
 	return (
 		<div className="space-y-4">
-			<div className="flex flex-wrap items-center gap-2">
-				<PlayButton
-					onCreate={() => setCreating(true)}
-					signedIn={Boolean(me.data)}
-				/>
-			</div>
+			{VALUE_STAKES_OPEN ? (
+				<div className="flex flex-wrap items-center gap-2">
+					<PlayButton
+						onCreate={() => setCreating(true)}
+						signedIn={Boolean(me.data)}
+					/>
+				</div>
+			) : (
+				<StakesClosedNote />
+			)}
 
 			<div className="max-w-xl space-y-2">
 				<ListSearch

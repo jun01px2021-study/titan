@@ -387,11 +387,12 @@ export async function joinCoinflip(
  * forever). The flip is removed only while it is still open and unjoined
  * (single conditional delete), so a racing join either commits first (cancel
  * → 409 ENDED) or finds no flip (join → 404). Its items return to the host's
- * inventory.
+ * inventory. `onReturned` runs in the same transaction, once per cancelled flip.
  */
 export async function cancelCoinflip(
 	actor: Actor,
-	number: number
+	number: number,
+	onReturned?: (session: mongoose.ClientSession) => Promise<unknown>
 ): Promise<CancelCoinflipResult> {
 	const userId = new mongoose.Types.ObjectId(String(actor.userId));
 	return await withTransaction(async (session) => {
@@ -430,6 +431,7 @@ export async function cancelCoinflip(
 			session
 		);
 		await CoinflipItemModel.deleteMany({ coinflipId: cf._id }, { session });
+		await onReturned?.(session);
 		return { number, returned };
 	}).finally(invalidateCoinflipReads);
 }

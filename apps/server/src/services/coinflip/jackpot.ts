@@ -269,7 +269,8 @@ export async function resolveRound(
  */
 export function refundLoneParticipant(
 	jackpotId: mongoose.Types.ObjectId,
-	now = new Date()
+	now = new Date(),
+	message = "Nobody else joined the jackpot, so your items were returned to your inventory."
 ): Promise<{ returned: number; userId: string } | null> {
 	return withTransaction(async (session) => {
 		const jp = await JackpotModel.findOne({
@@ -310,8 +311,7 @@ export function refundLoneParticipant(
 				{
 					category: "casino",
 					createdAt: now,
-					message:
-						"Nobody else joined the jackpot, so your items were returned to your inventory.",
+					message,
 					payload: { href: "/casino/jackpot", round: jp.round },
 					recipientId: lone.userId,
 					title: `Super Jackpot #${jp.round}`,

@@ -1,5 +1,6 @@
 "use client";
 
+import { VALUE_STAKES_OPEN } from "@hype/contracts/casino-stakes";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { Card, CardContent } from "@hype/ui/components/card";
@@ -24,6 +25,7 @@ import { toast } from "@/lib/toast";
 import { Mono, SideDot } from "./bits";
 import { SIDE_LABEL } from "./lib";
 import { StakeItemDialog } from "./stake-item-dialog";
+import { StakesClosedNote } from "./stakes-closed-note";
 import type {
 	CancelCoinflipResult,
 	CoinflipDetail,
@@ -83,7 +85,9 @@ function JoinBar({
 		return (
 			<div className="flex items-center justify-end gap-3">
 				<p className="text-muted-foreground text-sm">
-					Waiting for someone to join your coinflip…
+					{VALUE_STAKES_OPEN
+						? "Waiting for someone to join your coinflip…"
+						: "Nobody can join any more. Take your items back."}
 				</p>
 				<Button
 					disabled={cancelling}
@@ -95,6 +99,9 @@ function JoinBar({
 				</Button>
 			</div>
 		);
+	}
+	if (!VALUE_STAKES_OPEN) {
+		return <StakesClosedNote />;
 	}
 	return (
 		<div className="flex justify-end gap-2">

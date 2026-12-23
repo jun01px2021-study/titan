@@ -1,5 +1,6 @@
 "use client";
 
+import { VALUE_STAKES_OPEN } from "@hype/contracts/casino-stakes";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -44,6 +45,7 @@ import { type DrawnRound, JackpotDraw } from "./jackpot-draw";
 import { countdownState, shadeAt } from "./jackpot-lib";
 import { PotDonut } from "./jackpot-wheel";
 import { StakeItemDialog } from "./stake-item-dialog";
+import { StakesClosedNote } from "./stakes-closed-note";
 import type {
 	JackpotCurrent,
 	JackpotParticipant,
@@ -132,6 +134,58 @@ function ParticipantRow({
 				</p>
 			</div>
 		</li>
+	);
+}
+
+/** The viewer's chance, or how to enter while deposits are open. */
+function JackpotStatus({ viewer }: { viewer: JackpotCurrent["viewer"] }) {
+	if (!(viewer?.entered || VALUE_STAKES_OPEN)) {
+		return null;
+	}
+	return (
+		<p className="text-muted-foreground text-xs">
+			{viewer?.entered
+				? `You have a ${viewer.chance.toFixed(2)}% chance of winning`
+				: "Deposit items to join this jackpot"}
+		</p>
+	);
+}
+
+/** Deposit for a signed-in player, a way to sign in for everyone else. */
+function PlayButton({
+	entered,
+	onDeposit,
+	signedIn,
+}: {
+	entered: boolean;
+	onDeposit: () => void;
+	signedIn: boolean;
+}) {
+	if (signedIn) {
+		return (
+			<Button
+				disabled={entered}
+				onClick={onDeposit}
+				size="sm"
+				title={
+					entered
+						? "You are already entered into this jackpot"
+						: "Join this Super Jackpot by depositing items"
+				}
+			>
+				{entered ? "Entered" : "Deposit"}
+			</Button>
+		);
+	}
+	return (
+		<Button
+			nativeButton={false}
+			render={<Link href="/login" />}
+			size="sm"
+			variant="outline"
+		>
+			Sign in to play
+		</Button>
 	);
 }
 
@@ -256,6 +310,7 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 
 	return (
 		<div className="space-y-4">
+			{VALUE_STAKES_OPEN ? null : <StakesClosedNote />}
 			{shown ? (
 				<JackpotDraw
 					draw={shown}
@@ -325,37 +380,17 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 							<CardTitle className="text-sm">
 								Super Jackpot #{round.round}
 							</CardTitle>
-							<p className="text-muted-foreground text-xs">
-								{viewer?.entered
-									? `You have a ${viewer.chance.toFixed(2)}% chance of winning`
-									: "Deposit items to join this jackpot"}
-							</p>
+							<JackpotStatus viewer={viewer} />
 						</div>
 						<div className="flex items-center gap-2">
 							<SfxToggle />
-							{me.data ? (
-								<Button
-									disabled={viewer?.entered}
-									onClick={() => setDepositing(true)}
-									size="sm"
-									title={
-										viewer?.entered
-											? "You are already entered into this jackpot"
-											: "Join this Super Jackpot by depositing items"
-									}
-								>
-									{viewer?.entered ? "Entered" : "Deposit"}
-								</Button>
-							) : (
-								<Button
-									nativeButton={false}
-									render={<Link href="/login" />}
-									size="sm"
-									variant="outline"
-								>
-									Sign in to play
-								</Button>
-							)}
+							{VALUE_STAKES_OPEN ? (
+								<PlayButton
+									entered={viewer?.entered === true}
+									onDeposit={() => setDepositing(true)}
+									signedIn={Boolean(me.data)}
+								/>
+							) : null}
 						</div>
 					</CardHeader>
 					<CardContent className="px-0">
@@ -363,9 +398,11 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 							<Empty className="py-10">
 								<EmptyHeader>
 									<EmptyTitle>No deposits yet</EmptyTitle>
-									<EmptyDescription>
-										Be the first to put items in the pot.
-									</EmptyDescription>
+									{VALUE_STAKES_OPEN ? (
+										<EmptyDescription>
+											Be the first to put items in the pot.
+										</EmptyDescription>
+									) : null}
 								</EmptyHeader>
 							</Empty>
 						) : (

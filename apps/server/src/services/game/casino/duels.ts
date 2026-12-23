@@ -32,6 +32,7 @@ import {
 	type Player,
 	payCredits,
 	playerBySteamId,
+	requireOpenStakes,
 	takeStake,
 	unix,
 } from "./common";
@@ -78,6 +79,7 @@ export async function applyDuelCreate(
 	p: DuelCreatePayload
 ): Promise<DuelCreateResult> {
 	const me = actor(ctx);
+	requireOpenStakes(ctx, p.stakeCents);
 	if (p.opponentSteamId === me.steamId) {
 		ctx.reject("CANNOT_TARGET_SELF", "You cannot duel yourself");
 	}

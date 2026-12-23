@@ -232,57 +232,25 @@ test("forum: create a thread and reply to it", async ({ browser }) => {
 	await expect(page.getByText("First reply from the e2e suite.")).toBeVisible();
 });
 
-test("coinflip: create, another player joins and the flip settles", async ({
+test("coinflips and the jackpot take no items: the page says so, the API refuses", async ({
 	browser,
 }) => {
-	const host = await openSession(browser, "user");
-	const joiner = await openSession(browser, "user2");
-	// Same item on both sides so the joiner's value is within ±3%.
-	for (const s of [host, joiner]) {
-		const shop = await s.api.get<{ items: { id: string; name: string }[] }>(
-			"/api/commerce/shop/items?search=Meat"
-		);
-		const meat = shop.body.items?.find((i) => i.name === "Meat Chunk");
-		await s.api.send("POST", "/api/commerce/shop/buy", { itemId: meat?.id });
+	const { api, page } = await openSession(browser, "user");
+	for (const path of ["/arcade/coinflips", "/arcade/jackpot"]) {
+		await page.goto(path);
+		await expect(
+			page.getByText("Closed while the stakes change to Lucky Coins")
+		).toBeVisible();
+		await expect(
+			page.getByRole("button", { name: /New coinflip|Deposit/ })
+		).toHaveCount(0);
 	}
-
-	await host.page.goto("/arcade/coinflips");
-	await host.page.getByRole("button", { name: "New coinflip" }).click();
-	const picker = host.page.getByRole("dialog", { name: /New coinflip/ });
-	await picker
-		.getByRole("textbox", { name: "Search your inventory" })
-		.fill("Meat");
-	await picker
-		.getByRole("button", { name: /Meat Chunk/ })
-		.first()
-		.click();
-	await picker.getByRole("button", { name: "Create as Red" }).click();
-	await host.page.waitForURL(/\/arcade\/coinflips\/\d+$/);
-	const url = host.page.url();
-
-	await joiner.page.goto(url);
-	const join = joiner.page.getByRole("dialog");
-	// The button is server-rendered for signed-in viewers now, so a click can
-	// land before hydration: retry until the dialog opens.
-	await expect(async () => {
-		await joiner.page.getByRole("button", { name: /Join as Blue/ }).click();
-		await expect(join).toBeVisible({ timeout: 2000 });
-	}).toPass({ timeout: 20_000 });
-	await join
-		.getByRole("textbox", { name: "Search your inventory" })
-		.fill("Meat");
-	await join
-		.getByRole("button", { name: /Meat Chunk/ })
-		.first()
-		.click();
-	const joined = joiner.page.waitForResponse((r) => /\/join$/.test(r.url()));
-	await join.getByRole("button", { name: /Deposit & flip/ }).click();
-	expect((await joined).status()).toBe(200);
-	await expect(
-		joiner.page.getByRole("status").filter({ hasText: /(Red|Blue) wins/ })
-	).toBeVisible({
-		timeout: 15_000,
+	const refused = await api.send("POST", "/api/coinflip/coinflips", {
+		items: ["0123456789abcdef01234567"],
+		side: 1,
 	});
+	expect(refused.status).toBe(409);
+	expect(refused.body).toMatchObject({ error: { code: "STAKES_CLOSED" } });
 });
 
 test("support: open a ticket, staff replies, owner answers", async ({

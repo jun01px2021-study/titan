@@ -1,10 +1,12 @@
 // Shared helpers of the casino game domain: the acting player, wallet escrow
 // moves (always with `ref` + `reason`, inside the caller's transaction) and
 // the provably-fair primitives.
+import { STAKES_CLOSED } from "@hype/contracts/casino-stakes";
 import { mongoose, ProfileModel } from "@hype/db";
 import { generateServerSeed, hashSeed } from "@hype/db/lib/fair";
 import { applyDeltas, type WalletRef } from "@hype/db/lib/wallet";
 
+import { valueStakesOpen } from "../../../lib/value-stakes";
 import { loadProfileCards } from "../../core/user-cards";
 import { bumpWindowCount, DAY_MS, windowStart } from "../core/rate-windows";
 import type { EventCtx } from "../core/registry";
@@ -91,6 +93,16 @@ export async function payCredits(
 	);
 	s.hot?.(player.steamId, balances.credits);
 	return balances.credits;
+}
+
+/**
+ * Refuse a new credit stake while they are closed (#1770); a game for nothing
+ * goes on, and games already open are finished or refunded as ever.
+ */
+export function requireOpenStakes(ctx: EventCtx, cents: number): void {
+	if (cents > 0 && !valueStakesOpen()) {
+		ctx.reject(STAKES_CLOSED, "Bets with credits are closed");
+	}
 }
 
 /** Take `cents` credits (and optionally lucky coins) into escrow. Throws InsufficientFunds. */

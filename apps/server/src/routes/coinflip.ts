@@ -44,6 +44,7 @@ import {
 	createCoinflip,
 	joinCoinflip,
 } from "../services/coinflip/coinflips";
+import { assertItemStakesOpen } from "../services/coinflip/errors";
 import { listStakeItems, quoteStakeItems } from "../services/coinflip/escrow";
 import { depositToJackpot } from "../services/coinflip/jackpot";
 import {
@@ -206,6 +207,7 @@ export const coinflipRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("json", createCoinflipSchema),
 		async (c) => {
+			assertItemStakesOpen();
 			const { items, side } = c.req.valid("json");
 			return c.json(await createCoinflip(actorOf(c), side, items), 201);
 		}
@@ -221,6 +223,7 @@ export const coinflipRoutes = new Hono<AppEnv>()
 		validate("json", joinCoinflipSchema),
 		async (c) => {
 			const { number } = c.req.valid("param");
+			assertItemStakesOpen();
 			const { items } = c.req.valid("json");
 			return c.json(await joinCoinflip(actorOf(c), number, items));
 		}
@@ -299,6 +302,7 @@ export const coinflipRoutes = new Hono<AppEnv>()
 		validate("json", jackpotDepositSchema),
 		async (c) => {
 			const { round } = c.req.valid("param");
+			assertItemStakesOpen();
 			const { items } = c.req.valid("json");
 			return c.json(await depositToJackpot(actorOf(c), round, items), 201);
 		}

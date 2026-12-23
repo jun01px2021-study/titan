@@ -27,6 +27,7 @@ import {
 	eventSettlement,
 	newObjectId,
 	payCredits,
+	requireOpenStakes,
 	takeStake,
 } from "./common";
 import { refundTowerRun } from "./escrow";
@@ -66,6 +67,7 @@ export async function applyTowersStart(
 	p: TowersStartPayload
 ): Promise<TowersStartResult> {
 	const me = actor(ctx);
+	requireOpenStakes(ctx, p.stakeCents);
 	const { session } = ctx;
 	// Starting again cancels the previous run (legacy "Your previous game session has
 	// been cancelled"); its stake is refunded instead of being forfeited.
