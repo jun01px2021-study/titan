@@ -91,8 +91,9 @@ export function ExchangeView() {
 				<Alert className="mb-4">
 					<AlertTitle>Set your Steam trade offer URL</AlertTitle>
 					<AlertDescription>
-						Save it here and you can withdraw at once. You can also change it in
-						your <Link href="/settings/privacy">privacy settings</Link>.
+						Titan Bot sends its trade offers there. Save it here once; you can
+						also change it in your{" "}
+						<Link href="/settings/privacy">privacy settings</Link>.
 					</AlertDescription>
 					<SteamTradeUrlForm saved="" />
 				</Alert>

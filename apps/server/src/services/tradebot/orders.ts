@@ -13,7 +13,7 @@ import { isSteamId64 } from "@hype/db/lib/steamid";
 
 import { isDuplicateKey } from "../commerce/errors";
 import { getProfileByUserId } from "../commerce/users";
-import { botOnline } from "./bot-status";
+import { botStatus } from "./bot-status";
 import { generateOrderCode } from "./code";
 import { ORDER_GRACE_MS, STUCK_AFTER_MS, type TradebotConfig } from "./config";
 import { TradebotError, wrapError } from "./errors";
@@ -25,7 +25,12 @@ import {
 	serializeOrder,
 	TRADE_ROLLED_BACK,
 } from "./records";
-import { assertNoTradeHold, holdOnOrder, tradeHoldFor } from "./trade-hold";
+import {
+	assertNoTradeHold,
+	holdOnOrder,
+	tradeHoldFor,
+	tradeTokenOf,
+} from "./trade-hold";
 
 export type CreateOrderInput = BotOrderRequest & {
 	idempotencyKey?: string | undefined;
@@ -182,7 +187,8 @@ export async function createOrder(
 			"Trading with the bot is not available for this account. Contact support."
 		);
 	}
-	if (!(await botOnline(config, now))) {
+	const bot = await botStatus(config, now);
+	if (!bot.online) {
 		throw new TradebotError(
 			503,
 			"BOT_OFFLINE",
@@ -211,9 +217,14 @@ export async function createOrder(
 	// Steam would hold the trade: refuse with the days (the bot checks again on every offer).
 	const hold = await tradeHoldFor(userId, config);
 	assertNoTradeHold(hold);
+	// Without a trade link that lets the bot send, the player uses the code.
+	const wantsOffer =
+		bot.sendsOffers &&
+		tradeTokenOf(profile.tradeUrl ?? "", profile.steamId) !== null;
 	const result = await insertOrder(
 		{
 			...terms,
+			...(wantsOffer ? { botOffer: { state: "wanted" } } : {}),
 			botSteamId: config.botSteamId,
 			expiresAt: new Date(now.getTime() + config.orderTtlMs),
 			idempotencyKey: input.idempotencyKey,

@@ -26,6 +26,7 @@ import {
 import { sleep as realSleep, retry } from "./backoff";
 import { type DonationOutcome, Donations } from "./donations";
 import { audit } from "./logger";
+import type { PaidOrder } from "./order-offer-backend";
 import {
 	FAILED_STATES,
 	failedReasonOf,
@@ -192,6 +193,19 @@ export class OfferProcessor {
 			.finally(() => this.inflight.delete(offer.id));
 		this.inflight.set(offer.id, run);
 		return run;
+	}
+
+	/** Our own offer was accepted and its order claimed (order-offers.ts): wait and pay. Never throws. */
+	async payAccepted(order: PaidOrder): Promise<void> {
+		const { count, give: item, orderId, tradeOfferId } = order;
+		if (this.isStopped() || this.inflight.has(tradeOfferId)) {
+			return; // reconcile() finds it again
+		}
+		await this.track(tradeOfferId, () =>
+			this.awaitAndFulfil(tradeOfferId, orderId, { count, item })
+		).catch((error: unknown) => {
+			this.log.error({ err: error, tradeOfferId }, "own offer not paid yet");
+		});
 	}
 
 	/** Poll sweep over active received offers (catches offers whose newOffer was missed). */

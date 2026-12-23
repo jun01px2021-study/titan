@@ -20,18 +20,25 @@ import {
 	TriangleAlertIcon,
 } from "lucide-react";
 
+import { SteamOfferButton } from "@/components/commerce/steam-offer-button";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CopyButton } from "@/components/core/copy-button";
 import { useNow } from "@/hooks/use-now";
 import { formatClock, formatDate } from "@/lib/format";
 
 import type { KeyOrder } from "../types";
+import { OfferNumber, SendItYourself, TradeLinkField } from "./bot-offer";
+import {
+	extraNotice,
+	linkInDoubt,
+	offerView,
+	orderSteps,
+} from "./bot-offer-view";
 import { ProductAmount } from "./product-amount";
 import { TradeSides } from "./trade-sides";
 import {
 	declineTitle,
 	isSlow,
-	ORDER_STEPS,
 	orderGives,
 	orderText,
 	steamItemsLabel,
@@ -43,7 +50,7 @@ function Steps({ order }: { order: KeyOrder }) {
 	const done = stepsDone(order);
 	return (
 		<ol aria-label="Order status" className="grid grid-cols-3 gap-2">
-			{ORDER_STEPS.map((step, index) => {
+			{orderSteps(order).map((step, index) => {
 				const current = index === done;
 				return (
 					<li
@@ -77,6 +84,35 @@ function Steps({ order }: { order: KeyOrder }) {
 			})}
 		</ol>
 	);
+}
+
+/** Opens the bot's trade link: the player makes the offer. */
+function OpenTradeLink({ order }: { order: KeyOrder }) {
+	return (
+		<Button
+			nativeButton={false}
+			render={
+				<a href={order.tradeUrl} rel="noopener noreferrer" target="_blank" />
+			}
+		>
+			Open Steam trade offer
+			<ExternalLinkIcon />
+		</Button>
+	);
+}
+
+/** Why the last offer with the code was not taken. */
+function LastDecline({ order }: { order: KeyOrder }) {
+	return order.lastDecline ? (
+		<Alert role="alert" variant="destructive">
+			<TriangleAlertIcon />
+			<AlertTitle>{declineTitle(order.lastDecline)}</AlertTitle>
+			<AlertDescription>
+				{order.lastDecline.message} You can send a new offer while this order is
+				open.
+			</AlertDescription>
+		</Alert>
+	) : null;
 }
 
 /** The code, the exact items and what to do in the Steam window. */
@@ -114,16 +150,6 @@ function SendSteps({ order, paused }: { order: KeyOrder; paused: boolean }) {
 					</AlertDescription>
 				</Alert>
 			) : null}
-			{order.lastDecline ? (
-				<Alert role="alert" variant="destructive">
-					<TriangleAlertIcon />
-					<AlertTitle>{declineTitle(order.lastDecline)}</AlertTitle>
-					<AlertDescription>
-						{order.lastDecline.message} You can send a new offer while this
-						order is open.
-					</AlertDescription>
-				</Alert>
-			) : null}
 			<p className="text-muted-foreground text-xs">
 				Only send offers to the bot linked here (SteamID {order.botSteamId}).
 				Staff never ask you for items in chat.
@@ -147,15 +173,109 @@ function Receipt({ order }: { order: KeyOrder }) {
 	);
 }
 
+/** What the player does now: accept the bot's offer, or send the items with the code. */
+function WaitingForPlayer({
+	offer,
+	order,
+	paused,
+}: {
+	offer: ReturnType<typeof offerView>;
+	order: KeyOrder;
+	paused: boolean;
+}) {
+	const decline = <LastDecline order={order} />;
+	const steps = <SendSteps order={order} paused={paused} />;
+	if (!offer) {
+		return (
+			<>
+				{steps}
+				{decline}
+			</>
+		);
+	}
+	return (
+		<>
+			{offer.offerId ? <OfferNumber offerId={offer.offerId} /> : null}
+			{linkInDoubt(order) ? <TradeLinkField /> : null}
+			{decline}
+			<SendItYourself
+				key={offer.codeOpen ? "open" : "folded"}
+				open={offer.codeOpen}
+			>
+				{offer.offerId ? (
+					<p className="text-sm">
+						Do this only instead of accepting the bot's offer, never both.
+					</p>
+				) : null}
+				{steps}
+				<OpenTradeLink order={order} />
+			</SendItYourself>
+		</>
+	);
+}
+
+/** The buttons while the order waits: to the offer, a new one, or cancel. */
+function WaitingActions({
+	asking,
+	cancelling,
+	offer,
+	onAskOffer,
+	onCancel,
+	order,
+}: {
+	asking: boolean;
+	cancelling: boolean;
+	offer: ReturnType<typeof offerView>;
+	onAskOffer: () => void;
+	onCancel: () => void;
+	order: KeyOrder;
+}) {
+	return (
+		<CardFooter className="flex flex-wrap gap-2">
+			{offer ? null : <OpenTradeLink order={order} />}
+			{offer?.offerId ? <SteamOfferButton offerId={offer.offerId} /> : null}
+			{offer?.ask ? (
+				<Button busy={asking} onClick={onAskOffer}>
+					{offer.ask}
+				</Button>
+			) : null}
+			<ConfirmButton
+				confirmLabel="Cancel order"
+				description={
+					offer
+						? "The order closes, nothing is added and the bot takes its offer back. If you sent an offer yourself, cancel it on Steam too."
+						: "The order closes and nothing is added. If you already sent the offer, cancel it on Steam too."
+				}
+				destructive
+				disabled={cancelling}
+				onConfirm={onCancel}
+				size="default"
+				title="Cancel this order?"
+				variant="ghost"
+			>
+				Cancel order
+			</ConfirmButton>
+		</CardFooter>
+	);
+}
+
 /** The player's order, live: what to send, what the bot does, what arrived. */
 export function OrderCard({
+	asking,
+	botSendsOffers,
 	cancelling,
+	onAskOffer,
 	onCancel,
 	onDone,
 	order,
 	paused,
 }: {
+	/** A request for the bot's offer is on its way. */
+	asking: boolean;
+	/** The bot can send its own trade offer for the order right now. */
+	botSendsOffers: boolean;
 	cancelling: boolean;
+	onAskOffer: () => void;
 	onCancel: () => void;
 	onDone: () => void;
 	order: KeyOrder;
@@ -166,7 +286,9 @@ export function OrderCard({
 	const waiting = order.status === "pending";
 	const finished = order.status === "fulfilled";
 	const left = Date.parse(order.expiresAt) - now;
-	const { description, title } = orderText(order, now);
+	const offer = offerView(order, botSendsOffers);
+	const { description, title } = offer ?? orderText(order, now);
+	const extra = extraNotice(order);
 	const reference = isSlow(order, now) || order.status === "held";
 
 	return (
@@ -198,7 +320,16 @@ export function OrderCard({
 					giveText={orderGives(order)}
 					want={order.product}
 				/>
-				{waiting ? <SendSteps order={order} paused={paused} /> : null}
+				{waiting ? (
+					<WaitingForPlayer offer={offer} order={order} paused={paused} />
+				) : null}
+				{extra ? (
+					<Alert role="alert" variant="destructive">
+						<TriangleAlertIcon />
+						<AlertTitle>You paid twice</AlertTitle>
+						<AlertDescription>{extra}</AlertDescription>
+					</Alert>
+				) : null}
 				{finished && !order.refundedAt ? <Receipt order={order} /> : null}
 				{reference && !waiting && !finished ? (
 					<p className="text-muted-foreground text-xs">
@@ -208,33 +339,14 @@ export function OrderCard({
 				) : null}
 			</CardContent>
 			{waiting ? (
-				<CardFooter className="flex flex-wrap gap-2">
-					<Button
-						nativeButton={false}
-						render={
-							<a
-								href={order.tradeUrl}
-								rel="noopener noreferrer"
-								target="_blank"
-							/>
-						}
-					>
-						Open Steam trade offer
-						<ExternalLinkIcon />
-					</Button>
-					<ConfirmButton
-						confirmLabel="Cancel order"
-						description="The order closes and nothing is added. If you already sent the offer, cancel it on Steam too."
-						destructive
-						disabled={cancelling}
-						onConfirm={onCancel}
-						size="default"
-						title="Cancel this order?"
-						variant="ghost"
-					>
-						Cancel order
-					</ConfirmButton>
-				</CardFooter>
+				<WaitingActions
+					asking={asking}
+					cancelling={cancelling}
+					offer={offer}
+					onAskOffer={onAskOffer}
+					onCancel={onCancel}
+					order={order}
+				/>
 			) : null}
 			{finished ? (
 				<CardFooter>

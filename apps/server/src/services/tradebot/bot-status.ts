@@ -3,13 +3,15 @@
 import { TradeBotHeartbeatModel } from "@hype/db";
 
 import { isDuplicateKey } from "../commerce/errors";
-import { LEASE_TTL_MS, type TradebotConfig } from "./config";
+import { LEASE_TTL_MS, orderOffersOpen, type TradebotConfig } from "./config";
 import { wrapError } from "./errors";
 
 export interface HeartbeatInput {
 	healthy: boolean;
 	instanceId: string;
 	inventoryKeys?: number | null | undefined;
+	/** The bot can send the trade offer for an order (its own switch is on). */
+	orderOffers?: boolean | undefined;
 	paused: boolean;
 }
 
@@ -36,6 +38,7 @@ export async function recordHeartbeat(
 					healthy: input.healthy,
 					instanceId: input.instanceId,
 					inventoryKeys: input.inventoryKeys ?? null,
+					orderOffers: input.orderOffers ?? false,
 					paused: input.paused,
 				},
 			},
@@ -66,6 +69,7 @@ export async function releaseLease(instanceId: string): Promise<void> {
 interface Heartbeat {
 	at: Date;
 	healthy?: boolean;
+	orderOffers?: boolean;
 	paused?: boolean;
 }
 
@@ -97,3 +101,23 @@ export const botWorks = (
 	now = new Date()
 ): Promise<boolean> =>
 	heartbeatPasses(config, now, (hb) => !hb.paused && hb.healthy === true);
+
+export interface BotStatus {
+	/** A bot is alive (recent heartbeat) and not paused. */
+	online: boolean;
+	/** It also sends the trade offers for orders, and the site wants that. */
+	sendsOffers: boolean;
+}
+
+export async function botStatus(
+	config: TradebotConfig,
+	now = new Date()
+): Promise<BotStatus> {
+	const wanted = orderOffersOpen(config);
+	let sends = config.heartbeatMaxAgeMs === null;
+	const online = await heartbeatPasses(config, now, (hb) => {
+		sends = hb.orderOffers === true;
+		return !hb.paused;
+	});
+	return { online, sendsOffers: online && wanted && sends };
+}

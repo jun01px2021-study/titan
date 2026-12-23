@@ -24,6 +24,11 @@ export interface TradebotConfig {
 	/** Hard cap on bot fulfilments per hour (limits damage of leaked bot credentials). */
 	maxBotFulfilsPerHour: number;
 	maxMonths: number;
+	/** The bot sends the trade offer for an order by itself (./order-offers). */
+	orderOffers: {
+		/** The switch. Off by default; the bot has its own. */
+		enabled: boolean;
+	};
 	/** Order lifetime. */
 	orderTtlMs: number;
 	/** Withdrawals sent by the bot (./payouts). */
@@ -74,6 +79,7 @@ export interface TradebotEnv {
 	TRADEBOT_KEY_VALUE_CENTS?: number;
 	TRADEBOT_MAX_FULFILS_PER_HOUR?: number;
 	TRADEBOT_MAX_MONTHS?: number;
+	TRADEBOT_ORDER_OFFERS_ENABLED?: boolean;
 	TRADEBOT_ORDER_TTL_MINUTES?: number;
 	TRADEBOT_PAYOUT_DAILY_REFINED?: number;
 	TRADEBOT_PAYOUT_MAX_REFINED?: number;
@@ -121,6 +127,7 @@ export function tradebotConfigFromEnv(env: TradebotEnv): TradebotConfig {
 		keyValueCents: env.TRADEBOT_KEY_VALUE_CENTS ?? 0,
 		maxBotFulfilsPerHour: env.TRADEBOT_MAX_FULFILS_PER_HOUR ?? 30,
 		maxMonths: env.TRADEBOT_MAX_MONTHS ?? 12,
+		orderOffers: { enabled: env.TRADEBOT_ORDER_OFFERS_ENABLED === true },
 		orderTtlMs: (env.TRADEBOT_ORDER_TTL_MINUTES ?? 30) * 60_000,
 		payouts: {
 			dailyRefined: env.TRADEBOT_PAYOUT_DAILY_REFINED ?? 200,
@@ -171,6 +178,10 @@ export const payoutsOpen = (
 ): boolean =>
 	config.enabled && config.payouts.enabled && now >= PAYOUTS_NOT_BEFORE;
 
+/** The site asks the bot to send the trade offer for new orders. */
+export const orderOffersOpen = (config: TradebotConfig): boolean =>
+	config.enabled && config.orderOffers.enabled;
+
 /** Withdrawals of picked items may be ordered and sent, not only metal. */
 export const itemsOpen = (config: TradebotConfig): boolean =>
 	config.payouts.items === true;
@@ -178,7 +189,11 @@ export const itemsOpen = (config: TradebotConfig): boolean =>
 /** How the Keys tab behaves: bot flow, paused by the operator, or legacy manual instructions. */
 export type TradebotMode = "bot" | "paused" | "manual";
 
-export function publicConfig(config: TradebotConfig, botOnline = true) {
+export function publicConfig(
+	config: TradebotConfig,
+	botOnline = true,
+	sendsOffers = false
+) {
 	let mode: TradebotMode = "manual";
 	if (config.enabled) {
 		mode = "bot";
@@ -187,6 +202,8 @@ export function publicConfig(config: TradebotConfig, botOnline = true) {
 	}
 	return {
 		botOnline: config.enabled && botOnline,
+		/** The bot sends the trade offer for an order; else the player does, with the code. */
+		botSendsOffers: orderOffersOpen(config) && sendsOffers,
 		botSteamId: config.enabled ? config.botSteamId : "",
 		enabled: config.enabled,
 		keysPerMonth: config.keysPerMonth,

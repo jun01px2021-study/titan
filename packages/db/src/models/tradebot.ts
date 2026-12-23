@@ -41,6 +41,17 @@ export const KEY_PAYMENT_OPEN_STATUSES = [
 	"accepted",
 ] as const;
 
+/** The bot's own trade offer for an order (BOT_ORDER_OFFER_STATES without `cancelling`, which follows from the order). */
+export const KEY_ORDER_BOT_OFFER_STATES = [
+	"wanted",
+	"sending",
+	"sent",
+	"closed",
+	"failed",
+	"extra",
+] as const;
+export type KeyOrderBotOfferState = (typeof KEY_ORDER_BOT_OFFER_STATES)[number];
+
 export const KEY_TRADE_OFFER_STATES = [
 	"claimed", // order reserved for this offer, bot is accepting it
 	"fulfilled", // accepted on Steam and Titan+ granted
@@ -58,6 +69,17 @@ const keyPaymentOrderSchema = new Schema(
 		acceptedAt: { type: Date },
 		/** The grant included the first-subscription bonus month (set on fulfilment). */
 		bonusMonth: { type: Boolean },
+		/** The trade offer the bot sends for this order by itself (unset = only the code way). */
+		botOffer: {
+			claimedAt: Date,
+			/** Every offer the bot ever made for it: how a payment finds its order. */
+			offerIds: { default: undefined, type: [String] },
+			/** Why there is no offer now, or why staff look at it. */
+			reason: String,
+			sentAt: Date,
+			state: { enum: KEY_ORDER_BOT_OFFER_STATES, type: String },
+			tradeOfferId: String,
+		},
 		/** SteamID64 of the bot account that should receive the offer. */
 		botSteamId: { default: "", type: String },
 		cancelledAt: { type: Date },
@@ -131,6 +153,20 @@ keyPaymentOrderSchema.index(
 		unique: true,
 	}
 );
+keyPaymentOrderSchema.index(
+	{ "botOffer.tradeOfferId": 1 },
+	{
+		partialFilterExpression: { "botOffer.tradeOfferId": { $gt: "" } },
+		unique: true,
+	}
+);
+keyPaymentOrderSchema.index(
+	{ "botOffer.offerIds": 1 },
+	{ partialFilterExpression: { "botOffer.offerIds": { $gt: "" } } }
+);
+keyPaymentOrderSchema.index(keys(["botOffer.state", 1], ["createdAt", 1]), {
+	partialFilterExpression: { "botOffer.state": { $gt: "" } },
+});
 keyPaymentOrderSchema.index(keys(["status", 1], ["expiresAt", 1]));
 keyPaymentOrderSchema.index(keys(["userId", 1], ["createdAt", -1]));
 keyPaymentOrderSchema.index(keys(["steamId", 1], ["status", 1]));
@@ -303,6 +339,8 @@ const tradeBotHeartbeatSchema = new Schema(
 		instanceId: { required: true, type: String },
 		/** Keys currently held by the bot account (null = unknown). */
 		inventoryKeys: { type: Number },
+		/** It can send the trade offer for an order (its own switch is on). */
+		orderOffers: { default: false, type: Boolean },
 		/** Bot paused intake (e.g. inventory hard cap reached). */
 		paused: { default: false, type: Boolean },
 	},

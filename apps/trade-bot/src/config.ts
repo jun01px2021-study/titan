@@ -106,9 +106,15 @@ const envSchema = z
 			.enum(["trace", "debug", "info", "warn", "error", "fatal"])
 			.default("info"),
 		/**
+		 * The bot sends the trade offer that asks for an order's items, so the
+		 * player only accepts it. Such an offer never gives an item. The server
+		 * has its own switch.
+		 */
+		ORDER_OFFERS_ENABLED: bool.default(false),
+		/**
 		 * The bot sends approved gem withdrawals as Refined Metal. Off unless it
-		 * is set: the bot then never creates an offer, and any offer sent from
-		 * its account is treated as an intruder's. The server has its own switch.
+		 * is set: the bot then never sends an item, and any offer from its account
+		 * that gives one is treated as an intruder's. The server has its own switch.
 		 */
 		PAYOUTS_ENABLED: bool.default(false),
 		/** Trade offer poll interval (Steam rate limits: never below 30 s). */
@@ -267,6 +273,11 @@ export function loadConfig(
 		);
 	}
 	const config = parsed.data;
+	if (config.ORDER_OFFERS_ENABLED) {
+		warnings.push(
+			"ORDER_OFFERS_ENABLED is on: the bot sends the trade offers that ask for an order's items"
+		);
+	}
 	if (config.PAYOUTS_ENABLED) {
 		warnings.push(
 			"PAYOUTS_ENABLED is on: the bot sends approved withdrawals as trade offers"

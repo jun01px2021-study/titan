@@ -1,8 +1,13 @@
 // Shapes and serializers the trade-bot services share: key orders, payments
 // and the audit record of every trade offer.
 
-import type { BotItem, BotProduct } from "@hype/contracts/bot-exchange";
+import type {
+	BotItem,
+	BotOrderOffer,
+	BotProduct,
+} from "@hype/contracts/bot-exchange";
 import {
+	type KeyOrderBotOfferState,
 	type KeyPaymentOrderStatus,
 	KeyTradeOfferModel,
 	type KeyTradeOfferState,
@@ -10,7 +15,12 @@ import {
 import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
 
 import type { ClientSession, ObjectId } from "../commerce/types";
-import { STUCK_AFTER_MS, type TradebotConfig } from "./config";
+import {
+	ORDER_GRACE_MS,
+	orderOffersOpen,
+	STUCK_AFTER_MS,
+	type TradebotConfig,
+} from "./config";
 import { declineMessage } from "./messages";
 import { itemsRequired, orderTerms } from "./products";
 
@@ -34,6 +44,14 @@ export interface OrderLean {
 	_id: ObjectId;
 	acceptedAt?: Date | null;
 	bonusMonth?: boolean | null;
+	botOffer?: {
+		claimedAt?: Date | null;
+		offerIds?: string[];
+		reason?: string | null;
+		sentAt?: Date | null;
+		state?: KeyOrderBotOfferState;
+		tradeOfferId?: string | null;
+	} | null;
 	botSteamId?: string;
 	cancelledAt?: Date | null;
 	code: string;
@@ -81,6 +99,44 @@ export const serializeHold = (hold: OrderLean["tradeHold"]) =>
 			}
 		: null;
 
+/**
+ * The order has no use for an offer that is still open: it closed, ran out,
+ * another offer pays it, or offers are switched off. (An offer the player
+ * accepted is `closed`, so it never gets here.)
+ */
+export const needsNoOffer = (
+	o: OrderLean,
+	config: TradebotConfig,
+	now: number
+): boolean =>
+	!orderOffersOpen(config) ||
+	o.status !== "pending" ||
+	o.expiresAt.getTime() + ORDER_GRACE_MS < now;
+
+/** The bot's own offer as the player sees it (null = only the code way). */
+function playerOffer(
+	o: OrderLean,
+	config: TradebotConfig,
+	now: number
+): BotOrderOffer | null {
+	const offer = o.botOffer;
+	if (!offer?.state) {
+		return null;
+	}
+	const unused = needsNoOffer(o, config, now);
+	if (offer.state === "wanted" && unused) {
+		return null;
+	}
+	const open = offer.state === "sending" || offer.state === "sent";
+	return {
+		message: offer.reason ? declineMessage(offer.reason) : null,
+		reason: offer.reason ?? null,
+		sentAt: isoOrNull(offer.sentAt),
+		state: open && unused ? "cancelling" : offer.state,
+		tradeOfferId: offer.tradeOfferId ?? null,
+	};
+}
+
 const isStuck = (o: OrderLean, now: number): boolean =>
 	o.status === "accepted" &&
 	Boolean(o.acceptedAt) &&
@@ -95,6 +151,7 @@ export function serializeOrder(
 	return {
 		acceptedAt: isoOrNull(o.acceptedAt),
 		bonusMonth: o.bonusMonth === true,
+		botOffer: playerOffer(o, config, now),
 		// Always the current bot: after a rotation the old account must never be shown next to the new trade link.
 		botSteamId: config.botSteamId,
 		code: o.code,

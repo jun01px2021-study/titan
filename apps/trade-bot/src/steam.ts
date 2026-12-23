@@ -31,39 +31,18 @@ import {
 	type TradeOffer,
 } from "./steam-mapping";
 import { STEAM_USER_OPTIONS } from "./steam-options";
+import { type AskingManager, SteamOrderOffers } from "./steam-order-offers";
 import {
 	LIVE_SENT_STATES,
 	type PayoutManager,
 	SteamPayouts,
 } from "./steam-payouts";
+import { EResult, THROTTLED, TOKEN_REJECTED } from "./steam-results";
 import type { TokenStore } from "./token-store";
 import type { SteamPort, TradeExchange } from "./trade-wait";
 import type { OfferSnapshot } from "./validator";
 
 export { mapItem, sessionSecrets, snapshotOffer } from "./steam-mapping";
-
-/** EResult codes we react to (steam-user EResult). */
-const EResult = {
-	AccessDenied: 15,
-	AccountLoginDeniedThrottle: 87,
-	Expired: 27,
-	InvalidPassword: 5,
-	InvalidSignature: 98,
-	LoggedInElsewhere: 6,
-	RateLimitExceeded: 84,
-	TwoFactorCodeMismatch: 88,
-} as const;
-
-const TOKEN_REJECTED = new Set<number>([
-	EResult.AccessDenied,
-	EResult.Expired,
-	EResult.InvalidPassword,
-	EResult.InvalidSignature,
-]);
-const THROTTLED = new Set<number>([
-	EResult.RateLimitExceeded,
-	EResult.AccountLoginDeniedThrottle,
-]);
 
 /** Kicked off by another login this often within the window → stop instead of flapping. */
 const ELSEWHERE_MAX = 3;
@@ -83,7 +62,7 @@ export interface SteamBotHandlers {
 	onReady: () => void;
 	/** A runtime credential (web session cookie, access token) to scrub from logs. */
 	onSecret: (value: string) => void;
-	/** An offer sent from the bot's account: an intruder's, unless it is a withdrawal. */
+	/** An offer sent from the bot's account: an intruder's, unless the bot made it. */
 	onSecurityEvent: (event: SecurityEvent) => void;
 }
 
@@ -120,8 +99,10 @@ export class SteamBot implements SteamPort {
 	private readonly client: SteamUser;
 	private readonly community: SteamCommunity;
 	private readonly manager: TradeOfferManager;
-	/** The only way to create an offer; refuses while PAYOUTS_ENABLED is off. */
+	/** The only way to send an item; refuses while PAYOUTS_ENABLED is off. */
 	readonly payouts: SteamPayouts;
+	/** Asks players for items, never gives one; refuses while ORDER_OFFERS_ENABLED is off. */
+	readonly orderOffers: SteamOrderOffers;
 	private readonly config: BotConfig;
 	private readonly log: Logger;
 	private readonly tokens: TokenStore;
@@ -187,6 +168,11 @@ export class SteamBot implements SteamPort {
 			enabled: this.config.PAYOUTS_ENABLED,
 			isStopped: () => this.isStopped(),
 			manager: this.manager as unknown as PayoutManager,
+		});
+		this.orderOffers = new SteamOrderOffers({
+			enabled: this.config.ORDER_OFFERS_ENABLED,
+			isStopped: () => this.isStopped(),
+			manager: this.manager as unknown as AskingManager,
 		});
 		const { IDLE_SERVER: idle, PLAYING_APP_ID: appId } = this.config;
 		this.playing = new PlayingStatus({

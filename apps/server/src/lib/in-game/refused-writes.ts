@@ -86,6 +86,7 @@ export const WRITES_NEED_STEAM: readonly string[] = [
 	"POST /api/tf2/trading/listings/:id/close",
 	"POST /api/tradebot/orders",
 	"POST /api/tradebot/orders/:id/cancel",
+	"POST /api/tradebot/orders/:id/offer",
 	"PUT /api/workshop/submissions/:id/placement",
 ];
 

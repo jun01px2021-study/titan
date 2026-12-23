@@ -210,8 +210,12 @@ export async function releaseOrder(
 		if (!order) {
 			return null;
 		}
+		// A cancelled order the player still paid stays cancelled when the trade fails.
 		const stillValid =
+			!order.cancelledAt &&
 			order.expiresAt.getTime() + ORDER_GRACE_MS > now.getTime();
+		const closed = order.cancelledAt ? "cancelled" : "expired";
+		const status = stillValid ? "pending" : closed;
 		await KeyPaymentOrderModel.updateOne(
 			{ _id: order._id, status: order.status },
 			{
@@ -222,7 +226,10 @@ export async function releaseOrder(
 						reason: input.reason,
 						tradeOfferId: input.tradeOfferId,
 					},
-					status: stillValid ? "pending" : "expired",
+					...(order.botOffer?.offerIds?.includes(input.tradeOfferId)
+						? { "botOffer.reason": input.reason }
+						: {}),
+					status,
 				},
 				$unset: stillValid
 					? { acceptedAt: "", tradeOfferId: "" }
@@ -255,7 +262,7 @@ export async function releaseOrder(
 			},
 			session
 		);
-		return stillValid ? "pending" : "expired";
+		return status;
 	});
 	return result === null
 		? { released: false }

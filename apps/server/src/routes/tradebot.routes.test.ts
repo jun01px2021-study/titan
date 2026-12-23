@@ -190,3 +190,39 @@ describe("/api/tradebot/bot/payouts (switched off)", () => {
 		expect(res.status).toBe(401);
 	});
 });
+
+describe("/api/tradebot/bot/order-offers (switched off)", () => {
+	const base = "/api/tradebot/bot/order-offers";
+	const order = `${base}/${new mongoose.Types.ObjectId()}`;
+
+	test("hands nothing out, lists nothing and knows no offer", async () => {
+		const claim = await signed("POST", `${base}/claim`, {});
+		expect(claim.status).toBe(200);
+		expect(await claim.json()).toEqual({ offer: null });
+		const open = await signed("GET", `${base}/open`);
+		expect(await open.json()).toEqual({ offers: [] });
+		const known = await signed("GET", `${base}/known/123`);
+		expect(await known.json()).toEqual({ orderId: null });
+		const ready = await signed("GET", `${order}/ready`);
+		expect(await ready.json()).toEqual({ ready: false });
+	});
+
+	test("refuses what it cannot read (400) and unknown orders (404)", async () => {
+		const status = async (path: string, body: unknown) =>
+			(await signed("POST", path, body)).status;
+		expect(await status(`${order}/sent`, { tradeOfferId: "x" })).toBe(400);
+		expect(await status(`${base}/nope/sent`, { tradeOfferId: "1" })).toBe(400);
+		expect(await status(`${order}/release`, { reason: "no!" })).toBe(400);
+		expect(await status(`${order}/sent`, { tradeOfferId: "1" })).toBe(404);
+		expect(await status(`${order}/accepted`, { tradeOfferId: "1" })).toBe(404);
+	});
+
+	test("needs the bot's signature; the player's part a sign-in", async () => {
+		const answers = await Promise.all(
+			[`${base}/open`, `${base}/known/123`, "/api/tradebot/backpack"].map(
+				(path) => app.request(path)
+			)
+		);
+		expect(answers.map((res) => res.status)).toEqual([401, 401, 401]);
+	});
+});

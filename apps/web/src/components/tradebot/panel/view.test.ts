@@ -30,6 +30,7 @@ import {
 
 const config: TradebotConfig = {
 	botOnline: true,
+	botSendsOffers: false,
 	botSteamId: "76561198000000001",
 	enabled: true,
 	exchange: {
@@ -57,6 +58,7 @@ const config: TradebotConfig = {
 const order = (o: Partial<KeyOrder> = {}): KeyOrder => ({
 	acceptedAt: null,
 	bonusMonth: false,
+	botOffer: null,
 	botSteamId: config.botSteamId,
 	code: "TITAN-K7Q2-M9XA",
 	createdAt: new Date().toISOString(),

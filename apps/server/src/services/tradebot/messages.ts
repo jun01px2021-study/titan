@@ -7,23 +7,32 @@ export const AUTHENTICATOR_HELP_URL = "https://store.steampowered.com/mobile";
 /** Tradebot reason codes (sent by the bot, or a Steam state) → user-facing text. */
 export const DECLINE_MESSAGES: Record<string, string> = {
 	ADMIN_FAILED: "Staff closed this order.",
+	BOT_ESCROW:
+		"Steam would put this trade on hold on the bot's side, so there is no offer now. Try again later.",
 	CONFIRMATION_REQUIRED:
 		"Steam asked the bot for a mobile confirmation, which it never gives. The offer was cancelled; send a new one.",
 	DESCRIPTIONS_UNAVAILABLE:
 		"Steam could not show the items in your offer for a long time. Send a new offer.",
 	ESCROW:
 		"Steam would put this trade on hold, so the bot did not take it. Turn on the Steam Guard Mobile Authenticator, wait until Steam lifts the hold, then send a new offer.",
+	EXTRA_PAYMENT:
+		"This order was already paid when you accepted the bot's offer, so the items came twice. Staff will give the second ones back; contact support if you hear nothing.",
 	GIVES_ITEMS:
 		"The offer asked for items from the bot. Only give items, do not ask for any.",
 	IN_ESCROW:
 		"Steam is holding this trade (trade hold of up to 15 days). Your gems or credits come only once Steam hands the items to the bot; if the trade is cancelled, nothing is taken.",
 	INVALID_ITEM: "The offer contained items that are not part of your order.",
+	ITEMS_MISSING:
+		"Your Steam backpack does not hold enough tradable items for this order. Get them first, then ask for a new offer.",
 	MANUAL_ORDER:
 		"You still have a metal order from before the bot. Cancel it in the exchange, start a new order there and use its code.",
 	MISSING_CODE: "The trade offer message did not contain your order code.",
 	NO_ITEMS: "The offer contained no items.",
+	NO_TRADE_LINK:
+		"The bot needs your Steam trade link to send you an offer. Save it, then ask for the offer, or send the items yourself with the code.",
 	NOT_IN_BACKPACK:
 		"Steam finished the trade but the items are not in the bot's backpack yet. The bot checks again in a few minutes; nothing to do.",
+	NOT_NEEDED: "The bot took its offer back because the order was closed.",
 	NOT_TRADABLE: "One or more items in the offer are not tradable.",
 	OFFER_ACCEPTED:
 		"The bot accepted your offer. Your gems or credits come as soon as Steam finishes the trade and the items are in the bot's backpack.",
@@ -39,7 +48,11 @@ export const DECLINE_MESSAGES: Record<string, string> = {
 	ORDER_NOT_PENDING:
 		"Your order was already being processed with another offer.",
 	PARTNER_MISMATCH: "The order code belongs to a different Steam account.",
+	PRIVATE_BACKPACK:
+		"Your Steam inventory is private, so the bot cannot see your items. Set it to public on Steam, then ask for a new offer.",
 	REAL_TIME_TRADE: "Real-time trades are not accepted. Send a trade offer.",
+	SEND_FAILED:
+		"Steam did not take the bot's offer. Check that your trade link on titan.tf is your current one, then ask for a new offer, or send the items yourself with the code.",
 	STEAM_CANCELED:
 		"The offer was cancelled on Steam, so your items were not taken. Send a new offer if your order is still open.",
 	STEAM_CANCELED_GUARD:
@@ -60,6 +73,10 @@ export const DECLINE_MESSAGES: Record<string, string> = {
 		"Steam reversed this trade after it finished, so the gems or credits it gave were taken back. Contact support if this is a mistake.",
 	STEAM_ROLLED_BACK:
 		"Steam rolled the trade back, so the items went back to you and nothing was paid. Send a new offer.",
+	STEAM_UNAVAILABLE:
+		"Steam did not answer the bot. Ask for a new offer in a few minutes, or send the items yourself with the code.",
+	SWITCHED_OFF:
+		"The bot does not send offers right now. Send the items yourself with the code.",
 	TRADE_HOLD:
 		"Your Steam account has a trade hold, so the bot cannot take your items now. Turn on the Steam Guard Mobile Authenticator, wait until Steam lifts the hold, then start the order.",
 	WRONG_COUNT: "The offer did not contain exactly the items of your order.",

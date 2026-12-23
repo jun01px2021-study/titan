@@ -4,6 +4,8 @@ The one Steam bot of titan.tf. It takes **TF2 Mann Co. Supply Crate Keys** and
 **Refined Metal** for orders of the Gems exchange, and it takes **donations**.
 It never gives items to anyone, with one exception that is **switched off**:
 sending a gem withdrawal that staff approved (see [Withdrawals](#withdrawals)).
+It can also send the offer that *asks* for an order's items, switched off too
+(see [Offers for orders](#offers-for-orders)).
 It declines every order offer it can't fully check.
 
 ```
@@ -44,6 +46,29 @@ confirmation request is never confirmed (alert
 `offer.donation_needs_confirmation`, offer declined). A gift never pays for an
 order. Audit lines: `offer.donation_accepted`, `offer.donation_received`,
 `offer.donation_released`.
+
+## Offers for orders
+
+The bot can send the trade offer for an order itself, so the player only
+accepts it. That needs `ORDER_OFFERS_ENABLED` (bot) **and**
+`TRADEBOT_ORDER_OFFERS_ENABLED` (server), both `false` by default. With either
+one off the player sends the items with the code, as above; that way always
+stays open.
+
+- **It only asks.** `src/steam-order-offers.ts` has no way to add an item of the
+  bot, asks for exactly the items of the order and throws unless the switch is
+  on. Every offer is read back from Steam: one that gives an item, asks for
+  anything else or wants a confirmation is cancelled and staff are told.
+- **One offer per order.** The backend hands an order out once. Before a send the
+  bot looks on Steam for an offer with the order's text; a send that Steam did
+  not answer is looked up for 10 minutes and never repeated blindly.
+- **Accepted** = the order is claimed with that offer and paid when the trade is
+  Complete, like any other. A player who also sent the code way pays once; items
+  that pay nothing are a staff case (`order_offer.extra_payment`).
+- **Cancelled, expired or paid the other way**: the bot takes its offer back. An
+  offer accepted in that moment still pays the order.
+- An offer sent from the account that gives nothing **and** belongs to an order
+  is ours. Any other one is still a compromise signal (see the runbook).
 
 ## Withdrawals
 
@@ -268,6 +293,7 @@ Bot (`apps/trade-bot/.env`, see `.env.example`):
 | `STEAM_ACCOUNT_NAME`, `BOT_STEAM_ID` | – | required; the bot stops if logged into another account |
 | `STEAM_PASSWORD`, `STEAM_SHARED_SECRET` | – | optional legacy fallback (both or neither); prefer `bun run login` |
 | `PAYOUTS_ENABLED` | `false` | sends approved withdrawals (see [Withdrawals](#withdrawals)); keep it off |
+| `ORDER_OFFERS_ENABLED` | `false` | sends the offers that ask for an order's items (see [Offers for orders](#offers-for-orders)); keep it off |
 | `STEAM_CHAT_TICKETS` | off | `on` takes tickets from Steam chat (see [Tickets from Steam chat](#tickets-from-steam-chat)) |
 | `PLAYING_APP_ID` | `440` | game shown as playing; `0` = none |
 | `PLAYING_YIELD_MS` | `1800000` | no game this long after another session of the account played or kicked the bot |
@@ -295,7 +321,8 @@ Server (`apps/server/.env.schema`): `TRADEBOT_ENABLED=true`,
 ledger), `TRADEBOT_MAX_FULFILS_PER_HOUR` (30), and for withdrawals
 `TRADEBOT_PAYOUTS_ENABLED` (false), `TRADEBOT_ITEMS_ENABLED` (false, picked
 TF2 items too), `TRADEBOT_PAYOUT_MAX_REFINED` (50 for one
-withdrawal) and `TRADEBOT_PAYOUT_DAILY_REFINED` (200 a day). Keys and refined
+withdrawal) and `TRADEBOT_PAYOUT_DAILY_REFINED` (200 a day), and for offers the
+bot sends for orders `TRADEBOT_ORDER_OFFERS_ENABLED` (false). Keys and refined
 are credited at the rates of the Gems exchange. Titan+ prices: every full year at the
 yearly price, remaining months at the monthly price but never more than one
 more year (a longer order never costs less than a shorter one; a yearly price
@@ -361,7 +388,9 @@ instead of flapping.
   `inventory.hard_cap`, `security.sent_offer`, `bot.lease_lost`,
   `bot.fatal`, and with withdrawals on `payout.needs_confirmation` (confirm it
   in the Steam app), `payout.send_unclear`, `payout.offer_mismatch`,
-  `payout.refused`, `payout.released`. Page on all of them.
+  `payout.refused`, `payout.released`; with offers for orders on
+  `order_offer.mismatch`, `order_offer.needs_confirmation`,
+  `order_offer.extra_payment`, `order_offer.refused`. Page on all of them.
 - **Logs**: `event` field on audit lines (`audit: true`): `offer.claimed`,
   `offer.accept_sent`, `offer.fulfilled`, `offer.declined` (with `reason`),
   `offer.held`, `offer.released`, `offer.in_escrow`, `offer.trade_failed`,
@@ -413,7 +442,7 @@ instead of flapping.
   remaining items from a trusted device; rotate `BOT_API_TOKEN` /
   `BOT_HMAC_SECRET`; run `bun run login`; review `key_trade_offers` and
   `/admin/commerce/key-payments`. A bot that sees an offer *sent* from its
-  account (it sends none but its own withdrawals) cancels it, alerts `security.sent_offer` and
+  account (it sends none but its own withdrawals and offers for orders) cancels it, alerts `security.sent_offer` and
   stops.
 
 ## Security notes
@@ -422,8 +451,9 @@ instead of flapping.
   session / access token); don't add one.
 - `accept()` re-fetches the offer and refuses anything with `itemsToGive` or
   `isOurOffer` (last line of defence); there is no confirmation code path.
-- `src/steam-payouts.ts` is the only file that can create an offer: Refined
-  Metal only, nothing asked back, and it throws unless `PAYOUTS_ENABLED` is set.
+- Two files can create an offer. `src/steam-payouts.ts`: nothing asked back, and
+  it throws unless `PAYOUTS_ENABLED` is set. `src/steam-order-offers.ts`: only
+  asks, never gives, and it throws unless `ORDER_OFFERS_ENABLED` is set.
 - Dependencies of the credential-handling Steam libraries and `pino` are
   pinned exactly; the image installs with `--frozen-lockfile --ignore-scripts`.
   Review diffs before bumping them.

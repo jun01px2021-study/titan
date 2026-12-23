@@ -2,7 +2,8 @@
 // done, and the bot's report of an offer Steam put in escrow.
 //
 //   held      the order is held (escrow hold policy, or InEscrow on Steam) or
-//             the player had a trade hold when the order was made
+//             the player had a trade hold when the order was made, or the bot's
+//             own offer was accepted for an order that was already paid
 //   pending   an order waits for the player's offer, or the bot accepted one
 //             and waits for Steam (mobile confirmation, InEscrow, Complete)
 //   reversed  a paid trade Steam reversed: what was taken back, what is owed
@@ -50,10 +51,11 @@ export interface TradeCase {
 }
 
 function orderCase(o: OrderLean): TradeCase {
-	const reason = o.lastDecline?.reason ?? null;
+	const extra = o.botOffer?.state === "extra" ? o.botOffer : null;
+	const reason = extra?.reason ?? o.lastDecline?.reason ?? null;
 	const terms = orderTerms(o);
 	return {
-		at: isoOrNull(o.lastDecline?.at ?? o.updatedAt),
+		at: isoOrNull((extra ? null : o.lastDecline?.at) ?? o.updatedAt),
 		code: o.code,
 		hold: serializeHold(o.tradeHold),
 		id: String(o._id),
@@ -66,7 +68,7 @@ function orderCase(o: OrderLean): TradeCase {
 		revoked: 0,
 		status: o.status,
 		steamId: o.steamId,
-		tradeOfferId: o.tradeOfferId ?? null,
+		tradeOfferId: extra?.tradeOfferId ?? o.tradeOfferId ?? null,
 		userId: String(o.userId),
 	};
 }
@@ -99,7 +101,7 @@ const ORDER_FILTERS: Record<
 		status: { $in: ["failed", "expired"] },
 		updatedAt: { $gte: since },
 	}),
-	held: () => ({
+	held: (since) => ({
 		$or: [
 			{ status: "held" },
 			{
@@ -107,6 +109,7 @@ const ORDER_FILTERS: Record<
 				"tradeHold.status": "held",
 			},
 			{ "lastDecline.reason": "IN_ESCROW", status: "accepted" },
+			{ "botOffer.state": "extra", updatedAt: { $gte: since } },
 		],
 	}),
 	pending: () => ({ status: { $in: ["pending", "accepted"] } }),

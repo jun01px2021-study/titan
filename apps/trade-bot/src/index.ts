@@ -1,6 +1,6 @@
 // Titan trade bot: takes keys and Refined Metal for the orders of the Gems
-// exchange, accepts donations, and (switched off by default) sends approved gem
-// withdrawals. See README.md for setup, secrets and the operational runbook.
+// exchange, accepts donations, and (both switched off by default) sends the
+// trade offers for orders itself and pays approved gem withdrawals. See README.md for setup, secrets and the operational runbook.
 import type { Logger } from "pino";
 
 import { createAlerter } from "./alert";
@@ -18,6 +18,7 @@ import { acquireInstanceLock, InstanceLockError } from "./instance-lock";
 import { createLifecycle, ExitCode } from "./lifecycle";
 import { createLogger } from "./logger";
 import { BotMonitor, LeaseHeldError } from "./monitor";
+import { OrderOfferSender } from "./order-offers";
 import { PayoutSender } from "./payouts";
 import { OfferProcessor } from "./processor";
 import { SteamBot } from "./steam";
@@ -27,6 +28,8 @@ import { createTokenStore } from "./token-store";
 
 const HEARTBEAT_INTERVAL_MS = 30_000;
 const PAYOUT_INTERVAL_MS = 60_000;
+/** A player waits for this one. */
+const ORDER_OFFER_INTERVAL_MS = 20_000;
 /** A crashed predecessor's lease expires after LEASE_TTL (90 s): wait that long before giving up. */
 const LEASE_WAIT_MS = 2 * 60_000;
 
@@ -50,6 +53,10 @@ function idleSeat(
 	steam.onFriendMessage(() => seat.work("chat"));
 	return seat;
 }
+
+/** How often a sender looks. Off: it only finishes what is open, as rarely as the rest. */
+const lookEvery = (on: boolean, busyMs: number, restMs: number): number =>
+	on ? busyMs : restMs;
 
 async function main() {
 	let loaded: ReturnType<typeof loadConfig>;
@@ -103,6 +110,7 @@ async function main() {
 
 	let processor: OfferProcessor | null = null;
 	let payouts: PayoutSender | null = null;
+	let orderOffers: OrderOfferSender | null = null;
 	let seat: IdleSeat | null = null;
 	const timers: ReturnType<typeof setInterval>[] = [];
 
@@ -138,6 +146,9 @@ async function main() {
 				}
 				if (await payouts?.cancelling(event.offerId)) {
 					return; // the bot made it and is taking it back already
+				}
+				if (await orderOffers?.owns(event.offerId)) {
+					return; // it asks a player for the items of an order and gives nothing
 				}
 				// Not ours: someone else controls the account.
 				alert("security.sent_offer", { ...event });
@@ -180,6 +191,7 @@ async function main() {
 		steam.status.shuttingDown = true;
 	});
 	life.onStop("seat", () => seat?.stop());
+	life.onStop("order offers", () => orderOffers?.stop(20_000));
 	life.onStop("processor", () => processor?.stop(20_000));
 	life.onStop("payouts", () => payouts?.stop(20_000));
 	life.onStop("steam", () => steam.shutdown());
@@ -211,6 +223,19 @@ async function main() {
 		steam: steam.payouts,
 	});
 	payouts = sender;
+	const asker = new OrderOfferSender({
+		alert: (event, fields) => alert(event, fields),
+		backend: backend.orderOffers,
+		enabled: config.ORDER_OFFERS_ENABLED,
+		logger,
+		onAccepted: (order) => {
+			orders.payAccepted(order);
+		},
+		onWork: () => seat?.work("order"),
+		paused: () => steam.status.inventoryPaused,
+		steam: steam.orderOffers,
+	});
+	orderOffers = asker;
 	seat = idleSeat(config, orders, steam, logger);
 
 	const monitor = new BotMonitor({
@@ -223,6 +248,7 @@ async function main() {
 		onLeaseLost: () => {
 			life.fatal("lease-lost", ExitCode.LeaseHeld);
 		},
+		orderOffers: config.ORDER_OFFERS_ENABLED,
 		softCap: config.INVENTORY_SOFT_CAP,
 		status: steam.status,
 	});
@@ -269,12 +295,25 @@ async function main() {
 				logger.warn({ err }, "payment verification failed");
 			});
 		}, config.RECONCILE_INTERVAL_MS),
-		// Off: only finishes what is open, so it can look as rarely as the rest.
 		setInterval(
 			() => {
 				sender.tick();
 			},
-			config.PAYOUTS_ENABLED ? PAYOUT_INTERVAL_MS : config.RECONCILE_INTERVAL_MS
+			lookEvery(
+				config.PAYOUTS_ENABLED,
+				PAYOUT_INTERVAL_MS,
+				config.RECONCILE_INTERVAL_MS
+			)
+		),
+		setInterval(
+			() => {
+				asker.tick();
+			},
+			lookEvery(
+				config.ORDER_OFFERS_ENABLED,
+				ORDER_OFFER_INTERVAL_MS,
+				config.RECONCILE_INTERVAL_MS
+			)
 		),
 		setInterval(() => {
 			stock.report();
@@ -289,6 +328,7 @@ async function main() {
 			healthPort: health.port,
 			idling: seat !== null,
 			instanceId: monitor.instanceId,
+			orderOffers: config.ORDER_OFFERS_ENABLED,
 			payouts: config.PAYOUTS_ENABLED,
 			playingAppId: config.PLAYING_APP_ID,
 			pollIntervalMs: config.POLL_INTERVAL_MS,

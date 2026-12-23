@@ -478,4 +478,13 @@ describe("one bot, one config", () => {
 		expect(read("true")).toBe(true);
 		expect(() => read("yes")).toThrow(ConfigError);
 	});
+
+	test("so are offers for orders, with ORDER_OFFERS_ENABLED", () => {
+		const read = (value?: string) =>
+			loadConfig({ ...base, ...backend, ORDER_OFFERS_ENABLED: value }).config
+				.ORDER_OFFERS_ENABLED;
+		expect(read()).toBe(false);
+		expect(read("")).toBe(false);
+		expect(read("true")).toBe(true);
+	});
 });

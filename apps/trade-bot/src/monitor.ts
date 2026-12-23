@@ -32,6 +32,8 @@ export interface MonitorOptions {
 	logger: Logger;
 	/** The lease was taken by another instance while running: stop. */
 	onLeaseLost: () => void;
+	/** The bot sends the trade offers for orders itself. */
+	orderOffers?: boolean;
 	softCap: number;
 	status: HealthStatus;
 }
@@ -54,6 +56,7 @@ export class BotMonitor {
 			healthy: this.options.healthy(),
 			instanceId: this.instanceId,
 			inventoryKeys: this.inventoryKeys,
+			orderOffers: this.options.orderOffers ?? false,
 			paused: this.options.status.inventoryPaused,
 		};
 	}

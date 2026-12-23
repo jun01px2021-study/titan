@@ -2,6 +2,7 @@
 import type {
 	BotDonation,
 	BotItem,
+	BotOrderOffer,
 	BotProduct,
 	BotRates,
 } from "@hype/contracts/bot-exchange";
@@ -18,6 +19,8 @@ export type KeyOrderStatus =
 export interface TradebotConfig {
 	/** A live, unpaused bot is taking new orders. */
 	botOnline: boolean;
+	/** The bot sends the trade offer for an order; else the player does, with the code. */
+	botSendsOffers: boolean;
 	botSteamId: string;
 	enabled: boolean;
 	/** What the bot pays for keys and Refined Metal right now. */
@@ -36,6 +39,8 @@ export interface KeyOrder {
 	acceptedAt: string | null;
 	/** The grant included the first-subscription bonus month. */
 	bonusMonth: boolean;
+	/** The bot's own trade offer for it; null = only the code way. */
+	botOffer: BotOrderOffer | null;
 	botSteamId: string;
 	code: string;
 	createdAt: string;

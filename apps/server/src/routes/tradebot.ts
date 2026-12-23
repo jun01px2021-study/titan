@@ -4,7 +4,7 @@
 //   user   GET  /config                 public prices, plans and exchange rates
 //          GET  /orders/current         my open (or just-closed) order
 //          POST /orders                 { give, amount, want } or { months } + Idempotency-Key header
-//          POST /orders/:id/cancel
+//          POST /orders/:id/{cancel,offer}  offer = the bot sends me one (./tradebot-order-offers.ts)
 //          GET  /donations              what I gave to the bot
 //          GET  /trade-hold             my Steam trade hold (./tradebot-trades.ts)
 //   bot    (signed, see services/tradebot/auth.ts; 503 while TRADEBOT_ENABLED is off — the kill switch)
@@ -15,10 +15,10 @@
 //          POST /bot/declined           { tradeOfferId, partner, reason, code?, orderId?, state? }
 //          GET  /bot/offers/:tradeOfferId
 //          GET  /bot/orders/unfulfilled
-//          POST /bot/heartbeat          { instanceId, healthy, paused, inventoryKeys } (single-instance lease)
+//          POST /bot/heartbeat          { instanceId, healthy, paused, inventoryKeys, orderOffers } (single-instance lease)
 //          POST /bot/heartbeat/release  { instanceId }
 //          POST /bot/stock              { items: [{ assetId, name }] } everything the bot can offer now
-//          /bot/donations/*, /bot/payouts/*, /admin/payouts/* (./tradebot-donations.ts, ./tradebot-payouts.ts)
+//          /bot/order-offers/* (./tradebot-order-offers.ts), /bot/donations/*, /bot/payouts/*, /admin/payouts/* (./tradebot-donations.ts, ./tradebot-payouts.ts)
 //          GET  /bot/payments/verify    payments and donations due for a trade-status re-check
 //          POST /bot/payments/verify    { tradeOfferId, tradeStatus, offerState? } (rollback or reversed offer → reversal)
 //          POST /bot/trades/escrow, GET /admin/trades (./tradebot-trades.ts)
@@ -62,7 +62,7 @@ import {
 	releaseOrder,
 } from "../services/tradebot/bot-orders";
 import {
-	botOnline,
+	botStatus,
 	recordHeartbeat,
 	releaseLease,
 } from "../services/tradebot/bot-status";
@@ -90,6 +90,7 @@ import {
 } from "../services/tradebot/refunds";
 import { adminOrdersQuery, adminPaymentsQuery } from "./tradebot-admin-queries";
 import { adminDonationRoutes, botDonationRoutes } from "./tradebot-donations";
+import { botOrderOfferRoutes, orderOfferRoutes } from "./tradebot-order-offers";
 import { adminPayoutRoutes, botPayoutRoutes } from "./tradebot-payouts";
 import { botStockRoutes } from "./tradebot-stock";
 import {
@@ -113,12 +114,15 @@ const instanceId = z.string().regex(/^[a-f0-9]{16,64}$/, "Invalid instance id");
 
 export const tradebotRoutes = new Hono<AppEnv>();
 
-tradebotRoutes.get("/config", async (c) =>
-	c.json({
-		...publicConfig(config, config.enabled ? await botOnline(config) : false),
+tradebotRoutes.get("/config", async (c) => {
+	const bot = config.enabled
+		? await botStatus(config)
+		: { online: false, sendsOffers: false };
+	return c.json({
+		...publicConfig(config, bot.online, bot.sendsOffers),
 		exchange: await botRates(),
-	})
-);
+	});
+});
 
 tradebotRoutes.get("/orders/current", requireUser, async (c) =>
 	c.json({ order: await getCurrentOrder(currentUser(c).id, config) })
@@ -174,6 +178,8 @@ tradebotRoutes.post(
 			),
 		})
 );
+
+tradebotRoutes.route("/", orderOfferRoutes(config));
 
 tradebotRoutes.get(
 	"/donations",
@@ -354,6 +360,7 @@ bot.post(
 			healthy: z.boolean(),
 			instanceId,
 			inventoryKeys: z.number().int().min(0).max(1_000_000).nullable(),
+			orderOffers: z.boolean().optional(),
 			paused: z.boolean(),
 		})
 	),
@@ -397,6 +404,7 @@ bot.post(
 );
 
 bot.route("/donations", botDonationRoutes);
+bot.route("/order-offers", botOrderOfferRoutes(config));
 bot.route("/payouts", botPayoutRoutes(config));
 bot.route("/stock", botStockRoutes);
 bot.route("/trades", botTradeRoutes);

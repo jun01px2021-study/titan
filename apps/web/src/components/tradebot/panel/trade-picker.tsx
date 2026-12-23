@@ -24,6 +24,7 @@ import { TriangleAlertIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import type { KeyOrder, TradebotConfig } from "../types";
+import { BackpackNotice } from "./bot-offer";
 import { ProductAmount } from "./product-amount";
 import { TradeSides } from "./trade-sides";
 import {
@@ -186,6 +187,35 @@ function AmountField({
 
 const START: Record<BotProduct, string> = { credits: "", gems: "5", plus: "1" };
 
+/** Looks into the player's backpack when the bot is the one to ask for the items. */
+function AskedItems({
+	config,
+	count,
+	give,
+}: {
+	config: TradebotConfig;
+	count: number | undefined;
+	give: BotItem;
+}) {
+	return count && config.botSendsOffers ? (
+		<BackpackNotice count={count} give={give} />
+	) : null;
+}
+
+/** Who sends the offer, and what the player's Steam account needs for it. */
+function Conditions({ config }: { config: TradebotConfig }) {
+	return (
+		<p className="text-muted-foreground text-xs">
+			{config.botSendsOffers
+				? "The bot sends you a Steam trade offer for exactly these items, and you only accept it."
+				: "Send exactly these items and ask for nothing back."}{" "}
+			Your Steam account needs the Steam Guard Mobile Authenticator, or Steam
+			puts the trade on hold. You have {config.orderTtlMinutes} minutes to{" "}
+			{config.botSendsOffers ? "accept" : "send"} the offer.
+		</p>
+	);
+}
+
 /** A new trade: what you want, what you pay with, how much, then "Start trade". */
 export function TradePicker({
 	config,
@@ -310,13 +340,10 @@ export function TradePicker({
 							giveText={offer?.give ?? "Pick an amount"}
 							want={want}
 						/>
+						<AskedItems config={config} count={offer?.count} give={give} />
 					</>
 				)}
-				<p className="text-muted-foreground text-xs">
-					Send exactly these items and ask for nothing back. Your Steam account
-					needs the Steam Guard Mobile Authenticator, or Steam puts the trade on
-					hold. You have {config.orderTtlMinutes} minutes to send the offer.
-				</p>
+				<Conditions config={config} />
 			</CardContent>
 			<CardFooter>
 				<Button

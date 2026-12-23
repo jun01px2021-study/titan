@@ -30,6 +30,7 @@ export function useBotOrder() {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const attempt = useAttemptKey();
+	const offerAttempt = useAttemptKey();
 	const [dismissed, setDismissed] = useState<string | null>(null);
 
 	const current = useQuery({
@@ -90,7 +91,27 @@ export function useBotOrder() {
 		},
 	});
 
+	/** Ask the bot for its trade offer; asking twice never makes two. */
+	const askOffer = useMutation({
+		mutationFn: (id: string) =>
+			api.post<{ order: KeyOrder }>(
+				`/api/tradebot/orders/${id}/offer`,
+				undefined,
+				{ idempotencyKey: offerAttempt.keyFor(id) }
+			),
+		onError: (error) => {
+			offerAttempt.settle(error);
+			toast.error(errorMessage(error));
+			current.refetch();
+		},
+		onSuccess: (res) => {
+			offerAttempt.reset();
+			queryClient.setQueryData(KEY_ORDER_KEY, { order: res.order });
+		},
+	});
+
 	return {
+		askOffer,
 		cancel,
 		create,
 		dismiss: setDismissed,

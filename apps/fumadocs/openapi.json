@@ -95306,6 +95306,42 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/tradebot/backpack": {
+			"get": {
+				"operationId": "get_api_tradebot_backpack",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"backpack": {
+											"type": "object",
+											"properties": {"keys":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"refined":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"status":{"type":"string","enum":["ok","private","unknown"]}},
+											"required": ["keys","refined","status"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["backpack"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tradebot"],
+				"summary": "Tradable keys and Refined Metal in my Steam backpack",
+				"description": "Said before an order the bot sends an offer for: a private backpack, or too few items.",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/tradebot/bot/declined": {
 			"post": {
 				"operationId": "post_api_tradebot_bot_declined",
@@ -95551,7 +95587,13 @@
 						"application/json": {
 							"schema": {
 								"type": "object",
-								"properties": {"healthy":{"type":"boolean"},"instanceId":{"type":"string","pattern":"^[a-f0-9]{16,64}$"},"inventoryKeys":{"anyOf":[{"type":"integer","minimum":0,"maximum":1000000},{"type":"null"}]},"paused":{"type":"boolean"}},
+								"properties": {
+									"healthy": {"type":"boolean"},
+									"instanceId": {"type":"string","pattern":"^[a-f0-9]{16,64}$"},
+									"inventoryKeys": {"anyOf":[{"type":"integer","minimum":0,"maximum":1000000},{"type":"null"}]},
+									"orderOffers": {"type":"boolean"},
+									"paused": {"type":"boolean"}
+								},
 								"required": ["healthy","instanceId","inventoryKeys","paused"]
 							}
 						}
@@ -95590,6 +95632,213 @@
 				},
 				"tags": ["tradebot"],
 				"parameters": [{"in":"path","name":"tradeOfferId","required":true,"schema":{"type":"string","pattern":"^\\d{1,20}$"}}],
+				"security": [{"bearer":[]}],
+				"x-required-role": "tradebot"
+			}
+		},
+		"/api/tradebot/bot/order-offers/{id}/accepted": {
+			"post": {
+				"operationId": "post_api_tradebot_bot_order_offers_id_accepted",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"result":{"type":"string","enum":["claimed","wait","extra","released"]}},"required":["result"],"additionalProperties":false}}},"description":"Success"},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tradebot"],
+				"summary": "The player accepted the bot's offer: it pays the order",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"tradeOfferId":{"type":"string","pattern":"^\\d{1,20}$"}},"required":["tradeOfferId"]}}},"required":true},
+				"security": [{"bearer":[]}],
+				"x-required-role": "tradebot"
+			}
+		},
+		"/api/tradebot/bot/order-offers/{id}/ready": {
+			"get": {
+				"operationId": "get_api_tradebot_bot_order_offers_id_ready",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ready":{"type":"boolean"}},"required":["ready"],"additionalProperties":false}}},"description":"Success"},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tradebot"],
+				"summary": "The order still wants the offer (asked right before it is sent)",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"bearer":[]}],
+				"x-required-role": "tradebot"
+			}
+		},
+		"/api/tradebot/bot/order-offers/{id}/release": {
+			"post": {
+				"operationId": "post_api_tradebot_bot_order_offers_id_release",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"released":{"type":"boolean"}},"required":["released"],"additionalProperties":false}}},"description":"Success"},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tradebot"],
+				"summary": "No offer was made, or it is gone without a payment",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","pattern":"^[A-Z_]{2,40}$"},"tradeOfferId":{"type":"string","pattern":"^\\d{1,20}$"}},"required":["reason"]}}},"required":true},
+				"security": [{"bearer":[]}],
+				"x-required-role": "tradebot"
+			}
+		},
+		"/api/tradebot/bot/order-offers/{id}/sent": {
+			"post": {
+				"operationId": "post_api_tradebot_bot_order_offers_id_sent",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"keep":{"type":"boolean"}},"required":["keep"],"additionalProperties":false}}},"description":"Success"},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tradebot"],
+				"summary": "The offer is on Steam (keep = false: take it back)",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"tradeOfferId":{"type":"string","pattern":"^\\d{1,20}$"}},"required":["tradeOfferId"]}}},"required":true},
+				"security": [{"bearer":[]}],
+				"x-required-role": "tradebot"
+			}
+		},
+		"/api/tradebot/bot/order-offers/claim": {
+			"post": {
+				"operationId": "post_api_tradebot_bot_order_offers_claim",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"offer": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"expiresAt": {
+															"type": "string",
+															"format": "date-time",
+															"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+														},
+														"give": {"type":"string","enum":["keys","refined"]},
+														"message": {"type":"string"},
+														"orderId": {"type":"string"},
+														"since": {
+															"type": "string",
+															"format": "date-time",
+															"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+														},
+														"steamId": {"type":"string"},
+														"token": {"type":"string"}
+													},
+													"required": ["count","expiresAt","give","message","orderId","since","steamId","token"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["offer"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tradebot"],
+				"summary": "Take the next order that wants an offer (null while off)",
+				"security": [{"bearer":[]}],
+				"x-required-role": "tradebot"
+			}
+		},
+		"/api/tradebot/bot/order-offers/known/{tradeOfferId}": {
+			"get": {
+				"operationId": "get_api_tradebot_bot_order_offers_known_tradeOfferId",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"orderId":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]}},"required":["orderId"],"additionalProperties":false}}},"description":"Success"},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tradebot"],
+				"summary": "The order the bot sent this offer for (null = none)",
+				"parameters": [{"in":"path","name":"tradeOfferId","required":true,"schema":{"type":"string","pattern":"^\\d{1,20}$"}}],
+				"security": [{"bearer":[]}],
+				"x-required-role": "tradebot"
+			}
+		},
+		"/api/tradebot/bot/order-offers/open": {
+			"get": {
+				"operationId": "get_api_tradebot_bot_order_offers_open",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"offers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"count": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+													"expiresAt": {
+														"type": "string",
+														"format": "date-time",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+													},
+													"give": {"type":"string","enum":["keys","refined"]},
+													"message": {"type":"string"},
+													"orderId": {"type":"string"},
+													"since": {
+														"type": "string",
+														"format": "date-time",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+													},
+													"steamId": {"type":"string"},
+													"cancel": {"type":"boolean"},
+													"claimedAt": {
+														"type": "string",
+														"format": "date-time",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+													},
+													"state": {"type":"string","enum":["sending","sent"]},
+													"tradeOfferId": {"type":["string","null"]}
+												},
+												"required": ["count","expiresAt","give","message","orderId","since","steamId","cancel","claimedAt","state","tradeOfferId"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["offers"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tradebot"],
+				"summary": "Offers for orders the bot has to finish or take back",
 				"security": [{"bearer":[]}],
 				"x-required-role": "tradebot"
 			}
@@ -96312,6 +96561,74 @@
 					}
 				},
 				"tags": ["tradebot"],
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/tradebot/orders/{id}/offer": {
+			"post": {
+				"operationId": "post_api_tradebot_orders_id_offer",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"order": {
+											"type": "object",
+											"properties": {
+												"botOffer": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"message": {"type":["string","null"]},
+																"reason": {"type":["string","null"]},
+																"sentAt": {
+																	"anyOf": [
+																		{
+																			"type": "string",
+																			"format": "date-time",
+																			"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																		},
+																		{"type":"null"}
+																	]
+																},
+																"state": {"type":"string","enum":["wanted","sending","sent","cancelling","closed","failed","extra"]},
+																"tradeOfferId": {"type":["string","null"]}
+															},
+															"required": ["message","reason","sentAt","state","tradeOfferId"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"id": {"type":"string","pattern":"^[a-f0-9]{24}$"}
+											},
+											"required": ["botOffer","id"],
+											"additionalProperties": {}
+										}
+									},
+									"required": ["order"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["tradebot"],
+				"summary": "Let the bot send a trade offer for my order",
+				"description": "Asks for the first offer, or for a new one after the last is gone. While one is on its way or open, nothing changes.",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}

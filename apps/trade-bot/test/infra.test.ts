@@ -252,7 +252,11 @@ describe("monitor", () => {
 		keys = 150;
 		await monitor.tick();
 		expect(s.inventoryPaused).toBe(true);
-		expect(beats.at(-1)).toMatchObject({ inventoryKeys: 150, paused: true });
+		expect(beats.at(-1)).toMatchObject({
+			inventoryKeys: 150,
+			orderOffers: false,
+			paused: true,
+		});
 		keys = 0; // swept
 		await monitor.tick();
 		expect(s.inventoryPaused).toBe(false);

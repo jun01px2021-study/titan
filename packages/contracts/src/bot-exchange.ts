@@ -222,3 +222,71 @@ export const botPayoutListSchema = z.object({
 	notBefore: z.iso.datetime(),
 });
 export type BotPayoutList = z.infer<typeof botPayoutListSchema>;
+
+/* ------------------- trade offers the bot sends for orders ------------------ */
+
+/** Where the bot's own trade offer for an order is. */
+export const BOT_ORDER_OFFER_STATES = [
+	"wanted", // the bot has not taken it yet
+	"sending", // the bot took it: an offer may already exist on Steam
+	"sent", // the player can accept it
+	"cancelling", // the order needs it no more: the bot takes it back
+	"closed", // it is gone, or it paid the order
+	"failed", // the bot could not make one: the player sends the items with the code
+	"extra", // accepted although the order was already paid: staff look at it
+] as const;
+export type BotOrderOfferState = (typeof BOT_ORDER_OFFER_STATES)[number];
+
+/** What the player sees of it. */
+export const botOrderOfferSchema = z.object({
+	/** `reason` in words for the player. */
+	message: z.string().nullable(),
+	reason: z.string().nullable(),
+	sentAt: z.iso.datetime().nullable(),
+	state: z.enum(BOT_ORDER_OFFER_STATES),
+	tradeOfferId: z.string().nullable(),
+});
+export type BotOrderOffer = z.infer<typeof botOrderOfferSchema>;
+
+/** The player's own backpack, as far as an order needs it. */
+export const botBackpackSchema = z.object({
+	/** Tradable keys in it. */
+	keys: z.number().int(),
+	/** Tradable Refined Metal in it. */
+	refined: z.number().int(),
+	/** unknown = Steam did not answer, which never stops an order. */
+	status: z.enum(["ok", "private", "unknown"]),
+});
+export type BotBackpack = z.infer<typeof botBackpackSchema>;
+
+/**
+ * What the bot must ask this account for, nothing else. There is no field for
+ * an item of ours: an offer for an order never gives one.
+ */
+export const botOrderOfferJobSchema = z.object({
+	count: z.number().int().positive(),
+	/** No new offer after this moment. */
+	expiresAt: z.iso.datetime(),
+	give: z.enum(BOT_ITEMS),
+	/** Text of the Steam offer; also how the bot finds it again after a crash. */
+	message: z.string(),
+	orderId: z.string(),
+	/** When the player ordered: no offer for it can be older. */
+	since: z.iso.datetime(),
+	steamId: z.string(),
+	/** The access token of the player's trade link. */
+	token: z.string(),
+});
+export type BotOrderOfferJob = z.infer<typeof botOrderOfferJobSchema>;
+
+/** An order whose offer the bot still has to finish. */
+export const botOrderOfferOpenSchema = botOrderOfferJobSchema
+	.omit({ token: true })
+	.extend({
+		/** The order needs it no more: take it back. */
+		cancel: z.boolean(),
+		claimedAt: z.iso.datetime(),
+		state: z.enum(["sending", "sent"]),
+		tradeOfferId: z.string().nullable(),
+	});
+export type BotOrderOfferOpen = z.infer<typeof botOrderOfferOpenSchema>;

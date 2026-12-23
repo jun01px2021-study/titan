@@ -49,8 +49,16 @@ const shownOrder = (order: KeyOrder | null) =>
  */
 export function TradeTab({ want }: { want: BotProduct }) {
 	const config = useBotConfig();
-	const { cancel, create, dismiss, error, isPending, order, refetch } =
-		useBotOrder();
+	const {
+		askOffer,
+		cancel,
+		create,
+		dismiss,
+		error,
+		isPending,
+		order,
+		refetch,
+	} = useBotOrder();
 	// An order from before the bot: staff still check that trade by hand.
 	const desk = useDesk();
 	const plus = useQuery({
@@ -76,7 +84,7 @@ export function TradeTab({ want }: { want: BotProduct }) {
 		return <Skeleton className="h-96 w-full rounded-xl" />;
 	}
 
-	const { botOnline, mode, tradeUrl } = config.data;
+	const { botOnline, botSendsOffers, mode, tradeUrl } = config.data;
 	const shown = shownOrder(order);
 	if (mode !== "bot" && !shown) {
 		return <ManualTrade keys={mode === "manual"} keysFirst={want === "plus"} />;
@@ -91,7 +99,10 @@ export function TradeTab({ want }: { want: BotProduct }) {
 			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
 				{shown ? (
 					<OrderCard
+						asking={askOffer.isPending}
+						botSendsOffers={online && botSendsOffers}
 						cancelling={cancel.isPending}
+						onAskOffer={() => askOffer.mutate(shown.id)}
 						onCancel={() => cancel.mutate(shown.id)}
 						onDone={() => dismiss(shown.id)}
 						order={shown}

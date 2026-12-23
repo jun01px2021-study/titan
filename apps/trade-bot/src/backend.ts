@@ -1,4 +1,6 @@
 // Signed client for the backend bot API (/api/tradebot/bot/*).
+import type { OrderOfferBackend } from "./order-offer-backend";
+import { OrderOfferClient } from "./order-offer-client";
 import type {
 	ClaimedPayout,
 	LeftoverOffer,
@@ -171,6 +173,8 @@ export interface HeartbeatPayload {
 	healthy: boolean;
 	instanceId: string;
 	inventoryKeys: number | null;
+	/** The bot can send the trade offer for an order itself. */
+	orderOffers: boolean;
 	paused: boolean;
 }
 
@@ -239,6 +243,9 @@ export class BackendClient
 	private readonly timeoutMs: number;
 	private readonly token: string;
 	private readonly hmacSecret: string;
+	readonly orderOffers: OrderOfferBackend = new OrderOfferClient(
+		(method, path, payload) => this.request(method, path, payload)
+	);
 
 	constructor(options: BackendClientOptions) {
 		this.baseUrl = options.baseUrl.replace(TRAILING_SLASHES, "");
