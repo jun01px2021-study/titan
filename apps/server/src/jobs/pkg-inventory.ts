@@ -3,6 +3,7 @@ import { ensureBountyHeadItem } from "../services/bounty-heads/item";
 import { countItemOwners } from "../services/chemistry/targets";
 import { fillKeptWeaponPictures } from "../services/game/items/weapon-pictures";
 import { returnBankedItems } from "../services/inventory";
+import { ensureAfkSpriteItems } from "../services/inventory/afk-sprite-items";
 import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill";
 import { ensureBuildingTitleItems } from "../services/inventory/building-title-items";
 import { ensureCardSeries } from "../services/inventory/card-series";
@@ -91,9 +92,10 @@ export const ensureCardSeriesJob = defineJob({
  * Lunar New Year red packet (#187) is added at once: it is never sold, only
  * given during the festival. The building titles (#1346), the Gravestone
  * Messages (#255), the Death Ragdolls (#1485), the Paint Cans (#1357), the Say
- * Sounds (#1697), the custom Taunts (#1696) and the Title Resizer (#1676) are
- * added at once, and so are the website looks (#933), the text items and the
- * shop titles (#932).
+ * Sounds (#1697), the custom Taunts (#1696), the Title Resizer (#1676) and the
+ * AFK Sprites (#1435, two of them with a Supply Store offer) are added at once,
+ * and so are the website looks (#933), the text items and the shop titles
+ * (#932).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -111,6 +113,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureSaySoundItems()) +
 			(await ensureTitleResizerItem()) +
 			(await ensureTauntItems()) +
+			(await ensureAfkSpriteItems()) +
 			(await ensureSiteItems()) +
 			(await ensureTextItemStock()) +
 			(await ensureShopTitleItems());

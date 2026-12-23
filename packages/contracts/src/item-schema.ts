@@ -11,6 +11,8 @@ import { GIFT_WRAP_FUNCTION } from "./gift-wrap";
  * New types add one line here.
  */
 export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
+	"AFK Sprite":
+		"Equip it to show it over your head while you are AFK in game, in place of the moon.",
 	Badge: "Equip it to your badge slot to show it off.",
 	"Battle Call":
 		"Replaces your Battle Cry voice lines. Equip it to a battle cry slot, then pick it in game from the Battle Cry voice command or by typing bc in the console.",

@@ -409,7 +409,8 @@ void Preview_Item(int client, const char[] type, const char[] itemFn, const char
 		}
 	}
 	else if (StrContains(type, "Trail") != -1 || StrContains(type, "Miscellaneous") != -1 || StrContains(type, "Consumable") != -1
-		|| StrContains(type, "Passive") != -1 || StrContains(type, "Badge") != -1 || StrContains(type, "Emote") != -1)
+		|| StrContains(type, "Passive") != -1 || StrContains(type, "Badge") != -1 || StrContains(type, "Emote") != -1
+		|| StrContains(type, "AFK Sprite") != -1)
 	{
 		Preview_Describe(client, name, description);
 	}

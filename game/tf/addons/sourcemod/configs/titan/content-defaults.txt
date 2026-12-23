@@ -5,7 +5,7 @@
 // game/server/setup-defaults.sh downloads them into tf/custom/titan-defaults. Folders:
 //   materials/Titan2/Content/Items/emote/  emotes and sprays (titan-effects emote.sp, spray.sp)
 //   materials/Titan2/Content/Items/trail/  trails (titan-effects trail.sp)
-//   materials/Titan2/Content/Misc/  the AFK sprite over idle players (titan-effects emote.sp)
+//   materials/Titan2/Content/Misc/  the AFK sprites over idle players (titan-effects afk_sprite.sp)
 //   sound/Titan2.1/Content/Items/6/  battle calls (battlecall.sp)
 //   sound/Titan2.1/Content/Items/7/  medic cries (mediccry.sp)
 //   sound/Titan2.1/Content/Items/8/  taunt reactions (reactions.sp)
@@ -13,7 +13,7 @@
 //   sound/Titan2.1/Content/Items/15/  death cries (deathcry.sp)
 //   materials/mstr/  the BROFIST text sprite (game/server/plugins/brofist.sp, #917)
 //   sound/mstr/  the BROFIST high five sound (brofist.sp)
-// 760 files, 57930807 bytes (57.9 MB) uncompressed.
+// 784 files, 58984007 bytes (59.0 MB) uncompressed.
 2596cede732de20274b37367b4fe575bfa7deabf63913a389a6c42cdbce41351  materials/Titan2/Content/Items/emote/1842_2.vmt
 06c5ac0b74609c5705ade1b14cf10705b776c368a250d3a530aca45f6b3f3b9e  materials/Titan2/Content/Items/emote/1842_2.vtf
 9708c015418af97fba2d74443750b7068ecada1dcbf22dcfdbd0cea026d58467  materials/Titan2/Content/Items/emote/1843_2.vmt
@@ -254,8 +254,32 @@ e472965e0b3feb2333c5b8a35358a5edf22cf6208d8f4c7f2a9e617a3e09419a  materials/Tita
 e59ea8002b86bf47540f2d142b20084474aa2c2517f8c257a244e9dbe21d4dd5  materials/Titan2/Content/Items/trail/yukari.vtf
 3a21b51a81c71903fe17e6f1906c30560d54bc831fe6db78b1e87a7e02018b2e  materials/Titan2/Content/Misc/AFK.vmt
 2ba955df8226299f7dee3b8bdd13b244cca9fe293f12a1069f2a51b9e599b140  materials/Titan2/Content/Misc/AFK.vtf
+0dff11710ebbb822fa8dcf62bd6cf240c9af48a8fb33b39727bb114e6d5ee018  materials/Titan2/Content/Misc/AFK_Classic_Outline.vmt
+97932d030751143cc3bcf4fd98756509ded5ea863f8a6edb68de5c5ffc0d397d  materials/Titan2/Content/Misc/AFK_Classic_Outline.vtf
+b94ab56d16a42f34f46bf69abf4cfa7b8a054e3819f706936ab9ebfc8f86a54b  materials/Titan2/Content/Misc/AFK_Coffee.vmt
+23c5cf82e341f271be93d27b680f3d3c3df61081a918327d666398d7089585cd  materials/Titan2/Content/Misc/AFK_Coffee.vtf
+8a1707875cf24995afb1c0c46f21b1f575f6946a5d1f22a87c2d1eb460c9a893  materials/Titan2/Content/Misc/AFK_Cutout.vmt
+572814971e13764ba6c149df0beb0f19fd7a47d97a49a04b2f6ae36c5f01d6cb  materials/Titan2/Content/Misc/AFK_Cutout.vtf
+14b1cdcc07a39b9a1b49aa0ff05c88fe70d2408bf83a77ecaa7a5b026675ad27  materials/Titan2/Content/Misc/AFK_Doctor.vmt
+6cb4932e37411f4f14a895bb910d8a331fb3d4a07a70ba2e0c77db0c07c842fb  materials/Titan2/Content/Misc/AFK_Doctor.vtf
+6cbc0730fb54439a15b204e745fcfaa48140d1e21631bca12366eb785fd310ab  materials/Titan2/Content/Misc/AFK_Fishing.vmt
+e87f8df971decade5e5dd354010b0a1fe68dc884f96149d883cd1ff980e8e62b  materials/Titan2/Content/Misc/AFK_Fishing.vtf
+4dae227753af5248d9338e4813016550f927255e8e630d5a83c05716889a068c  materials/Titan2/Content/Misc/AFK_Hourglass.vmt
+83a860d9a28f4ab9dcde3ad76e0c693836ccab417f5577b730f9888cab0cd378  materials/Titan2/Content/Misc/AFK_Hourglass.vtf
 f3b378f1061bb872d49db6e32b79ba34dc2dcd6ad447d10ccc9015c806365eb8  materials/Titan2/Content/Misc/AFK_Moon.vmt
 167d630f74ef209191be2f15712c177b2d02257fa64c47a0558fdb1e6df80659  materials/Titan2/Content/Misc/AFK_Moon.vtf
+0f1175c2d094f89ab8c1bada873fed52ad3f38d83158be640aa25075e8b72653  materials/Titan2/Content/Misc/AFK_Pyroland.vmt
+b9fcef593e89345419f792e732d868a62fb50986935cbcaec1ea1560172a6de3  materials/Titan2/Content/Misc/AFK_Pyroland.vtf
+9fc7ff75ebc355acad612d315d669720fafe2c980ec5a0f723b27197fcf32b60  materials/Titan2/Content/Misc/AFK_Sandvich.vmt
+8375d96e22772759e6e450b05221937230e6affd20186eed0064a17e70fecbe0  materials/Titan2/Content/Misc/AFK_Sandvich.vtf
+554cf5477f204254c5f21bb5c1e494dc9921c1feca73b3094e59e5af44ea8221  materials/Titan2/Content/Misc/AFK_Sentry.vmt
+e7173325f6640754be6fe8f9e00b4d7e204adb6ba0105c685ec1cd2a4d7827ba  materials/Titan2/Content/Misc/AFK_Sentry.vtf
+fcbf7b8b1ac9c0ac88c9a7284e65a761fa6115a4349b08ae3380dcc18b8b8597  materials/Titan2/Content/Misc/AFK_Snore.vmt
+d15aca07057f58fbfe03c577eaea89069321ad623ed7bfba24298ae3526fc5e3  materials/Titan2/Content/Misc/AFK_Snore.vtf
+f7fdd881aa9e3fc12e3ee9ffc8ac62b71eba1d0d25b9ddfc41d7b8dabaa8ad8c  materials/Titan2/Content/Misc/AFK_SnowGlobe.vmt
+a687dce8b07c2a0c79f7d21600fe1d981e8e2efe3d7dbff265ccc288dfbbc8db  materials/Titan2/Content/Misc/AFK_SnowGlobe.vtf
+0fdd8c82a001933c15bd18af66b74c250112e85d18957ab8cfb0c70f7b7f12f3  materials/Titan2/Content/Misc/AFK_Toolbox.vmt
+8cd2d93b2337148079a5b1bbe67ca515cd0d7113556e09c95e47ee68e4203b6f  materials/Titan2/Content/Misc/AFK_Toolbox.vtf
 2f655ab2a3a41d73f368170cdbceda333c394f8303fbce70ba6ecb5fc102d01c  materials/mstr/brofist_a.vmt
 a82fa8030771beee4d262db81dedcbc7992604975db83bee608f52f35f69774f  materials/mstr/brofist_a.vtf
 52196024c3f37863de006359ac932a7cb99b49dabc4cc53c34dc9b495554fef1  materials/mstr/brofist_b.vmt

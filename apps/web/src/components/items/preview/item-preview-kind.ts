@@ -3,6 +3,7 @@
 // market item page. Pure (no React), so every kind is tested on its own
 // (item-preview-kind.test.ts). A kind without a preview shows its normal
 // picture and no Preview button.
+import { isAfkSprite, isAfkSpriteItemType } from "@hype/contracts/afk-sprites";
 import { itemEffectOf } from "@hype/contracts/item-effects";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { isTitleItemType } from "@hype/contracts/player-titles";
@@ -30,6 +31,8 @@ import { isChatItem } from "./chat-lines";
  *   titan-effects/trail.sp draws it.
  * - `emote`: a merc with the Emote's sprite over his head, as
  *   titan-effects/emote.sp shows it.
+ * - `afk`: a merc with the AFK Sprite over his head, as
+ *   titan-effects/afk_sprite.sp shows it.
  * - `title`: a player title above the viewer's character, at its own size
  *   (#1676), as titan-hud/overhead.sp draws it.
  * - `site`: a site look or a profile theme on the viewer's own player card,
@@ -42,6 +45,7 @@ export type ItemPreviewKind =
 	| "effect"
 	| "trail"
 	| "emote"
+	| "afk"
 	| "title"
 	| "site"
 	| "none";
@@ -104,6 +108,9 @@ export function itemPreviewKind(item: PreviewSubject): ItemPreviewKind {
 	if (type === SITE_ITEM_TYPE || type === SITE_THEME_TYPE) {
 		return siteItemOfFunction(fn) ? "site" : "none";
 	}
+	if (isAfkSpriteItemType(type)) {
+		return isAfkSprite(fn) ? "afk" : "none";
+	}
 	if (NO_PREVIEW_KINDS.has(itemKindOf(type, fn))) {
 		return "none";
 	}
@@ -136,6 +143,7 @@ export function typeMayPreview(type: string | null | undefined): boolean {
 	return (
 		!t ||
 		isSoundItemType(t) ||
+		isAfkSpriteItemType(t) ||
 		t === "Chat Dye" ||
 		t === "Name Dye" ||
 		t === "Trail" ||

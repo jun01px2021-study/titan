@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { KEPT_WEAPON_ITEM_TYPE } from "../../game-contract/src/domains/items-weapons";
+import { AFK_SPRITE_ITEM_TYPE } from "./afk-sprites";
 import { BOUNTY_HEAD_ITEM_TYPE } from "./bounty-head-item";
 import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
 import { DEATH_RAGDOLL_ITEM_TYPE } from "./death-ragdolls";
@@ -17,6 +18,7 @@ import { SITE_ITEM_TYPE, SITE_THEME_TYPE } from "./site-items";
  * the Say Sounds (#1697) and Taunts (#1696) added after it.
  */
 const LIVE_TYPES = [
+	"AFK Sprite",
 	"Badge",
 	"Battle Call",
 	"Building Title",
@@ -84,6 +86,7 @@ describe("every item type has an inventory filter (#1547)", () => {
 	test("the types with a name of their own in the code", () => {
 		expect(
 			missing([
+				AFK_SPRITE_ITEM_TYPE,
 				BOUNTY_HEAD_ITEM_TYPE,
 				BUILDING_TITLE_ITEM_TYPE,
 				DEATH_RAGDOLL_ITEM_TYPE,

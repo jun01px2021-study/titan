@@ -53,6 +53,7 @@ char g_sTaunt[MAXPLAYERS + 1][EFFECT_FN_LEN];
 char g_sUbercharge[MAXPLAYERS + 1][EFFECT_FN_LEN];
 char g_sDeathCry[MAXPLAYERS + 1][EFFECT_FN_LEN];
 char g_sTrail[MAXPLAYERS + 1][PLATFORM_MAX_PATH];
+char g_sAfkSprite[MAXPLAYERS + 1][EFFECT_FN_LEN];
 char g_sDispenserTheme[MAXPLAYERS + 1][EFFECT_FN_LEN];
 float g_fDispenserLength[MAXPLAYERS + 1];
 char g_sDispenserName[MAXPLAYERS + 1][EFFECT_NAME_LEN];

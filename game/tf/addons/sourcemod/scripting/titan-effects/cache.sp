@@ -27,6 +27,7 @@ void Cache_Reset(int client)
 	g_sUbercharge[client][0] = '\0';
 	g_sDeathCry[client][0] = '\0';
 	g_sTrail[client][0] = '\0';
+	g_sAfkSprite[client][0] = '\0';
 	g_sDispenserTheme[client][0] = '\0';
 	g_fDispenserLength[client] = 0.0;
 	g_sDispenserName[client][0] = '\0';
@@ -134,6 +135,7 @@ void Cache_Load(int client)
 	Cache_SlotString(client, "ubercharge", "function", g_sUbercharge[client], EFFECT_FN_LEN);
 	Cache_SlotString(client, "deathcry", "function", g_sDeathCry[client], EFFECT_FN_LEN);
 	Cache_SlotString(client, "trail", "function", g_sTrail[client], PLATFORM_MAX_PATH);
+	Cache_SlotString(client, "afksprite", "function", g_sAfkSprite[client], EFFECT_FN_LEN);
 
 	Cache_Music(client, "dispenser", g_sDispenserTheme[client], g_fDispenserLength[client],
 		g_sDispenserName[client], g_sDispenserQuality[client]);

@@ -1,6 +1,5 @@
 "use client";
 
-import { DEATH_RAGDOLL_LOOKS } from "@hype/contracts/death-ragdolls";
 import {
 	CUSTOM_PAINT_KEY,
 	DEFAULT_CUSTOM_SPEC,
@@ -29,6 +28,7 @@ import { SimpleSelect } from "@/components/admin/simple-select";
 import { CustomPaintEditor } from "@/components/paint/custom-paint-editor";
 
 import { fieldId, NumberBox } from "./editor-inputs";
+import { LOOK_LISTS } from "./function-look-lists";
 import { hexColor } from "./items-format";
 import { TitleColourInput } from "./title-colour-input";
 import type { ItemForm } from "./use-item-form";
@@ -356,16 +356,15 @@ function KindInputs({
 			return (
 				<PaintInput onChange={(next) => onParts({ name: next })} value={name} />
 			);
+		case "afkSprite":
 		case "ragdoll":
 			return (
 				<ListInput
-					help="Only looks the game plugin knows. Random shows another one for every body."
+					help={LOOK_LISTS[def.input].help}
 					id="item-fn-list"
-					label="Look of the body"
+					label={LOOK_LISTS[def.input].label}
 					onChange={(next) => onParts({ name: next })}
-					options={Object.entries(DEATH_RAGDOLL_LOOKS).map(
-						([value, label]) => ({ label, value })
-					)}
+					options={LOOK_LISTS[def.input].options}
 					value={name}
 				/>
 			);

@@ -3,9 +3,9 @@
 // The one in-game preview of an item, the same in the hover card, the shop
 // dialog, the inventory inspect window and the market item page: the sound
 // player, the chat box, the text item in its game spot, a merc running with
-// the trail or wearing the emote, or a title above your character, as
-// itemPreviewKind decides. Kinds with no preview render nothing, and their
-// places show the normal picture and no Preview button.
+// the trail or wearing the emote or AFK sprite, or a title above your
+// character, as itemPreviewKind decides. Kinds with no preview render nothing,
+// and their places show the normal picture and no Preview button.
 import { shownColourSpec } from "@hype/contracts/item-paint";
 import { TITLE_SIZE_NORMAL } from "@hype/contracts/title-size";
 import { cn } from "@hype/ui/lib/utils";
@@ -103,7 +103,7 @@ export function ItemPreview({
 			</div>
 		);
 	}
-	if (kind === "trail" || kind === "emote") {
+	if (kind === "trail" || kind === "emote" || kind === "afk") {
 		return (
 			<SpritePreview
 				className={className}

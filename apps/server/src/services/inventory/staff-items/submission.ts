@@ -338,6 +338,7 @@ export async function createItemFromSubmission(
 
 /** Kinds the game cannot use without a function: no function, no listing. */
 const NEEDS_FUNCTION = new Set([
+	"afkSprite",
 	"color",
 	"material",
 	"paint",

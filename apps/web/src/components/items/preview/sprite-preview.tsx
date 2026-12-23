@@ -1,8 +1,8 @@
 "use client";
 
-// A Trail or Emote item in game: the merc scene of the Titan+ trails (a
-// Soldier running on a real map) with the item's own sprite, drawn the way
-// titan-effects draws it. The item's picture is the sprite's base texture
+// A Trail, Emote or AFK Sprite item in game: the merc scene of the Titan+
+// trails (a Soldier running on a real map) with the item's own sprite, drawn
+// the way titan-effects draws it. The item's picture is the sprite's base texture
 // (spritePicture). The hover card gets the trail as a flat strip only, so
 // hovering items never loads a map; the dialogs and the market page get
 // the 3D scene, which loads when it comes on screen.
@@ -23,6 +23,15 @@ const trailLook = (sprite: string): TrailLook => ({
 
 const NO_TRAIL: TrailLook = { color: "", type: 0 };
 
+type SpriteKind = "trail" | "emote" | "afk";
+
+const CAPTIONS: Readonly<Record<SpriteKind, string>> = {
+	afk: "Over your head while you are AFK, at the size the game draws it.",
+	emote: "Over your head, at the size the game draws it.",
+	trail:
+		"Everyone on the server sees it behind you. Each part of it fades in 1 second.",
+};
+
 export function SpritePreview({
 	kind,
 	sprite,
@@ -30,7 +39,7 @@ export function SpritePreview({
 	compact = false,
 	className,
 }: {
-	kind: "trail" | "emote";
+	kind: SpriteKind;
 	/** URL of the item's picture, its sprite. */
 	sprite: string;
 	name: string;
@@ -38,8 +47,8 @@ export function SpritePreview({
 	className?: string;
 }) {
 	if (compact) {
-		// An emote's picture on the card is already its sprite.
-		if (kind === "emote") {
+		// The picture on the card is already an emote's or AFK item's sprite.
+		if (kind !== "trail") {
 			return null;
 		}
 		return (
@@ -64,11 +73,7 @@ export function SpritePreview({
 				}
 				trail={trail ? trailLook(sprite) : NO_TRAIL}
 			/>
-			<figcaption className={CAPTION}>
-				{trail
-					? "Everyone on the server sees it behind you. Each part of it fades in 1 second."
-					: "Over your head, at the size the game draws it."}
-			</figcaption>
+			<figcaption className={CAPTION}>{CAPTIONS[kind]}</figcaption>
 		</figure>
 	);
 }

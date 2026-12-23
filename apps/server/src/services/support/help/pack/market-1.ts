@@ -303,6 +303,7 @@ You have 8 presets, **A** to **H**, each with its own set of equipped items. Swi
 | Name Tag (before and after your name), Name Paint, Chat Paint, Badge, Trail, Dispenser Music | 1 each |
 | Taunt Music, Ubercharge Music, Charge Reactions, Death Cry, Medic Call | 1 each |
 | Death Ragdoll (your own body, and the players you kill) | 1 each |
+| AFK Sprite (over your head while you are AFK; the moon when empty) | 1 |
 | Prefix Divider, Hud Title, Spectator Tag, \\*DEAD\\* Tag, Join, Join Team and Leave Messages, Death Card, Gravestone Message | 1 each |
 
 ## Random Item slots
@@ -330,7 +331,7 @@ Related: [Loadout docs](https://titan.tf/docs/economy/loadout), [Inventory](/inv
 		featured: false,
 		legacy: false,
 		number: 154,
-		revised: "2026-12-23T12:00:00.000Z",
+		revised: "2026-12-23T16:00:00.000Z",
 		slug: "market-loadout",
 		title: "How do I equip items in my loadout?",
 	},

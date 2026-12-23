@@ -97,6 +97,8 @@ export const LOADOUT_SLOTS: Readonly<Record<string, LoadoutSlotSpec>> =
 			"killragdoll",
 			{ category: "Death Ragdoll", id: 83, label: "Death Ragdoll (kills)" },
 		],
+		// Over the head while AFK (@hype/contracts/afk-sprites, #1435).
+		same("afksprite", 85, "AFK Sprite"),
 		...numbered(
 			"battlecall",
 			"Battle Cry",

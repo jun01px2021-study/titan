@@ -1,22 +1,74 @@
-// titan-effects: the AFK sprite's art (#833). Own art on FastDL (release
-// content-20261222-afk-sprite), not in the Titan Core pack, so clients fetch
-// both files on join. It is drawn and removed here when the player goes AFK or
-// comes back (`!afk` or the idle detector, include/titan/afk.inc, #1418); whether
-// it may be drawn is decided in emote.sp and emote_pure.sp.
+// titan-effects: the AFK sprite's art (#833) and the one a player equipped
+// (#1435). The moon is everyone's, with nothing in the `afksprite` slot. The
+// other designs are items of type "AFK Sprite" whose function names the file,
+// materials/Titan2/Content/Misc/AFK_<function>.vmt. All of them are default
+// Titan content (configs/titan/content-defaults.txt), so clients fetch them on
+// join or have them from Titan Launcher. A design this server does not have
+// shows the moon. The sprite is drawn and removed here when the player goes
+// AFK or comes back (`!afk` or the idle detector, include/titan/afk.inc,
+// #1418); whether it may be drawn is decided in emote.sp and emote_pure.sp.
 
+#define EMOTE_AFK_PREFIX "materials/Titan2/Content/Misc/AFK_"
 #define EMOTE_AFK_SPRITE "materials/Titan2/Content/Misc/AFK_Moon.vmt"
 #define EMOTE_AFK_TEXTURE "materials/Titan2/Content/Misc/AFK_Moon.vtf"
+
+/** Item functions: the keys of AFK_SPRITES (packages/contracts/src/afk-sprites.ts). */
+static const char s_AfkSprites[][] =
+{
+	"Classic_Outline", "Coffee", "Cutout", "Doctor", "Fishing", "Hourglass",
+	"Pyroland", "Sandvich", "Sentry", "Snore", "SnowGlobe", "Toolbox"
+};
+/** Its files are on this server and precached for this map. */
+static bool s_bAfkLoaded[sizeof(s_AfkSprites)];
 
 void AfkSprite_OnMapStart()
 {
 	PrecacheModel(EMOTE_AFK_SPRITE, true);
 	AddFileToDownloadsTable(EMOTE_AFK_SPRITE);
 	AddFileToDownloadsTable(EMOTE_AFK_TEXTURE);
+
+	int loaded = AfkSprite_HasFiles(EMOTE_AFK_SPRITE, EMOTE_AFK_TEXTURE) ? 1 : 0;
+	char material[PLATFORM_MAX_PATH];
+	char texture[PLATFORM_MAX_PATH];
+	for (int i = 0; i < sizeof(s_AfkSprites); i++)
+	{
+		FormatEx(material, sizeof(material), "%s%s.vmt", EMOTE_AFK_PREFIX, s_AfkSprites[i]);
+		FormatEx(texture, sizeof(texture), "%s%s.vtf", EMOTE_AFK_PREFIX, s_AfkSprites[i]);
+		s_bAfkLoaded[i] = AfkSprite_HasFiles(material, texture) && PrecacheModel(material, true) > 0;
+		if (s_bAfkLoaded[i])
+		{
+			AddFileToDownloadsTable(material);
+			AddFileToDownloadsTable(texture);
+			loaded++;
+		}
+	}
+	LogMessage("AFK sprites loaded: %d of %d", loaded, sizeof(s_AfkSprites) + 1);
 }
 
+/** Looks where the engine looks: the game folder and every folder in tf/custom. */
+static bool AfkSprite_HasFiles(const char[] material, const char[] texture)
+{
+	return FileExists(material, true) && FileExists(texture, true);
+}
+
+/** The sprite a player shows while AFK: the equipped one, else the moon. */
+void AfkSprite_For(int client, char[] sprite, int maxlen)
+{
+	for (int i = 0; i < sizeof(s_AfkSprites); i++)
+	{
+		if (s_bAfkLoaded[i] && StrEqual(g_sAfkSprite[client], s_AfkSprites[i]))
+		{
+			FormatEx(sprite, maxlen, "%s%s.vmt", EMOTE_AFK_PREFIX, s_AfkSprites[i]);
+			return;
+		}
+	}
+	strcopy(sprite, maxlen, EMOTE_AFK_SPRITE);
+}
+
+/** Any AFK sprite, the moon or an equipped one. */
 bool Emote_IsAfkSprite(const char[] sprite)
 {
-	return StrEqual(sprite, EMOTE_AFK_SPRITE, false);
+	return StrContains(sprite, EMOTE_AFK_PREFIX, false) == 0;
 }
 
 /** <titan/afk>: the player went AFK or came back, one frame ago. */
@@ -35,7 +87,9 @@ void TitanAfk_OnChanged(int client, bool afk)
 	}
 	else if (Emote_MayDraw(client, EMOTE_AFK_SPRITE))
 	{
+		char sprite[PLATFORM_MAX_PATH];
+		AfkSprite_For(client, sprite, sizeof(sprite));
 		Emote_Remove(client, true);
-		Emote_Create(client, EMOTE_AFK_SPRITE);
+		Emote_Create(client, sprite);
 	}
 }

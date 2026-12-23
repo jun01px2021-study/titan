@@ -6,6 +6,8 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { AFK_SPRITE_KEYS } from "../../packages/contracts/src/afk-sprites";
+
 const SCRIPTING = join(
 	import.meta.dir,
 	"..",
@@ -135,6 +137,40 @@ describe("AFK sprite in titan-effects", () => {
 		expect(start).toContain("AddFileToDownloadsTable(EMOTE_AFK_TEXTURE);");
 		expect(body(main, "public void OnMapStart()")).toContain(
 			"AfkSprite_OnMapStart();"
+		);
+	});
+
+	test("the plugin knows every design of the site, and the servers get its files (#1435)", () => {
+		const start = sprite.indexOf("static const char s_AfkSprites[][]");
+		expect(start).toBeGreaterThan(-1);
+		const list = sprite.slice(start, sprite.indexOf("\n};", start));
+		const names = [...list.matchAll(/"([A-Za-z_]+)"/g)].map((m) => m[1] ?? "");
+		expect(names).toEqual([...AFK_SPRITE_KEYS]);
+		const content = readFileSync(
+			join(SCRIPTING, "../configs/titan/content-defaults.txt"),
+			"utf8"
+		);
+		for (const name of ["Moon", ...AFK_SPRITE_KEYS]) {
+			for (const ext of ["vmt", "vtf"]) {
+				expect(content).toContain(
+					`  materials/Titan2/Content/Misc/AFK_${name}.${ext}\n`
+				);
+			}
+		}
+	});
+
+	test("an equipped sprite comes from its slot, and the moon stands in for a missing one", () => {
+		expect(read("titan-effects/cache.sp")).toContain(
+			'Cache_SlotString(client, "afksprite", "function", g_sAfkSprite[client], EFFECT_FN_LEN);'
+		);
+		expect(read("titan-items/slots.sp")).toContain(
+			'"afksprite|AFK Sprite|AFK Sprite"'
+		);
+		const pick = body(sprite, "void AfkSprite_For(int client");
+		expect(pick).toContain("s_bAfkLoaded[i] && StrEqual(");
+		expect(pick).toEndWith("strcopy(sprite, maxlen, EMOTE_AFK_SPRITE);");
+		expect(body(sprite, "bool Emote_IsAfkSprite(")).toContain(
+			"StrContains(sprite, EMOTE_AFK_PREFIX, false) == 0"
 		);
 	});
 

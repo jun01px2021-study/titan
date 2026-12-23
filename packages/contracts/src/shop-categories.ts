@@ -56,6 +56,8 @@ export const SHOP_CATEGORIES = [
 	"Building Title",
 	// How a dead body looks in game (./death-ragdolls, #1485).
 	"Death Ragdoll",
+	// Shown over the owner's head while they are AFK (./afk-sprites, #1435).
+	"AFK Sprite",
 	// Used on a name tag or title to recolour it (./item-paint, #1357).
 	"Paint Can",
 	// Used on a title to change its size above the head (./title-size, #1676).

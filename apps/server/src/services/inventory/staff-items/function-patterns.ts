@@ -55,6 +55,7 @@ export interface ItemFunctionPattern {
 }
 
 const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
+	afkSprite: { example: "Sandvich", source: "titan-effects/afk_sprite.sp" },
 	battleCall: { example: "1400", source: "titan-effects/battlecall.sp" },
 	buildingTitle: { example: "E7B53B", source: "titan-hud/building-titles.sp" },
 	chargeReaction: { example: "1701", source: "titan-effects/reactions.sp" },

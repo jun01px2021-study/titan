@@ -41,7 +41,7 @@ export const DEFAULT_FOLDERS: readonly { prefix: string; why: string }[] = [
 	},
 	{
 		prefix: "materials/Titan2/Content/Misc/",
-		why: "the AFK sprite over idle players (titan-effects emote.sp)",
+		why: "the AFK sprites over idle players (titan-effects afk_sprite.sp)",
 	},
 	{
 		prefix: "sound/Titan2.1/Content/Items/6/",

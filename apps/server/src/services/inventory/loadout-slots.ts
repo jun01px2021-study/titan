@@ -1,6 +1,11 @@
 // Loadout presets and slots (loadout.php): what can be equipped where.
 // Split out of catalog.ts, which re-exports every name here.
 import {
+	AFK_SPRITE_ITEM_TYPE,
+	AFK_SPRITE_SLOT_ID,
+	AFK_SPRITE_SLOT_LABEL,
+} from "@hype/contracts/afk-sprites";
+import {
 	BUILDING_TITLE_ITEM_TYPE,
 	BUILDING_TITLE_SLOT_ID,
 } from "@hype/contracts/building-titles";
@@ -96,6 +101,13 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		group: "Cosmetics",
 		label: KILL_RAGDOLL_SLOT_LABEL,
 		slot: KILL_RAGDOLL_SLOT_ID,
+	},
+	// Over the owner's head while they are AFK (#1435); empty = the moon.
+	{
+		category: AFK_SPRITE_ITEM_TYPE,
+		group: "Cosmetics",
+		label: AFK_SPRITE_SLOT_LABEL,
+		slot: AFK_SPRITE_SLOT_ID,
 	},
 	{
 		category: "Taunt Reaction",
@@ -194,6 +206,7 @@ const EQUIPPABLE_TYPES = new Set([
 	TITLE_ITEM_TYPE,
 	BUILDING_TITLE_ITEM_TYPE,
 	DEATH_RAGDOLL_ITEM_TYPE,
+	AFK_SPRITE_ITEM_TYPE,
 ]);
 
 /**

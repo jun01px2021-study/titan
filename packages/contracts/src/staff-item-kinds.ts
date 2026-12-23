@@ -19,9 +19,11 @@
 // - title, building title: 6 hex digits, no "#", like a name tag
 //   (./staff-item-kind-title).
 
+import { AFK_SPRITE_FUNCTION_FORMAT } from "./afk-sprites";
 import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
 import { DEATH_RAGDOLL_FUNCTION_FORMAT } from "./death-ragdolls";
 import { TITLE_ITEM_TYPE } from "./player-titles";
+import { AFK_SPRITE_ITEM_KIND } from "./staff-item-kind-afk";
 import { CURRENCY_ITEM_KINDS } from "./staff-item-kind-currency";
 import { MUSIC_ITEM_KINDS } from "./staff-item-kind-music";
 import {
@@ -61,6 +63,7 @@ export const ITEM_KIND_IDS = [
 	"title",
 	"buildingTitle",
 	"deathRagdoll",
+	"afkSprite",
 	"paintCan",
 	"taunt",
 	"trail",
@@ -93,6 +96,7 @@ export type ItemKindInput =
 	| "sprite"
 	| "material"
 	| "ragdoll"
+	| "afkSprite"
 	| "paint"
 	| "consumable"
 	| "chest"
@@ -146,6 +150,7 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 	TITLE_ITEM_KIND,
 	BUILDING_TITLE_ITEM_KIND,
 	DEATH_RAGDOLL_ITEM_KIND,
+	AFK_SPRITE_ITEM_KIND,
 	PAINT_CAN_ITEM_KIND,
 	TAUNT_ITEM_KIND,
 	{
@@ -275,6 +280,7 @@ const SAFE_NAME = "[A-Za-z0-9_-]{1,64}";
  * of a fixed list the server knows (consumables, chests, special functions).
  */
 export const ITEM_FUNCTION_FORMATS: Record<ItemKindInput, RegExp | null> = {
+	afkSprite: AFK_SPRITE_FUNCTION_FORMAT,
 	chest: null,
 	color: new RegExp(`^${HEX}$`),
 	consumable: null,
@@ -357,6 +363,7 @@ const COSMETIC_TYPES: readonly string[] = [
 	TITLE_ITEM_TYPE,
 	BUILDING_TITLE_ITEM_TYPE,
 	...DEATH_RAGDOLL_ITEM_KIND.types,
+	...AFK_SPRITE_ITEM_KIND.types,
 	...PAINT_CAN_ITEM_KIND.types,
 	...TAUNT_ITEM_KIND.types,
 ];

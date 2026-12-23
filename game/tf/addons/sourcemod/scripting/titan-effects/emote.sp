@@ -300,7 +300,9 @@ public Action Timer_EmoteCheckAfk(Handle timer, int userid)
 	int client = GetClientOfUserId(userid);
 	if (Effects_IsHuman(client) && Emote_MayDraw(client, EMOTE_AFK_SPRITE))
 	{
-		Emote_CreateLater(client, EMOTE_AFK_SPRITE, 1.0);
+		char sprite[PLATFORM_MAX_PATH];
+		AfkSprite_For(client, sprite, sizeof(sprite));
+		Emote_CreateLater(client, sprite, 1.0);
 	}
 	return Plugin_Stop;
 }

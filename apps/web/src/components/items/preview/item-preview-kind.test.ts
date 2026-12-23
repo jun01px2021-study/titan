@@ -48,6 +48,8 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	// A trail or emote without its sprite picture: the normal picture.
 	["Trail", "materials/trails/fire.vmt", "Fire Trail", "none"],
 	["Emote", "smile", "Smile", "none"],
+	["AFK Sprite", "Sandvich", "AFK Sprite: Sandvich Break", "afk"],
+	["AFK Sprite", "Moonwalk", "AFK Sprite: Moonwalk", "none"],
 	["Site Look", "Site_Flair:hat-party", "Party Hat", "site"],
 	["Site Look", "Site_Wardrobe:stance-1", "Stance", "site"],
 	["Site Look", "Site_Flair:no-such-look", "Nothing", "none"],

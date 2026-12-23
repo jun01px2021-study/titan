@@ -45,6 +45,7 @@ const made = (
 const staff = (staffOnly: string): StaffMadeType => ({ staffOnly });
 
 export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
+	"AFK Sprite": staff("Its art is a game file that every server loads."),
 	Badge: made("looks", null),
 	"Battle Call": made("sounds", "battle-call"),
 	"Battle Pass": staff("A battle pass is a season with its own rewards."),
