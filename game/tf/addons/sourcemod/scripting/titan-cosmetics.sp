@@ -37,6 +37,7 @@
 #include <titan/common/model>
 #include <titan/common/tag>
 #include <titan/common/utf8>
+#include <titan/giant>
 #include <titan/hidden>
 #include <titan/skin-copy>
 #include <titan/settings>

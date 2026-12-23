@@ -1,0 +1,134 @@
+// Runs titan-cosmetics/ragdolls.sp itself on bots dressed as every kind of
+// robot, for game/tests/ragdolls.sh (titantf/titan#1654). Never on a live
+// server. The rest of titan-cosmetics is not here: no API, no skins, no cheats.
+#pragma semicolon 1
+#pragma newdecls required
+
+#include <sourcemod>
+#include <sdktools>
+#include <sdkhooks>
+#include <tf2>
+#include <tf2_stocks>
+#include <titan/common/entity>
+#include <titan/common/ragdoll>
+#include <titan/giant>
+
+#define TITAN_CHEATS_LIBRARY "titan-cheats"
+
+bool g_bApi;
+bool Cosmetics_IsHuman(int client) { return IsClientInGame(client) && !IsFakeClient(client); }
+bool SkinApply_LeavesStatue(int client) { return client < 0; }
+bool TitanCheats_GoldenBodies(int client) { return client < 0; }
+bool TitanAPI_GetString(int client, const char[] path, char[] value, int size) { return client < 0 && strcopy(value, size, path) > 0; }
+
+#include "titan-cosmetics/ragdolls.sp"
+
+public Plugin myinfo = { name = "ragdoll test", author = "Titan", description = "", version = "1", url = "https://titan.tf" };
+
+/** Rounds of `sm_ragdoll_check`: 10 looks, each by its own slot, by a killer's and without damage. */
+#define ROUNDS 30
+
+/** Small robots, then giants and the Sentry Buster, then a boss. */
+static const char s_Robots[][] =
+{
+	"bot_scout", "bot_soldier", "bot_pyro", "bot_demo", "bot_heavy", "bot_engineer", "bot_medic", "bot_sniper", "bot_spy",
+	"bot_scout_boss", "bot_soldier_boss", "bot_pyro_boss", "bot_demo_boss", "bot_heavy_boss", "bot_sentry_buster",
+	"bot_medic", "bot_heavy_boss"
+};
+#define FIRST_GIANT 9
+#define BOSS (sizeof(s_Robots) - 1)
+static const TFClassType s_Class[] =
+{
+	TFClass_Scout, TFClass_Soldier, TFClass_Pyro, TFClass_DemoMan, TFClass_Heavy, TFClass_Engineer, TFClass_Medic, TFClass_Sniper, TFClass_Spy,
+	TFClass_Scout, TFClass_Soldier, TFClass_Pyro, TFClass_DemoMan, TFClass_Heavy, TFClass_DemoMan, TFClass_Medic, TFClass_Heavy
+};
+
+int g_iRound;
+
+public void OnPluginStart()
+{
+	Ragdolls_Init();
+	HookEvent("player_death", Event_Death);
+	RegServerCmd("ragdoll_test", Command_Test);
+}
+
+public void OnMapStart()
+{
+	char path[PLATFORM_MAX_PATH];
+	for (int i = 0; i < sizeof(s_Robots); i++)
+	{
+		Model(i, path);
+		PrecacheModel(path);
+	}
+}
+
+public void OnClientPutInServer(int client) { Ragdolls_OnClient(client); }
+public void OnClientDisconnect(int client) { Ragdolls_Reset(client); }
+
+void Model(int robot, char path[PLATFORM_MAX_PATH])
+{
+	FormatEx(path, sizeof(path), "models/bots/%s/%s.mdl", StrEqual(s_Robots[robot], TITAN_BUSTER_MODEL) ? "demo" : s_Robots[robot][4], s_Robots[robot]);
+}
+
+public void Event_Death(Event event, const char[] name, bool dontBroadcast)
+{
+	Ragdolls_OnDeath(GetClientOfUserId(event.GetInt("userid")), GetClientOfUserId(event.GetInt("attacker")), (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER) != 0);
+}
+
+public Action Command_Test(int args)
+{
+	g_iRound = 0;
+	CreateTimer(1.5, Timer_Round, _, TIMER_REPEAT);
+	return Plugin_Handled;
+}
+
+public Action Timer_Round(Handle timer)
+{
+	if (g_iRound++ >= ROUNDS)
+	{
+		LogMessage("Ragdoll test: done.");
+		return Plugin_Stop;
+	}
+	int robot = -1; // the first bot stays a RED player, the enemy of the others
+	for (int client = 1; client <= MaxClients && robot < sizeof(s_Robots); client++)
+	{
+		if (IsClientInGame(client) && IsFakeClient(client) && !IsClientSourceTV(client))
+		{
+			Dress(client, robot++);
+		}
+	}
+	CreateTimer(0.3, Timer_Check);
+	return Plugin_Continue;
+}
+
+public Action Timer_Check(Handle timer)
+{
+	ServerCommand("sm_ragdoll_check");
+	return Plugin_Stop;
+}
+
+void Dress(int client, int robot)
+{
+	int team = robot == -1 ? 2 : 3;
+	if (GetClientTeam(client) != team)
+	{
+		ChangeClientTeam(client, team);
+	}
+	TF2_SetPlayerClass(client, robot == -1 ? TFClass_Heavy : s_Class[robot]);
+	TF2_RespawnPlayer(client);
+	if (robot == -1)
+	{
+		return;
+	}
+	char path[PLATFORM_MAX_PATH];
+	Model(robot, path);
+	SetVariantString(path);
+	AcceptEntityInput(client, "SetCustomModel");
+	SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 1);
+	SetEntProp(client, Prop_Send, "m_bIsMiniBoss", robot >= FIRST_GIANT);
+	SetEntProp(client, Prop_Send, "m_bUseBossHealthBar", robot == BOSS);
+	SetVariantString(robot == BOSS ? "1.9" : robot >= FIRST_GIANT ? "1.75" : "1");
+	AcceptEntityInput(client, "SetModelScale");
+	TF2_RemoveCondition(client, TFCond_UberchargedHidden);
+	TF2_RemoveCondition(client, TFCond_Ubercharged);
+}
