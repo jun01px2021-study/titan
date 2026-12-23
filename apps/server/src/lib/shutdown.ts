@@ -1,6 +1,10 @@
 /**
  * Graceful shutdown on SIGTERM / SIGINT (deploys, scale-down):
  *
+ *   0. keep serving until the process is calm (`whenCalm`, well under a
+ *      second, 2 s at most): requests that queued up while it was busy are
+ *      read and answered. Closing the listener on top of that queue reset
+ *      them, and the site turned each one into a 500 (#635);
  *   1. report not-ready (`/readyz` → 503) so the load balancer drains us,
  *      and have the requests that hold their answer open on purpose (the
  *      game long-polls, `./drain.ts`) answer now;
@@ -35,6 +39,29 @@ export interface ShutdownDeps {
 
 export const SHUTDOWN_DEADLINE_MS = 25_000;
 
+/** The longest wait for a calm moment before the listener closes. */
+const CALM_MAX_MS = 2000;
+/** One look at the event loop, and the delay that still counts as calm. */
+const CALM_STEP_MS = 20;
+const CALM_LAG_MS = 10;
+const CALM_STEPS = 3;
+
+/**
+ * Resolves when timers fire on time a few times in a row, so nothing is
+ * queued behind a busy moment, or after `maxMs`.
+ */
+const whenCalm = async (maxMs: number) => {
+	const begin = performance.now();
+	let calm = 0;
+	while (calm < CALM_STEPS && performance.now() - begin < maxMs) {
+		const asleep = performance.now();
+		// biome-ignore lint/performance/noAwaitInLoops: each step measures the loop after the one before
+		await new Promise((resolve) => setTimeout(resolve, CALM_STEP_MS));
+		const lag = performance.now() - asleep - CALM_STEP_MS;
+		calm = lag <= CALM_LAG_MS ? calm + 1 : 0;
+	}
+};
+
 const settleWithin = async (promise: Promise<unknown>, ms: number) => {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const timedOut = await Promise.race([
@@ -59,16 +86,24 @@ export function createShutdown(
 	return (signal: string): Promise<void> => {
 		started ??= (async () => {
 			const begin = Date.now();
-			log.info({ action: "server.shutdown", phase: "draining", signal });
+			await whenCalm(Math.min(CALM_MAX_MS, deadlineMs / 2));
+			log.info({
+				action: "server.shutdown",
+				calmMs: Date.now() - begin,
+				phase: "draining",
+				signal,
+			});
 			markDraining();
 			beginDrain();
+			// The wait above counts: the whole shutdown stays under the grace period.
+			const leftMs = Math.max(0, deadlineMs - (Date.now() - begin));
 			const drained = await settleWithin(
 				Promise.all([
 					deps.server.stop(false),
-					deps.stopJobs({ graceMs: Math.max(0, deadlineMs - 2000) }),
+					deps.stopJobs({ graceMs: Math.max(0, leftMs - 2000) }),
 					deps.stopBackground?.(),
 				]),
-				deadlineMs
+				leftMs
 			);
 			if (!drained) {
 				await deps.server.stop(true).catch(() => undefined);

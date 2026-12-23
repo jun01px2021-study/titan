@@ -34,6 +34,7 @@ public void OnPluginStart()
 	Tests_Run("SanitizeRemoteText", Test_Sanitize);
 	Tests_Run("BackoffCeiling", Test_BackoffCeiling);
 	Tests_Run("BackoffSeconds", Test_BackoffSeconds);
+	Tests_Run("BatchRetryAfter", Test_BatchRetryAfter);
 	Tests_Run("Sync_IsBenignRetry", Test_BenignRetry);
 	Tests_Run("SeqFromEventIdOf", Test_SeqFromEventId);
 	Tests_Run("Outbox_ChainKey", Test_ChainKey);
@@ -162,6 +163,14 @@ void Test_BackoffSeconds()
 		}
 	}
 	AssertTrue("full jitter stays within [0, ceiling]", inRange);
+}
+
+void Test_BatchRetryAfter()
+{
+	AssertEq("502 without a header", BatchRetryAfter(502, 0), 0);
+	AssertEq("503 asks for 2 s", BatchRetryAfter(503, 2), 2);
+	AssertEq("502 asks for a minute", BatchRetryAfter(502, 60), SERVER_ERROR_WAIT_CAP);
+	AssertEq("429 counts in full", BatchRetryAfter(429, 60), 60);
 }
 
 void Test_BenignRetry()

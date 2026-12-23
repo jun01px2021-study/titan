@@ -8,6 +8,7 @@
 #define TYPE_LEN 64
 #define KEY_LEN 128
 #define BACKOFF_CAP_SECONDS 60
+#define SERVER_ERROR_WAIT_CAP 5
 
 /* -------------------------------- grammars --------------------------------- */
 
@@ -165,6 +166,18 @@ int BackoffCeiling(int attempts)
 int BackoffSeconds(int attempts)
 {
 	return GetRandomInt(0, BackoffCeiling(attempts));
+}
+
+/**
+ * Seconds of a failed batch's Retry-After to obey. A 5xx answer often comes
+ * from a proxy in front of the API while a release takes over, and asks for a
+ * minute although the API is back in a second (#635): obey at most
+ * SERVER_ERROR_WAIT_CAP. When the API stays away, the chain's own backoff and
+ * the breaker slow the retries down. A 429 is the API's own and counts in full.
+ */
+int BatchRetryAfter(int status, int retryAfter)
+{
+	return status >= 500 && retryAfter > SERVER_ERROR_WAIT_CAP ? SERVER_ERROR_WAIT_CAP : retryAfter;
 }
 
 /**

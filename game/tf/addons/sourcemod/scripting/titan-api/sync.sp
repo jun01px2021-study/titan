@@ -429,9 +429,11 @@ public void OnBatchResponse(HTTPResponse response, any serial, const char[] erro
 		default:
 		{
 			// 400 (malformed body), 429, 5xx, proxies: back off and count a breaker failure.
-			Sync_BackoffBatch(RetryAfterSeconds(response));
+			int asked = RetryAfterSeconds(response);
+			Sync_BackoffBatch(BatchRetryAfter(status, asked));
 			char reason[32];
 			Format(reason, sizeof(reason), "batch HTTP %d", status);
+			LogMessage("%s %s, asked to wait %d s: sending again soon", PLUGIN_TAG, reason, asked);
 			Sync_Failure(reason);
 		}
 	}
