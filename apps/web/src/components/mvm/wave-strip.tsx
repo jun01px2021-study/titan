@@ -4,9 +4,7 @@
 // pays, in playing order. One is open below the strip; a grip, the buttons or
 // the arrow keys put it in another place.
 
-import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import type { Wave } from "@/lib/mvm/mission";
@@ -18,7 +16,7 @@ import { CheckIcon, worstOf } from "./check-notes";
 import { Grip } from "./list-actions";
 import { useMissionScene } from "./mission-scene";
 import { pieceAttribute } from "./piece";
-import { AddPresetWave } from "./preset-waves";
+import { AddWave } from "./preset-waves";
 import { WaveRafmodMark } from "./rafmod-status";
 import { FaceTally } from "./robot-face";
 import { useStripDrag } from "./use-strip-drag";
@@ -143,15 +141,7 @@ export function WaveStrip({
 						/>
 					) : null}
 				</ol>
-				<Button
-					className="h-auto min-h-32 w-28 flex-col rounded-xl"
-					onClick={onAdd}
-					variant="outline"
-				>
-					<PlusIcon />
-					Add wave
-				</Button>
-				<AddPresetWave onAdded={onSelect} />
+				<AddWave onAdded={onSelect} onBlank={onAdd} />
 			</div>
 		</div>
 	);

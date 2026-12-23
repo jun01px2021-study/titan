@@ -1,7 +1,7 @@
 "use client";
 
-// Adds a robot or a squad from Valve's missions to a wave (#1436): the robots
-// of the game's own robot files, or whatever one mission sends.
+// Adds something ready to a wave: a part made for it (#1618), a robot of the
+// game's own robot files, or whatever one of Valve's missions sends (#1436).
 
 import { Button } from "@hype/ui/components/button";
 import {
@@ -16,9 +16,10 @@ import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { CopyPlusIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 
 import type { KvNode } from "@/lib/mvm/keyvalues";
+import { placeSpawn } from "@/lib/mvm/map-spots";
 import {
 	BOT_CLASSES,
 	type BotClass,
@@ -35,71 +36,16 @@ import {
 	type PieceSource,
 	squadOf,
 } from "@/lib/mvm/presets/pieces";
-import { CLASS_IDS, classLabel, type RobotFace } from "@/lib/mvm/robots";
+import { READY_SOURCE } from "@/lib/mvm/presets/ready";
+import { CLASS_IDS, classLabel } from "@/lib/mvm/robots";
 import { facesOf, groupLabel } from "@/lib/mvm/squad";
+import { ReadyParts } from "./preset-ready";
 import { PresetSource, usePresetTarget } from "./preset-source";
+import { PresetTile, Section } from "./preset-tile";
 import { RobotIcon } from "./robot-face";
 import { TOUCH_ICON, TOUCH_ROW } from "./touch";
 
-const MAX_ICONS = 4;
-
 type Pick = (source: PieceSource, spawn: WaveSpawn) => void;
-
-function Section({ children, title }: { children: ReactNode; title: string }) {
-	return (
-		<section className="grid gap-2">
-			<h3 className="font-semibold text-sm">{title}</h3>
-			<div className="grid grid-cols-3 gap-2 sm:grid-cols-5">{children}</div>
-		</section>
-	);
-}
-
-/** The robot grid's tile, for one robot or a squad of several. */
-function PresetTile({
-	faces,
-	label,
-	note,
-	onPick,
-}: {
-	faces: readonly RobotFace[];
-	label: string;
-	note?: string;
-	onPick: () => void;
-}) {
-	const more = faces.length - MAX_ICONS;
-	const shown = (more > 0 ? faces.slice(0, MAX_ICONS - 1) : faces).map(
-		(face, place) => ({ face, key: `${place}:${face.look}` })
-	);
-	return (
-		<button
-			className="flex min-w-0 flex-col items-center gap-2 rounded-xl bg-tint p-2.5 text-center text-xs transition-colors hover:bg-tint-strong focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
-			onClick={onPick}
-			title={faces.map((face) => face.label).join(", ")}
-			type="button"
-		>
-			<span className="flex min-h-12 flex-wrap content-center justify-center gap-1">
-				{shown.map(({ face, key }) => (
-					<RobotIcon
-						face={face}
-						key={key}
-						size={faces.length === 1 ? "lg" : "sm"}
-					/>
-				))}
-				{more > 0 ? (
-					<span className="flex size-7 items-center justify-center rounded-md bg-tint-strong tabular-nums">
-						+{more + 1}
-					</span>
-				) : null}
-			</span>
-			<span className="line-clamp-2 min-w-0 max-w-full break-words font-medium">
-				{label}
-			</span>
-			{note ? (
-				<span className="text-muted-foreground tabular-nums">{note}</span>
-			) : null}
-		</button>
-	);
-}
 
 /** Narrows the robots to one class, or none for all of them. */
 function ClassFilter({
@@ -247,7 +193,7 @@ function MissionPieces({ onPick, source }: { onPick: Pick; source: Mission }) {
 	);
 }
 
-type Tab = "missions" | "robots";
+type Tab = "missions" | "ready" | "robots";
 
 /** Stands beside Add robots in the open wave. */
 export function AddPresetSquad({
@@ -261,12 +207,18 @@ export function AddPresetSquad({
 }) {
 	const target = usePresetTarget();
 	const [open, setOpen] = useState(false);
-	const [tab, setTab] = useState<Tab>("robots");
+	const [tab, setTab] = useState<Tab>("ready");
 	if (!target) {
 		return null;
 	}
+	const { map } = target.mission;
 	const pick: Pick = (source, spawn) => {
-		const { id, mission } = addSquad(target.mission, source, spawn, waveId);
+		const { id, mission } = addSquad(
+			target.mission,
+			source,
+			placeSpawn(spawn, map),
+			waveId
+		);
 		setOpen(false);
 		target.onChange(mission);
 		onAdded(id);
@@ -279,29 +231,35 @@ export function AddPresetSquad({
 				variant="secondary"
 			>
 				<CopyPlusIcon data-icon="inline-start" />
-				Add from a preset
+				Add ready-made
 			</Button>
 			<Dialog onOpenChange={setOpen} open={open}>
 				<DialogContent className="sm:max-w-2xl">
 					<DialogHeader>
 						<DialogTitle>{title}</DialogTitle>
 						<DialogDescription>
-							One of the game's own robots, or a squad from a Valve mission.
+							Pick one, then change what you like.
 						</DialogDescription>
 					</DialogHeader>
 					<Tabs onValueChange={(value) => setTab(value as Tab)} value={tab}>
 						<TabsList aria-label="What to add">
+							<TabsTrigger value="ready">Ready-made</TabsTrigger>
 							<TabsTrigger value="robots">Robots</TabsTrigger>
 							<TabsTrigger value="missions">From a mission</TabsTrigger>
 						</TabsList>
 					</Tabs>
-					{tab === "robots" ? (
-						<FileRobots onPick={pick} />
-					) : (
-						<PresetSource map={target.mission.map}>
+					{tab === "ready" ? (
+						<ReadyParts
+							map={map}
+							onPick={(spawn) => pick(READY_SOURCE, spawn)}
+						/>
+					) : null}
+					{tab === "robots" ? <FileRobots onPick={pick} /> : null}
+					{tab === "missions" ? (
+						<PresetSource map={map}>
 							{(source) => <MissionPieces onPick={pick} source={source} />}
 						</PresetSource>
-					)}
+					) : null}
 				</DialogContent>
 			</Dialog>
 		</>
