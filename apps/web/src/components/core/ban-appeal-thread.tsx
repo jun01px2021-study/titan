@@ -6,8 +6,8 @@ import { Badge } from "@hype/ui/components/badge";
 import { Card, CardContent } from "@hype/ui/components/card";
 import { PostBody } from "@/components/social/photo-stack/post-body";
 import { TicketStatusBadge } from "@/components/support/status-badge";
-import { formatDateTime } from "@/lib/format";
 import { BanAppealReply } from "./ban-appeal-reply";
+import { ViewerDate } from "./viewer-date";
 
 /**
  * The player's own ban appeal on the ban page (#1474): what they wrote, what
@@ -60,12 +60,11 @@ function Message({ message }: { message: BanAppealMessage }) {
 						<span className="truncate">{message.author}</span>
 						{message.staff ? <Badge variant="secondary">Staff</Badge> : null}
 					</p>
-					<time
+					<ViewerDate
+						at={message.createdAt}
 						className="shrink-0 text-muted-foreground text-xs"
-						dateTime={message.createdAt}
-					>
-						{formatDateTime(message.createdAt)}
-					</time>
+						format="time"
+					/>
 				</div>
 				<PostBody html={message.html} />
 			</CardContent>
