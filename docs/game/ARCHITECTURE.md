@@ -1800,7 +1800,8 @@ is in brackets where it is not obvious.
 - **server-admin**
   - events: `admin.log`, `admin.ban {targetSteamId, minutes, reason}` and `admin.unban`
     [admin] (rules in §9.3 item 7)
-  - endpoints: `GET /server/welcome`, `GET /server/commands`, `GET /server/content`, plus
+  - endpoints: `GET /server/welcome`, `GET /server/commands`, `GET /server/content`,
+    `POST /server/staff-alert` (the host's scripts tell staff, official servers only), plus
     heartbeat/rcon/seed/news/version through §8, plugins `POST /plugins/report` + `GET /plugins/wanted`, server templates `GET /configs/current?map=` (docs/game/MAP-POOL-AND-PLUGINS.md)
   - server hop (`titan-hop`): `GET /servers/hop` (every enabled server from the live server
     views with a per-request "you are here" flag, regions and modes online and the advert

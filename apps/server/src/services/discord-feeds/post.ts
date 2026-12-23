@@ -168,17 +168,15 @@ async function sendRow(
 ): Promise<{ outcome: Outcome; via: FeedTarget }> {
 	const { fetchImpl = fetch } = deps;
 	const outcome = await send(target, row.body, fetchImpl);
-	const refused =
-		target.kind === "bot" &&
-		outcome.kind === "failed" &&
-		BOT_REFUSED.has(outcome.status ?? 0);
+	const status = outcome.kind === "failed" ? (outcome.status ?? 0) : 0;
+	const refused = target.kind === "bot" && BOT_REFUSED.has(status);
 	const url = refused ? fallbackOf(row.feed, deps) : null;
 	if (!url) {
 		return { outcome, via: target };
 	}
 	logEvent("warn", {
 		action: "discord-feed.bot-refused",
-		feed: { name: row.feed, status: outcome.status ?? null },
+		feed: { name: row.feed, status },
 	});
 	const via: FeedTarget = { kind: "webhook", url };
 	return { outcome: await send(via, row.body, fetchImpl), via };
