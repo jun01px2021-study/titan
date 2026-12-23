@@ -60,7 +60,9 @@ wait_for() { # seconds, regex in the plugin log, how many
 	return 1
 }
 cd $SRV
-setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin ./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 +ip 0.0.0.0 +sv_lan 1 +maxplayers 32 +map mvm_decoy" /dev/null <$FIFO >>$LOG 2>&1 &
+# SourceTV is on: SourceMod tells a plugin that a condition ended only while the players' state is sent to a client, and
+# bots are none. Without it no dance would end here.
+setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin ./srcds_linux -game tf -console -norestart -insecure -port 27015 +ip 0.0.0.0 +sv_lan 1 +maxplayers 32 +tv_enable 1 +map mvm_decoy" /dev/null <$FIFO >>$LOG 2>&1 &
 wait_for 240 "custom taunts: $MODELS of $MODELS ready, 0 in the shop" 1 || die "the status line did not come"
 smlog | grep -oE 'custom taunts: [0-9].*'
 send 'tf_bot_add 1 scout red noquota'; send 'tf_bot_add 1 soldier red noquota'
