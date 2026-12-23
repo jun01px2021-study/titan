@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { PageContainer } from "@/components/site/page-header";
 import { useMe } from "@/hooks/use-me";
 
 import { arcadeGateView } from "./arcade-gate-view";
@@ -48,5 +49,7 @@ export function ArcadeAgeGate({
 		}
 		applyAnswer(age);
 	};
-	return <ArcadeAdultCard onAnswered={answered} />;
+	const card = <ArcadeAdultCard onAnswered={answered} />;
+	// Inside the inventory the page has its margins already.
+	return stay ? card : <PageContainer>{card}</PageContainer>;
 }

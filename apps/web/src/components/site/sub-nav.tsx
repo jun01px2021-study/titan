@@ -171,7 +171,9 @@ function SubNavBar({
 		<nav
 			aria-label={label}
 			className={cn(
-				"-mx-1 mb-6 flex gap-1 overflow-x-auto px-1 text-sm",
+				// The tabs' own padding hangs outside: the first name starts on the
+				// page's left edge, like the heading and the cards (#1760).
+				"-mx-2 mb-6 flex gap-1 overflow-x-auto text-sm",
 				className
 			)}
 			ref={navRef}
