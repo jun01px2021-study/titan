@@ -11,6 +11,7 @@ import { useState } from "react";
 
 import type { RawSpawner, Spawner, Tank } from "@/lib/mvm/mission";
 import { swapRobot } from "@/lib/mvm/robot-picks";
+import { traitsOf } from "@/lib/mvm/robot-traits";
 import { faceOf } from "@/lib/mvm/robots";
 import {
 	addMember,
@@ -37,6 +38,7 @@ import { KeyFields } from "./options/key-fields";
 import { RobotIcon } from "./robot-face";
 import { RobotGridDialog } from "./robot-grid";
 import { TOUCH_ICON, TOUCH_ROW } from "./touch";
+import { TraitIcons } from "./trait-icons";
 
 /** The tank settings that have a place above the search. */
 const TANK_KEYS: ReadonlySet<string> = new Set([
@@ -155,8 +157,9 @@ function SingleFields({
 		<div className="grid min-w-0 gap-5">
 			<div className="flex flex-wrap items-center gap-3">
 				<RobotIcon face={face} size="lg" />
-				<span className="min-w-0 flex-1 truncate font-semibold">
-					{face.label}
+				<span className="grid min-w-32 flex-1 gap-1">
+					<span className="truncate font-semibold">{face.label}</span>
+					<TraitIcons sum={traitsOf(robot, templates)} />
 				</span>
 				<Button
 					className={TOUCH_ROW}

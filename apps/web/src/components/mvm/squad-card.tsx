@@ -1,8 +1,9 @@
 "use client";
 
-// One squad of a wave as a card (#1303): its robots as icons with how many
-// come, what they carry and pay, and what is wrong with it. Open, it shows its
-// settings: below the line on a wide screen, in a drawer on a phone.
+// One squad of a wave as a card (#1303, #1618): its robots as icons with how
+// many come, what they are known for, what they carry and pay, and what is
+// wrong with it. Open, it shows its settings: below the line on a wide screen,
+// in a drawer on a phone.
 
 import {
 	Dialog,
@@ -18,6 +19,7 @@ import type { ComponentProps } from "react";
 
 import type { Wave, WaveSpawn } from "@/lib/mvm/mission";
 import { spawnLabel } from "@/lib/mvm/mission-checks";
+import { squadTraits } from "@/lib/mvm/robot-traits";
 import { CLASS_IDS, classOf } from "@/lib/mvm/robots";
 import { facesOf, groupLabel } from "@/lib/mvm/squad";
 
@@ -27,6 +29,7 @@ import { Grip, ListActions } from "./list-actions";
 import { useMissionScene } from "./mission-scene";
 import { RobotIcon } from "./robot-face";
 import { SquadFields } from "./squad-fields";
+import { TraitIcons } from "./trait-icons";
 
 const MAX_ICONS = 6;
 const MAX_ITEMS = 5;
@@ -98,6 +101,7 @@ function SquadLine({
 	spawn: WaveSpawn;
 	title: string;
 }) {
+	const { templates } = useMissionScene();
 	return (
 		<>
 			<SquadIcons spawn={spawn} />
@@ -123,6 +127,7 @@ function SquadLine({
 						</span>
 					) : null}
 				</span>
+				<TraitIcons className="pt-1" sum={squadTraits(spawn, templates)} />
 			</span>
 			<SquadItems spawn={spawn} />
 			<ChevronDownIcon
