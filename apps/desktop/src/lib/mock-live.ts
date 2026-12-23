@@ -2,7 +2,8 @@
 // GET /api/play/live on 19 Dec 2026 after the launcher maps it. No pictures
 // from outside: the mock makes no requests to titan.tf or Steam, so the
 // legend shows its bundled class picture and the goal no faces. The
-// `live-none` scenario is a quiet day with nothing running, so the row hides.
+// `live-none` scenario is a quiet day with nothing running, so the row hides;
+// `live-campaign` adds a limited campaign that opens in six days (#1684).
 import type { LiveEvents } from "./live-events";
 
 const HOUR = 3_600_000;
@@ -51,3 +52,20 @@ export const noLiveEvents: LiveEvents = {
 	next: null,
 	raid: null,
 };
+
+/** What `live_events` answers in this mock scenario. */
+export function mockLive(scenarios: ReadonlySet<string>): LiveEvents {
+	if (scenarios.has("live-none")) {
+		return noLiveEvents;
+	}
+	if (!scenarios.has("live-campaign")) {
+		return mockLiveEvents;
+	}
+	const campaign = {
+		endsAt: inHours(9 * 24 + 3.5),
+		image: null,
+		name: "New Year",
+		startsAt: inHours(6 * 24 + 3.5),
+	};
+	return { ...mockLiveEvents, campaign };
+}

@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { LiveEvents, LiveRaid } from "./live-events";
 import {
 	atTitle,
+	campaignTimes,
 	countLabel,
 	endsLine,
 	goalShown,
@@ -37,6 +38,34 @@ describe("liveCount", () => {
 
 	test("the next legend alone shows no card", () => {
 		expect(liveCount({ ...noLiveEvents, next: mockLiveEvents.next })).toBe(0);
+	});
+});
+
+describe("campaignTimes", () => {
+	const campaign = {
+		endsAt: after(80 * HOUR),
+		image: null,
+		name: "New Year",
+		startsAt: after(8 * HOUR),
+	};
+
+	test("counts to the start and the end, then to the end only", () => {
+		expect(campaignTimes(campaign, now)).toEqual({
+			ends: "Ends in 3 d 8 h",
+			starts: "Starts in 8 h",
+		});
+		expect(campaignTimes(campaign, now + 10 * HOUR)).toEqual({
+			ends: "Ends in 2 d 22 h",
+			starts: null,
+		});
+	});
+
+	test("no card once it is over", () => {
+		expect(campaignTimes(campaign, now + 81 * HOUR)).toBeNull();
+	});
+
+	test("it is not one of the row's cards", () => {
+		expect(liveCount({ ...noLiveEvents, campaign })).toBe(0);
 	});
 });
 

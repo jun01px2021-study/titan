@@ -11,7 +11,7 @@ import { createFavoritesMock } from "./mock-favorites";
 import { createGameMock, hasTf2, mockGame } from "./mock-game";
 import { createGamebananaMock } from "./mock-gamebanana";
 import { createLegacyMock } from "./mock-legacy";
-import { mockLiveEvents, noLiveEvents } from "./mock-live";
+import { mockLive } from "./mock-live";
 import { createMockMe } from "./mock-me";
 import { createModsMock } from "./mock-mods";
 import { createMockPacks, moveSplitPack, needsTf2 } from "./mock-packs";
@@ -73,6 +73,7 @@ export function mockListen<E extends keyof Events>(
  * - `caption-custom`: the UI draws the window buttons over the page
  *   (Windows); `caption-overlay`: macOS's traffic lights over the app;
  * - `no-auto-update`: auto-update content is off;
+ * - `live-campaign`: a limited campaign opens in six days (mock-live.ts);
  * - `live-none`: no legend, raid or community goal runs (mock-live.ts);
  * - `portable`: the portable launcher (#961): its data folder and the
  *   launcher-links switch in Settings.
@@ -401,8 +402,7 @@ const impl: Impl = {
 			size: 58 * MB,
 		},
 	],
-	live_events: () =>
-		scenarios.has("live-none") ? noLiveEvents : mockLiveEvents,
+	live_events: () => mockLive(scenarios),
 	list_content_packs: () => ({
 		collections: mockCollections(scenarios),
 		freeSpace: 84 * 1024 * MB,

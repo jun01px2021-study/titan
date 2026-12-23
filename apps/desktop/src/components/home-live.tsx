@@ -4,7 +4,7 @@ import { Badge } from "@hype/ui/components/badge";
 import { cn } from "cn";
 import { SwordsIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useFavorites } from "../lib/favorites";
 import { bestServer } from "../lib/home";
@@ -33,6 +33,7 @@ import { connectTarget, serverName } from "../lib/servers";
 import { openSitePage } from "../lib/site-pages";
 import { useTimeZone } from "../lib/time";
 import type { FavoriteServer, Server } from "../lib/types";
+import { useNow } from "../lib/use-now";
 import { LiveReward } from "./live-reward";
 import { Picture } from "./picture";
 import "./home-live.css";
@@ -71,16 +72,6 @@ const CLASS_ART = import.meta.glob<string>(
 function classArt(className: string | null): string | null {
 	const path = `../../../web/public/art/classes/${className}-red.webp`;
 	return className ? (CLASS_ART[path] ?? null) : null;
-}
-
-/** Re-renders every half minute, so "ends in" stays true between fetches. */
-function useNow() {
-	const [now, setNow] = useState(Date.now);
-	useEffect(() => {
-		const timer = setInterval(() => setNow(Date.now()), 30_000);
-		return () => clearInterval(timer);
-	}, []);
-	return now;
 }
 
 /**

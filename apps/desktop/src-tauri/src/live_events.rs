@@ -14,6 +14,11 @@ use crate::api;
 use crate::error::AppResult;
 use crate::state::AppState;
 
+mod campaign;
+
+pub use campaign::LiveCampaign;
+use campaign::{campaign_of, CampaignWire};
+
 /// The feed, relative to /api.
 const FEED: &str = "/play/live";
 /// The feed is a few KB (a legend with its orders, the goal's top ten).
@@ -94,6 +99,7 @@ pub struct LiveEvents {
     pub next: Option<LiveNext>,
     pub raid: Option<LiveRaid>,
     pub goal: Option<LiveGoal>,
+    pub campaign: Option<LiveCampaign>,
 }
 
 // The feed as the API sends it. Each part is read on its own and every field
@@ -107,6 +113,7 @@ struct FeedWire {
     next: Option<Value>,
     raid: Option<Value>,
     goal: Option<Value>,
+    campaign: Option<Value>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -292,6 +299,8 @@ fn events_of(feed: FeedWire, origin: &str) -> LiveEvents {
         next: part("next legend", feed.next).and_then(next_of),
         raid: part("raid", feed.raid).and_then(raid_of),
         goal: part("community goal", feed.goal).and_then(|goal| goal_of(goal, origin)),
+        campaign: part::<CampaignWire>("campaign", feed.campaign)
+            .and_then(|campaign| campaign_of(campaign, origin)),
     }
 }
 
@@ -482,7 +491,9 @@ mod tests {
         let json = serde_json::to_value(LiveEvents::default()).expect("serializes");
         assert_eq!(
             json,
-            serde_json::json!({"legend": null, "next": null, "raid": null, "goal": null})
+            serde_json::json!({
+                "legend": null, "next": null, "raid": null, "goal": null, "campaign": null
+            })
         );
     }
 }

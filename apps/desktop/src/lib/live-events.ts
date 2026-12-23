@@ -67,7 +67,19 @@ export interface LiveRewardItem {
 	quality: string | null;
 }
 
+/** A limited campaign, from a week before it opens until it closes (#1684). */
+export interface LiveCampaign {
+	endsAt: string;
+	/** Its picture (https), else null. */
+	image: string | null;
+	name: string;
+	/** In the future while it is only announced. */
+	startsAt: string;
+}
+
 export interface LiveEvents {
+	/** Its own card under the row; left out by a feed from before #1684. */
+	campaign?: LiveCampaign | null;
 	goal: LiveGoal | null;
 	legend: LiveLegend | null;
 	next: LiveNext | null;
@@ -80,6 +92,7 @@ export interface LiveCommands {
 
 /** The site page each card opens. */
 export const LIVE_PATHS = {
+	campaign: "/contracts/campaign",
 	goal: "/contracts/community",
 	legend: "/return-of-the-legends",
 	raid: "/servers",
@@ -111,6 +124,21 @@ export const metaLine = (parts: readonly (string | null)[]): string =>
 export function endsLine(iso: string | null, now: number): string | null {
 	const left = timeLeft(iso, now);
 	return left ? `ends in ${left}` : null;
+}
+
+/**
+ * "Starts in 6 d 3 h" (null once it is open) and "Ends in 9 d 3 h" for the
+ * campaign's card; null when it is over, which hides the card.
+ */
+export function campaignTimes(
+	campaign: LiveCampaign,
+	now: number
+): { ends: string; starts: string | null } | null {
+	const ends = timeLeft(campaign.endsAt, now);
+	const starts = timeLeft(campaign.startsAt, now);
+	return ends
+		? { ends: `Ends in ${ends}`, starts: starts ? `Starts in ${starts}` : null }
+		: null;
 }
 
 /**
