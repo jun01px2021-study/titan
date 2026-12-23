@@ -128,6 +128,9 @@ int Status_Score(int client)
 	return GetClientFrags(client);
 }
 
+/** The API refuses a whole row with a field it does not know: `afk` waits until it says it reads it (#200). */
+static bool s_bApiReadsAfk;
+
 /** name, team, class, score and AFK state of a human (steamId is set by the caller). */
 void Status_SetPlayer(JSONObject row, int client)
 {
@@ -137,7 +140,10 @@ void Status_SetPlayer(JSONObject row, int client)
 	row.SetInt("team", GetClientTeam(client));
 	row.SetInt("class", view_as<int>(TF2_GetPlayerClass(client)));
 	row.SetInt("score", Status_Score(client));
-	row.SetBool("afk", TitanAfk_Is(client));
+	if (s_bApiReadsAfk)
+	{
+		row.SetBool("afk", TitanAfk_Is(client));
+	}
 }
 
 /* --------------------------------- events ---------------------------------- */
@@ -256,7 +262,7 @@ static void Status_CheckPlayer(int client, int team)
 /** The player went AFK or came back: the site shows them as away or not (#200). */
 void Status_OnAfkChanged(int client)
 {
-	if (s_bListed[client] && Server_IsHuman(client))
+	if (s_bApiReadsAfk && s_bListed[client] && Server_IsHuman(client))
 	{
 		Status_SendPlayer(client, "update");
 	}
