@@ -1,5 +1,6 @@
 // Mirrors of the Rust command payloads (src-tauri/src/**), camelCase on the wire.
 // Chat and session payloads come from the site API as they are: its contracts.
+
 import type { AgeStatus } from "@hype/contracts/age";
 import type {
 	ChannelList,
@@ -9,6 +10,7 @@ import type {
 	PostMessageResponse,
 } from "@hype/contracts/chat";
 import type { MeBan, SessionItem } from "@hype/contracts/core";
+import type { NavLayout } from "@hype/contracts/nav-layout";
 
 import type { ContentCollection } from "./collection-types";
 import type { ConnectionCommands, ConnectionEvents } from "./connection";
@@ -18,7 +20,6 @@ import type { HudCommands } from "./huds";
 import type { QueueCommands, QueueEvents } from "./install-queue";
 import type { CustomOverview, InstallCommands } from "./installs";
 import type { LiveCommands } from "./live-events";
-import type { NavLayout } from "./nav-layout";
 import type { NoticeCommands, NoticeEvents } from "./notice-settings";
 import type { ServerPing } from "./pings";
 import type { LegacyCleanup, LegacyScan } from "./types-legacy";
