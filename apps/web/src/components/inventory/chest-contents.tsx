@@ -21,6 +21,8 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { PackageSearchIcon } from "lucide-react";
 import { useState } from "react";
+import { ItemHover } from "@/components/items/preview/item-hover";
+import { fromItemDef } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
 import { qualityColor } from "./constants";
@@ -74,17 +76,26 @@ function PoolList({ pool }: { pool: ChestContentsPool }) {
 							className="flex items-center gap-2 px-3 py-1.5 text-sm"
 							key={item.itemId}
 						>
-							<div className="size-8 shrink-0">
-								<ItemImage
-									alt={plainText(item.name)}
-									item={item}
-									preview={null}
-									src={item.image}
-								/>
-							</div>
-							<span className="min-w-0 flex-1 truncate">
-								<ColouredText text={shownName(item)} />
-							</span>
+							<ItemHover
+								item={fromItemDef(item)}
+								label={plainText(shownName(item))}
+								render={
+									<span className="flex min-w-0 flex-1 items-center gap-2">
+										{/* A tag or a title is drawn from its name. */}
+										<span aria-hidden="true" className="block size-8 shrink-0">
+											<ItemImage
+												alt={plainText(item.name)}
+												item={item}
+												preview={false}
+												src={item.image}
+											/>
+										</span>
+										<span className="min-w-0 truncate">
+											<ColouredText text={shownName(item)} />
+										</span>
+									</span>
+								}
+							/>
 							<span
 								className="shrink-0 text-xs"
 								style={{ color: qualityColor(item.quality) }}

@@ -15,7 +15,7 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { qualityColor } from "./constants";
-import { ItemImage } from "./item-tile";
+import { ItemImage, tilePreview } from "./item-tile";
 import { kindAmount } from "./open-chests";
 import { useChestList } from "./use-chest-list";
 
@@ -102,7 +102,7 @@ export function ChestKinds({
 							<ItemImage
 								alt={plainText(kind.name)}
 								item={kind}
-								preview={null}
+								preview={tilePreview(kind, kind.count)}
 								src={kind.image}
 							/>
 						</div>

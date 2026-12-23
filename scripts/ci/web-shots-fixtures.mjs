@@ -339,6 +339,18 @@ function chestOpen() {
 				pages: 1,
 				total: left.length,
 			}),
+			"/api/inventory/chests/contents/test-chest": () => ({
+				chest: TEST_CHEST,
+				pools: [
+					{
+						chancePct: 100,
+						items: CHEST_PULLS,
+						kind: "base",
+						total: CHEST_PULLS.length,
+					},
+				],
+				unusual: null,
+			}),
 			"/api/inventory/chests/test-chest-0/reel": () => ({
 				items: Array.from({ length: 8 }, () => CHEST_PULLS).flat(),
 				upgradeChancePct: 3,
