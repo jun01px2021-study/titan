@@ -124,7 +124,11 @@ function SaveBar({
 	return (
 		<div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 pb-3 md:bottom-0">
 			<div className="flex flex-col gap-3 rounded-xl bg-popover/95 p-3 shadow-lg backdrop-blur sm:flex-row sm:items-center sm:justify-between">
-				<p aria-live="polite" className="min-w-0 text-muted-foreground text-sm">
+				<p
+					aria-live="polite"
+					className="min-w-0 text-muted-foreground text-sm"
+					role="status"
+				>
 					{text}
 				</p>
 				<Button

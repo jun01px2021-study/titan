@@ -104,6 +104,7 @@ const OWN_KEYS = new Set([
 	"components/servers/admin/console/console-queries.ts",
 	"components/servers/admin/map-pools/pool-queries.ts",
 	"components/servers/admin/hosts/host-queries.ts",
+	"components/servers/admin/plugin-uploads/upload-queries.ts",
 	"components/servers/admin/templates/template-queries.ts",
 	"components/servers/play/live-now.tsx",
 	"components/servers/server-lobby.tsx",

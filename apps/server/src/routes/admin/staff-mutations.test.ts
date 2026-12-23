@@ -42,6 +42,9 @@ const STAFF = new Set(["mod", "admin", "root"]);
 const NO_KEY_REVIEWED: Record<string, string> = {
 	// Read-only render; replaying it is harmless and it writes nothing.
 	"POST /api/admin/preview": "read-only Markdown render (no side effects)",
+	// Reads the picked files and answers what they are; nothing is stored.
+	"POST /api/servers/admin/plugin-uploads/check":
+		"read-only file check (no side effects)",
 	// Also the external cron's entry point (Bearer JOBS_SECRET); job runs are
 	// idempotent per schedule slot (JobRun lock).
 	"POST /api/jobs/{name}/run": "machine-callable; jobs are idempotent",
