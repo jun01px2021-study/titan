@@ -66,12 +66,13 @@ describe("storedItems", () => {
 	});
 
 	test("rare finds: by item, or by name when that is all there is", () => {
+		const old = { name: "Old #ff0000Hat", quality: "Legendary" };
 		const items = [
 			{ count: 3, itemId: HAT, name: "Fancy Hat", quality: "Rare" },
-			{ name: "Old #ff0000Hat", quality: "Legendary" },
+			old,
 		];
 		expect(storedItems({ how: "drop", items, total: 9 })).toEqual({
-			itemRefs: [{ count: 3, itemId: HAT }, items[1]],
+			itemRefs: [{ count: 3, itemId: HAT }, old],
 			itemTotal: 9,
 		});
 	});

@@ -78,6 +78,7 @@ describe("the chat line", () => {
 test("an event that starts is told once on every server that is on", async () => {
 	const server = (name: string, enabled: boolean) => ({
 		_id: new mongoose.Types.ObjectId(),
+		address: `${name}.test:27015`,
 		enabled,
 		name,
 	});
