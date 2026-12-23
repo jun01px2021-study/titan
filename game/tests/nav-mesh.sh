@@ -4,9 +4,12 @@
 #
 #   nav-mesh.sh <map> <out dir>     the map comes from FastDL; <out dir> gets <map>.nav and console.log
 #
+# The mesh covers what can be walked to from the first spawn point. Where the only way out of the spawn room is a teleport
+# (achievement_engineer), it starts at the other end of that teleport instead: a mesh of the spawn room alone is no use.
+#
 # The second part runs titan-server with `titan_idle 1`, built with TITAN_LIVETEST: a bot named "AFK dummy" that does not
 # count toward the quota stands in for a player who is AFK. It passes when the match fills to 8 over both teams, a bot
-# leaves for the dummy, bots of both teams get kills (so they leave the spawn rooms) and no bot kills the dummy.
+# leaves for a second dummy, bots of both teams get kills (so they leave the spawn rooms) and no bot kills a dummy.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 MAP=$1 OUT=$2
@@ -66,15 +69,34 @@ mkfifo $FIFO; : >$LOG
 exec 9<>$FIFO
 
 say "make the mesh of $MAP"
+mkdir -p $TF/scripts/vscripts
+cat >$TF/scripts/vscripts/navstart.nut <<'END'
+// The game starts a mesh at the first spawn point: put that one where its spawn room's teleport goes.
+local spawn = Entities.FindByClassname(null, "info_player_teamspawn")
+local best = 128.0, dest = null, door = null
+while (spawn && (door = Entities.FindByClassname(door, "trigger_teleport")))
+{
+	local far = (door.GetOrigin() - spawn.GetOrigin()).Length()
+	local to = Entities.FindByName(null, NetProps.GetPropString(door, "m_target"))
+	if (far < best && to) { best = far; dest = to.GetOrigin() }
+}
+foreach (name in ["info_player_teamspawn", "info_player_start"])
+{
+	local first = Entities.FindByClassname(null, name)
+	if (first && dest) first.SetAbsOrigin(dest)
+	if (first) printl("Mesh start: " + name + " at " + first.GetOrigin())
+}
+END
+chmod -R a+rX $TF/scripts
 echo 'tf_bot_quota 0' | start
-send "sv_cheats 1"; send "nav_quicksave 0"; send "nav_generate"
+send "sv_cheats 1"; send "script_execute navstart"; sleep 2; send "nav_quicksave 0"; send "nav_generate"
 end=$((SECONDS + 1500))
 while [[ ! -s $TF/maps/$MAP.nav ]] && ((SECONDS < end)); do alive || die "the server stopped while it made the mesh"; sleep 3; done
 [[ -s $TF/maps/$MAP.nav ]] || die "no mesh after 25 minutes"
 sleep 5
 mkdir -p "$OUT"; cp "$TF/maps/$MAP.nav" "$OUT/"
 ls -l "$OUT/$MAP.nav"; sha256sum "$OUT/$MAP.nav"
-grep -aiE 'nav|areas|sampl' $LOG | tail -n 15 || true
+grep -aiE 'nav|areas|sampl|mesh start|error' $LOG | tail -n 15 || true
 send quit
 for _ in $(seq 30); do alive || break; sleep 1; done
 pkill -KILL -x srcds_linux || true
@@ -101,26 +123,24 @@ wait_bots() { # seconds, text of the line
 	why
 	die "wanted '$2', the last line is '$(bots)'"
 }
-why() { # no bots: what the bot manager works with, and which step brings them in
+why() { # no bots: what the bot manager works with
 	local c
 	say "why there are not enough bots"
 	for c in tf_bot_quota tf_bot_quota_mode tf_bot_join_after_player tf_bot_auto_vacate tf_bot_offline_practice mp_teams_unbalance_limit mp_tournament tf_training_client_message tf_allow_server_hibernation sv_pausable; do send "$c"; done
 	send status; sleep 3
-	send "echo STEP quota again"; send "tf_bot_join_after_player 0"; send "tf_bot_quota 0"; sleep 1; send "tf_bot_quota 8"; sleep 10; send status; sleep 2
-	send "echo STEP one bot by hand"; send "tf_bot_add 1 heavyweapons red noquota"; sleep 10; send status; sleep 2
-	send "echo STEP without titan-server"; send "sm plugins unload titan-server"; sleep 1
-	send "tf_bot_quota_mode fill"; send "tf_bot_join_after_player 0"; send "tf_bot_quota 8"; sleep 10; send status; sleep 3
 }
-send "tf_bot_join_after_player 0"  # no players here: let the bots in without one
+# The game adds no bots while nobody at all is on, so the first dummy goes in by hand. It counts as somebody who plays.
+send 'tf_bot_add 1 heavyweapons red noquota "AFK dummy"'
 wait_bots 90 "8 bots (4 RED, 4 BLU)"
 FULL=$(bots); echo "$FULL"
 
-say "an AFK player joins: a bot leaves"
+say "a second AFK player joins: a bot leaves"
 humans_and_bots() { local at; at=$(stat -c %s $LOG); send status; sleep 3; tail -c +$((at + 1)) $LOG | grep -acE '^# +[0-9]+ .*BOT' || true; }
-send 'tf_bot_add 1 heavyweapons red noquota "AFK dummy"'
+send 'tf_bot_add 1 heavyweapons blue noquota "AFK dummy 2"'
 sleep 15
 N=$(humans_and_bots); echo "$N in the match"
 [[ $N == 8 ]] || die "$N in the match, wanted 8"
+wait_bots 20 "8 bots (4 RED, 4 BLU)"
 
 say "$FIGHT seconds of play"
 AT=$(stat -c %s $LOG)
@@ -131,12 +151,14 @@ tail -c +$((AT + 1)) $LOG | tr -d '\r' >/tmp/play.log
 KILLS=$(grep -aE '" killed "' /tmp/play.log || true)
 count() { grep -cE "$1" <<<"$KILLS" || true; }
 RED=$(count '^L .*<BOT><Red>" killed "') BLU=$(count '^L .*<BOT><Blue>" killed "') DUMMY=$(count '" killed "AFK dummy<')
-echo "kills: RED $RED, BLU $BLU; of the dummy: $DUMMY"
+STUCK=$(grep -acE '<BOT><(Red|Blue)>" stuck ' /tmp/play.log || true)
+echo "kills: RED $RED, BLU $BLU; of the dummies: $DUMMY; bots stuck: $STUCK lines"
+grep -aE '<BOT><(Red|Blue)>" stuck ' /tmp/play.log | sed -E 's/.*position "(-?[0-9]+)\.[0-9]+ (-?[0-9]+)\.[0-9]+ (-?[0-9]+).*/\1 \2 \3/' | sort | uniq -c | sort -rn | head -n 12 || true
 sed -nE 's/^.*" killed "(.*)<[0-9]+><BOT>.*/\1/p' <<<"$KILLS" | sort | uniq -c | sort -rn
 echo "plugin errors:"; cat $SM/logs/errors_*.log 2>/dev/null | cut -c1-200 | sort | uniq -c | sort -rn | head -n 20 || true
 smlog | grep -aE 'Idle |detour' | tail -n 12 || true
 keep
-[[ $DUMMY == 0 ]] || die "bots killed the AFK dummy $DUMMY times"
+[[ $DUMMY == 0 ]] || die "bots killed the AFK dummies $DUMMY times"
 ((RED >= 5 && BLU >= 5)) || die "too few kills: the bots do not reach each other"
 
 say "PASSED"
@@ -146,9 +168,10 @@ cat >>"$GITHUB_STEP_SUMMARY" <<END
 | Check | Result |
 |---|---|
 | Match | $FULL |
-| After an AFK stand-in joined | $N in the match, so one bot left |
+| After one more AFK stand-in joined | $N in the match, so one bot left |
 | Kills in $FIGHT seconds | RED $RED, BLU $BLU |
-| Bots killed the AFK stand-in | $DUMMY times |
+| Bots killed an AFK stand-in | $DUMMY times |
+| Bots stuck | $STUCK log lines |
 | $MAP.nav | $(stat -c %s "$OUT/$MAP.nav") bytes, sha256 \`$(sha256sum "$OUT/$MAP.nav" | cut -d' ' -f1)\` |
 END
 send quit
