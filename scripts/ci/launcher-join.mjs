@@ -117,11 +117,13 @@ async function launcherWindow() {
 /** Opens the launcher the way its shortcut does. */
 async function reopen() {
 	spawn(APP, { detached: true, stdio: "ignore" }).unref();
-	const main = await launcherWindow();
-	await main.evaluate(() => {
+	const page = await launcherWindow();
+	const size = await page.evaluate(() => {
 		location.hash = "home";
+		return `${innerWidth} x ${innerHeight}, ${document.visibilityState}`;
 	});
-	return main;
+	console.log(`the window is back: ${size}`);
+	return page;
 }
 
 const hero = (page) => page.getByRole("region", { name: "Play" });
@@ -129,17 +131,25 @@ const pressPlay = (page) =>
 	hero(page)
 		.getByRole("button", { exact: true, name: "Play" })
 		.click({ timeout: WAIT_MS });
-const pressConnect = (page) =>
-	page
-		.getByRole("button", { name: JOIN_BUTTON })
-		.first()
-		.click({ timeout: WAIT_MS });
+/** From the middle of the window: at its top edge the caption is over the page. */
+async function pressConnect(page) {
+	const button = page.getByRole("button", { name: JOIN_BUTTON }).first();
+	await button.waitFor({ state: "visible", timeout: WAIT_MS });
+	await sleep(2000);
+	await button.evaluate((el) => el.scrollIntoView({ block: "center" }));
+	await button.click({ timeout: 15_000 });
+}
 
 /** Presses, then expects one new request at Steam, and TF2 noted as started. */
 async function reaches(what, wanted, press) {
 	const had = asked().length;
 	const logged = log().length;
-	await press();
+	try {
+		await press();
+	} catch (error) {
+		await writeFile(`${OUT}/join-failed.png`, await main.screenshot());
+		throw error;
+	}
 	const request = await until(
 		`${what} did not reach Steam`,
 		() => asked()[had]
