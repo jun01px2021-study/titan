@@ -34,7 +34,12 @@ const SETTLE_MS = 2000;
 
 const MARKET = /\/contracts\/market(\?|$)/u;
 const SIDE = /\/contracts\/side(\?|$)/u;
+const ELITE = /\/contracts\/elite(\?|$)/u;
 const EMPTY = "No contract selected yet";
+
+/** Another tab brings its own 3D merchant. Without a graphics card (CI) that
+ * holds the page for 4 to 5 seconds before the address changes. */
+const TAB_CHANGE = { timeout: 20_000 };
 
 /** What a game server does in real life (src/scripts/test-contract.ts). */
 function testContract(...args: string[]): void {
@@ -83,16 +88,16 @@ async function backAndForward(
 ) {
 	await same();
 	await press(boardTab(page, "Side Hustle"));
-	await expect(page).toHaveURL(SIDE);
+	await expect(page).toHaveURL(SIDE, TAB_CHANGE);
 	await same();
 	await page.goBack();
-	await expect(page).toHaveURL(MARKET);
+	await expect(page).toHaveURL(MARKET, TAB_CHANGE);
 	await same();
 	await page.goForward();
-	await expect(page).toHaveURL(SIDE);
+	await expect(page).toHaveURL(SIDE, TAB_CHANGE);
 	await same();
 	await page.goBack();
-	await expect(page).toHaveURL(MARKET);
+	await expect(page).toHaveURL(MARKET, TAB_CHANGE);
 	await same();
 }
 
@@ -225,7 +230,7 @@ test.describe("the board", () => {
 			await expect(heldIn(page, "Completed", second)).toBeVisible();
 			await look(page, info, `5-claimed-${at}`);
 			await press(boardTab(page, "Elite Class"));
-			await expect(page).toHaveURL(/\/contracts\/elite(\?|$)/u);
+			await expect(page).toHaveURL(ELITE, TAB_CHANGE);
 			await look(page, info, `6-elite-class-${at}`);
 			await context.close();
 		});
@@ -250,12 +255,12 @@ test("a side contract is taken from Side Hustle and dropped (#1667)", async ({
 	await look(page, info, "7-side-hustle-390");
 	await take(page, press, name, "Take side contract");
 	await press(boardTab(page, "Market"));
-	await expect(page).toHaveURL(MARKET);
+	await expect(page).toHaveURL(MARKET, TAB_CHANGE);
 	await expect(heldIn(page, "Active Contract", name)).toBeVisible();
 	await giveUp(page, press, name, () => Promise.resolve());
 	await expect(page.getByText(EMPTY)).toBeVisible();
 	await page.goBack();
-	await expect(page).toHaveURL(SIDE);
+	await expect(page).toHaveURL(SIDE, TAB_CHANGE);
 	await expect(page.getByText(EMPTY)).toBeVisible();
 	await context.close();
 });
