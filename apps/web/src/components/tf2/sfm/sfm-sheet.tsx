@@ -19,6 +19,7 @@ import { SkeletonOf } from "@/components/site/skullet";
 
 import { Choice } from "../choice";
 import { ClassPicker } from "../class-picker";
+import { FILM_LIGHTS, type FilmLight } from "./sfm-light";
 import { clipLength } from "./sfm-scene";
 import { SfmStep } from "./sfm-step";
 import type { ScriptState } from "./use-sfm-stage";
@@ -149,9 +150,11 @@ export function SfmSheet({
 	clip,
 	clips,
 	cls,
+	light,
 	look,
 	onClass,
 	onClip,
+	onLight,
 	onLook,
 	script,
 	stands,
@@ -161,9 +164,11 @@ export function SfmSheet({
 	/** Every clip the class can play. Empty while the stage reads them. */
 	clips: readonly ClipInfo[];
 	cls: TfClass;
+	light: FilmLight;
 	look: LookId;
 	onClass: (cls: TfClass) => void;
 	onClip: (name: string) => void;
+	onLight: (light: FilmLight) => void;
 	onLook: (look: LookId) => void;
 	/** Where reading the class's clips stands. */
 	script: ScriptState;
@@ -203,6 +208,23 @@ export function SfmSheet({
 						</Choice>
 					))}
 				</fieldset>
+				<div className="space-y-2">
+					<h3 className="font-display font-extrabold text-muted-foreground text-sm uppercase leading-none tracking-wide">
+						Light
+					</h3>
+					<fieldset aria-label="Light" className="flex flex-wrap gap-1.5">
+						{FILM_LIGHTS.map(({ id, name }) => (
+							<Choice
+								className="h-9 px-3 font-medium text-sm"
+								key={id}
+								on={id === light}
+								onClick={() => onLight(id)}
+							>
+								{name}
+							</Choice>
+						))}
+					</fieldset>
+				</div>
 			</SfmStep>
 		</div>
 	);

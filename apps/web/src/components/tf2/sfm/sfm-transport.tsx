@@ -47,7 +47,7 @@ export function SfmTransport({
 	}
 
 	return (
-		<div className="flex items-center gap-3 rounded-xl bg-muted/50 p-1.5 pr-4">
+		<div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl bg-muted/50 p-1.5 pr-4">
 			<Button
 				aria-label={playing ? "Pause" : "Play"}
 				disabled={!stage}

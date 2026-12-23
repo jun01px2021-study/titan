@@ -17,12 +17,15 @@ import { classTitle } from "../classes";
 import { starterKit } from "../loadout-kit";
 import { type LoadoutLink, readLoadout, writeLoadout } from "../loadout-link";
 import { BUILD_HREF } from "../loadouts/loadout-views";
+import { FilmRandomizer } from "../randomize/film-randomizer";
+import type { FilmChoices } from "../randomize/roll-film";
 import { rememberLoadout } from "../recent-loadouts";
 import { useCatalog } from "../use-catalog";
 import { SfmColumnGuide } from "./sfm-background";
 import { SfmBlocking, SfmStageTools } from "./sfm-blocking";
 import { SfmCamera } from "./sfm-camera";
 import { lookStart, SfmGaze } from "./sfm-gaze";
+import type { FilmLight } from "./sfm-light";
 import { type Mark, type Marks, markOf } from "./sfm-mark";
 import { SfmReel } from "./sfm-reel";
 import { type OutputId, SfmRender } from "./sfm-render";
@@ -90,6 +93,7 @@ export function EasySfm() {
 	const [marks, setMarks] = useState<Marks>({});
 	const [clipName, setClipName] = useState(OPENING_CLIP);
 	const [look, setLook] = useState<LookId>("team");
+	const [light, setLight] = useState<FilmLight>("own");
 	const [output, setOutput] = useState<OutputId>("poster");
 	// Where he looks; null leaves his head to his moves.
 	const [gaze, setGaze] = useState<SceneGaze | null>(null);
@@ -162,6 +166,7 @@ export function EasySfm() {
 					gaze,
 					held: worn?.held ?? "primary",
 					kit: worn?.kit ?? starterKit(catalog, cls),
+					light,
 					look,
 					mark,
 					reel,
@@ -170,7 +175,7 @@ export function EasySfm() {
 				catalog
 			)
 		);
-	}, [catalog, clip, cls, gaze, look, maps, mark, reel, stand, worn]);
+	}, [catalog, clip, cls, gaze, light, look, maps, mark, reel, stand, worn]);
 
 	useEffect(() => {
 		if (!(stage && scene)) {
@@ -217,6 +222,16 @@ export function EasySfm() {
 		setStandId(id);
 		// A free camera left in the last set would open inside this one's walls.
 		blocking.setView("shot");
+	}
+
+	/** A roll, or the film from before it: every choice at once. */
+	function putOn(next: FilmChoices) {
+		setCls(next.cls);
+		setClipName(next.clipName);
+		setLight(next.light);
+		setLook(next.look);
+		film.open(next.reel);
+		pickStand(next.standId);
 	}
 
 	function pickShot(index: number) {
@@ -310,6 +325,28 @@ export function EasySfm() {
 						</p>
 					) : null}
 				</div>
+				<div className="flex items-center gap-2">
+					<SfmTransport
+						autoPlay={!reducedMotion}
+						listener={clock}
+						seconds={seconds}
+						stage={stage}
+					/>
+					<FilmRandomizer
+						clips={clips}
+						maps={maps}
+						now={{
+							clipName: clip?.name ?? clipName,
+							cls,
+							light,
+							look,
+							reel,
+							standId: stand.id,
+						}}
+						onFilm={putOn}
+						stage={stage}
+					/>
+				</div>
 				<SfmBlocking
 					cameraSide={side}
 					disabled={!live}
@@ -341,12 +378,6 @@ export function EasySfm() {
 					shot={film.shot}
 					standId={stand.id}
 				/>
-				<SfmTransport
-					autoPlay={!reducedMotion}
-					listener={clock}
-					seconds={seconds}
-					stage={stage}
-				/>
 				{problem ? (
 					<p className="text-muted-foreground text-sm" role="status">
 						{problem}
@@ -364,9 +395,11 @@ export function EasySfm() {
 					clip={clip}
 					clips={clips}
 					cls={cls}
+					light={light}
 					look={look}
 					onClass={pickClass}
 					onClip={setClipName}
+					onLight={setLight}
 					onLook={setLook}
 					script={scriptState}
 					stands={

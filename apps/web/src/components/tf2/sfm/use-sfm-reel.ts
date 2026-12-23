@@ -26,6 +26,8 @@ export interface Reel {
 	keep: (shot: Shot) => void;
 	/** Swings, slides or frames the shot's camera by a button. */
 	move: (move: CameraMove) => void;
+	/** Puts a whole reel on, from its first shot. */
+	open: (reel: readonly ReelShot[]) => void;
 	pick: (index: number) => void;
 	reel: readonly ReelShot[];
 	remove: (index: number) => void;
@@ -115,6 +117,10 @@ export function useReel(
 		at,
 		keep,
 		move,
+		open: (next) => {
+			setReel(next);
+			setPicked(0);
+		},
 		pick: setPicked,
 		reel,
 		remove: (index) => {

@@ -22,6 +22,7 @@ import {
 	kitPicks,
 	type WeaponSlot,
 } from "../loadout-kit";
+import { type FilmLight, lightOn } from "./sfm-light";
 import { LEAD, type Mark } from "./sfm-mark";
 import type { Stand } from "./sfm-sets";
 import { type ReelShot, shotKey } from "./sfm-shots";
@@ -91,6 +92,7 @@ interface CallSheet {
 	gaze: SceneGaze | null;
 	held: WeaponSlot;
 	kit: Kit;
+	light: FilmLight;
 	look: LookId;
 	/** Where on the stand he was put, and which way he was turned. */
 	mark: Mark;
@@ -119,7 +121,7 @@ export function sheetScene(
 			),
 		},
 		duration: seconds,
-		lighting: sheet.stand.light,
+		lighting: lightOn(sheet.stand, sheet.light),
 		look: sheet.look,
 		map: sheet.stand.map,
 		mercs: [
