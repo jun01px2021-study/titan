@@ -47,6 +47,8 @@ export default defineConfig({
 	// into the comments of their pages (#1636, rerunnable, dry run by default);
 	// backfill-legend-titles gives the Legend titles to players who helped beat
 	// one before the contracts came (#1715, rerunnable, dry run by default);
+	// held-steps brings the campaign tasks on hold since 17 Dec back with their
+	// right rules (#1773, rerunnable, dry run by default);
 	// welcome-boost-launch turns the welcome XP boost on and gives it to recent
 	// players (#1716, rerunnable, dry run by default).
 	entry: {
@@ -64,6 +66,7 @@ export default defineConfig({
 		"email-test-send": "./src/scripts/email-test-send.ts",
 		"gallery-import": "./src/scripts/gallery-import.ts",
 		"give-item": "./src/scripts/give-item.ts",
+		"held-steps": "./src/scripts/held-steps.ts",
 		index: "./src/index.ts",
 		"old-comments-to-pages": "./src/scripts/old-comments-to-pages.ts",
 		"pay-missed-levels": "./src/scripts/pay-missed-levels.ts",

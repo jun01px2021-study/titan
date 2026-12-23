@@ -113,8 +113,8 @@ export const LawFilterSchema = z
 	.object({
 		counts: LawCountsSchema.optional(),
 		/**
-		 * Critical hits only: the hit of a damage or kill event was critical. An
-		 * event of another kind never matches (titantf/titan#360).
+		 * Critical hits only: the hit of a damage, tank damage or kill event was
+		 * critical. An event of another kind never matches (titantf/titan#360).
 		 */
 		crit: z.literal(true).optional(),
 		/** Custom damage type (`additional` of the law call). */

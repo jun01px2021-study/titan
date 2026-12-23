@@ -323,6 +323,11 @@ export type UserChallenge = InferSchemaType<typeof userChallengeSchema>;
 const challengeUserStateSchema = new Schema(
 	{
 		/**
+		 * Sets whose bonus this user got: a set pays it once, even when a step
+		 * on hold comes back and the set completes again (titantf/titan#1773).
+		 */
+		bonusSetIds: { default: [], type: [ObjectId] },
+		/**
 		 * Sets whose Titan Plus months this user got: a set pays its Plus once,
 		 * even when staff add a challenge and the set completes again.
 		 */

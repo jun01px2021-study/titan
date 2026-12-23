@@ -8,10 +8,8 @@ import {
 	ChallengeModel,
 	ChallengeRewardModel,
 	ChallengeSetModel,
-	ChallengeSetRewardModel,
 	ChallengeUserStateModel,
 	type mongoose,
-	PLUS_MONTH_MS,
 	UserChallengeModel,
 } from "@hype/db";
 import {
@@ -22,10 +20,8 @@ import {
 import type { z } from "zod";
 
 import { countsAtTime } from "../../challenges/newyear-show";
-import { isLive, plusMonthsLabel, unlockTime } from "../../challenges/rules";
-import { extendPlus, notifyPlusGift } from "../../commerce/plus";
-import { finishPot, taskPot } from "../../item-rewards/campaign";
-import { shareThings } from "../../social/moment-events-site";
+import { isLive, unlockTime } from "../../challenges/rules";
+import { taskPot } from "../../item-rewards/campaign";
 import { refuseIdleLaw } from "../core/idle-server";
 import type {
 	CounterEntryInput,
@@ -44,8 +40,8 @@ import {
 import { payRewards } from "./payout";
 import { refuseByPlace } from "./place-refusals";
 import { setTracked } from "./player-tracking";
-import type { NoticeReward } from "./rewards";
 import { counterMap, snapshotMap } from "./session-map";
+import { paySetBonus, setBonusReached } from "./set-bonus";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -232,51 +228,6 @@ export async function applyPin(
 
 /* --------------------------------- counters -------------------------------- */
 
-/** Legacy set-bonus rule (T_CheckChallengeSet): requirement 0 = all, n = exactly n completed. */
-export function setBonusReached(
-	requirement: number,
-	completed: number,
-	total: number
-): boolean {
-	if (requirement < 0) {
-		return false;
-	}
-	return requirement === 0 ? completed === total : completed === requirement;
-}
-
-/**
- * The Titan Plus months of a set bonus, paid once per user and set (the
- * marker on the user's challenge state). Returns the reward line for the
- * notice, null when nothing was paid.
- */
-async function payPlusBonus(
-	ctx: EventCtx,
-	userId: Id,
-	set: { _id: Id; name: string },
-	months: number
-): Promise<{ label: string; quality: string } | null> {
-	if (months <= 0) {
-		return null;
-	}
-	const marked = await ChallengeUserStateModel.updateOne(
-		{ plusSetIds: { $ne: set._id }, userId },
-		{ $addToSet: { plusSetIds: set._id } },
-		{ session: ctx.session }
-	);
-	if (marked.modifiedCount !== 1) {
-		return null;
-	}
-	const label = plusMonthsLabel(months);
-	const until = await extendPlus(userId, months * PLUS_MONTH_MS, ctx.session);
-	await notifyPlusGift(
-		userId,
-		until,
-		`Completing the ${set.name} campaign contract gave you ${label}.`,
-		ctx.session
-	);
-	return { label, quality: "Unique" };
-}
-
 /** What a completion needs of the player's active row. */
 export interface CompletableRow {
 	challenge: { _id: Id; name: string; points: number };
@@ -355,30 +306,13 @@ export async function completeChallenge(
 			{ session: ctx.session }
 		),
 	]);
-	let bonus: {
-		name: string;
-		rewards: NoticeReward[];
-	} | null = null;
-	if (setBonusReached(setDoc?.rewardRequirement ?? -1, completed, total)) {
-		const setRows = await ChallengeSetRewardModel.find(
-			{ setId: set._id },
-			{ itemId: 1, quantity: 1 },
-			{ session: ctx.session }
-		).lean();
-		const setRewards = await payRewards(ctx, player, setRows, {
-			name: set.name,
-			pot: held ? finishPot(set._id) : null,
-			reason: "challenges.setCompleted",
-		});
-		const plus = await payPlusBonus(ctx, userId, set, setDoc?.plusMonths ?? 0);
-		bonus = {
-			name: set.name,
-			rewards: [...setRewards, ...(plus ? [plus] : [])],
-		};
-		await shareThings("pack_done", userId, [{ name: set.name }], {
-			session: ctx.session,
-		});
-	}
+	const requirement = setDoc?.rewardRequirement ?? -1;
+	const bonus = setBonusReached(requirement, completed, total)
+		? await paySetBonus(ctx, player, set, {
+				held,
+				plusMonths: setDoc?.plusMonths ?? 0,
+			})
+		: null;
 	ctx.notice(steamId, "challenges.completed", {
 		name: challenge.name,
 		rewards,

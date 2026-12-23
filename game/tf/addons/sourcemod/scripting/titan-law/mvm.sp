@@ -115,7 +115,10 @@ public void MvM_TankHurt(Event event, const char[] name, bool dontBroadcast)
 	GetEntPropString(tank, Prop_Data, "m_ModelName", model, sizeof(model));
 	if (StrContains(model, "tank") != -1)
 	{
+		// Says whether the hit was critical, for a rule with `crit` (#1773).
+		Weapon_BeginTankHit(attacker, event.GetBool("crit"));
 		Law_Fire(attacker, 0, LAW_DAMAGE_TANK, damage);
+		Weapon_EndEvent();
 	}
 }
 

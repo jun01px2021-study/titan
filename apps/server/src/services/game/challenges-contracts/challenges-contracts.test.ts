@@ -30,7 +30,6 @@ import {
 } from "@hype/game-contract";
 
 import { createSimServer } from "../testing/sim";
-import { setBonusReached } from "./challenges";
 import {
 	A,
 	B,
@@ -52,6 +51,7 @@ import {
 } from "./challenges-contracts.fixtures";
 import { foldPendingCommunityWeeks } from "./community-fold";
 import type { NoticeReward } from "./rewards";
+import { setBonusReached } from "./set-bonus";
 
 setupSuite();
 

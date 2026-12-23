@@ -10,6 +10,7 @@
     "build": "tsdown",
     "challenges:credit-play-time": "bun src/scripts/credit-season-play-time.ts",
     "challenges:giant-filters": "bun src/scripts/giant-filters.ts",
+    "challenges:held-steps": "bun src/scripts/held-steps.ts",
     "check-types": "tsc --noEmit",
     "compile": "bun build --compile --no-compile-autoload-dotenv --minify --sourcemap --bytecode ./src/index.ts --outfile server",
     "contracts:seed-ranks": "bun src/scripts/seed-rank-contracts.ts",
