@@ -28,7 +28,7 @@ export function SiteKindChips({
 	return (
 		<fieldset
 			aria-label="Kind of item"
-			className="max-sm:page-bleed flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
+			className="max-sm:page-bleed relative flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
 		>
 			{chips.map((chip) => {
 				const on = group === chip.id;

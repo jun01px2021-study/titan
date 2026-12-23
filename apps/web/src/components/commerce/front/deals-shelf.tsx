@@ -10,9 +10,12 @@ import { drawnLast, orderDeals, type TileSize, tileSize } from "./deal-layout";
 import { FrontTile } from "./front-tile";
 import { HeroTile } from "./hero-tile";
 
-/** A sideways row on phones; from tablets up its tiles join the grid. */
+/**
+ * A sideways row on phones; from tablets up its tiles join the grid. `relative`
+ * keeps the hidden price words inside the row: without it they widen the page.
+ */
 export const SWIPE_ROW =
-	"page-bleed flex snap-x snap-mandatory scroll-px-[calc(1rem+var(--page-side,0rem))] gap-2.5 overflow-x-auto pb-2 md:contents";
+	"page-bleed relative flex snap-x snap-mandatory scroll-px-[calc(1rem+var(--page-side,0rem))] gap-2.5 overflow-x-auto pb-2 md:contents";
 
 const TABLET: Record<TileSize, string> = {
 	L: "md:col-span-2 md:row-span-2",

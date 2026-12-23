@@ -24,7 +24,7 @@ export function PopularShelf({
 		<section aria-labelledby="shop-popular" className="space-y-3">
 			<SectionTitle id="shop-popular" title="Popular this week" />
 			{/* Phones swipe columns of three. */}
-			<ol className="page-bleed grid snap-x snap-mandatory scroll-px-[calc(1rem+var(--page-side,0rem))] auto-cols-[300px] grid-flow-col grid-rows-3 gap-2.5 overflow-x-auto pb-2 md:mx-0 md:grid-flow-row md:grid-cols-2 md:grid-rows-none md:gap-3 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3">
+			<ol className="page-bleed relative grid snap-x snap-mandatory scroll-px-[calc(1rem+var(--page-side,0rem))] auto-cols-[300px] grid-flow-col grid-rows-3 gap-2.5 overflow-x-auto pb-2 md:mx-0 md:grid-flow-row md:grid-cols-2 md:grid-rows-none md:gap-3 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3">
 				{items.map((item, index) => (
 					<li className="snap-start" key={item.id}>
 						<button
