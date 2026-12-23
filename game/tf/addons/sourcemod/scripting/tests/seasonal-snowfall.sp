@@ -12,6 +12,8 @@ void Snowfall_RunTests()
 	Tests_Run("Snow one box", Test_SnowOneBox);
 	Tests_Run("Snow boxes never overlap", Test_SnowNoOverlap);
 	Tests_Run("Snow biggest map", Test_SnowBiggestMap);
+	Tests_Run("Snow close to a player", Test_SnowNear);
+	Tests_Run("Snow bigger flakes", Test_SnowFlakes);
 	Tests_Run("Snow on MvM maps last", Test_SnowMaps);
 	Tests_Run("Snow drop reasons", Test_SnowDropReasons);
 	Tests_Run("Snow off after a group drop", Test_SnowGroupDrop);
@@ -156,6 +158,50 @@ void Test_SnowBiggestMap()
 		maxs[2] = SNOWBOX_HEIGHT;
 		AssertTrue("allowed", SnowBox_Allowed(SNOWBOX_TYPE, box, mins, maxs));
 	}
+}
+
+static bool Near(float x, float y, float z)
+{
+	float eye[3], mins[3], maxs[3];
+	eye[0] = x;
+	eye[1] = y;
+	eye[2] = z;
+	maxs[0] = 1024.0;
+	maxs[1] = 512.0;
+	maxs[2] = 1536.0;
+	return SnowBox_Near(eye, mins, maxs);
+}
+
+void Test_SnowNear()
+{
+	AssertTrue("in the yard", Near(500.0, 200.0, 68.0));
+	AssertTrue("a step outside it", Near(-100.0, 200.0, 68.0));
+	AssertTrue("lower ground next to it", Near(1100.0, 600.0, -40.0));
+	AssertFalse("deep in the building", Near(-200.0, 200.0, 68.0));
+	AssertFalse("... on the other side", Near(500.0, 700.0, 68.0));
+	AssertFalse("in the cellar", Near(500.0, 200.0, -100.0));
+	AssertFalse("over the snow", Near(500.0, 200.0, 1600.0));
+}
+
+void Test_SnowFlakes()
+{
+	AssertEq("the most a player gets", SnowFlake_Most(SNOWFLAKE_RATE, SNOWFLAKE_SPEED, SNOWFLAKE_FALL), SNOWFLAKE_MAX);
+	AssertTrue("far under the 2,400 of the old snow", SNOWFLAKE_MAX <= 400);
+	AssertEq("flakes that never fall are never made", SnowFlake_Most(80, 0, 300), 0);
+	float velocity[3], ahead[2];
+	SnowFlake_Ahead(0.0, velocity, true, ahead);
+	AssertTrue("in front", FloatAbs(ahead[0] - SNOWFLAKE_AHEAD) < 0.1 && FloatAbs(ahead[1]) < 0.1);
+	SnowFlake_Ahead(90.0, velocity, true, ahead);
+	AssertTrue("turned left", FloatAbs(ahead[0]) < 0.1 && FloatAbs(ahead[1] - SNOWFLAKE_AHEAD) < 0.1);
+	velocity[0] = 300.0;
+	SnowFlake_Ahead(0.0, velocity, true, ahead);
+	AssertTrue("running", FloatAbs(ahead[0] - SNOWFLAKE_AHEAD - 300.0 * SNOWFLAKE_LEAD) < 0.1);
+	SnowFlake_Ahead(0.0, velocity, false, ahead);
+	AssertTrue("not counted next to a wall", FloatAbs(ahead[0] - SNOWFLAKE_AHEAD) < 0.1);
+	velocity[1] = 3000.0;
+	SnowFlake_Ahead(180.0, velocity, true, ahead);
+	ahead[0] += SNOWFLAKE_AHEAD;
+	AssertTrue("a rocket jump: not out of sight", FloatAbs(SquareRoot(ahead[0] * ahead[0] + ahead[1] * ahead[1]) - SNOWFLAKE_LEAD_MAX) < 0.1);
 }
 
 void Test_SnowMaps()

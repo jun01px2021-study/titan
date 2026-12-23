@@ -11,9 +11,11 @@
 //
 // Now the snow is TF2's own snowfall, a few func_precipitation boxes over the
 // open ground of the map (snowfall.sp, titantf/titan#1326): the client draws at
-// most 500 flakes, with no per-tick or per-player code here. Maps with
-// precipitation of their own keep theirs and get none from us. A round restart
-// removes runtime entities, so every round start checks they are still there.
+// most 500 flakes, close around a player who stands in the snow. With
+// titan_weather_snow on, bigger flakes fall in front of each player too
+// (weather_snow.sp). Maps with precipitation of their own keep theirs and get
+// none from us. A round restart removes runtime entities, so every round start
+// checks they are still there.
 //
 // The `snow` setting (!snow, the settings menu and the website,
 // titantf/titan#558) hides it per player: only while a player in game has it
@@ -29,11 +31,10 @@
 // night of New Year's Eve), Christmas (snow and fog).
 //
 // Snow is off unless titan_weather_snowfall is on, and turns itself off when
-// players drop together (snowwatch.sp). The two kinds before it stay off: one
-// map-wide func_precipitation crashed TF2 clients on big maps
-// (AttackonTeufort/AOT#94) and is gone from the code, and the particle system on
-// each player's view (weather_snow.sp, titan_weather_snow) is the suspect of
-// titantf/titan#900. Rain has only the unlimited client type, so there is none,
+// players drop together (snowwatch.sp). The two kinds before it are gone from
+// the code: one map-wide func_precipitation crashed TF2 clients on big maps
+// (AttackonTeufort/AOT#94), and the particle system on each player's view is
+// the suspect of titantf/titan#900. Rain has only the unlimited client type, so there is none,
 // and ash is a haze without flakes.
 
 // What a Weather Machine may set (never rain, none or auto).
@@ -42,7 +43,9 @@ static const bool g_bWeatherItem[] = { false, false, true, true, true, true, fal
 #define WEATHER_USAGE  "sm_weather <none|snow|ash|fog|storm|auto>"
 
 #include "snowwatch.sp"
+#include "snowfall_entity.sp"
 #include "snowfall.sp"
+#include "snowstand.sp"
 
 static bool s_bWeatherOverride;                   // sm_weather or a Weather Machine set this map's weather
 static WeatherType s_eWeatherOverride = Weather_None;
@@ -145,7 +148,7 @@ void Weather_Refresh()
 	bool snow = Weather_Wanted() == Weather_Snow && !s_bMapWeather;
 	Fog_Set(Weather_FogWanted());
 	Snowfall_Set(snow && Snowfall_Allowed());
-	Snow_SetFalling(snow && !Snowfall_Allowed() && !SnowWatch_Blocked() && Snow_Allowed()); // the particle snow: off, titantf/titan#900
+	Snow_SetFalling(snow && Snowfall_Allowed() && Snow_Allowed());
 }
 
 void Weather_OnClientDisconnect(int client)
@@ -156,7 +159,7 @@ void Weather_OnClientDisconnect(int client)
 }
 
 /** Our snow falls on this map (Christmas, a Weather Machine or sm_weather snow). */
-static bool Weather_Snowing()
+bool Weather_Snowing()
 {
 	return Snow_Falling() || Snowfall_On();
 }
@@ -202,7 +205,7 @@ static WeatherType Weather_ItemLook()
 static bool Weather_ItemCan(WeatherType look)
 {
 	return look != Weather_None && look != Weather_Current() && !s_bWeatherAdmin && !Weather_MapHasOwn()
-		&& (look != Weather_Snow || Snowfall_Possible() || (Snow_Allowed() && !SnowWatch_Blocked()));
+		&& (look != Weather_Snow || Snowfall_Possible() || (Snowfall_Allowed() && Snow_Allowed()));
 }
 
 /** Native TitanSeasonal_CanStartWeather(look): what the Weather Machine's menu offers. */
@@ -325,11 +328,6 @@ public Action Command_Weather(int client, int args)
 	if (s_bMapWeather)
 	{
 		Seasonal_Reply(client, "This map has weather of its own, so it keeps it.");
-		return Plugin_Handled;
-	}
-	if (Snow_Falling())
-	{
-		Seasonal_Reply(client, "Weather is now snow (particle snow on each player's view).");
 		return Plugin_Handled;
 	}
 	if (Weather_Current() != Weather_Wanted())

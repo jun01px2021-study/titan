@@ -17,6 +17,17 @@
 #define SNOWBOX_STEP         64.0     // ground in one box is this level, so no room under it gets snow
 #define SNOWBOX_CELLS_MIN    16       // smaller spots are not worth an entity
 #define SNOWBOX_CLOSED       -99999.0 // a corner or cell without open sky
+#define SNOWBOX_NEAR         128.0    // a player this close to a box stands in the snow
+#define SNOWBOX_UNDER        64.0     // ... and this far under its ground
+
+// The bigger flakes around each player (weather_snow.sp): one env_smokestack.
+#define SNOWFLAKE_RATE       80       // a second
+#define SNOWFLAKE_SPEED      60       // units a second, straight down
+#define SNOWFLAKE_FALL       300      // units, then a flake is gone
+#define SNOWFLAKE_MAX        400      // so never more than this many a player
+#define SNOWFLAKE_AHEAD      220.0    // they fall this far in front of the player, where they are looked at
+#define SNOWFLAKE_LEAD       1.5      // ... and this many seconds ahead of a running one
+#define SNOWFLAKE_LEAD_MAX   500.0    // at most this far for it
 
 #define SNOWWATCH_SECONDS    60       // two drops this close together turn the snow off
 
@@ -138,6 +149,39 @@ bool SnowBox_Allowed(int type, int made, const float mins[3], const float maxs[3
 	}
 	float height = maxs[2] - mins[2];
 	return height >= SNOWBOX_HEIGHT_MIN && height <= SNOWBOX_HEIGHT;
+}
+
+/** The eyes at `eye` are in the snow of this box or right next to it. */
+bool SnowBox_Near(const float eye[3], const float mins[3], const float maxs[3])
+{
+	return eye[0] > mins[0] - SNOWBOX_NEAR && eye[0] < maxs[0] + SNOWBOX_NEAR
+		&& eye[1] > mins[1] - SNOWBOX_NEAR && eye[1] < maxs[1] + SNOWBOX_NEAR
+		&& eye[2] > mins[2] - SNOWBOX_UNDER && eye[2] < maxs[2];
+}
+
+/** Flakes of an env_smokestack that can be alive at once. */
+int SnowFlake_Most(int rate, int speed, int fall)
+{
+	return speed > 0 ? rate * fall / speed : 0;
+}
+
+/** How far ahead (x and y) the flakes of a player who looks along `yaw` fall; `moving` counts their speed too. */
+void SnowFlake_Ahead(float yaw, const float velocity[3], bool moving, float ahead[2])
+{
+	float lead[2];
+	if (moving)
+	{
+		lead[0] = velocity[0] * SNOWFLAKE_LEAD;
+		lead[1] = velocity[1] * SNOWFLAKE_LEAD;
+		float far = SquareRoot(lead[0] * lead[0] + lead[1] * lead[1]);
+		if (far > SNOWFLAKE_LEAD_MAX)
+		{
+			lead[0] *= SNOWFLAKE_LEAD_MAX / far;
+			lead[1] *= SNOWFLAKE_LEAD_MAX / far;
+		}
+	}
+	ahead[0] = lead[0] + Cosine(DegToRad(yaw)) * SNOWFLAKE_AHEAD;
+	ahead[1] = lead[1] + Sine(DegToRad(yaw)) * SNOWFLAKE_AHEAD;
 }
 
 /** May it snow with titan_weather_snowfall on `setting`: 1 is every map but Mann vs. Machine, 2 those too (they come last in the trial). */

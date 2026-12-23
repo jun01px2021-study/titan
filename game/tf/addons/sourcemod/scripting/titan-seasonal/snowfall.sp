@@ -5,7 +5,7 @@
 // world model over the whole world (AttackonTeufort/AOT#94, "CUtlLinkedList
 // overflow!"). Likely, not measured: its flakes have no limit, and the client
 // treats an entity with the world model as a brush the size of the map. The
-// particle snow after it (weather_snow.sp) is off too (titantf/titan#900).
+// particle snow after it is a suspect of titantf/titan#900 and gone too.
 //
 // Type 3 stops at 500 flakes for all boxes together. By Valve's client source:
 // - Flakes start at random points of the box, indoors too, so a box only covers
@@ -17,11 +17,14 @@
 // - One manager on the client holds every box, and it goes with the first
 //   entity that is removed. A round restart removes all of ours, so new ones
 //   are made SNOWFALL_WAIT seconds later, when the old ones are gone everywhere.
+// - A player whose eyes are in the brush model of any box gets all of their 500
+//   flakes within 256 units. Anyone else gets them over the whole boxes, and
+//   there a flake is one pixel: nobody could see that snow. So every player has
+//   one more entity whose brush model goes where they go (snowstand.sp).
 //
 // Off unless titan_weather_snowfall is 1 (2 for MvM maps too), and off for good once two players
 // drop within a minute (snowwatch.sp).
 
-#define SNOWFALL_NAME    "titan_snowfall"
 #define SNOWFALL_WAIT    3.0
 #define SNOWFALL_MARGIN  512.0        // snow this far outside the spawns and objectives
 #define SNOWFALL_DEEP    1024.0       // ... and this far over and under them
@@ -30,14 +33,6 @@
 #define SNOWFALL_COLUMNS 3            // columns of the grid in one slice of the plan
 #define SNOWFALL_SLICE   0.1          // seconds between two slices
 #define SNOWFALL_KILLME  (1 << 0)     // EFL_KILLME
-// EFL_IN_SKYBOX: CBaseEntity::UpdateTransmitState then answers "always". The
-// engine's own check would use the box in the wrong place (see above).
-#define SNOWFALL_SEND    (1 << 17)
-
-static const char s_sSnowModelClasses[][] =
-{
-	"func_respawnroom", "func_regenerate", "func_capturezone", "func_nobuild", "trigger_*"
-};
 
 static ConVar s_cvSnowfall;                // titan_weather_snowfall
 static bool s_bSnowfallPlanned;            // the boxes of this map are worked out
@@ -50,7 +45,7 @@ static float s_flSnowfallSlice;            // the longest slice of the plan, in 
 static int s_iSnowfallOpen;                // cells under open sky, level or not
 static float s_flSnowMins[SNOWBOX_MAX][3];
 static float s_flSnowMaxs[SNOWBOX_MAX][3];
-static int s_iSnowRefs[SNOWBOX_MAX] = { INVALID_ENT_REFERENCE, ... };
+static int s_iSnowRefs[SNOWBOX_MAX + MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... }; // the boxes, then the stand of each player
 static int s_iSnowfallUp;                  // boxes made
 static bool s_bSnowfallWanted;
 static bool s_bSnowfallHooked;             // the transmit hooks are on (someone has `snow` off)
@@ -71,6 +66,7 @@ void Snowfall_OnMapStart()
 	s_bSnowfallPlanned = false;
 	s_bSnowfallWanted = false;
 	s_hSnowfallWait = null; // TIMER_FLAG_NO_MAPCHANGE
+	SnowStand_OnMapStart();
 	Snowfall_Forget();
 }
 
@@ -103,9 +99,39 @@ int Snowfall_Count()
 	return count;
 }
 
+/** Every box is up: false after a round restart has just taken them. */
+bool Snowfall_Whole()
+{
+	return s_iSnowfallUp > 0 && Snowfall_Count() == s_iSnowfallUp;
+}
+
+/** The eyes at `eye` are in the snow. */
+bool Snowfall_Near(const float eye[3])
+{
+	for (int i = 0; i < s_iSnowfallUp; i++)
+	{
+		if (SnowBox_Near(eye, s_flSnowMins[i], s_flSnowMaxs[i]))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** A place `depth` under the middle of the ground this map's plan looked at. */
+void Snowfall_Under(float depth, float at[3])
+{
+	for (int axis = 0; axis < 2; axis++)
+	{
+		at[axis] = s_flSnowfallGrid[axis] + float(s_iSnowfallCells[axis]) * SNOWBOX_CELL * 0.5;
+	}
+	at[2] = s_flSnowfallGrid[2] - depth;
+	at[2] = at[2] < -16000.0 ? -16000.0 : at[2];
+}
+
 static void Snowfall_Forget()
 {
-	for (int i = 0; i < SNOWBOX_MAX; i++)
+	for (int i = 0; i < sizeof(s_iSnowRefs); i++)
 	{
 		s_iSnowRefs[i] = INVALID_ENT_REFERENCE;
 	}
@@ -113,9 +139,10 @@ static void Snowfall_Forget()
 	s_bSnowfallHooked = false;
 }
 
-static int Snowfall_Entity(int box)
+/** The entity of a box, or of the stand SNOWBOX_MAX + client; -1 when it is not there. */
+int Snowfall_Entity(int slot)
 {
-	int entity = EntRefToEntIndex(s_iSnowRefs[box]);
+	int entity = EntRefToEntIndex(s_iSnowRefs[slot]);
 	return entity > MaxClients && IsValidEntity(entity)
 		&& !(GetEntProp(entity, Prop_Data, "m_iEFlags") & SNOWFALL_KILLME) ? entity : -1;
 }
@@ -167,13 +194,13 @@ public Action Timer_Snowfall(Handle timer)
 static int Snowfall_Remove()
 {
 	int gone = 0;
-	for (int i = 0; i < SNOWBOX_MAX; i++)
+	for (int i = 0; i < sizeof(s_iSnowRefs); i++)
 	{
 		int entity = Snowfall_Entity(i);
 		if (entity != -1)
 		{
 			RemoveEntity(entity);
-			gone++;
+			gone += i < SNOWBOX_MAX ? 1 : 0;
 		}
 	}
 	Snowfall_Forget();
@@ -322,35 +349,20 @@ public Action Timer_SnowfallPlan(Handle timer)
 	return Plugin_Stop;
 }
 
-/** The smallest trigger brush of the map (never drawn), and the middle of it. */
-static bool Snowfall_Model(char[] model, int maxlen, float middle[3])
+/** Makes the entity of a box or a stand and keeps it in `slot`; -1 when it could not be made. */
+int Snowfall_Add(int slot, const char[] model, const float middle[3], const float at[3], const float mins[3], const float maxs[3])
 {
-	float best = -1.0;
-	for (int c = 0; c < sizeof(s_sSnowModelClasses); c++)
+	int entity = Snowfall_Make(model, middle, at, mins, maxs);
+	if (entity == -1)
 	{
-		int entity = -1;
-		while ((entity = FindEntityByClassname(entity, s_sSnowModelClasses[c])) != -1)
-		{
-			char name[PLATFORM_MAX_PATH];
-			GetEntPropString(entity, Prop_Data, "m_ModelName", name, sizeof(name));
-			if (name[0] != '*' || !IsModelPrecached(name)) // SetModel on a model that is not precached stops the server
-			{
-				continue;
-			}
-			float mins[3], maxs[3];
-			GetEntPropVector(entity, Prop_Send, "m_vecMins", mins);
-			GetEntPropVector(entity, Prop_Send, "m_vecMaxs", maxs);
-			float size = (maxs[0] - mins[0]) * (maxs[1] - mins[1]) * (maxs[2] - mins[2]);
-			if (size > 0.0 && (best < 0.0 || size < best))
-			{
-				best = size;
-				strcopy(model, maxlen, name);
-				AddVectors(mins, maxs, middle);
-				ScaleVector(middle, 0.5);
-			}
-		}
+		return -1;
 	}
-	return best > 0.0;
+	s_iSnowRefs[slot] = EntIndexToEntRef(entity);
+	if (s_bSnowfallHooked)
+	{
+		Snowfall_Hook(entity, true);
+	}
+	return entity;
 }
 
 static void Snowfall_Create(bool first)
@@ -370,35 +382,17 @@ static void Snowfall_Create(bool first)
 		LogMessage("Weather: no room for %d more entities, no snow", s_iSnowfallPlans);
 		return;
 	}
-	char type[4];
-	IntToString(SNOWBOX_TYPE, type, sizeof(type));
 	float area = 0.0;
 	for (int i = 0; i < s_iSnowfallPlans; i++)
 	{
-		int entity = SnowBox_Allowed(SNOWBOX_TYPE, i, s_flSnowMins[i], s_flSnowMaxs[i]) ? CreateEntityByName("func_precipitation") : -1;
-		if (entity <= MaxClients)
+		float at[3];
+		AddVectors(s_flSnowMins[i], s_flSnowMaxs[i], at);
+		ScaleVector(at, 0.5);
+		if (!SnowBox_Allowed(SNOWBOX_TYPE, i, s_flSnowMins[i], s_flSnowMaxs[i])
+			|| Snowfall_Add(i, model, middle, at, s_flSnowMins[i], s_flSnowMaxs[i]) == -1)
 		{
 			break;
 		}
-		float origin[3];
-		for (int axis = 0; axis < 3; axis++)
-		{
-			origin[axis] = (s_flSnowMins[i][axis] + s_flSnowMaxs[i][axis]) * 0.5 - middle[axis];
-		}
-		DispatchKeyValue(entity, "targetname", SNOWFALL_NAME);
-		DispatchKeyValue(entity, "model", model);
-		DispatchKeyValue(entity, "preciptype", type);
-		DispatchKeyValue(entity, "renderamt", "100"); // under 255: the client never draws the brush itself
-		DispatchKeyValueVector(entity, "origin", origin);
-		if (!DispatchSpawn(entity))
-		{
-			RemoveEntity(entity);
-			break;
-		}
-		Snowfall_Box(entity, s_flSnowMins[i], s_flSnowMaxs[i]);
-		SetEntProp(entity, Prop_Data, "m_iEFlags", GetEntProp(entity, Prop_Data, "m_iEFlags") | SNOWFALL_SEND);
-		Snowfall_Send(entity, FL_EDICT_ALWAYS);
-		s_iSnowRefs[i] = EntIndexToEntRef(entity);
 		s_iSnowfallUp = i + 1;
 		area += (s_flSnowMaxs[i][0] - s_flSnowMins[i][0]) * (s_flSnowMaxs[i][1] - s_flSnowMins[i][1]);
 	}
@@ -408,32 +402,10 @@ static void Snowfall_Create(bool first)
 		return;
 	}
 	Snowfall_UpdateTransmit(0);
-	LogMessage("Weather: snow on (type %d, at most %d flakes a player, %d boxes over %.1f of %.1f million square units of open ground, biggest %.0f x %.0f x %.0f, model %s, planned in parts of at most %.0f ms)",
-		SNOWBOX_TYPE, SNOWBOX_FLAKES, s_iSnowfallUp, area / 1000000.0, float(s_iSnowfallOpen) * SNOWBOX_CELL * SNOWBOX_CELL / 1000000.0, s_flSnowMaxs[0][0] - s_flSnowMins[0][0],
+	bool close = SnowStand_Start();
+	LogMessage("Weather: snow on (type %d, at most %d flakes a player, %s, %d boxes over %.1f of %.1f million square units of open ground, biggest %.0f x %.0f x %.0f, model %s, planned in parts of at most %.0f ms)",
+		SNOWBOX_TYPE, SNOWBOX_FLAKES, close ? "close around each player" : "thin: no trigger is big enough to bring it close", s_iSnowfallUp, area / 1000000.0, float(s_iSnowfallOpen) * SNOWBOX_CELL * SNOWBOX_CELL / 1000000.0, s_flSnowMaxs[0][0] - s_flSnowMins[0][0],
 		s_flSnowMaxs[0][1] - s_flSnowMins[0][1], s_flSnowMaxs[0][2] - s_flSnowMins[0][2], model, s_flSnowfallSlice);
-}
-
-/** The box the client reads, in both of its props (it works one out from the other). */
-static void Snowfall_Box(int entity, const float mins[3], const float maxs[3])
-{
-	if (HasEntProp(entity, Prop_Send, "m_vecMinsPreScaled"))
-	{
-		SetEntPropVector(entity, Prop_Send, "m_vecMinsPreScaled", mins);
-		SetEntPropVector(entity, Prop_Send, "m_vecMaxsPreScaled", maxs);
-	}
-	SetEntPropVector(entity, Prop_Send, "m_vecMins", mins);
-	SetEntPropVector(entity, Prop_Send, "m_vecMaxs", maxs);
-}
-
-/** How the engine sends this entity: FL_EDICT_ALWAYS, or 0 to ask it (and the hook) for each player. */
-static void Snowfall_Send(int entity, int send)
-{
-	int flags = GetEdictFlags(entity);
-	int want = (flags & ~(FL_EDICT_ALWAYS | FL_EDICT_DONTSEND | FL_EDICT_PVSCHECK)) | send;
-	if (flags != want)
-	{
-		SetEdictFlags(entity, want);
-	}
 }
 
 /** The transmit hooks are on only while a player in game (other than `leaving`) has `snow` off. */
@@ -453,23 +425,27 @@ void Snowfall_UpdateTransmit(int leaving)
 		return;
 	}
 	s_bSnowfallHooked = hide;
-	for (int i = 0; i < s_iSnowfallUp; i++)
+	for (int i = 0; i < sizeof(s_iSnowRefs); i++)
 	{
 		int entity = Snowfall_Entity(i);
-		if (entity == -1)
+		if (entity != -1)
 		{
-			continue;
+			Snowfall_Hook(entity, hide);
 		}
-		if (hide)
-		{
-			Snowfall_Send(entity, 0); // "always" skips the hook
-			SDKHook(entity, SDKHook_SetTransmit, Hook_SnowfallTransmit);
-		}
-		else
-		{
-			SDKUnhook(entity, SDKHook_SetTransmit, Hook_SnowfallTransmit);
-			Snowfall_Send(entity, FL_EDICT_ALWAYS);
-		}
+	}
+}
+
+static void Snowfall_Hook(int entity, bool hide)
+{
+	if (hide)
+	{
+		Snowfall_Send(entity, 0); // "always" skips the hook
+		SDKHook(entity, SDKHook_SetTransmit, Hook_SnowfallTransmit);
+	}
+	else
+	{
+		SDKUnhook(entity, SDKHook_SetTransmit, Hook_SnowfallTransmit);
+		Snowfall_Send(entity, FL_EDICT_ALWAYS);
 	}
 }
 

@@ -64,7 +64,7 @@ public Action Timer_SnowBlock(Handle timer)
 	int players = SnowWatch_Players();
 	s_iSnowBlockMin = players < s_iSnowBlockMin ? players : s_iSnowBlockMin;
 	s_iSnowBlockMax = players > s_iSnowBlockMax ? players : s_iSnowBlockMax;
-	s_iSnowBlockSnow += Snowfall_On() ? 1 : 0;
+	s_iSnowBlockSnow += Weather_Snowing() ? 1 : 0;
 	if (++s_iSnowMinute < SNOWWATCH_SAMPLES)
 	{
 		return Plugin_Continue;
@@ -89,7 +89,7 @@ public Action Event_SnowDrop(Event event, const char[] name, bool dontBroadcast)
 	{
 		return Plugin_Continue;
 	}
-	bool snow = Snowfall_On();
+	bool snow = Weather_Snowing();
 	char map[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
 	s_iSnowBlockDrops++;

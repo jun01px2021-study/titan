@@ -452,8 +452,8 @@ No config file: set these in `server.cfg`.
 | --- | --- | --- | --- |
 | `titan_force_holiday` | `0` |  | Force a holiday on this server (legacy TitanEvent value, 0 = calendar) |
 | `titan_halloween_zombie_mob` | `1` | 0 … 1 | In Halloween, turn on TF2's skeleton mobs (tf_halloween_zombie_mob_enabled) where they fit (0 = off) |
-| `titan_weather_snow` | `0` | 0 … 1 | 1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow: full servers dropped players in groups while it was on (titantf/titan#900). |
-| `titan_weather_snow_max` | `32` | 0 … float(MAXPLAYERS) | Most players with particle snow at once (one system each, sent to that player only). |
+| `titan_weather_snow` | `0` | 0 … 1 | 1 = bigger, slower flakes around each player as well (at most 400), where titan_weather_snowfall lets it snow (titantf/titan#1326). Goes off with it when players drop. |
+| `titan_weather_snow_max` | `32` | 0 … float(MAXPLAYERS) | Most players with the bigger flakes at once (one entity each, sent to that player only). |
 | `titan_weather_snowfall` | `0` | 0 … 2 | 1 = TF2's own snowfall (at most 500 flakes) over the open ground of the map, 2 = on MvM maps too (titantf/titan#1326). Goes off by itself, and stays off, when two players drop within a minute. |
 | `titan_newyear_night` | `1` | 0 … 1 | Night sky, darker light and night fog on New Year's Eve, from an hour before the first midnight in the world until the last show is over (1 = on) |
 | `titan_orange_no_cap_win` | `1` | 0 … 1 | On Orange servers / cp_orange_ maps, capturing control points does not win the round (0 = off) |

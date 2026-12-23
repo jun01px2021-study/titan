@@ -1,60 +1,52 @@
-// titan-seasonal: crash-safe snow (titantf/titan#1326), included by weather.sp.
+// titan-seasonal: the bigger flakes around each player (titantf/titan#1326),
+// included by weather.sp. They fall together with TF2's own snowfall
+// (snowfall.sp), whose flakes are too small and too grey to see by day.
 //
-// The map-wide func_precipitation crashed TF2 clients on big maps
-// (AttackonTeufort/AOT#94, "CUtlLinkedList overflow!") and is gone. This is the
-// snow that came after it, off as well (see the end), one stock particle system
-// on each player's own view: env_snow_light_001 of particles/water.pcf,
-// which every TF2 client preloads ("!particles/water.pcf" in the particle
-// manifest), so nothing is downloaded or precached as a file. The system emits
-// 128 flakes a second (at most 1000 alive) in a 450-unit disc 900 units above
-// the player and lets them fall; the sky hides the ones above the skybox.
+// One env_smokestack for each player, high in front of them and sent to them
+// only: white, slow, SNOWFLAKE_MAX flakes alive at the most, because every
+// flake is gone after SNOWFLAKE_FALL units. That is a sixth of the snow this
+// server had for years before titantf/titan#1131 (three of these for each player,
+// about 2,400 flakes), and nothing is parented to a player: one timer moves the
+// entity. It never uses the particle system env_snow_light_001, the snow of
+// 21 December that is a suspect of titantf/titan#900 and is gone from the code.
 //
-// No entity, no edict and no transmit hook: the effect is a TFParticleEffect
-// temp entity attached to the player (PATTACH_ABSORIGIN_FOLLOW) and sent to
-// that player only, so each client draws its own snow and nobody else's.
-// Stopping it is the stock "ParticleEffectStop" effect, sent to that player
-// only. One timer a second checks the real players (never bots): snow while
-// alive, under open sky (two readings in a row before it changes, so a doorway
-// does not flicker) and with the `snow` setting on; never more than
-// titan_weather_snow_max players at once. Death, disconnect, a map change, the
-// weather going off and unloading the plugin all stop it.
+// The flakes stop (the entity stays) without open sky over the player, read
+// SNOW_FLIP_CHECKS times so a doorway does not flicker, and while they are dead.
+// The entity goes with the `snow` setting, the player, the map and the weather.
 //
-// Off by default (titantf/titan#900): on 22 Dec three groups of players dropped at once in crowded rounds with
-// this snow on, and none since it went off. The crash file stops in a particle sprite. Not proven as the cause.
-// The snow in use is snowfall.sp.
+// Off unless titan_weather_snow is 1, and only where titan_weather_snowfall
+// allows snow, so the off switch (snowwatch.sp) stops both.
 
-#define SNOW_PARTICLE             "env_snow_light_001"
-#define SNOW_STOP_EFFECT          "ParticleEffectStop"
-#define SNOW_CHECK_SECONDS        1.0
-#define SNOW_FLIP_CHECKS          2
-#define SNOW_ATTACH_FOLLOW        1  // PATTACH_ABSORIGIN_FOLLOW
-#define SNOW_DEATH_FEIGN          32 // TF_DEATHFLAG_DEADRINGER: the spy is still alive
+#define SNOW_CHECK_SECONDS  0.2
+#define SNOW_FLIP_CHECKS    5
+#define SNOW_MOVE           16.0  // smaller moves are not sent
+#define SNOW_UP             170.0 // the flakes start this far over the eyes
+#define SNOW_SKY_GAP        8.0
+#define SNOW_DEATH_FEIGN    32    // TF_DEATHFLAG_DEADRINGER: the spy is still alive
 
 static ConVar s_cvSnow;          // titan_weather_snow
 static ConVar s_cvSnowMax;       // titan_weather_snow_max
-static bool s_bSnowFalling;      // particle snow is on for this map
+static bool s_bSnowFalling;      // it is on for this map
 static Handle s_hSnowTimer;
 static bool s_bSnowCapLogged;
-static int s_iSnowParticle = INVALID_STRING_INDEX;
-static int s_iSnowStop = INVALID_STRING_INDEX;
-static bool s_bSnowClient[MAXPLAYERS + 1];  // this player's own snow is on
+static int s_iSnowRef[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... }; // each player's own smokestack
+static int s_iSnowEntity[MAXPLAYERS + 1];   // ... and its index, for the transmit hook
+static bool s_bSnowClient[MAXPLAYERS + 1];  // its flakes are falling
+static float s_flSnowAt[MAXPLAYERS + 1][3];
 static bool s_bSnowOutside[MAXPLAYERS + 1]; // the settled sky reading
 static int s_iSnowFlip[MAXPLAYERS + 1];     // readings in a row against it; -1 = no reading yet
 
 void Snow_Init()
 {
 	s_cvSnow = CreateConVar("titan_weather_snow", "0",
-		"1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow: full servers dropped players in groups while it was on (titantf/titan#900).",
+		"1 = bigger, slower flakes around each player as well (at most 400), where titan_weather_snowfall lets it snow (titantf/titan#1326). Goes off with it when players drop.",
 		_, true, 0.0, true, 1.0);
 	s_cvSnowMax = CreateConVar("titan_weather_snow_max", "32",
-		"Most players with particle snow at once (one system each, sent to that player only).",
+		"Most players with the bigger flakes at once (one entity each, sent to that player only).",
 		_, true, 0.0, true, float(MAXPLAYERS));
 	s_cvSnow.AddChangeHook(OnWeatherHolidayChanged);
 	HookEvent("player_death", Event_SnowDeath);
-	for (int client = 0; client <= MAXPLAYERS; client++)
-	{
-		s_iSnowFlip[client] = -1;
-	}
+	Snow_OnMapStart();
 }
 
 void Snow_OnMapStart()
@@ -63,11 +55,11 @@ void Snow_OnMapStart()
 	s_bSnowCapLogged = false;
 	for (int client = 0; client <= MAXPLAYERS; client++)
 	{
+		s_iSnowRef[client] = INVALID_ENT_REFERENCE;
+		s_iSnowEntity[client] = 0;
 		s_bSnowClient[client] = false;
 		s_iSnowFlip[client] = -1;
 	}
-	s_iSnowParticle = Titan_PrecacheParticle(SNOW_PARTICLE);
-	s_iSnowStop = Snow_EffectIndex(SNOW_STOP_EFFECT);
 }
 
 /** titan_weather_snow is on. */
@@ -76,13 +68,13 @@ bool Snow_Allowed()
 	return s_cvSnow != null && s_cvSnow.BoolValue;
 }
 
-/** Particle snow is on for this map. */
+/** The bigger flakes are on for this map. */
 bool Snow_Falling()
 {
 	return s_bSnowFalling;
 }
 
-/** Turns this map's particle snow on or off (cheap when nothing changed). */
+/** Turns this map's bigger flakes on or off (cheap when nothing changed). */
 void Snow_SetFalling(bool on)
 {
 	if (on == s_bSnowFalling)
@@ -96,20 +88,16 @@ void Snow_SetFalling(bool on)
 		{
 			s_hSnowTimer = CreateTimer(SNOW_CHECK_SECONDS, Timer_Snow, _, TIMER_REPEAT);
 		}
-		LogMessage("Weather: snow on (particle %s on each player's own view, at most %d players, no func_precipitation)",
-			SNOW_PARTICLE, s_cvSnowMax.IntValue);
+		LogMessage("Weather: bigger flakes on (at most %d around each player, at most %d players)",
+			SnowFlake_Most(SNOWFLAKE_RATE, SNOWFLAKE_SPEED, SNOWFLAKE_FALL), s_cvSnowMax.IntValue);
 		return;
 	}
-	int stopped = 0;
+	int gone = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (s_bSnowClient[client])
-		{
-			Snow_Stop(client);
-			stopped++;
-		}
+		gone += Snow_Remove(client) ? 1 : 0;
 	}
-	LogMessage("Weather: snow off (particle snow stopped for %d players)", stopped);
+	LogMessage("Weather: bigger flakes off (%d entities removed)", gone);
 }
 
 public Action Timer_Snow(Handle timer)
@@ -126,19 +114,32 @@ public Action Timer_Snow(Handle timer)
 	return Plugin_Continue;
 }
 
-/** Starts or stops this player's snow to match the weather, their setting, life and sky. */
+/** Starts, moves or stops this player's flakes to match the weather, their setting, life and sky. */
 void Snow_Update(int client)
 {
-	bool want = s_bSnowFalling && Seasonal_IsHuman(client) && g_bSnowSetting[client]
-		&& IsPlayerAlive(client) && Snow_Outside(client);
-	if (want && !s_bSnowClient[client])
+	if (!s_bSnowFalling || !Seasonal_IsHuman(client) || !g_bSnowSetting[client])
 	{
-		Snow_Start(client);
+		Snow_Remove(client);
+		return;
 	}
-	else if (!want && s_bSnowClient[client])
+	if (!IsPlayerAlive(client) || !Snow_Outside(client))
 	{
-		Snow_Stop(client);
+		Snow_Emit(client, false);
+		return;
 	}
+	float at[3];
+	Snow_Spot(client, at);
+	int entity = Snow_Entity(client);
+	if (entity == -1)
+	{
+		entity = Snow_Create(client, at);
+	}
+	else if (GetVectorDistance(at, s_flSnowAt[client], true) > SNOW_MOVE * SNOW_MOVE)
+	{
+		s_flSnowAt[client] = at;
+		TeleportEntity(entity, at, NULL_VECTOR, NULL_VECTOR);
+	}
+	Snow_Emit(client, true);
 }
 
 /** Open sky above the player's eyes, settled over SNOW_FLIP_CHECKS readings. */
@@ -147,7 +148,12 @@ static bool Snow_Outside(int client)
 	float eye[3], skyZ;
 	GetClientEyePosition(client, eye);
 	bool open = Sky_IsOpenAbove(eye, MASK_SOLID_BRUSHONLY, skyZ);
-	if (s_iSnowFlip[client] < 0 || open == s_bSnowOutside[client] || ++s_iSnowFlip[client] >= SNOW_FLIP_CHECKS)
+	if (s_iSnowFlip[client] < 0)
+	{
+		s_bSnowOutside[client] = open;
+	}
+	s_iSnowFlip[client] = open == s_bSnowOutside[client] ? 0 : s_iSnowFlip[client] + 1;
+	if (s_iSnowFlip[client] >= SNOW_FLIP_CHECKS)
 	{
 		s_bSnowOutside[client] = open;
 		s_iSnowFlip[client] = 0;
@@ -155,80 +161,125 @@ static bool Snow_Outside(int client)
 	return s_bSnowOutside[client];
 }
 
-static int Snow_Count()
+/**
+ * Where the flakes start: in front of the player and ahead of where they run,
+ * else just in front, else over their head. The first spot they can see that
+ * has open sky, so no flakes fall in the room behind the next wall.
+ */
+static void Snow_Spot(int client, float at[3])
 {
-	int count = 0;
-	for (int client = 1; client <= MaxClients; client++)
+	float eye[3], angles[3], velocity[3], ahead[2], skyZ;
+	GetClientEyePosition(client, eye);
+	GetClientEyeAngles(client, angles);
+	GetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", velocity);
+	for (int step = 0; step < 3; step++)
 	{
-		if (s_bSnowClient[client])
+		at = eye;
+		if (step < 2)
 		{
-			count++;
+			SnowFlake_Ahead(angles[1], velocity, step == 0, ahead);
+			at[0] += ahead[0];
+			at[1] += ahead[1];
+			TR_TraceRayFilter(eye, at, MASK_SOLID_BRUSHONLY, RayType_EndPoint, Sky_TraceWorldOnly);
+			if (TR_DidHit())
+			{
+				continue;
+			}
+		}
+		skyZ = eye[2] + SNOW_UP + SNOW_SKY_GAP;
+		if (Sky_IsOpenAbove(at, MASK_SOLID_BRUSHONLY, skyZ))
+		{
+			break;
 		}
 	}
-	return count;
+	at[2] = skyZ - eye[2] < SNOW_UP + SNOW_SKY_GAP ? skyZ - SNOW_SKY_GAP : eye[2] + SNOW_UP;
 }
 
-/** The player's own snow: one particle system following them, sent to them only. */
-static void Snow_Start(int client)
+static int Snow_Entity(int client)
 {
-	int max = s_cvSnowMax.IntValue;
-	if (Snow_Count() >= max)
+	int entity = EntRefToEntIndex(s_iSnowRef[client]);
+	return entity > MaxClients && IsValidEntity(entity) ? entity : -1;
+}
+
+/** The player's own flakes, or -1 (the cap, no room for an entity). */
+static int Snow_Create(int client, const float at[3])
+{
+	s_bSnowClient[client] = false;
+	s_iSnowEntity[client] = 0;
+	int max = s_cvSnowMax.IntValue, count = 0;
+	for (int other = 1; other <= MaxClients; other++)
+	{
+		count += Snow_Entity(other) != -1 ? 1 : 0;
+	}
+	if (count >= max)
 	{
 		if (!s_bSnowCapLogged)
 		{
 			s_bSnowCapLogged = true;
-			LogMessage("Weather: particle snow is at its cap of %d players (titan_weather_snow_max)", max);
+			LogMessage("Weather: the bigger flakes are at their cap of %d players (titan_weather_snow_max)", max);
 		}
-		return;
+		return -1;
 	}
-	if (s_iSnowParticle == INVALID_STRING_INDEX)
+	int entity = Titan_CanSpawnEntity() ? CreateEntityByName("env_smokestack") : -1;
+	if (entity <= MaxClients)
 	{
-		s_iSnowParticle = Titan_PrecacheParticle(SNOW_PARTICLE);
-		if (s_iSnowParticle == INVALID_STRING_INDEX)
-		{
-			return;
-		}
+		return -1;
 	}
-	float zero[3];
-	TE_Start("TFParticleEffect");
-	TE_WriteFloat("m_vecOrigin[0]", 0.0);
-	TE_WriteFloat("m_vecOrigin[1]", 0.0);
-	TE_WriteFloat("m_vecOrigin[2]", 0.0);
-	TE_WriteFloat("m_vecStart[0]", 0.0);
-	TE_WriteFloat("m_vecStart[1]", 0.0);
-	TE_WriteFloat("m_vecStart[2]", 0.0);
-	TE_WriteVector("m_vecAngles", zero);
-	TE_WriteNum("m_iParticleSystemIndex", s_iSnowParticle);
-	TE_WriteNum("entindex", client);
-	TE_WriteNum("m_iAttachType", SNOW_ATTACH_FOLLOW);
-	TE_WriteNum("m_iAttachmentPointIndex", 0);
-	TE_WriteNum("m_bResetParticles", 1); // never two snow systems on one player
-	TE_WriteNum("m_bCustomColors", 0);
-	TE_WriteNum("m_bControlPoint1", 0);
-	TE_SendToClient(client);
-	s_bSnowClient[client] = true;
+	DispatchKeyValueInt(entity, "Rate", SNOWFLAKE_RATE);
+	DispatchKeyValueInt(entity, "Speed", SNOWFLAKE_SPEED);
+	DispatchKeyValueInt(entity, "JetLength", SNOWFLAKE_FALL);
+	DispatchKeyValue(entity, "BaseSpread", "220");
+	DispatchKeyValue(entity, "SpreadSpeed", "70");
+	DispatchKeyValue(entity, "StartSize", "2");
+	DispatchKeyValue(entity, "EndSize", "2");
+	DispatchKeyValue(entity, "Twist", "1");
+	DispatchKeyValue(entity, "RenderColor", "255 255 255");
+	DispatchKeyValue(entity, "RenderAmt", "230");
+	DispatchKeyValue(entity, "RenderMode", "18");
+	DispatchKeyValue(entity, "SmokeMaterial", "particle/snow.vmt"); // a file of TF2 itself
+	DispatchKeyValue(entity, "angles", "180 0 0"); // the jet goes down
+	DispatchKeyValueVector(entity, "origin", at);
+	if (!DispatchSpawn(entity))
+	{
+		RemoveEntity(entity);
+		return -1;
+	}
+	ActivateEntity(entity);
+	SDKHook(entity, SDKHook_SetTransmit, Hook_SnowTransmit);
+	s_iSnowRef[client] = EntIndexToEntRef(entity);
+	s_iSnowEntity[client] = entity;
+	s_flSnowAt[client] = at;
+	return entity;
 }
 
-/** Stops the player's own snow on their client (flakes already falling finish). */
-static void Snow_Stop(int client)
+public Action Hook_SnowTransmit(int entity, int viewer)
 {
+	return viewer > 0 && viewer <= MaxClients && s_iSnowEntity[viewer] == entity ? Plugin_Continue : Plugin_Handled;
+}
+
+/** Lets the player's flakes fall or stops new ones (those in the air finish). */
+static void Snow_Emit(int client, bool on)
+{
+	int entity = Snow_Entity(client);
+	if (entity != -1 && on != s_bSnowClient[client])
+	{
+		s_bSnowClient[client] = on;
+		AcceptEntityInput(entity, on ? "TurnOn" : "TurnOff");
+	}
+}
+
+static bool Snow_Remove(int client)
+{
+	int entity = Snow_Entity(client);
+	s_iSnowRef[client] = INVALID_ENT_REFERENCE;
+	s_iSnowEntity[client] = 0;
 	s_bSnowClient[client] = false;
-	if (!Seasonal_IsHuman(client))
+	if (entity == -1)
 	{
-		return;
+		return false;
 	}
-	if (s_iSnowStop == INVALID_STRING_INDEX)
-	{
-		s_iSnowStop = Snow_EffectIndex(SNOW_STOP_EFFECT);
-		if (s_iSnowStop == INVALID_STRING_INDEX)
-		{
-			return;
-		}
-	}
-	TE_Start("EffectDispatch");
-	TE_WriteNum("entindex", client);
-	TE_WriteNum("m_iEffectName", s_iSnowStop);
-	TE_SendToClient(client);
+	RemoveEntity(entity);
+	return true;
 }
 
 /** The index of a client effect in the EffectDispatch table (added when missing), or INVALID_STRING_INDEX. */
@@ -250,15 +301,11 @@ int Snow_EffectIndex(const char[] name)
 	return index;
 }
 
-/** player_spawn: start over (the timer gives the snow back within a second under open sky). */
+/** player_spawn: read the sky again at once. */
 void Snow_OnSpawn(int client)
 {
 	if (client > 0 && client <= MaxClients)
 	{
-		if (s_bSnowClient[client])
-		{
-			Snow_Stop(client);
-		}
 		s_iSnowFlip[client] = -1;
 	}
 }
@@ -266,14 +313,14 @@ void Snow_OnSpawn(int client)
 public void Event_SnowDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (client > 0 && s_bSnowClient[client] && !(event.GetInt("death_flags") & SNOW_DEATH_FEIGN))
+	if (client > 0 && !(event.GetInt("death_flags") & SNOW_DEATH_FEIGN))
 	{
-		Snow_Stop(client);
+		Snow_Emit(client, false);
 	}
 }
 
 void Snow_OnClientDisconnect(int client)
 {
-	s_bSnowClient[client] = false;
+	Snow_Remove(client);
 	s_iSnowFlip[client] = -1;
 }

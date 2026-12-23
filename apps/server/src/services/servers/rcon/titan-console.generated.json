@@ -2500,7 +2500,7 @@
 		},
 		{
 			"default": "0",
-			"description": "1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow: full servers dropped players in groups while it was on (titantf/titan#900).",
+			"description": "1 = bigger, slower flakes around each player as well (at most 400), where titan_weather_snowfall lets it snow (titantf/titan#1326). Goes off with it when players drop.",
 			"max": "1",
 			"min": "0",
 			"name": "titan_weather_snow",
@@ -2508,7 +2508,7 @@
 		},
 		{
 			"default": "32",
-			"description": "Most players with particle snow at once (one system each, sent to that player only).",
+			"description": "Most players with the bigger flakes at once (one entity each, sent to that player only).",
 			"max": "float(MAXPLAYERS)",
 			"min": "0",
 			"name": "titan_weather_snow_max",
