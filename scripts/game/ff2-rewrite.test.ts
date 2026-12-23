@@ -122,6 +122,10 @@ const addons = read("server/setup-addons.sh");
 const vsh = read("custom/hub/map-cfg/freakfortress/vsh_.cfg");
 const loads = [...vsh.matchAll(LOAD)].map((m) => m.groups?.plugin ?? "");
 
+/** The Freak Fortress include, still inside the optional block. */
+const OPTIONAL_FF2 =
+	/#undef REQUIRE_PLUGIN\n(?:(?!#define REQUIRE_PLUGIN).*\n)*#tryinclude <freak_fortress_2>/;
+
 describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 	test("the release and its three boss packs are pinned by sha256", () => {
 		expect(addons).toContain(`u=${RELEASE}`);
@@ -261,9 +265,7 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 
 	test("tf2x10 builds its FF2 code: the include gives the old natives FF2 Rewrite still registers", () => {
 		const inc = read("server/plugins/include/freak_fortress_2.inc");
-		expect(read("server/plugins/tf2x10.sp")).toContain(
-			"#undef REQUIRE_PLUGIN\n#tryinclude <freak_fortress_2>"
-		);
+		expect(read("server/plugins/tf2x10.sp")).toMatch(OPTIONAL_FF2);
 		expect(inc).toContain("#define _FF2_included");
 		for (const native of [
 			"FF2_IsFF2Enabled",
