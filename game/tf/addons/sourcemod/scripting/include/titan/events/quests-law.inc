@@ -109,7 +109,7 @@ stock int TitanTeamContract_Difficulty(const char[] entry)
 {
 	char key[40];
 	FormatEx(key, sizeof(key), ",%s,", entry);
-	if (StrContains(",escort,protect,defend,destroy,extract,line,buster,medic,wanted,king,wager,heist,cart,defuse,sniper,", key) != -1)
+	if (StrContains(",escort,protect,defend,destroy,extract,line,buster,medic,wanted,king,wager,heist,cart,defuse,sniper,target,", key) != -1)
 	{
 		return 1;
 	}
