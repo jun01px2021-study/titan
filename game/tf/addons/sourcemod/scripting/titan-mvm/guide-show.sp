@@ -155,9 +155,18 @@ bool Guide_SpotsLook(GuideStep step)
 	return true;
 }
 
+/** Where a player has to go for this place. For a moving thing that is `at`: a ship that comes
+ *  closer is no progress of the team, and there is no way into the sky. */
 static void Guide_SpotPlace(int spot, float at[3])
 {
-	at = spot < s_iSpotCount ? s_Spots[spot].at : s_vSpotAt;
+	at = spot < s_iSpotCount && !s_Spots[spot].moves ? s_Spots[spot].at : s_vSpotAt;
+}
+
+/** The entity the marker of this place stays on, 0 for a fixed place. */
+static int Guide_SpotFollow(int spot)
+{
+	int entity = spot < s_iSpotCount && s_Spots[spot].moves ? EntRefToEntIndex(s_iSpotRef[spot]) : 0;
+	return entity > 0 ? entity : 0;
 }
 
 /** The open place nearest to `from`, and how far it is. */
@@ -209,8 +218,8 @@ void Guide_Mark(int client, float seconds)
 			{
 				strcopy(text, sizeof(text), "Go here");
 			}
-			Guide_SpotPlace(i, at);
-			Guide_Annotate(client, GUIDE_ANNOTATION_ID + i, at, text, seconds);
+			at = i < s_iSpotCount ? s_Spots[i].at : s_vSpotAt;
+			Guide_Annotate(client, GUIDE_ANNOTATION_ID + i, at, text, seconds, Guide_SpotFollow(i));
 		}
 		else if ((s_iGuideMarked[client] & (1 << i)) != 0)
 		{
@@ -221,7 +230,7 @@ void Guide_Mark(int client, float seconds)
 	s_fGuideMarked[client] = GetGameTime() + seconds;
 }
 
-void Guide_Annotate(int client, int id, const float at[3], const char[] text, float seconds)
+void Guide_Annotate(int client, int id, const float at[3], const char[] text, float seconds, int follow = 0)
 {
 	Event event = CreateEvent("show_annotation", true);
 	if (event == null)
@@ -232,6 +241,10 @@ void Guide_Annotate(int client, int id, const float at[3], const char[] text, fl
 	event.SetFloat("worldPosY", at[1]);
 	event.SetFloat("worldPosZ", at[2] + GUIDE_HEIGHT);
 	event.SetInt("id", id);
+	if (follow > 0)
+	{
+		event.SetInt("follow_entindex", follow);
+	}
 	event.SetFloat("lifetime", seconds);
 	event.SetString("text", text);
 	event.SetInt("visibilityBitfield", -1);

@@ -15,7 +15,7 @@ const PLACE = /^-?\d+(?:\.\d+)? -?\d+(?:\.\d+)? -?\d+(?:\.\d+)?$/u;
 const OUTPUT =
 	/^(?:wave_start|wave_complete|tank_destroyed|[a-z_]+:(?:[^:#|.]+|[^:#|.]*#\d+)\.On[A-Za-z0-9]+)$/u;
 const SPOT =
-	/^#\d+(?:>(?<after>\d+))? -?\d+(?:\.\d+)? -?\d+(?:\.\d+)? -?\d+(?:\.\d+)?(?: (?<label>[^|]{1,39}))?$/u;
+	/^#\d+(?:>(?<after>\d+))?~? -?\d+(?:\.\d+)? -?\d+(?:\.\d+)? -?\d+(?:\.\d+)?(?: (?<label>[^|]{1,39}))?$/u;
 const KEYS = new Set([
 	"at",
 	"boss",

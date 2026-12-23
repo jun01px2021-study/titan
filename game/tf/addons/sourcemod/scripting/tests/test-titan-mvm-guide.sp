@@ -93,6 +93,11 @@ void Test_SpotParse()
 	AssertEq("the other one", spot.after, 3033);
 	AssertEq("its z", RoundToNearest(spot.at[2]), -2440);
 	AssertStrEq("no label", spot.label, "");
+	AssertFalse("it stands still", spot.moves);
+	AssertTrue("a place that moves", Guide_SpotParse("#24138~ 3566.8 -3421 200 Destroy this ship", spot));
+	AssertTrue("the marker stays on it", spot.moves);
+	AssertEq("the moving one's x", RoundToNearest(spot.at[0]), 3567);
+	AssertStrEq("the moving one's label", spot.label, "Destroy this ship");
 	AssertFalse("no id", Guide_SpotParse("5680 -2190 -3626", spot));
 	AssertFalse("two numbers", Guide_SpotParse("#5 5680 -2190", spot));
 	AssertFalse("empty", Guide_SpotParse("", spot));

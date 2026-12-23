@@ -34,6 +34,8 @@ marker (at most 39 bytes, without it the marker says `mark`). Every place whose 
 disabled has a marker. So the marker of a puzzle moves to the next right control by itself, and a part somebody
 picked up loses its marker. `#id>other x y z label` is a place that opens when the entity `other` is gone or
 disabled; while there is one, only such places are marked. Without an open place the marker stands at `at`.
+`#id~ x y z label` is a thing that moves, such as a flying ship: its marker stays on it, `x y z` is where it is
+seen most, and the way there leads to `at`.
 
 A text in another language is the same key with the language code: `say.de`, `more.de`, `mark.de`.
 

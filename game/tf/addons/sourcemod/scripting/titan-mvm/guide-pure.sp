@@ -31,11 +31,12 @@ enum GuideTurn
 	GuideTurn_Ladder
 }
 
-/** One place of a step: `#id x y z label`, or `#id>after x y z label`. */
+/** One place of a step: `#id x y z label`, `#id>after x y z label`, or `#id~ x y z label`. */
 enum struct GuideSpot
 {
 	int id;     // the entity's hammer id: the place is open while it exists and is not disabled
 	int after;  // it opens when the entity with this hammer id is gone or disabled, 0 for at once
+	bool moves; // ~: the marker stays on the entity while it moves
 	float at[3];
 	char label[GUIDE_LABEL]; // on the marker, empty for the step's `mark`
 }
@@ -190,6 +191,8 @@ stock bool Guide_SpotParse(const char[] text, GuideSpot spot)
 	{
 		return false;
 	}
+	spot.moves = text[at] == '~';
+	at += spot.moves ? 1 : 0;
 	for (int i = 0; i < 3; i++)
 	{
 		used = text[at] == ' ' ? StringToFloatEx(text[at], spot.at[i]) : 0;
