@@ -11,7 +11,7 @@ import {
 } from "@hype/ui/components/sheet";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useRef } from "react";
 
 import { LocalTime } from "@/components/contracts-hub/hub-clock";
 import { ClassMark, FillBar } from "@/components/contracts-hub/task-bar";
@@ -157,6 +157,7 @@ export function StepPreview({
 	actions?: (index: number) => ReactNode;
 }) {
 	const phone = useIsMobile();
+	const popupRef = useRef<HTMLDivElement>(null);
 	const step = index === null ? null : (steps[index] ?? null);
 	const n = (index ?? 0) + 1;
 	const total = steps.length;
@@ -171,7 +172,11 @@ export function StepPreview({
 			open={step !== null}
 		>
 			<SheetContent
-				className="gap-0 data-[side=right]:w-[calc(100%-2*var(--sheet-gap))] data-[side=right]:sm:max-w-[420px]"
+				className="gap-0 outline-none data-[side=right]:w-[calc(100%-2*var(--sheet-gap))] data-[side=right]:sm:max-w-[420px]"
+				// Focus the sheet itself. The first control inside is the reward,
+				// and focus opens its item card over the whole step.
+				initialFocus={popupRef}
+				ref={popupRef}
 				side={phone ? "bottom" : "right"}
 				style={{ "--kind": accent, "--step": accent } as CSSProperties}
 			>

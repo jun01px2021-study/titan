@@ -42,6 +42,7 @@ const afterWords = (n: number) => (n > 1 ? `Opens after step ${n - 1}` : "");
 function viewOf(step: CampaignStep): StepView {
 	const c = step.challenge;
 	const paid = c.rewards.length > 0;
+	const about = c.description?.trim() ?? "";
 	return {
 		classes: c.rules?.classes ?? [],
 		detail: "",
@@ -51,7 +52,11 @@ function viewOf(step: CampaignStep): StepView {
 		progress: step.progress,
 		reward: null,
 		rewardLarge: paid ? <RewardWords rewards={c.rewards} /> : null,
-		sentence: c.description?.trim() || c.name || "",
+		// "on Christmas Wonderland" is only a place: say what to do there.
+		sentence:
+			about.startsWith("on ") && c.name
+				? `${c.name} ${about}`
+				: about || c.name || "",
 		state: step.state,
 		title: c.name ?? "Hidden step",
 		unlockAt: c.locked ? c.unlockAt : null,
@@ -149,12 +154,6 @@ function StepRow({
 					onClick={onOpen}
 					type="button"
 				>
-					<span
-						aria-hidden="true"
-						className="w-4 shrink-0 pt-px text-muted-foreground text-sm tabular-nums"
-					>
-						{n}
-					</span>
 					<span className="min-w-0 flex-1 space-y-1">
 						<span className="sr-only">
 							Step {n} of {total}, {STATE_WORDS[step.state]}:{" "}
