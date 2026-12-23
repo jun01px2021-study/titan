@@ -134,6 +134,8 @@ function AvatarRow({ identity }: { identity: SettingsResponse["identity"] }) {
 }
 
 function PreferencesCard({ data }: { data: SettingsResponse }) {
+	// The React Compiler would read `deviceZone()` once and keep it (#1476).
+	"use no memo";
 	const save = useSaveSettings("general");
 	useViewerZone(); // the detected zone in the list changes after a flight
 	const device = deviceZone();
