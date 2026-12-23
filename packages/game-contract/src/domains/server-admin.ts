@@ -323,6 +323,8 @@ export const VersionSection = z
 		commit: z.string(),
 		major: z.number().int().min(0),
 		minor: z.number().int().min(0),
+		/** ISO time of the plugins-stable release, "" when unknown (`!version`). */
+		releasedAt: z.string(),
 		required: z.boolean(),
 		revision: z.number().int().min(0),
 		version: z.string(),

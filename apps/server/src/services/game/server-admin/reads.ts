@@ -228,8 +228,12 @@ export async function serverSectionBody(server: GameServerCtx) {
 }
 
 export async function versionSectionBody() {
-	const { updatedAt: _updatedAt, ...version } = await getGameVersion();
-	return version;
+	const {
+		releasedAt,
+		updatedAt: _updatedAt,
+		...version
+	} = await getGameVersion();
+	return { ...version, releasedAt: releasedAt?.toISOString() ?? "" };
 }
 
 /** Positions that take applications now: the chat tips that call for them. */

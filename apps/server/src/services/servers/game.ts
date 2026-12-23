@@ -385,6 +385,7 @@ export async function getGameVersion() {
 		commit: doc?.commit ?? "",
 		major: doc?.major ?? 0,
 		minor: doc?.minor ?? 0,
+		releasedAt: doc?.releasedAt ?? null,
 		required: doc?.required ?? false,
 		revision: doc?.revision ?? 0,
 		updatedAt: doc?.updatedAt ?? null,
@@ -399,6 +400,8 @@ export async function setGameVersion(
 		commit: string;
 		major: number;
 		minor: number;
+		/** When the build was released; left out, the stored date stays. */
+		releasedAt?: Date;
 		required: boolean;
 		revision: number;
 	},

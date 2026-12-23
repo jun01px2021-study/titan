@@ -12,11 +12,12 @@ The game description in the Steam server browser no longer shows a version numbe
 
 | Reply | Meaning |
 | --- | --- |
-| **titan.tf 3.2.1.628 (9afa8bc9), up to date** | The version this server runs, with its code revision in brackets. Nothing newer is out. |
-| **titan.tf ..., 3.2.1.630 is out** | An update is out and the server installs it by itself. See [This server is running an older Titan version](/help/article/4). |
-| **titan.tf ..., newer than 3.2.1.630 on the network** | The server is testing a build that is not out yet. There is nothing to install. |
-| **titan.tf ..., development build** | The server is testing a build. Once a stable build is out, it goes back to it at the next map change. |
-| **titan.tf ..., checking for updates** | The server has not heard about the latest build yet. Try again in a minute. |
+| **Server version 3.2.1.681 (1a2b3c4d, 23 Dec), up to date.** | The version this server runs, with its code revision and release day in brackets. Nothing newer is out. |
+| **... Newest is 3.2.1.681 (1a2b3c4d, 23 Dec). It loads by itself at the next map change.** | An update is already on the server and starts with the next map. See [This server is running an older Titan version](/help/article/4). |
+| **... It is not installed on this server yet.** | An update is out, but this server has not downloaded it yet. |
+| **..., newer than the released 3.2.1.681 (1a2b3c4d, 23 Dec).** | The server is testing a build that is not out yet. There is nothing to install. |
+| **..., development build.** | The server is testing a build. |
+| **..., checking for updates.** | The server has not heard about the latest build yet. Try again in a minute. |
 
 You can also type the command in the developer console as \`sm_version\`.
 
@@ -29,7 +30,7 @@ Related: [What do the numbers in a Titan version mean?](/help/article/2)
 		featured: false,
 		legacy: true,
 		number: 3,
-		revised: "2026-12-23T14:00:00.000Z",
+		revised: "2026-12-23T16:30:00.000Z",
 		slug: "servers-version-in-game-description",
 		title: "How do I check which Titan version a server runs?",
 	},

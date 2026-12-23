@@ -64,6 +64,15 @@ export function parseStableManifest(body: unknown): StableBuild | null {
 	};
 }
 
+/** When the release got its manifest (the file's Last-Modified), else now. */
+export function releaseDate(
+	lastModified: string | null,
+	now = new Date()
+): Date {
+	const at = new Date(lastModified ?? "");
+	return Number.isNaN(at.getTime()) || at > now ? now : at;
+}
+
 export type StableSyncResult =
 	| { changed: false; reason?: string; version?: string }
 	| { changed: true; from: string; to: string };
@@ -75,6 +84,7 @@ export async function syncPublishedBuild(
 	const doFetch = options.fetch ?? fetch;
 	const timeout = AbortSignal.timeout(FETCH_TIMEOUT_MS);
 	let body: unknown;
+	let releasedAt = new Date();
 	try {
 		const res = await doFetch(STABLE_MANIFEST_URL, {
 			headers: { accept: "application/octet-stream, application/json" },
@@ -86,6 +96,7 @@ export async function syncPublishedBuild(
 		if (!res.ok) {
 			return { changed: false, reason: `manifest answered ${res.status}` };
 		}
+		releasedAt = releaseDate(res.headers.get("last-modified"));
 		body = JSON.parse(await res.text());
 	} catch (error) {
 		return {
@@ -102,7 +113,7 @@ export async function syncPublishedBuild(
 	if (!next) {
 		return { changed: false, version: current.version };
 	}
-	await setGameVersion(next);
+	await setGameVersion({ ...next, releasedAt });
 	return { changed: true, from: current.version, to: stable.version };
 }
 

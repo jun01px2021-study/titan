@@ -31,6 +31,7 @@ const { createBuildFollower, STABLE_MANIFEST_URL, syncPublishedBuild } =
 
 const { GameVersionModel } = h.db;
 const COMMIT = "2d2e3ad8da9b234ae41e952e7f444460d003ce88";
+const RELEASED = "Wed, 23 Dec 2026 16:04:36 GMT";
 
 const manifest = (build: number) => ({
 	commit: COMMIT,
@@ -46,7 +47,10 @@ const stableFetch = (build: number, status = 200): typeof fetch =>
 	((url: string | URL | Request) => {
 		expect(String(url)).toBe(STABLE_MANIFEST_URL);
 		return Promise.resolve(
-			new Response(JSON.stringify(manifest(build)), { status })
+			new Response(JSON.stringify(manifest(build)), {
+				headers: { "last-modified": RELEASED },
+				status,
+			})
 		);
 	}) as unknown as typeof fetch;
 
@@ -91,6 +95,7 @@ describe("published-build-sync", () => {
 			version: "3.1.0.100",
 		});
 		expect(v.updatedAt).not.toBeNull();
+		expect(v.releasedAt).toEqual(new Date(RELEASED));
 		expect(await GameVersionModel.countDocuments()).toBe(1);
 	});
 
@@ -196,6 +201,7 @@ describe("PUT /admin/version", () => {
 			version: "3.1.0.100",
 		});
 		expect(await getGameVersion()).toMatchObject({
+			releasedAt: new Date(RELEASED),
 			required: true,
 			version: "3.1.0.100",
 		});

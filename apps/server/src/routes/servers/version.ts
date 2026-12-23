@@ -59,6 +59,7 @@ const versionCiResponse = z.object({
 	commit: z.string(),
 	major: z.number().int(),
 	minor: z.number().int(),
+	releasedAt: z.string().nullable(),
 	required: z.boolean(),
 	revision: z.number().int(),
 	updatedAt: z.string().nullable(),

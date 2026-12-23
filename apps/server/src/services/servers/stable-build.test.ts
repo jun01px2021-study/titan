@@ -4,6 +4,7 @@ import {
 	isNewerBuild,
 	parseStableManifest,
 	publishedBuildUpdate,
+	releaseDate,
 } from "./stable-build";
 
 const COMMIT = "9cf210e5284ef82a24b1b3037bb21272ded7348d";
@@ -143,6 +144,22 @@ describe("parseStableManifest (#952)", () => {
 			{ ...good, version: 82 },
 		]) {
 			expect(parseStableManifest(body)).toBeNull();
+		}
+	});
+});
+
+describe("releaseDate (#1729)", () => {
+	const now = new Date("2026-12-23T17:00:00Z");
+
+	test("the manifest's Last-Modified is the release date", () => {
+		expect(releaseDate("Wed, 23 Dec 2026 16:04:36 GMT", now)).toEqual(
+			new Date("2026-12-23T16:04:36Z")
+		);
+	});
+
+	test("a missing, broken or future date is now", () => {
+		for (const header of [null, "soon", "Thu, 24 Dec 2026 16:04:36 GMT"]) {
+			expect(releaseDate(header, now)).toEqual(now);
 		}
 	});
 });

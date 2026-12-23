@@ -190,6 +190,7 @@ describe("bootstrap server sections", () => {
 			commit: "abc123",
 			major: 3,
 			minor: 1,
+			releasedAt: new Date("2026-12-23T16:04:36Z"),
 			required: true,
 			revision: 0,
 		});
@@ -229,6 +230,7 @@ describe("bootstrap server sections", () => {
 		});
 		expect(boot.body.sections.version).toMatchObject({
 			build: 42,
+			releasedAt: "2026-12-23T16:04:36.000Z",
 			required: true,
 			version: "3.1.0.42",
 		});

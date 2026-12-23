@@ -17,6 +17,7 @@ const gameVersionSchema = new Schema(
 		key: { default: GAME_VERSION_KEY, type: String }, // new: singleton key
 		major: { default: 0, min: 0, type: Number }, // major
 		minor: { default: 0, min: 0, type: Number }, // minor
+		releasedAt: { default: null, type: Date }, // new: when plugins-stable got this build
 		required: { default: false, type: Boolean }, // required (true = forced update)
 		revision: { default: 0, min: 0, type: Number }, // revision
 		updatedBy: { ref: "User", type: ObjectId }, // new

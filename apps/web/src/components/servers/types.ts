@@ -224,6 +224,7 @@ export interface GameVersion {
 	commit: string;
 	major: number;
 	minor: number;
+	releasedAt?: string | null;
 	required: boolean;
 	revision: number;
 	updatedAt: string | null;

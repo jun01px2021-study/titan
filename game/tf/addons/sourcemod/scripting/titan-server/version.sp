@@ -10,14 +10,19 @@
 // otherwise it is applied at the next map change. Either reload waits until a
 // new titan-server.smx is on disk (a pinned server keeps its older release, so
 // a reload would only change the map). `!version` prints one
-// line: the running build, its commit (TITAN_COMMIT) and how it compares with the
-// published build (titantf/titan#1705). The published build follows the plugins-stable release
+// tagged line: the running build, its commit (TITAN_COMMIT), and the published build with its
+// commit and release day when they differ (titantf/titan#1705, #1729). The published build follows the plugins-stable release
 // by itself (API job published-build-sync, #952), numbered like TITAN_VERSION (#1414).
+
+#include <titan/common/tag>
 
 #define VERSION_CHECK_SECONDS 60.0
 
 int g_iVersionGlobal[4];
 char g_sVersionGlobal[32];
+// Commit (8 signs) and release day ("23 Dec") of the published build, "" when the API does not say.
+static char s_sVersionCommit[9];
+static char s_sVersionDay[8];
 bool g_bVersionKnown;
 static bool s_bVersionRequired;
 // VERSION_CHECK_SECONDS passed since the map start: decisions may run.
@@ -155,47 +160,78 @@ static int Version_Compare()
 	return 0;
 }
 
-/** How the running build compares with the published one: "up to date", "3.2.1.630 is out". */
-static void Version_State(char[] text, int maxlen)
+/** Keep the commit and the release day ("2026-12-23T16:04:36.000Z" -> "23 Dec") of the published build. */
+static void Version_KeepRelease(const char[] commit, const char[] releasedAt)
 {
-	bool dev = Version_IsDev();
-	if (!g_bVersionKnown)
+	static const char months[][] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+	strcopy(s_sVersionCommit, sizeof(s_sVersionCommit), commit);
+	s_sVersionDay[0] = '\0';
+	if (strlen(releasedAt) < 10 || releasedAt[4] != '-' || releasedAt[7] != '-')
 	{
-		strcopy(text, maxlen, dev ? "development build" : "checking for updates");
+		return;
 	}
-	else if (Version_Compare() > 0)
+	int month = StringToInt(releasedAt[5]), day = StringToInt(releasedAt[8]);
+	if (month >= 1 && month <= 12 && day >= 1 && day <= 31)
 	{
-		Format(text, maxlen, dev ? "development build, %s is out" : "%s is out", g_sVersionGlobal);
-	}
-	else if (dev)
-	{
-		strcopy(text, maxlen, "development build");
-	}
-	else if (Version_Compare() < 0)
-	{
-		Format(text, maxlen, "newer than %s on the network", g_sVersionGlobal);
-	}
-	else
-	{
-		strcopy(text, maxlen, "up to date");
+		Format(s_sVersionDay, sizeof(s_sVersionDay), "%d %s", day, months[month - 1]);
 	}
 }
 
-/** One line: "titan.tf 3.2.1.628 (9afa8bc9), up to date" (#1705). */
+/** "3.2.1.681 (1a2b3c4d, 23 Dec)", without the parts that are not known. A commit that the build
+ *  already names (setup.sh names its builds after it) is not repeated. */
+static void Version_Name(const char[] build, const char[] commit, const char[] day, char[] text, int maxlen)
+{
+	bool named = commit[0] != '\0' && StrContains(build, commit) == -1;
+	if (!named && day[0] == '\0')
+	{
+		strcopy(text, maxlen, build);
+		return;
+	}
+	Format(text, maxlen, "%s (%s%s%s)", build, named ? commit : "", named && day[0] != '\0' ? ", " : "", day);
+}
+
+/** The whole answer of !version, without the tag. */
+static void Version_Text(char[] text, int maxlen)
+{
+	char commit[9], own[64], newest[64];
+	strcopy(commit, sizeof(commit), TITAN_COMMIT);
+	bool dev = Version_IsDev();
+	int compare = g_bVersionKnown ? Version_Compare() : 0;
+	bool current = g_bVersionKnown && !dev && compare == 0;
+	Version_Name(TITAN_VERSION, commit, current ? s_sVersionDay : "", own, sizeof(own));
+	Version_Name(g_sVersionGlobal, s_sVersionCommit, s_sVersionDay, newest, sizeof(newest));
+	if (current)
+	{
+		Format(text, maxlen, "Server version %s, up to date.", own);
+	}
+	else if (!g_bVersionKnown)
+	{
+		Format(text, maxlen, "Server version %s, %s.", own, dev ? "development build" : "checking for updates");
+	}
+	else if (dev)
+	{
+		Format(text, maxlen, "Server version %s, development build. Newest is %s.", own, newest);
+	}
+	else if (compare < 0)
+	{
+		Format(text, maxlen, "Server version %s, newer than the released %s.", own, newest);
+	}
+	else
+	{
+		// Only a build that is on this server's disk loads at the map change.
+		bool staged = s_iVersionFileTime != -1 && Version_FileTime() != -1 && Version_IsStaged();
+		Format(text, maxlen, "Server version %s. Newest is %s. %s", own, newest,
+			staged ? "It loads by itself at the next map change." : "It is not installed on this server yet.");
+	}
+}
+
+/** "titan.tf | Server version 3.2.1.681 (1a2b3c4d, 23 Dec), up to date." (#1705, #1729). */
 public Action Command_Version(int client, int args)
 {
-	// The commit the plugins were built from (compile.sh --commit, version.inc). setup.sh names
-	// its builds after the commit: not repeated there.
-	char commit[9], build[64], state[64];
-	strcopy(commit, sizeof(commit), TITAN_COMMIT);
-	strcopy(build, sizeof(build), TITAN_VERSION);
-	if (commit[0] != '\0' && StrContains(build, commit) == -1)
-	{
-		Format(build, sizeof(build), "%s (%s)", build, commit);
-	}
-	Version_State(state, sizeof(state));
-	bool chat = client > 0 && GetCmdReplySource() == SM_REPLY_TO_CHAT;
-	ReplyToCommand(client, "%stitan.tf %s, %s", chat ? "\x01" : "", build, state);
+	char text[200];
+	Version_Text(text, sizeof(text));
+	ReplyToCommand(client, "%s%s", TITAN_TAG_PLAIN, text);
+	LogMessage("!version: \"%s\"", text);
 	return Plugin_Handled;
 }
 
@@ -230,6 +266,13 @@ public void Version_OnResponse(int httpStatus, JSON body, const char[] error, an
 	g_iVersionGlobal[3] = obj.GetInt("build");
 	obj.GetString("version", g_sVersionGlobal, sizeof(g_sVersionGlobal));
 	s_bVersionRequired = obj.GetBool("required");
+	char commit[48], releasedAt[32];
+	obj.GetString("commit", commit, sizeof(commit));
+	if (obj.HasKey("releasedAt") && !obj.IsNull("releasedAt"))
+	{
+		obj.GetString("releasedAt", releasedAt, sizeof(releasedAt));
+	}
+	Version_KeepRelease(commit, releasedAt);
 	g_bVersionKnown = true;
 	Version_Evaluate();
 }
@@ -254,6 +297,10 @@ static bool Version_ReadSection()
 	g_iVersionGlobal[3] = build;
 	strcopy(g_sVersionGlobal, sizeof(g_sVersionGlobal), published);
 	s_bVersionRequired = required != 0;
+	char commit[48], releasedAt[32];
+	TitanAPI_GetServerString("version.commit", commit, sizeof(commit));
+	TitanAPI_GetServerString("version.releasedAt", releasedAt, sizeof(releasedAt));
+	Version_KeepRelease(commit, releasedAt);
 	g_bVersionKnown = true;
 	return true;
 }
