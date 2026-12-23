@@ -188,6 +188,44 @@
 				}
 			}
 
+			// titan-mvm (#1675): a full refund gives the kit again after each upgrade step.
+			"CUpgrades::GrantOrRemoveAllUpgrades"
+			{
+				"signature"	"CUpgrades::GrantOrRemoveAllUpgrades"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"entity"
+				"arguments"
+				{
+					"pTFPlayer"
+					{
+						"type"	"cbaseentity"
+					}
+					"bRemove"
+					{
+						"type"	"bool"
+					}
+					"bRefund"
+					{
+						"type"	"bool"
+					}
+				}
+			}
+			"CTFPlayer::Regenerate"
+			{
+				"signature"	"CTFPlayer::Regenerate"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"entity"
+				"arguments"
+				{
+					"bRefillHealthAndAmmo"
+					{
+						"type"	"bool"
+					}
+				}
+			}
+
 			// titan-mvm (#900): a full refund tells every player about each upgrade step, with cost 0.
 			"CMannVsMachineStats::PlayerEvent_Upgraded"
 			{
@@ -400,6 +438,19 @@
 			{
 				"library"	"server"
 				"linux"		"@g_MannVsMachineUpgrades"
+			}
+
+			// titan-mvm (#1675): a full refund. 32-bit only: the plugin reads the memory.
+			"CUpgrades::GrantOrRemoveAllUpgrades"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CUpgrades24GrantOrRemoveAllUpgradesEP9CTFPlayerbb"
+			}
+
+			"CTFPlayer::Regenerate"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CTFPlayer10RegenerateEb"
 			}
 
 			// titan-mvm (#1675): each player their own upgrade list. 32-bit only as well.

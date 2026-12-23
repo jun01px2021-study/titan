@@ -43,6 +43,7 @@
 // by Set Cash or a Cash Pack stays after a lost wave (TitanMvm_GiveCash, #1327). cash-carry and
 // cash-carry-pure: a Cash Pack used in setup carries over when the mission changes first (#1539).
 // upgrade-net: a big upgrade buy no longer overflows the player's connection (#900).
+// upgrade-refund: a full refund gives the kit once, not once for each upgrade step (#1675).
 // inspect-cash: the real cash of the player you inspect, in chat (#1327).
 // upgrade-lists, -pure, -read and -players: each player their own upgrade list on Machine Attacks (#1675).
 // autoupgrade-carry: a slot's upgrades work on a robot, Legend or loadout weapon in it too (#1647).
@@ -139,6 +140,7 @@
 #include "titan-mvm/cash-carry-pure.sp"
 #include "titan-mvm/cash-carry.sp"
 #include "titan-mvm/upgrade-net.sp"
+#include "titan-mvm/upgrade-refund.sp"
 #include "titan-mvm/inspect-cash.sp"
 #include "titan-mvm/charge-pure.sp"
 #include "titan-mvm/charge.sp"
@@ -237,6 +239,7 @@ public void OnPluginStart()
 	CashKeep_Init();
 	CashCarry_Init();
 	UpgradeNet_Init();
+	UpRefund_Init();
 	UpLists_Init();
 	Charge_Init();
 	Special_Init();

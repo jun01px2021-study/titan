@@ -99,6 +99,11 @@ bool Here(int bot)
 
 Action Tick(Handle timer)
 {
+	if (g_iStep > 0)
+	{
+		Human(g_iScout);
+		Human(g_iSoldier);
+	}
 	if (g_iStep > 1)
 	{
 		Keep(g_iScout);
@@ -224,9 +229,16 @@ Action Tick(Handle timer)
 			FakeClientCommand(g_iSoldier, "sm_autoupgrade off");
 			Refund(g_iScout, "Scout");
 			Refund(g_iSoldier, "Soldier");
+			g_iStep = 47;
+			g_iWait = 1;
+		}
+		case 47:
+		{
+			Gone(g_iScout);
+			Gone(g_iSoldier);
 			g_iStep = 40;
 		}
-		// 40 to 46 come before this one.
+		// 40 to 47 come before this one.
 		case 31:
 		{
 			if (!g_bOwn)
@@ -332,6 +344,15 @@ void Join(int bot, TFClassType class)
 	TF2_RespawnPlayer(bot);
 }
 
+/** TF2 keeps no record of what a bot bought, and counts no bot before a wave. So for TF2 these two are players. */
+void Human(int bot)
+{
+	if (bot > 0 && IsClientInGame(bot))
+	{
+		SetEntityFlags(bot, GetEntityFlags(bot) & ~FL_FAKECLIENT);
+	}
+}
+
 /** The robots of the wave cannot end the test. */
 void Keep(int bot)
 {
@@ -351,6 +372,8 @@ void StartWave()
 {
 	FakeClientCommand(g_iScout, "tournament_player_readystate 1");
 	FakeClientCommand(g_iSoldier, "tournament_player_readystate 1");
+	FindConVar("tf_mvm_min_players_to_start").IntValue = 0;
+	GameRules_SetProp("m_bAwaitingReadyRestart", 0);
 	GameRules_SetPropFloat("m_flRestartRoundTime", GetGameTime() + 1.0);
 }
 

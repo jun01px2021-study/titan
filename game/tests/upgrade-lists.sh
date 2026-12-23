@@ -40,6 +40,9 @@ for a in metamod sourcemod ripext; do bash "$ROOT/game/scripts/vendor.sh" fetch 
 rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
 cp /tmp/plugins/{titan-api,titan-mvm,upgrade-lists-test}.smx $SM/plugins/
 cp -r "$ROOT"/game/tf/addons/sourcemod/{gamedata,translations} $SM/
+# tf_econ_data, the release the servers have (game/server/setup-addons.sh); its gamedata is the repo's
+curl -fsSL --retry 3 -o $SM/plugins/tf_econ_data.smx https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.10/tf_econ_data.smx
+sha256sum -c <<<"80fc257d32165fd14fa71cb8616a66dcf2e233a0ee0155e78bc36be85180ca67  $SM/plugins/tf_econ_data.smx" || die "another tf_econ_data"
 mkdir -p $SM/logs $SM/data $TF/scripts/{population,ma_pu}
 cp "$ROOT"/game/custom/mvm/population/mvm_ma_*.pop $TF/scripts/population/
 cp "$ROOT"/game/custom/mvm/scripts/ma_pu/*.txt $TF/scripts/ma_pu/
@@ -129,6 +132,7 @@ else
 	wait_for 240 "UPTEST DONE off" 1 || die "the second test did not end"
 	check "off: the Scout's sign holds the Soldier's cash, as today" "autoupgrade: \S+ soldier .*list-of-scout"
 	check "off: the Scout buys" "autoupgrade: \S+ scout buy .* MA-list"
+	check "a full refund gives the kit once" "titan-mvm: full refund account=[0-9]+ looked at [0-9]+ of 2[0-9]+ upgrades, kits held back [1-9]"
 	check "a refund was measured with it on" "UPTEST refund own Scout"
 	check "a refund was measured with it off" "UPTEST refund off Scout"
 fi

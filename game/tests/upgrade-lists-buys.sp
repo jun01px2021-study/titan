@@ -204,7 +204,7 @@ void Sell(int bot, const char[] part)
 
 void Clear(int bot)
 {
-	SetVariantString("self.GrantOrRemoveAllUpgrades(true, false)");
+	SetVariantString("self.GrantOrRemoveAllUpgrades(true, true)");
 	AcceptEntityInput(bot, "RunScriptCode");
 }
 
@@ -227,6 +227,35 @@ void Refund(int bot, const char[] name)
 	delete clock;
 	LogMessage("UPTEST refund %s %s: %.2f ms for %d cash back, %.2f ms with nothing left (%d)", g_bOwn ? "own" : "off", name, took[0], back[0], took[1], back[1]);
 	Check(took[0] < 50.0, "a full refund of the %s takes %.2f ms, under 50", name, took[0]);
+}
+
+/** Nothing is left of what they had. Their own weapons have no attributes. */
+void Gone(int bot)
+{
+	ArrayList list = ReadList("mvm_pu");
+	if (list == null || !Here(bot))
+	{
+		Check(false, "%N cannot be looked at after a refund", bot);
+		delete list;
+		return;
+	}
+	int left = 0;
+	Entry entry;
+	for (int place = 0; place < list.Length; place++)
+	{
+		list.GetArray(place, entry, sizeof(entry));
+		for (int slot = -1; slot < 3 && entry.group < 2; slot++)
+		{
+			float value = Attribute(bot, slot, entry.attr);
+			if (value != NO_ATTR)
+			{
+				left++;
+				LogMessage("UPTEST wrong: %N still has \"%s\" on slot %d after a refund: %f", bot, entry.attr, slot, value);
+			}
+		}
+	}
+	Check(left == 0, "%N has %d upgrades left after a full refund", bot, left);
+	delete list;
 }
 
 /* ------------------------------ what stays -------------------------------- */
