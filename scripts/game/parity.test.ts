@@ -131,6 +131,7 @@ describe("contract events are emitted by their declared emitters", () => {
 		"legend.loot titan-legends", // #863: the robot loot report comes next
 		"items.weapon.keep titan-legends", // #1348: the plugins send it next
 		"items.weapon.keep titan-robotweapons", // #1348
+		"items.weapon.wear titan-robotweapons", // #1599: the plugin half sends it
 	]);
 	/**
 	 * Pairs the plugin no longer sends: the API still accepts them from a
