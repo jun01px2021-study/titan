@@ -16,6 +16,7 @@ import { useState } from "react";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryError } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
+import { roleOf } from "@/lib/staff-role";
 
 import { ApproveDialog } from "./approve-dialog";
 import {
@@ -143,7 +144,7 @@ export function MissionReviewActions({
 			<div className="grid gap-3">
 				{saved ? <SavedNote result={saved} /> : null}
 				<ReviewActions
-					admin={hasRole(me?.user.role, "admin")}
+					admin={hasRole(roleOf(me), "admin")}
 					detail={query.data}
 					onChanged={onChanged}
 					onSaved={setSaved}

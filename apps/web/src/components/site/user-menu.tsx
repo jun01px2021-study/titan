@@ -46,6 +46,7 @@ import { profileHref } from "@/components/site/user-chip";
 import { consoleName } from "@/config/console-name";
 import { useLook } from "@/hooks/use-look";
 import { ACCENTS, parseAccent } from "@/lib/accent";
+import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
 import type { Me } from "@/lib/types";
 import {
@@ -59,7 +60,7 @@ import { BalanceTiles } from "./balances";
 import { DisplaySwitchItems, DisplaySwitchRows } from "./display-switches";
 import { useSetAccent } from "./look-sync";
 import { MenuFinePrint } from "./menu-fine-print";
-import { MyMarks, roleOf } from "./my-marks";
+import { MyMarks } from "./my-marks";
 import { StudioMenuItem, StudioSheetLink } from "./studio-row";
 import { ThemePill, ThemeSnowRow, ThemeSubmenu } from "./theme-options";
 

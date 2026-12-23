@@ -18,6 +18,7 @@ import { SIDE_TITLE } from "@/components/site/section-title";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { linkKind } from "@/lib/file-progress";
+import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
 import { CommentsSection, errorMessage, ReasonDialog } from "./client";
 import { DefaultThumbnail } from "./default-thumbnail";
@@ -106,7 +107,7 @@ function Toolbar({
 			onChanged={onChanged}
 			permissions={permissions}
 		>
-			{hasRole(me?.user.role, "mod") && !submission.deleted ? (
+			{hasRole(roleOf(me), "mod") && !submission.deleted ? (
 				<ReasonDialog
 					confirmLabel="Delete"
 					onConfirm={(reason) => remove.mutate(reason)}
@@ -231,7 +232,7 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 						<PlacementPanel result={s.result} submissionId={id} />
 					) : null}
 					{/* Moderators: how far the accepted item is on its way to players (#679). */}
-					{s.type === "Item" && hasRole(me?.user.role, "mod") ? (
+					{s.type === "Item" && hasRole(roleOf(me), "mod") ? (
 						<PublishPanel result={s.result} submissionId={id} />
 					) : null}
 					{/* Votes, favourite, "Add to collection", "In N collections". */}

@@ -258,6 +258,11 @@ export interface Account {
 	plus: boolean;
 	/** The titan.tf account's zone (#960); null, "" or absent: this computer's. */
 	timezone?: string | null;
+	/**
+	 * Staff only (#484): the role itself, because `user.role` is "user" until
+	 * the second step is done; null or absent for a player.
+	 */
+	twoStep?: { role: string } | null;
 	unreadNotifications: number;
 	user: {
 		id: string;

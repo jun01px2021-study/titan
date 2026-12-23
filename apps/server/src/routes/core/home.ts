@@ -30,6 +30,7 @@ import {
 	validate,
 } from "../../lib/http";
 import { isInGame } from "../../lib/in-game/session";
+import { shownRole } from "../../lib/staff-buttons";
 import { getActiveBan } from "../../services/core/bans";
 import {
 	findBirthdaysToday,
@@ -177,8 +178,8 @@ export const homeRoutes = new Hono<AppEnv>()
 						// Their own day, even when they are not among the listed faces.
 						birthday: isBirthdayToday(profile),
 						needsSetup: profile ? !profile.settings?.setupCompleted : false,
-						plus: isPlus(profile, user.role),
-						staff: hasRole(user.role, "mod"),
+						plus: isPlus(profile, shownRole(user.role)),
+						staff: hasRole(shownRole(user.role), "mod"),
 					}
 				: null,
 		};

@@ -11127,6 +11127,25 @@
 						"description": "`NOT_FOUND`",
 						"x-error-codes": ["NOT_FOUND"]
 					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NO_METHOD`",
+						"x-error-codes": ["NO_METHOD"]
+					},
 					"default": {
 						"content": {
 							"application/json": {
@@ -11147,7 +11166,7 @@
 					}
 				},
 				"tags": ["admin"],
-				"summary": "Reset a staff member's two-step sign-in after a lost device, or give them time to set it up",
+				"summary": "Reset a staff member's two-step sign-in after a lost device",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{
@@ -36224,7 +36243,7 @@
 													"type": "string",
 													"description": "The real role: user.role is \"user\" while staff tools are closed"
 												},
-												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
+												"state": {"type":"string","enum":["ok","confirm","setup"]}
 											},
 											"required": ["enforceAt","role","state"],
 											"additionalProperties": false
@@ -40161,15 +40180,30 @@
 											"description": "Critical actions stay quiet until then on this session",
 											"type": ["string","null"]
 										},
+										"email": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"address": {"type":"string","description":"Where it goes, mostly hidden"},
+														"canSendAt": {
+															"description": "A new mail can be asked for from then on; null = now",
+															"type": ["string","null"]
+														},
+														"state": {"type":"string","enum":["needed","sent","done"]}
+													},
+													"required": ["address","canSendAt","state"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											],
+											"description": "The code by email a first method needs; null when none is needed"
+										},
 										"enforceAt": {
-											"description": "When staff need a second step; null while not switched on",
+											"description": "Since when staff need a second step; null while switched off",
 											"type": ["string","null"]
 										},
 										"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
-										"needsOwner": {
-											"type": "boolean",
-											"description": "The time to add a first method is over; an owner allows it"
-										},
 										"passkeys": {
 											"type": "array",
 											"items": {
@@ -40200,14 +40234,14 @@
 											]
 										},
 										"role": {"type":"string"},
-										"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
+										"state": {"type":"string","enum":["ok","confirm","setup"]}
 									},
 									"required": [
 										"app",
 										"confirmedUntil",
+										"email",
 										"enforceAt",
 										"freshSignIn",
-										"needsOwner",
 										"passkeys",
 										"recovery",
 										"role",
@@ -40276,15 +40310,30 @@
 													"description": "Critical actions stay quiet until then on this session",
 													"type": ["string","null"]
 												},
+												"email": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"address": {"type":"string","description":"Where it goes, mostly hidden"},
+																"canSendAt": {
+																	"description": "A new mail can be asked for from then on; null = now",
+																	"type": ["string","null"]
+																},
+																"state": {"type":"string","enum":["needed","sent","done"]}
+															},
+															"required": ["address","canSendAt","state"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													],
+													"description": "The code by email a first method needs; null when none is needed"
+												},
 												"enforceAt": {
-													"description": "When staff need a second step; null while not switched on",
+													"description": "Since when staff need a second step; null while switched off",
 													"type": ["string","null"]
 												},
 												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
-												"needsOwner": {
-													"type": "boolean",
-													"description": "The time to add a first method is over; an owner allows it"
-												},
 												"passkeys": {
 													"type": "array",
 													"items": {
@@ -40315,14 +40364,14 @@
 													]
 												},
 												"role": {"type":"string"},
-												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
+												"state": {"type":"string","enum":["ok","confirm","setup"]}
 											},
 											"required": [
 												"app",
 												"confirmedUntil",
+												"email",
 												"enforceAt",
 												"freshSignIn",
-												"needsOwner",
 												"passkeys",
 												"recovery",
 												"role",
@@ -40474,8 +40523,8 @@
 								}
 							}
 						},
-						"description": "`TWO_STEP_REQUIRED`; `TWO_STEP_OWNER_NEEDED`",
-						"x-error-codes": ["TWO_STEP_REQUIRED","TWO_STEP_OWNER_NEEDED"]
+						"description": "`TWO_STEP_REQUIRED`; `TWO_STEP_EMAIL_NEEDED`",
+						"x-error-codes": ["TWO_STEP_REQUIRED","TWO_STEP_EMAIL_NEEDED"]
 					},
 					"default": {
 						"content": {
@@ -40543,15 +40592,30 @@
 													"description": "Critical actions stay quiet until then on this session",
 													"type": ["string","null"]
 												},
+												"email": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"address": {"type":"string","description":"Where it goes, mostly hidden"},
+																"canSendAt": {
+																	"description": "A new mail can be asked for from then on; null = now",
+																	"type": ["string","null"]
+																},
+																"state": {"type":"string","enum":["needed","sent","done"]}
+															},
+															"required": ["address","canSendAt","state"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													],
+													"description": "The code by email a first method needs; null when none is needed"
+												},
 												"enforceAt": {
-													"description": "When staff need a second step; null while not switched on",
+													"description": "Since when staff need a second step; null while switched off",
 													"type": ["string","null"]
 												},
 												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
-												"needsOwner": {
-													"type": "boolean",
-													"description": "The time to add a first method is over; an owner allows it"
-												},
 												"passkeys": {
 													"type": "array",
 													"items": {
@@ -40582,14 +40646,14 @@
 													]
 												},
 												"role": {"type":"string"},
-												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
+												"state": {"type":"string","enum":["ok","confirm","setup"]}
 											},
 											"required": [
 												"app",
 												"confirmedUntil",
+												"email",
 												"enforceAt",
 												"freshSignIn",
-												"needsOwner",
 												"passkeys",
 												"recovery",
 												"role",
@@ -40640,8 +40704,8 @@
 								}
 							}
 						},
-						"description": "`TWO_STEP_REQUIRED`; `TWO_STEP_OWNER_NEEDED`",
-						"x-error-codes": ["TWO_STEP_REQUIRED","TWO_STEP_OWNER_NEEDED"]
+						"description": "`TWO_STEP_REQUIRED`; `TWO_STEP_EMAIL_NEEDED`",
+						"x-error-codes": ["TWO_STEP_REQUIRED","TWO_STEP_EMAIL_NEEDED"]
 					},
 					"default": {
 						"content": {
@@ -40935,15 +40999,30 @@
 													"description": "Critical actions stay quiet until then on this session",
 													"type": ["string","null"]
 												},
+												"email": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"address": {"type":"string","description":"Where it goes, mostly hidden"},
+																"canSendAt": {
+																	"description": "A new mail can be asked for from then on; null = now",
+																	"type": ["string","null"]
+																},
+																"state": {"type":"string","enum":["needed","sent","done"]}
+															},
+															"required": ["address","canSendAt","state"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													],
+													"description": "The code by email a first method needs; null when none is needed"
+												},
 												"enforceAt": {
-													"description": "When staff need a second step; null while not switched on",
+													"description": "Since when staff need a second step; null while switched off",
 													"type": ["string","null"]
 												},
 												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
-												"needsOwner": {
-													"type": "boolean",
-													"description": "The time to add a first method is over; an owner allows it"
-												},
 												"passkeys": {
 													"type": "array",
 													"items": {
@@ -40974,14 +41053,14 @@
 													]
 												},
 												"role": {"type":"string"},
-												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
+												"state": {"type":"string","enum":["ok","confirm","setup"]}
 											},
 											"required": [
 												"app",
 												"confirmedUntil",
+												"email",
 												"enforceAt",
 												"freshSignIn",
-												"needsOwner",
 												"passkeys",
 												"recovery",
 												"role",
@@ -41032,8 +41111,8 @@
 								}
 							}
 						},
-						"description": "`TWO_STEP_REQUIRED`; `TWO_STEP_OWNER_NEEDED`",
-						"x-error-codes": ["TWO_STEP_REQUIRED","TWO_STEP_OWNER_NEEDED"]
+						"description": "`TWO_STEP_REQUIRED`; `TWO_STEP_EMAIL_NEEDED`",
+						"x-error-codes": ["TWO_STEP_REQUIRED","TWO_STEP_EMAIL_NEEDED"]
 					},
 					"default": {
 						"content": {
@@ -41125,15 +41204,30 @@
 													"description": "Critical actions stay quiet until then on this session",
 													"type": ["string","null"]
 												},
+												"email": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"address": {"type":"string","description":"Where it goes, mostly hidden"},
+																"canSendAt": {
+																	"description": "A new mail can be asked for from then on; null = now",
+																	"type": ["string","null"]
+																},
+																"state": {"type":"string","enum":["needed","sent","done"]}
+															},
+															"required": ["address","canSendAt","state"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													],
+													"description": "The code by email a first method needs; null when none is needed"
+												},
 												"enforceAt": {
-													"description": "When staff need a second step; null while not switched on",
+													"description": "Since when staff need a second step; null while switched off",
 													"type": ["string","null"]
 												},
 												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
-												"needsOwner": {
-													"type": "boolean",
-													"description": "The time to add a first method is over; an owner allows it"
-												},
 												"passkeys": {
 													"type": "array",
 													"items": {
@@ -41164,14 +41258,14 @@
 													]
 												},
 												"role": {"type":"string"},
-												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
+												"state": {"type":"string","enum":["ok","confirm","setup"]}
 											},
 											"required": [
 												"app",
 												"confirmedUntil",
+												"email",
 												"enforceAt",
 												"freshSignIn",
-												"needsOwner",
 												"passkeys",
 												"recovery",
 												"role",
@@ -41312,8 +41406,8 @@
 								}
 							}
 						},
-						"description": "`TWO_STEP_REQUIRED`; `TWO_STEP_OWNER_NEEDED`",
-						"x-error-codes": ["TWO_STEP_REQUIRED","TWO_STEP_OWNER_NEEDED"]
+						"description": "`TWO_STEP_REQUIRED`; `TWO_STEP_EMAIL_NEEDED`",
+						"x-error-codes": ["TWO_STEP_REQUIRED","TWO_STEP_EMAIL_NEEDED"]
 					},
 					"default": {
 						"content": {
@@ -41381,15 +41475,30 @@
 													"description": "Critical actions stay quiet until then on this session",
 													"type": ["string","null"]
 												},
+												"email": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"address": {"type":"string","description":"Where it goes, mostly hidden"},
+																"canSendAt": {
+																	"description": "A new mail can be asked for from then on; null = now",
+																	"type": ["string","null"]
+																},
+																"state": {"type":"string","enum":["needed","sent","done"]}
+															},
+															"required": ["address","canSendAt","state"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													],
+													"description": "The code by email a first method needs; null when none is needed"
+												},
 												"enforceAt": {
-													"description": "When staff need a second step; null while not switched on",
+													"description": "Since when staff need a second step; null while switched off",
 													"type": ["string","null"]
 												},
 												"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
-												"needsOwner": {
-													"type": "boolean",
-													"description": "The time to add a first method is over; an owner allows it"
-												},
 												"passkeys": {
 													"type": "array",
 													"items": {
@@ -41420,14 +41529,14 @@
 													]
 												},
 												"role": {"type":"string"},
-												"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
+												"state": {"type":"string","enum":["ok","confirm","setup"]}
 											},
 											"required": [
 												"app",
 												"confirmedUntil",
+												"email",
 												"enforceAt",
 												"freshSignIn",
-												"needsOwner",
 												"passkeys",
 												"recovery",
 												"role",
@@ -41492,6 +41601,377 @@
 						"schema": {"format":"uuid","type":"string"}
 					}
 				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/core/two-step/setup-email": {
+			"post": {
+				"operationId": "post_api_core_two_step_setup_email",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"app": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"enabledAt":{"type":"string"}},
+													"required": ["enabledAt"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"confirmedUntil": {
+											"description": "Critical actions stay quiet until then on this session",
+											"type": ["string","null"]
+										},
+										"email": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"address": {"type":"string","description":"Where it goes, mostly hidden"},
+														"canSendAt": {
+															"description": "A new mail can be asked for from then on; null = now",
+															"type": ["string","null"]
+														},
+														"state": {"type":"string","enum":["needed","sent","done"]}
+													},
+													"required": ["address","canSendAt","state"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											],
+											"description": "The code by email a first method needs; null when none is needed"
+										},
+										"enforceAt": {
+											"description": "Since when staff need a second step; null while switched off",
+											"type": ["string","null"]
+										},
+										"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
+										"passkeys": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"id": {"type":"string"},
+													"lastUsedAt": {"type":["string","null"]},
+													"name": {"type":"string"}
+												},
+												"required": ["createdAt","id","lastUsedAt","name"],
+												"additionalProperties": false
+											}
+										},
+										"recovery": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"left": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"madeAt": {"type":"string"},
+														"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["left","madeAt","total"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"role": {"type":"string"},
+										"state": {"type":"string","enum":["ok","confirm","setup"]}
+									},
+									"required": [
+										"app",
+										"confirmedUntil",
+										"email",
+										"enforceAt",
+										"freshSignIn",
+										"passkeys",
+										"recovery",
+										"role",
+										"state"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`REAUTH_REQUIRED`",
+						"x-error-codes": ["REAUTH_REQUIRED"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NO_EMAIL_NEEDED`",
+						"x-error-codes": ["NO_EMAIL_NEEDED"]
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`CODE_RECENT`",
+						"x-error-codes": ["CODE_RECENT"]
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`EMAIL_DISABLED`",
+						"x-error-codes": ["EMAIL_DISABLED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Email the one-time code for a first two-step method",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/core/two-step/setup-email/confirm": {
+			"post": {
+				"operationId": "post_api_core_two_step_setup_email_confirm",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"app": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"enabledAt":{"type":"string"}},
+													"required": ["enabledAt"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"confirmedUntil": {
+											"description": "Critical actions stay quiet until then on this session",
+											"type": ["string","null"]
+										},
+										"email": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"address": {"type":"string","description":"Where it goes, mostly hidden"},
+														"canSendAt": {
+															"description": "A new mail can be asked for from then on; null = now",
+															"type": ["string","null"]
+														},
+														"state": {"type":"string","enum":["needed","sent","done"]}
+													},
+													"required": ["address","canSendAt","state"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											],
+											"description": "The code by email a first method needs; null when none is needed"
+										},
+										"enforceAt": {
+											"description": "Since when staff need a second step; null while switched off",
+											"type": ["string","null"]
+										},
+										"freshSignIn": {"type":"boolean","description":"Signed in with Steam in the last 10 minutes"},
+										"passkeys": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"id": {"type":"string"},
+													"lastUsedAt": {"type":["string","null"]},
+													"name": {"type":"string"}
+												},
+												"required": ["createdAt","id","lastUsedAt","name"],
+												"additionalProperties": false
+											}
+										},
+										"recovery": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"left": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"madeAt": {"type":"string"},
+														"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["left","madeAt","total"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"role": {"type":"string"},
+										"state": {"type":"string","enum":["ok","confirm","setup"]}
+									},
+									"required": [
+										"app",
+										"confirmedUntil",
+										"email",
+										"enforceAt",
+										"freshSignIn",
+										"passkeys",
+										"recovery",
+										"role",
+										"state"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`WRONG_CODE`",
+						"x-error-codes": ["WRONG_CODE"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["core"],
+				"summary": "Use the emailed code for a first two-step method",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"code":{"type":"string","minLength":1,"maxLength":32}},
+								"required": ["code"]
+							}
+						}
+					},
+					"required": true
+				},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -41672,7 +42152,7 @@
 															"type": "string",
 															"description": "The real role: user.role is \"user\" while staff tools are closed"
 														},
-														"state": {"type":"string","enum":["ok","notice","confirm","setup"]}
+														"state": {"type":"string","enum":["ok","confirm","setup"]}
 													},
 													"required": ["enforceAt","role","state"],
 													"additionalProperties": false

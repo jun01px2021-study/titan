@@ -13,6 +13,7 @@ import {
 	type WorkshopType,
 } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
+import { asShown } from "../../lib/staff-buttons";
 import { renderContentMarkdown } from "../core/format";
 import { phraseSearch, SEARCH_MAX_TIME_MS } from "../core/text-search";
 
@@ -240,7 +241,8 @@ export async function getSubmissionDetail(
 	// What was made in the Item Designer, and what this viewer may do with its sound.
 	const design = await loadDesignView(doc, actor);
 	const mission = await loadMissionView(doc, actor);
-	const mod = isModerator(actor?.role);
+	const shown = asShown(actor);
+	const mod = isModerator(shown?.role);
 	const owner = Boolean(actor && String(doc.userId) === actor.id);
 	const result = (doc.result ?? "pending") as ReviewResult;
 	return {
@@ -269,7 +271,7 @@ export async function getSubmissionDetail(
 			// Staff accept a mission into mission pools instead (`mission.canReview`).
 			canAccept: mod && result !== "accepted" && mission === null,
 			canClose: mod || (owner && result !== "accepted"),
-			canEdit: canEditSubmission(doc, actor),
+			canEdit: canEditSubmission(doc, shown),
 		},
 		rating: ratingSummary(doc.ratingYes ?? 0, doc.ratingNo ?? 0),
 		stats: stats.map((s) => ({

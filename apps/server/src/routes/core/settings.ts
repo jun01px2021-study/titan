@@ -22,6 +22,8 @@ import { idempotent } from "../../lib/idempotency";
 import { isInGame, needsSteamSignIn } from "../../lib/in-game/session";
 import { describe } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
+import { shownRole } from "../../lib/staff-buttons";
+import { confirmQuiet } from "../../lib/staff-gate";
 import { auth } from "../../services";
 import {
 	steamPictureOf,
@@ -52,6 +54,7 @@ import {
 } from "../../services/core/settings";
 import { levelTag } from "../../services/core/shown-level";
 import { cleanPersonaName, fetchSteamSummary } from "../../services/core/steam";
+import { normalizeAddress } from "../../services/email/outbox";
 import {
 	switchedOff,
 	withdrawMoments,
@@ -189,7 +192,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 				steamId: p.steamId,
 			},
 			plus: {
-				active: isPlus(p, user.role),
+				active: isPlus(p, shownRole(user.role)),
 				background: p.background,
 				customTitle: p.customTitle,
 				customTitleColor: p.customTitleColor,
@@ -234,6 +237,11 @@ export const settingsRoutes = new Hono<AppEnv>()
 				}
 			}
 			if (body.contactEmail !== undefined) {
+				const old = normalizeAddress(profile.contactEmail ?? "");
+				if (normalizeAddress(body.contactEmail) !== old) {
+					// Staff: a first second step is confirmed by this address.
+					confirmQuiet(c);
+				}
 				$set.contactEmail = body.contactEmail;
 			}
 			if (body.statusText !== undefined) {
@@ -334,7 +342,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 			const patch =
 				levelTiers === undefined ? rest : { ...rest, chatPrefix: levelTiers };
 			assertMayChange(patch, {
-				plus: isPlus(profile, user.role),
+				plus: isPlus(profile, shownRole(user.role)),
 				role: user.role,
 			});
 			await savePlayerSettings(profile._id, patch);
@@ -397,7 +405,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const user = currentUser(c);
 			const profile = currentProfile(c);
-			if (!isPlus(profile, user.role)) {
+			if (!isPlus(profile, shownRole(user.role))) {
 				throw forbidden("Titan+ is required");
 			}
 			const body = c.req.valid("json");

@@ -35,6 +35,7 @@ import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { openCustomise } from "@/hooks/use-nav-layout";
 import { usePrimaryNav } from "@/hooks/use-primary-nav";
+import { viewerOf } from "@/lib/staff-role";
 
 import { CommandMenu } from "./command-menu";
 import { FestiveNav, useOnFestiveRow } from "./festive-nav";
@@ -263,7 +264,7 @@ export function NavList({
 }) {
 	const pathname = usePathname();
 	const { data: me } = useMe();
-	const viewer = me?.user ?? null;
+	const viewer = viewerOf(me);
 	const flags = useFlags();
 	const moreId = useId();
 

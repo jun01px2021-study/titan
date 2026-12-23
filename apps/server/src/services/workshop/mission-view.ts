@@ -5,6 +5,7 @@ import { missionKey } from "@hype/contracts/staff-mission-pools";
 import type { WorkshopMissionView } from "@hype/contracts/workshop";
 import { GameServerModel, ServerMissionModel } from "@hype/db";
 
+import { shownRole } from "../../lib/staff-buttons";
 import { publicServerName } from "../servers/costs";
 import { liveHostnames } from "../servers/live-names";
 import {
@@ -81,7 +82,10 @@ export async function loadMissionView(
 	return {
 		allowCopy: mission.allowCopy === true,
 		approvedVersion: mission.approvedVersion ?? null,
-		canReview: staff && !doc.deleted && (doc.result ?? "pending") === "pending",
+		canReview:
+			isModerator(shownRole(actor?.role)) &&
+			!doc.deleted &&
+			(doc.result ?? "pending") === "pending",
 		checks: inside
 			? mission.checks.map(({ level, message }) => ({ level, message }))
 			: [],

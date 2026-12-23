@@ -24,6 +24,7 @@ import { usePrimaryNav } from "@/hooks/use-primary-nav";
 import { smallAvatar } from "@/lib/avatar";
 import { navId } from "@/lib/nav-layout";
 import type { NewBadgeId } from "@/lib/new-badges/registry";
+import { viewerOf } from "@/lib/staff-role";
 import { IntentLink } from "./intent-link";
 import { NewBadge } from "./new-badge";
 import {
@@ -149,7 +150,7 @@ export function BottomTabs() {
 	const { hidden } = usePrimaryNav();
 	const newRows = NEW_ROWS.filter(
 		(item) =>
-			isNavVisible(item, me?.user ?? null, flags) &&
+			isNavVisible(item, viewerOf(me), flags) &&
 			!hidden.includes(navId(item.href))
 	);
 

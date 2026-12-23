@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { accountRole } from "../lib/account-role";
 import { formatNumber } from "../lib/format";
 import { keys, useCommand } from "../lib/queries";
 import { openSitePage } from "../lib/site-pages";
@@ -60,7 +61,7 @@ const authorOf = (me: Account) => ({
 
 /** Your role's symbol beside your name, its name in the tooltip (#1502). */
 function MyMark({ me }: { me: Account }) {
-	const kind = roleMarkFor(me.user.role, me.plus);
+	const kind = roleMarkFor(accountRole(me), me.plus);
 	return kind ? <RoleMark kind={kind} /> : null;
 }
 
