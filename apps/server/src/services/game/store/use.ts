@@ -18,6 +18,7 @@ import {
 	type FragmentFunction,
 	type GrantedItem,
 	isCheatCodeFunction,
+	LIMITS,
 	STORE_USE_COOLDOWN_SECONDS,
 	type StoreUseKind,
 	type StoreUsePayload,
@@ -90,6 +91,12 @@ async function checkCooldown(ctx: EventCtx): Promise<void> {
 	const recent = await GameEventModel.exists({
 		_id: { $ne: ctx.gameEventId },
 		occurredAt: { $gt: since, $lte: ctx.occurredAt },
+		// Index { steamId, receivedAt }: only the last minutes, not every event
+		// the player ever sent (23,500 rows, 3 s on a busy disk, #1467). An
+		// event arrives at most this long before the time it carries.
+		receivedAt: {
+			$gt: new Date(since.getTime() - LIMITS.maxFutureSkewSeconds * 1000),
+		},
 		status: "applied",
 		steamId: ctx.steamId,
 		type: "store.use",
