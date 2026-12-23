@@ -4,7 +4,7 @@
 
 #define GUIDE_SIG 160   // longest "class:name#id.Output"
 #define GUIDE_LIST 480  // longest list of them, split by |
-#define GUIDE_ITEMS 8   // most outputs in one list
+#define GUIDE_ITEMS 10  // most outputs in one list
 
 #define GUIDE_QUIET 0   // no help yet
 #define GUIDE_CHAT 1    // a chat line
@@ -43,6 +43,12 @@ stock bool Guide_FightCounts(float sinceGoal, float limit)
 stock bool Guide_Closer(float best, float now, float step)
 {
 	return best < 0.0 || now <= best - step;
+}
+
+/** Two steps are part of the same wave. 0 is a step of any wave. */
+stock bool Guide_SameWave(int a, int b)
+{
+	return a == b || a == 0 || b == 0;
 }
 
 /** Split "class:name#id.Output". False when a part is missing (the name or the id may be). */

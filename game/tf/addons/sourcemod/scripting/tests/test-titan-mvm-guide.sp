@@ -25,6 +25,7 @@ public void OnPluginStart()
 	Tests_Run("Guide_Stage for new players", Test_StageNew);
 	Tests_Run("Guide_Closer", Test_Closer);
 	Tests_Run("Guide_FightCounts", Test_Fight);
+	Tests_Run("Guide_SameWave", Test_SameWave);
 	Tests_Run("Guide_Split", Test_Split);
 	Tests_Run("Guide_Same", Test_Same);
 	Tests_Run("Guide_InList", Test_InList);
@@ -70,6 +71,14 @@ void Test_Fight()
 	AssertTrue("a robot killed early", Guide_FightCounts(30.0, 120.0));
 	AssertFalse("only robots for 2 minutes", Guide_FightCounts(120.0, 120.0));
 	AssertFalse("never with 0", Guide_FightCounts(0.0, 0.0));
+}
+
+void Test_SameWave()
+{
+	AssertTrue("the same wave", Guide_SameWave(3, 3));
+	AssertFalse("a later wave", Guide_SameWave(3, 4));
+	AssertTrue("a step of any wave", Guide_SameWave(3, 0));
+	AssertTrue("a map with one wave", Guide_SameWave(0, 0));
 }
 
 void Test_Split()

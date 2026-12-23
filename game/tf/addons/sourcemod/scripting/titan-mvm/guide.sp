@@ -187,47 +187,67 @@ void Guide_Signal(const char[] sig)
 		return;
 	}
 	GuideStep step;
-	for (int i = s_iGuideStep; i < g_GuideSteps.Length; i++)
+	int found = Guide_Find(sig, true);
+	if (found != -1)
 	{
-		g_GuideSteps.GetArray(i, step);
-		if (!Guide_InList(step.done, sig))
+		if (found != s_iGuideStep)
 		{
-			continue;
+			Guide_Go(found); // the map went on without the steps before it
 		}
-		if (i != s_iGuideStep)
-		{
-			Guide_Go(i); // the map went on without the steps before it
-		}
+		g_GuideSteps.GetArray(found, step);
 		if (++s_iGuideCount < step.count)
 		{
 			Guide_Progress();
-			break;
 		}
-		Guide_Finish(step);
-		break;
+		else
+		{
+			Guide_Finish(step);
+		}
 	}
 	// The end of one step can be the start of the next.
-	for (int i = s_iGuideStep; i < g_GuideSteps.Length; i++)
+	found = Guide_Find(sig, false);
+	if (found != -1)
 	{
-		g_GuideSteps.GetArray(i, step);
-		if (Guide_InList(step.start, sig))
+		if (found != s_iGuideStep)
 		{
-			if (i != s_iGuideStep)
-			{
-				Guide_Go(i);
-			}
-			if (!s_bGuideStarted)
-			{
-				s_bGuideStarted = true;
-				s_fGuideBegan = GetGameTime();
-			}
-			return;
+			Guide_Go(found);
 		}
+		if (!s_bGuideStarted)
+		{
+			s_bGuideStarted = true;
+			s_fGuideBegan = GetGameTime();
+		}
+		return;
 	}
 	if (Guide_Current(step) && Guide_InList(step.use, sig))
 	{
 		Guide_Progress();
 	}
+}
+
+/** The first step from the current one on that ends (`done`) or begins at `sig`, -1 for none.
+ *  Only in the current step's wave: a tank or a wave start of this wave is not one of a later wave. */
+static int Guide_Find(const char[] sig, bool done)
+{
+	GuideStep step;
+	int wave = 0;
+	for (int i = s_iGuideStep; i < g_GuideSteps.Length; i++)
+	{
+		g_GuideSteps.GetArray(i, step);
+		if (i == s_iGuideStep)
+		{
+			wave = step.wave;
+		}
+		else if (!Guide_SameWave(wave, step.wave))
+		{
+			return -1;
+		}
+		if (Guide_InList(done ? step.done : step.start, sig))
+		{
+			return i;
+		}
+	}
+	return -1;
 }
 
 static void Guide_Finish(GuideStep step)
