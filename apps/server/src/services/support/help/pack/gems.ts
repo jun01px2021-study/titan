@@ -17,7 +17,7 @@ The rate is **1 gem = $0.30 credits**, with no fee. A conversion cannot be undon
 ## Other ways to get gems
 
 - **Play** on Titan servers. See [What are gems?](https://titan.tf/docs/economy/gems) for drop rates and bonuses.
-- **Buy gems with Refined Metal** on the [Pay by trade](/bank/trade) tab: 1 Refined Metal = 900 gems. Staff add the gems after they confirm your Steam trade.
+- **Buy gems with Refined Metal** on the [Pay by trade](/bank/trade) tab: 1 Refined Metal = 900 gems. The trade bot takes your Steam offer and the gems are added by themselves, usually within a minute.
 - **Referrals**: you and a friend can both earn gems. See [Referrals](/referrals).
 - **Promo codes** on [Promotions](/promotions), when a code gives gems.
 - **Another player** can send you gems with **Send** on their **Overview** tab.
@@ -31,7 +31,7 @@ Related: [Ledger](/bank/history), [Gems docs](https://titan.tf/docs/economy/gems
 		featured: false,
 		legacy: true,
 		number: 8,
-		revised: "2026-12-22T03:51:00.000Z",
+		revised: "2026-12-23T15:00:00.000Z",
 		slug: "gems-convert-credits-into-gems",
 		title: "How do I convert Titan credits into gems?",
 	},

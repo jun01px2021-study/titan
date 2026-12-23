@@ -63,8 +63,20 @@ export const botDonationSchema = z.object({
 });
 export type BotDonation = z.infer<typeof botDonationSchema>;
 
+/** What became of the player's newest gift offer. */
+export const botGiftOfferSchema = z.object({
+	at: z.iso.datetime(),
+	id: z.string(),
+	/** Why the bot did not keep it; null unless `refused`. */
+	message: z.string().nullable(),
+	state: z.enum(["accepting", "received", "refused"]),
+});
+export type BotGiftOffer = z.infer<typeof botGiftOfferSchema>;
+
 export const botDonationsSchema = z.object({
 	items: z.array(botDonationSchema),
+	/** The newest offer without an order in the last hour, or null. */
+	latest: botGiftOfferSchema.nullable(),
 	total: z.number().int(),
 	valueCents: z.number().int(),
 });

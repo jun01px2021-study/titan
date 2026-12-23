@@ -111,7 +111,7 @@ link to send to them. See [who can send you offers](/docs/economy/trading#who-ca
 | Exchange | Rate | Delivery |
 | --- | --- | --- |
 | Gems to credits | **1 gem = $0.30** credits | Instant, no fee |
-| TF2 Refined Metal to gems | **1 Refined = 900 gems** | Credited by staff after your trade |
+| TF2 Refined Metal to gems | **1 Refined = 900 gems** | Added by the trade bot when Steam finishes your trade |
 
 <Callout type="info">
   After converting gems to credits, reconnect to your current server for the change to
@@ -137,9 +137,9 @@ ticket](/docs/help/tickets) so we can investigate.
 
 ## Buying gems
 
-On the <SiteLink href="/bank/trade">Pay by trade</SiteLink> tab you pay with TF2 Refined Metal: send the metal in a Steam trade
-offer to the trade link shown there. Staff then credit the gems to your account and you
-get an **Order Delivered** notification.
+On the <SiteLink href="/bank/trade">Pay by trade</SiteLink> tab you pay with TF2 Refined Metal. The trade bot takes
+your Steam offer and the gems are added by themselves. See
+[the steps](#buying-gems-or-credits-with-tf2-metal).
 
 ## Buying TF2 keys and metal
 
@@ -150,37 +150,40 @@ for the exchange are not set up, the tab shows **Unavailable right now**.
 
 ## Buying gems or credits with TF2 metal
 
-The <SiteLink href="/bank/trade">Pay by trade</SiteLink> tab takes Refined Metal that you
-send by Steam trade. A person checks every trade, so it works as an order:
+The <SiteLink href="/bank/trade">Pay by trade</SiteLink> tab trades with our Steam bot. The same tab
+takes keys for Titan+, and keys for gems when the page offers it.
 
 <Steps>
 <Step>
 
-**Place a metal order.** Say how much Refined Metal you are sending and whether you want
-gems (any whole amount, up to **200 Refined** per order) or one of the credit packs.
-Placing the order changes no balance.
+**Start the trade.** Pick what you want and how you pay, then press **Start trade**. You get an
+order code. Starting an order changes no balance.
 
 </Step>
 <Step>
 
-**Send the metal** in one Steam trade offer to the trade URL the order shows.
+**Send the offer.** Press **Open Steam trade offer**, put in exactly the items of your order, ask
+for nothing back, and paste the code into the message.
 
 </Step>
 <Step>
 
-**Staff confirm it.** Your order says **Waiting for staff to confirm your trade** until a
-staff member has seen the metal arrive. Then the gems or credits are added and you get a
-notification.
+**The bot takes it.** It checks the offer and accepts it. When Steam finishes the trade, your gems,
+credits or Titan+ are added by themselves, usually within a minute. The page shows each step.
 
 </Step>
 </Steps>
 
 | Rule | Detail |
 | --- | --- |
-| One at a time | You can have **one** waiting metal order. Cancel it to place another |
-| Time limit | A waiting order closes by itself after **48 hours**. Nothing is credited |
-| Rejected | If no matching trade arrived, staff reject the order and tell you why |
-| Sent the metal but the order closed? | [Open a ticket](/docs/help/tickets) |
+| One at a time | You can have **one** open order. Cancel it to start another |
+| Time limit | A timer on the order shows how long the code works. When it runs out, nothing is taken |
+| Trade hold | Your Steam account needs the Steam Guard Mobile Authenticator without a trade hold |
+| Not taken | The page tells you why, for example a missing code or the wrong number of items. Your items stay with you |
+| Items sent but nothing added after 30 minutes? | [Open a ticket](/docs/help/tickets) |
+
+You can also give the bot TF2 items as a gift with **Give items on Steam** on the same tab. A gift
+has no order code and adds nothing to your account. The page shows when the bot has it.
 
 | Credit pack | You send | You get |
 | --- | --- | --- |

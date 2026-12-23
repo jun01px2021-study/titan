@@ -8,6 +8,9 @@ import {
 	closedNotice,
 	declineTitle,
 	donationItems,
+	GIFT_WAIT_MS,
+	giftNotice,
+	giftPollInterval,
 	isOpen,
 	isSlow,
 	itemArt,
@@ -165,6 +168,35 @@ describe("wording", () => {
 				{ count: 1, name: "Mann Co. Supply Crate Key" },
 			])
 		).toBe("2 x Refined Metal, 1 x Mann Co. Supply Crate Key");
+	});
+
+	test("a gift is followed from the click until the bot has answered", () => {
+		const offer = (state: "accepting" | "received" | "refused", id = "2") => ({
+			at: "2026-12-23T00:00:00.000Z",
+			id,
+			message: state === "refused" ? "One item is not tradable." : null,
+			state,
+		});
+		const sent = { at: 1000, before: "1" };
+		// Nothing sent, nothing said.
+		expect(giftNotice(null, null, 1000)).toBeNull();
+		expect(giftNotice(offer("received"), null, 1000)).toBeNull();
+		expect(giftPollInterval(offer("received"), null, 1000)).toBe(false);
+		// The offer from before the click is not the new one.
+		const old = offer("refused", "1");
+		expect(giftNotice(old, sent, 2000)?.title).toBe("Waiting for your offer");
+		expect(giftPollInterval(old, sent, 2000)).toBe(5000);
+		expect(giftPollInterval(old, sent, 1000 + GIFT_WAIT_MS)).toBe(false);
+		// On its way, kept, not taken.
+		expect(giftPollInterval(offer("accepting"), null, 2000)).toBe(5000);
+		expect(giftNotice(offer("received"), sent, 2000)?.title).toBe(
+			"Gift received. Thank you!"
+		);
+		expect(giftPollInterval(offer("received"), sent, 2000)).toBe(false);
+		expect(giftNotice(offer("refused"), sent, 2000)).toMatchObject({
+			failed: true,
+			message: "One item is not tradable.",
+		});
 	});
 
 	test("the heap grows with the amount", () => {

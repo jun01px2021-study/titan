@@ -1,5 +1,8 @@
 // Pure rules of the trade bot panel on /bank (unit-tested in view.test.ts).
-import type { BotOrderRequest } from "@hype/contracts/bot-exchange";
+import type {
+	BotGiftOffer,
+	BotOrderRequest,
+} from "@hype/contracts/bot-exchange";
 import {
 	BOT_ITEM_NAMES,
 	type BotItem,
@@ -53,6 +56,72 @@ export const donationItems = (
 	items: readonly { count: number; name: string }[]
 ): string =>
 	items.map((i) => `${formatNumberFull(i.count)} x ${i.name}`).join(", ");
+
+/* ---------------------------------- gifts --------------------------------- */
+
+/** The player went to Steam to give items: when, and the newest offer before that. */
+export interface GiftSent {
+	at: number;
+	before: string | null;
+}
+
+/** After this long without an offer, stop looking for one. */
+export const GIFT_WAIT_MS = 15 * 60_000;
+
+const isWaiting = (
+	latest: BotGiftOffer | null,
+	sent: GiftSent | null,
+	now: number
+): boolean =>
+	sent !== null &&
+	(latest?.id ?? null) === sent.before &&
+	now - sent.at < GIFT_WAIT_MS;
+
+/** What to say about the player's newest gift offer; null = nothing to say. */
+export function giftNotice(
+	latest: BotGiftOffer | null,
+	sent: GiftSent | null,
+	now: number
+): { failed: boolean; message: string; title: string } | null {
+	if (latest?.state === "accepting") {
+		return {
+			failed: false,
+			message: "Steam is moving your items. This can take a few minutes.",
+			title: "The bot is taking your gift",
+		};
+	}
+	if (isWaiting(latest, sent, now)) {
+		return {
+			failed: false,
+			message:
+				"Send the offer on Steam without an order code. This page shows when the bot has it.",
+			title: "Waiting for your offer",
+		};
+	}
+	if (latest?.state === "refused") {
+		return {
+			failed: true,
+			message: latest.message ?? "Your items were not taken.",
+			title: "The bot did not take your last gift",
+		};
+	}
+	if (latest && sent && latest.id !== sent.before) {
+		return {
+			failed: false,
+			message: "It is in the list below.",
+			title: "Gift received. Thank you!",
+		};
+	}
+	return null;
+}
+
+/** Ask often while an offer is on its way, else not at all. */
+export const giftPollInterval = (
+	latest: BotGiftOffer | null,
+	sent: GiftSent | null,
+	now: number
+): number | false =>
+	latest?.state === "accepting" || isWaiting(latest, sent, now) ? 5000 : false;
 
 export const orderGives = (o: Pick<KeyOrder, "give" | "itemCount">) =>
 	itemsLabel(o.give, o.itemCount);

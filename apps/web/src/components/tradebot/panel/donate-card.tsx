@@ -12,12 +12,19 @@ import {
 } from "@hype/ui/components/card";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLinkIcon } from "lucide-react";
+import { useState } from "react";
 
 import { formatUsd } from "@/components/commerce/format";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
+import { livePoll } from "@/lib/query-policy";
 
-import { donationItems } from "./view";
+import {
+	donationItems,
+	type GiftSent,
+	giftNotice,
+	giftPollInterval,
+} from "./view";
 
 /** Gifts listed on the card; the total counts all of them. */
 const SHOWN = 5;
@@ -56,10 +63,17 @@ export function DonateCard({
 	online: boolean;
 	tradeUrl: string;
 }) {
+	const [sent, setSent] = useState<GiftSent | null>(null);
 	const { data } = useQuery({
 		queryFn: () => api.get<BotDonations>("/api/tradebot/donations"),
 		queryKey: ["tradebot", "donations"],
+		refetchInterval: livePoll<BotDonations>((found) =>
+			giftPollInterval(found?.latest ?? null, sent, Date.now())
+		),
+		refetchIntervalInBackground: false,
 	});
+	const latest = data?.latest ?? null;
+	const notice = giftNotice(latest, sent, Date.now());
 	return (
 		<Card size="sm">
 			<CardHeader>
@@ -74,6 +88,20 @@ export function DonateCard({
 					After an order is cancelled or runs out, the bot takes no gifts from
 					you for one hour, so a late payment is never kept as a gift.
 				</p>
+				<div aria-live="polite">
+					{notice ? (
+						<div className="rounded-md border p-3 text-sm">
+							<p
+								className={
+									notice.failed ? "font-medium text-destructive" : "font-medium"
+								}
+							>
+								{notice.title}
+							</p>
+							<p className="text-muted-foreground">{notice.message}</p>
+						</div>
+					) : null}
+				</div>
 				{data?.items.length ? (
 					<div className="space-y-2">
 						<p className="font-medium text-sm">
@@ -100,6 +128,9 @@ export function DonateCard({
 				) : (
 					<Button
 						nativeButton={false}
+						onClick={() =>
+							setSent({ at: Date.now(), before: latest ? latest.id : null })
+						}
 						render={
 							<a href={tradeUrl} rel="noopener noreferrer" target="_blank" />
 						}

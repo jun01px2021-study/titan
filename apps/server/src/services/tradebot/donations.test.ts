@@ -18,7 +18,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
-import { claimOrder } from "./bot-orders";
+import { claimOrder, recordDecline } from "./bot-orders";
 import { type TradebotConfig, tradebotConfigFromEnv } from "./config";
 import {
 	adminListDonations,
@@ -110,8 +110,11 @@ describe("a gift", () => {
 		];
 		const input = offer(user.steamId, given, "for the servers");
 		expect(await decideDonation(input)).toEqual({ action: "accept" });
-		// Not shown before the trade is complete.
-		expect((await listDonations(String(user.userId))).items).toEqual([]);
+		// Not in the list before the trade is complete, but on its way.
+		expect(await listDonations(String(user.userId))).toMatchObject({
+			items: [],
+			latest: { id: input.tradeOfferId, message: null, state: "accepting" },
+		});
 
 		const results = await Promise.all(
 			Array.from({ length: 5 }, () => complete(input.tradeOfferId))
@@ -120,7 +123,11 @@ describe("a gift", () => {
 		expect(await decideDonation(input)).toEqual({ action: "done" });
 
 		const mine = await listDonations(String(user.userId));
-		expect(mine).toMatchObject({ total: 1, valueCents: 350 });
+		expect(mine).toMatchObject({
+			latest: { id: input.tradeOfferId, state: "received" },
+			total: 1,
+			valueCents: 350,
+		});
 		expect(mine.items[0]).toMatchObject({
 			id: input.tradeOfferId,
 			items: [
@@ -225,6 +232,41 @@ describe("a gift", () => {
 				type: "tradebot.donation_reversed",
 			})
 		).toBe(1);
+	});
+});
+
+describe("the newest gift offer", () => {
+	const latest = async (userId: unknown, now?: Date) =>
+		(await listDonations(String(userId), 20, now)).latest;
+
+	test("says why the bot did not take it, for one hour", async () => {
+		const user = await makeUser();
+		expect(await latest(user.userId)).toBeNull();
+		const tradeOfferId = nextId();
+		await recordDecline({
+			partner: user.steamId,
+			reason: "NOT_TRADABLE",
+			tradeOfferId,
+		});
+		expect(await latest(user.userId)).toMatchObject({
+			id: tradeOfferId,
+			message: "One or more items in the offer are not tradable.",
+			state: "refused",
+		});
+		const later = new Date(Date.now() + 61 * 60_000);
+		expect(await latest(user.userId, later)).toBeNull();
+	});
+
+	test("never shows an offer for an order", async () => {
+		const user = await makeUser();
+		await KeyTradeOfferModel.create({
+			orderId: new mongoose.Types.ObjectId(),
+			partnerSteamId: user.steamId,
+			reason: "WRONG_COUNT",
+			state: "declined",
+			tradeOfferId: nextId(),
+		});
+		expect(await latest(user.userId)).toBeNull();
 	});
 });
 

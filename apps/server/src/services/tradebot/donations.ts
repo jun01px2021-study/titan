@@ -27,6 +27,7 @@ import { notify } from "../commerce/users";
 import { looksLikeOrderCode } from "./code";
 import { ORDER_GRACE_MS } from "./config";
 import { TradebotError } from "./errors";
+import { latestGiftOffer } from "./gift-offers";
 import { itemsRequired, orderTerms } from "./products";
 import {
 	type OrderLean,
@@ -401,16 +402,17 @@ const serializeDonation = (d: DonationLean): BotDonation => ({
 /** What this player gave, newest first; the totals leave reversed gifts out. */
 export async function listDonations(
 	userId: string,
-	limit = 20
+	limit = 20,
+	now = new Date()
 ): Promise<BotDonations> {
 	const profile = await ProfileModel.findOne({ userId }, "steamId").lean<{
 		steamId?: string;
 	}>();
 	if (!profile?.steamId) {
-		return { items: [], total: 0, valueCents: 0 };
+		return { items: [], latest: null, total: 0, valueCents: 0 };
 	}
 	const { steamId } = profile;
-	const [rows, totals] = await Promise.all([
+	const [rows, totals, latest] = await Promise.all([
 		TradeBotDonationModel.find({ ...SHOWN, steamId })
 			.sort({ receivedAt: -1 })
 			.limit(limit)
@@ -425,9 +427,11 @@ export async function listDonations(
 				},
 			},
 		]),
+		latestGiftOffer(steamId, now, RECENT_ORDER_MS),
 	]);
 	return {
 		items: rows.map(serializeDonation),
+		latest,
 		total: totals[0]?.total ?? 0,
 		valueCents: totals[0]?.valueCents ?? 0,
 	};

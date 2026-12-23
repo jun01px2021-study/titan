@@ -143,17 +143,19 @@ The [Pay by trade](/bank/trade) tab of the Bank takes Refined Metal.
 | 24 Refined Metal | $6,480 credits |
 | 30 Refined Metal | $8,180 credits |
 
-1. Pick an amount or a pack and press **Place order** or **Order**.
-2. Send exactly that much Refined Metal in one Steam trade offer, using **Open Steam trade offer**.
-3. Staff check the trade and add the gems or credits to your account.
+1. Pick what you want and how you pay, then press **Start trade**. You get an order code.
+2. Press **Open Steam trade offer**. Put in exactly the items of your order, ask for nothing back, and paste the code into the message.
+3. The trade bot checks the offer. When Steam finishes the trade, your gems or credits are added by themselves, usually within a minute.
 
-Placing an order changes no balance. Up to 200 Refined Metal per order, one order at a time. If no trade is confirmed within 48 hours, the order closes and nothing is credited. If you already sent the metal, do not cancel: open a ticket.
+The page shows each step. Starting an order changes no balance. One order at a time, and a timer on the order shows how long the code works. If the time runs out, nothing is taken: start a new order. You can also buy gems with keys when the page offers it.
+
+Your Steam account needs the Steam Guard Mobile Authenticator without a trade hold. If the bot does not take an offer, the page tells you why, and your items stay with you.
 
 ## TF2 keys: Titan+
 
 The same tab takes Mann Co. Supply Crate Keys for Titan+: 1 key for 1 month, 3 keys for 3 months, 10 keys for 12 months. Open it with [Titan+ for keys](/bank/trade?want=plus), or press **Pay with keys** on the **Keys** tab of the [Titan+](/plus) page.
 
-Put your SteamID64 and name in the trade offer message. Staff credit your Titan+ by hand after they check the trade.
+It works the same way: start the trade, send the keys with your order code, and Titan+ is switched on by itself when Steam finishes the trade.
 
 ## Card
 
@@ -166,7 +168,7 @@ Related: [Terms](/terms), [Bank](/bank), [Titan+](/plus). Problems with a paymen
 		featured: false,
 		legacy: false,
 		number: 140,
-		revised: "2026-12-22T03:51:00.000Z",
+		revised: "2026-12-23T15:00:00.000Z",
 		slug: "store-payment-methods",
 		title:
 			"How do I buy credits, gems or Titan+ and which payment methods are accepted?",
@@ -220,15 +222,15 @@ Related: [Gifts docs](https://titan.tf/docs/economy/gifts), [Ledger](/bank/histo
 | Shop item or cart | At once | [Inventory](/inventory) |
 | Gift from someone | At once | [Inventory](/inventory) and your notifications |
 | Supply Store order | At the delivery time on the offer | [My orders](/supply/orders) |
-| Gems or credits paid with Refined Metal | After staff confirm your Steam trade | [Orders](/orders), [Ledger](/bank/history) |
-| Titan+ paid with keys | When staff credit it | [Titan+](/plus), [Billing](/billing) |
+| Gems or credits paid with Refined Metal | When Steam finishes your trade, usually within a minute | [Orders](/orders), [Ledger](/bank/history) |
+| Titan+ paid with keys | When Steam finishes your trade, usually within a minute | [Titan+](/plus), [Billing](/billing) |
 | Titan+ by card | As soon as the payment clears | [Billing](/billing) |
 
 [Ledger](/bank/history) lists every change to your credits and gems, so you can see whether you were charged.
 
 ## Common cases
 
-- **Metal order still waiting.** Nothing is added until staff have seen the metal arrive. If no trade is confirmed within 48 hours, the order closes and nothing is credited. If you did send the metal, open a ticket.
+- **Trade order still waiting.** Look at the order on [Pay by trade](/bank/trade): it shows whether the bot has your offer, and why if it did not take it. A missing or wrong order code is the usual reason. If the bot has your items and nothing was added after 30 minutes, open a ticket.
 - **Withdrawal marked as delivered.** Look for the trade offer on Steam. See [Order marked as delivered but no items](/help/article/10).
 - **Order marked as failed.** See [Bank order marked as failed](/help/article/9).
 - **Titan+ Access Pass or EXP pack.** These wait in your [Inventory](/inventory) until you use them.
@@ -246,7 +248,7 @@ Related: [Orders](/orders), [Terms](/terms).
 		featured: false,
 		legacy: false,
 		number: 142,
-		revised: "2026-12-12T15:30:00.000Z",
+		revised: "2026-12-23T15:00:00.000Z",
 		slug: "store-purchase-not-arrived",
 		title: "What should I do if my purchase did not arrive?",
 	},
