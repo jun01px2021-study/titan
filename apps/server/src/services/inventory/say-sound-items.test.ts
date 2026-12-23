@@ -2,7 +2,7 @@
 
 /** The Say Sound shop items (#1697): every sound on sale once. */
 import { describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SAY_SOUNDS } from "@hype/contracts/say-sounds";
 import { itemKindOf } from "@hype/contracts/staff-item-kinds";
@@ -10,16 +10,11 @@ import { itemKindOf } from "@hype/contracts/staff-item-kinds";
 import { slotsForType } from "./loadout-slots";
 import { SAY_SOUND_ITEMS } from "./say-sound-items";
 
-const PUBLIC = join(
-	import.meta.dir,
-	"..",
-	"..",
-	"..",
-	"..",
-	"..",
-	"apps",
-	"web",
-	"public"
+const WEB = join(import.meta.dir, "..", "..", "..", "..", "..", "apps", "web");
+/** The site's list of pictures it draws itself, and what each is drawn as. */
+const DRAWN = readFileSync(
+	join(WEB, "src", "components", "items", "generated-art.tsx"),
+	"utf8"
 );
 
 describe("Say Sound items", () => {
@@ -40,11 +35,20 @@ describe("Say Sound items", () => {
 		expect(new Set(SAY_SOUNDS.map((s) => s.word)).size).toBe(total);
 	});
 
-	test("each says its word, has a price and a picture", () => {
+	test("each says its word and has a price", () => {
 		for (const [row, item] of SAY_SOUND_ITEMS.entries()) {
 			expect(item.description).toContain(`"${SAY_SOUNDS[row]?.word}"`);
 			expect(item.price).toBeGreaterThan(0);
-			expect(existsSync(join(PUBLIC, item.image))).toBe(true);
+		}
+	});
+
+	test("the site draws their picture: a horn", () => {
+		for (const { image } of SAY_SOUND_ITEMS) {
+			expect(DRAWN).toContain(`"${image}": "sound"`);
+		}
+		expect(DRAWN).toContain('<Prop name="horn" paints=');
+		for (const file of ["horn.webp", "horn-a.webp"]) {
+			expect(existsSync(join(WEB, "public", "art", "drawn", file))).toBe(true);
 		}
 	});
 

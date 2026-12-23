@@ -36,7 +36,8 @@ export const SAY_SOUND_ITEMS: readonly CatalogItemDef[] = SAY_SOUNDS.map(
 	(sound, row): CatalogItemDef => ({
 		description: describeSound(sound),
 		function: sound.slug,
-		image: "images/items/rem.png",
+		// The site draws this one as a horn (generated-art.tsx).
+		image: "images/items/battle_cry.png",
 		legacyId: SAY_SOUND_FIRST_ID + row,
 		name: `${SAY_SOUND_NAME_PREFIX}${sound.name}`,
 		price: PRICE[sound.quality],
