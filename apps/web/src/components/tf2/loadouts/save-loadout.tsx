@@ -3,8 +3,9 @@
 // Saving the builder's loadout to the account. A new loadout is saved as it
 // stands; one of the viewer's own, opened from My loadouts, is saved over;
 // another player's is saved as a copy of the viewer's own (with any changes
-// made since it was opened). Signed out, the button leads to Steam sign-in
-// and back to this very loadout.
+// made since it was opened). "Use in game" saves it first, then wears it on
+// Titan's servers. Signed out, the button leads to Steam sign-in and back to
+// this very loadout.
 
 import type { Visibility } from "@hype/contracts/tf2-creations/index";
 import type { ClassCatalog } from "@hype/tf-stage";
@@ -29,12 +30,17 @@ import {
 	payloadProblem,
 	samePayload,
 } from "./loadout-payload";
-import { type LoadoutDetail, useRefreshLoadouts } from "./loadout-queries";
+import {
+	type LoadoutDetail,
+	useRefreshLoadouts,
+	useWearLoadout,
+} from "./loadout-queries";
 import { BUILD_HREF } from "./loadout-views";
 import { OwnerChip } from "./owner-chip";
 import { SaveToggle } from "./save-toggle";
 import type { OpenedLoadout } from "./use-opened-loadout";
 import { VisibilitySelect } from "./visibility-select";
+import { WearToggle } from "./wear-toggle";
 
 /** This loadout's own address, for the way back from Steam sign-in. */
 export function loadoutHref(
@@ -71,6 +77,20 @@ async function saveLoadout(
 	return createLoadout({ name, payload, visibility });
 }
 
+/** The slug of the open loadout when saving it again would change nothing. */
+function savedSlug(
+	{ detail, mine }: OpenedLoadout,
+	{ name, payload, visibility }: SaveRequest
+): string | null {
+	return detail &&
+		mine &&
+		detail.name === name &&
+		detail.visibility === visibility &&
+		samePayload(detail.payload, payload)
+		? detail.slug
+		: null;
+}
+
 function saveWords(opened: OpenedLoadout): { done: string; label: string } {
 	if (opened.detail && opened.mine) {
 		return { done: "Changes saved.", label: "Save changes" };
@@ -101,7 +121,7 @@ export function SaveLoadout({
 	const visibility = picked ?? own ?? "private";
 	const words = saveWords(opened);
 	const save = useMutation({
-		mutationFn: (request: SaveRequest) => saveLoadout(opened, request),
+		mutationFn: (sent: SaveRequest) => saveLoadout(opened, sent),
 		onError: (error) => toast.error(loadoutErrorText(error)),
 		onSuccess: (saved) => {
 			opened.adopt(saved);
@@ -110,6 +130,8 @@ export function SaveLoadout({
 			return refresh();
 		},
 	});
+
+	const wear = useWearLoadout();
 
 	if (!me) {
 		return (
@@ -126,48 +148,78 @@ export function SaveLoadout({
 		);
 	}
 
-	const press = () => {
+	/** What Save sends; null, and said on screen, when it can't be saved. */
+	const request = (): SaveRequest | null => {
 		if (!catalog) {
-			return;
+			return null;
 		}
 		const name = loadout.name.trim();
 		if (!name) {
 			onNameMissing();
-			return;
+			return null;
 		}
 		const payload = loadoutPayload(loadout, catalog);
 		const problem = payloadProblem(payload);
 		if (problem) {
 			toast.error(`${problem}. Change it, then save again.`);
+			return null;
+		}
+		return { name, payload, visibility };
+	};
+	const press = () => {
+		const next = request();
+		if (next) {
+			save.mutate(next);
+		}
+	};
+	const use = () => {
+		const next = request();
+		if (!next) {
 			return;
 		}
-		save.mutate({ name, payload, visibility });
+		const slug = savedSlug(opened, next);
+		if (slug) {
+			wear.mutate(slug);
+		} else {
+			save.mutate(next, { onSuccess: (saved) => wear.mutate(saved.slug) });
+		}
 	};
 
 	// A row of its own on a phone: squeezed in next to Copy link, the select
 	// and Save would shrink under the buttons beside them.
 	return (
-		<div
-			className="flex flex-1 basis-full items-center gap-2 sm:flex-none sm:basis-auto"
-			data-save-row=""
-		>
-			<VisibilitySelect
-				className="h-8"
-				disabled={save.isPending}
-				label="Who can see this loadout"
-				onPick={setPicked}
-				value={visibility}
-			/>
-			<Button
-				busy={save.isPending}
-				className="flex-1 sm:flex-none"
-				disabled={!catalog}
-				onClick={press}
+		<>
+			<div
+				className="flex flex-1 basis-full items-center gap-2 sm:flex-none sm:basis-auto"
+				data-save-row=""
 			>
-				{save.isPending ? <Spinner /> : <SaveIcon aria-hidden />}
-				{words.label}
-			</Button>
-		</div>
+				<VisibilitySelect
+					className="h-8"
+					disabled={save.isPending}
+					label="Who can see this loadout"
+					onPick={setPicked}
+					value={visibility}
+				/>
+				<Button
+					busy={save.isPending}
+					className="flex-1 sm:flex-none"
+					disabled={!catalog}
+					onClick={press}
+				>
+					{save.isPending ? <Spinner /> : <SaveIcon aria-hidden />}
+					{words.label}
+				</Button>
+			</div>
+			<WearToggle
+				busy={wear.isPending}
+				className="flex-1 sm:flex-none"
+				cls={loadout.cls}
+				disabled={!catalog || save.isPending}
+				name=""
+				onWear={use}
+				slug={opened.mine ? (opened.detail?.slug ?? null) : null}
+			/>
+		</>
 	);
 }
 

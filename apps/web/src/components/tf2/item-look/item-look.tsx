@@ -54,6 +54,10 @@ const WORDS = {
 
 const LOADING = "Loading";
 
+/** The fields of an item side by side, as many as fit. */
+export const LOOK_GRID =
+	"grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(11rem,100%),1fr))] gap-3";
+
 /** "elite" as "Elite grade". */
 function gradeText({ grade }: SkinChoice): string | undefined {
 	return grade
@@ -98,7 +102,7 @@ function patched<K extends ItemLookField>(
 	return next;
 }
 
-function LookField({
+export function LookField({
 	children,
 	id,
 	label,
@@ -128,6 +132,9 @@ function withPicked(
 }
 
 interface ItemLookFieldsProps {
+	/** Offers every effect of the item's kind, also where TF2 never puts one:
+	 * Titan's servers show it (#1726). */
+	anyEffect?: boolean;
 	className?: string;
 	/** The fields to show; all three when left out. */
 	fields?: readonly ItemLookField[];
@@ -139,11 +146,12 @@ interface ItemLookFieldsProps {
 }
 
 export function ItemLookFields({
+	anyEffect,
 	className,
 	item,
 	...props
 }: ItemLookFieldsProps) {
-	const choices = useItemLook(item);
+	const choices = useItemLook(item, anyEffect);
 	if (!item) {
 		return null;
 	}
@@ -214,7 +222,10 @@ function LoadedFields({
 	mode,
 	onChange,
 	value,
-}: ItemLookFieldsProps & { choices: ItemLookChoices; item: LookItem }) {
+}: Omit<ItemLookFieldsProps, "anyEffect"> & {
+	choices: ItemLookChoices;
+	item: LookItem;
+}) {
 	const id = useId();
 	const { effects, skins } = choices;
 	const loading = choices.state === "loading";
@@ -242,10 +253,7 @@ function LoadedFields({
 	return (
 		<div
 			aria-busy={loading}
-			className={cn(
-				"grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(11rem,100%),1fr))] gap-3",
-				className
-			)}
+			className={cn(LOOK_GRID, className)}
 			data-slot="item-look"
 		>
 			{shown.includes("skin") ? (

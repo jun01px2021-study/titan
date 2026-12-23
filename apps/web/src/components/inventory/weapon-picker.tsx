@@ -117,7 +117,7 @@ export function WeaponShelf({
 				{current ? (
 					<Button onClick={() => onPick(null)} size="sm" variant="outline">
 						<SwordsIcon aria-hidden="true" />
-						Use my TF2 weapon
+						Stop using it
 					</Button>
 				) : null}
 			</div>

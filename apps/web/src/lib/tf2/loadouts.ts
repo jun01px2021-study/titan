@@ -4,6 +4,7 @@
 // and answers are the shared contract's, so the server checks them again.
 
 import {
+	type ActiveLoadouts,
 	type BrowseSort,
 	type Loadout,
 	loadoutContract,
@@ -75,6 +76,23 @@ export function setLoadoutSaved(
 ): Promise<SaveState> {
 	const path = `${one(slug)}/save`;
 	return saved ? api.put<SaveState>(path) : api.delete<SaveState>(path);
+}
+
+const ACTIVE_PATH = `${LOADOUTS_API_PATH}/active`;
+
+/** The loadouts I wear on Titan's servers, one a class at most. */
+export function activeLoadouts(): Promise<ActiveLoadouts> {
+	return api.get<ActiveLoadouts>(ACTIVE_PATH);
+}
+
+/** Wears one of my own loadouts; it takes the place of its class's last one. */
+export function wearLoadout(slug: string): Promise<ActiveLoadouts> {
+	return api.put<ActiveLoadouts>(ACTIVE_PATH, { slug });
+}
+
+/** Back to my own Steam items on this class. */
+export function stopWearing(cls: TfClass): Promise<ActiveLoadouts> {
+	return api.delete<ActiveLoadouts>(`${ACTIVE_PATH}/${cls}`);
 }
 
 /** Copies a loadout I can read into my own list. */

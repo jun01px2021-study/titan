@@ -13,12 +13,11 @@ import type { ClassCatalog, MercSpec } from "@hype/tf-stage";
 import {
 	COSMETIC_SLOTS,
 	crownedKit,
-	isCosmeticSlot,
 	type Kit,
 	type KitItem,
 	mercSpec,
 	SLOT_IDS,
-	type SlotId,
+	savedSlot,
 	starterKit,
 } from "../loadout-kit";
 import {
@@ -32,26 +31,26 @@ export type LoadoutPayload = Loadout["Payload"];
 /** What an item keeps of its look, without the fields it has none of. */
 function kept({
 	killstreak,
+	killstreaker,
 	paint,
 	sheen,
 	skin,
+	spells,
 	style,
 	unusual,
 	wear,
 }: KitItem | LoadoutItem): Omit<KitItem, "defindex"> {
 	return {
 		...(killstreak === undefined ? {} : { killstreak }),
+		...(killstreaker === undefined ? {} : { killstreaker }),
 		...(paint === undefined ? {} : { paint }),
 		...(sheen === undefined ? {} : { sheen }),
 		...(skin === undefined ? {} : { skin }),
+		...(spells === undefined ? {} : { spells }),
 		...(style === undefined ? {} : { style }),
 		...(unusual === undefined ? {} : { unusual }),
 		...(wear === undefined ? {} : { wear }),
 	};
-}
-
-function savedSlot(slot: SlotId): LoadoutItem["slot"] {
-	return isCosmeticSlot(slot) ? "cosmetic" : slot;
 }
 
 /**

@@ -1,29 +1,37 @@
 "use client";
 
 // The TF2 builder: pick a class, dress it from every TF2 item or fetch what
-// the player has equipped in TF2, give each item its skin, wear and unusual
-// effect, paint the cosmetics, pick a taunt, save it to the account and share
-// the link. Works signed out:
-// the loadout lives in the address, and only saving needs an account. The
+// the player has equipped in TF2, give each item its skin, wear, killstreak,
+// spells and any unusual effect, paint the cosmetics, pick a taunt, save it to
+// the account, wear it on Titan's servers and share the link. Works signed
+// out: the loadout lives in the address, and only saving needs an account. The
 // merc stays in view on wide screens while the backpack scrolls beside it,
 // in RED or BLU: the team paints leave their own colour on each side.
 
-import type { ClassCatalog, TeamId } from "@hype/tf-stage";
+import { onlyOnTitan } from "@hype/contracts/tf2-items/look";
+import {
+	type ClassCatalog,
+	catalogItem,
+	type TeamId,
+	type TfClass,
+} from "@hype/tf-stage";
+import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { ClapperboardIcon, LinkIcon, RotateCcwIcon } from "lucide-react";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { SkeletonOf } from "@/components/site/skullet";
 import { TeamToggle } from "@/components/tf2-scene/screen/team-toggle";
+import { useMe } from "@/hooks/use-me";
 import { toast } from "@/lib/toast";
 
 import { Backpack } from "./backpack";
 import { SAMPLE_CATALOG } from "./backpack-sample";
 import { ClassPicker } from "./class-picker";
 import { ItemLookFields } from "./item-look/item-look";
-import { KillstreakLine } from "./killstreak-line";
 import {
 	isCosmeticSlot,
 	isWeaponSlot,
@@ -34,7 +42,6 @@ import {
 	notDrawn,
 	type SlotId,
 	slotKind,
-	slotPick,
 	starterKit,
 	withLook,
 } from "./loadout-kit";
@@ -46,10 +53,22 @@ import { MercPoster } from "./merc-poster";
 import { PaintRow } from "./paint-row";
 import { LoadoutRandomizer } from "./randomize/loadout-randomizer";
 import { rememberLoadout } from "./recent-loadouts";
+import { SpellFields } from "./spell-fields";
 import { FetchLoadout } from "./steam-loadout/fetch-loadout";
 import { useSteamLoadout } from "./steam-loadout/use-steam-loadout";
 import { useKitCatalog } from "./use-catalog";
 import { useTf2Loadout } from "./use-tf2-loadout";
+
+/* Signed in only, and they bring the item picker: chunks of their own. */
+const KeptWeapons = dynamic(
+	() => import("./kept-weapons").then((m) => m.KeptWeapons),
+	{ ssr: false }
+);
+/* Only a picked weapon has a killstreak. */
+const KillstreakFields = dynamic(
+	() => import("./killstreak-fields").then((m) => m.KillstreakFields),
+	{ ssr: false }
+);
 
 async function copyLink(loadout: LoadoutLink) {
 	rememberLoadout(loadout);
@@ -68,6 +87,7 @@ const NAME_ERROR_ID = "tf2-loadout-name-error";
 export function Tf2Builder() {
 	const { loadout, open, reset, setClass, setHeld, setName, setSlot, setTeam } =
 		useTf2Loadout();
+	const { data: me } = useMe();
 	const team = loadout.team ?? "red";
 	const opened = useOpenedLoadout(open);
 	const steam = useSteamLoadout({ loadout, open, setClass });
@@ -89,7 +109,6 @@ export function Tf2Builder() {
 		loadout.effect,
 		team
 	);
-	const pick = slotPick(catalog, kit, at);
 	// The taunt slot waits for the list of taunts, the others don't.
 	const listState = at === "taunt" && state === "ready" ? taunts : state;
 
@@ -223,11 +242,20 @@ export function Tf2Builder() {
 									team={team}
 								/>
 								<PickDetails
+									catalog={items}
+									cls={loadout.cls}
 									onChange={(next) => setSlot(items, at, next)}
-									pick={isSample ? undefined : pick}
+									pick={isSample ? undefined : kit[at]}
 									slot={at}
 									team={team}
 								/>
+								{me && isWeaponSlot(at) && !isSample ? (
+									<KeptWeapons
+										cls={loadout.cls}
+										key={`${loadout.cls}-${at}-kept`}
+										slot={at}
+									/>
+								) : null}
 							</>
 						)}
 					</SkeletonOf>
@@ -238,13 +266,17 @@ export function Tf2Builder() {
 }
 
 /** What the open slot's item can have: its skin, wear and effect, the
- * killstreak it was fetched with, and the paint of a cosmetic. */
+ * killstreak of a weapon, its spells, and the paint of a cosmetic. */
 function PickDetails({
+	catalog,
+	cls,
 	onChange,
 	pick,
 	slot,
 	team,
 }: {
+	catalog: ClassCatalog;
+	cls: TfClass;
 	onChange: (next: KitItem) => void;
 	/** Undefined while the slot is empty. */
 	pick: KitItem | undefined;
@@ -254,16 +286,28 @@ function PickDetails({
 	if (!pick) {
 		return null;
 	}
+	const kind = slotKind(slot);
+	const regions = catalogItem(catalog, pick.defindex)?.r;
 	return (
 		<>
 			<ItemLookFields
-				item={{ defindex: pick.defindex, kind: slotKind(slot) }}
+				anyEffect
+				item={{ defindex: pick.defindex, kind }}
 				key={`${slot}-${pick.defindex}`}
 				mode="owned"
 				onChange={(look) => onChange(withLook(pick, look))}
 				value={lookOf(pick)}
 			/>
-			<KillstreakLine onChange={onChange} pick={pick} />
+			{onlyOnTitan(kind, lookOf(pick), regions) ? (
+				<p className="flex flex-wrap items-center gap-2 text-muted-foreground text-sm">
+					<Badge variant="secondary">Titan servers only</Badge>
+					TF2 itself has no such Unusual.
+				</p>
+			) : null}
+			{isWeaponSlot(slot) ? (
+				<KillstreakFields onChange={onChange} pick={pick} slot={slot} />
+			) : null}
+			<SpellFields cls={cls} onChange={onChange} pick={pick} slot={slot} />
 			{isCosmeticSlot(slot) ? (
 				<PaintRow
 					onPaint={(paint) => onChange({ ...pick, paint })}

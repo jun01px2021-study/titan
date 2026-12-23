@@ -6,6 +6,7 @@
 import {
 	type EffectChoice,
 	effectsOf,
+	effectsOfKind,
 	type LookItem,
 	type SkinChoice,
 	skinsOf,
@@ -92,8 +93,12 @@ const NO_EFFECTS: Pick<UnusualsFile, "hat" | "taunt" | "weapon"> = {
 };
 
 /** The skins and effects an item can have. Null (nothing picked) asks for
- * nothing and offers nothing. */
-export function useItemLook(item: LookItem | null): ItemLookChoices {
+ * nothing and offers nothing. `anyEffect` offers every effect of its kind,
+ * also on items TF2 never gives one. */
+export function useItemLook(
+	item: LookItem | null,
+	anyEffect = false
+): ItemLookChoices {
 	const kind = item?.kind;
 	const defindex = item?.defindex ?? 0;
 	const skinned = kind === "weapon" || kind === "warpaint";
@@ -104,15 +109,14 @@ export function useItemLook(item: LookItem | null): ItemLookChoices {
 			return { effects: [], skins: [] };
 		}
 		const found = skinsOf(skinsFile.data ?? NO_SKINS, { defindex, kind });
+		const file = unusualsFile.data ?? NO_EFFECTS;
 		return {
-			effects: effectsOf(
-				unusualsFile.data ?? NO_EFFECTS,
-				{ defindex, kind },
-				found
-			),
+			effects: anyEffect
+				? effectsOfKind(file, kind)
+				: effectsOf(file, { defindex, kind }, found),
 			skins: found,
 		};
-	}, [defindex, kind, skinsFile.data, unusualsFile.data]);
+	}, [anyEffect, defindex, kind, skinsFile.data, unusualsFile.data]);
 
 	const asked = [
 		...(skinned ? [skinsFile] : []),

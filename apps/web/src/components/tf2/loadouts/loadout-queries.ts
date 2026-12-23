@@ -6,6 +6,7 @@
 // and says which ones a change makes stale.
 
 import type {
+	ActiveLoadouts,
 	BrowseSort,
 	Loadout,
 	Visibility,
@@ -15,17 +16,21 @@ import {
 	type InfiniteData,
 	useInfiniteQuery,
 	useMutation,
+	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import {
+	activeLoadouts,
 	browseLoadouts,
 	deleteLoadout,
 	myLoadouts,
 	savedLoadouts,
 	setLoadoutSaved,
+	stopWearing,
 	updateLoadout,
+	wearLoadout,
 } from "@/lib/tf2/loadouts";
 import { toast } from "@/lib/toast";
 
@@ -36,6 +41,7 @@ export type LoadoutDetail = Loadout["Detail"];
 type LoadoutPage = Loadout["Page"];
 
 export const LOADOUTS_KEY = ["tf2", "loadouts"] as const;
+export const ACTIVE_KEY = [...LOADOUTS_KEY, "active"] as const;
 const BROWSE_KEY = [...LOADOUTS_KEY, "browse"] as const;
 const MINE_KEY = [...LOADOUTS_KEY, "mine"] as const;
 const SAVED_KEY = [...LOADOUTS_KEY, "saved"] as const;
@@ -114,6 +120,46 @@ export function useSavedSlugs(signedIn: boolean): ReadonlySet<string> {
 	}, [fetchNextPage, hasNextPage, isFetchingNextPage, pages]);
 	return new Set(pageItems(saved.data).map((row) => row.slug));
 }
+
+/** The loadouts the viewer wears in game, one a class at most. */
+export function useActiveLoadouts() {
+	return useQuery({
+		queryFn: activeLoadouts,
+		queryKey: ACTIVE_KEY,
+		staleTime: 30_000,
+	});
+}
+
+/** A change to what is worn in game; the server answers what is worn now. */
+function useWornChange<T>(
+	change: (value: T) => Promise<ActiveLoadouts>,
+	done: (now: ActiveLoadouts) => string
+) {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: change,
+		onError: (error) => toast.error(loadoutErrorText(error)),
+		onSuccess: (now) => {
+			queryClient.setQueryData(ACTIVE_KEY, now);
+			toast.success(done(now));
+		},
+	});
+}
+
+/** Wears one of the viewer's own loadouts, by its slug. */
+export const useWearLoadout = () =>
+	useWornChange(wearLoadout, ({ enabled }) =>
+		enabled
+			? "In use. You wear it from your next spawn on Titan servers."
+			: "Picked. Loadouts are off on our servers right now."
+	);
+
+/** Back to the viewer's own Steam items on a class. */
+export const useStopWearing = () =>
+	useWornChange(
+		stopWearing,
+		() => "Stopped. You wear your own items from your next spawn."
+	);
 
 /** Every list is stale after a loadout is made, changed or deleted. */
 export function useRefreshLoadouts() {

@@ -3,6 +3,16 @@
 // item, by definition index) and the list of taunts. No React here, only the
 // kit and its items.
 
+import {
+	type Killstreak,
+	killstreakFor,
+	type LoadoutSlot,
+} from "@hype/contracts/tf2-creations/loadout-item";
+import {
+	LOADOUT_SPELLS,
+	type SpellId,
+	spellById,
+} from "@hype/contracts/tf2-creations/spells";
 import type { LookItemKind } from "@hype/contracts/tf2-items/look";
 import type {
 	ItemLook,
@@ -49,16 +59,20 @@ export const COSMETIC_SLOTS: readonly CosmeticSlot[] = [
 export const SLOT_IDS: readonly SlotId[] = SLOTS.map((slot) => slot.id);
 
 /** A picked item: what the stage puts on, and the skin, wear, unusual effect
- * (TF2's id), killstreak (1 to 3) and sheen (TF2's id) it has. */
+ * (TF2's id), killstreak (1 to 3), sheen, killstreaker (TF2's ids) and
+ * Halloween spells it has. */
 export interface KitItem extends ItemPick {
 	killstreak?: number;
+	killstreaker?: number;
 	sheen?: number;
 	skin?: number;
+	spells?: SpellId[];
 	unusual?: number;
 	wear?: Wear;
 }
 
-/** One picked item per slot. An empty weapon slot wears stock. */
+/** One picked item per slot. In game an empty slot keeps the player's own
+ * item; the merc on the site holds stock there. */
 export type Kit = Partial<Record<SlotId, KitItem>>;
 
 export function isWeaponSlot(slot: string): slot is WeaponSlot {
@@ -75,6 +89,11 @@ export function slotKind(slot: SlotId): LookItemKind {
 		return slot;
 	}
 	return isWeaponSlot(slot) ? "weapon" : "cosmetic";
+}
+
+/** The slot as saved loadouts and the item rules name it. */
+export function savedSlot(slot: SlotId): LoadoutSlot {
+	return isCosmeticSlot(slot) ? "cosmetic" : slot;
 }
 
 /** The skin, wear and effect of a picked item. */
@@ -95,6 +114,42 @@ export function withLook(item: KitItem, look: ItemLook): KitItem {
 		...(look.effect === undefined ? {} : { unusual: look.effect }),
 		...(look.wear === undefined ? {} : { wear: look.wear }),
 	};
+}
+
+/** The item with another killstreak, as far as its slot and tier have it. */
+export function withKillstreak(
+	slot: SlotId,
+	item: KitItem,
+	next: Killstreak
+): KitItem {
+	const {
+		killstreak: _tier,
+		killstreaker: _eyes,
+		sheen: _sheen,
+		...bare
+	} = item;
+	return { ...bare, ...killstreakFor(savedSlot(slot), next) };
+}
+
+/** The item with this spell in place of its spell of the same kind (the TF2
+ * attribute it sets); without one when `id` is undefined. */
+export function withSpell(
+	item: KitItem,
+	attribute: number,
+	id: SpellId | undefined
+): KitItem {
+	const { spells = [], ...bare } = item;
+	const next = new Set(
+		spells.filter((held) => spellById(held)?.attribute !== attribute)
+	);
+	if (id) {
+		next.add(id);
+	}
+	// In one fixed order, so the same item always writes the same link.
+	const kept = LOADOUT_SPELLS.filter((spell) => next.has(spell.id));
+	return kept.length === 0
+		? bare
+		: { ...bare, spells: kept.map((spell) => spell.id) };
 }
 
 /** The item that takes a slot from `before`: a cosmetic keeps the paint and
@@ -198,29 +253,11 @@ const STARTER_HATS: Readonly<Record<TfClass, number>> = {
 	spy: 55,
 };
 
-/** What a class walks in with: stock weapons and its own hat. */
+/** What a class walks in with: its own hat. Its weapon slots are empty, so a
+ * loadout made for a hat leaves the player's own weapons alone in game. */
 export function starterKit(catalog: ClassCatalog, cls: TfClass): Kit {
-	const kit: Kit = {};
-	for (const slot of HELD_ORDER) {
-		const defindex = catalog.stock[slot];
-		if (defindex !== undefined) {
-			kit[slot] = { defindex };
-		}
-	}
-	if (catalogItem(catalog, STARTER_HATS[cls])) {
-		kit.cosmetic1 = { defindex: STARTER_HATS[cls] };
-	}
-	return kit;
-}
-
-/** What a slot shows: its pick, or stock in a weapon slot left empty. */
-export function slotPick(
-	catalog: ClassCatalog | null,
-	kit: Kit,
-	slot: SlotId
-): KitItem | undefined {
-	const stock = catalog && isWeaponSlot(slot) ? catalog.stock[slot] : undefined;
-	return kit[slot] ?? (stock === undefined ? undefined : { defindex: stock });
+	const hat = STARTER_HATS[cls];
+	return catalogItem(catalog, hat) ? { cosmetic1: { defindex: hat } } : {};
 }
 
 /** The picks of a kit, for the stage's outfitFor: all but the taunt, which
@@ -264,7 +301,7 @@ function drawnEffectSlot(kit: Kit): CosmeticSlot | undefined {
 
 /**
  * What of a kit the 3D merc does not show yet, by name: weapon skins,
- * effects and sheens, hat effects the stage has no drawing of (and any after the first),
+ * effects, sheens and killstreakers, spells, hat effects the stage has no drawing of (and any after the first),
  * the taunt, and items newer than the converted models.
  */
 export function notDrawn(catalog: ClassCatalog, kit: Kit): string[] {
@@ -282,6 +319,8 @@ export function notDrawn(catalog: ClassCatalog, kit: Kit): string[] {
 			...(item.skin === undefined ? [] : ["skin"]),
 			...(item.unusual === undefined || slot === crowned ? [] : ["effect"]),
 			...(item.sheen === undefined ? [] : ["sheen"]),
+			...(item.killstreaker === undefined ? [] : ["killstreaker"]),
+			...(item.spells === undefined ? [] : ["spells"]),
 		];
 		return parts.length > 0 ? [`${entry.n} (${parts.join(", ")})`] : [];
 	});

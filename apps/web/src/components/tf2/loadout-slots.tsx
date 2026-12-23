@@ -2,7 +2,7 @@
 
 // The slots of a class: three weapons, three cosmetics and a taunt. Pressing
 // a slot opens it in the backpack; pressing a weapon slot also puts that
-// weapon in the merc's hands.
+// weapon in the merc's hands. An empty slot is the player's own item in game.
 
 import type { ClassCatalog, TeamId } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
@@ -23,7 +23,6 @@ import {
 	SLOTS,
 	type SlotId,
 	slotKind,
-	slotPick,
 	type WeaponSlot,
 } from "./loadout-kit";
 
@@ -69,7 +68,7 @@ export function LoadoutSlots({
 					name={name}
 					onOpen={() => onOpen(id)}
 					open={id === at}
-					pick={slotPick(catalog, kit, id)}
+					pick={kit[id]}
 					slot={id}
 					team={team}
 				/>
@@ -125,7 +124,7 @@ function SlotButton({
 	const item = useSlotItem(catalog, slot, pick);
 	return (
 		<button
-			aria-label={`${name}: ${item?.name ?? "empty"}${held ? ", in hand" : ""}`}
+			aria-label={`${name}: ${item?.name ?? "your own item"}${held ? ", in hand" : ""}`}
 			aria-pressed={open}
 			className="group/slot flex min-w-0 flex-col gap-1.5 rounded-xl p-1.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring aria-pressed:bg-brand/15"
 			onClick={onOpen}
@@ -144,7 +143,7 @@ function SlotButton({
 					{name}
 				</span>
 				<span className="block truncate font-medium text-sm">
-					{item?.name ?? "Empty"}
+					{item?.name ?? "Your own"}
 				</span>
 			</span>
 		</button>

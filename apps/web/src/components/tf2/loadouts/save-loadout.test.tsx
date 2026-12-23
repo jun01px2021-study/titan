@@ -9,7 +9,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import type { LoadoutLink } from "../loadout-link";
+import { ACTIVE_KEY } from "./loadout-queries";
 import { SaveLoadout } from "./save-loadout";
+import { WearToggle } from "./wear-toggle";
 
 const SAVE_ROW = /<div class="([^"]*)" data-save-row="">/;
 
@@ -55,5 +57,39 @@ describe("save loadout", () => {
 		const html = render(false);
 		expect(html).toContain("Sign in to save");
 		expect(html).not.toContain("data-save-row");
+		expect(html).not.toContain("Use in game");
+	});
+});
+
+describe("use in game", () => {
+	const toggle = (slug: string | null) => {
+		const client = new QueryClient();
+		client.setQueryData(ACTIVE_KEY, {
+			active: [{ class: "soldier", name: "Pan man", slug: "abc123" }],
+			enabled: true,
+		});
+		return renderToStaticMarkup(
+			<QueryClientProvider client={client}>
+				<WearToggle
+					cls="soldier"
+					name="Pan man"
+					onWear={() => undefined}
+					slug={slug}
+				/>
+			</QueryClientProvider>
+		);
+	};
+
+	test("the loadout in use is marked, another one is not", () => {
+		expect(toggle("abc123")).toContain('aria-pressed="true"');
+		expect(toggle("abc123")).toContain("In use");
+		for (const other of ["def456", null]) {
+			expect(toggle(other)).toContain('aria-pressed="false"');
+			expect(toggle(other)).toContain("Use in game");
+		}
+	});
+
+	test("signed in, the builder has it beside Save", () => {
+		expect(render(true)).toContain("Use in game");
 	});
 });

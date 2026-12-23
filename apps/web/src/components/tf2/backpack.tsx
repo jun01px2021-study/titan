@@ -1,15 +1,15 @@
 "use client";
 
 // The backpack of the open slot: every TF2 item the class can put there,
-// searchable by name. A cosmetic or taunt slot can also be left empty; a
-// weapon slot left alone wears stock, which leads its list. An item with no
-// picture yet shows its name.
+// searchable by name. Its first tile leaves the slot empty: in game the player
+// keeps their own Steam item there. An item with no picture yet shows its
+// name.
 
 import type { ClassCatalog, TeamId } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
-import { CircleSlashIcon, SearchIcon } from "lucide-react";
+import { SearchIcon, UserIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import {
@@ -44,7 +44,7 @@ export function Backpack({
 }: {
 	catalog: ClassCatalog;
 	className?: string;
-	/** Undefined empties the slot (stock, in a weapon slot). */
+	/** Undefined empties the slot: the player's own item, in game. */
 	onPick: (pick: KitItem | undefined) => void;
 	/** What the slot holds now. */
 	pick: KitItem | undefined;
@@ -56,8 +56,7 @@ export function Backpack({
 	const [shown, setShown] = useState(PAGE);
 	const pool = useMemo(() => poolFor(catalog, slot), [catalog, slot]);
 	const found = useMemo(() => searchPool(pool, search), [pool, search]);
-	const weapon = isWeaponSlot(slot);
-	const stock = weapon ? catalog.stock[slot] : undefined;
+	const stock = isWeaponSlot(slot) ? catalog.stock[slot] : undefined;
 	const slotName = SLOTS.find((entry) => entry.id === slot)?.name ?? slot;
 
 	return (
@@ -91,36 +90,33 @@ export function Backpack({
 				</div>
 			</div>
 			<div className="grid max-h-[26rem] grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1 overflow-y-auto rounded-2xl bg-muted/50 p-2">
-				{weapon || search ? null : (
+				{search ? null : (
 					<button
-						aria-label="Leave empty"
+						aria-label="Your own Steam item"
 						aria-pressed={pick === undefined}
 						className={TILE}
 						onClick={() => onPick(undefined)}
-						title="Leave empty"
+						title="Your own Steam item"
 						type="button"
 					>
 						<Tf2EmptyTile>
-							<CircleSlashIcon aria-hidden className="size-5" />
+							<span className="flex flex-col items-center gap-1 font-medium text-[11px] leading-tight">
+								<UserIcon aria-hidden className="size-5" />
+								Your own
+							</span>
 						</Tf2EmptyTile>
 					</button>
 				)}
 				{found.slice(0, shown).map(({ defindex, entry }) => {
 					const isStock = defindex === stock;
-					const picked = pick ? pick.defindex === defindex : isStock && weapon;
+					const picked = pick?.defindex === defindex;
 					return (
 						<button
 							aria-label={isStock ? `${entry.n} (stock)` : entry.n}
 							aria-pressed={picked}
 							className={TILE}
 							key={defindex}
-							onClick={() =>
-								onPick(
-									isStock && pick?.defindex !== defindex
-										? undefined
-										: nextItem(slot, defindex, pick)
-								)
-							}
+							onClick={() => onPick(nextItem(slot, defindex, pick))}
 							type="button"
 						>
 							{entry.i ? (

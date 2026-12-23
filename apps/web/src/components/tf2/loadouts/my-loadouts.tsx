@@ -19,6 +19,7 @@ import {
 import {
 	type LoadoutSummary,
 	pageItems,
+	useActiveLoadouts,
 	useMyLoadouts,
 	useSavedLoadouts,
 } from "./loadout-queries";
@@ -65,6 +66,18 @@ function Shelf({
 	);
 }
 
+/** What "Use in game" does, or that it does nothing right now. */
+function WearNote() {
+	const { data } = useActiveLoadouts();
+	return (
+		<p className="text-pretty text-muted-foreground text-sm">
+			{data?.enabled === false
+				? "Loadouts are off on our servers right now. What you picked is kept."
+				: "Use one per class on Titan servers. They are looks, never Titan items. Empty slots keep your own items."}
+		</p>
+	);
+}
+
 export function MyLoadouts() {
 	const { data: me } = useMe();
 	const mine = useMyLoadouts();
@@ -89,6 +102,7 @@ export function MyLoadouts() {
 	}
 	return (
 		<div className="space-y-8">
+			{made.length > 0 ? <WearNote /> : null}
 			<Shelf
 				card={(row) => <MyLoadoutCard row={row} />}
 				errorTitle="Couldn't load your loadouts"

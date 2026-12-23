@@ -1,8 +1,8 @@
 "use client";
 
 // One of the viewer's own loadouts: the dressed merc, its name (which can be
-// changed in place), who can see it, and what can be done with it: copy its
-// link, film it in Easy SFM, delete it.
+// changed in place), whether they wear it in game, who can see it, and what
+// can be done with it: copy its link, film it in Easy SFM, delete it.
 
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -28,9 +28,11 @@ import {
 	type LoadoutSummary,
 	useChangeLoadout,
 	useDeleteLoadout,
+	useWearLoadout,
 } from "./loadout-queries";
 import { SaveCount } from "./save-toggle";
 import { VisibilitySelect } from "./visibility-select";
+import { WearToggle } from "./wear-toggle";
 
 async function copyLink(row: LoadoutSummary) {
 	try {
@@ -116,6 +118,7 @@ function RenameForm({
 export function MyLoadoutCard({ row }: { row: LoadoutSummary }) {
 	const change = useChangeLoadout(row.slug);
 	const remove = useDeleteLoadout(row.slug);
+	const wear = useWearLoadout();
 	const [renaming, setRenaming] = useState(false);
 	const { name } = row;
 
@@ -155,6 +158,13 @@ export function MyLoadoutCard({ row }: { row: LoadoutSummary }) {
 					</Button>
 				</div>
 			)}
+			<WearToggle
+				busy={wear.isPending}
+				cls={row.payload.class}
+				name={name}
+				onWear={() => wear.mutate(row.slug)}
+				slug={row.slug}
+			/>
 			<VisibilitySelect
 				disabled={change.isPending}
 				label={`Who can see ${name}`}

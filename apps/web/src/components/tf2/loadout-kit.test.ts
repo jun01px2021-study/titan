@@ -10,6 +10,7 @@ import {
 	nextItem,
 	notDrawn,
 	poolFor,
+	starterKit,
 	withLook,
 	withTaunts,
 } from "./loadout-kit";
@@ -56,13 +57,20 @@ const FULL: LoadoutLink = {
 	effect: "",
 	held: "primary",
 	kit: {
-		cosmetic1: { defindex: 378, paint: 0xb8_38_3b, unusual: 13 },
+		cosmetic1: {
+			defindex: 378,
+			paint: 0xb8_38_3b,
+			spells: ["die-job", "voices-from-below"],
+			unusual: 13,
+		},
 		cosmetic2: { defindex: 999, style: 1, unusual: 3001 },
 		primary: {
 			defindex: 18,
 			killstreak: 3,
+			killstreaker: 2002,
 			sheen: 7,
 			skin: 0,
+			spells: ["exorcism", "squash-rockets"],
 			unusual: 701,
 			wear: 5,
 		},
@@ -74,8 +82,8 @@ const FULL: LoadoutLink = {
 describe("loadout link: skins, wears, effects and the taunt", () => {
 	test("each comes back from the link", () => {
 		const link = writeLoadout(FULL);
-		expect(link).toContain("primary=18-k0-w5-u701-t3-h7");
-		expect(link).toContain("cosmetic1=378-pb8383b-u13");
+		expect(link).toContain("primary=18-k0-w5-u701-t3-h7-e2002-xno");
+		expect(link).toContain("cosmetic1=378-pb8383b-u13-xam");
 		expect(link).toContain("taunt=1118-u3002");
 		expect(readLoadout(link)).toEqual(FULL);
 	});
@@ -115,6 +123,33 @@ describe("loadout link: skins, wears, effects and the taunt", () => {
 		});
 	});
 
+	test("a killstreaker needs a Professional Killstreak", () => {
+		const kitOf = (search: string) => readLoadout(`c=soldier&${search}`)?.kit;
+		expect(kitOf("primary=18-t3-e2008")).toEqual({
+			primary: { defindex: 18, killstreak: 3, killstreaker: 2008 },
+		});
+		expect(kitOf("primary=18-t3-e2009")).toEqual({
+			primary: { defindex: 18, killstreak: 3 },
+		});
+		expect(kitOf("primary=18-t2-e2002")).toEqual({
+			primary: { defindex: 18, killstreak: 2 },
+		});
+	});
+
+	test("spells an item can't hold are left out", () => {
+		const kitOf = (search: string) => readLoadout(search)?.kit;
+		const bare = { primary: { defindex: 18 } };
+		// Paint on a weapon, a Soldier's rockets on a Scout, two paints on a hat.
+		expect(kitOf("c=soldier&primary=18-xa")).toEqual(bare);
+		expect(kitOf("c=scout&primary=18-xo")).toEqual(bare);
+		expect(kitOf("c=soldier&cosmetic1=378-xab")).toEqual({
+			cosmetic1: { defindex: 378 },
+		});
+		expect(kitOf("c=scout&primary=18-xn")).toEqual({
+			primary: { defindex: 18, spells: ["exorcism"] },
+		});
+	});
+
 	test("a wear TF2 doesn't have is left out", () => {
 		expect(readLoadout("c=soldier&primary=18-k3-w9")?.kit).toEqual({
 			primary: { defindex: 18, skin: 3 },
@@ -130,6 +165,13 @@ describe("loadout kit", () => {
 				.sort();
 		expect(names("cosmetic1")).toEqual(["Newest Hat", "Team Captain"]);
 		expect(names("taunt")).toEqual(["Conga"]);
+	});
+
+	test("a class walks in with its hat and the player's own weapons", () => {
+		expect(starterKit(CATALOG, "soldier")).toEqual({
+			cosmetic1: { defindex: 378 },
+		});
+		expect(starterKit(CATALOG, "scout")).toEqual({});
 	});
 
 	test("a look goes on an item and comes off it", () => {
@@ -178,7 +220,8 @@ describe("loadout kit", () => {
 
 	test("what 3D doesn't show yet is named", () => {
 		expect(notDrawn(WITH_TAUNTS, FULL.kit ?? {})).toEqual([
-			"Rocket Launcher (skin, effect, sheen)",
+			"Rocket Launcher (skin, effect, sheen, killstreaker, spells)",
+			"Team Captain (spells)",
 			"Newest Hat",
 			"Conga",
 		]);

@@ -2,12 +2,18 @@
 // address so a copied link opens the same merc for anyone, signed in or not.
 // Items go by TF2 definition index, with paint (p, the can's RED colour),
 // style (s), skin (k), wear (w), unusual effect (u, TF2's id), killstreak
-// tier (t) and sheen (h, TF2's id); the team the merc is shown in rides along
-// when it is BLU.
+// tier (t), sheen (h, TF2's id), killstreaker (e, TF2's id) and Halloween
+// spells (x, one letter each); the team the merc is shown in rides along when
+// it is BLU.
 //
 //   /loadout/tf2?c=soldier&primary=18-k3-w2&cosmetic1=378-pb8383b-u13&team=blu
 
 import { killstreakFor } from "@hype/contracts/tf2-creations/loadout-item";
+import {
+	LOADOUT_SPELLS,
+	spellById,
+	spellProblem,
+} from "@hype/contracts/tf2-creations/spells";
 import { WEARS } from "@hype/contracts/tf2-items/skin";
 import {
 	isTeamId,
@@ -26,6 +32,7 @@ import {
 	type KitItem,
 	SLOT_IDS,
 	type SlotId,
+	savedSlot,
 	type WeaponSlot,
 } from "./loadout-kit";
 import { canColor } from "./paints";
@@ -50,7 +57,7 @@ export const MAX_LOADOUT_NAME = 60;
 export const DEFAULT_CLASS: TfClass = "soldier";
 
 const PICK =
-	/^(\d{1,7})(?:-p([0-9a-f]{6}))?(?:-s(\d{1,2}))?(?:-k(\d{1,6}))?(?:-w(\d))?(?:-u([1-9]\d{0,4}))?(?:-t([1-3]))?(?:-h([1-7]))?$/;
+	/^(\d{1,7})(?:-p([0-9a-f]{6}))?(?:-s(\d{1,2}))?(?:-k(\d{1,6}))?(?:-w(\d))?(?:-u([1-9]\d{0,4}))?(?:-t([1-3]))?(?:-h([1-7]))?(?:-e(\d{4}))?(?:-x([a-z]{1,3}))?$/;
 /** Every key a loadout writes; anything else in the address is not ours. */
 const KEYS = [
 	"c",
@@ -74,30 +81,67 @@ function writePick(pick: KitItem): string {
 		part("u", pick.unusual),
 		part("t", pick.killstreak),
 		part("h", pick.sheen),
+		part("e", pick.killstreaker),
+		part(
+			"x",
+			pick.spells?.map((id) => spellById(id)?.code ?? "").join("") || undefined
+		),
 	].join("");
 }
 
-/** A pick's killstreak and sheen, as far as its slot can have them. */
+/** A pick's killstreak, sheen and killstreaker, as far as its slot can have
+ * them. */
 function readKillstreak(
 	slot: SlotId,
 	tier: string | undefined,
-	sheen: string | undefined
-): Pick<KitItem, "killstreak" | "sheen"> {
-	return tier && isWeaponSlot(slot)
-		? killstreakFor(slot, {
+	sheen: string | undefined,
+	killstreaker: string | undefined
+): Pick<KitItem, "killstreak" | "killstreaker" | "sheen"> {
+	return tier
+		? killstreakFor(savedSlot(slot), {
 				killstreak: Number(tier),
 				...(sheen ? { sheen: Number(sheen) } : {}),
+				...(killstreaker ? { killstreaker: Number(killstreaker) } : {}),
 			})
 		: {};
 }
 
-function readPick(slot: SlotId, text: string | null): KitItem | undefined {
+/** A pick's spells; none when the item can't hold them together. */
+function readSpells(
+	cls: TfClass,
+	slot: SlotId,
+	codes: string | undefined
+): Pick<KitItem, "spells"> {
+	const spells = LOADOUT_SPELLS.filter(({ code }) => codes?.includes(code)).map(
+		({ id }) => id
+	);
+	return spells.length === 0 || spellProblem(cls, savedSlot(slot), spells)
+		? {}
+		: { spells };
+}
+
+function readPick(
+	cls: TfClass,
+	slot: SlotId,
+	text: string | null
+): KitItem | undefined {
 	const match = text ? PICK.exec(text) : null;
 	if (!match) {
 		return;
 	}
-	const [, defindex, paint, style, skin, wearText, unusual, tier, sheen] =
-		match;
+	const [
+		,
+		defindex,
+		paint,
+		style,
+		skin,
+		wearText,
+		unusual,
+		tier,
+		sheen,
+		killstreaker,
+		spells,
+	] = match;
 	const wear = WEARS.find((step) => String(step) === wearText);
 	return {
 		defindex: Number(defindex),
@@ -106,7 +150,8 @@ function readPick(slot: SlotId, text: string | null): KitItem | undefined {
 		...(skin ? { skin: Number(skin) } : {}),
 		...(wear ? { wear } : {}),
 		...(unusual ? { unusual: Number(unusual) } : {}),
-		...readKillstreak(slot, tier, sheen),
+		...readKillstreak(slot, tier, sheen, killstreaker),
+		...readSpells(cls, slot, spells),
 	};
 }
 
@@ -169,7 +214,7 @@ export function readLoadout(search: string): LoadoutLink | null {
 	}
 	const kit: Kit = {};
 	for (const slot of SLOT_IDS) {
-		const pick = readPick(slot, query.get(slot));
+		const pick = readPick(cls, slot, query.get(slot));
 		if (pick) {
 			kit[slot] = pick;
 		}

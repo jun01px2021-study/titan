@@ -43,11 +43,13 @@ const UNUSUALS: UnusualsFile = {
 function render(
 	item: LookItem,
 	{
+		anyEffect,
 		fields,
 		mode = "owned",
 		published = true,
 		value = {},
 	}: {
+		anyEffect?: boolean;
 		fields?: readonly ItemLookField[];
 		mode?: ItemLookMode;
 		published?: boolean;
@@ -60,6 +62,7 @@ function render(
 	return renderToStaticMarkup(
 		<QueryClientProvider client={client}>
 			<ItemLookFields
+				anyEffect={anyEffect}
 				fields={fields}
 				item={item}
 				mode={mode}
@@ -117,6 +120,12 @@ describe("item look fields", () => {
 	test("nothing for a weapon with no skins, or before the data is out", () => {
 		expect(render({ defindex: 45, kind: "weapon" })).toBe("");
 		expect(render(SCATTERGUN, { published: false })).toBe("");
+	});
+
+	test("the builder offers an effect on a weapon with no skins", () => {
+		const html = render({ defindex: 45, kind: "weapon" }, { anyEffect: true });
+		expect(html).toContain("Unusual effect");
+		expect(html).not.toContain(">Skin<");
 	});
 
 	test("a pick the data no longer lists can still be seen", () => {

@@ -1,8 +1,9 @@
 "use client";
 
 // The weapons of a loadout preset (#1349): per class, the primary, secondary
-// and melee are the player's own TF2 weapons, unless they pick a weapon they
-// kept in MvM there. The game server gives the picked ones on spawn and at a
+// and melee are the player's own TF2 weapons, or those of the TF2 loadout they
+// use in game (#1726), unless they pick a weapon they kept in MvM there. The
+// game server gives the picked ones on spawn and at a
 // resupply locker. The player stands next to the slots in 3D and holds the
 // weapon of the chosen one (#1642).
 
@@ -26,8 +27,12 @@ import { WeaponWearLine, wearText } from "@/components/items/weapon-wear";
 import { QueryError } from "@/components/site/query-state";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { ClassPicker } from "@/components/tf2/class-picker";
+import {
+	useWornWeapons,
+	type WornWeapon,
+} from "@/components/tf2/loadouts/use-worn-weapons";
 
-import { ownWeaponOf, useOwnTf2Weapons } from "./own-tf2-weapons";
+import { ownWeaponOf, positionOf, useOwnTf2Weapons } from "./own-tf2-weapons";
 import {
 	pickedIn,
 	useSetWeapon,
@@ -90,6 +95,7 @@ function WeaponTile({
 	on,
 	onPick,
 	own,
+	worn,
 }: {
 	/** The kept weapon picked here, or null for the player's own. */
 	copy: WeaponCopy | null;
@@ -99,11 +105,15 @@ function WeaponTile({
 	on: boolean;
 	onPick: () => void;
 	own: ReturnType<typeof ownWeaponOf>;
+	/** The weapon of the TF2 loadout in use, in place of the player's own. */
+	worn: WornWeapon | undefined;
 }) {
-	const name = copy?.name ?? own?.name ?? "Your TF2 weapon";
+	const free = worn ?? own;
+	const name = copy?.name ?? free?.name ?? "Your TF2 weapon";
+	const fromLoadout = !copy && worn !== undefined;
 	const body: ReactNode = (
 		<>
-			<WeaponPicture copy={copy} ownIcon={own?.icon} />
+			<WeaponPicture copy={copy} ownIcon={free?.icon} />
 			<span className="text-[11px] text-muted-foreground uppercase tracking-wide">
 				{label}
 			</span>
@@ -116,6 +126,9 @@ function WeaponTile({
 				{name}
 			</span>
 			{copy ? <QualityTag quality={copy.quality} /> : null}
+			{fromLoadout ? (
+				<span className="text-[11px] leading-tight">TF2 loadout</span>
+			) : null}
 			<WeaponWearLine
 				className="w-full text-[11px] leading-tight"
 				wear={copy?.wear}
@@ -127,6 +140,7 @@ function WeaponTile({
 	);
 	const says = [
 		`${label}: ${copy ? `${copy.quality} ${name}` : name}`,
+		fromLoadout ? "from your TF2 loadout" : null,
 		copy?.wear ? wearText(copy.wear) : null,
 		keptWords(kept),
 	];
@@ -214,6 +228,8 @@ function ClassWeapons({
 			copies.some((copy) => copy.classType === c.classType)
 		) ??
 		WEAPON_CLASSES[0];
+	const worn = useWornWeapons(cls.id);
+	const wornIn = (of: number) => worn[positionOf(cls.id, of)];
 	const fitting = (of: number) =>
 		copies.filter((c) => c.classType === cls.classType && c.slot === of);
 	const pickedCopy = (of: number) => {
@@ -226,8 +242,8 @@ function ClassWeapons({
 	const inHands = shelf.find((c) => c === peek) ?? current;
 	const kept = Object.fromEntries(
 		LOADOUT_WEAPON_SLOTS.flatMap(({ slot: of }) => {
-			const copy = of === slot ? inHands : pickedCopy(of);
-			return copy ? [[of, copy.defindex]] : [];
+			const held = (of === slot ? inHands : pickedCopy(of)) ?? wornIn(of);
+			return held ? [[of, held.defindex]] : [];
 		})
 	);
 
@@ -238,6 +254,7 @@ function ClassWeapons({
 				cls={cls}
 				holding={
 					inHands?.name ??
+					wornIn(slot)?.name ??
 					ownWeaponOf(own.data, cls.id, slot)?.name ??
 					"the stock weapon"
 				}
@@ -263,6 +280,7 @@ function ClassWeapons({
 							on={of === slot}
 							onPick={() => setSlot(of)}
 							own={ownWeaponOf(own.data, cls.id, of)}
+							worn={wornIn(of)}
 						/>
 					))}
 				</div>
