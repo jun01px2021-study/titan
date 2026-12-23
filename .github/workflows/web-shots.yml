@@ -36,7 +36,7 @@ on:
         required: false
         default: ""
       options:
-        description: "Optional, split by spaces: save-data reduced-motion no-webgl lite lite-auto video requests"
+        description: "Optional, split by spaces: save-data reduced-motion no-webgl lite lite-auto quiet video requests"
         required: false
         default: ""
       zone:

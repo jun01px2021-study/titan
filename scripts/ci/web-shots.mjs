@@ -31,7 +31,8 @@
 //
 // `SHOT_OPTIONS`, split by spaces: save-data (navigator.connection.saveData),
 // reduced-motion, no-webgl, lite (low performance mode on), lite-auto (its
-// "Auto" may look at this browser, as it does for a player), video (a .webm
+// "Auto" may look at this browser, as it does for a player), quiet (the quiet
+// look on; it works with lite), video (a .webm
 // per size and theme) and requests (a .txt with every request; three.js and
 // .glb files marked "3D").
 //
@@ -72,6 +73,7 @@ const OPTIONS = [
 	"lite",
 	"lite-auto",
 	"no-webgl",
+	"quiet",
 	"reduced-motion",
 	"requests",
 	"save-data",
@@ -423,9 +425,13 @@ async function shoot(chrome, theme, size) {
 		viewport,
 		...contextExtras(viewport),
 	});
-	if (options.has("lite")) {
+	const look = [
+		...(options.has("lite") ? ["lite=on"] : []),
+		...(options.has("quiet") ? ["quiet=1"] : []),
+	].join("&");
+	if (look) {
 		await context.addCookies([
-			{ name: "titan-look", url: new URL(url).origin, value: "lite=on" },
+			{ name: "titan-look", url: new URL(url).origin, value: look },
 		]);
 	}
 	await context.addInitScript(setUpPage, {
