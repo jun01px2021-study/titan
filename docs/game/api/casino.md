@@ -7,6 +7,50 @@ Owned by this domain. Contract source:
 
 ## Events
 
+### `casino.age.answer`
+
+The player's answer to the in-game 18+ question, stored once on their own account like the website's. Both answers are final (staff can clear them): AGE_ANSWER_FINAL when it conflicts with the stored one; the same answer again changes nothing.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `casino` | yes | 20 s | player | 1 | 10/min per player, 120/min per server | 400 d | titan-bounty, titan-casino, titan-farm, titan-items, titan-store |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "answer": {
+      "type": "string",
+      "enum": [
+        "18plus",
+        "under18"
+      ]
+    }
+  },
+  "required": [
+    "answer"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "adult": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "adult"
+  ]
+}
+```
+
 ### `casino.bounty.claim`
 
 The killer collects every open bounty on the victim (legacy Client_ClaimBounty, rows 154–155; feign deaths are filtered by the plugin) and, when the plugin sends the victim's class and team, takes the victim's head as a trophy: that class's head in the cosmetics of the victim's last `players.look` for it, stored on the claimed bounties (`head`). Both players must be present on this server; the payout counts as a player-to-player transfer. NO_BOUNTY when nothing is open, CANNOT_TARGET_SELF for a suicide.
@@ -1359,7 +1403,7 @@ _None declared yet._
 
 ### Section `arcade` (private)
 
-The in-game casino gate, the website's rule: `enabled` is the `arcade` feature flag (off hides every casino, coinflip, bounty, farm and chest command and menu row) and `adult` is whether the linked account confirmed 18 or older. Refetched for every player in game when the flag is switched and for the player when the answer changes.
+The in-game casino gate, the website's rule: `enabled` is the `arcade` feature flag (off hides every casino, coinflip, bounty, farm and chest command and menu row) and `adult` is whether the linked account confirmed 18 or older. `answer` is the stored 18+ answer; only a player with `none` is asked in game. Refetched for every player in game when the flag is switched and for the player when the answer changes.
 
 Hot paths: none
 
@@ -1370,12 +1414,21 @@ Hot paths: none
     "adult": {
       "type": "boolean"
     },
+    "answer": {
+      "type": "string",
+      "enum": [
+        "none",
+        "under18",
+        "18plus"
+      ]
+    },
     "enabled": {
       "type": "boolean"
     }
   },
   "required": [
     "adult",
+    "answer",
     "enabled"
   ]
 }

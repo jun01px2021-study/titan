@@ -1001,7 +1001,7 @@ sections). Headers: `If-None-Match`.
   the older rev and is refetched. `players:revs` lists every readable section (`ZERO_REV`
   when it never changed), so a section the plugin never received is always fetched.
 - Rate limit: 600 requests/min per server.
-- The plugin caches each section in SQLite `snapshot_cache` together with its rev.
+- The plugin caches each section in SQLite `snapshot_cache` together with its rev. One snapshot GET runs per player: a `TitanAPI_RefreshPlayer` asked meanwhile runs right after it, also after a 304. A 304 counts only while the plugin still holds the complete live answer it stands for; otherwise (a map change freed it) it fetches everything again.
 
 ### 7.2 Invalidation (hot values and revs)
 
@@ -1665,7 +1665,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 | `contracts` | challenges-contracts | private | `active{runId, name, author, level, kind:"score"\|"tasks", goal, score, tasks[{id, name, goal, progress, filter}], acceptedAt, deadline, status, rewards[]}` |
 | `community` | challenges-contracts | public | `weekId, contribution` |
 | `bounty` | casino | private | `openCents` |
-| `arcade` | casino | private | `adult, enabled`: the in-game casino gate (linked account 18+); include/titan/arcade.inc refuses without it. `enabled` is always true since #1377 (kept for older plugins, not read) |
+| `arcade` | casino | private | `adult, answer, enabled`: the in-game casino gate (linked account 18+); include/titan/arcade.inc refuses without it. `answer` is the stored 18+ answer (`none`, `under18`, `18plus`): only `none` gets the in-game question (#1447). `enabled` is always true since #1377 (kept for older plugins, not read) |
 | `roles` | server-admin | private | `flags, immunity, group, expiresAt, siteRole` |
 | `bans` | server-admin | private | `active{reason, expiresAt, permanent}` or `null` |
 | `cheats` | store | private | `items[{key, expiresAt}]` (active personal cheat codes, unix seconds, sorted by key) |
@@ -1785,7 +1785,7 @@ is in brackets where it is not obvious.
 - **casino** (all imm, class casino)
   - events: `casino.jackpot.deposit`, `casino.jackpot.draw`,
     `casino.duel.create|accept|cancel {game: coinflip|rps, …}`,
-    `casino.towers.start|step|cashout`, `casino.bounty.place`, `casino.bounty.claim`,
+    `casino.towers.start|step|cashout`, `casino.bounty.place`, `casino.bounty.claim`, `casino.age.answer {answer: 18plus|under18}` (the in-game 18+ question, #1447),
     `minigames.target.win {winners[]}`, and the non-imm server-scoped `casino.mapEnd {map}`
     (emitted at `OnMapEnd`): refunds every open jackpot deposit of the round on this server,
     **refunds the stake** of unfinished tower runs (legacy parity with `core.sp:1196,1205`),

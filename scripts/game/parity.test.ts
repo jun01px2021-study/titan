@@ -109,6 +109,10 @@ describe("contract events are emitted by their declared emitters", () => {
 	/** Emitted indirectly (natives / generic helpers), not through the macro. */
 	const INDIRECT = new Set([
 		"economy.loot titan-economy", // titan-supply → TitanEconomy natives → titan-economy helper
+		// include/titan/arcade_question.inc, for every plugin with a gated command
+		...["bounty", "casino", "farm", "items", "store"].map(
+			(plugin) => `casino.age.answer titan-${plugin}`
+		),
 		"store.use titan-consumables", // shared store helper builds the type
 		"player.settings.set titan-players", // TitanAPI_SetSetting (titan-api coalesces)
 		"player.settings.set titan-chat", // TitanAPI_SetSetting (titan-api coalesces)

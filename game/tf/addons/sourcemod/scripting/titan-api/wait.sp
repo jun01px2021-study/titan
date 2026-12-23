@@ -46,6 +46,7 @@ static const char s_WaitTypes[][] = {
 	"contracts.accept|Accepting the contract|You have a new contract.|The contract was not accepted.|5",
 	"contracts.abandon|Cancelling the contract|Your contract was cancelled.|Your contract was not cancelled.|5",
 	"contracts.turnIn|Turning in the contract|Your contract was turned in.|Your contract was not turned in. You can try again.|5",
+	"casino.age.answer|Saving your answer|Your 18+ answer was saved.|Your 18+ answer was not saved.|0",
 	"casino.jackpot.deposit|Placing your bet|Your jackpot bet was placed.|Your jackpot bet was not placed. You were not charged.|0",
 	"casino.duel.create|Sending your duel||Your duel was not sent. You were not charged.|0",
 	"casino.duel.accept|Accepting the duel||The duel was not accepted. You were not charged.|0",
