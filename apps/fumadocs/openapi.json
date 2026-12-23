@@ -21395,15 +21395,8 @@
 												"challengeNotifications": {"type":"boolean","description":"Campaign Contract Progress. Used by: game."},
 												"missionProgress": {"type":"boolean","description":"Team Contract Progress. Used by: game."},
 												"jobProgress": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
-												"mvmTimer": {
-													"type": "boolean",
-													"description": "MvM Timer. Shows the time of the wave and the run in the middle of the screen in MvM. Only won waves count for the run. Used by: game."
-												},
-												"mvmTimerClock": {
-													"type": "number",
-													"enum": [0,1,2],
-													"description": "MvM Timer Shows. The wave's time, the whole run's, or both. Used by: game."
-												},
+												"mvmTimer": {"type":"boolean","description":"MvM Timer. Shows the time of the wave and the run in the middle of the screen in MvM. Only won waves count for the run. Used by: game."},
+												"mvmTimerClock": {"type":"number","enum":[0,1,2],"description":"MvM Timer Shows. The wave's time, the whole run's, or both. Used by: game."},
 												"sidePanel": {"type":"number","enum":[0,1],"description":"Side Panel. Both show only what you track. Auto puts the closest to complete first, Manual keeps your order. Used by: game."},
 												"panelMode": {"type":"number","enum":[0,1],"description":"Side Panel Pages. When contracts and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."},
 												"panelInterval": {"type":"number","enum":[5,8,10,15,30],"description":"Rotate Every. Used by: game."},
@@ -21412,10 +21405,7 @@
 												"reanimators": {"type":"number","enum":[0,1,2],"description":"Reanimators. Used by: game."},
 												"missionStats": {"type":"boolean","description":"Team Contract Progress. Used by: game."},
 												"jobStats": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
-												"mvmTimes": {
-													"type": "boolean",
-													"description": "MvM Times. Shows your best time (PR), the best on Titan (WR) and the stars you can still get, in the side panel in MvM. Used by: game."
-												},
+												"mvmTimes": {"type":"boolean","description":"MvM Times. Shows your best time (PR), the best on Titan (WR) and the stars you can still get, in the side panel in MvM. Used by: game."},
 												"mvmTimesPr": {"type":"boolean","description":"MvM Times: PR. Used by: game."},
 												"mvmTimesWr": {"type":"boolean","description":"MvM Times: WR. Used by: game."},
 												"mvmTimesStars": {"type":"boolean","description":"MvM Times: Stars. Used by: game."},
@@ -21709,15 +21699,8 @@
 												"challengeNotifications": {"type":"boolean","description":"Campaign Contract Progress. Used by: game."},
 												"missionProgress": {"type":"boolean","description":"Team Contract Progress. Used by: game."},
 												"jobProgress": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
-												"mvmTimer": {
-													"type": "boolean",
-													"description": "MvM Timer. Shows the time of the wave and the run in the middle of the screen in MvM. Only won waves count for the run. Used by: game."
-												},
-												"mvmTimerClock": {
-													"type": "number",
-													"enum": [0,1,2],
-													"description": "MvM Timer Shows. The wave's time, the whole run's, or both. Used by: game."
-												},
+												"mvmTimer": {"type":"boolean","description":"MvM Timer. Shows the time of the wave and the run in the middle of the screen in MvM. Only won waves count for the run. Used by: game."},
+												"mvmTimerClock": {"type":"number","enum":[0,1,2],"description":"MvM Timer Shows. The wave's time, the whole run's, or both. Used by: game."},
 												"sidePanel": {"type":"number","enum":[0,1],"description":"Side Panel. Both show only what you track. Auto puts the closest to complete first, Manual keeps your order. Used by: game."},
 												"panelMode": {"type":"number","enum":[0,1],"description":"Side Panel Pages. When contracts and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."},
 												"panelInterval": {"type":"number","enum":[5,8,10,15,30],"description":"Rotate Every. Used by: game."},
@@ -21726,10 +21709,7 @@
 												"reanimators": {"type":"number","enum":[0,1,2],"description":"Reanimators. Used by: game."},
 												"missionStats": {"type":"boolean","description":"Team Contract Progress. Used by: game."},
 												"jobStats": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
-												"mvmTimes": {
-													"type": "boolean",
-													"description": "MvM Times. Shows your best time (PR), the best on Titan (WR) and the stars you can still get, in the side panel in MvM. Used by: game."
-												},
+												"mvmTimes": {"type":"boolean","description":"MvM Times. Shows your best time (PR), the best on Titan (WR) and the stars you can still get, in the side panel in MvM. Used by: game."},
 												"mvmTimesPr": {"type":"boolean","description":"MvM Times: PR. Used by: game."},
 												"mvmTimesWr": {"type":"boolean","description":"MvM Times: WR. Used by: game."},
 												"mvmTimesStars": {"type":"boolean","description":"MvM Times: Stars. Used by: game."},
@@ -22006,15 +21986,8 @@
 									"challengeNotifications": {"type":"boolean","description":"Campaign Contract Progress. Used by: game."},
 									"missionProgress": {"type":"boolean","description":"Team Contract Progress. Used by: game."},
 									"jobProgress": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
-									"mvmTimer": {
-										"type": "boolean",
-										"description": "MvM Timer. Shows the time of the wave and the run in the middle of the screen in MvM. Only won waves count for the run. Used by: game."
-									},
-									"mvmTimerClock": {
-										"type": "number",
-										"enum": [0,1,2],
-										"description": "MvM Timer Shows. The wave's time, the whole run's, or both. Used by: game."
-									},
+									"mvmTimer": {"type":"boolean","description":"MvM Timer. Shows the time of the wave and the run in the middle of the screen in MvM. Only won waves count for the run. Used by: game."},
+									"mvmTimerClock": {"type":"number","enum":[0,1,2],"description":"MvM Timer Shows. The wave's time, the whole run's, or both. Used by: game."},
 									"sidePanel": {"type":"number","enum":[0,1],"description":"Side Panel. Both show only what you track. Auto puts the closest to complete first, Manual keeps your order. Used by: game."},
 									"panelMode": {"type":"number","enum":[0,1],"description":"Side Panel Pages. When contracts and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."},
 									"panelInterval": {"type":"number","enum":[5,8,10,15,30],"description":"Rotate Every. Used by: game."},
@@ -22023,10 +21996,7 @@
 									"reanimators": {"type":"number","enum":[0,1,2],"description":"Reanimators. Used by: game."},
 									"missionStats": {"type":"boolean","description":"Team Contract Progress. Used by: game."},
 									"jobStats": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
-									"mvmTimes": {
-										"type": "boolean",
-										"description": "MvM Times. Shows your best time (PR), the best on Titan (WR) and the stars you can still get, in the side panel in MvM. Used by: game."
-									},
+									"mvmTimes": {"type":"boolean","description":"MvM Times. Shows your best time (PR), the best on Titan (WR) and the stars you can still get, in the side panel in MvM. Used by: game."},
 									"mvmTimesPr": {"type":"boolean","description":"MvM Times: PR. Used by: game."},
 									"mvmTimesWr": {"type":"boolean","description":"MvM Times: WR. Used by: game."},
 									"mvmTimesStars": {"type":"boolean","description":"MvM Times: Stars. Used by: game."},
