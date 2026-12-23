@@ -1,5 +1,5 @@
 // titan-seasonal: the MvM victory show (titantf/titan#1328, #1524, #1540),
-// played by the engine of newyear_volley.sp: a full show with an opening and a
+// played by the engine of newyear_volley.sp, as full as the New Year's (#1768): a full show with an opening and a
 // finale, then light bursts until the mission or the map changes, soft enough
 // for voice and the mission vote. victory.sp says when a mission is won and
 // when it is over; the bursts and sounds of each part are in
@@ -16,7 +16,7 @@ static int s_iFwTick;
 static char s_sFwLabel[32]; // a victory show in the log: "mission won" or "test"
 
 /**
- * A victory show around the RED team (titantf/titan#1328, #1524), logged as
+ * A victory show over the map and the RED team (titantf/titan#1328, #1524), logged as
  * `label` ("mission won", "test") with what started it in `source` (the
  * event, the relay or the admin): the full show, then light bursts for
  * `seconds` in all, or until the mission or the map changes with
@@ -113,7 +113,7 @@ void Fireworks_LogDone(const char[] how)
 	Fireworks_LogNumbers(what);
 }
 
-/** A victory show's next quarter of a second: stop, wait, or go on. */
+/** A victory show's next eighth of a second: stop, wait, or go on. */
 void Fireworks_VictoryTick()
 {
 	int now = GetTime();

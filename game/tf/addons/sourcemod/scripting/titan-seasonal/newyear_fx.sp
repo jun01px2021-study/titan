@@ -3,18 +3,17 @@
 // effect on the players' screens and a sound in their ears, and the limits
 // they keep.
 //
-// No entities and no edicts: every burst is a stock particle sent as a temp
-// entity (TFParticleEffect) to the players who can see it, and a shell's climb
-// is a beam sent the same way. A temp entity cannot be taken back, so every
-// effect is one that ends by itself within NY_FX_LIFE_MAX seconds
-// (newyear_show_pure.sp), and nothing is left to clean up after a map change,
-// an unload or `titan_newyear 0` but the shows' timers.
+// Every burst is a stock particle sent as a temp entity (TFParticleEffect) to
+// the players who can see it: no entity, no edict. A temp entity cannot be
+// taken back, so every effect is one that ends by itself within NY_FX_LIFE_MAX
+// seconds (newyear_show_pure.sp). The flares of the shells are the shows' only
+// entities (newyear_flares.sp).
 //
-// Client safety (#1453): what counts is what one player's game has to draw.
-// Each player has a budget of particles alive at once (NY_Budget: fewer with
-// many players and robots, fewest on MvM, fewer again in the snow), one for
-// both shows, booked for every effect they are sent; one that does not fit is
-// not sent to them (a smaller one is, NY_PickBurst). `titan_newyear_intensity`
+// What one player's game has to draw has a limit: a budget of particles alive
+// at once (NY_Budget: the first fireworks' level, #1768; less while an MvM wave
+// runs), one for both shows, booked for every effect and trail they are sent;
+// one that does not fit is not sent to them (a smaller one is, NY_PickBurst, or
+// a streak in place of a flare). `titan_newyear_intensity`
 // scales it, 0 = none; a player in Low Performance Mode is sent none of it
 // (Volley_Watches). Sounds cost no particles: every burst bangs, but one
 // player hears at most NY_Voices of them at once. The closing log lines give
@@ -22,7 +21,7 @@
 // ten seconds and the edicts before and after.
 
 #define NYFX_SLOTS        128     // effects one player can have alive
-#define NYFX_ALIVE        256     // effects counted on the whole server
+#define NYFX_ALIVE        512     // effects counted on the whole server
 #define NYFX_WAIT         -2      // a player this many bursts ahead of the plan leaves others' alone
 #define NYFX_BEAM         "materials/sprites/laserbeam.vmt"
 
@@ -65,6 +64,8 @@ enum
 	NYNum_Ticks,
 	NYNum_Viewers,                    // players there at each tick, added up
 	NYNum_Gap,                        // most ticks a player went without a burst
+	NYNum_Flares,
+	NYNum_MostFlares,                 // in the air at once
 	NYNUMS
 }
 
@@ -128,24 +129,7 @@ bool NYFx_Use(NyShow show, NyStage stage)
 /** What one player may have alive now, in particles. */
 int NYFx_Budget(NyShow show)
 {
-	int humans = 0;
-	int bots = 0;
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (!IsClientInGame(client))
-		{
-			continue;
-		}
-		if (!IsFakeClient(client))
-		{
-			humans++;
-		}
-		else if (IsPlayerAlive(client))
-		{
-			bots++;
-		}
-	}
-	return NY_Budget(humans, bots, show, Snow_Falling(), s_cvIntensity.FloatValue);
+	return NY_Budget(show, s_cvIntensity.FloatValue);
 }
 
 static int NYFx_Set(NyShow show)
@@ -231,32 +215,14 @@ void NYFx_Load(NyShow show, char[] out, int maxlen)
 	int set = NYFx_Set(show);
 	int full = s_iNumbers[set][NYNum_Full];
 	int spot = s_iNumbers[set][NYNum_Spot];
-	Format(out, maxlen, "%d effects launched (%d of them confetti), %d skipped (%d over the players' budgets, %d without a clear spot or view), highest alive at once %d on the server and %d for one player (about %d particles, budget now %d), edicts %d before and %d after (limit %d)",
+	Format(out, maxlen, "%d effects launched (%d of them confetti), %d skipped (%d over the players' budgets, %d without a clear spot or view), highest alive at once %d on the server and %d for one player (about %d particles, budget now %d), %d flares, at most %d at once, edicts %d before and %d after (limit %d)",
 		s_iNumbers[set][NYNum_Launched], s_iNumbers[set][NYNum_Confetti], full + spot, full, spot,
 		s_iNumbers[set][NYNum_MostAlive], s_iNumbers[set][NYNum_MostForOne], s_iNumbers[set][NYNum_MostParticles],
-		NYFx_Budget(show), s_iNumbers[set][NYNum_Edicts], Fireworks_EdictsUsed(), Fireworks_EdictLimit());
-}
-
-/**
- * What blocks the view: the world, props and doors; never a player or the
- * "no entry" sheet in a spawn door, where the confetti comes from.
- */
-public bool NYFx_TraceView(int entity, int mask, any data)
-{
-	if (entity == 0)
-	{
-		return true;
-	}
-	if (entity <= MaxClients)
-	{
-		return false;
-	}
-	char classname[32];
-	return !GetEntityClassname(entity, classname, sizeof(classname)) || !StrEqual(classname, "func_respawnroomvisualizer");
+		NYFx_Budget(show), s_iNumbers[set][NYNum_Flares], s_iNumbers[set][NYNum_MostFlares], s_iNumbers[set][NYNum_Edicts], Fireworks_EdictsUsed(), Fireworks_EdictLimit());
 }
 
 /** The players within `range` of `pos`. */
-static int NYFx_Near(const float pos[3], float range, int[] clients)
+int NYFx_Near(const float pos[3], float range, int[] clients)
 {
 	int count = 0;
 	for (int client = 1; client <= MaxClients; client++)
@@ -308,11 +274,37 @@ int NYFx_LoadOf(int client)
 	return NY_Load(s_flEnds[client], s_iWeights[client], NYFX_SLOTS, GetGameTime());
 }
 
-/** A piece of a shell's climb: a thin beam for `life` seconds, for the players near it. */
-void NYFx_Streak(const float from[3], const float to[3], float range, float life, int color)
+/** Books a flare's trail for a player; false when this stage's share has no room for it. */
+bool NYFx_TakeTrail(int client, int weight, float life)
+{
+	if (!NY_Take(s_flEnds[client], s_iWeights[client], NYFX_SLOTS, GetGameTime(), weight, life, s_iShare))
+	{
+		return false;
+	}
+	NYFx_Most(NYNum_MostParticles, NYFx_LoadOf(client));
+	return true;
+}
+
+/** A flare went up: how many are in the air. */
+void NYFx_CountFlare(int alive)
+{
+	NYFx_Add(NYNum_Flares);
+	NYFx_Most(NYNum_MostFlares, alive);
+}
+
+/** A piece of a shell's climb: a thin beam for `life` seconds, for the players near it who do not have its flare. */
+void NYFx_Streak(const float from[3], const float to[3], float range, float life, int color, int shell)
 {
 	int clients[MAXPLAYERS + 1];
-	int count = NYFx_Near(to, range, clients);
+	int near = NYFx_Near(to, range, clients);
+	int count = 0;
+	for (int i = 0; i < near; i++)
+	{
+		if (!Flare_SentTo(shell, clients[i]))
+		{
+			clients[count++] = clients[i];
+		}
+	}
 	if (count > 0 && s_iBeam > 0)
 	{
 		TE_SetupBeamPoints(from, to, s_iBeam, 0, 0, 0, life, 5.0, 2.0, 0, 0.0, g_iNYBeamColors[color % sizeof(g_iNYBeamColors)], 0);

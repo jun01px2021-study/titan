@@ -1,33 +1,14 @@
 // The firework shows of titan-seasonal (titantf/titan#1540): the New Year's and
 // the MvM victory's (newyear_show_pure.sp, fireworks_pure.sp, #1524). Part of
-// test-titan-seasonal.sp. PlayShow plays a whole show for one player from the
-// real plan, budget and effects, so an empty gap in the sky, a quiet stretch or
-// a budget gone over fails here.
+// test-titan-seasonal.sp. Whole shows are played in seasonal-fireworks-show.sp.
 
 #define TEST_WIN       1798000000
-#define TEST_SKY       480     // ticks of a show at most
-#define TEST_GAP       4       // ticks without a new burst at most: one second
-#define TEST_LEDGER    128
-
-static int s_iRoll;
-static int s_iSkyBursts[TEST_SKY];    // new bursts on each tick
-static int s_iSkyAlive[TEST_SKY];     // bursts in the sky
-static int s_iSkyTicks;
-static int s_iStageBursts[4];
-static int s_iStageSounds[4];
-static int s_iStageTicks[4];
-static int s_iMostParticles;
-static float s_flFxEnds[TEST_LEDGER];
-static int s_iFxWeights[TEST_LEDGER];
-static float s_flBurstEnds[TEST_LEDGER];
-static float s_flSounds[NY_VOICES_MAX];
-static int s_iBangs;
-static int s_iShellsUp[TEST_SKY + 8]; // shells that burst on each tick, a bit for each kind
 
 void Fireworks_RunTests()
 {
 	Tests_Run("Fireworks stages", Test_FireworksStages);
 	Tests_Run("Fireworks budget", Test_FireworksBudget);
+	Tests_Run("Fireworks flares", Test_FireworksFlares);
 	Tests_Run("Fireworks effects", Test_FireworksEffects);
 	Tests_Run("Fireworks sounds", Test_FireworksSounds);
 	Tests_Run("Fireworks ledger", Test_FireworksLedger);
@@ -63,8 +44,8 @@ void Test_FireworksStages()
 	AssertStage("no show", NY_StageAt(5, 0), NyStage_Over);
 	AssertTrue("a victory has room for every stage", VICTORY_SECONDS > NY_OPENING + NY_FINALE);
 	// How much of the budget each fills.
-	AssertEq("the opening is full", NY_StageBudget(1000, NyStage_Opening), 900);
-	AssertEq("the middle is steady", NY_StageBudget(1000, NyStage_Steady), 700);
+	AssertEq("the opening is full", NY_StageBudget(1000, NyStage_Opening), 1000);
+	AssertEq("the middle is steady", NY_StageBudget(1000, NyStage_Steady), 750);
 	AssertEq("the finale takes it all", NY_StageBudget(1000, NyStage_Finale), 1000);
 	AssertEq("light after a victory", NY_StageBudget(1000, NyStage_Light), 500);
 	AssertEq("nothing after it", NY_StageBudget(1000, NyStage_Over), 0);
@@ -82,23 +63,35 @@ void Test_FireworksStages()
 
 void Test_FireworksBudget()
 {
-	AssertEq("a few players", NY_Budget(8, 0, NyShow_Full, false, 1.0), NY_BUDGET);
-	AssertEq("a full server", NY_Budget(32, 0, NyShow_Full, false, 1.0), 400);
-	AssertEq("a hundred players", NY_Budget(100, 0, NyShow_Full, false, 1.0), 400);
-	AssertTrue("more players, less for each", NY_Budget(24, 0, NyShow_Full, false, 1.0) < NY_Budget(12, 0, NyShow_Full, false, 1.0));
-	AssertEq("robots count like players", NY_Budget(6, 18, NyShow_Full, false, 1.0), NY_Budget(24, 0, NyShow_Full, false, 1.0));
-	AssertEq("MvM in a quiet moment", NY_Budget(6, 0, NyShow_Mvm, false, 1.0), NY_BUDGET_MVM);
-	AssertEq("a mission won", NY_Budget(6, 0, NyShow_Victory, false, 1.0), NY_BUDGET_VICTORY);
-	AssertTrue("a victory is under the New Year", NY_BUDGET_VICTORY < NY_BUDGET);
-	for (int heads = 0; heads <= 100; heads += 10)
+	AssertEq("the New Year", NY_Budget(NyShow_Full, 1.0), 2500);
+	AssertEq("a mission won is as full", NY_Budget(NyShow_Victory, 1.0), NY_Budget(NyShow_Full, 1.0));
+	AssertEq("less while a wave runs", NY_Budget(NyShow_Mvm, 1.0), NY_BUDGET_MVM);
+	AssertEq("half the intensity", NY_Budget(NyShow_Full, 0.5), 1250);
+	AssertEq("intensity 0 is no effects", NY_Budget(NyShow_Full, 0.0), 0);
+	AssertEq("nor after a victory", NY_Budget(NyShow_Victory, 0.0), 0);
+	AssertEq("never past twice", NY_Budget(NyShow_Full, 50.0), 2 * NY_BUDGET);
+}
+
+void Test_FireworksFlares()
+{
+	AssertEq("a low burst", NY_Flight(100.0), NY_FLIGHT_MIN);
+	AssertEq("the whole climb", NY_Flight(NY_FLARE_CLIMB), 5);
+	AssertEq("never longer", NY_Flight(9000.0), NY_FLIGHT_MAX);
+	for (float climb = 200.0; climb <= NY_FLARE_CLIMB; climb += 100.0)
 	{
-		AssertTrue("MvM is the lightest", NY_Budget(heads, 0, NyShow_Mvm, false, 1.0) < NY_Budget(100, 0, NyShow_Full, false, 1.0));
+		int ticks = NY_Flight(climb);
+		AssertTrue("no faster than the game allows", climb * float(NY_TICKS) / float(ticks) <= NY_FLARE_SPEED);
+		AssertTrue("gone within two seconds", NY_TrailLife(ticks) < 2.0);
 	}
-	AssertEq("less in the snow", NY_Budget(8, 0, NyShow_Full, true, 1.0), 600);
-	AssertEq("half the intensity", NY_Budget(8, 0, NyShow_Full, false, 0.5), 500);
-	AssertEq("intensity 0 is no effects", NY_Budget(8, 0, NyShow_Full, false, 0.0), 0);
-	AssertEq("nor after a victory", NY_Budget(6, 0, NyShow_Victory, false, 0.0), 0);
-	AssertEq("never past twice", NY_Budget(8, 0, NyShow_Full, false, 50.0), 2 * NY_BUDGET);
+	AssertEq("its trail", NY_TrailWeight(4), 156);
+	for (NyShow show = NyShow_Full; show <= NyShow_Victory; show++)
+	{
+		int up = NY_PlanShells(show, NyStage_Finale) * NY_FLIGHT_MAX / (10 * NY_TICKS) + 1;
+		AssertTrue("enough flares for every shell", up < NY_FLARES);
+	}
+	AssertEq("behind the plan, but not for ever", NY_Owed(5, 9, NyStage_Finale), NY_OWED_MOST);
+	AssertEq("ahead of it", NY_Owed(-3, 1, NyStage_Finale), -2);
+	AssertEq("not into the light part", NY_Owed(-3, 1, NyStage_Light), 1);
 }
 
 void Test_FireworksEffects()
@@ -109,7 +102,7 @@ void Test_FireworksEffects()
 		NY_FxName(fx, name, sizeof(name));
 		AssertFalse("no looping effect", StrContains(name, "teamcolor") != -1);
 		AssertTrue("ends by itself", NY_FxLife(fx) > 0.0 && NY_FxLife(fx) <= NY_FX_LIFE_MAX);
-		AssertTrue("fits a full server's budget", NY_FxWeight(fx) > 0 && NY_FxWeight(fx) <= NY_Budget(100, 0, NyShow_Full, false, 1.0));
+		AssertTrue("fits the lightest show", NY_FxWeight(fx) > 0 && NY_FxWeight(fx) <= NY_StageBudget(NY_BUDGET_MVM, NyStage_Light));
 	}
 	for (int kind = NY_KIND_BIG; kind <= NY_KIND_RAIN; kind++)
 	{
@@ -123,7 +116,7 @@ void Test_FireworksEffects()
 	}
 	int fits = NY_PickFx(NY_KIND_BIG, 95, 7);
 	AssertTrue("one that fits the room left", fits != -1 && NY_FxWeight(fits) <= 95);
-	AssertTrue("sparks fit the busiest MvM", NY_PickFx(NY_KIND_SPARK, NY_Budget(6, 22, NyShow_Mvm, true, 1.0), 0) != -1);
+	AssertTrue("sparks at a tenth of the intensity", NY_PickFx(NY_KIND_SPARK, NY_Budget(NyShow_Mvm, 0.1), 0) != -1);
 	// What a player gets, by the room they have.
 	AssertEq("a big one with room", NY_FxKind(NY_PickBurst(NY_KIND_OLD, 0, 1000, 900, 3)), NY_KIND_OLD);
 	AssertEq("a spark without", NY_FxKind(NY_PickBurst(NY_KIND_OLD, 700, 1000, 900, 3)), NY_KIND_SPARK);
@@ -186,10 +179,10 @@ void Test_FireworksLedger()
 
 void Test_FireworksPlan()
 {
-	for (int plan = 0; plan <= 80; plan += 5)
+	for (int plan = 0; plan <= 200; plan += 5)
 	{
 		int due = 0;
-		for (int tick = 40; tick < 40 + 10 * NY_TICKS; tick++)
+		for (int tick = 10 * NY_TICKS; tick < 20 * NY_TICKS; tick++)
 		{
 			int now = NY_Due(plan, tick);
 			AssertTrue("evenly spread", now >= plan / (10 * NY_TICKS) && now <= plan / (10 * NY_TICKS) + 1);
@@ -202,7 +195,7 @@ void Test_FireworksPlan()
 		AssertTrue("the finale is the biggest", NY_PlanBursts(show, NyStage_Finale) > NY_PlanBursts(show, NyStage_Opening));
 		AssertTrue("in shells too", NY_PlanShells(show, NyStage_Finale) > NY_PlanShells(show, NyStage_Opening));
 		AssertTrue("and in big ones", NY_PlanHeavy(show, NyStage_Finale) > NY_PlanHeavy(show, NyStage_Opening));
-		AssertTrue("the middle never thins out", NY_PlanBursts(show, NyStage_Steady) >= 40);
+		AssertTrue("the middle never thins out", NY_PlanBursts(show, NyStage_Steady) >= (show == NyShow_Mvm ? 60 : 100));
 		AssertTrue("light after a victory", NY_PlanBursts(show, NyStage_Light) <= NY_PlanBursts(show, NyStage_Steady) / 2);
 		AssertEq("nothing after it", NY_PlanBursts(show, NyStage_Over) + NY_PlanHeavy(show, NyStage_Over) + NY_PlanShells(show, NyStage_Over), 0);
 	}
@@ -234,230 +227,6 @@ void Test_FireworksPlaces()
 		AssertTrue("over the horizon, in view", up[0] >= 8.0 && up[0] <= 50.0 && FloatAbs(aside[0]) <= 60.0);
 		AssertTrue("shells burst at other heights", FloatAbs(NY_ShellHeight(n) - NY_ShellHeight(n + 1)) > 0.05);
 	}
-}
-
-static int TestRoll()
-{
-	s_iRoll = (s_iRoll * 1103515245 + 12345) & 0x7FFFFFFF;
-	return (s_iRoll >> 16) % 1000;
-}
-
-/** One effect for the player if their budget has room, as NYFx_Burst does. */
-static bool PlayFx(int kind, float now, int budget, int share)
-{
-	int fx = NY_PickBurst(kind, NY_Load(s_flFxEnds, s_iFxWeights, TEST_LEDGER, now), budget, share, TestRoll());
-	if (fx == -1 || !NY_Take(s_flFxEnds, s_iFxWeights, TEST_LEDGER, now, NY_FxWeight(fx), NY_FxLife(fx), budget))
-	{
-		return false;
-	}
-	int load = NY_Load(s_flFxEnds, s_iFxWeights, TEST_LEDGER, now);
-	s_iMostParticles = load > s_iMostParticles ? load : s_iMostParticles;
-	for (int i = 0; i < TEST_LEDGER && kind < NY_KIND_CONFETTI; i++)
-	{
-		if (s_flBurstEnds[i] <= now)
-		{
-			s_flBurstEnds[i] = now + NY_FxLife(fx);
-			break;
-		}
-	}
-	return true;
-}
-
-static void PlaySound(int kind, float now, NyShow show, NyStage stage, float delay = 0.0)
-{
-	int sound = NY_PickSound(kind, TestRoll());
-	if (NY_TakeVoice(s_flSounds, NY_VOICES_MAX, now, delay + NY_SoundLife(sound), NY_Voices(show, stage)))
-	{
-		s_iStageSounds[view_as<int>(stage)]++;
-	}
-}
-
-/** One burst and its sounds, as NYFx_BurstSounds makes them. */
-static bool PlayBurst(int kind, bool shell, float now, int budget, int share, NyShow show, NyStage stage)
-{
-	if (!PlayFx(kind, now, budget, share))
-	{
-		return false;
-	}
-	s_iStageBursts[view_as<int>(stage)]++;
-	s_iSkyBursts[s_iSkyTicks]++;
-	bool even = ++s_iBangs % 2 == 0;
-	if (stage != NyStage_Light || even)
-	{
-		PlaySound(NY_SOUND_BANG, now, show, stage);
-	}
-	if (stage != NyStage_Light && even)
-	{
-		PlaySound(NY_SOUND_CRACKLE, now, show, stage, 0.35);
-	}
-	else if (stage != NyStage_Light && !shell)
-	{
-		PlaySound(NY_SOUND_LAUNCH, now, show, stage);
-	}
-	return true;
-}
-
-/** A show of `length` seconds, then `light` seconds of light bursts, for one player who sees everything. */
-static void PlayShow(NyShow show, int budget, int length, int light, int seed)
-{
-	static const int kinds[] = { NY_KIND_OLD, NY_KIND_BIG, NY_KIND_OLD, NY_KIND_MID };
-	s_iRoll = seed;
-	s_iBangs = 0;
-	s_iMostParticles = 0;
-	for (int i = 0; i < TEST_LEDGER; i++)
-	{
-		s_flFxEnds[i] = 0.0;
-		s_flBurstEnds[i] = 0.0;
-	}
-	for (int i = 0; i < NY_VOICES_MAX; i++)
-	{
-		s_flSounds[i] = 0.0;
-	}
-	for (int i = 0; i < 4; i++)
-	{
-		s_iStageBursts[i] = 0;
-		s_iStageSounds[i] = 0;
-		s_iStageTicks[i] = 0;
-	}
-	int total = (length + light) * NY_TICKS;
-	for (int i = 0; i < sizeof(s_iShellsUp); i++)
-	{
-		s_iShellsUp[i] = 0;
-	}
-	int owed = 0;
-	int shells = 0;
-	int heavies = 0;
-	for (s_iSkyTicks = 0; s_iSkyTicks < total; s_iSkyTicks++)
-	{
-		int tick = s_iSkyTicks;
-		int since = tick / NY_TICKS;
-		float now = 100.0 + float(tick) / float(NY_TICKS);
-		NyStage stage = since < length ? NY_StageAt(since, length) : NyStage_Light;
-		int share = NY_StageBudget(budget, stage);
-		s_iStageTicks[view_as<int>(stage)]++;
-		s_iSkyBursts[tick] = 0;
-		owed += NY_Due(NY_PlanBursts(show, stage), tick);
-		owed = owed > 4 ? 4 : owed;
-		for (int turn = 0; turn < sizeof(kinds); turn++)
-		{
-			if ((s_iShellsUp[tick] & (1 << turn)) && PlayBurst(kinds[turn], true, now, budget, share, show, stage))
-			{
-				owed--;
-			}
-		}
-		for (int n = NY_Due(NY_PlanShells(show, stage), tick); n > 0; n--)
-		{
-			s_iShellsUp[tick + 2 + shells % 3] |= 1 << (shells % sizeof(kinds));
-			shells++;
-			PlaySound(NY_SOUND_LAUNCH, now, show, stage);
-		}
-		int kind = NY_KIND_SPARK;
-		if (NY_Due(NY_PlanHeavy(show, stage), tick) > 0)
-		{
-			kind = kinds[++heavies % sizeof(kinds)];
-		}
-		while (owed > 0 && PlayBurst(kind, false, now, budget, share, show, stage))
-		{
-			owed--;
-			kind = NY_KIND_SPARK;
-		}
-		if (show != NyShow_Victory && tick % (stage == NyStage_Steady ? 8 : 4) == 0)
-		{
-			PlayFx(tick % 32 == 0 ? NY_KIND_CONFETTI : NY_KIND_RAIN, now, budget, share);
-		}
-		s_iSkyAlive[tick] = NY_Alive(s_flBurstEnds, TEST_LEDGER, now);
-	}
-}
-
-/** The longest run of ticks without a new burst. */
-static int LongestGap()
-{
-	int longest = 0;
-	int run = 0;
-	for (int tick = 0; tick < s_iSkyTicks; tick++)
-	{
-		run = s_iSkyBursts[tick] > 0 ? 0 : run + 1;
-		longest = run > longest ? run : longest;
-	}
-	return longest;
-}
-
-/** The fewest bursts in the sky at once on the first `ticks` ticks, after the first second. */
-static int FewestAlive(int ticks)
-{
-	int fewest = s_iSkyAlive[NY_TICKS];
-	for (int tick = NY_TICKS; tick < ticks; tick++)
-	{
-		fewest = s_iSkyAlive[tick] < fewest ? s_iSkyAlive[tick] : fewest;
-	}
-	return fewest;
-}
-
-/** `amounts` of a stage, per ten seconds. */
-static int PerTen(const int[] amounts, NyStage stage)
-{
-	int at = view_as<int>(stage);
-	return s_iStageTicks[at] == 0 ? 0 : amounts[at] * 10 * NY_TICKS / s_iStageTicks[at];
-}
-
-static void AssertShow(const char[] name, NyShow show, int budget, int length, int light, int seed, int alive, int bursts, int sounds)
-{
-	PlayShow(show, budget, length, light, seed);
-	char what[96];
-	Format(what, sizeof(what), "%s: no empty gap (%d ticks)", name, LongestGap());
-	AssertTrue(what, LongestGap() <= TEST_GAP);
-	Format(what, sizeof(what), "%s: several alive at all times (%d)", name, FewestAlive(length * NY_TICKS));
-	AssertTrue(what, FewestAlive(length * NY_TICKS) >= alive);
-	Format(what, sizeof(what), "%s: never over the budget (%d of %d)", name, s_iMostParticles, budget);
-	AssertTrue(what, s_iMostParticles <= budget);
-	for (NyStage stage = NyStage_Opening; stage <= NyStage_Finale; stage++)
-	{
-		Format(what, sizeof(what), "%s: bursts per ten seconds in stage %d (%d)", name, stage, PerTen(s_iStageBursts, stage));
-		AssertTrue(what, PerTen(s_iStageBursts, stage) >= bursts);
-		Format(what, sizeof(what), "%s: sounds per ten seconds in stage %d (%d)", name, stage, PerTen(s_iStageSounds, stage));
-		AssertTrue(what, PerTen(s_iStageSounds, stage) >= sounds);
-	}
-}
-
-/** Before the staged show (#1540) it was about 50 bursts and 100 sounds per ten seconds on the whole server. */
-void Test_FireworksNewYear()
-{
-	for (int seed = 1; seed <= 3; seed++)
-	{
-		AssertShow("a few players", NyShow_Full, NY_BUDGET, NY_SHOW_LONGEST, 0, seed, 4, 48, 90);
-		AssertTrue("a big finish", PerTen(s_iStageBursts, NyStage_Finale) >= PerTen(s_iStageBursts, NyStage_Opening) + 10);
-		AssertShow("a full server", NyShow_Full, NY_Budget(100, 0, NyShow_Full, false, 1.0), NY_SHOW, 0, seed, 4, 45, 90);
-		AssertShow("and in the snow", NyShow_Full, NY_Budget(100, 0, NyShow_Full, true, 1.0), NY_SHOW, 0, seed, 3, 40, 90);
-	}
-}
-
-void Test_FireworksMvm()
-{
-	for (int seed = 1; seed <= 3; seed++)
-	{
-		AssertShow("New Year on MvM", NyShow_Mvm, NY_BUDGET_MVM, NY_SHOW, 0, seed, 3, 38, 70);
-		AssertShow("among many robots", NyShow_Mvm, NY_Budget(6, 26, NyShow_Mvm, false, 1.0), NY_SHOW, 0, seed, 2, 30, 70);
-		AssertShow("a mission won", NyShow_Victory, NY_BUDGET_VICTORY, VICTORY_SECONDS, 60, seed, 3, 40, 55);
-		int fewest = FewestAlive(s_iSkyTicks);
-		AssertTrue("a light sky after it, never an empty one", fewest >= 1);
-		AssertTrue("in the light part too", PerTen(s_iStageBursts, NyStage_Light) >= 18);
-		AssertTrue("which leaves the vote its quiet", PerTen(s_iStageSounds, NyStage_Light) <= 20);
-	}
-}
-
-/** The checks above are worth something: they see a hole in the sky and a stage that stopped. */
-void Test_FireworksGapFound()
-{
-	PlayShow(NyShow_Full, NY_BUDGET, NY_SHOW, 0, 1);
-	AssertTrue("the show has none", LongestGap() <= TEST_GAP);
-	for (int tick = 100; tick < 100 + 2 * TEST_GAP; tick++)
-	{
-		s_iSkyBursts[tick] = 0;
-	}
-	AssertTrue("two seconds without a burst are found", LongestGap() >= 2 * TEST_GAP);
-	PlayShow(NyShow_Full, 0, NY_SHOW, 0, 1);
-	AssertEq("no budget: nothing goes up", LongestGap(), s_iSkyTicks);
-	AssertEq("and the sky is empty", FewestAlive(s_iSkyTicks), 0);
 }
 
 void Test_VictorySteps()

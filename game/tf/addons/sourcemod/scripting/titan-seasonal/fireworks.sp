@@ -1,17 +1,16 @@
 // titan-seasonal: the fireworks of an MvM mission won (titantf/titan#1328,
-// victory.sp, and its test command sm_fireworks_test): around the RED team
-// only, a full show with an opening and a finale, then light bursts until the
+// victory.sp, and its test command sm_fireworks_test): over the whole map and
+// around the RED team, a full show with an opening and a finale, then light bursts until the
 // mission or the map changes (#1524). Here is its life: start, timer, stop, and
 // the edict count for its log and the New Year show's. The show itself:
 // fireworks_victory.sp.
 //
 // Since #1540 it is the first fireworks and the New Year's together, from the
-// same engine (newyear_volley.sp, newyear_fx.sp). The old shells were flare
-// projectiles, each with a trail of hundreds of particles, and one of the old
-// bursts looped for some 1180: about 2500 alive in the opening, in nobody's
-// budget. Now there is no entity at all: the shells are streaks, the bursts
-// stock effects that end by themselves, and every player has a budget
-// (NY_BUDGET_VICTORY, less with many players; #1453).
+// same engine (newyear_volley.sp, newyear_fx.sp), and since #1768 as full as the
+// first ones: the same bursts and rising flares, some 2500 particles alive for
+// a player. Only now that is a limit for each player (NY_BUDGET), every burst
+// ends by itself (one of the old ones looped for ever) and NY_FLARES flares are
+// in the air at most (newyear_flares.sp).
 //
 // It stops on a round restart, a failed wave, another mission, a new wave or its
 // setup (victory.sp) and an unload; it waits while nobody is on RED and while
@@ -59,7 +58,7 @@ void Fireworks_Stop(const char[] why)
 	}
 	Fireworks_LogDone(why);
 	g_iFwUntil = 0;
-	if (!NYShow_On()) // else the shells are the New Year's
+	if (!NYShow_On()) // else the shells and flares are the New Year's
 	{
 		Volley_Reset();
 	}

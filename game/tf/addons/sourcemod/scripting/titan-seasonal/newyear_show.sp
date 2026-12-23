@@ -10,8 +10,8 @@
 //     then.
 //
 // How many bursts and sounds go off when is newyear_show_pure.sp's; what a
-// player is sent of it is newyear_fx.sp's: no entities, only effects that end
-// by themselves, from a budget for each player. An MvM victory show
+// player is sent of it is newyear_fx.sp's: effects that end by themselves and a
+// few flares, from a budget for each player. An MvM victory show
 // (fireworks_victory.sp) waits while this one plays.
 //
 // Other plugins hear of every start and end (TitanSeasonal_OnNewYearShow,
@@ -20,8 +20,8 @@
 #define NYS_PLACES        32      // spawn doors and objectives with confetti
 #define NYS_SEE_CONFETTI  2500.0
 #define NYS_SEE_KILL      1500.0
-#define NYS_PLACE_TICKS   4       // ticks between two places' confetti in the opening and the finale
-#define NYS_PLACE_STEADY  8       // and in between
+#define NYS_PLACE_TICKS   8       // ticks between two places' confetti in the opening and the finale
+#define NYS_PLACE_STEADY  16      // and in between
 #define NYS_PLACE_BIG     8       // every so many of them one with balloons
 
 static Handle s_hShowTimer;
@@ -59,10 +59,10 @@ void NYShow_OnMapStart()
 	Volley_Reset();
 }
 
-/** The New Year's show on this map: the lighter one on MvM. */
+/** The New Year's show right now: the full one, a lighter one only while an MvM wave runs (#1768). */
 NyShow NYShow_Kind()
 {
-	return Seasonal_IsMvM() ? NyShow_Mvm : NyShow_Full;
+	return Seasonal_IsMvM() && GameRules_GetRoundState() == RoundState_RoundRunning ? NyShow_Mvm : NyShow_Full;
 }
 
 /** A New Year show is playing (not its countdown). */
@@ -227,16 +227,17 @@ public Action Timer_NYShow(Handle timer)
 	return Plugin_Continue;
 }
 
-/** A quarter of a second of the show: its bursts, shells and sounds, then the confetti. */
+/** An eighth of a second of the show: its bursts, shells and sounds, then the confetti. */
 static void NYShow_Tick()
 {
 	NyStage stage = NY_StageAt(GetTime() - s_iShowAt, s_iShowLength);
-	if (!Volley_Tick(NYShow_Kind(), stage))
+	NyShow show = NYShow_Kind();
+	if (!Volley_Tick(show, stage))
 	{
 		return;
 	}
 	bool full = stage != NyStage_Steady;
-	int slower = Seasonal_IsMvM() ? 2 : 1;
+	int slower = show == NyShow_Mvm ? 2 : 1;
 	int tick = s_iShowTick++;
 	int every = (full ? NYS_PLACE_TICKS : NYS_PLACE_STEADY) * slower;
 	if (s_iPlaces > 0 && tick % every == 0)

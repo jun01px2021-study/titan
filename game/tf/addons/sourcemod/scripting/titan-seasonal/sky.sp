@@ -49,6 +49,24 @@ public bool Sky_TraceWorldOnly(int entity, int mask, any data)
 	return entity == 0 || entity > MaxClients;
 }
 
+/**
+ * What blocks the view of a firework: the world, props and doors; never a player or the
+ * "no entry" sheet in a spawn door, where the confetti comes from.
+ */
+public bool NYFx_TraceView(int entity, int mask, any data)
+{
+	if (entity == 0)
+	{
+		return true;
+	}
+	if (entity <= MaxClients)
+	{
+		return false;
+	}
+	char classname[32];
+	return !GetEntityClassname(entity, classname, sizeof(classname)) || !StrEqual(classname, "func_respawnroomvisualizer");
+}
+
 /** The surface of the last trace is sky. */
 bool Sky_HitSky()
 {

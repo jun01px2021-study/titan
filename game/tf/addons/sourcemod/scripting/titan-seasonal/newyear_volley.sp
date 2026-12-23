@@ -1,28 +1,27 @@
 // titan-seasonal: the one engine of both firework shows (titantf/titan#1540),
 // the New Year's (newyear_show.sp) and the MvM victory's
 // (fireworks_victory.sp): the first fireworks and the later ones together.
-//   - Shells climb from the ground (all over the map, around RED for a
-//     victory) with a whistle and a streak, and burst at different heights,
-//     every other one as the first fireworks did (#1328). They used to be flare
-//     projectiles whose trails alone were hundreds of particles; now they are
-//     no entity and no particle.
+//   - Shells climb from the ground (all over the map, every other one near RED
+//     for a victory) with a whistle and burst at different heights, every other
+//     one as the first fireworks did (#1328). They are flares with a trail, as
+//     those were (#1768, newyear_flares.sp); a player whose budget has no room
+//     for the trail, and a server with no room for the flare, gets a streak.
 //   - Bursts go off in front of every player, high and low, left and right,
 //     near and far, for as many as the plan (newyear_show_pure.sp) has for
 //     them and the shells they see have not given.
-// Four ticks a second, each with its even share of the plan, so there is
+// Eight ticks a second, each with its even share of the plan, so there is
 // always something in the sky. The limits are newyear_fx.sp's.
 
-#define VOLLEY_TICK       0.25    // 1.0 / NY_TICKS
-#define VOLLEY_AIMED      24      // bursts aimed at players per tick, on the whole server
-#define VOLLEY_OWED       4       // bursts a player can be behind the plan
-#define VOLLEY_SHELLS     8       // shells climbing at once
+#define VOLLEY_TICK       0.125   // 1.0 / NY_TICKS
+#define VOLLEY_AIMED      32      // bursts aimed at players per tick, on the whole server
+#define VOLLEY_SHELLS     NY_FLARES // shells climbing at once
 #define VOLLEY_CLIMB      2600.0  // a shell's highest climb, on maps open up to the top of the world
-#define VOLLEY_SEE        5000.0  // a shell goes to players this close
+#define VOLLEY_SEE        6000.0  // a shell goes to players this close
 #define VOLLEY_SEE_BURST  3500.0
 #define VOLLEY_NEAR       250.0   // no burst closer to the player it is for
 #define VOLLEY_WALL       64.0    // and none closer to a wall or the sky
 
-static float s_flShellGround[VOLLEY_SHELLS][3];
+static float s_flShellFrom[VOLLEY_SHELLS][3];
 static float s_flShellTop[VOLLEY_SHELLS][3];
 static int s_iShellFlight[VOLLEY_SHELLS]; // ticks of its climb; 0 = no shell
 static int s_iShellTicks[VOLLEY_SHELLS];  // of those, behind it
@@ -39,6 +38,7 @@ void Volley_Reset()
 	for (int i = 0; i < VOLLEY_SHELLS; i++)
 	{
 		s_iShellFlight[i] = 0;
+		Flare_Remove(i);
 	}
 	for (int client = 0; client <= MAXPLAYERS; client++)
 	{
@@ -59,7 +59,7 @@ static int Volley_Kind(int turn)
 	return kinds[turn % sizeof(kinds)];
 }
 
-/** A quarter of a second of `show`; false when it may not show anything. */
+/** An eighth of a second of `show`; false when it may not show anything. */
 bool Volley_Tick(NyShow show, NyStage stage)
 {
 	if (!NYFx_Use(show, stage))
@@ -71,8 +71,7 @@ bool Volley_Tick(NyShow show, NyStage stage)
 	int due = NY_Due(NY_PlanBursts(show, stage), tick);
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		int owed = g_iNYOwed[client] + due;
-		g_iNYOwed[client] = !Volley_Watches(client) ? 0 : (owed > VOLLEY_OWED ? VOLLEY_OWED : owed);
+		g_iNYOwed[client] = !Volley_Watches(client) ? 0 : NY_Owed(g_iNYOwed[client], due, stage);
 	}
 	Volley_Climb();
 	for (int n = NY_Due(NY_PlanShells(show, stage), tick); n > 0; n--)
@@ -122,22 +121,41 @@ static void Volley_Shell(NyShow show)
 		slot = s_iShellFlight[i] == 0 ? i : -1;
 	}
 	float ground[3], burstZ;
-	if (slot == -1 || !(show == NyShow_Victory ? Victory_LaunchSpot(ground, burstZ) : Sky_LaunchSpot(ground, burstZ)))
+	if (slot == -1 || !Volley_Spot(show, ground, burstZ))
 	{
 		return; // an indoor map: the bursts in front of the players only
 	}
 	int number = s_iShellsUp++;
 	float room = burstZ - ground[2];
 	float climb = (room > VOLLEY_CLIMB ? VOLLEY_CLIMB : room) * NY_ShellHeight(number);
-	int flight = 2 + RoundToFloor(climb / 900.0);
-	s_flShellGround[slot] = ground;
 	s_flShellTop[slot] = ground;
 	s_flShellTop[slot][2] += climb;
-	s_iShellFlight[slot] = flight > NY_TICKS ? NY_TICKS : flight;
+	s_flShellFrom[slot] = ground;
+	if (climb > NY_FLARE_CLIMB)
+	{
+		s_flShellFrom[slot][2] += climb - NY_FLARE_CLIMB;
+		climb = NY_FLARE_CLIMB;
+	}
+	s_iShellFlight[slot] = NY_Flight(climb);
 	s_iShellTicks[slot] = 0;
 	s_iShellNumber[slot] = number;
 	NYFx_Whistle(ground, VOLLEY_SEE);
+	Flare_Launch(slot, s_flShellFrom[slot], climb, s_iShellFlight[slot], VOLLEY_SEE);
 	Volley_Streak(slot);
+}
+
+/** Where the next shell goes up from: anywhere on the map, for a victory every other one near RED. */
+static bool Volley_Spot(NyShow show, float ground[3], float &burstZ)
+{
+	if (show != NyShow_Victory)
+	{
+		return Sky_LaunchSpot(ground, burstZ);
+	}
+	if (s_iShellsUp % 2 == 0 && Sky_LaunchSpot(ground, burstZ))
+	{
+		return true;
+	}
+	return Victory_LaunchSpot(ground, burstZ) || Sky_LaunchSpot(ground, burstZ);
 }
 
 /** Every shell up climbs on; the ones at their top burst. */
@@ -155,20 +173,21 @@ static void Volley_Climb()
 			continue;
 		}
 		s_iShellFlight[i] = 0;
+		Flare_Land(i, s_flShellTop[i]); // bursts where the flare is
 		NYFx_Burst(s_flShellTop[i], Volley_Kind(s_iShellNumber[i]), VOLLEY_SEE, 0, true);
 	}
 }
 
-/** The next tick's piece of a shell's climb. */
+/** The next tick's piece of a shell's climb, for the players who do not have its flare. */
 static void Volley_Streak(int slot)
 {
 	float from[3], to[3];
-	from = s_flShellGround[slot];
+	from = s_flShellFrom[slot];
 	to = from;
 	float step = (s_flShellTop[slot][2] - from[2]) / float(s_iShellFlight[slot]);
 	from[2] += step * float(s_iShellTicks[slot]++);
 	to[2] = from[2] + step;
-	NYFx_Streak(from, to, VOLLEY_SEE, VOLLEY_TICK + 0.1, s_iShellNumber[slot]);
+	NYFx_Streak(from, to, VOLLEY_SEE, VOLLEY_TICK + 0.1, s_iShellNumber[slot], slot);
 }
 
 /**

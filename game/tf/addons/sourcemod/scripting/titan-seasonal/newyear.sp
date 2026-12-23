@@ -68,7 +68,7 @@ void NewYear_Init()
 	char first[32], last[32];
 	NY_FormatUtc(NY_DaysFromCivil(turn, 1, 1) * 86400 - NY_FIRST_ZONE * 3600, first, sizeof(first));
 	NY_FormatUtc(NY_DaysFromCivil(turn, 1, 1) * 86400 - NY_LAST_ZONE * 3600, last, sizeof(last));
-	LogMessage("New Year: watching %d midnights into %d, from %s (UTC+%d Kiritimati) to %s (UTC%d Baker Island); shows of %d to %d s, at most %d particles for a player (%d on MvM, shows half as long)",
+	LogMessage("New Year: watching %d midnights into %d, from %s (UTC+%d Kiritimati) to %s (UTC%d Baker Island); shows of %d to %d s, at most %d particles for a player (%d while an MvM wave runs; on MvM shows are half as long)",
 		NY_ZONES, turn, first, NY_FIRST_ZONE, last, NY_LAST_ZONE, NY_SHOW, NY_SHOW_LONGEST, NY_BUDGET, NY_BUDGET_MVM);
 }
 
