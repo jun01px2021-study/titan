@@ -35,6 +35,14 @@ export const KNOWN: Record<string, string> = {
 	// routes/servers/admin/console.routes.test.ts tests who gets in.
 	"mod GET /api/servers/admin/console/servers":
 		"moderators need an owner's yes (handler, 403 CONSOLE_NOT_ALLOWED)",
+	// Without Titan+ nobody puts an own profile theme on (#1783). Who can is
+	// tested in routes/flair-designs.routes.test.ts.
+	...Object.fromEntries(
+		["userA", "userB", "mod", "admin", "root", "native"].map((p) => [
+			`${p} POST /api/flair/designs/:id/wear`,
+			"Titan+ required (handler, 403 PLUS_REQUIRED)",
+		])
+	),
 	// The probed player has no Steam trade link and takes no offers, so the
 	// handler refuses everyone who got past requireUser (#1738). Who gets the
 	// link is tested in routes/market/trade-offer-options.routes.test.ts.

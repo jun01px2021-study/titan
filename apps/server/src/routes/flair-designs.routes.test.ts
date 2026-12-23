@@ -125,6 +125,31 @@ describe("/api/flair/designs", () => {
 		await expectError(res, 403, "PLUS_REQUIRED");
 	});
 
+	test("only its owner wears a design, and only with Titan+", async () => {
+		const [owner, other] = [await member(), await member()];
+		const { id } = await started(owner, LOOK);
+		const body = { look: LOOK, name: NAME };
+		expect((await designs(owner, "POST", `/${id}/save`, body)).status).toBe(
+			200
+		);
+		const wear = (user: SessionUser | null) =>
+			designs(user, "POST", `/${id}/wear`);
+		await expectError(await wear(other), 404, "THEME_DESIGN_NOT_FOUND");
+		expect((await wear(null)).status).toBe(401);
+		await db.ProfileModel.updateOne(
+			{ userId: owner.id },
+			{ plusUntil: new Date(Date.now() - DAY_MS) }
+		);
+		await expectError(await wear(owner), 403, "PLUS_REQUIRED");
+		expect((await listed(owner)).worn).toBeNull();
+		await db.ProfileModel.updateOne(
+			{ userId: owner.id },
+			{ plusUntil: new Date(Date.now() + DAY_MS) }
+		);
+		expect((await wear(owner)).status).toBe(200);
+		expect((await listed(owner)).worn).toBe(id);
+	});
+
 	test("refuses a body that is not a look", async () => {
 		const user = await member();
 		for (const body of [
