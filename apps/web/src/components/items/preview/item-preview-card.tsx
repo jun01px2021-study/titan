@@ -18,7 +18,7 @@ import {
 	WeaponStats,
 	WeaponStatsLoading,
 } from "../item-details";
-import { ItemImg } from "../item-image";
+import { ItemImg, itemFrame } from "../item-image";
 import { PreviewNumbers } from "../item-numbers";
 import { ItemPlaceLinks } from "../places/item-place-links";
 import { useItemPlaces } from "../places/use-item-places";
@@ -126,8 +126,15 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 	// Its places on the site, asked once for the mark and the links (#1619).
 	const placed = item.tf2 ? null : item.itemId;
 	const { data: places } = useItemPlaces(placed, item.serial);
+	// Titanium's metal and its light are the tile's own (item-frame.css).
+	const frame = itemFrame(item.quality);
 	return (
-		<div className="item-tip" style={{ "--q": color } as CSSProperties}>
+		<div
+			className="item-tip"
+			data-quality={frame["data-quality"]}
+			ref={frame.ref}
+			style={{ "--q": color } as CSSProperties}
+		>
 			<div aria-hidden className="item-tip-art">
 				<Render item={item} />
 			</div>

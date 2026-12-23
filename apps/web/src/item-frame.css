@@ -5,6 +5,22 @@
 	inherits: false;
 	initial-value: 18%;
 }
+/* Where the light rests on a Titanium tile, and how bright it is there. */
+@property --shine-x {
+	syntax: "<percentage>";
+	inherits: false;
+	initial-value: 30%;
+}
+@property --shine-y {
+	syntax: "<percentage>";
+	inherits: false;
+	initial-value: 16%;
+}
+@property --shine-still {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 0.6;
+}
 
 /*
  * The item frame of the old site (its assets/css/item.css, `.item-border-*`).
@@ -136,49 +152,100 @@
 		--rule-b: #b5f3ff;
 	}
 	/*
-	 * Polished metal: one soft band of light glides over the tile, then rests
-	 * for five seconds (#1612). It passes behind the picture, moves by transform
-	 * alone, and is only there while the tile is on screen (`data-shine`, set by
-	 * packages/site/src/lib/item-shine.ts).
+	 * Brushed metal (#1612): a fine grain over steel, cool above and warm below,
+	 * with a soft light at rest on it. Now and then the plate seems to tilt: a
+	 * wide light swells, leans over and fades. It has no edge and crosses
+	 * nothing. Under a mouse the resting light follows the pointer. The moving
+	 * light lies behind the picture, takes transform and opacity alone, and is
+	 * only there while the tile is on screen. `data-shine`, the pointer's place
+	 * and each tile's own pace come from packages/site/src/lib/item-shine.ts.
+	 * The item popover (item-preview.css) is made of the same metal.
 	 */
-	.item-frame[data-quality="titanium"] {
-		--shine: 150 162 184;
-		--rule-a: #eb4b4b;
-		--rule-b: #e4e8ee;
+	:is(.item-frame, .item-tip)[data-quality="titanium"] {
+		--metal-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='84' viewBox='0 0 200 200' preserveAspectRatio='none'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .62' numOctaves='2' seed='7' stitchTiles='stitch' result='n'/%3E%3CfeColorMatrix in='n' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 3.2 0 0 0 -1.6' result='l'/%3E%3CfeColorMatrix in='n' values='0 0 0 0 .1 0 0 0 0 .12 0 0 0 0 .16 0 3.2 0 0 -1.6' result='d'/%3E%3CfeMerge%3E%3CfeMergeNode in='l'/%3E%3CfeMergeNode in='d'/%3E%3C/feMerge%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23g)' opacity='.22'/%3E%3C/svg%3E");
+		--metal-cool: 176 206 244;
+		--metal-warm: 255 214 178;
+		--metal-steel: 112 124 144;
+		--shine: 1;
 		position: relative;
 		overflow: clip;
 		isolation: isolate;
 	}
-	.dark .item-frame[data-quality="titanium"] {
-		--shine: 226 232 242;
+	.item-frame[data-quality="titanium"] {
+		--frame-fx:
+			var(--metal-grain),
+			radial-gradient(
+				95% 70% at var(--shine-x) var(--shine-y),
+				rgb(255 255 255 / var(--shine-still)),
+				rgb(255 255 255 / calc(var(--shine-still) * 0.32)) 48%,
+				transparent
+			),
+			linear-gradient(
+				168deg,
+				rgb(var(--metal-cool) / 22%),
+				rgb(var(--metal-steel) / 32%) 52%,
+				rgb(var(--metal-warm) / 20%)
+			);
+		--rule-a: #eb4b4b;
+		--rule-b: #e4e8ee;
+		transition:
+			--item-fade 200ms ease-out,
+			--shine-still 300ms ease-out,
+			--shine-x 350ms ease-out,
+			--shine-y 350ms ease-out;
+	}
+	.item-frame[data-quality="titanium"]:hover {
+		--shine-still: 0.85;
+	}
+	.dark .item-frame[data-quality="titanium"],
+	.item-tip[data-quality="titanium"] {
+		--metal-steel: 128 140 160;
+		--shine: 0.5;
+		--shine-still: 0.22;
+	}
+	.dark .item-frame[data-quality="titanium"]:hover {
+		--shine-still: 0.42;
 	}
 	@media (prefers-reduced-motion: no-preference) {
-		.item-frame[data-quality="titanium"][data-shine]::before {
+		:is(.item-frame, .item-tip)[data-quality="titanium"][data-shine]::before {
 			position: absolute;
-			inset: 0 auto 0 0;
+			inset: -30%;
 			z-index: -1;
-			width: 45%;
 			pointer-events: none;
 			content: "";
-			background-image: linear-gradient(
-				90deg,
-				transparent,
-				rgb(var(--shine) / 9%) 25%,
-				rgb(var(--shine) / 30%) 50%,
-				rgb(var(--shine) / 9%) 75%,
-				transparent
-			);
-			transform: translateX(-150%) skewX(-12deg);
-			animation: item-frame-shine 6.5s ease-in-out infinite;
+			background-image:
+				radial-gradient(
+					34% 60% at 42% 45%,
+					rgb(var(--metal-cool) / calc(var(--shine) * 0.7)),
+					transparent
+				),
+				radial-gradient(
+					34% 60% at 60% 52%,
+					rgb(var(--metal-warm) / calc(var(--shine) * 0.6)),
+					transparent
+				),
+				radial-gradient(
+					40% 62% at 50% 48%,
+					rgb(255 255 255 / calc(var(--shine) * 0.64)),
+					transparent
+				);
+			opacity: 0;
+			animation: item-frame-shine var(--shine-every, 12s) ease-in-out
+				var(--shine-wait, 1s) infinite;
 		}
 	}
 	@keyframes item-frame-shine {
 		0% {
-			transform: translateX(-150%) skewX(-12deg);
+			opacity: 0;
+			transform: translateX(-26%);
 		}
-		24%,
+		15% {
+			opacity: 1;
+		}
+		32%,
 		100% {
-			transform: translateX(275%) skewX(-12deg);
+			opacity: 0;
+			transform: translateX(26%);
 		}
 	}
 	@keyframes item-frame-rule {
@@ -208,6 +275,11 @@
 		}
 		.item-frame:hover img {
 			transform: none;
+		}
+		/* The light stays where it rests. */
+		.item-frame[data-quality="titanium"] {
+			--shine-x: 30% !important;
+			--shine-y: 16% !important;
 		}
 	}
 }
