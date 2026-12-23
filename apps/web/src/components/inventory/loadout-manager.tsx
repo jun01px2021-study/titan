@@ -16,11 +16,16 @@ import { ItemGridSkeleton } from "./item-tile";
 import { EmptyPoolNote, SlotTile } from "./loadout-slot-tile";
 import type { LoadoutSlotView } from "./types";
 import { useClearPreset, useLoadout, useSetActivePreset } from "./use-loadout";
-import { WeaponLoadout } from "./weapon-loadout";
 
 /* The item picker is a dialog: a chunk of its own, loaded on first open. */
 const SlotPicker = dynamic(
 	() => import("./slot-picker").then((m) => m.SlotPicker),
+	{ ssr: false }
+);
+
+/* Kept MvM weapons live at the bottom and pull in TF2 icon helpers: own chunk. */
+const WeaponLoadout = dynamic(
+	() => import("./weapon-loadout").then((m) => m.WeaponLoadout),
 	{ ssr: false }
 );
 

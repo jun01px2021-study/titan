@@ -102536,7 +102536,22 @@
 															"sniper",
 															"supply",
 															"laststand",
-															"fort"
+															"fort",
+															"target",
+															"quiz",
+															"typeword",
+															"math",
+															"mathlong",
+															"class",
+															"taunt",
+															"build",
+															"killtype",
+															"pack",
+															"memory",
+															"seen",
+															"unseen",
+															"sentence",
+															"reverse"
 														]
 													},
 													"reward": {

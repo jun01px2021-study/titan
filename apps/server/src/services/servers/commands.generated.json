@@ -1430,6 +1430,12 @@
 	{
 		"alias": "",
 		"category": "Staff",
+		"command": "sm_christmas [preview / info / stop]",
+		"description": "Merry Christmas in the sky: sm_christmas [preview / info / stop]. Staff only (admin flag z)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
 		"command": "sm_fireworks_test",
 		"description": "Play the MvM victory fireworks around the RED team now: the opening, or for the given minutes; stop ends them. Staff only (admin flag n)."
 	},

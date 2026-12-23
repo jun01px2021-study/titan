@@ -89,17 +89,17 @@ describe("x1000 stats for a picked-up weapon (#1601)", () => {
 	});
 
 	test("both plugins ask for it after the weapon has its stats, before its ammo", () => {
-		for (const file of [
-			"titan-robotweapons/hold.sp",
-			"titan-legends/weapon-hold.sp",
+		for (const [file, weapon] of [
+			["titan-robotweapons/equip.sp", "weapon"],
+			["titan-legends/weapon-hold.sp", "item"],
 		]) {
 			const text = read(`${SCRIPTING}/${file}`);
-			const at = text.indexOf("TitanX1000_Boost(client, item);");
+			const at = text.indexOf(`TitanX1000_Boost(client, ${weapon});`);
 			expect(at, file).toBeGreaterThan(-1);
 			const before = text.slice(0, at);
-			const equip = before.lastIndexOf("EquipPlayerWeapon(client, item);");
+			const equip = before.lastIndexOf(`EquipPlayerWeapon(client, ${weapon});`);
 			expect(equip, file).toBeGreaterThan(
-				before.lastIndexOf("TF2Attrib_SetByDefIndex(item,")
+				before.lastIndexOf(`TF2Attrib_SetByDefIndex(${weapon},`)
 			);
 			expect(before.slice(equip), file).not.toContain("GivePlayerAmmo");
 			expect(text.slice(at), file).toContain("GivePlayerAmmo(client, 999");

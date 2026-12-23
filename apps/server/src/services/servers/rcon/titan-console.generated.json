@@ -343,6 +343,12 @@
 			"plugin": "titan-seasonal"
 		},
 		{
+			"args": "[preview | info | stop]",
+			"description": "Merry Christmas in the sky: sm_christmas [preview | info | stop]",
+			"name": "sm_christmas",
+			"plugin": "titan-seasonal"
+		},
+		{
 			"args": "",
 			"description": "Play the MvM victory fireworks around the RED team now: the opening, or for the given minutes; stop ends them",
 			"name": "sm_fireworks_test",
@@ -2286,6 +2292,14 @@
 			"max": "1",
 			"min": "0",
 			"name": "titan_newyear",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "1",
+			"description": "Merry Christmas in the sky while it is 25 December anywhere (1 = on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_christmas",
 			"plugin": "titan-seasonal"
 		},
 		{

@@ -384,7 +384,22 @@ Payload:
         "sniper",
         "supply",
         "laststand",
-        "fort"
+        "fort",
+        "target",
+        "quiz",
+        "typeword",
+        "math",
+        "mathlong",
+        "class",
+        "taunt",
+        "build",
+        "killtype",
+        "pack",
+        "memory",
+        "seen",
+        "unseen",
+        "sentence",
+        "reverse"
       ]
     },
     "outcome": {
@@ -522,7 +537,22 @@ Payload:
         "sniper",
         "supply",
         "laststand",
-        "fort"
+        "fort",
+        "target",
+        "quiz",
+        "typeword",
+        "math",
+        "mathlong",
+        "class",
+        "taunt",
+        "build",
+        "killtype",
+        "pack",
+        "memory",
+        "seen",
+        "unseen",
+        "sentence",
+        "reverse"
       ]
     },
     "runKey": {
@@ -625,7 +655,22 @@ Payload:
         "sniper",
         "supply",
         "laststand",
-        "fort"
+        "fort",
+        "target",
+        "quiz",
+        "typeword",
+        "math",
+        "mathlong",
+        "class",
+        "taunt",
+        "build",
+        "killtype",
+        "pack",
+        "memory",
+        "seen",
+        "unseen",
+        "sentence",
+        "reverse"
       ]
     },
     "objectives": {
@@ -816,7 +861,22 @@ Payload:
         "sniper",
         "supply",
         "laststand",
-        "fort"
+        "fort",
+        "target",
+        "quiz",
+        "typeword",
+        "math",
+        "mathlong",
+        "class",
+        "taunt",
+        "build",
+        "killtype",
+        "pack",
+        "memory",
+        "seen",
+        "unseen",
+        "sentence",
+        "reverse"
       ]
     },
     "goal": {

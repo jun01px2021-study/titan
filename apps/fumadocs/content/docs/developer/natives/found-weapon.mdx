@@ -115,8 +115,13 @@ stock void TitanFound_ClearSlot(int client, int slot)
 
 ### `TitanFound_Keep`
 
-Save the weapon in the player's Titan inventory. Every call makes a new copy there: ask once per weapon. False when titan-api did not take it (ask again later); the answer comes in TitanFound\_OnKept.
+Save the weapon in the player's Titan inventory. Every call makes a new copy there: ask once per weapon. False when titan-api did not take it (ask again later); the answer comes in TitanFound\_OnKept, and then in `callback` with `tag`.
 
 ```c
-stock bool TitanFound_Keep(int client, const TitanKeptWeapon weapon)
+stock bool TitanFound_Keep(
+	int client,
+	const TitanKeptWeapon weapon,
+	TitanKeptCallback callback = INVALID_FUNCTION,
+	int tag = 0
+)
 ```
