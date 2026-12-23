@@ -140,6 +140,23 @@ export function alertPaidTf2Order(fulfilment: unknown): void {
 		.catch(() => undefined);
 }
 
+/**
+ * Remove a TF2 order whose card checkout could not be made (./checkout).
+ * Only while it awaits payment: nothing was reserved or charged for it, the
+ * same rule as `expireUnpaidOrders`. Safe to repeat.
+ */
+export async function dropUnstartedOrder(
+	orderId: string,
+	userId: Id
+): Promise<boolean> {
+	const { deletedCount } = await ExchangeOrderModel.deleteOne({
+		_id: orderId,
+		status: "awaiting_payment",
+		userId,
+	});
+	return deletedCount > 0;
+}
+
 /** An unpaid card checkout is dropped after this long. */
 export const UNPAID_ORDER_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 

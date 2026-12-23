@@ -302,4 +302,6 @@ export interface BillingHistory {
 	}[];
 	/** The Titan+ card subscription that still runs, or null. */
 	subscription: BillingSubscription | null;
+	/** Recent card checkouts whose payment has not reached us yet. */
+	waitingCheckouts?: { checkoutId: string; createdAt: string; slug: string }[];
 }

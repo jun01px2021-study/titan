@@ -5,7 +5,9 @@
 // Fulfilment (./polar) trusts the intent, never client-supplied metadata.
 import type { CheckoutSlug } from "@hype/contracts/commerce";
 import { CheckoutIntentModel } from "@hype/db";
+import { logEvent } from "../../lib/request-log";
 import { CommerceError } from "./errors";
+import { dropUnstartedOrder } from "./exchange-tf2";
 import type { PolarProductIds } from "./polar";
 import type { ObjectId } from "./types";
 import { getProfileByUserId, getRecipient } from "./users";
@@ -115,21 +117,34 @@ export async function startCheckout(
 	);
 }
 
-/** Checkout for an awaiting-payment TF2 order, priced by the server. */
-export function startExchangeCheckout(
+/**
+ * Checkout for an awaiting-payment TF2 order, priced by the server. When it
+ * cannot be made, the buyer never gets a payment page, so the order goes too:
+ * otherwise every retry would leave one more "Awaiting payment" order.
+ */
+export async function startExchangeCheckout(
 	order: { id: string; priceCents: number },
 	userId: string,
 	ids: PolarProductIds,
 	create: CreatePolarCheckout
 ): Promise<{ url: string }> {
-	return createWithIntent(
-		{
-			exchangeOrderId: order.id,
-			expectedCents: order.priceCents,
-			slug: "exchange",
-			userId,
-		},
-		ids,
-		create
-	);
+	try {
+		return await createWithIntent(
+			{
+				exchangeOrderId: order.id,
+				expectedCents: order.priceCents,
+				slug: "exchange",
+				userId,
+			},
+			ids,
+			create
+		);
+	} catch (error) {
+		// The buyer needs the checkout's own error; commerce-expire-checkouts
+		// removes the order later if this fails.
+		await dropUnstartedOrder(order.id, userId).catch((dropError: unknown) => {
+			logEvent("warn", { action: "exchange.checkout.not-dropped" }, dropError);
+		});
+		throw error;
+	}
 }

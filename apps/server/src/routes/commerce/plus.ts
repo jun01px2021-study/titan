@@ -1,8 +1,10 @@
 // Titan Plus page data + free trial, and real-money checkouts (Titan+, gift
 // cards, EXP packs). Cosmetic settings live in core (/api/core/settings).
 import {
+	checkoutIdSchema,
 	checkoutRequestSchema,
 	checkoutResponseSchema,
+	checkoutStatusSchema,
 } from "@hype/contracts/commerce";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -18,6 +20,7 @@ import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { cardPlan } from "../../services/commerce/card-plan";
 import { startCheckout } from "../../services/commerce/checkout";
+import { checkoutStatus } from "../../services/commerce/checkout-status";
 import {
 	SITE_TRADE_URL,
 	STEAM_GROUP_URL,
@@ -36,6 +39,14 @@ import {
 	isSteamGroupMember,
 	polarProductIds,
 } from "./integrations";
+
+/** The success page asks every few seconds while a payment is on its way. */
+const checkoutStatusLimit = rateLimit({
+	key: "commerce.checkout.read",
+	max: 60,
+	store: "memory",
+	windowMs: 60_000,
+});
 
 export const plusRoutes = new Hono<AppEnv>()
 	/** GET /plus → public page data (+ viewer status when signed in). */
@@ -136,4 +147,23 @@ export const plusRoutes = new Hono<AppEnv>()
 				)
 			);
 		}
+	)
+	/** GET /checkouts/:checkoutId → where my card checkout stands. */
+	.get(
+		"/checkouts/:checkoutId",
+		describe({
+			description:
+				"Where one of your own card checkouts stands, by the checkout id in the return address. waiting: the payment has not reached us yet. paid: a TF2 order is paid and staff still send the items. delivered, failed and refunded are final.",
+			errors: [{ code: "CHECKOUT_NOT_FOUND", status: 404 }],
+			response: checkoutStatusSchema,
+			summary: "Status of your card checkout",
+			tags: ["commerce"],
+		}),
+		requireUser,
+		checkoutStatusLimit,
+		validate("param", z.object({ checkoutId: checkoutIdSchema })),
+		async (c) =>
+			c.json(
+				await checkoutStatus(currentUser(c).id, c.req.valid("param").checkoutId)
+			)
 	);

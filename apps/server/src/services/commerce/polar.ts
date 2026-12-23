@@ -36,6 +36,7 @@ import { CommerceError } from "./errors";
 import { alertPaidTf2Order, markTf2OrderPaid } from "./exchange-tf2";
 import { getStoreItem } from "./items";
 import { grantPaid } from "./paid-items";
+import { alertFailedPayment, recordPaymentOutcome } from "./payment-outcome";
 import { extendPlus, hasHadPlus, notifyPlusRenewed } from "./plus";
 import { emailOrderReceipt } from "./polar-receipt";
 import { handleOrderRefunded } from "./polar-refund";
@@ -348,14 +349,14 @@ export async function handleOrderPaid(
 ): Promise<void> {
 	const slug = slugFor(order.productId, ids);
 	const userId = userIdOf(order);
-	const fulfilled = await withTransaction(async (session) => {
+	const outcome = await withTransaction(async (session) => {
 		const existing = await PaymentOrderModel.findOne(
 			{ polarOrderId: order.id },
 			null,
 			{ session }
 		);
 		if (existing && existing.status !== "processing") {
-			return false; // already fulfilled / refunded / failed
+			return null; // already fulfilled / refunded / failed
 		}
 		const payment =
 			existing ??
@@ -393,13 +394,18 @@ export async function handleOrderPaid(
 			},
 			{ session }
 		);
+		await recordPaymentOutcome(order, userId, payment._id, result, session);
 		if (result.status === "fulfilled" && userId) {
 			await sharePurchase(userId, order, slug, { session });
 		}
-		return result.status === "fulfilled" && result.fulfilment;
+		return result;
 	});
+	const fulfilled = outcome?.status === "fulfilled" && outcome.fulfilment;
 	emailOrderReceipt(order, fulfilled ? userId : null);
 	alertPaidTf2Order(slug === "exchange" && fulfilled);
+	if (outcome?.status === "failed") {
+		alertFailedPayment(order.id);
+	}
 }
 
 interface Outcome {

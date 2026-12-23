@@ -1,0 +1,50 @@
+/// <reference types="bun" />
+
+import { describe, expect, test } from "bun:test";
+import { CHECKOUT_STATES } from "@hype/contracts/commerce";
+
+import {
+	CHECKOUT_TEXT,
+	checkoutName,
+	checkoutPath,
+	paymentStatus,
+} from "./checkout-text";
+
+describe("checkout text", () => {
+	test("only a payment we have is called received", () => {
+		const received = CHECKOUT_STATES.filter(
+			(state) => CHECKOUT_TEXT[state].title === "Payment received"
+		);
+		expect(received).toEqual(["paid", "delivered"]);
+		expect(CHECKOUT_TEXT.unknown.title).not.toContain("received");
+	});
+
+	test("the link of a checkout carries its id, escaped", () => {
+		expect(checkoutPath("co_1&x=2") as string).toBe(
+			"/success?checkout_id=co_1%26x%3D2"
+		);
+	});
+
+	test("names what a checkout is for", () => {
+		expect(checkoutName("titan-plus")).toBe("Titan+");
+		expect(checkoutName("something-new")).toBe("Card payment");
+	});
+});
+
+describe("paymentStatus", () => {
+	const label = (status: string, slug = "titan-plus") =>
+		paymentStatus({ slug, status }).label;
+
+	test("says delivered, not delivered, waiting or refunded", () => {
+		expect(label("fulfilled")).toBe("Delivered");
+		expect(label("failed")).toBe("Not delivered");
+		expect(label("processing")).toBe("Waiting");
+		expect(label("refunded")).toBe("Refunded");
+		expect(label("partially_refunded")).toBe("Partly refunded");
+	});
+
+	test("paid TF2 items are not called delivered: staff send them later", () => {
+		expect(label("fulfilled", "exchange")).toBe("Paid");
+		expect(label("failed", "exchange")).toBe("Not delivered");
+	});
+});

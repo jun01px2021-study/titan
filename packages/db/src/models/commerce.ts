@@ -428,6 +428,8 @@ const checkoutIntentSchema = new Schema(
 		/** Expected net amount in cents when the server set the price (TF2 orders). */
 		expectedCents: { type: Number },
 		exchangeOrderId: { ref: "ExchangeOrder", type: ObjectId },
+		/** The payment that came in for this checkout; unset while it is waited for. */
+		paymentOrderId: { ref: "PaymentOrder", type: ObjectId },
 		polarCheckoutId: { required: true, type: String, unique: true },
 		/** Gift card recipient picked by the buyer (validated user id). */
 		recipientId: { ref: "User", type: ObjectId },

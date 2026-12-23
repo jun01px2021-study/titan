@@ -5,9 +5,9 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
 
 /**
- * Polar only sends the buyer here with a `checkout_id` once the payment has
- * gone through, so that is the confirmation: the big purchase moment plays
- * over the heading once per checkout (a reload or Back does not replay it).
+ * Shown once the payment has reached us (./checkout-result): the big purchase
+ * moment plays over the heading once per checkout (a reload or Back does not
+ * replay it).
  */
 export function SuccessMoment({
 	checkoutId,

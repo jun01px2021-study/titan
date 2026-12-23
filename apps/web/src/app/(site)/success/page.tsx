@@ -1,49 +1,33 @@
-import { Button } from "@hype/ui/components/button";
+import type { CheckoutStatus } from "@hype/contracts/commerce";
 import type { Metadata } from "next";
-import Link from "next/link";
 
-import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { PageContainer } from "@/components/site/page-header";
+import { apiGetOrNull } from "@/lib/api";
 import { NOINDEX } from "@/lib/seo";
-import { SuccessMoment } from "./success-moment";
+import { CheckoutResult } from "./checkout-result";
 
-export const metadata: Metadata = { ...NOINDEX, title: "Payment successful" };
+export const metadata: Metadata = { ...NOINDEX, title: "Your payment" };
 
-/** Polar checkout return page (POLAR_SUCCESS_URL). Fulfilment happens via webhook. */
+/**
+ * Polar checkout return page (POLAR_SUCCESS_URL). The purchase is delivered
+ * by webhook, so the page reads where this checkout stands.
+ */
 export default async function SuccessPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ checkout_id?: string }>;
+	searchParams: Promise<{ checkout_id?: string | string[] }>;
 }) {
-	const { checkout_id: checkoutId } = await searchParams;
+	const { checkout_id: reference } = await searchParams;
+	const checkoutId = Array.isArray(reference) ? reference[0] : reference;
+	// Signed out, not this player's or the API is down: the page asks again.
+	const initial = checkoutId
+		? await apiGetOrNull<CheckoutStatus>(
+				`/api/commerce/checkouts/${encodeURIComponent(checkoutId)}`
+			).catch(() => null)
+		: null;
 	return (
 		<PageContainer className="max-w-2xl">
-			<PageHeader
-				actions={
-					<>
-						<Button
-							nativeButton={false}
-							render={<Link href="/plus" />}
-							variant="outline"
-						>
-							Titan+
-						</Button>
-						<Button nativeButton={false} render={<Link href="/billing" />}>
-							View billing
-						</Button>
-					</>
-				}
-				description="Thank you! Your purchase is being delivered and will appear on your account within a minute. You'll get a notification when it's done."
-				title={
-					<SuccessMoment checkoutId={checkoutId}>
-						Payment received
-					</SuccessMoment>
-				}
-			/>
-			{checkoutId ? (
-				<p className="break-all text-muted-foreground text-xs">
-					Checkout reference {checkoutId}
-				</p>
-			) : null}
+			<CheckoutResult checkoutId={checkoutId} initial={initial} />
 		</PageContainer>
 	);
 }

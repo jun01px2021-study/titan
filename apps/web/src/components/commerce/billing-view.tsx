@@ -18,7 +18,6 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLinkIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { PurchasesNav } from "@/components/commerce/purchases-nav";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import {
@@ -32,12 +31,11 @@ import { authClient } from "@/lib/auth-client";
 import { FULL_SIGN_IN_LINE, needsFullSignIn } from "@/lib/full-sign-in";
 import { toast } from "@/lib/toast";
 
+import { BillingCardPayments } from "./billing-card-payments";
+import { BillingSection, billingDate } from "./billing-section";
 import { SAMPLE_BILLING } from "./commerce-sample";
 import { billingAction, formatUsd, subscriptionText } from "./format";
 import type { BillingHistory } from "./types";
-
-const date = (iso: string) =>
-	new Date(iso).toLocaleDateString("en-US", { dateStyle: "medium" });
 
 /** external/accounts payments.php: payment history across all sources. */
 export function BillingView({ initial }: { initial: BillingHistory | null }) {
@@ -95,13 +93,13 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 				{(billing) => (
 					<div className="space-y-8">
 						{billing.subscription ? (
-							<Section empty="" title="Titan+ by card">
+							<BillingSection empty="" title="Titan+ by card">
 								<p className="p-3 text-sm">
 									{subscriptionText(billing.subscription)}
 								</p>
-							</Section>
+							</BillingSection>
 						) : null}
-						<Section
+						<BillingSection
 							empty="You haven't subscribed to Titan+ before."
 							title="Titan+"
 						>
@@ -127,7 +125,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 												</TableCell>
 												<TableCell>
 													{d.date ? (
-														date(d.date)
+														billingDate(d.date)
 													) : (
 														<Tooltip>
 															<TooltipTrigger render={<span>—</span>} />
@@ -149,8 +147,8 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 									</TableBody>
 								</Table>
 							) : null}
-						</Section>
-						<Section
+						</BillingSection>
+						<BillingSection
 							empty="You haven't bought anything with gems yet."
 							title="Gems"
 						>
@@ -172,7 +170,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 													{o.invoice ?? o.id.slice(-6)}
 												</TableCell>
 												<TableCell>Buy Gems</TableCell>
-												<TableCell>{date(o.date)}</TableCell>
+												<TableCell>{billingDate(o.date)}</TableCell>
 												<TableCell className="text-right tabular-nums">
 													<CurrencyAmount amount={o.amount} currency="gems" />
 												</TableCell>
@@ -184,43 +182,13 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 									</TableBody>
 								</Table>
 							) : null}
-						</Section>
-						<Section empty="No card payments yet." title="Card payments">
-							{billing.payments.length ? (
-								<Table>
-									<TableHeader>
-										<TableRow>
-											<TableHead>Product</TableHead>
-											<TableHead>Date</TableHead>
-											<TableHead className="text-right">Total</TableHead>
-											<TableHead className="text-right">Status</TableHead>
-										</TableRow>
-									</TableHeader>
-									<TableBody>
-										{billing.payments.map((p) => (
-											<TableRow key={p.id}>
-												<TableCell>{p.productName || p.slug}</TableCell>
-												<TableCell>{date(p.createdAt)}</TableCell>
-												<TableCell className="text-right tabular-nums">
-													{formatUsd(p.amountCents, p.currency)}
-												</TableCell>
-												<TableCell className="text-right">
-													<Badge
-														variant={
-															p.status === "fulfilled" ? "default" : "outline"
-														}
-													>
-														{p.status === "fulfilled" ? "Paid" : p.status}
-													</Badge>
-												</TableCell>
-											</TableRow>
-										))}
-									</TableBody>
-								</Table>
-							) : null}
-						</Section>
+						</BillingSection>
+						<BillingCardPayments
+							payments={billing.payments}
+							waiting={billing.waitingCheckouts}
+						/>
 						{billing.giftcards.length ? (
-							<Section empty="" title="Gift cards">
+							<BillingSection empty="" title="Gift cards">
 								<Table>
 									<TableHeader>
 										<TableRow>
@@ -242,7 +210,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 														currency="credits"
 													/>
 												</TableCell>
-												<TableCell>{date(g.createdAt)}</TableCell>
+												<TableCell>{billingDate(g.createdAt)}</TableCell>
 												<TableCell className="text-right">
 													<Badge variant={g.redeemed ? "outline" : "default"}>
 														{g.redeemed ? "Redeemed" : "Unused"}
@@ -252,9 +220,9 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 										))}
 									</TableBody>
 								</Table>
-							</Section>
+							</BillingSection>
 						) : null}
-						<Section empty="" title="Sponsored servers">
+						<BillingSection empty="" title="Sponsored servers">
 							<p className="p-3 text-muted-foreground text-sm">
 								Sponsored server invoices are listed on the{" "}
 								<Link className="underline" href="/servers/sponsored">
@@ -262,7 +230,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 								</Link>{" "}
 								page.
 							</p>
-						</Section>
+						</BillingSection>
 					</div>
 				)}
 			</QueryView>
@@ -289,26 +257,5 @@ function CopyCode({ code }: { code: string }) {
 			{code}
 			<CopyCheckIcon className="size-3" copied={copied} />
 		</button>
-	);
-}
-
-function Section({
-	title,
-	empty,
-	children,
-}: {
-	title: string;
-	empty: string;
-	children: ReactNode;
-}) {
-	return (
-		<section className="space-y-2">
-			<h2 className="font-semibold">{title}</h2>
-			<div className="rounded-lg bg-tint">
-				{children ?? (
-					<p className="p-3 text-muted-foreground text-sm">{empty}</p>
-				)}
-			</div>
-		</section>
 	);
 }

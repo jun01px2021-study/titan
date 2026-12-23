@@ -428,6 +428,7 @@ export const READS_ALLOWED: readonly string[] = [
  */
 export const READS_NEED_STEAM: readonly string[] = [
 	"GET /api/commerce/billing",
+	"GET /api/commerce/checkouts/:checkoutId",
 	"GET /api/core/account",
 	"GET /api/core/account/export/:id",
 	"GET /api/core/bans/appeal",

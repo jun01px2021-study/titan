@@ -12,6 +12,7 @@ import { polarRenewalGateway } from "../services/commerce/polar-client";
 import { runRenewalStops } from "../services/commerce/renewal-stop-run";
 import { ensureGiftWrapItem } from "../services/inventory/gift-wrap-item";
 import { itemSalesCount } from "./item-sales";
+import { recoverCardOrders } from "./recover-card-orders";
 import { shopDailySales } from "./shop-daily-sales";
 import { supplyDailyDrop } from "./supply-daily-drop";
 import { supplyDelivery } from "./supply-delivery";
@@ -167,6 +168,7 @@ export const commerceJobs: Job[] = [
 	supplyDailyDrop,
 	shopDailySales,
 	stopBannedRenewals,
+	recoverCardOrders,
 	ledgerCheck,
 	economySnapshot,
 	ensureGiftWrap,

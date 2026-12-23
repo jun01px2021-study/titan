@@ -4,6 +4,7 @@
 import { createPolarClient } from "@hype/auth/lib/payments";
 
 import { ENV } from "../../env.server";
+import type { PolarProductIds } from "./polar";
 import type { PolarRenewal, RenewalGateway } from "./renewal-stop-run";
 
 let polar: ReturnType<typeof createPolarClient> | null = null;
@@ -12,6 +13,18 @@ let polar: ReturnType<typeof createPolarClient> | null = null;
 export const polarClient = () => {
 	polar ??= createPolarClient(ENV);
 	return polar;
+};
+
+/**
+ * Product ids from env. POLAR_PRODUCT_EXCHANGE is an optional
+ * pay-what-you-want product used for TF2 key / refined orders (the server
+ * sets the amount from stock prices).
+ */
+export const polarProductIds: PolarProductIds = {
+	exchange: ENV.POLAR_PRODUCT_EXCHANGE || undefined,
+	expPack: ENV.POLAR_PRODUCT_EXP_PACK || undefined,
+	giftcard: ENV.POLAR_PRODUCT_GIFTCARD || undefined,
+	titanPlus: ENV.POLAR_PRODUCT_TITAN_PLUS || undefined,
 };
 
 interface PolarSubscriptionFields {

@@ -8,6 +8,7 @@ import {
 	PlusSubscriptionModel,
 } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
+import { waitingCheckouts } from "./checkout-status";
 import { type ExchangeOrderLean, serializeOrder } from "./exchange";
 import { sortBy } from "./sort";
 import type { ObjectId } from "./types";
@@ -15,7 +16,7 @@ import type { ObjectId } from "./types";
 type Id = string | ObjectId;
 
 export async function billingHistory(userId: Id) {
-	const [donations, gems, payments, giftcards, subscription] =
+	const [donations, gems, payments, giftcards, subscription, waiting] =
 		await Promise.all([
 			DonationModel.find({ userId })
 				.sort(sortBy(["date", -1], ["_id", -1]))
@@ -71,6 +72,7 @@ export async function billingHistory(userId: Id) {
 					currentPeriodEnd?: Date | null;
 					status: string;
 				}>(),
+			waitingCheckouts(userId),
 		]);
 	return {
 		donations: donations.map((d) => ({
@@ -106,5 +108,6 @@ export async function billingHistory(userId: Id) {
 					status: subscription.status,
 				}
 			: null,
+		waitingCheckouts: waiting,
 	};
 }

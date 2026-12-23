@@ -86,6 +86,33 @@ export type CheckoutRequest = z.infer<typeof checkoutRequestSchema>;
 export const checkoutResponseSchema = z.object({ url: z.url() });
 export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;
 
+/**
+ * Where a card checkout stands. waiting: its payment has not reached us.
+ * paid: a TF2 order is paid and staff still send the items. delivered: what
+ * was bought is on the account. failed: a payment came in and nothing was
+ * delivered. refunded: the payment was refunded in full.
+ */
+export const CHECKOUT_STATES = [
+	"waiting",
+	"paid",
+	"delivered",
+	"failed",
+	"refunded",
+] as const;
+export type CheckoutState = (typeof CHECKOUT_STATES)[number];
+
+/** GET /api/commerce/checkouts/:checkoutId (own checkouts only). */
+export const checkoutStatusSchema = z.object({
+	slug: z.enum([...CHECKOUT_SLUGS, "exchange"]),
+	state: z.enum(CHECKOUT_STATES),
+});
+export type CheckoutStatus = z.infer<typeof checkoutStatusSchema>;
+
+/** Polar's checkout id, as it stands in the return address after paying. */
+export const checkoutIdSchema = z
+	.string()
+	.regex(/^[\w-]{1,100}$/, "Invalid checkout id");
+
 /** POST /api/commerce/admin/credits (root). */
 export const adminCreditsRequestSchema = z.object({
 	amountCents: centsSchema,

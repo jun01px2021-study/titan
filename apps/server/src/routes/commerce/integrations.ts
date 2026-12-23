@@ -4,20 +4,10 @@ import { ENV } from "../../env.server";
 import type { CreatePolarCheckout } from "../../services/commerce/checkout";
 import { STEAM_GROUP_GID } from "../../services/commerce/constants";
 import { CommerceError, wrapError } from "../../services/commerce/errors";
-import type { PolarProductIds } from "../../services/commerce/polar";
 import { polarClient } from "../../services/commerce/polar-client";
 
-/**
- * Product ids from env. POLAR_PRODUCT_EXCHANGE is an optional
- * pay-what-you-want product used for TF2 key / refined orders (the server
- * sets the amount from stock prices).
- */
-export const polarProductIds: PolarProductIds = {
-	exchange: ENV.POLAR_PRODUCT_EXCHANGE || undefined,
-	expPack: ENV.POLAR_PRODUCT_EXP_PACK || undefined,
-	giftcard: ENV.POLAR_PRODUCT_GIFTCARD || undefined,
-	titanPlus: ENV.POLAR_PRODUCT_TITAN_PLUS || undefined,
-};
+// Kept with the Polar client, where the jobs read them too.
+export { polarProductIds } from "../../services/commerce/polar-client";
 
 /**
  * Create a Polar checkout from server-chosen parameters (see
