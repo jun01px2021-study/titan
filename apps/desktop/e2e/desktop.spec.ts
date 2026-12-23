@@ -270,6 +270,10 @@ test.describe("settings", () => {
 		const track = page.locator(
 			"#setting-concurrency [data-slot='slider-track']"
 		);
+		// The rows above decide how far down it is, and the mouse needs it on screen.
+		await track.evaluate((element) =>
+			element.scrollIntoView({ behavior: "instant", block: "center" })
+		);
 		const box = await track.boundingBox();
 		expect(box).toBeTruthy();
 		if (!box) {
