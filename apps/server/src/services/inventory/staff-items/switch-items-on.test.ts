@@ -11,7 +11,7 @@ import {
 } from "@hype/db";
 
 import { makePlayer, setupHistoryDb } from "../history-test-helpers";
-import { grantItems } from "../items";
+import { grantItems } from "../testing";
 import {
 	SWITCH_ITEMS_ON_ID,
 	SWITCH_ITEMS_ON_REASON,
@@ -82,7 +82,7 @@ describe("switchItemsOnOnce", () => {
 			reason: SWITCH_ITEMS_ON_REASON,
 		});
 		expect(String(row?.actorId)).toBe(String(root._id));
-		expect(row?.changes).toEqual([
+		expect<unknown>(row?.changes).toEqual([
 			{ after: true, before: false, field: "isGiftable" },
 			{ after: true, before: false, field: "isMarketable" },
 			{ after: true, before: false, field: "isTradable" },

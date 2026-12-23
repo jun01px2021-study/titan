@@ -3,7 +3,7 @@
 // Titanium stocking stays closed and a function staff chose stays.
 import { describe, expect, test } from "bun:test";
 
-import { InventoryItemModel, StoreItemModel } from "@hype/db";
+import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { seasonOf } from "../item-catalog/view";
 import { primaryAction } from "./catalog";
 import { chestContents } from "./chest-contents";
@@ -42,7 +42,7 @@ const functionOf = async (id: unknown) =>
 
 const owned = (itemId: unknown) =>
 	InventoryItemModel.countDocuments({
-		itemId,
+		itemId: new mongoose.Types.ObjectId(String(itemId)),
 		userId: currentOwner().userId,
 	});
 

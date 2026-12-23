@@ -31,8 +31,14 @@ const record =
 	(message: unknown, options?: ToastOptions): void => {
 		calls.push({ kind, message, options });
 	};
-/** Toasts reach Sonner once it has loaded. */
-const shown = () => new Promise((done) => setTimeout(done, 20));
+/** Toasts reach Sonner once it and the currency icons have loaded. */
+const shown = async () => {
+	await Promise.all([
+		import("sonner"),
+		import("@/components/core/currency-amount"),
+	]);
+	await new Promise((done) => setTimeout(done, 20));
+};
 mock.module("sonner", () => ({
 	toast: Object.assign(record("plain"), {
 		custom: record("custom"),
@@ -88,6 +94,7 @@ describe("lazy toast", () => {
 	});
 
 	test("every toast gets a badge, and its timer runs for its own time", async () => {
+		await shown();
 		calls.length = 0;
 		toast("Plain");
 		toast.message("Message");
