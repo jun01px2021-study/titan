@@ -90,7 +90,6 @@ export const complete = (
 	creditsAcquired: 1000,
 	creditsDropped: 1000,
 	durationSec: FAST,
-	fightSec: 400,
 	players: [A, B],
 	sessionKey,
 	waves: WAVES,
@@ -140,7 +139,7 @@ export const LOAD = {
 		tanks: 0,
 	})),
 };
-/** Four waves of 135, 170, 220 and 300 s, and three breaks of 45 s. */
-export const LOAD_TIMES: MvmStarTimes = [675, 815, 1015, 1335];
+/** Four waves of 135, 170, 220 and 300 s. */
+export const LOAD_TIMES: MvmStarTimes = [540, 680, 880, 1200];
 
 export const tenClears = Array.from({ length: 10 }, (_, i) => (i + 1) * 100);

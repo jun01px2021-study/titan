@@ -154,7 +154,7 @@ export const mvmWave = defineEvent({
 export const mvmMissionComplete = defineEvent({
 	class: "progress",
 	description:
-		"An MvM mission was completed: one `NovusMissionCompletion` row per present player, with its stars, credit grade and bonus XP (#1483). `durationSec` is the full run from the start of wave 1, `fightSec` only the won waves. `creditsDropped` and `creditsAcquired` are TF2's own totals of the won waves, without bonus credits.",
+		"An MvM mission was completed: one `NovusMissionCompletion` row per present player, with its stars, credit grade and bonus XP (#1483). `fightSec` is the time of the mission: its won waves, without lost tries and breaks. Without it `durationSec` counts, the same number since that rule (before it, the full run from the start of wave 1). `creditsDropped` and `creditsAcquired` are TF2's own totals of the won waves, without bonus credits.",
 	domain: "presentation-gamemodes",
 	emitters: ["titan-mvm"],
 	limits: { perServerPerMinute: 2 },

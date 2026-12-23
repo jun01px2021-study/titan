@@ -133,16 +133,17 @@ describe("mvm times", () => {
 		const sim = await server();
 		await run(sim, "mvm.wave", wave("session-one", 60, {}, [A]));
 		await run(sim, "mvm.wave", wave("session-one", 70, { wave: 2 }));
-		const complete = (sessionKey: string, durationSec: number) => ({
+		// A plugin from before the rule still sends the full run as durationSec.
+		const complete = (sessionKey: string, fightSec: number) => ({
 			...RUN,
-			durationSec,
-			fightSec: 130,
+			durationSec: 200,
+			fightSec,
 			players: [A, B],
 			sessionKey,
 			waves: 2,
 		});
 		expect(
-			await run(sim, "mvm.mission.complete", complete("session-one", 200))
+			await run(sim, "mvm.mission.complete", complete("session-one", 130))
 		).toMatchObject({ best: null, record: true });
 		const rows = await NovusMissionCompletionModel.find({}).lean();
 		expect(rows).toHaveLength(2);
@@ -152,7 +153,7 @@ describe("mvm times", () => {
 			map: "mvm_ma_test",
 			popfile: "mvm_ma_test_expert",
 			teamSize: 2,
-			time: 200,
+			time: 130,
 			unranked: "",
 			waves: 2,
 			wavesPlayed: 2,
@@ -160,8 +161,8 @@ describe("mvm times", () => {
 		});
 		expect(of(B)).toMatchObject({ wavesPlayed: 1 });
 		expect(
-			await run(sim, "mvm.mission.complete", complete("session-two", 180))
-		).toMatchObject({ best: 200, record: true });
+			await run(sim, "mvm.mission.complete", complete("session-two", 120))
+		).toMatchObject({ best: 130, record: true });
 		expect(await NovusWaveModel.countDocuments({ teamSize: 1 })).toBe(1);
 	});
 });

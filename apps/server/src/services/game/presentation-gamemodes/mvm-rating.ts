@@ -24,7 +24,7 @@ import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { utcDay } from "./common";
 import { starPlanOf } from "./mvm-star-times";
-import type { TimeField } from "./mvm-times";
+import { missionSeconds, type TimeField } from "./mvm-times";
 
 type MissionPayload = z.infer<(typeof mvmMissionComplete)["payload"]>;
 
@@ -74,7 +74,7 @@ export async function rateMission(
 	return {
 		grade,
 		stars: runStars(
-			{ seconds: p.durationSec, unranked: p.unranked },
+			{ seconds: missionSeconds(p), unranked: p.unranked },
 			plan.times
 		),
 		times: plan.times,

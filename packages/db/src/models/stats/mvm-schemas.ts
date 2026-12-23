@@ -185,7 +185,7 @@ export function completionSchema(collection: string, refs: PlayRefs) {
 			creditGrade: { type: String }, // "A+", "A", "B" … "F" for the team's credits (novus only)
 			creditsAcquired: { type: Number }, // robots' credits the team picked up (novus only)
 			creditsDropped: { type: Number }, // credits the robots dropped (novus only)
-			fightTime: { type: Number }, // seconds in won waves only (novus only)
+			fightTime: { type: Number }, // the time as the server sent it (novus only)
 			missionId: { ref: refs.mission, type: ObjectId }, // mission (classic only)
 			sessionId: { ref: refs.session, type: ObjectId }, // session → novus_session.id (novus only)
 			sessionNumber: { type: Number }, // session (classic)
@@ -193,7 +193,7 @@ export function completionSchema(collection: string, refs: PlayRefs) {
 			// The star times it was rated with; none: rated again once they are known.
 			starTimes: { default: undefined, type: [Number] },
 			steamId: { required: true, type: String }, // steamid (SteamID64)
-			time: { required: true, type: Number }, // time (seconds)
+			time: { required: true, type: Number }, // time (seconds; novus: won waves only, no lost tries or breaks)
 			tourId: { ref: refs.tour, type: ObjectId }, // tour (classic only)
 			waves: { type: Number }, // waves of the mission (novus only)
 			wavesPlayed: { type: Number }, // the run's won waves this player was in (novus only)

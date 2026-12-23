@@ -106,15 +106,14 @@ describe("star times from the mission", () => {
 		expect(withMods(["unheard_of", "constructor"])).toBe(base);
 	});
 
-	it("the mission is its waves plus the breaks between them", () => {
+	it("the mission is its waves added up, nothing for the breaks", () => {
 		const { times, waves } = estimate(
 			load([wave(), wave({ health: 100_000 }), wave({ spawnSec: 200 })]),
 			solo
 		);
 		expect(waves).toHaveLength(3);
 		for (const i of [0, 1, 2, 3] as const) {
-			const fights = waves.reduce((sum, one) => sum + one[i], 0);
-			expect(times[i]).toBe(fights + 2 * MVM_ESTIMATE.breakSec);
+			expect(times[i]).toBe(waves.reduce((sum, one) => sum + one[i], 0));
 		}
 	});
 

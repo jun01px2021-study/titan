@@ -22,6 +22,7 @@ import {
 	B,
 	clears,
 	complete,
+	FAST,
 	FIELD,
 	known,
 	LOAD,
@@ -69,14 +70,25 @@ describe("mvm star times", () => {
 		expect(res.status).toBe(200);
 		return (await res.json()) as MvmStarTimesResponse;
 	};
-	const none = { best: [], players: [], waves: [] };
+	const none = {
+		best: [],
+		holders: [],
+		mission: { best: 100, holder: "" },
+		players: [],
+		waves: [],
+	};
 
 	test("too few clears and an unreadable mission give no star times", async () => {
 		const sim = await server();
 		await clears(tenClears.slice(1));
 		expect(await updateStarTimes()).toEqual({ missions: 1, updated: 1 });
 		expect(await updateStarTimes()).toEqual({ missions: 1, updated: 0 });
-		expect(await read(sim)).toEqual({ ...none, clears: 9, times: [] });
+		expect(await read(sim)).toEqual({
+			...none,
+			clears: 9,
+			mission: { best: 200, holder: "" },
+			times: [],
+		});
 	});
 
 	test("the first ones are those of the clears", async () => {
@@ -174,7 +186,7 @@ describe("mvm star times", () => {
 		const sim = await server();
 		const glass = await read(sim, { load: LOAD, mods: ["glass"] });
 		expect(glass.times[0]).toBeLessThan(LOAD_TIMES[0]);
-		expect(await NovusStarTimesModel.countDocuments({})).toBe(0);
+		expect((await read(sim)).times).toEqual(LOAD_TIMES);
 		const mods = { load: LOAD, mods: ["glass"], unranked: "settings" };
 		expect(
 			await run(
@@ -207,11 +219,19 @@ describe("mvm star times", () => {
 		});
 		expect(await wave({})).toMatchObject({ stars: 4, times });
 		expect(await wave({ durationSec: 135 })).toMatchObject({ stars: 5 });
-		const { best, players } = await read(sim, {
-			players: [A, "76561198000007777"],
+		const asked = { players: [A, "76561198000007777"] };
+		const waves = await read(sim, asked);
+		expect(waves).toMatchObject({
+			best: [0, 135],
+			holders: ["", "Name 21 +1"],
+			mission: { best: 0, holder: "" },
+			players: [{ best: [0, 135], mission: 0, steamId: A }],
 		});
-		expect(best).toEqual([0, 135]);
-		expect(players).toEqual([{ best: [0, 135], steamId: A }]);
+		await run(sim, "mvm.mission.complete", complete("session-one"));
+		expect(await read(sim, asked)).toMatchObject({
+			mission: { best: FAST, holder: "Name 21 +1" },
+			players: [{ best: [0, 135], mission: FAST, steamId: A }],
+		});
 	});
 });
 
@@ -226,7 +246,7 @@ describe("runs from before their mission had star times", () => {
 			creditGrade: "A+",
 			sessionId: "d".repeat(24),
 			steamId: A,
-			time: 600,
+			time: 540,
 			unranked: "",
 			waves: WAVES,
 			wavesPlayed: WAVES,
@@ -258,6 +278,16 @@ describe("runs from before their mission had star times", () => {
 		expect(await xpOf(A)).toBe(before);
 	});
 
+	test("with a modifier are rated with that modifier", async () => {
+		await oldRun({ mods: ["glass"], time: 500, unranked: "settings" });
+		await rateAgain();
+		expect(await row()).toMatchObject({
+			bonusXp: 500,
+			stars: 4,
+			starTimes: [400, 500, 640, 880],
+		});
+	});
+
 	test("get no XP when they never could: unranked, few waves, a dev server", async () => {
 		const { before } = await oldRun({ bonusXp: 0, unranked: "settings" });
 		await NovusMissionCompletionModel.insertMany(
@@ -269,7 +299,7 @@ describe("runs from before their mission had star times", () => {
 				completedAt: new Date("2026-12-01T12:00:00Z"),
 				creditGrade: "A+",
 				steamId: A,
-				time: 600,
+				time: 540,
 				unranked: "",
 				waves: WAVES,
 				wavesPlayed: WAVES,

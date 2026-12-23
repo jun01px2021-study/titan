@@ -1,17 +1,15 @@
 // MvM star times from the mission itself (#1483): the game server sums up the
 // robots of each wave of the loaded mission file and sends that (`MvmLoad`);
 // the functions here turn it into star times per wave, and the mission's star
-// times are those of its waves plus the breaks between them. Real clears take
-// over step by step: with n of MVM_RATING.clearsNeeded clears they count for n
-// parts. Every number that can be tuned is in MVM_ESTIMATE, so a change needs
-// no plugin release.
+// times are those of its waves added up: a mission's time is its won waves,
+// without lost tries and breaks. Real clears take over step by step: with n of
+// MVM_RATING.clearsNeeded clears they count for n parts. Every number that can
+// be tuned is in MVM_ESTIMATE, so a change needs no plugin release.
 import { z } from "zod";
 
 import { MVM_RATING, type MvmStarTimes, perStar } from "./mvm-rating";
 
 export const MVM_ESTIMATE = {
-	/** Seconds between two waves: upgrades and the ready-up. */
-	breakSec: 45,
 	/** What a run modifier does to the damage of the team. */
 	modDamage: {
 		bloodlust: 1,
@@ -144,10 +142,9 @@ export function mvmStarPlan(input: {
 	}
 	const expected = expectedWaveTimes(load, team);
 	const total = sum(expected);
-	const breaks = MVM_ESTIMATE.breakSec * (expected.length - 1);
 	const real = cleared ? Math.min(1, clears / MVM_RATING.clearsNeeded) : 0;
 	const factors = perStar((i) => {
-		const clear = Math.max(0, (cleared?.[i] ?? 0) - breaks) / total;
+		const clear = (cleared?.[i] ?? 0) / total;
 		return MVM_ESTIMATE.starFactors[i] * (1 - real) + clear * real;
 	});
 	const { roundSec } = MVM_ESTIMATE;
@@ -158,7 +155,7 @@ export function mvmStarPlan(input: {
 		})
 	);
 	return {
-		times: perStar((i) => sum(waves.map((wave) => wave[i])) + breaks),
+		times: perStar((i) => sum(waves.map((wave) => wave[i]))),
 		waves,
 	};
 }

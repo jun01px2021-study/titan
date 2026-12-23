@@ -42,12 +42,21 @@ export async function bestMission(
 	return row?.time ?? null;
 }
 
+/**
+ * The seconds a mission took: its won waves only, without lost tries and breaks.
+ * Plugins from before that rule send the full run as `durationSec`.
+ */
+export const missionSeconds = (p: {
+	durationSec: number;
+	fightSec?: number;
+}): number => p.fightSec || p.durationSec;
+
 /** A ranked time that is the first or beats the best; an equal time does not. */
 export function isRecord(
-	run: { durationSec: number; unranked?: string },
+	run: { seconds: number; unranked?: string },
 	best: number | null
 ): boolean {
-	return run.unranked === "" && (best === null || run.durationSec < best);
+	return run.unranked === "" && (best === null || run.seconds < best);
 }
 
 /** The largest team of the run's won waves, and each player's number of them. */

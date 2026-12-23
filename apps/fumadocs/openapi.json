@@ -34740,14 +34740,21 @@
 									"properties": {
 										"best": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 										"clears": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"holders": {"type":"array","items":{"type":"string"}},
+										"mission": {"type":"object","properties":{"best":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"holder":{"type":"string"}},"required":["best","holder"],"additionalProperties":false},
 										"players": {
 											"type": "array",
-											"items": {"type":"object","properties":{"best":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"steamId":{"type":"string"}},"required":["best","steamId"],"additionalProperties":false}
+											"items": {
+												"type": "object",
+												"properties": {"best":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"mission":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"steamId":{"type":"string"}},
+												"required": ["best","mission","steamId"],
+												"additionalProperties": false
+											}
 										},
 										"times": {"maxItems":4,"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 										"waves": {"type":"array","items":{"maxItems":4,"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}}
 									},
-									"required": ["best","clears","players","times","waves"],
+									"required": ["best","clears","holders","mission","players","times","waves"],
 									"additionalProperties": false
 								}
 							}

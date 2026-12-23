@@ -9,7 +9,6 @@ import {
 	type mongoose,
 	NovusMissionCompletionModel,
 	NovusStarTimesModel,
-	NovusWaveModel,
 } from "@hype/db";
 import {
 	clearedStarTimes,
@@ -27,6 +26,7 @@ import {
 
 import type { EventCtx } from "../core/registry";
 import { utcDay } from "./common";
+import { bestTimes } from "./mvm-bests";
 import type { TimeField } from "./mvm-times";
 
 const STORED = { _id: 0, clears: 1, day: 1, load: 1, times: 1 } as const;
@@ -109,69 +109,16 @@ export async function rateWave(
 	};
 }
 
-/** Numbers by wave as a list from wave 1 on, 0 for a wave without one. */
-function byWave(rows: readonly { time: number; wave: number }[]): number[] {
-	const list: number[] = [];
-	for (const { time, wave } of rows) {
-		while (list.length < wave) {
-			list.push(0);
-		}
-		list[wave - 1] = time;
-	}
-	return list;
-}
-
-/** The best ranked time of each wave: the server's, and those of `steamIds`. */
-async function bestWaves(field: TimeField, steamIds: readonly string[]) {
-	const ranked = {
-		...keyOf(field),
-		extendedUpgrades: { $ne: true },
-		success: true,
-		unranked: "",
-	};
-	const [all, own] = await Promise.all([
-		NovusWaveModel.aggregate<{ _id: number; time: number }>([
-			{ $match: ranked },
-			{ $group: { _id: "$wave", time: { $min: "$time" } } },
-		]),
-		NovusWaveModel.aggregate<{
-			_id: { steamId: string; wave: number };
-			time: number;
-		}>([
-			{ $match: { ...ranked, steamId: { $in: [...steamIds] } } },
-			{
-				$group: {
-					_id: { steamId: "$steamId", wave: "$wave" },
-					time: { $min: "$time" },
-				},
-			},
-		]),
-	]);
-	const waves = new Map<string, { time: number; wave: number }[]>();
-	for (const { _id, time } of own) {
-		const list = waves.get(_id.steamId) ?? [];
-		list.push({ time, wave: _id.wave });
-		waves.set(_id.steamId, list);
-	}
-	return {
-		best: byWave(all.map(({ _id, time }) => ({ time, wave: _id }))),
-		players: [...waves].map(([steamId, list]) => ({
-			best: byWave(list),
-			steamId,
-		})),
-	};
-}
-
 /**
  * `POST /mvm/star-times`: the star times and best times of the loaded mission,
  * before and while it is played. Keeps what the mission file has, for the runs
- * that are rated later.
+ * that are rated later. The robots are the same with every modifier.
  */
 export async function readStarTimes(
 	body: MvmStarTimesBody
 ): Promise<MvmStarTimesResponse> {
 	const field = keyOf(body);
-	if (body.load && body.mods.length === 0) {
+	if (body.load) {
 		await NovusStarTimesModel.updateOne(
 			field,
 			{ $set: { load: body.load } },
@@ -180,7 +127,7 @@ export async function readStarTimes(
 	}
 	const [stored, best] = await Promise.all([
 		readStored(field),
-		bestWaves(field, body.players),
+		bestTimes(field, body.players),
 	]);
 	const plan = planFrom(field, stored, body);
 	return {

@@ -22,7 +22,13 @@ import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { payRating, rateMission } from "./mvm-rating";
 import { rateWave } from "./mvm-star-times";
-import { bestMission, bestWave, isRecord, runShare } from "./mvm-times";
+import {
+	bestMission,
+	bestWave,
+	isRecord,
+	missionSeconds,
+	runShare,
+} from "./mvm-times";
 
 type WavePayload = z.infer<(typeof mvmWave)["payload"]>;
 type MissionPayload = z.infer<(typeof mvmMissionComplete)["payload"]>;
@@ -133,7 +139,9 @@ export async function applyMvmWave(ctx: EventCtx, p: WavePayload) {
 	return {
 		best,
 		missionId: missionId ? String(missionId) : null,
-		record: p.success && isRecord(p, best),
+		record:
+			p.success &&
+			isRecord({ seconds: p.durationSec, unranked: p.unranked }, best),
 		rows: rows.length,
 		sessionId: String(sessionId),
 		stars,
@@ -154,6 +162,7 @@ export async function applyMvmMissionComplete(
 		teamSize: Math.max(share.teamSize, players.length),
 		x1000: p.x1000 ?? false,
 	};
+	const seconds = missionSeconds(p);
 	const best = await bestMission(ctx, field);
 	const rating = await rateMission(ctx, field, p);
 	// Before the rows: a player who has one for this run was paid already.
@@ -179,7 +188,7 @@ export async function applyMvmMissionComplete(
 			stars: rating.stars ?? undefined,
 			starTimes: rating.times ?? undefined,
 			steamId,
-			time: p.durationSec,
+			time: seconds,
 			unranked: p.unranked,
 			waves: p.waves,
 			wavesPlayed: share.waves.get(steamId) ?? 0,
@@ -198,7 +207,7 @@ export async function applyMvmMissionComplete(
 		best,
 		bonus: [...paid].map(([steamId, xp]) => ({ steamId, xp })),
 		creditGrade: rating.grade,
-		record: isRecord(p, best),
+		record: isRecord({ seconds, unranked: p.unranked }, best),
 		rows: players.length,
 		sessionId: String(sessionId),
 		stars: rating.stars,

@@ -2,8 +2,7 @@
 // times, or with the old times that were the same for every mission (#1483).
 // Run by the hourly job `mvm-star-times`. Stars only go up, and the bonus XP
 // that was missing is paid once: a run keeps the star times it was rated with
-// (`starTimes`) and is never looked at again. Runs with modifiers are left out:
-// what their mission had then is not kept.
+// (`starTimes`) and is never looked at again.
 import {
 	type mongoose,
 	NovusMissionCompletionModel,
@@ -29,6 +28,7 @@ interface Run extends TimeField {
 	bonusXp?: number;
 	completedAt: Date;
 	creditGrade?: MvmCreditGrade;
+	mods?: string[];
 	stars?: MvmStars;
 	steamId: string;
 	time: number;
@@ -65,7 +65,14 @@ async function missingXp(
 		: missing;
 }
 
-async function rateRun(run: Run, plan: MvmStarPlan): Promise<void> {
+/** False when the mission has no star times for a run with these modifiers. */
+async function rateRun(run: Run, unmodded: MvmStarPlan): Promise<boolean> {
+	const plan = run.mods?.length
+		? await starPlanOf(run, { mods: run.mods })
+		: unmodded;
+	if (!plan) {
+		return false;
+	}
 	const rated = runStars(
 		{ seconds: run.time, unranked: run.unranked },
 		plan.times
@@ -108,6 +115,7 @@ async function rateRun(run: Run, plan: MvmStarPlan): Promise<void> {
 			{ session }
 		);
 	});
+	return true;
 }
 
 /** Stars for the ranked won waves of a mission that have none. */
@@ -167,14 +175,12 @@ export async function rateAgain(): Promise<{ runs: number; waves: number }> {
 		const runs = await NovusMissionCompletionModel.find({
 			...field,
 			extendedUpgrades: { $ne: true },
-			mods: { $exists: false },
 			starTimes: { $exists: false },
 			unranked: { $type: "string" },
 		}).lean<Run[]>();
 		for (const run of runs) {
 			// biome-ignore lint/performance/noAwaitInLoops: one run after the other, off the request path.
-			await rateRun(run, plan);
-			result.runs += 1;
+			result.runs += (await rateRun(run, plan)) ? 1 : 0;
 		}
 	}
 	return result;

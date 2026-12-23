@@ -9,6 +9,7 @@ import { settleLegends } from "../../legends/rewards";
 import { payLegendTiers } from "../../legends/tiers";
 import { rateAgain } from "./mvm-rate-again";
 import { updateStarTimes } from "./mvm-star-times";
+import { retimeRuns } from "./mvm-won-times";
 
 /**
  * `legends-fold` (every 10 min): folds legend pool deltas an interrupted
@@ -93,15 +94,22 @@ export const legendsBadgesJob = defineJob({
 });
 
 /**
- * `mvm-star-times` (hourly): works out what each MvM mission's recorded ranked
- * clears ask for (./mvm-star-times.ts, #1483), then rates the runs that were
- * finished before their mission had star times (./mvm-rate-again.ts).
+ * `mvm-star-times` (hourly): gives the runs from before the rule "won waves
+ * only" their new time (./mvm-won-times.ts, #1443), works out what each MvM
+ * mission's recorded ranked clears ask for (./mvm-star-times.ts, #1483), then
+ * rates the runs that were finished before their mission had star times
+ * (./mvm-rate-again.ts).
  */
 export const mvmStarTimesJob = defineJob({
 	name: "mvm-star-times",
 	async run(ctx) {
-		const result = { ...(await updateStarTimes()), ...(await rateAgain()) };
-		if (result.updated + result.runs + result.waves > 0) {
+		const result = {
+			...(await retimeRuns()),
+			...(await updateStarTimes()),
+			...(await rateAgain()),
+		};
+		const { offBoards, retimed, runs, updated, waves } = result;
+		if (offBoards + retimed + runs + updated + waves > 0) {
 			ctx.log("mvm star times", { ...result });
 		}
 		return result;
