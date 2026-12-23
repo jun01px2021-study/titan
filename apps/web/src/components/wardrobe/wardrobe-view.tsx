@@ -218,7 +218,7 @@ function GoalCard({
 }
 
 /**
- * The Loadout's Cosmetics part (/loadout?tab=cosmetics): stances, taunt loops, animated avatars and unusual effects,
+ * The Loadout's Cosmetics part (/loadout/cosmetics): stances, taunt loops, animated avatars and unusual effects,
  * priced in hours of play and unlocked with credits. The catalogue, what the
  * player owns and their goal come from `GET /api/wardrobe`. With `live3d` an
  * opened item shows on a live 3D figure (wardrobe-3d.tsx); the tiles keep

@@ -87,7 +87,7 @@ function CosmeticItems({
 				</span>
 				<Link
 					className="font-medium text-foreground underline-offset-4 hover:underline"
-					href="/loadout?tab=site#look"
+					href="/loadout/site#look"
 				>
 					Open the Loadout
 				</Link>

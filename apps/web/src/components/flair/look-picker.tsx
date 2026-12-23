@@ -86,7 +86,7 @@ export const flairLockedNote = (
 export const wardrobeNote = (item: WardrobeItem, owned: boolean): LockedNote =>
 	owned
 		? {
-				href: "/loadout?tab=cosmetics",
+				href: "/loadout/cosmetics",
 				label: "Open Cosmetics",
 				text: `You own ${plainText(item.name)}. It is kept with your Cosmetics in the Loadout.`,
 			}

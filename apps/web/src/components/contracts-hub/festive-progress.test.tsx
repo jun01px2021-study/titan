@@ -76,7 +76,7 @@ describe("FestiveProgressView", () => {
 	test("n of 5 toward the hat, linking to the Loadout's look", () => {
 		const html = view(2);
 		expect(html).toContain("2 of 5 festive contracts toward Santa Hat 2026");
-		expect(html).toContain('href="/loadout?tab=site#look"');
+		expect(html).toContain('href="/loadout/site#look"');
 		expect(html).not.toContain("target=");
 		expect(html).not.toContain("aria-live");
 	});

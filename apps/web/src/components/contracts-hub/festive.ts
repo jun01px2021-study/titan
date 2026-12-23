@@ -15,7 +15,7 @@ import type { Route } from "next";
 import type { HubContract } from "./types";
 
 /** Where the season reward is shown: the hat tiles of the Loadout's look. */
-export const SEASON_REWARD_HREF = "/loadout?tab=site#look" as Route;
+export const SEASON_REWARD_HREF = "/loadout/site#look" as Route;
 
 /**
  * The season reward a contract counts toward at `nowMs`: the season item of

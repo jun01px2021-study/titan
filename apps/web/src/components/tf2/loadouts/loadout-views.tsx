@@ -9,11 +9,13 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { LOADOUT_PAGES } from "@/config/loadout-pages";
+
 export type LoadoutView = "build" | "mine" | "browse";
 
-export const BUILD_HREF = "/loadout?tab=tf2";
-export const MINE_HREF = "/loadout?tab=tf2&view=mine";
-export const BROWSE_HREF = "/loadout?tab=tf2&view=browse";
+export const BUILD_HREF = LOADOUT_PAGES.tf2.path;
+export const MINE_HREF = LOADOUT_PAGES.mine.path;
+export const BROWSE_HREF = LOADOUT_PAGES.browse.path;
 
 const VIEWS: readonly {
 	href: string;
@@ -45,13 +47,6 @@ const PILL =
 	"inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4";
 const ACTIVE = "bg-foreground text-background";
 const IDLE = "bg-tint text-foreground hover:bg-tint-strong";
-
-/** The view a `?view=` names; anything else is the builder. */
-export function parseLoadoutView(
-	view: string | string[] | undefined
-): LoadoutView {
-	return view === "mine" || view === "browse" ? view : "build";
-}
 
 export function LoadoutViews({
 	at,

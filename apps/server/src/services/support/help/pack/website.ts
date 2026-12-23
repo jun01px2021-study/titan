@@ -217,7 +217,7 @@ For a quick switch, click your avatar in the top bar and use **Theme** or **Acce
 
 ## What you wear
 
-Your look (hats, frames, backdrops, nameplates, name styles, banners and effects), your wallet leather, your page background and your Titan+ perks are in the **Site** part of your [Loadout](/loadout?tab=site).
+Your look (hats, frames, backdrops, nameplates, name styles, banners and effects), your wallet leather, your page background and your Titan+ perks are in the **Site** part of your [Loadout](/loadout/site).
 
 Settings keeps **Show other players' flair**: turn it off if you prefer a cleaner page. Yours still shows to you. This switch is saved on this device.
 

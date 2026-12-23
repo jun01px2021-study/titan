@@ -61,7 +61,7 @@ async function giveSeasonItem(
 	await notify(
 		{
 			category: "activity",
-			href: "/loadout?tab=site#look",
+			href: "/loadout/site#look",
 			message: `You earned ${title} in the ${season?.label} season. It is in your inventory: put it on in your Loadout.`,
 			recipientId: owner.userId,
 			title: `${title} is yours`,

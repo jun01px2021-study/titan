@@ -79,7 +79,7 @@ Related: [Terms](/terms), [Billing](/billing), [What is Titan+?](/help/article/1
 	},
 	{
 		category: "plus",
-		content: `Open **Your perks** on the [Titan+](/plus?tab=perks) page (the same settings are in the **Site** part of your [Loadout](/loadout?tab=site#plus)), change what you want and press **Save profile** or **Save in-game look** on that card. The profile ones are also under **Titan+ profile** in [Settings](/settings/general). You need an active Titan+ membership.
+		content: `Open **Your perks** on the [Titan+](/plus?tab=perks) page (the same settings are in the **Site** part of your [Loadout](/loadout/site#plus)), change what you want and press **Save profile** or **Save in-game look** on that card. The profile ones are also under **Titan+ profile** in [Settings](/settings/general). You need an active Titan+ membership.
 
 ## Profile
 

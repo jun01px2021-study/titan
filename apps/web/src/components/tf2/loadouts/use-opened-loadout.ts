@@ -38,7 +38,12 @@ function writeSlug(slug: string | null) {
 	} else {
 		query.delete(SLUG_KEY);
 	}
-	window.history.replaceState(null, "", `?${query.toString()}`);
+	const text = query.toString();
+	window.history.replaceState(
+		null,
+		"",
+		text ? `?${text}` : window.location.pathname
+	);
 }
 
 export function useOpenedLoadout(

@@ -12,6 +12,8 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { LOADOUT_PAGES } from "@/config/loadout-pages";
+
 export type LoadoutHalf = "titan" | "site" | "cosmetics" | "tf2";
 
 const HALVES: readonly {
@@ -20,16 +22,30 @@ const HALVES: readonly {
 	name: string;
 	short: string;
 }[] = [
-	{ href: "/loadout", id: "titan", name: "Titan loadout", short: "Titan" },
-	{ href: "/loadout?tab=site", id: "site", name: "Site look", short: "Site" },
-
 	{
-		href: "/loadout?tab=cosmetics",
+		href: LOADOUT_PAGES.titan.path,
+		id: "titan",
+		name: "Titan loadout",
+		short: "Titan",
+	},
+	{
+		href: LOADOUT_PAGES.site.path,
+		id: "site",
+		name: "Site look",
+		short: "Site",
+	},
+	{
+		href: LOADOUT_PAGES.cosmetics.path,
 		id: "cosmetics",
 		name: "Cosmetics",
 		short: "Cosmetics",
 	},
-	{ href: "/loadout?tab=tf2", id: "tf2", name: "TF2 builder", short: "TF2" },
+	{
+		href: LOADOUT_PAGES.tf2.path,
+		id: "tf2",
+		name: "TF2 builder",
+		short: "TF2",
+	},
 ];
 
 export function LoadoutSwitch({

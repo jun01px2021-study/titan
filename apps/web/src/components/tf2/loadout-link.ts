@@ -5,7 +5,7 @@
 // tier (t) and sheen (h, TF2's id); the team the merc is shown in rides along
 // when it is BLU.
 //
-//   /loadout?tab=tf2&c=soldier&primary=18-k3-w2&cosmetic1=378-pb8383b-u13&team=blu
+//   /loadout/tf2?c=soldier&primary=18-k3-w2&cosmetic1=378-pb8383b-u13&team=blu
 
 import { killstreakFor } from "@hype/contracts/tf2-creations/loadout-item";
 import { WEARS } from "@hype/contracts/tf2-items/skin";
@@ -137,7 +137,7 @@ function setLoadout(query: URLSearchParams, loadout: LoadoutLink): void {
 
 /**
  * The query string of a loadout, without the question mark. `search` is the
- * address it joins: what that holds beside a loadout (the page's `tab`)
+ * address it joins: what that holds beside a loadout (the open saved one's `l`)
  * stays, and comes first.
  */
 export function writeLoadout(loadout: LoadoutLink, search = ""): string {

@@ -133,5 +133,5 @@ export function payloadMerc(
 
 /** Where a saved loadout opens in the builder. */
 export function openHref(slug: string): string {
-	return `/loadout?tab=tf2&l=${slug}`;
+	return `/loadout/tf2?l=${slug}`;
 }

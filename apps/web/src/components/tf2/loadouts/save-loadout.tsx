@@ -30,6 +30,7 @@ import {
 	samePayload,
 } from "./loadout-payload";
 import { type LoadoutDetail, useRefreshLoadouts } from "./loadout-queries";
+import { BUILD_HREF } from "./loadout-views";
 import { OwnerChip } from "./owner-chip";
 import { SaveToggle } from "./save-toggle";
 import type { OpenedLoadout } from "./use-opened-loadout";
@@ -40,7 +41,7 @@ export function loadoutHref(
 	loadout: LoadoutLink,
 	slug: string | undefined
 ): string {
-	const base = slug ? openHref(slug) : "/loadout?tab=tf2";
+	const base = slug ? openHref(slug) : BUILD_HREF;
 	const [path, search = ""] = base.split("?");
 	return `${path}?${writeLoadout(loadout, search)}`;
 }

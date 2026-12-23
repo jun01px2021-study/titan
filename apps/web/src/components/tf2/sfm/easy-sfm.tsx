@@ -16,6 +16,7 @@ import { ClassIcon } from "@/components/servers/player-faces";
 import { classTitle } from "../classes";
 import { starterKit } from "../loadout-kit";
 import { type LoadoutLink, readLoadout, writeLoadout } from "../loadout-link";
+import { BUILD_HREF } from "../loadouts/loadout-views";
 import { rememberLoadout } from "../recent-loadouts";
 import { useCatalog } from "../use-catalog";
 import { SfmColumnGuide } from "./sfm-background";
@@ -239,7 +240,7 @@ export function EasySfm() {
 	}
 
 	const builder =
-		`/loadout?${worn ? writeLoadout(worn, "tab=tf2") : `tab=tf2&c=${cls}`}` as Route;
+		`${BUILD_HREF}?${worn ? writeLoadout(worn) : `c=${cls}`}` as Route;
 	const trouble = stageTrouble(
 		state,
 		Boolean(stage),

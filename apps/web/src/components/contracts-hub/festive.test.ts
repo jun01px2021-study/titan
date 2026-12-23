@@ -90,6 +90,6 @@ describe("festiveProgress", () => {
 	});
 
 	test("links to the Loadout's look, where the hat tile shows", () => {
-		expect(SEASON_REWARD_HREF).toBe("/loadout?tab=site#look");
+		expect(SEASON_REWARD_HREF).toBe("/loadout/site#look");
 	});
 });

@@ -46,7 +46,7 @@ describe("locked tile notes", () => {
 			expect(locked.href).toBeUndefined();
 			expect(entryOf(locked)?.id).toBe(item.id);
 			const mine = wardrobeNote(item, true);
-			expect(mine.href).toBe("/loadout?tab=cosmetics");
+			expect(mine.href).toBe("/loadout/cosmetics");
 			expect(mine.itemId).toBeUndefined();
 		}
 	});

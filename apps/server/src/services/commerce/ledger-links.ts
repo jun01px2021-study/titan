@@ -58,7 +58,7 @@ const OWN_PAGES: Record<string, string> = {
 	Safe: "/arcade/breakthesafe/history",
 	SupplyOrder: "/supply/orders",
 	TradeOffer: "/trading?view=history",
-	WardrobeUnlock: "/wardrobe",
+	WardrobeUnlock: "/loadout/cosmetics",
 };
 
 /** Pages of the player's own activity, by the start of the reason. */
