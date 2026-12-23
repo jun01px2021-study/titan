@@ -69060,7 +69060,7 @@
 													"map": {"type":"string"},
 													"name": {"type":"string"},
 													"runs": {"type":"number","description":"Ranked runs, both difficulties"},
-													"tier": {"type":"string","enum":["normal","intermediate","advanced","expert","666","other"]},
+													"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
 													"waves": {"description":"null when it is not known","type":["number","null"]},
 													"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
 												},
@@ -69204,7 +69204,7 @@
 												"map": {"type":"string"},
 												"name": {"type":"string"},
 												"runs": {"type":"number","description":"Ranked runs, both difficulties"},
-												"tier": {"type":"string","enum":["normal","intermediate","advanced","expert","666","other"]},
+												"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
 												"waves": {"description":"null when it is not known","type":["number","null"]},
 												"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
 											},
@@ -69221,7 +69221,7 @@
 													"map": {"type":"string"},
 													"name": {"type":"string"},
 													"runs": {"type":"number","description":"Ranked runs, both difficulties"},
-													"tier": {"type":"string","enum":["normal","intermediate","advanced","expert","666","other"]},
+													"tier": {"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},
 													"waves": {"description":"null when it is not known","type":["number","null"]},
 													"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
 												},

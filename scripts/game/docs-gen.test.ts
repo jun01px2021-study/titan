@@ -195,7 +195,8 @@ describe("environment example", () => {
 		const urls = convars.filter(
 			(v) =>
 				v.name.endsWith("_url") ||
-				v.name.endsWith("_base") ||
+				// A number is a share or an amount (titan_robotweapons_tier_base).
+				(v.name.endsWith("_base") && !Number(v.default)) ||
 				v.default.startsWith("http")
 		);
 		expect(urls.length).toBeGreaterThan(10);
