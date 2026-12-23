@@ -239,7 +239,10 @@
 		/* A closing menu, dialog or select drops its fade (#1179). Base UI
 		 * waits for every animation on the box to finish before it takes the
 		 * box out of the page, and a scroll-driven one never finishes, so the
-		 * closed box stayed in the page, unseen. Same boxes, after the rule. */
+		 * closed box stayed in the page, unseen. Same boxes, after the rule.
+		 * Low performance mode (`<html data-lite>`) drops it too: nothing there
+		 * follows the scroll, so the fade froze half on and cut off the right
+		 * and bottom edge of every drawer and list (#1624). */
 		:where(
 				[class*="overflow-auto"],
 				[class*="overflow-scroll"],
@@ -254,7 +257,7 @@
 				.scroll-fade-t,
 				.scroll-fade-b,
 				pre
-			):where([data-ending-style], [data-closed]) {
+			):where([data-ending-style], [data-closed], :root[data-lite] *) {
 			animation: none;
 		}
 	}
@@ -266,7 +269,11 @@
  * dialog or drawer with `scroll-fade` stayed in the page (#1179). Same
  * layer, higher specificity. */
 @layer utilities {
-	[class*="scroll-fade"]:is([data-ending-style], [data-closed]) {
+	[class*="scroll-fade"]:is(
+		[data-ending-style],
+		[data-closed],
+		:root[data-lite] *
+	) {
 		animation: none;
 	}
 }
