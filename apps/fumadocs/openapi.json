@@ -35253,6 +35253,70 @@
 												"additionalProperties": false
 											}
 										},
+										"rematches": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"className": {"type":["string","null"]},
+													"cosmetics": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"defindex": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																"name": {"type":"string"},
+																"paint": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																"style": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																"unusual": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
+															},
+															"required": ["defindex","name"],
+															"additionalProperties": false
+														}
+													},
+													"escort": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"hp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"maxHp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"}},
+																"required": ["hp","maxHp","name"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"health": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"maxHealth": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"modifier": {"type":["string","null"]},
+													"name": {"type":"string"},
+													"numeral": {"type":"string"},
+													"phase": {"type":"string"},
+													"phaseLabel": {"type":"string"},
+													"power": {"type":"string"},
+													"robotHealth": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"slot": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"team": {"type":"string"},
+													"weapons": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"defindex": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																"name": {"type":"string"},
+																"paint": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																"style": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																"unusual": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
+															},
+															"required": ["defindex","name"],
+															"additionalProperties": false
+														}
+													}
+												},
+												"required": ["className","cosmetics","health","id","maxHealth","modifier","name","numeral","phase","phaseLabel","power","robotHealth","slot","team","weapons"],
+												"additionalProperties": false
+											}
+										},
 										"target": {
 											"anyOf": [
 												{

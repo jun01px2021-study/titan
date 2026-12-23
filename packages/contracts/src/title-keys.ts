@@ -27,6 +27,10 @@ export const FIXED_TITLE_KEYS = [
 	"event.host",
 	"event.legend-slayer",
 	"event.legend-of-titan",
+	"event.robot-australium",
+	"event.robot-collector",
+	"event.robot-cursed",
+	"event.robot-overclocked",
 	"sponsor",
 	"card-designer",
 	"hero",
@@ -83,6 +87,8 @@ const PART = "[a-z0-9](?:[a-z0-9:-]{0,30}[a-z0-9])?";
 const LEVEL_KEY = new RegExp(`^(?:donor|contributor)\\.${PART}$`);
 /** "season.<id>[.<place>]" or "leaderboard.<board>[.<period>][.<place>]". */
 const EARNED_KEY = new RegExp(`^(?:season|leaderboard)(?:\\.${PART}){1,3}$`);
+/** "event.legend.<season>.<number>": the title one Legend wears (#1715). */
+const LEGEND_KEY = /^event\.legend\.\d{1,4}\.[1-7]$/;
 
 const FIXED: ReadonlySet<string> = new Set(FIXED_TITLE_KEYS);
 const ROLES: ReadonlySet<string> = new Set(ROLE_TITLE_KEYS);
@@ -93,7 +99,12 @@ export function isTitleKey(key: string): boolean {
 	if (key.length === 0 || key.length > TITLE_KEY_MAX_LENGTH) {
 		return false;
 	}
-	return FIXED.has(key) || LEVEL_KEY.test(key) || EARNED_KEY.test(key);
+	return (
+		FIXED.has(key) ||
+		LEVEL_KEY.test(key) ||
+		EARNED_KEY.test(key) ||
+		LEGEND_KEY.test(key)
+	);
 }
 
 /** The family of a registry key, or null when `key` is not one. */
@@ -151,6 +162,17 @@ export function contributorTitleKey(level: number): string {
 }
 
 /**
+ * The key of the title one Legend wears in game (#1715), earned by helping to
+ * destroy it: `legendTitleKey(1, 4)` is "event.legend.1.4".
+ */
+export function legendTitleKey(season: number, slot: number): string {
+	return assertTitleKey(`event.legend.${season}.${slot}`);
+}
+
+/** Whether `key` is the title of one Legend. */
+export const isLegendTitleKey = (key: string): boolean => LEGEND_KEY.test(key);
+
+/**
  * The key of a title earned on a board: `earnedTitleKey("season", "2026-s1",
  * "top1")` is "season.2026-s1.top1". One to three parts.
  */
@@ -168,6 +190,10 @@ const FIXED_LABELS: Record<FixedTitleKey, string> = {
 	"event.host": "Event host",
 	"event.legend-of-titan": "Beat all seven legends",
 	"event.legend-slayer": "Helped beat a legend",
+	"event.robot-australium": "Destroyed Australium robots",
+	"event.robot-collector": "Finished the Special Robots campaign",
+	"event.robot-cursed": "Destroyed Cursed robots",
+	"event.robot-overclocked": "Destroyed Overclocked robots",
 	hero: "Hero level",
 	plus: "Titan+",
 	"role.admin": "Admin role",
@@ -191,6 +217,10 @@ export function titleKeyLabel(key: string): string | null {
 	}
 	if (FIXED.has(key)) {
 		return FIXED_LABELS[key as FixedTitleKey];
+	}
+	if (LEGEND_KEY.test(key)) {
+		const [, , season, slot] = key.split(".");
+		return `Helped destroy Legend ${slot} of season ${season}`;
 	}
 	const rest = key
 		.slice(family.length + 1)

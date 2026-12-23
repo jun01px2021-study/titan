@@ -37,7 +37,7 @@ static int Spawn_WaveLegendOut()
 {
 	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
 	{
-		if (g_iBoss[slot] != 0 && g_iBossOrigin[slot] == LEGENDS_ORIGIN_POOL)
+		if (g_iBoss[slot] != 0 && Legends_OriginIsWave(g_iBossOrigin[slot]))
 		{
 			return g_iBoss[slot];
 		}
@@ -90,10 +90,11 @@ public Action Timer_Promote(Handle timer, int userid)
 		return Plugin_Stop;
 	}
 	Legend legend;
-	if (Poll_Pick(legend))
+	int origin;
+	if (Poll_PickNext(legend, origin))
 	{
-		// A wave legend is a pool legend, even on a bot that was an egg or test legend before (#1075).
-		Spawn_Promote(client, legend, LEGENDS_ORIGIN_POOL);
+		// The wave's own origin, even on a bot that was an egg or test legend before (#1075).
+		Spawn_Promote(client, legend, origin);
 	}
 	return Plugin_Stop;
 }
@@ -153,12 +154,12 @@ bool Spawn_Promote(int client, const Legend legend, int origin)
 	g_iBossRobotHealth[slot] = robotHealth;
 	g_iBossLastHealth[slot] = robotHealth;
 	g_iBossFatalRemaining[slot] = -1;
-	if (origin == LEGENDS_ORIGIN_POOL)
+	if (Legends_OriginIsWave(origin))
 	{
 		g_bSpawnedThisWindow = true;
 		// The random pick, for the server logs (#871): never the last one twice in a row.
-		LogMessage("Legends: spawned Legend %s %s (slot %d) as robot slot %d, last pool legend here was slot %d",
-			legend.numeral, legend.name, legend.slot, slot, g_iLastSlot);
+		LogMessage("Legends: spawned Legend %s %s (slot %d) as robot slot %d, last pool legend here was slot %d%s",
+			legend.numeral, legend.name, legend.slot, slot, g_iLastSlot, origin == LEGENDS_ORIGIN_REMATCH ? " (rematch)" : "");
 	}
 	g_iLastSlot = legend.slot;
 
@@ -400,7 +401,7 @@ void Spawn_Clear(int slot, bool leaving = false)
 		return;
 	}
 	FightLog_End(slot, client, leaving); // one game log line of the damage players scored (#1155)
-	if (g_iBossOrigin[slot] == LEGENDS_ORIGIN_POOL)
+	if (Legends_OriginIsWave(g_iBossOrigin[slot]))
 	{
 		g_fBossGoneAt = GetEngineTime(); // a one-wave mission's next legend counts from here (#910)
 	}

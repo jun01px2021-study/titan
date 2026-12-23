@@ -51,7 +51,13 @@ export function setupSuite(): void {
 			"ContractRun",
 			"ContractTask",
 			"FlairUnlock",
+			"InventoryItem",
 			"LawModule",
+			"LegendBoss",
+			"LegendDamage",
+			"LegendHunt",
+			"StoreItem",
+			"TitleGrant",
 			"UserChallenge",
 		]);
 	}, 120_000);

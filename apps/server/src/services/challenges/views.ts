@@ -1,5 +1,6 @@
 // Read-model helpers shared by the hub, leaderboards and factory.
 import type { RewardView, UserView } from "@hype/contracts/challenges";
+import { titleColourCode } from "@hype/contracts/player-titles";
 import {
 	ChallengeRewardModel,
 	ChallengeSetRewardModel,
@@ -29,6 +30,7 @@ export async function rewardViews<K extends string>(
 				{ _id: { $in: itemIds } },
 				{
 					description: 1,
+					function: 1,
 					image: 1,
 					legacyId: 1,
 					name: 1,
@@ -46,7 +48,9 @@ export async function rewardViews<K extends string>(
 		}
 		const legacyItemId =
 			typeof item.legacyId === "number" ? item.legacyId : null;
+		const color = titleColourCode(item);
 		const view: RewardView = {
+			...(color ? { color } : {}),
 			description: cleanItemText(item.description ?? ""),
 			image: item.image ?? "",
 			itemId: String(item._id),

@@ -322,6 +322,7 @@ public void Event_ChargeDeath(Event event, const char[] name, bool dontBroadcast
 	bool storm = Storm_Active();
 	bool guest = g_bChargeGuest[victim];
 	bool burst = guest && Visitor_FromBurst(victim);
+	bool staff = guest && Visitor_FromStaff(victim);
 	Trait_OnDeath(victim, g_iChargeMaxHealth[victim], guest);
 	char label[32];
 	Charge_ClassName(victim, label, sizeof(label));
@@ -332,6 +333,10 @@ public void Event_ChargeDeath(Event event, const char[] name, bool dontBroadcast
 	{
 		LogMessage("Special robot: %s %s of staff destroyed: no XP, drops or progress", g_sChargeNames[tier], label);
 		return;
+	}
+	if (!staff)
+	{
+		Charge_Progress(tier, guest, attacker, assister);
 	}
 	if (guest)
 	{

@@ -38,6 +38,8 @@ describe("title item quality (#1281)", () => {
 		}
 		expect(titleItemQuality("event.legend-of-titan")).toBe("Legendary");
 		expect(titleItemQuality("event.legend-slayer")).toBe("Epic");
+		expect(titleItemQuality("event.legend.1.4")).toBe("Epic");
+		expect(titleItemQuality("event.robot-overclocked")).toBe("Rare");
 		expect(titleItemQuality("sponsor")).toBe("Epic");
 		expect(titleItemQuality("contributor")).toBe("Rare");
 		expect(titleItemQuality("contributor.3")).toBe("Rare");

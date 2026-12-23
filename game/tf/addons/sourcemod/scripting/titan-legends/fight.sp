@@ -156,7 +156,9 @@ public void Fight_OnPlayerDeath(Event event, const char[] name, bool dontBroadca
 	{
 		return; // feign death
 	}
-	Fight_Killed(slot, GetClientOfUserId(event.GetInt("attacker")), event.GetInt("weapon_def_index", -1));
+	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	Fight_Contract(slot, attacker, GetClientOfUserId(event.GetInt("assister")));
+	Fight_Killed(slot, attacker, event.GetInt("weapon_def_index", -1));
 }
 
 /** The legend of `slot` died, killed by `attacker` with the item `defindex` (-1 not known). */
@@ -297,7 +299,8 @@ static void Fight_WaveLost(int team)
 	for (int slot = 0; slot < MAX_LEGENDS_ACTIVE; slot++)
 	{
 		int boss = g_iBoss[slot];
-		if (boss == 0 || !IsPlayerAlive(boss) || (team != 0 && g_iBossTeam[slot] != team))
+		if (boss == 0 || !IsPlayerAlive(boss) || (team != 0 && g_iBossTeam[slot] != team)
+			|| g_iBossOrigin[slot] == LEGENDS_ORIGIN_REMATCH) // it has no pool to heal (#1715)
 		{
 			continue;
 		}

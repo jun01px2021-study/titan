@@ -5,9 +5,14 @@
 // (the TitanLegendsEgg results) first.
 
 /** Where a legend came from (g_iBossOrigin of its slot, set at every promote, #1080). */
-#define LEGENDS_ORIGIN_POOL 0 /* the wave, the neutral cadence or sm_spawnlegend: the fight hits the shared pool */
+#define LEGENDS_ORIGIN_POOL 0 /* the wave or the neutral cadence: the fight hits the shared pool */
 #define LEGENDS_ORIGIN_TEST 1 /* sm_spawnlegend test: nothing is reported */
 #define LEGENDS_ORIGIN_EGG  2 /* a Legend Egg: no pool, but the robot loot and its limits */
+#define LEGENDS_ORIGIN_REMATCH 3 /* a beaten Legend back in the rotation (#1715): no pool, no loot, its contract counts */
+#define LEGENDS_ORIGIN_STAFF 4 /* sm_spawnlegend: the fight hits the shared pool, its contract does not count (#1715) */
+
+/** Rematches in a hundred spawns while a Legend is still to beat (#1715). */
+#define LEGENDS_REMATCH_PERCENT 25
 
 /** Legend slots of the roster (Legend I … VII). */
 #define LEGENDS_EGG_SLOTS 7
@@ -15,13 +20,38 @@
 /** The fight of a legend from `origin` hits the shared pool: hit counters, `legend.killed`, `legend.wave.lost`, the kill's Law code. */
 bool Legends_OriginReportsPool(int origin)
 {
-	return origin == LEGENDS_ORIGIN_POOL;
+	return origin == LEGENDS_ORIGIN_POOL || origin == LEGENDS_ORIGIN_STAFF;
 }
 
 /** A legend from `origin` drops robot loot (`legend.loot`, under the API's per-life and daily limits). */
 bool Legends_OriginReportsLoot(int origin)
 {
-	return origin != LEGENDS_ORIGIN_TEST;
+	return origin != LEGENDS_ORIGIN_TEST && origin != LEGENDS_ORIGIN_REMATCH;
+}
+
+/** A legend from `origin` takes the place of the wave's legend: one of them at a time. */
+bool Legends_OriginIsWave(int origin)
+{
+	return origin == LEGENDS_ORIGIN_POOL || origin == LEGENDS_ORIGIN_STAFF || origin == LEGENDS_ORIGIN_REMATCH;
+}
+
+/** Helping to destroy a legend from `origin` counts for its contract (#1715): never one staff spawned. */
+bool Legends_OriginCountsContract(int origin)
+{
+	return origin == LEGENDS_ORIGIN_POOL || origin == LEGENDS_ORIGIN_EGG || origin == LEGENDS_ORIGIN_REMATCH;
+}
+
+/**
+ * The next legend is a rematch with a beaten one (#1715): `percent` of the spawns while a Legend is
+ * still `standing`, every spawn when none is, so its contract can always be finished. `roll`: any number.
+ */
+bool Legends_RematchDue(bool standing, int rematches, int roll, int percent)
+{
+	if (rematches <= 0)
+	{
+		return false;
+	}
+	return !standing || (roll & 0x7FFFFFFF) % 100 < percent;
 }
 
 /**

@@ -447,3 +447,25 @@ stock bool Charge_GuestDue(float since, float interval, int humans, int minHuman
 {
 	return interval > 0.0 && since >= interval && humans >= minHumans;
 }
+
+/** The tag a guest's bot carries from its order to its spawn: the tier, 10 more in a burst, 20 more from staff (#1715). */
+stock int Charge_GuestTag(int tier, bool burst, bool staff)
+{
+	return tier + (burst ? 10 : 0) + (staff ? 20 : 0);
+}
+
+stock int Charge_GuestTagTier(int tag)
+{
+	return tag % 10;
+}
+
+stock bool Charge_GuestTagIsBurst(int tag)
+{
+	return tag % 20 >= 10;
+}
+
+/** Staff brought it (sm_specialrobot): it never counts for a contract. */
+stock bool Charge_GuestTagIsStaff(int tag)
+{
+	return tag >= 20;
+}

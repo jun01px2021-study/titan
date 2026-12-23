@@ -18,6 +18,7 @@ import {
 	ensureSeasonPack,
 	SEASON_PACKS,
 } from "../services/challenges/season-pack";
+import { ensureTitlePacks } from "../services/challenges/title-packs";
 import { syncTurnInGoals } from "../services/challenges/turn-in-goals";
 import { unlockPastPacksOnce } from "../services/challenges/unlock-past";
 import { resetSidePanelsOnce } from "../services/game/challenges-contracts/side-panel-backfill";
@@ -145,6 +146,24 @@ const ensureMvmPacksJob = defineJob({
 			ctx.log("old mvm challenges carried over", { ...carried });
 		}
 		return { carried, packs };
+	},
+	runOnStart: true,
+	schedule: "*/10 * * * *",
+});
+
+/**
+ * The campaigns that pay titles (#1715): Defeat the Legends, a contract for
+ * each Legend of the loaded roster from its first awake day on, and Special
+ * Robots. A no-op once all is in place.
+ */
+const ensureTitlePacksJob = defineJob({
+	name: "challenges-ensure-title-packs",
+	async run(ctx) {
+		const result = await ensureTitlePacks();
+		if (result.added + result.parked > 0) {
+			ctx.log("title packs", { ...result });
+		}
+		return result;
 	},
 	runOnStart: true,
 	schedule: "*/10 * * * *",
@@ -294,6 +313,7 @@ export const challengesJobs: Job[] = [
 	communityChallengePool,
 	ensureSeasonPackJob,
 	ensureMvmPacksJob,
+	ensureTitlePacksJob,
 	ensureAotPacksJob,
 	ensureSeasonContractsJob,
 	ensureModeModulesJob,

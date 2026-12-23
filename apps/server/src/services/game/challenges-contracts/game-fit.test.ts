@@ -81,6 +81,19 @@ describe("gameFit", () => {
 		expect(gameFit(plain, "capture_flag", [])).toBe("anywhere");
 	});
 
+	test("special robots fit where they appear, a Legend anywhere (#1715)", () => {
+		const jailbreak = serverModes(["Jailbreak"]);
+		for (const kind of ["overclocked", "australium", "cursed"]) {
+			const code = `destroy_${kind}`;
+			expect(gameFit(plain, code, MVM)).toBe("anywhere");
+			expect(gameFit(plain, code, serverModes(["x1000"]))).toBe("anywhere");
+			expect(gameFit(plain, code, jailbreak)).toBe("elsewhere");
+			expect(gameFit(plain, code, [])).toBe("anywhere");
+		}
+		expect(gameFit(plain, "destroy_legend_1", MVM)).toBe("anywhere");
+		expect(gameFit(plain, "destroy_legend_1", jailbreak)).toBe("anywhere");
+	});
+
 	test("a task on MvM maps alone is an MvM task", () => {
 		const ghost = {
 			caseSensitive: false,

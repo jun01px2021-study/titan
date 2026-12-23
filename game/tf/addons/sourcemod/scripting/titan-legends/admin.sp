@@ -348,7 +348,7 @@ public Action Command_SpawnLegend(int client, int args)
 	}
 	// The spawn's own health and size (#1081): taken by Spawn_Promote of this legend.
 	SpawnOpts_SetNext(legend.id, health, scale);
-	TitanLegendsEgg result = Legends_SpawnAt(client, legend, test ? LEGENDS_ORIGIN_TEST : LEGENDS_ORIGIN_POOL, false, reason, sizeof(reason));
+	TitanLegendsEgg result = Legends_SpawnAt(client, legend, test ? LEGENDS_ORIGIN_TEST : LEGENDS_ORIGIN_STAFF, false, reason, sizeof(reason));
 	if (result != TitanLegendsEgg_Ok)
 	{
 		SpawnOpts_Reset();
@@ -461,7 +461,7 @@ static void Admin_ListOut(int client)
 		Legends_Title(g_Boss[slot], title, sizeof(title));
 		ReplyToCommand(client, "  %s  id %s  #%d  %d / %d HP%s", title, g_Boss[slot].id, g_iBossUserId[slot],
 			IsPlayerAlive(boss) ? GetClientHealth(boss) : 0, g_iBossRobotHealth[slot],
-			Legends_ReportsPool(slot) ? "" : (Legends_IsEggBoss(slot) ? "  (egg)" : "  (test)"));
+			Legends_ReportsPool(slot) ? "" : (Legends_IsEggBoss(slot) ? "  (egg)" : (g_iBossOrigin[slot] == LEGENDS_ORIGIN_REMATCH ? "  (rematch)" : "  (test)")));
 	}
 }
 

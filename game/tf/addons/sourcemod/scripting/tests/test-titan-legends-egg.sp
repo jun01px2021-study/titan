@@ -26,6 +26,8 @@ public void OnPluginStart()
 {
 	Tests_Begin("titan-legends-egg");
 	Tests_Run("Legends_OriginReports", Test_OriginReports);
+	Tests_Run("Legends_OriginCountsContract", Test_OriginCountsContract);
+	Tests_Run("Legends_RematchDue", Test_RematchDue);
 	Tests_Run("Legends_MarkedOrigin", Test_MarkedOrigin);
 	Tests_Run("Legends_EggSlotValid", Test_EggSlotValid);
 	Tests_Run("Legends_EggCooldownLeft", Test_EggCooldownLeft);
@@ -44,6 +46,30 @@ void Test_OriginReports()
 	AssertTrue("pool legend drops loot", Legends_OriginReportsLoot(LEGENDS_ORIGIN_POOL));
 	AssertFalse("test legend drops none", Legends_OriginReportsLoot(LEGENDS_ORIGIN_TEST));
 	AssertTrue("egg legend drops loot", Legends_OriginReportsLoot(LEGENDS_ORIGIN_EGG));
+	AssertTrue("staff's legend hits the pool", Legends_OriginReportsPool(LEGENDS_ORIGIN_STAFF));
+	AssertFalse("a rematch never does", Legends_OriginReportsPool(LEGENDS_ORIGIN_REMATCH));
+	AssertFalse("a rematch drops none", Legends_OriginReportsLoot(LEGENDS_ORIGIN_REMATCH));
+	AssertTrue("a rematch is the wave's legend", Legends_OriginIsWave(LEGENDS_ORIGIN_REMATCH));
+	AssertFalse("an egg legend is not", Legends_OriginIsWave(LEGENDS_ORIGIN_EGG));
+}
+
+/** The contract of a Legend (#1715): every real fight counts, a spawn of staff never does. */
+void Test_OriginCountsContract()
+{
+	AssertTrue("pool legend", Legends_OriginCountsContract(LEGENDS_ORIGIN_POOL));
+	AssertTrue("egg legend", Legends_OriginCountsContract(LEGENDS_ORIGIN_EGG));
+	AssertTrue("rematch", Legends_OriginCountsContract(LEGENDS_ORIGIN_REMATCH));
+	AssertFalse("spawned by staff", Legends_OriginCountsContract(LEGENDS_ORIGIN_STAFF));
+	AssertFalse("test spawn", Legends_OriginCountsContract(LEGENDS_ORIGIN_TEST));
+}
+
+void Test_RematchDue()
+{
+	AssertFalse("none beaten yet", Legends_RematchDue(true, 0, 0, 25));
+	AssertFalse("nothing at all", Legends_RematchDue(false, 0, 0, 25));
+	AssertTrue("a low roll", Legends_RematchDue(true, 2, 24, 25));
+	AssertFalse("a high roll", Legends_RematchDue(true, 2, 25, 25));
+	AssertTrue("every spawn once all are beaten", Legends_RematchDue(false, 7, 99, 25));
 }
 
 void Test_MarkedOrigin()

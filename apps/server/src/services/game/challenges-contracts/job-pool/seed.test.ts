@@ -34,6 +34,7 @@ import { CLASS_REUNION_MIGRATION_ID } from "./class-reunion";
 import { GUILD_JOBS, POOL_JOBS } from "./index";
 import { NEW_MACHINE_ATTACKS_JOBS } from "./machine-attacks-jobs";
 import { JOB_POOL_MIGRATION_ID } from "./seed";
+import { SPECIAL_ROBOT_JOBS } from "./special-robot-jobs";
 
 setDefaultTimeout(120_000);
 
@@ -138,13 +139,13 @@ test("waits for a missing goal code and leaves staff edits alone", async () => {
 	expect(mine.map((c) => c.enabled)).toEqual([false]);
 });
 
-test("a pool written before #1482 gets the Machine Attacks jobs, once", async () => {
+test("a pool written before #1482 gets the jobs added since, once", async () => {
 	await needs();
 	await mongoose.connection
 		.collection<{ _id: string }>("data_migrations")
 		.insertOne({ _id: JOB_POOL_MIGRATION_ID });
 	expect(await run()).toMatchObject({
-		created: NEW_MACHINE_ATTACKS_JOBS.length,
+		created: NEW_MACHINE_ATTACKS_JOBS.length + SPECIAL_ROBOT_JOBS.length,
 		done: true,
 		skipped: [],
 	});
@@ -152,7 +153,23 @@ test("a pool written before #1482 gets the Machine Attacks jobs, once", async ()
 	await ContractModel.deleteOne({ name: NEW_MACHINE_ATTACKS_JOBS[0]?.name });
 	expect(await run()).toEqual({ done: true, stocked: 0 });
 	expect(await ContractModel.countDocuments({})).toBe(
-		NEW_MACHINE_ATTACKS_JOBS.length - 1
+		NEW_MACHINE_ATTACKS_JOBS.length + SPECIAL_ROBOT_JOBS.length - 1
+	);
+});
+
+test("a pool written before #1715 gets the special robot jobs, once", async () => {
+	await needs();
+	await mongoose.connection
+		.collection<{ _id: string }>("data_migrations")
+		.insertMany([{ _id: JOB_POOL_MIGRATION_ID }, { _id: "job-pool-1482" }]);
+	expect(await run()).toMatchObject({
+		created: SPECIAL_ROBOT_JOBS.length,
+		done: true,
+		skipped: [],
+	});
+	expect(await run()).toEqual({ done: true, stocked: 0 });
+	expect(await ContractModel.countDocuments({ origin: "pool" })).toBe(
+		SPECIAL_ROBOT_JOBS.length
 	);
 });
 

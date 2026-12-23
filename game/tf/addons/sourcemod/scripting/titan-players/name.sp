@@ -30,7 +30,7 @@ public Action Hook_NameChangeLine(UserMsg id, BfRead msg, const int[] players, i
 	msg.ReadByte();
 	char format[32];
 	msg.ReadString(format, sizeof(format));
-	if (StrContains(format, "Name_Change") == -1)
+	if (!Name_IsChangeLine(format))
 	{
 		return Plugin_Continue;
 	}
@@ -70,12 +70,6 @@ void Name_OnDisconnect(int client)
 		KillTimer(g_hNameTimer[client]);
 		g_hNameTimer[client] = null;
 	}
-}
-
-/** A Legends title, "Legend IV · Name" (titan-legends Legends_Title). */
-static bool Name_IsLegendTitle(const char[] name)
-{
-	return StrContains(name, "Legend ") == 0 && StrContains(name, " · ") != -1;
 }
 
 /**

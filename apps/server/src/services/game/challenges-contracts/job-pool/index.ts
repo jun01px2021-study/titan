@@ -14,6 +14,7 @@ import {
 } from "./mode-jobs";
 import { MVM_JOBS } from "./mvm-jobs";
 import type { JobSeed } from "./seed-kit";
+import { SPECIAL_ROBOT_JOBS } from "./special-robot-jobs";
 
 export const POOL_JOBS: readonly JobSeed[] = [
 	...SCOUT_JOBS,
@@ -31,6 +32,7 @@ export const POOL_JOBS: readonly JobSeed[] = [
 	...SUPPORT_JOBS,
 	...MVM_JOBS,
 	...MACHINE_ATTACKS_JOBS,
+	...SPECIAL_ROBOT_JOBS,
 ];
 
 export { GUILD_JOBS } from "./guild-jobs";

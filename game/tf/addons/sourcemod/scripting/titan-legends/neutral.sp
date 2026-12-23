@@ -281,11 +281,12 @@ static void Neutral_Check()
 		return;
 	}
 	Legend legend;
-	if (!Poll_Pick(legend))
+	int origin;
+	if (!Poll_PickNext(legend, origin))
 	{
 		return;
 	}
-	if (!Neutral_Start(legend, LEGENDS_ORIGIN_POOL, NULL_VECTOR, false, reason, sizeof(reason)))
+	if (!Neutral_Start(legend, origin, NULL_VECTOR, false, reason, sizeof(reason)))
 	{
 		LogMessage("Neutral legend not started: %s", reason);
 		return;

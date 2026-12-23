@@ -9,6 +9,7 @@ import { taskFilter } from "../../../progression/contract-templates";
 import { GUILD_JOBS, POOL_JOBS } from "./index";
 import { NEW_MACHINE_ATTACKS_JOBS } from "./machine-attacks-jobs";
 import { JOB_LEVELS, type JobSeed } from "./seed-kit";
+import { SPECIAL_ROBOT_JOBS } from "./special-robot-jobs";
 import { type JobTask, rewardItemIds, writeJob } from "./write-job";
 
 type Id = mongoose.Types.ObjectId;
@@ -20,6 +21,7 @@ type Id = mongoose.Types.ObjectId;
  */
 export const JOB_POOL_MIGRATION_ID = "job-pool-853";
 const MACHINE_ATTACKS_MIGRATION_ID = "job-pool-1482";
+const SPECIAL_ROBOTS_MIGRATION_ID = "job-pool-1715";
 
 export interface JobPoolReport {
 	created: string[];
@@ -132,8 +134,9 @@ async function seedOnce(id: string, lists: Seeds) {
 }
 
 /**
- * The pool and guild jobs, then the Machine Attacks jobs of #1482, each once
- * per database. Null: both markers say done.
+ * The pool and guild jobs, then the Machine Attacks jobs of #1482 and the
+ * special robot jobs of #1715, each once per database. Null: every marker says
+ * done.
  */
 export async function seedJobPoolOnce(): Promise<JobPoolReport | null> {
 	const pool = await seedOnce(JOB_POOL_MIGRATION_ID, [
@@ -143,9 +146,19 @@ export async function seedJobPoolOnce(): Promise<JobPoolReport | null> {
 	if (pool && pool.skipped.length > 0) {
 		return pool;
 	}
-	// Right after the whole pool this only sets the marker: they are in it.
-	const added = await seedOnce(MACHINE_ATTACKS_MIGRATION_ID, [
+	// Right after the whole pool these only set the markers: they are in it.
+	const attacks = await seedOnce(MACHINE_ATTACKS_MIGRATION_ID, [
 		[NEW_MACHINE_ATTACKS_JOBS, "pool"],
 	]);
-	return pool ?? added;
+	const robots = await seedOnce(SPECIAL_ROBOTS_MIGRATION_ID, [
+		[SPECIAL_ROBOT_JOBS, "pool"],
+	]);
+	if (pool || !(attacks && robots)) {
+		return pool ?? attacks ?? robots;
+	}
+	return {
+		created: [...attacks.created, ...robots.created],
+		existing: [...attacks.existing, ...robots.existing],
+		skipped: [...attacks.skipped, ...robots.skipped],
+	};
 }

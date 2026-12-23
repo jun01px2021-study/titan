@@ -5,6 +5,7 @@
 // staff changed stays.
 import { ARCADE_TASK_RULES } from "@hype/contracts/arcade-tasks";
 import { GAME_MODE_OBJECTIVES } from "@hype/contracts/game-modes";
+import { LEGEND_COUNT } from "@hype/contracts/legends-hunt";
 import { LawModuleModel } from "@hype/db";
 
 /** The objective of the MvM pack steps (./mvm-packs.ts, #1482). */
@@ -18,6 +19,18 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
 		"A goal of a Machine Attacks or 30 Waves mission. The server makes these steps; nothing else counts them.",
 	[CONTRACT_TURN_IN]:
 		"A contract turned in, on any server or the website (not player jobs or team contracts). The server counts it, from the campaign's start date on.",
+	destroy_australium:
+		"An Australium robot destroyed, or an assist. In MvM and on the servers special robots visit; staff test robots do not count.",
+	destroy_cursed:
+		"A Cursed robot destroyed, or an assist. In MvM and on the servers special robots visit; staff test robots do not count.",
+	destroy_overclocked:
+		"An Overclocked robot destroyed, or an assist. In MvM and on the servers special robots visit; staff test robots do not count.",
+	...Object.fromEntries(
+		Array.from({ length: LEGEND_COUNT }, (_, i) => [
+			`destroy_legend_${i + 1}`,
+			`Legend ${i + 1} of the loaded roster destroyed, for everyone who hurt it there. Rematches count, staff test spawns do not.`,
+		])
+	),
 	...Object.fromEntries(
 		Object.entries(GAME_MODE_OBJECTIVES).map(([code, o]) => [
 			code,

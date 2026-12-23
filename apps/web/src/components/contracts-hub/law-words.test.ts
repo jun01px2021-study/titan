@@ -43,6 +43,12 @@ describe("describeRule", () => {
 		expect(describeRule(rule("capture_point"), 4).sentence).toBe(
 			"Capture 4 control points"
 		);
+		expect(describeRule(rule("destroy_cursed"), 5).sentence).toContain(
+			"Destroy 5 Cursed robots"
+		);
+		expect(describeRule(rule("destroy_legend_4"), 1).sentence).toContain(
+			"Help destroy Legend IV"
+		);
 		expect(
 			describeRule(rule("damage", null, { moduleClass: "amount" }), 20_000)
 				.sentence

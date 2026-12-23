@@ -43,6 +43,7 @@ public void OnPluginStart()
 	Tests_Run("AFK tag, cut inside a character", Test_AfkSymbols);
 	Tests_Run("AFK tag, real rename while AFK", Test_AfkRename);
 	Tests_Run("AFK tag, short name or none remembered", Test_AfkShortName);
+	Tests_Run("chat of a player with a Legend's title (#1715)", Test_LegendTitleChat);
 	Tests_Run("SpawnProtect_May", Test_SpawnProtectMay);
 	Tests_Run("SpawnProtect_Ends", Test_SpawnProtectEnds);
 	Tests_End();
@@ -126,6 +127,18 @@ void Test_AfkRename()
 	strcopy(to, sizeof(to), "AFK | ABCDEF");
 	Name_Resolve(to, sizeof(to), full);
 	AssertStrEq("a shorter name stays short", to, "ABCDEF");
+}
+
+/** The rename filter hides a Legend's bot taking its name, never the chat of a player who wears that title. */
+void Test_LegendTitleChat()
+{
+	AssertTrue("the name of a Legend's bot", Name_IsLegendTitle("Legend IV · Example"));
+	AssertFalse("a player with the title in front", Name_IsLegendTitle("[Legend IV · Example] Player"));
+	AssertFalse("a player's own name", Name_IsLegendTitle("Legend of the server"));
+	AssertTrue("a rename line", Name_IsChangeLine("#TF_Name_Change"));
+	AssertFalse("chat to all", Name_IsChangeLine("TF_Chat_All"));
+	AssertFalse("chat to the team", Name_IsChangeLine("TF_Chat_Team"));
+	AssertFalse("a line with the title in it", Name_IsChangeLine("\x01[Legend IV · Example] Player\x01 : hello"));
 }
 
 void Test_AfkShortName()

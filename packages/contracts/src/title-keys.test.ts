@@ -67,6 +67,8 @@ describe("title key registry", () => {
 		"season.2026-s1.top1",
 		"leaderboard.region-owner:eu",
 		"leaderboard.kills.2026-12.top10",
+		"event.legend.1.7",
+		"event.robot-cursed",
 	])("accepts %s", (key) => {
 		expect(isTitleKey(key)).toBe(true);
 	});
@@ -75,6 +77,8 @@ describe("title key registry", () => {
 		"",
 		"role.owner",
 		"role",
+		"event.legend.1.8",
+		"event.legend.1",
 		"donor",
 		"donor.",
 		"donor.Gold",

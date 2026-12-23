@@ -40,6 +40,7 @@ export function RewardTile({
 	return (
 		<ItemHover
 			item={{
+				color: reward.color,
 				count: copies ? reward.quantity : null,
 				description: reward.description,
 				image: reward.image,
@@ -63,6 +64,7 @@ export function RewardTile({
 						>
 							<ItemImg
 								alt={plainText(reward.name)}
+								color={reward.color}
 								image={reward.image}
 								preview={false}
 								quality={reward.quality}
@@ -72,6 +74,7 @@ export function RewardTile({
 					) : (
 						<ItemThumb
 							alt={plainText(reward.name)}
+							color={reward.color}
 							image={reward.image}
 							preview={false}
 							quality={reward.quality}

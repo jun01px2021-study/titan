@@ -15,6 +15,8 @@ export type SetBucket =
 	| "expired";
 
 export interface RewardView {
+	/** A title's own colour, RRGGBB, for its preview (#1715). */
+	color?: string;
 	description: string;
 	image: string;
 	itemId: string;

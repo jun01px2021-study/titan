@@ -42,6 +42,7 @@ public void OnPluginStart()
 	Tests_Run("Charge fires", Test_Fires);
 	Tests_Run("Charge_CapXp", Test_CapXp);
 	Tests_Run("Charge guests", Test_Guest);
+	Tests_Run("Charge_GuestTag", Test_GuestTag);
 	Tests_End();
 }
 
@@ -242,6 +243,23 @@ void Test_PickEffects()
 	AssertFalse("taken from Overclocked", give[2]);
 	Charge_PickEffects(tiers, has, give, 6, 0);
 	AssertFalse("0 is off", give[3]);
+}
+
+/** What a guest's bot carries: staff's own robots stay apart from the normal ones, so they count for no contract (#1715). */
+void Test_GuestTag()
+{
+	for (int tier = CHARGE_OVER; tier <= CHARGE_CHAOS; tier++)
+	{
+		for (int form = 0; form < 4; form++)
+		{
+			bool burst = (form & 1) != 0;
+			bool staff = (form & 2) != 0;
+			int tag = Charge_GuestTag(tier, burst, staff);
+			AssertEq("tier", Charge_GuestTagTier(tag), tier);
+			AssertTrue("burst", Charge_GuestTagIsBurst(tag) == burst);
+			AssertTrue("staff", Charge_GuestTagIsStaff(tag) == staff);
+		}
+	}
 }
 
 void Test_Fires()

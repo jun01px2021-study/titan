@@ -16,7 +16,11 @@ import { ADMIN_RANK_NAMES, ADMIN_RANKS, type AdminRank } from "./admin-xp";
 import { CONTRIBUTOR_LEVELS, CONTRIBUTOR_POINTS } from "./contributor-levels";
 import type { ItemQuality } from "./items";
 import { isPlayerRegion, playerRegionName } from "./player-regions";
-import { type FixedTitleKey, titleKeyFamily } from "./title-keys";
+import {
+	type FixedTitleKey,
+	isLegendTitleKey,
+	titleKeyFamily,
+} from "./title-keys";
 import { REGION_OWNER_XP_BOOST_PCT, titleDef } from "./titles-catalog";
 
 /** Quality of every title of the day. */
@@ -35,6 +39,10 @@ const FIXED_QUALITY: Partial<Record<FixedTitleKey, ItemQuality>> = {
 	"event.host": "Rare",
 	"event.legend-of-titan": "Legendary",
 	"event.legend-slayer": "Epic",
+	"event.robot-australium": "Epic",
+	"event.robot-collector": "Legendary",
+	"event.robot-cursed": "Epic",
+	"event.robot-overclocked": "Rare",
 	hero: "Epic",
 	plus: "Uncommon",
 	sponsor: "Epic",
@@ -99,6 +107,9 @@ export function titleItemQuality(
 	if (family === "donor" || family === "contributor") {
 		return "Rare";
 	}
+	if (isLegendTitleKey(key)) {
+		return "Epic";
+	}
 	return FIXED_QUALITY[key as FixedTitleKey] ?? "Common";
 }
 
@@ -125,6 +136,22 @@ const FIXED_DESCRIPTION: Partial<Record<FixedTitleKey, string>> = {
 	"event.legend-slayer": lines(
 		"Title of Defeat the 7 Legends.",
 		"reach a contributor tier (Bronze or better) on a legend that falls."
+	),
+	"event.robot-australium": lines(
+		"Title of the Special Robots campaign, in the gold of Australium robots.",
+		"finish its Australium contract. Assists count."
+	),
+	"event.robot-collector": lines(
+		"Title of the whole Special Robots campaign.",
+		"finish its Overclocked, Australium and Cursed contracts."
+	),
+	"event.robot-cursed": lines(
+		"Title of the Special Robots campaign, in the purple of Cursed robots.",
+		"finish its Cursed contract. Assists count."
+	),
+	"event.robot-overclocked": lines(
+		"Title of the Special Robots campaign, in the blue of Overclocked robots.",
+		"finish its Overclocked contract. Assists count."
 	),
 	hero: lines(
 		"Title of Titan's Heroes, who look after the community without being staff.",
@@ -234,6 +261,12 @@ function keyedDescription(key: string): string | null {
 	}
 	if (key.startsWith(RANK_PREFIX)) {
 		return rankDescription(key.slice(RANK_PREFIX.length));
+	}
+	if (isLegendTitleKey(key)) {
+		return lines(
+			"The title this Legend wears in game, for players who helped destroy it.",
+			"finish the Legend's contract in the Defeat the Legends campaign."
+		);
 	}
 	const fixed = FIXED_DESCRIPTION[key as FixedTitleKey];
 	if (fixed) {

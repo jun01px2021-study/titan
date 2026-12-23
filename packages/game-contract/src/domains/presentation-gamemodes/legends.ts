@@ -252,6 +252,13 @@ export const LegendsGameResponseSchema = z.object({
 	 * raid of the server asking, then other servers', at most LEGEND_RAIDS_MAX.
 	 */
 	raids: z.array(LegendRaidGameSchema).max(LEGEND_RAIDS_MAX).optional(),
+	/**
+	 * Legends that were beaten, or got away when the hunt ended (#1715): they
+	 * still come out to fight, at full health, so everyone can finish their
+	 * contract. Damage to one is never reported and touches no pool. Absent
+	 * while there are none.
+	 */
+	rematches: z.array(LegendGameSchema).optional(),
 	/** The rotation's target now; null or absent while the event is off. */
 	target: LegendTargetGameSchema.nullable().optional(),
 });

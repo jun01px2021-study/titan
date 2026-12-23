@@ -16,6 +16,7 @@ export const GAME_MODE_SETS: Record<string, string> = {
 		"capture_point capture_block capture_flag kill_capper push_payload escort_score",
 	round:
 		"play_round win_round top_damage top_damage_top1 top_damage_top2 top_damage_top3",
+	specialrobot: "destroy_overclocked destroy_australium destroy_cursed",
 	support: "heal extinguish deploy_ubercharge deploy_banner",
 	worldboss:
 		"boss_damage boss_death defeat_boss defeat_hhh defeat_merasmus defeat_monoculus",
@@ -57,7 +58,7 @@ export const GAME_MODE_LIST = [
 		name: "Class Wars",
 		servertypes: "",
 		sets:
-			"combat support engineer objective movement round worldboss event lastlife",
+			"combat support engineer objective movement round worldboss event lastlife specialrobot",
 	},
 	{
 		id: "combat-surf",
@@ -127,7 +128,8 @@ export const GAME_MODE_LIST = [
 		law: "",
 		name: "Halloween",
 		servertypes: "",
-		sets: "combat support engineer objective movement round worldboss event",
+		sets:
+			"combat support engineer objective movement round worldboss event specialrobot",
 	},
 	{
 		id: "hangout",
@@ -204,7 +206,7 @@ export const GAME_MODE_LIST = [
 		law: "",
 		name: "MvM",
 		servertypes: "*mvm*",
-		sets: "combat support engineer movement mvm worldboss event",
+		sets: "combat support engineer movement mvm worldboss event specialrobot",
 	},
 	{
 		id: "mw2",
@@ -239,7 +241,8 @@ export const GAME_MODE_LIST = [
 		law: "",
 		name: "Randomizer",
 		servertypes: "",
-		sets: "combat support engineer objective movement round worldboss event",
+		sets:
+			"combat support engineer objective movement round worldboss event specialrobot",
 	},
 	{
 		id: "roleplay",
@@ -351,14 +354,16 @@ export const GAME_MODE_LIST = [
 		law: "",
 		name: "Winter",
 		servertypes: "",
-		sets: "combat support engineer objective movement round worldboss event",
+		sets:
+			"combat support engineer objective movement round worldboss event specialrobot",
 	},
 	{
 		id: "x1000",
 		law: "",
 		name: "x1000",
 		servertypes: "",
-		sets: "combat support engineer objective movement round worldboss event",
+		sets:
+			"combat support engineer objective movement round worldboss event specialrobot",
 	},
 ] as const;
 

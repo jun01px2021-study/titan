@@ -4,9 +4,12 @@
 // never a part of a share, and the player is told.
 //
 // A season look (Santa Hat 2026, #1628) is owned once: a player who has it
-// gets no second copy, whatever campaign pays it.
+// gets no second copy, whatever campaign pays it. So is a title with a key
+// (#1715): the title grants give it, one per player, and a retried payout
+// finds it held.
 import { findFlairItem } from "@hype/contracts/flair-catalog";
 import { siteItemOfLegacyId } from "@hype/contracts/site-items";
+import { isTitleKey } from "@hype/contracts/title-keys";
 import { FlairUnlockModel, type mongoose } from "@hype/db";
 
 import { logEvent } from "../../../lib/request-log";
@@ -16,6 +19,7 @@ import type { HoldRef } from "../../inventory/holds";
 import { itemiseEarnedFlair } from "../../inventory/site-unlocks";
 import { payFromPot } from "../../item-rewards/pot";
 import { shareFlair } from "../../social/moment-events-site";
+import { ensureGrant } from "../../titles/grants";
 import type { EventCtx } from "../core/registry";
 import {
 	grantResolved,
@@ -78,6 +82,43 @@ async function giveSeasonLook(
 	return true;
 }
 
+/** A title with a key; false when the player already holds it. */
+async function giveTitle(
+	ctx: EventCtx,
+	{ steamId, userId }: Player,
+	key: string
+): Promise<boolean> {
+	const grant = await ensureGrant({
+		key,
+		session: ctx.session,
+		source: "contract",
+		userId,
+	});
+	if (grant.status !== "granted") {
+		return false;
+	}
+	if (steamId) {
+		ctx.touch(steamId, "inventory");
+	}
+	return true;
+}
+
+/** Gives a reward a player owns once; null when it is any other reward. */
+async function giveOnce(
+	ctx: EventCtx,
+	player: Player,
+	reward: ResolvedReward
+): Promise<boolean | null> {
+	const look = seasonLook(reward);
+	if (look) {
+		return await giveSeasonLook(ctx, player, look);
+	}
+	const { titleKey } = reward.item;
+	return titleKey && isTitleKey(titleKey)
+		? await giveTitle(ctx, player, titleKey)
+		: null;
+}
+
 /** The rewards titan.tf gives; returns the ones the player got. */
 async function payFromSite(
 	ctx: EventCtx,
@@ -85,23 +126,21 @@ async function payFromSite(
 	rewards: readonly ResolvedReward[],
 	reason: string
 ): Promise<ResolvedReward[]> {
-	const looks = new Set<ResolvedReward>();
+	const once = new Map<ResolvedReward, boolean>();
 	for (const reward of rewards) {
-		const look = seasonLook(reward);
-		// biome-ignore lint/performance/noAwaitInLoops: one look at a time, inside the completion's transaction
-		if (look && (await giveSeasonLook(ctx, player, look))) {
-			looks.add(reward);
+		// biome-ignore lint/performance/noAwaitInLoops: one reward at a time, inside the completion's transaction
+		const got = await giveOnce(ctx, player, reward);
+		if (got !== null) {
+			once.set(reward, got);
 		}
 	}
 	const { skipped } = await grantResolved(
 		ctx,
 		player.userId,
-		rewards.filter((r) => !seasonLook(r)),
+		rewards.filter((r) => !once.has(r)),
 		{ reason, xpReason: XP_REASON }
 	);
-	return rewards.filter((r) =>
-		seasonLook(r) ? looks.has(r) : !skipped.includes(r.view.label)
-	);
+	return rewards.filter((r) => once.get(r) ?? !skipped.includes(r.view.label));
 }
 
 /** Pay `rows` to one player; returns the rewards they got, for the notice. */

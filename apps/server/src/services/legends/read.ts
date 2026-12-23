@@ -1,6 +1,6 @@
 // Reads of Defeat the 7 Legends: the public hunt (GET /api/legends), the
-// viewer's part (GET /api/legends/me), the admin view and what the game
-// plugin needs (GET /api/game/v1/legends). Health counts pending deltas too,
+// viewer's part (GET /api/legends/me) and the admin view (what the game
+// plugin needs is ./game-read.ts). Health counts pending deltas too,
 // so a bar moves as soon as a hit is stored, before the fold runs. An awake
 // legend carries its community fight (#775): phase, today's orders (with the
 // ticks not folded yet) and the vote.
@@ -41,25 +41,16 @@ import {
 	FlairUnlockModel,
 	LegendBossModel,
 	LegendDamageModel,
-	LegendNewsModel,
 	LegendOrderModel,
 	LegendOrderTickModel,
 	LegendVoteModel,
 	type mongoose,
 } from "@hype/db";
-import type { LegendsGameResponse } from "@hype/game-contract";
 
 import { loadProfileCards } from "../core/user-cards";
 import { legendVoteCounts } from "./fight";
 import { pendingLegendDeltas } from "./fold";
-import { gameTarget } from "./game-target";
-import {
-	gameEscortOf,
-	gameLegendHeals,
-	legendEscortOf,
-	legendHealsOf,
-	legendSabotageOf,
-} from "./heal";
+import { legendEscortOf, legendHealsOf, legendSabotageOf } from "./heal";
 import { type HuntDoc, latestHunt } from "./roster";
 
 type Id = mongoose.Types.ObjectId;
@@ -112,7 +103,7 @@ export function healthOf(boss: BossDoc, pending: number): number {
 	return Math.max(0, Math.round(boss.maxHealth - damage));
 }
 
-const numeralOf = (slot: number) => LEGEND_NUMERALS[slot - 1] ?? "I";
+export const numeralOf = (slot: number) => LEGEND_NUMERALS[slot - 1] ?? "I";
 
 async function topOf(bossId: Id) {
 	return await LegendDamageModel.find(
@@ -422,69 +413,4 @@ export async function adminLegends(
 		}),
 		season: hunt?.season ?? null,
 	};
-}
-
-/** News the plugin gets: the last 30 minutes, at most 20 lines. */
-const GAME_NEWS_MS = 30 * 60_000;
-const GAME_NEWS_MAX = 20;
-const BEATEN_KEY_RE = /:beaten$/u;
-
-/** The legends awake now, for the game plugin. */
-export async function gameLegends(
-	now: Date = new Date()
-): Promise<LegendsGameResponse> {
-	const out: LegendsGameResponse = {
-		legends: [],
-		news: [],
-		now: Math.floor(now.getTime() / 1000),
-	};
-	const hunt = await latestHunt();
-	if (!hunt) {
-		return out;
-	}
-	const bosses = await bossesOf(hunt._id);
-	const awake = bosses.filter(
-		(b) => legendStatusAt(b, hunt.endsAt, now) === "awake"
-	);
-	const [pending, news, heals] = await Promise.all([
-		pendingLegendDeltas(awake.map((b) => b._id)),
-		LegendNewsModel.find(
-			{
-				at: { $gte: new Date(now.getTime() - GAME_NEWS_MS) },
-				// Every server hears of a fallen legend already (./news.ts).
-				key: { $not: BEATEN_KEY_RE },
-			},
-			{ at: 1, key: 1, text: 1 }
-		)
-			.sort({ at: 1 })
-			.limit(GAME_NEWS_MAX)
-			.lean<{ at: Date; key: string; text: string }[]>(),
-		gameLegendHeals(now),
-	]);
-	out.heals = heals;
-	out.news = news.map((n) => ({
-		at: Math.floor(n.at.getTime() / 1000),
-		id: n.key,
-		text: n.text,
-	}));
-	out.target = gameTarget(bosses, hunt.endsAt, now);
-	out.legends = awake.map((boss) => ({
-		className: boss.className,
-		cosmetics: boss.cosmetics,
-		escort: gameEscortOf(boss),
-		health: healthOf(boss, pending.get(String(boss._id)) ?? 0),
-		id: String(boss._id),
-		maxHealth: boss.maxHealth,
-		modifier: legendModifierOf(boss.modifier),
-		name: boss.name,
-		numeral: numeralOf(boss.slot),
-		phase: legendPhaseOf(boss.phase),
-		phaseLabel: LEGEND_PHASE_INFO[legendPhaseOf(boss.phase)].label,
-		power: boss.power,
-		robotHealth: boss.robotHealth,
-		slot: boss.slot,
-		team: boss.team,
-		weapons: boss.weapons,
-	}));
-	return out;
 }

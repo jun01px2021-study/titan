@@ -13,6 +13,18 @@ bool Name_HasTag(const char[] name)
 	return StrContains(name, AFK_PREFIX) == 0;
 }
 
+/** A Legends title, "Legend IV · Name" (titan-legends Legends_Title). */
+bool Name_IsLegendTitle(const char[] name)
+{
+	return StrContains(name, "Legend ") == 0 && StrContains(name, " · ") != -1;
+}
+
+/** A SayText2 `format` is a rename line. Only those are filtered: the chat of a player who wears a Legend's title passes (#1715). */
+bool Name_IsChangeLine(const char[] format)
+{
+	return StrContains(format, "Name_Change") != -1;
+}
+
 /** Cuts `name` the way TF2 does, then drops a character left in half. */
 static void Name_Fit(char[] name)
 {

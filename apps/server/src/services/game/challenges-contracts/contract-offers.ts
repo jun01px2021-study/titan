@@ -1,7 +1,12 @@
 // The contract board: live offers grouped by contract (ConTracker menus and
 // the contracts hub) and the offer a `contracts.accept` takes.
 import { rankRequirement } from "@hype/contracts/contract-ranks";
-import { ContractOfferModel, ContractTaskModel, mongoose } from "@hype/db";
+import {
+	ContractOfferModel,
+	ContractTaskModel,
+	LawModuleModel,
+	mongoose,
+} from "@hype/db";
 import type {
 	ContractOfferDetail,
 	ContractOffers,
@@ -9,6 +14,7 @@ import type {
 } from "@hype/game-contract";
 import type { z } from "zod";
 
+import { SPECIAL_ROBOT_MODULES } from "../../challenges/special-robots";
 import type { EventCtx } from "../core/registry";
 import { taskLaw } from "./bot-tasks";
 import { moduleCodes, unix } from "./caps";
@@ -18,6 +24,7 @@ import {
 	rewardViewsOf,
 	tasksOf,
 } from "./contract-info";
+import { gameFit, serverModes } from "./game-fit";
 import { rankRules } from "./ranks";
 
 type Id = mongoose.Types.ObjectId;
@@ -109,21 +116,52 @@ function summary(g: OfferGroup, info: ContractInfo, taskGoal: number) {
 }
 
 /**
+ * The contracts of `ids` a server of these tags never offers: they ask for a
+ * special robot that does not visit its mode (#1715). A server whose tags name
+ * no mode offers all.
+ */
+async function robotJobsElsewhere(
+	ids: Id[],
+	tags: readonly string[]
+): Promise<ReadonlySet<string>> {
+	const modes = serverModes(tags);
+	const absent = SPECIAL_ROBOT_MODULES.filter(
+		(code) => gameFit({ v: 1 }, code, modes) === "elsewhere"
+	);
+	if (absent.length === 0 || ids.length === 0) {
+		return new Set();
+	}
+	const modules = await LawModuleModel.distinct("_id", {
+		code: { $in: absent },
+	});
+	const found = await ContractTaskModel.distinct("contractId", {
+		contractId: { $in: ids },
+		lawModuleId: { $in: modules },
+		runId: null,
+	});
+	return new Set(found.map(String));
+}
+
+/**
  * Live offers grouped by contract (legacy contracker_limited.sp ordering).
  * playerJobs: false leaves workshop contracts (player jobs) out, for a server
  * that may not take them (./player-jobs.ts `playerJobsAllowed`, #1174).
+ * tags: of the calling server; none leaves nothing out.
  */
 export async function contractOffers(
 	now = new Date(),
-	playerJobs = true
+	playerJobs = true,
+	tags: readonly string[] = []
 ): Promise<ContractOffers> {
 	const groups = await liveOfferGroups(now);
 	const ids = [...groups.values()].map((g) => g.contractId);
-	const [infos, goals] = await Promise.all([
+	const [infos, goals, elsewhere] = await Promise.all([
 		contractInfos(ids, undefined, true),
 		taskGoals(ids),
+		robotJobsElsewhere(ids, tags),
 	]);
 	const offers = [...groups.values()]
+		.filter((g) => !elsewhere.has(String(g.contractId)))
 		.flatMap((g) => {
 			const info = infos.get(String(g.contractId));
 			return info && (playerJobs || !info.player)
@@ -155,7 +193,8 @@ export async function contractOffers(
 export async function contractOfferDetail(
 	contractId: string,
 	now = new Date(),
-	playerJobs = true
+	playerJobs = true,
+	tags: readonly string[] = []
 ): Promise<ContractOfferDetail | null> {
 	const id = new mongoose.Types.ObjectId(contractId);
 	const group = (await liveOfferGroups(now, id)).get(contractId);
@@ -164,6 +203,9 @@ export async function contractOfferDetail(
 	}
 	const info = (await contractInfos([id], undefined, true)).get(contractId);
 	if (!info || (info.player && !playerJobs)) {
+		return null;
+	}
+	if ((await robotJobsElsewhere([id], tags)).size > 0) {
 		return null;
 	}
 	const ranked = info.category === "class" && info.tier ? info.tier : null;

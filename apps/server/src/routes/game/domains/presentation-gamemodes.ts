@@ -25,8 +25,8 @@ import {
 	dodgeballRecords,
 } from "../../../services/game/presentation-gamemodes/dodgeball";
 import { readStarTimes } from "../../../services/game/presentation-gamemodes/mvm-star-times";
+import { gameLegends } from "../../../services/legends/game-read";
 import { raidScheduleFor } from "../../../services/legends/raid-schedule";
-import { gameLegends } from "../../../services/legends/read";
 import { type GameEnv, perServerLimit } from "../auth";
 import { legendLootGameRoutes } from "./legends-loot";
 

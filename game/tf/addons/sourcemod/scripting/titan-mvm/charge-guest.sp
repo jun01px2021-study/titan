@@ -14,7 +14,6 @@
 // Visitor_OnPluginEnd, and asks g_bChargeGuest for what differs from an MvM robot.
 
 #define VISITOR_RETRY 15.0       // it could not come: the next try
-#define VISITOR_BURST_TAG 10     // the guest's tag: its tier, plus this in a burst
 #define VISITOR_FREE_SLOTS 2     // player slots a robot leaves free
 
 static ConVar g_cvVisitor;
@@ -33,11 +32,13 @@ static ConVar g_cvVisitorBurst;
 static ConVar g_cvVisitorBurstRobots;
 
 static bool g_bVisitorBurst[MAXPLAYERS + 1];   // it came in a burst: half again the XP
+static bool g_bVisitorStaff[MAXPLAYERS + 1];   // staff brought it (sm_specialrobot): no contract progress (#1715)
 static float g_fVisitorEnds[MAXPLAYERS + 1];   // it leaves then
 static int g_iVisitorPaid[MAXPLAYERS + 1];     // base XP paid for guests this map
 static float g_fVisitorLastSeen;               // the last guest was here then, or the map started
 static float g_fVisitorNextTry;
 static int g_iVisitorPending;                  // robots of a burst still to ask for
+static bool g_bVisitorPendingStaff;            // that burst is one of staff
 static bool g_bVisitorArriving;                // Charge_Apply runs for a guest
 static char g_sVisitorRefused[96];             // why the last one could not come (one log line per reason)
 
@@ -66,6 +67,7 @@ void Visitor_OnMapStart()
 	{
 		g_iVisitorPaid[client] = 0;
 		g_bVisitorBurst[client] = false;
+		g_bVisitorStaff[client] = false;
 	}
 	g_fVisitorLastSeen = GetGameTime();
 	g_fVisitorNextTry = 0.0;
@@ -84,6 +86,7 @@ void Visitor_OnDisconnect(int client)
 {
 	g_iVisitorPaid[client] = 0;
 	g_bVisitorBurst[client] = false;
+	g_bVisitorStaff[client] = false;
 }
 
 /** Charge_Apply runs for a guest: Visitor_Announce speaks for it, not Charge_Announce. */
@@ -157,7 +160,7 @@ void Visitor_Tick(float now)
 	if (g_iVisitorPending > 0)
 	{
 		g_iVisitorPending--;
-		if (!Visitor_Bring(Visitor_Tier(true), 0, true, true))
+		if (!Visitor_Bring(Visitor_Tier(true), 0, true, true, g_bVisitorPendingStaff))
 		{
 			g_iVisitorPending = 0;
 		}
@@ -187,17 +190,18 @@ static int Visitor_Tier(bool burst)
 }
 
 /** The first robot of a burst; the others follow one a second. False when it could not come. */
-static bool Visitor_StartBurst()
+static bool Visitor_StartBurst(bool staff = false)
 {
 	int robots = g_cvVisitorBurstRobots.IntValue;
 	if (robots > g_cvVisitorMost.IntValue)
 	{
 		robots = g_cvVisitorMost.IntValue;
 	}
-	if (!Visitor_Bring(Visitor_Tier(true), 0, true, true))
+	if (!Visitor_Bring(Visitor_Tier(true), 0, true, true, staff))
 	{
 		return false;
 	}
+	g_bVisitorPendingStaff = staff;
 	g_iVisitorPending = robots - 1;
 	EmitSoundToAll(STORM_SOUND);
 	PrintCenterTextAll("Overcharge Storm");
@@ -207,7 +211,7 @@ static bool Visitor_StartBurst()
 }
 
 /** Asks titan-legends for a robot; `class` 0 is any. `logIt`: a refusal goes to the log, once per reason. */
-static bool Visitor_Bring(int tier, int class, bool burst, bool logIt)
+static bool Visitor_Bring(int tier, int class, bool burst, bool logIt, bool staff = false)
 {
 	char reason[96];
 	bool coming = false;
@@ -221,7 +225,7 @@ static bool Visitor_Bring(int tier, int class, bool burst, bool logIt)
 	}
 	else
 	{
-		coming = TitanLegends_AddGuest(class != 0 ? class : GetRandomInt(1, 9), tier + (burst ? VISITOR_BURST_TAG : 0), reason, sizeof(reason));
+		coming = TitanLegends_AddGuest(class != 0 ? class : GetRandomInt(1, 9), Charge_GuestTag(tier, burst, staff), reason, sizeof(reason));
 	}
 	if (coming)
 	{
@@ -239,8 +243,8 @@ static bool Visitor_Bring(int tier, int class, bool burst, bool logIt)
 /** titan-legends: the bot is in, near an objective. It gets its health, tier, look and name. */
 public void TitanLegends_OnGuestSpawned(int client, int tag)
 {
-	bool burst = tag >= VISITOR_BURST_TAG;
-	int tier = burst ? tag - VISITOR_BURST_TAG : tag;
+	bool burst = Charge_GuestTagIsBurst(tag);
+	int tier = Charge_GuestTagTier(tag);
 	if (!Charge_ValidTier(tier) || !IsClientInGame(client) || !IsPlayerAlive(client))
 	{
 		return;
@@ -252,6 +256,7 @@ public void TitanLegends_OnGuestSpawned(int client, int tag)
 	g_bVisitorArriving = false;
 	g_bChargeGuest[client] = true; // after Charge_Apply, which forgets the last charge first
 	g_bVisitorBurst[client] = burst;
+	g_bVisitorStaff[client] = Charge_GuestTagIsStaff(tag);
 	g_fVisitorEnds[client] = GetGameTime() + g_cvVisitorSeconds.FloatValue;
 
 	char label[32], title[48];
@@ -305,6 +310,12 @@ static int Visitor_SendAll(const char[] why)
 bool Visitor_FromBurst(int client)
 {
 	return g_bVisitorBurst[client];
+}
+
+/** Event_ChargeDeath, before Charge_Clear: staff brought the robot, so it counts for no contract (#1715). */
+bool Visitor_FromStaff(int client)
+{
+	return g_bVisitorStaff[client];
 }
 
 /** A guest was destroyed: XP to who did it and half to the assister, one line in chat and one in the log. */
@@ -408,7 +419,7 @@ public Action Command_SpecialRobot(int client, int args)
 		Visitor_Reply(client, "Special robots are off here (titan_mvm_guest, normal servers with titan-legends only).");
 		return Plugin_Handled;
 	}
-	bool coming = burst ? Visitor_StartBurst() : Visitor_Bring(tier != CHARGE_NONE ? tier : Visitor_Tier(false), class, false, false);
+	bool coming = burst ? Visitor_StartBurst(true) : Visitor_Bring(tier != CHARGE_NONE ? tier : Visitor_Tier(false), class, false, false, true);
 	if (!coming)
 	{
 		char text[128];

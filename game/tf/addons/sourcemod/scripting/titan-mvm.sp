@@ -75,6 +75,7 @@
 #include <titan/afk>
 #include <titan/legends>
 #include <titan/hud>
+#include <titan/law>
 #define REQUIRE_PLUGIN
 #include <sdktools>
 #include <sdkhooks>
@@ -140,6 +141,7 @@
 #include "titan-mvm/inspect-cash.sp"
 #include "titan-mvm/charge-pure.sp"
 #include "titan-mvm/charge.sp"
+#include "titan-mvm/charge-contract.sp"
 #include "titan-mvm/charge-look.sp"
 #include "titan-mvm/charge-gold.sp"
 #include "titan-mvm/charge-name.sp"

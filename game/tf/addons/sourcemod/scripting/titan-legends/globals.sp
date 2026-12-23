@@ -70,6 +70,9 @@ bool g_bNewsPrimed;
 /* The legends of the last good poll. */
 Legend g_Legends[LEGENDS_MAX];
 int g_iLegendCount;
+/** The beaten Legends of the last poll, fought again without the shared pool (#1715). */
+Legend g_Rematches[LEGENDS_MAX];
+int g_iRematchCount;
 /** GetEngineTime() of the last good poll, 0.0 before the first. */
 float g_fPolledAt;
 Handle g_hPollTimer;

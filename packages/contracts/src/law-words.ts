@@ -28,6 +28,10 @@ const amount = (n: number, words: Words) =>
 	`${formatNumber(n)} ${n === 1 ? words.one : words.many}`;
 const w = (one: string, many = `${one}s`): Words => ({ many, one });
 
+/** Defeat the Legends (#1715): by number, the roster has the names. */
+const helpDestroyLegend = (numeral: string, n: number) =>
+	`Help destroy Legend ${numeral}${n === 1 ? "" : ` ${formatNumber(n)} times`}`;
+
 /** Sentences for the common modules. Any other module uses its description. */
 const PHRASES: Record<string, Phrase> = {
 	assist: (n) => `Assist in ${amount(n, w("kill"))}`,
@@ -40,7 +44,17 @@ const PHRASES: Record<string, Phrase> = {
 	defeat_boss: (n) => `Defeat ${amount(n, w("boss", "bosses"))}`,
 	deflect: (n) => `Reflect ${amount(n, w("projectile"))}`,
 	deploy_ubercharge: (n) => `Use ${amount(n, w("ÜberCharge"))}`,
+	destroy_australium: (n) => `Destroy ${amount(n, w("Australium robot"))}`,
 	destroy_building: (n) => `Destroy ${amount(n, w("building"))}`,
+	destroy_cursed: (n) => `Destroy ${amount(n, w("Cursed robot"))}`,
+	destroy_legend_1: (n) => helpDestroyLegend("I", n),
+	destroy_legend_2: (n) => helpDestroyLegend("II", n),
+	destroy_legend_3: (n) => helpDestroyLegend("III", n),
+	destroy_legend_4: (n) => helpDestroyLegend("IV", n),
+	destroy_legend_5: (n) => helpDestroyLegend("V", n),
+	destroy_legend_6: (n) => helpDestroyLegend("VI", n),
+	destroy_legend_7: (n) => helpDestroyLegend("VII", n),
+	destroy_overclocked: (n) => `Destroy ${amount(n, w("Overclocked robot"))}`,
 	destroy_tank: (n) => `Destroy ${amount(n, w("tank"))}`,
 	dominate: (n, t) => `Dominate ${amount(n, t)}`,
 	extinguish: (n) => `Put out ${amount(n, w("burning teammate"))}`,

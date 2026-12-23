@@ -109,6 +109,7 @@
 #include "titan-legends/spawn.sp"
 #include "titan-legends/spawn-items.sp"
 #include "titan-legends/fight.sp"
+#include "titan-legends/fight-contract.sp"
 #include "titan-legends/fight-log.sp"
 #include "titan-legends/hit-guard.sp"
 #include "titan-legends/fight-rules.sp"
