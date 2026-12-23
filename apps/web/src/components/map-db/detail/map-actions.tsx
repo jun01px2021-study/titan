@@ -8,10 +8,10 @@ import {
 	PlugIcon,
 	TimerIcon,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { DownloadStatus, fileClick } from "@/components/core/file-download";
 import { RelativeTime } from "@/components/site/relative-time";
+import { missionMapHref } from "@/components/stats/mission-times";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
@@ -29,7 +29,7 @@ export function MapActions({
 	serversNow,
 	addedAt,
 	downloadUrl,
-	recordsHref,
+	missionsMap,
 	workshopId,
 }: {
 	join: { href: string; label: string } | null;
@@ -37,8 +37,8 @@ export function MapActions({
 	serversNow: number;
 	addedAt: string | null;
 	downloadUrl: string | null;
-	/** The best times of its missions; null on a map without missions. */
-	recordsHref: Route | null;
+	/** The map whose best mission times it links; null without missions. */
+	missionsMap: string | null;
 	workshopId: string | null;
 }) {
 	const workshop =
@@ -90,10 +90,10 @@ export function MapActions({
 						withTitle
 					/>
 				) : null}
-				{recordsHref ? (
+				{missionsMap ? (
 					<Button
 						nativeButton={false}
-						render={<Link href={recordsHref} />}
+						render={<Link href={missionMapHref(missionsMap)} />}
 						size="sm"
 						variant="outline"
 					>
