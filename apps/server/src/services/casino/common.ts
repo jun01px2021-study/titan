@@ -3,7 +3,10 @@
 // handing them out is in ./round-holds.ts.
 
 import { randomUUID } from "node:crypto";
-import { plainText } from "@hype/contracts/colour-codes";
+import { colouredName, plainText } from "@hype/contracts/colour-codes";
+import type { ItemCopyView } from "@hype/contracts/item-copy";
+import { publicEffectFunction } from "@hype/contracts/item-effect-functions";
+import { titleColourCode } from "@hype/contracts/player-titles";
 import {
 	ActivityModel,
 	BankItemModel,
@@ -26,6 +29,7 @@ import { absoluteSiteUrl } from "../../lib/site";
 import { loadProfileCards } from "../core/user-cards";
 import { postInBackground } from "../discord-feeds/post";
 import { itemImageUrl } from "../inventory/catalog";
+import { heldCopies, withCopy } from "../inventory/item-copies";
 import type { ObjectId, Session } from "./types";
 
 type Id = ObjectId | string;
@@ -161,8 +165,24 @@ export const summaryOf = (
 export const cleanItemText = (text: string | null | undefined): string =>
 	plainText(text).trim();
 
-export interface ItemView {
+/** What a text item shows of itself: its coloured name, its own text and colour. */
+export const ownLook = (
+	def: {
+		function?: string | null;
+		name?: string | null;
+		type?: string | null;
+	} = {}
+) => ({
+	colouredName: colouredName({ ...def, name: def.name ?? "" }),
+	effect: publicEffectFunction(def) ?? titleColourCode(def),
+});
+
+/** An item in a pot or a picker, with what the copy shows of itself (#1621). */
+export interface ItemView extends ItemCopyView {
+	colouredName?: string;
 	description: string;
+	/** A text item's own text and colour, as on `MarketItem`. */
+	effect: string | null;
 	/** The held copy in a pot; the inventory row in a picker (./stake-list.ts). */
 	id: string;
 	image: string;
@@ -185,7 +205,15 @@ export async function itemViewsOf(
 	}
 	const defs = await StoreItemModel.find(
 		{ _id: { $in: rows.map((row) => row.itemId) } },
-		{ description: 1, image: 1, name: 1, price: 1, quality: 1, type: 1 },
+		{
+			description: 1,
+			function: 1,
+			image: 1,
+			name: 1,
+			price: 1,
+			quality: 1,
+			type: 1,
+		},
 		{ session }
 	).lean();
 	const byId = new Map(defs.map((d) => [String(d._id), d]));
@@ -193,6 +221,7 @@ export async function itemViewsOf(
 	for (const row of rows) {
 		const def = byId.get(String(row.itemId));
 		views.push({
+			...ownLook(def),
 			description: cleanItemText(def?.description),
 			id: String(row._id),
 			image: itemImageUrl(def?.image),
@@ -226,12 +255,17 @@ export async function heldItemViews(
 
 /**
  * Held items grouped by their holder (lottery / giveaway), priced with the
- * snapshot taken when they were pooled, each group sorted price desc.
+ * snapshot taken when they were pooled, each group sorted price desc. Each
+ * comes as its copy shows itself to anybody: these lists are public.
  */
 export async function groupedItemViews(
 	rows: readonly { bankItemId: ObjectId; group: ObjectId; price: number }[]
 ): Promise<Map<string, ItemView[]>> {
-	const views = await heldItemViews(rows.map((r) => r.bankItemId));
+	const ids = rows.map((r) => r.bankItemId);
+	const [views, copies] = await Promise.all([
+		heldItemViews(ids),
+		heldCopies(ids, null),
+	]);
 	const byBank = new Map(views.map((v) => [v.id, v]));
 	const out = new Map<string, ItemView[]>();
 	for (const r of rows) {
@@ -240,7 +274,7 @@ export async function groupedItemViews(
 			continue;
 		}
 		const list = out.get(String(r.group)) ?? [];
-		list.push({ ...v, price: r.price });
+		list.push(withCopy({ ...v, price: r.price }, copies.get(v.id)));
 		out.set(String(r.group), list);
 	}
 	for (const list of out.values()) {

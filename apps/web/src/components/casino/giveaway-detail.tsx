@@ -13,6 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { Credits } from "@/components/core/num";
+import { ItemTile } from "@/components/items/item-tile";
 import { PageHeader } from "@/components/site/page-header";
 import { Prose } from "@/components/site/prose";
 import { QueryView } from "@/components/site/query-state";
@@ -26,8 +27,8 @@ import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { Countdown } from "./countdown";
 import { formatDateTime } from "./format";
-import { ItemTile } from "./item-tile";
 import { SAMPLE_DATE, sampleUser } from "./samples";
+import { PriceLabel, priceLine } from "./stake-price";
 import type { GiveawayDetail, GiveawayEntry } from "./types";
 import { UserChip } from "./user-chip";
 
@@ -225,7 +226,9 @@ function GiveawayBody({ g }: { g: GiveawayDetail }) {
 						<div className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-1.5">
 							{g.items.map((item) => (
 								<ItemTile
+									badge={<PriceLabel cents={item.price} />}
 									className="w-full"
+									extra={priceLine(item)}
 									item={item}
 									key={item.id}
 									size="md"

@@ -46,10 +46,15 @@ export const casinoStakeItemsSchema = z.object({
 	total: z.number().int().optional(),
 });
 
-/** `GET /api/casino/stake-items/all`: all that match, each item once with the ids of its copies. */
+/** `GET /api/casino/stake-items/all`: all that match, copies that look the same once with the ids of all of them. */
 export const casinoStakeGroupsSchema = z.object({
 	groups: z.array(
-		z.object({ ids: z.array(z.string()), item: casinoItemSchema })
+		z.object({
+			ids: z.array(z.string()),
+			item: casinoItemSchema,
+			/** The number of each copy of `ids`; absent when none of them has one. */
+			serials: z.array(z.number().int().nullable()).optional(),
+		})
 	),
 	/** How many match in all; more than the ids sent when a giveaway cannot hold them. */
 	total: z.number().int(),

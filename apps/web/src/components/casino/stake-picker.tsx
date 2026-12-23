@@ -33,6 +33,7 @@ import {
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { INVENTORY_KEY } from "@/components/inventory/hooks";
+import { ItemStrip } from "@/components/items/item-tile";
 import {
 	ItemPicker,
 	ItemPickerDialog,
@@ -41,8 +42,8 @@ import {
 import { api } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
 
-import { ItemStrip } from "./item-tile";
 import { addAll, copiesOf, togglePick } from "./pick-limit";
+import { priceLine } from "./stake-price";
 
 /** Every stake list starts with this key. */
 export const STAKE_ITEMS_KEY = ["stake-items"] as const;
@@ -108,7 +109,9 @@ function PickedSummary({
 					<Credits cents={total} />
 				</span>
 			</div>
-			{picked.length > 0 ? <ItemStrip items={picked} max={12} /> : null}
+			{picked.length > 0 ? (
+				<ItemStrip extraOf={priceLine} items={picked} max={12} />
+			) : null}
 		</div>
 	);
 }

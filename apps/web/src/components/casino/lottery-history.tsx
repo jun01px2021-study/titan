@@ -6,6 +6,7 @@ import { Card, CardContent } from "@hype/ui/components/card";
 import Link from "next/link";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
+import { ItemStrip } from "@/components/items/item-tile";
 import { RememberedList } from "@/components/site/remembered-list";
 import { useMe } from "@/hooks/use-me";
 import { CursorList, useCursorList } from "./cursor-list";
@@ -16,9 +17,9 @@ import {
 	historyNoMatches,
 	useHistoryView,
 } from "./history-controls";
-import { ItemStrip } from "./item-tile";
 import { RoundPlayersToggle } from "./lottery-players";
 import { RoundComments } from "./round-comments";
+import { priceLine } from "./stake-price";
 import type { LotteryHistoryItem } from "./types";
 import { UserChip } from "./user-chip";
 
@@ -102,7 +103,7 @@ export function LotteryHistory() {
 											</span>
 										</div>
 										{l.items.length > 0 ? (
-											<ItemStrip items={l.items} max={24} />
+											<ItemStrip extraOf={priceLine} items={l.items} max={24} />
 										) : null}
 										<RoundPlayersToggle lotteryId={l.id} number={l.number} />
 										<RoundComments number={l.number} type="lottery" />

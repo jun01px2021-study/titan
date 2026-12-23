@@ -1,6 +1,6 @@
 // Giveaway economy tests (local replica set, this process's shared hype_test_server_p<pid> database).
 import { beforeEach, describe, expect, spyOn, test } from "bun:test";
-
+import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import {
 	BankItemModel,
 	FoundEntryModel,
@@ -307,6 +307,33 @@ describe("large giveaways (#680)", () => {
 });
 
 describe("active list micro-cache", () => {
+	test("each item comes as its copy, before and after the draw; a present stays hidden", async () => {
+		const host = await makeUser();
+		const [special = "", gift = ""] = await makeStakeItems(host, [500, 100]);
+		await InventoryItemModel.updateOne(
+			{ _id: special },
+			{ $set: { level: 42, unusual: 13 } }
+		);
+		await InventoryItemModel.updateOne(
+			{ _id: gift },
+			{ $set: { unusual: 13, wrap: { at: new Date(), by: host.userId } } }
+		);
+		const g = await createGiveaway(
+			host,
+			input([special, gift], { maxEntries: 1 })
+		);
+		const expectItems = (items: unknown) => {
+			expect(items).toMatchObject([
+				{ level: 42, name: "Item 0", price: 500, unusual: { id: 13 } },
+				{ itemId: "", name: PRESENT_NAME, price: 100, wrap: { self: false } },
+			]);
+			expect(JSON.stringify(items)).not.toContain("Item 1");
+		};
+		expectItems((await listActiveGiveaways())[0]?.items);
+		await joinGiveaway(await makeUser(), g.id);
+		expectItems((await listEndedGiveaways({ limit: 5 })).items[0]?.items);
+	});
+
 	test("pollers share one read; create / join / draw invalidate it", async () => {
 		const host = await makeUser();
 		const g1 = await createGiveaway(

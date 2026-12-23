@@ -27,6 +27,7 @@ import { Coin3D } from "@/components/core/coin/coin-3d";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { Num } from "@/components/core/num";
+import { ItemTile } from "@/components/items/item-tile";
 import { QueryError } from "@/components/site/query-state";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
@@ -36,11 +37,11 @@ import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { Countdown } from "./countdown";
 import { countLabel, formatDateTime, padTicket } from "./format";
-import { ItemTile } from "./item-tile";
 import { AutoBuyDialog, useRandomTickets } from "./lottery-auto-buy";
 import { CONTRIBUTION, itemsLine } from "./pick-limit";
 import { QuickItemPick } from "./quick-stake-bar";
 import { StakePicker, useInvalidateStakeItems } from "./stake-picker";
+import { priceLine } from "./stake-price";
 import type { BuyTicketsResult, LotteryView } from "./types";
 
 /** Tickets per grid page (2,000-number grid → 10 pages; ~50 rows on a phone). */
@@ -239,7 +240,12 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 						) : (
 							<div className="flex flex-wrap gap-1.5">
 								{view.items.map((item) => (
-									<ItemTile item={item} key={item.id} size="sm" />
+									<ItemTile
+										extra={priceLine(item)}
+										item={item}
+										key={item.id}
+										size={48}
+									/>
 								))}
 							</div>
 						)}

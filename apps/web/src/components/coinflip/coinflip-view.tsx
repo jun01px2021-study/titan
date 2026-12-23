@@ -12,8 +12,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useInvalidateStakeItems } from "@/components/casino/stake-picker";
+import { priceLine } from "@/components/casino/stake-price";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
+import { ItemTile } from "@/components/items/item-tile";
 import { PlayerLevel } from "@/components/player/player-level";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -23,7 +25,7 @@ import { formatCredits } from "@/lib/format";
 import { coinflipDetailKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
-import { ItemTile, Mono, PlayerAvatar, PlayerName, SideDot } from "./bits";
+import { Mono, PlayerAvatar, PlayerName, SideDot } from "./bits";
 import { CoinToss } from "./coin-toss";
 import { SIDE_LABEL } from "./lib";
 import { StakeItemDialog } from "./stake-item-dialog";
@@ -107,7 +109,12 @@ function SideColumn({
 			)}
 			<div className="flex flex-wrap justify-center gap-1">
 				{items.map((item) => (
-					<ItemTile item={item} key={item.id} />
+					<ItemTile
+						extra={priceLine(item)}
+						item={item}
+						key={item.id}
+						size={36}
+					/>
 				))}
 			</div>
 		</div>

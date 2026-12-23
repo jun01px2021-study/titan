@@ -25,6 +25,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
+import { ItemStrip } from "@/components/items/item-tile";
 import { NewHere, useNewIds } from "@/components/site/section-visit";
 import { CommentCount } from "@/components/social/comment-count";
 import { useMe } from "@/hooks/use-me";
@@ -35,9 +36,9 @@ import { GIVEAWAYS_ACTIVE_KEY, GIVEAWAYS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { Countdown } from "./countdown";
 import { useCursorList } from "./cursor-list";
-import { ItemStrip } from "./item-tile";
 import { NewGiveawayDialog } from "./new-giveaway-dialog";
 import { QueryState, SkeletonList } from "./query-state";
+import { priceLine } from "./stake-price";
 import type { GiveawayRow } from "./types";
 import { UserChip } from "./user-chip";
 
@@ -97,7 +98,7 @@ function GiveawayTable({
 							</div>
 						</TableCell>
 						<TableCell>
-							<ItemStrip items={g.items} max={6} />
+							<ItemStrip extraOf={priceLine} items={g.items} max={6} />
 						</TableCell>
 						<TableCell className="text-right font-mono tabular-nums">
 							<span className="inline-flex items-center gap-1">

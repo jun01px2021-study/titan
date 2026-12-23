@@ -1,17 +1,13 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
 import { Avatar, AvatarFallback } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
-import { Credits } from "@/components/core/num";
-import { ItemThumb } from "@/components/items/item-thumb";
-import { ItemHover } from "@/components/items/preview/item-hover";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { Highlight } from "@/components/site/highlight";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { nameColorStyle, SIDE_DOT, SIDE_LABEL } from "./lib";
-import type { ItemView, PlayerCard, Side } from "./types";
+import type { PlayerCard, Side } from "./types";
 
 /**
  * The red/blue side marker. Not colour-only: it is an image named after the
@@ -102,62 +98,6 @@ export function PlayerChip({
 			<PlayerName player={player} words={words} />
 			<PlayerLevel steamId={player?.steamId} />
 		</span>
-	);
-}
-
-/** Item thumbnail that opens the item preview card (with its price). */
-export function ItemTile({ item }: { item: ItemView }) {
-	// `item.id` is the staked copy; `item.itemId` the item itself.
-	return (
-		<ItemHover
-			item={{
-				description: item.description,
-				extra: (
-					<p className="tabular-nums">
-						<Credits cents={item.price} />
-					</p>
-				),
-				image: item.image,
-				itemId: item.itemId ?? null,
-				name: item.name,
-				quality: item.quality,
-			}}
-			label={`${item.quality} ${plainText(item.name)}`}
-			render={
-				<span>
-					<ItemThumb
-						alt={plainText(item.name)}
-						image={item.image}
-						preview={false}
-						quality={item.quality}
-						size={36}
-					/>
-				</span>
-			}
-		/>
-	);
-}
-
-export function ItemStrip({
-	items,
-	max = 12,
-}: {
-	items: ItemView[];
-	max?: number;
-}) {
-	const shown = items.slice(0, max);
-	const rest = items.length - shown.length;
-	return (
-		<div className="flex flex-wrap items-center gap-1">
-			{shown.map((item) => (
-				<ItemTile item={item} key={item.id} />
-			))}
-			{rest > 0 ? (
-				<span className="px-1 font-mono text-muted-foreground text-xs">
-					+{rest}
-				</span>
-			) : null}
-		</div>
 	);
 }
 

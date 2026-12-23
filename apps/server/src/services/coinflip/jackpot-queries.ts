@@ -3,7 +3,6 @@
 // find_superjackpot_winner.php, load_superjackpot_fair.php).
 
 import type {
-	ItemView,
 	JackpotCurrent,
 	JackpotResult,
 	JackpotRound,
@@ -24,31 +23,15 @@ import {
 	JACKPOT_MAX_ITEMS,
 	type JackpotRow,
 } from "./jackpot";
+import { type PotItemRow, potItemViews } from "./pot-items";
 import { sharedRead } from "./read-cache";
 import { cardFor, playerCards } from "./users";
 
-interface JackpotItemRow {
-	_id: mongoose.Types.ObjectId;
+interface JackpotItemRow extends PotItemRow {
 	createdAt: Date;
-	description: string;
-	image: string;
 	jackpotId: mongoose.Types.ObjectId;
-	name: string;
-	price: number;
-	quality: string;
-	storeItemId?: mongoose.Types.ObjectId;
 	userId: mongoose.Types.ObjectId;
 }
-
-const itemView = (i: JackpotItemRow): ItemView => ({
-	description: i.description,
-	id: String(i._id),
-	image: i.image,
-	itemId: i.storeItemId ? String(i.storeItemId) : undefined,
-	name: i.name,
-	price: i.price,
-	quality: i.quality,
-});
 
 async function roundViews(rows: JackpotRow[]): Promise<JackpotRound[]> {
 	if (rows.length === 0) {
@@ -59,9 +42,12 @@ async function roundViews(rows: JackpotRow[]): Promise<JackpotRound[]> {
 	})
 		.sort({ price: -1 })
 		.lean<JackpotItemRow[]>();
-	const cards = await playerCards(
-		rows.flatMap((r) => [r.winnerId, ...r.participants.map((p) => p.userId)])
-	);
+	const [cards, views] = await Promise.all([
+		playerCards(
+			rows.flatMap((r) => [r.winnerId, ...r.participants.map((p) => p.userId)])
+		),
+		potItemViews(items),
+	]);
 	const now = new Date();
 	return rows.map((r) => {
 		const roundItems = items.filter((i) => i.jackpotId.equals(r._id));
@@ -73,7 +59,7 @@ async function roundViews(rows: JackpotRow[]): Promise<JackpotRound[]> {
 				firstDepositAt: p.firstDepositAt.toISOString(),
 				items: roundItems
 					.filter((i) => i.userId.equals(p.userId))
-					.map(itemView),
+					.flatMap((i) => views.get(String(i._id)) ?? []),
 				player: cardFor(cards, p.userId, p.steamId),
 				tickets: ranges[idx] ?? { from: 0, to: 0 },
 			}))
@@ -162,13 +148,21 @@ export async function getRoundUpdates(
 		.sort({ _id: 1 })
 		.limit(JACKPOT_MAX_ITEMS)
 		.lean<JackpotItemRow[]>();
-	const cards = await playerCards(newItems.map((i) => i.userId));
+	const [cards, views] = await Promise.all([
+		playerCards(newItems.map((i) => i.userId)),
+		potItemViews(newItems),
+	]);
 	return {
-		items: newItems.map((i) => ({
-			...itemView(i),
-			createdAt: createdIsoOf(i),
-			player: cardFor(cards, i.userId),
-		})),
+		items: newItems.flatMap((i) => {
+			const item = views.get(String(i._id));
+			return item
+				? {
+						...item,
+						createdAt: createdIsoOf(i),
+						player: cardFor(cards, i.userId),
+					}
+				: [];
+		}),
 		round: view,
 		viewer: viewerState(view, viewerId),
 	};

@@ -22,11 +22,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useInvalidateStakeItems } from "@/components/casino/stake-picker";
+import { priceLine } from "@/components/casino/stake-price";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { SfxToggle } from "@/components/core/micro/sfx-toggle";
 import { Credits } from "@/components/core/num";
+import { ItemTile } from "@/components/items/item-tile";
 import { QueryError } from "@/components/site/query-state";
 import { PageThread } from "@/components/social/page-thread";
 import { useMe } from "@/hooks/use-me";
@@ -37,7 +39,7 @@ import { JACKPOT_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { tellHere } from "@/lib/told-here";
-import { ItemTile, Mono, PlayerChip } from "./bits";
+import { Mono, PlayerChip } from "./bits";
 import { type DrawnRound, JackpotDraw } from "./jackpot-draw";
 import { countdownState, shadeAt } from "./jackpot-lib";
 import { PotDonut } from "./jackpot-wheel";
@@ -109,7 +111,12 @@ function ParticipantRow({
 			</div>
 			<div className="flex min-w-0 flex-1 flex-wrap gap-1">
 				{p.items.map((item) => (
-					<ItemTile item={item} key={item.id} />
+					<ItemTile
+						extra={priceLine(item)}
+						item={item}
+						key={item.id}
+						size={36}
+					/>
 				))}
 			</div>
 			<div className="text-right sm:w-36">

@@ -3,8 +3,11 @@
 // a game holds them, and handing them out again. The holds live in the
 // inventory package (../inventory/holds.ts); a held copy is a locked BankItem
 // row, which is what a pot row stores as `bankItemId`.
+import type { StakeItemOption } from "@hype/contracts/coinflip";
+import type { ItemCopyView } from "@hype/contracts/item-copy";
+import { itemImageUrl } from "@hype/contracts/items";
 import { BankItemModel, type mongoose, StoreItemModel } from "@hype/db";
-import { cleanItemText } from "../casino/common";
+import { cleanItemText, ownLook } from "../casino/common";
 import { poolItemIntoLottery } from "../casino/lottery";
 import {
 	awardHeldItems,
@@ -15,13 +18,17 @@ import {
 	releaseHeldItems,
 	stakeableRows,
 } from "../inventory";
+import { inventoryCopies, withCopy } from "../inventory/item-copies";
 import { CoinflipError } from "./errors";
 
 type Id = mongoose.Types.ObjectId;
 
-/** A stake joined with its store item, as shown in pickers and pots. */
+/** A stake joined with its store item: what a pot keeps of it. */
 export interface StakeItem {
+	colouredName?: string;
 	description: string;
+	/** A text item's own text and colour (`ownLook`). */
+	effect: string | null;
 	/** The inventory row (picker, quote) or the held row (after a hold). */
 	id: Id;
 	image: string;
@@ -31,6 +38,7 @@ export interface StakeItem {
 	quality: string;
 	steamId: string;
 	storeItemId: Id;
+	type: string;
 	userId: Id;
 }
 
@@ -43,11 +51,35 @@ interface CopyRow {
 interface StoreRow {
 	_id: Id;
 	description?: string | null;
+	function?: string | null;
 	image?: string | null;
 	name: string;
 	price?: number | null;
 	quality?: string | null;
+	type?: string | null;
 }
+
+/** A stake as the picker lists it: the item as this copy shows it. */
+const pickerItem = (
+	i: StakeItem,
+	copy: ItemCopyView | undefined
+): StakeItemOption =>
+	withCopy(
+		{
+			colouredName: i.colouredName,
+			description: i.description,
+			effect: i.effect,
+			id: String(i.id),
+			// Resolved `/assets/...` form, like /api/casino/stake-items.
+			image: itemImageUrl(i.image),
+			itemId: String(i.storeItemId),
+			name: i.name,
+			price: i.price,
+			quality: i.quality,
+			type: i.type,
+		},
+		copy
+	);
 
 async function joinStore(
 	rows: readonly CopyRow[],
@@ -55,7 +87,7 @@ async function joinStore(
 ): Promise<StakeItem[]> {
 	const storeIds = [...new Set(rows.map((r) => String(r.itemId)))];
 	const stores = await StoreItemModel.find({ _id: { $in: storeIds } })
-		.select("name quality image description price")
+		.select("name quality image description price function type")
 		.session(session ?? null)
 		.lean<StoreRow[]>();
 	const byId = new Map(stores.map((s) => [String(s._id), s]));
@@ -66,6 +98,7 @@ async function joinStore(
 			continue;
 		}
 		items.push({
+			...ownLook(store),
 			description: cleanItemText(store.description),
 			id: row._id,
 			image: store.image ?? "",
@@ -74,6 +107,7 @@ async function joinStore(
 			quality: store.quality ?? "",
 			steamId: row.steamId ?? "",
 			storeItemId: store._id,
+			type: store.type ?? "",
 			userId: row.userId,
 		});
 	}
@@ -81,14 +115,23 @@ async function joinStore(
 }
 
 /**
- * The user's inventory items a coinflip or jackpot can take, sorted by name.
- * `search` matches "<quality> <name>" case-insensitively (legacy LIKE).
+ * The user's inventory items a coinflip or jackpot can take, each as they see
+ * that copy, sorted by name. `search` matches "<quality> <name>"
+ * case-insensitively (legacy LIKE), a present by what it shows.
  */
 export async function listStakeItems(
 	userId: Id | string,
 	{ search, minPrice = 0 }: { search?: string; minPrice?: number } = {}
-): Promise<StakeItem[]> {
-	let items = await joinStore(await stakeableRows(userId));
+): Promise<StakeItemOption[]> {
+	const rows = await stakeableRows(userId);
+	const [stakes, copies] = await Promise.all([
+		joinStore(rows),
+		inventoryCopies(
+			rows.map((row) => row._id),
+			userId
+		),
+	]);
+	let items = stakes.map((i) => pickerItem(i, copies.get(String(i.id))));
 	const q = search?.trim().toLowerCase();
 	if (q) {
 		items = items.filter((i) =>

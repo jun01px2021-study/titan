@@ -9,12 +9,14 @@ import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { CursorList, useCursorList } from "@/components/casino/cursor-list";
+import { priceLine } from "@/components/casino/stake-price";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
+import { ItemTile } from "@/components/items/item-tile";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PageThread } from "@/components/social/page-thread";
 
-import { ItemTile, Mono, PlayerChip } from "./bits";
+import { Mono, PlayerChip } from "./bits";
 import type { CursorPage, JackpotRound } from "./types";
 
 /** Ended Super Jackpot rounds (legacy load_superjackpot_history.php), cursor-paginated. */
@@ -86,7 +88,12 @@ export function JackpotHistory({
 											</div>
 											<div className="flex flex-1 flex-wrap gap-1">
 												{p.items.map((item) => (
-													<ItemTile item={item} key={item.id} />
+													<ItemTile
+														extra={priceLine(item)}
+														item={item}
+														key={item.id}
+														size={36}
+													/>
 												))}
 											</div>
 											<span className="font-mono text-xs tabular-nums">

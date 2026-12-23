@@ -22,6 +22,7 @@ import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { pageCommentCounts } from "../social/page-counts";
 import { joinRange, SIDE_NAMES } from "./coinflips";
 import { coinflipHash } from "./fair";
+import { type PotItemRow, potItemViews } from "./pot-items";
 import { sharedRead } from "./read-cache";
 import { cardFor, playerCards } from "./users";
 
@@ -50,27 +51,10 @@ interface CoinflipRow {
 	winnerSteamId?: string | null;
 }
 
-interface ItemRow {
-	_id: mongoose.Types.ObjectId;
+interface ItemRow extends PotItemRow {
 	coinflipId: mongoose.Types.ObjectId;
-	description: string;
-	image: string;
-	name: string;
-	price: number;
-	quality: string;
-	storeItemId?: mongoose.Types.ObjectId;
 	userId: mongoose.Types.ObjectId;
 }
-
-const itemView = (i: ItemRow): ItemView => ({
-	description: i.description,
-	id: String(i._id),
-	image: i.image,
-	itemId: i.storeItemId ? String(i.storeItemId) : undefined,
-	name: i.name,
-	price: i.price,
-	quality: i.quality,
-});
 
 async function summarize(
 	rows: CoinflipRow[]
@@ -90,8 +74,13 @@ async function summarize(
 			rows.map((r) => String(r.number))
 		),
 	]);
+	const views = await potItemViews(items);
 	return rows.map((r) => {
 		const mine = items.filter((i) => i.coinflipId.equals(r._id));
+		const stakedBy = (userId: mongoose.Types.ObjectId) =>
+			mine
+				.filter((i) => i.userId.equals(userId))
+				.flatMap((i) => views.get(String(i._id)) ?? []);
 		return {
 			commentCount: comments.get(String(r.number)) ?? 0,
 			createdAt: createdIsoOf(r),
@@ -99,20 +88,14 @@ async function summarize(
 			endedAt: r.endedAt ? r.endedAt.toISOString() : null,
 			hash: r.hash,
 			host: cardFor(cards, r.hostId, r.hostSteamId),
-			hostItems: mine.filter((i) => i.userId.equals(r.hostId)).map(itemView),
+			hostItems: stakedBy(r.hostId),
 			hostSide: r.hostSide,
 			hostSum: r.hostSum,
 			id: String(r._id),
 			joinRange: joinRange(r.hostSum),
 			number: r.number,
 			participant: cardFor(cards, r.participantId, r.participantSteamId ?? ""),
-			participantItems: r.participantId
-				? mine
-						.filter((i) =>
-							i.userId.equals(r.participantId as mongoose.Types.ObjectId)
-						)
-						.map(itemView)
-				: [],
+			participantItems: r.participantId ? stakedBy(r.participantId) : [],
 			participantSide: r.participantSide,
 			participantSum: r.participantSum,
 			total: r.hostSum + r.participantSum,

@@ -49,6 +49,16 @@ describe("copiesOf", () => {
 			{ id: "a2", name: "Hat" },
 		]);
 	});
+
+	test("each copy keeps its own number", () => {
+		const hat = { id: "a1", name: "Hat", serial: 7 };
+		expect(
+			copiesOf([{ ids: ["a1", "a2"], item: hat, serials: [7, null] }])
+		).toEqual([
+			{ id: "a1", name: "Hat", serial: 7 },
+			{ id: "a2", name: "Hat", serial: null },
+		]);
+	});
 });
 
 describe("itemsLine", () => {

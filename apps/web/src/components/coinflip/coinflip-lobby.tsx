@@ -23,8 +23,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useInvalidateStakeItems } from "@/components/casino/stake-picker";
+import { priceLine } from "@/components/casino/stake-price";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
+import { ItemStrip } from "@/components/items/item-tile";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { QueryError } from "@/components/site/query-state";
@@ -34,7 +36,7 @@ import { ApiError, api } from "@/lib/api-client";
 import { COINFLIP_LOBBY_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
-import { ItemStrip, PlayerChip, SideDot } from "./bits";
+import { PlayerChip, SideDot } from "./bits";
 import { coinflipSearchText } from "./coinflip-search";
 import { SIDE_LABEL } from "./lib";
 import { StakeItemDialog } from "./stake-item-dialog";
@@ -62,7 +64,12 @@ function CoinflipRow({
 				<PlayerChip player={cf.host} words={words} />
 			</div>
 			<div className="min-w-0 flex-1">
-				<ItemStrip items={cf.hostItems} />
+				<ItemStrip
+					extraOf={priceLine}
+					items={cf.hostItems}
+					max={12}
+					size={36}
+				/>
 			</div>
 			<div
 				className="text-right sm:w-40"

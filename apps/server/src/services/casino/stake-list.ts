@@ -14,6 +14,7 @@ import {
 	decodeCursor,
 	InvalidCursorError,
 } from "@hype/db/lib/pagination";
+import { inventoryCopies, withCopy } from "../inventory/item-copies";
 import { stakeableFilter } from "../inventory/stakeable";
 import { medalItemIds } from "../medals/locked";
 import { cleanItemText, type ItemView, itemViewsOf } from "./common";
@@ -121,10 +122,23 @@ async function rowsOf(
 	return rows.sort((a, b) => rankOf(a) - rankOf(b));
 }
 
-/** Catalog details of `rows`, in the order of `rows`. */
-async function viewsInOrder(rows: readonly Row[]): Promise<ItemView[]> {
-	const byId = new Map((await itemViewsOf(rows)).map((v) => [v.id, v]));
-	return rows.flatMap((row) => byId.get(String(row._id)) ?? []);
+/** Each of `rows` as its owner `userId` sees that copy, in the order of `rows`. */
+async function viewsInOrder(
+	rows: readonly Row[],
+	userId: string
+): Promise<ItemView[]> {
+	const [views, copies] = await Promise.all([
+		itemViewsOf(rows),
+		inventoryCopies(
+			rows.map((row) => row._id),
+			userId
+		),
+	]);
+	const byId = new Map(views.map((v) => [v.id, v]));
+	return rows.flatMap((row) => {
+		const view = byId.get(String(row._id));
+		return view ? withCopy(view, copies.get(view.id)) : [];
+	});
 }
 
 function cursorRow(cursor: string | undefined): Row | undefined {
@@ -162,40 +176,59 @@ export async function stakeablePage(
 		(row) => ({ id: row._id, v: String(row.itemId) })
 	);
 	return {
-		items: await viewsInOrder(page.items),
+		items: await viewsInOrder(page.items, userId),
 		nextCursor: page.nextCursor,
 		...(after ? {} : { total: totalOf(counts) }),
 	};
 }
 
+/** Copies that look the same but for their number. */
+interface StakeGroup {
+	ids: string[];
+	item: ItemView;
+	/** The number of each copy of `ids`; absent when none of them has one. */
+	serials?: (number | null)[];
+}
+
+/** Equal for two copies that differ only in their id and number. */
+const lookOf = ({ id: _id, serial: _serial, ...look }: ItemView): string =>
+	JSON.stringify(look);
+
+const serialsOf = (views: readonly ItemView[]): Pick<StakeGroup, "serials"> =>
+	views.some((v) => v.serial)
+		? { serials: views.map((v) => v.serial ?? null) }
+		: {};
+
 /**
- * Everything that matches, for "Select all": each item once with the ids of
- * its copies, in the order of the pages. At most as many ids as a giveaway
- * can hold (the most any of these games takes).
+ * Everything that matches, for "Select all": copies that look the same once,
+ * with the ids of all of them, item by item in the order of the pages. A copy
+ * with an effect, a level or a gift of its own is a group of its own. At most
+ * as many ids as a giveaway can hold (the most any of these games takes).
  */
 export async function stakeableGroups(
 	userId: string,
 	search?: string
-): Promise<{ groups: { ids: string[]; item: ItemView }[]; total: number }> {
+): Promise<{ groups: StakeGroup[]; total: number }> {
 	const max = GIVEAWAY_RULES.maxItems;
 	const counts = await itemCounts(userId, search);
 	const rows = (await rowsOf(userId, upTo(counts, max))).slice(0, max);
-	const copies = new Map<string, Row[]>();
-	for (const row of rows) {
-		const list = copies.get(String(row.itemId));
+	const looks = new Map<string, ItemView[]>();
+	for (const view of await viewsInOrder(rows, userId)) {
+		const look = lookOf(view);
+		const list = looks.get(look);
 		if (list) {
-			list.push(row);
+			list.push(view);
 		} else {
-			copies.set(String(row.itemId), [row]);
+			looks.set(look, [view]);
 		}
 	}
-	const lists = [...copies.values()];
-	const views = await viewsInOrder(lists.flatMap((list) => list.slice(0, 1)));
 	return {
-		groups: views.map((item, i) => ({
-			ids: (lists[i] ?? []).map((row) => String(row._id)),
-			item,
-		})),
+		groups: [...looks.values()].flatMap((views) => {
+			const [item] = views;
+			return item
+				? { ids: views.map((v) => v.id), item, ...serialsOf(views) }
+				: [];
+		}),
 		total: totalOf(counts),
 	};
 }

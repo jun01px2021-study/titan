@@ -10,10 +10,8 @@ import {
 	type QuoteResult,
 	quoteResultSchema,
 	quoteStakeItemsSchema,
-	type StakeItemOption,
 	stakeItemsSchema,
 } from "@hype/contracts/coinflip";
-import { itemImageUrl } from "@hype/contracts/items";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -113,19 +111,7 @@ export const coinflipRoutes = new Hono<AppEnv>()
 				minPrice: q.for === "jackpot" ? 1 : 0,
 				search: q.search,
 			});
-			return c.json({
-				items: items.map(
-					(i): StakeItemOption => ({
-						description: i.description,
-						id: String(i.id),
-						// Resolved `/assets/...` form, like /api/casino/stake-items.
-						image: itemImageUrl(i.image),
-						name: i.name,
-						price: i.price,
-						quality: i.quality,
-					})
-				),
-			});
+			return c.json({ items });
 		}
 	)
 	/**

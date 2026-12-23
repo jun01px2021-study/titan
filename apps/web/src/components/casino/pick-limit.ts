@@ -31,10 +31,19 @@ export const togglePick = <T extends { id: string }>(
 		? picked.filter((i) => i.id !== item.id)
 		: addAll(picked, [item], maxItems);
 
-/** Every copy of every group as an item of its own ("Select all"). */
-export const copiesOf = <T extends { id: string }>(
-	groups: readonly { ids: readonly string[]; item: T }[]
-): T[] => groups.flatMap((g) => g.ids.map((id) => ({ ...g.item, id })));
+/** Every copy of every group as an item of its own ("Select all"), with its own number. */
+export const copiesOf = <T extends { id: string; serial?: number | null }>(
+	groups: readonly {
+		ids: readonly string[];
+		item: T;
+		serials?: readonly (number | null)[];
+	}[]
+): T[] =>
+	groups.flatMap(({ ids, item, serials }) =>
+		ids.map((id, i) =>
+			serials ? { ...item, id, serial: serials[i] } : { ...item, id }
+		)
+	);
 
 const GIVEAWAY = { name: "A giveaway", todo: "create it" };
 /** A lottery contribution, for `itemsLine`. */
