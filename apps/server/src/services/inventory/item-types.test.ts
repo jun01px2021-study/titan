@@ -86,7 +86,6 @@ async function rejects(p: Promise<unknown>, code: string) {
 async function gameSlots(o: Owner & { userId: mongoose.Types.ObjectId }) {
 	const section = await loadLoadoutSection({
 		profile: { gameSettings: { loadoutPreset: 0 } } as never,
-		steamId: o.steamId,
 		userId: o.userId,
 	});
 	return section.slots;
