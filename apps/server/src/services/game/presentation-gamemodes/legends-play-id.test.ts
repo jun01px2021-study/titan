@@ -67,7 +67,8 @@ async function seedHunt(): Promise<{ beaten: Id; front: Id; second: Id }> {
 	const now = Date.now();
 	const beatenAt = new Date(now - 60_000);
 	const target = rotationTurnAt(new Date(now), [{ beatenAt, slot: 1 }]).slot;
-	launchAt = new Date(now - DAY);
+	// Mid-day: an event stamped a second ago is on the same order day.
+	launchAt = new Date(now - 1.5 * DAY);
 	const hunt = await LegendHuntModel.create({
 		endsAt: new Date(now + 20 * DAY),
 		launchAt,
