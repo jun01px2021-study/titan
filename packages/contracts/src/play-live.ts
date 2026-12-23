@@ -56,8 +56,20 @@ export interface PlayLiveGoal extends CommunityWeek {
 	rewardTop?: string | null;
 }
 
+/** A limited campaign: from a week before it opens until it closes (#1684). */
+export interface PlayLiveCampaign {
+	/** ISO time it closes. */
+	endsAt: string;
+	/** A site path or https URL; null when it has no picture. */
+	image: string | null;
+	name: string;
+	/** ISO time it opens; in the future while it is only announced. */
+	startsAt: string;
+}
+
 /** `GET /api/play/live`. */
 export interface PlayLive {
+	campaign?: PlayLiveCampaign | null;
 	goal: PlayLiveGoal | null;
 	/** The awake legend at the front of the hunt (shared health, phase). */
 	legend: Legend | null;
@@ -137,8 +149,16 @@ const playLiveGoalSchema = z.object({
 	week: z.number(),
 });
 
+const playLiveCampaignSchema = z.object({
+	endsAt: z.string(),
+	image: z.string().nullable(),
+	name: z.string(),
+	startsAt: z.string(),
+});
+
 /** `GET /api/play/live`. */
 export const playLiveSchema: z.ZodType<PlayLive> = z.object({
+	campaign: playLiveCampaignSchema.nullable().optional(),
 	goal: playLiveGoalSchema.nullable(),
 	legend: legendSchema.nullable(),
 	next: playLiveNextSchema.nullable(),

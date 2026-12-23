@@ -3,8 +3,9 @@
 // on; and the New Year midnights round the world (titan-seasonal/newyear_pure.sp,
 // #1243); and Christmas Day (titan-seasonal/christmas_pure.sp, #1611); and the
 // season's spawn room music (titan-seasonal/spawntrack_pure.sp, #162); and, in
-// files of their own, the fireworks (seasonal-fireworks.sp, #1540 and #1524) and
-// the snow's boxes and limits (seasonal-snowfall.sp, #1326).
+// files of their own, the fireworks (seasonal-fireworks.sp, #1540 and #1524),
+// the snow's boxes and limits (seasonal-snowfall.sp, #1326) and the New Year
+// contract (seasonal-newyear-contract.sp, #1684).
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -21,6 +22,8 @@
 #include "../titan-seasonal/snowfall_pure.sp"
 #include "seasonal-fireworks.sp"
 #include "seasonal-snowfall.sp"
+#include "../titan-law/newyear_pure.sp"
+#include "seasonal-newyear-contract.sp"
 
 public Plugin myinfo =
 {
@@ -49,6 +52,7 @@ public void OnPluginStart()
 	Tests_Run("Spawn room music", Test_SpawnTrack);
 	Fireworks_RunTests();
 	Snowfall_RunTests();
+	NewYearContract_RunTests();
 	Tests_End();
 }
 

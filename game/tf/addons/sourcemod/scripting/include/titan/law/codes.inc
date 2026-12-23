@@ -147,6 +147,7 @@
 #define LAW_KILL_SENTRY "kill_sentry"
 #define LAW_KILL_SILENT "kill_silent"
 #define LAW_KILL_SKELETON "kill_skeleton"
+#define LAW_NEWYEAR_SHOW "newyear_show"
 #define LAW_OUTLIVE "outlive"
 #define LAW_PICKUP_COIN "pickup_coin"
 #define LAW_PICKUP_CRUMPKIN "pickup_crumpkin"

@@ -14,11 +14,16 @@ export const MVM_STEP = "mvm_step";
 /** Contracts turned in (./turn-in-goals.ts, #1628). */
 export const CONTRACT_TURN_IN = "contract_turnin";
 
+/** A New Year fireworks show (./new-year-pack.ts, #1684; LAW_NEWYEAR_SHOW). */
+export const NEWYEAR_SHOW = "newyear_show";
+
 const DESCRIPTIONS: Readonly<Record<string, string>> = {
 	[MVM_STEP]:
 		"A goal of a Machine Attacks or 30 Waves mission. The server makes these steps; nothing else counts them.",
 	[CONTRACT_TURN_IN]:
 		"A contract turned in, on any server or the website (not player jobs or team contracts). The server counts it, from the campaign's start date on.",
+	[NEWYEAR_SHOW]:
+		"On a server during one of the hourly New Year fireworks shows, AFK or not. One point per show.",
 	destroy_australium:
 		"An Australium robot destroyed, or an assist. In MvM and on the servers special robots visit; staff test robots do not count.",
 	destroy_cursed:

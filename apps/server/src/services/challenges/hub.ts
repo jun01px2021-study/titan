@@ -1,6 +1,7 @@
 // Challenges hub read model (load_challenges.php): every enabled, unlocked set
 // grouped by enabled category, with the signed-in user's progress and the tab
-// buckets each set belongs to.
+// buckets each set belongs to. A season pack shows a week before it opens,
+// locked and in no tab bucket, so the page can count down to it (#1684).
 
 import type { Hub, HubChallenge, HubSet } from "@hype/contracts/challenges";
 import { contractWords } from "@hype/contracts/law-words";
@@ -32,6 +33,7 @@ import {
 	unescapeNewlines,
 	unlockTime,
 } from "./rules";
+import { shownNow } from "./season-preview";
 import { stepRules } from "./step-rules";
 import {
 	challengeRewards,
@@ -304,7 +306,7 @@ export async function buildHub(
 	const sets = await ChallengeSetModel.find({
 		categoryId: { $in: categories.map((c) => c._id) },
 		enabled: true,
-		unlockAt: { $lte: now },
+		...shownNow(now),
 	}).lean<SetDoc[]>();
 	const setIds = sets.map((s) => s._id);
 

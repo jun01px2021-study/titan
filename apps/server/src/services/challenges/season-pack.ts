@@ -2,7 +2,8 @@
 // the Christmas season and pays a year of Titan Plus once every challenge in
 // it is done (the set bonus: game/challenges-contracts); the Slender Fortress
 // (#361), Ghost Town MvM (#363) and Halloween spell (#364, spell-packs.ts)
-// packs stay for good. The `challenges-ensure-season-pack` job creates
+// packs stay for good; New Year 2027 (#1684, new-year-pack.ts) runs for three
+// days. The `challenges-ensure-season-pack` job creates
 // each one once; after that staff own it (edits in the Challenge Factory stay).
 import { CHRISTMAS_2026 } from "@hype/contracts/flair-catalog";
 import {
@@ -19,10 +20,12 @@ import { withTransaction } from "@hype/db/lib/tx";
 import type { LawFilter } from "@hype/game-contract";
 
 import { coverFor, mapCovers } from "../maps/covers";
+import { NEW_YEAR_2027 } from "./new-year-pack";
 import { ROAD_TO_A_ROBOTIC_WIZARD, ROAD_TO_A_WIZARD } from "./spell-packs";
 
 // The season challenge check (scripts/game/season-challenges.test.ts) reads
 // every pack this module exports.
+export { NEW_YEAR_2027 } from "./new-year-pack";
 export { ROAD_TO_A_ROBOTIC_WIZARD, ROAD_TO_A_WIZARD } from "./spell-packs";
 
 export interface SeasonChallenge {
@@ -59,6 +62,8 @@ export interface SeasonPack {
 	enabled?: boolean;
 	/** null: never ends. */
 	expiresAt: Date | null;
+	/** Its own picture (a site path or https URL). Unset: the category's banner. */
+	image?: string;
 	/**
 	 * Keeps `unlockAt` when it is past, for a goal that counts from the
 	 * season's first day. Default: the pack starts when it is made.
@@ -267,6 +272,7 @@ export const SEASON_PACKS: readonly SeasonPack[] = [
 	GHOST_TOWN,
 	ROAD_TO_A_WIZARD,
 	ROAD_TO_A_ROBOTIC_WIZARD,
+	NEW_YEAR_2027,
 ];
 
 export type EnsurePackResult =
@@ -427,6 +433,7 @@ export async function ensureSeasonPack(
 						description: pack.description,
 						enabled: pack.enabled ?? true,
 						expiresAt: pack.expiresAt,
+						...(pack.image ? { image: pack.image } : {}),
 						name: pack.name,
 						plusMonths: pack.plusMonths,
 						publishedAt: now,

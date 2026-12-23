@@ -75,6 +75,12 @@ void Menus_Main(int client)
 	Community_FormatLine(line, sizeof(line));
 	menu.AddItem("Community", line);
 	menu.AddItem("Web", "Open on titan.tf");
+	char soon[96];
+	if (Cache_SoonLine(soon, sizeof(soon)))
+	{
+		TitanMenu_Fit(line, sizeof(line), soon);
+		menu.AddItem("", line, ITEMDRAW_DISABLED);
+	}
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }

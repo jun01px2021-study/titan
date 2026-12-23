@@ -1,5 +1,5 @@
-// The Play page's live feed (#892): the awake legend, today's daily raid and
-// the community goal in one read, for the "Live now" cards on titan.tf and
+// The Play page's live feed (#892): the awake legend, today's daily raid, the
+// community goal and the limited campaign (#1684) in one read, for the "Live now" cards on titan.tf and
 // in the launcher (contract: packages/contracts/src/play-live.ts). Each part
 // is null while its event is not running.
 import type { CommunityWeek } from "@hype/contracts/challenges";
@@ -35,6 +35,7 @@ import { daySlot } from "../events/schedule";
 import { toItemDefView } from "../inventory/catalog";
 import { publicHunt, viewerLegends } from "../legends/read";
 import { getServerViews } from "../servers/live";
+import { readCampaign } from "./campaign-part";
 
 const DAY_MS = 86_400_000;
 /** Daily raids start at 00:01 UTC (the daily raid job). */
@@ -169,14 +170,17 @@ async function readRaid(): Promise<{
 }
 
 async function buildPlayLive(now: Date): Promise<PlayLive> {
-	const [hunt, raid, week, rewardItem] = await Promise.all([
+	const [hunt, raid, week, rewardItem, campaign] = await Promise.all([
 		publicHunt(now),
 		readRaid(),
 		currentCommunityWeek(now),
 		readRewardItem(),
+		// The other cards stay when it cannot be read.
+		readCampaign(now).catch(() => null),
 	]);
 	return {
 		...legendPart(hunt, now),
+		campaign,
 		goal: goalPart(week, now, rewardItem),
 		raid: raidPart(raid.raid, raid.servers, now),
 	};

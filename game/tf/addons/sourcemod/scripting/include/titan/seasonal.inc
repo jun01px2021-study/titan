@@ -54,6 +54,16 @@ native bool TitanSeasonal_SpawnMusic(char[] sound, int soundLen, char[] title, i
 native bool TitanSeasonal_GetNewYearShow(int &midnight, bool &preview);
 
 /**
+ * The New Year midnight that passed at most `within` seconds ago (#1684), one of
+ * the 27 round the world: for the contract that asks to be here for a show. No
+ * test and no preview ever counts.
+ *
+ * @param within    seconds to look back, less than an hour
+ * @return          unix time of that midnight, 0 for none or while `titan_newyear` is 0
+ */
+native int TitanSeasonal_NewYearPassed(int within);
+
+/**
  * A New Year show started (at midnight, after its countdown) or ended. Called
  * once for each, whatever ended it: its time, an admin, `titan_newyear 0`, a map
  * change or an unload. After a map change or a reload the rest of the show
@@ -83,5 +93,6 @@ public void __pl_titan_seasonal_SetNTVOptional()
 	MarkNativeAsOptional("TitanSeasonal_StartWeather");
 	MarkNativeAsOptional("TitanSeasonal_SpawnMusic");
 	MarkNativeAsOptional("TitanSeasonal_GetNewYearShow");
+	MarkNativeAsOptional("TitanSeasonal_NewYearPassed");
 }
 #endif

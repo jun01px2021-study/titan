@@ -222,6 +222,34 @@ void Cache_LoadCatalog()
 	}
 }
 
+/** The next campaign that has not begun (#1684): its name, and when it does (0: none). */
+static char s_sSoonName[64];
+static int s_iSoonAt;
+
+/** "New Year 2027 starts in 2d 4h", false when no campaign is about to begin. */
+bool Cache_SoonLine(char[] out, int maxlen)
+{
+	int left = s_iSoonAt - TitanAPI_Now();
+	if (s_iSoonAt == 0 || left <= 0)
+	{
+		return false;
+	}
+	char time[32];
+	Titan_DurationToString(left < 3600 ? left : left - left % 3600, time, sizeof(time));
+	Format(out, maxlen, "%s starts in %s", s_sSoonName, time);
+	return true;
+}
+
+static void Cache_ReadSoon(JSONObject row, const char[] name)
+{
+	int at = row.HasKey("unlockAt") ? row.GetInt("unlockAt") : 0;
+	if (at > 0 && (s_iSoonAt == 0 || at < s_iSoonAt))
+	{
+		s_iSoonAt = at;
+		strcopy(s_sSoonName, sizeof(s_sSoonName), name);
+	}
+}
+
 static void Cache_ReadNames(JSONObject body, const char[] key)
 {
 	if (!body.HasKey(key))
@@ -244,6 +272,7 @@ static void Cache_ReadNames(JSONObject body, const char[] key)
 		TitanAPI_SanitizeRemoteText(description, sizeof(description));
 		g_hCatalogName.SetString(id, name);
 		g_hCatalogDesc.SetString(id, description);
+		Cache_ReadSoon(row, name);
 		delete row;
 	}
 	delete list;
@@ -258,6 +287,7 @@ public void Cache_OnCatalog(int httpStatus, JSON body, const char[] error, any d
 	}
 	g_hCatalogName.Clear();
 	g_hCatalogDesc.Clear();
+	s_iSoonAt = 0;
 	Cache_ReadNames(view_as<JSONObject>(body), "categories");
 	Cache_ReadNames(view_as<JSONObject>(body), "sets");
 }

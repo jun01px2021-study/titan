@@ -4,6 +4,8 @@ import { compareStepNames } from "@hype/contracts/step-order";
 import { ChallengeCategoryModel, ChallengeSetModel } from "@hype/db";
 import type { ChallengeCatalog } from "@hype/game-contract";
 
+import { opensSoon } from "../../challenges/season-preview";
+
 let catalogCache: { at: number; body: ChallengeCatalog } | null = null;
 const CATALOG_TTL_MS = 60_000;
 
@@ -16,6 +18,7 @@ export async function challengeCatalog(): Promise<ChallengeCatalog> {
 	if (catalogCache && Date.now() - catalogCache.at < CATALOG_TTL_MS) {
 		return catalogCache.body;
 	}
+	const now = new Date();
 	const [categories, sets] = await Promise.all([
 		ChallengeCategoryModel.find(
 			{ enabled: true },
@@ -23,7 +26,7 @@ export async function challengeCatalog(): Promise<ChallengeCatalog> {
 		).lean(),
 		ChallengeSetModel.find(
 			{ enabled: true },
-			{ categoryId: 1, description: 1, name: 1 }
+			{ categoryId: 1, description: 1, name: 1, seasonKey: 1, unlockAt: 1 }
 		).lean(),
 	]);
 	const byName = <T extends { _id: unknown; name: string }>(a: T, b: T) =>
@@ -43,6 +46,9 @@ export async function challengeCatalog(): Promise<ChallengeCatalog> {
 			description: contractWords(s.description ?? ""),
 			id: String(s._id),
 			name: s.name,
+			...(s.unlockAt && opensSoon(s, now)
+				? { unlockAt: Math.floor(s.unlockAt.getTime() / 1000) }
+				: {}),
 		})),
 	};
 	catalogCache = { at: Date.now(), body };

@@ -418,6 +418,8 @@ export const ChallengeCatalogSchema = z.object({
 			description: z.string(),
 			id: z.string(),
 			name: z.string(),
+			/** When it opens (unix seconds); only for a season pack to come. */
+			unlockAt: UnixSeconds.optional(),
 		})
 	),
 });

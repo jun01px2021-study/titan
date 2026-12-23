@@ -19,7 +19,7 @@
 // combat (deaths, damage, healing, player-vs-player events), objective
 // (payload, captures, buildings, movement, round start/end), mvm, misc
 // (halloween, pickups, goomba, Slender Fortress, spawn), playtime (play_time),
-// distance (distance, distance_air).
+// distance (distance, distance_air), newyear (newyear_show, #1684).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -31,6 +31,7 @@
 #include <ripext>
 #include <titan/api>
 #include <titan/version>
+#include <titan/common/campaign>
 #include <titan/common/number>
 #include <titan/common/tag>
 
@@ -39,6 +40,7 @@
 #include <titan/autoplay>
 #include <titan/afk>
 #include <titan/modes>
+#include <titan/seasonal>
 #include <titan/stafftest>
 
 #include "titan-quests-law/shared.sp"
@@ -52,6 +54,8 @@
 #include "titan-law/misc.sp"
 #include "titan-law/playtime.sp"
 #include "titan-law/distance.sp"
+#include "titan-law/newyear_pure.sp"
+#include "titan-law/newyear.sp"
 
 public Plugin myinfo =
 {
@@ -85,6 +89,7 @@ public void OnPluginStart()
 	Misc_Init();
 	Playtime_Init();
 	Distance_Init();
+	NewYearLaw_Init();
 
 	g_bFriendly = LibraryExists("friendlysimple");
 

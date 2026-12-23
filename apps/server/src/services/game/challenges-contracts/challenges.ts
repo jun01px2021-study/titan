@@ -21,6 +21,7 @@ import {
 } from "@hype/game-contract";
 import type { z } from "zod";
 
+import { countsAtTime } from "../../challenges/newyear-show";
 import { isLive, plusMonthsLabel, unlockTime } from "../../challenges/rules";
 import { extendPlus, notifyPlusGift } from "../../commerce/plus";
 import { finishPot, taskPot } from "../../item-rewards/campaign";
@@ -429,7 +430,7 @@ export async function applyChallengeCounters(
 		const [id] = entry.parts;
 		const found =
 			entry.parts.length === 1 && isObjectId(id) ? byId.get(id) : undefined;
-		if (!found) {
+		if (!(found && countsAtTime(moduleOf(found.r), ctx.occurredAt))) {
 			ignored.push(entry.key);
 			continue;
 		}

@@ -29,6 +29,7 @@ export interface ProgressCap {
  * - `distance` / `distance_air`: distance.sp sends at most 1 point per half
  *   second for each code (one of the two per tick), so 120/min; the burst of
  *   one minute covers timer and flush window jitter.
+ * - `newyear_show`: newyear.sp sends 1 point per hourly show (#1684).
  * A Map, so a module named like an Object prototype key gets no entry.
  */
 export const LAW_PROGRESS_RATE_CAPS: ReadonlyMap<string, ProgressCap> = new Map<
@@ -37,6 +38,7 @@ export const LAW_PROGRESS_RATE_CAPS: ReadonlyMap<string, ProgressCap> = new Map<
 >([
 	["distance", { burst: 120, perMinute: 120 }],
 	["distance_air", { burst: 120, perMinute: 120 }],
+	["newyear_show", { burst: 1, perMinute: 1 }],
 	["play_time", { burst: 2, perMinute: 1 }],
 ]);
 

@@ -49,7 +49,7 @@ static bool Law_IsInternal(const char[] code)
  * (victim, patient, …) or 0, `extra` the custom kill / damage type, the
  * mission's seconds (complete_mission) or -1.
  * Returns true when it was dispatched. Nothing counts while the server plays
- * for the client (#1417).
+ * for the client (#1417), but for the New Year show: being there is enough (#1684).
  */
 bool Law_Fire(int client, int client2, const char[] code, int points = 1, int extra = -1)
 {
@@ -58,7 +58,7 @@ bool Law_Fire(int client, int client2, const char[] code, int points = 1, int ex
 		return false;
 	}
 	bool internal = Law_IsInternal(code);
-	if (!internal && (points <= 0 || TitanAutoplay_Is(client)))
+	if (!internal && (points <= 0 || (TitanAutoplay_Is(client) && !StrEqual(code, LAW_NEWYEAR_SHOW))))
 	{
 		return false;
 	}

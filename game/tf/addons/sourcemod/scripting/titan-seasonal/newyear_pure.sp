@@ -23,6 +23,7 @@
 #define NY_FINALE        12   // and its finale
 #define NY_LIGHT_MIN     240  // between midnights: seconds from one light burst to the next
 #define NY_LIGHT_MAX     480
+#define NY_NOTICE        300  // word of the next show this long before it (#1684)
 #define NY_LOOKAHEAD     7200 // a midnight further off than this is not "next"
 
 /** Who is at midnight, by whole hours ahead of UTC (14 down to -12), as the clocks stand at the turn of the year. */
@@ -130,6 +131,26 @@ bool NY_NextMidnight(int now, int &at, int &hours, int &year, int after = NY_LIN
 		}
 	}
 	return false;
+}
+
+/** The midnight that passed at most `within` seconds ago (less than an hour), 0 for none (#1684). */
+int NY_Passed(int now, int within)
+{
+	int at, hours, year;
+	return NY_NextMidnight(now, at, hours, year, within) && at <= now ? at : 0;
+}
+
+/** Word of the midnight `at` is due: minutes ahead, before the heads-up, and not `told` yet. */
+bool NY_NoticeDue(int now, int at, int told)
+{
+	int wait = at - now;
+	return told != at && wait > NY_HEADS_UP && wait <= NY_NOTICE;
+}
+
+/** Whole minutes until then, rounded up. */
+int NY_NoticeMinutes(int now, int at)
+{
+	return (at - now + 59) / 60;
 }
 
 /** A zone's places, `|` separated ("Tokyo|Seoul"); empty for an hour outside 14..-12. */

@@ -20,7 +20,8 @@
 // horde (and how its zombies die: zombieremains, zombiedeath, zombieblood, #1512), boss, sky,
 // weather (snow, fog, storm and ash, #1131, #1299), fools, rickmay, gamemodes,
 // the New Year countdown and show (newyear_pure, newyear, newyear_show: #1243,
-// #1540), the fireworks of that show and of an MvM victory (newyear_show_pure,
+// #1540), word of the next one and of a midnight that has passed (newyear_notice:
+// #1684), the fireworks of that show and of an MvM victory (newyear_show_pure,
 // newyear_fx, newyear_volley: #1540), Merry Christmas in the sky on 25 December (christmas_pure,
 // christmas: #1611) and the MvM victory fireworks (fireworks_pure, fireworks,
 // fireworks_victory, victory: #1328, #1524). Natives
@@ -28,8 +29,9 @@
 // TitanSeasonal_StartWeather, the Weather Machine consumable of
 // titan-consumables (weather.sp, #1064, #1299), TitanSeasonal_SpawnMusic, the
 // season's TF2 track in spawn rooms (spawntrack_pure, spawntrack: #162), which
-// titan-effects plays, and TitanSeasonal_GetNewYearShow with its forward
-// TitanSeasonal_OnNewYearShow (newyear_show.sp).
+// titan-effects plays, TitanSeasonal_GetNewYearShow with its forward
+// TitanSeasonal_OnNewYearShow (newyear_show.sp), and TitanSeasonal_NewYearPassed
+// for the New Year contract (newyear_notice.sp).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -44,6 +46,7 @@
 #include <ripext>
 #include <titan/api>
 #include <titan/lowperf>
+#include <titan/common/campaign>
 #include <titan/common/chat>
 #include <titan/version>
 #include <titan/common/entity>
@@ -92,6 +95,7 @@
 #include "titan-seasonal/fireworks_victory.sp"
 #include "titan-seasonal/newyear_show.sp"
 #include "titan-seasonal/newyear.sp"
+#include "titan-seasonal/newyear_notice.sp"
 #include "titan-seasonal/christmas.sp"
 #include "titan-seasonal/victory.sp"
 #include "titan-seasonal/spawntrack.sp"
@@ -112,6 +116,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanSeasonal_StartWeather", Native_StartWeather);
 	CreateNative("TitanSeasonal_SpawnMusic", Native_SpawnMusic); // spawnmusic.sp of titan-effects
 	CreateNative("TitanSeasonal_GetNewYearShow", Native_GetNewYearShow); // newyear_show.sp
+	CreateNative("TitanSeasonal_NewYearPassed", Native_NewYearPassed); // the contract of titan-law (newyear_notice.sp)
 	RegPluginLibrary(TITAN_SEASONAL_LIBRARY);
 	return APLRes_Success;
 }
@@ -134,6 +139,7 @@ public void OnPluginStart()
 	RickMay_Init();
 	Gamemodes_Init();
 	NewYear_Init();
+	NYNotice_Init();
 	Christmas_Init();
 	Victory_Init();
 
