@@ -10,7 +10,9 @@ test.describe("home", () => {
 	test("opens first, at the top of the sidebar", async ({ page }) => {
 		await page.goto("/?mock=no-auto-update");
 		const nav = page.getByRole("navigation", { name: "Pages" });
-		await expect(nav.getByRole("button").first()).toHaveText("Home");
+		// Search is above the player's own rows (#819).
+		await expect(nav.getByRole("button").first()).toHaveText(/^Search/u);
+		await expect(nav.getByRole("button").nth(1)).toHaveText("Home");
 		await expect(nav.getByRole("button", { name: "Home" })).toHaveAttribute(
 			"aria-current",
 			"page"

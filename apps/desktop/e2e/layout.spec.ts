@@ -62,7 +62,7 @@ test.describe("resizable sidebar", () => {
 		const separator = handle(page);
 		await expect(separator).toHaveAttribute("aria-orientation", "vertical");
 		await expect(separator).toHaveAttribute("aria-valuenow", "240");
-		await expect(separator).toHaveAttribute("aria-valuemin", "200");
+		await expect(separator).toHaveAttribute("aria-valuemin", "224");
 		// 40% of the 900 px test window.
 		await expect(separator).toHaveAttribute("aria-valuemax", "360");
 		await expect(separator).toHaveCSS("cursor", "col-resize");
@@ -83,12 +83,12 @@ test.describe("resizable sidebar", () => {
 		await expect(handle(page)).toHaveAttribute("aria-valuenow", "320");
 	});
 
-	test("dragging stops at 200 px and at 40% of the window", async ({
+	test("dragging stops at 224 px and at 40% of the window", async ({
 		page,
 	}) => {
 		await open(page, "downloads", ["no-auto-update"]);
 		await drag(page, -300);
-		expect(await width(sidebar(page))).toBe(200);
+		expect(await width(sidebar(page))).toBe(224);
 		await drag(page, 600);
 		expect(await width(sidebar(page))).toBe(360);
 	});
@@ -129,7 +129,7 @@ test.describe("resizable sidebar", () => {
 		expect(await width(sidebar(page))).toBe(304);
 		expect(await savedWidth(page)).toBe("304");
 		await page.keyboard.press("Home");
-		await expect(separator).toHaveAttribute("aria-valuenow", "200");
+		await expect(separator).toHaveAttribute("aria-valuenow", "224");
 		await page.keyboard.press("End");
 		await expect(separator).toHaveAttribute("aria-valuenow", "360");
 		await page.keyboard.press("Enter");

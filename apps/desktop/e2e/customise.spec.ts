@@ -8,9 +8,12 @@ import { open, seriousViolations, watch } from "./helpers";
 const menuOf = (page: Page) => page.getByRole("menu");
 const rowsOf = (page: Page) => menuOf(page).getByRole("menuitem");
 const navOf = (page: Page) => page.getByRole("navigation", { name: "Pages" });
-/** The rows by name; the arrow at a row's end (#1545) is not a row. */
+/** The player's rows by name; the arrow at a row's end (#1545) is not a row,
+ *  and Search above them (#819) is not theirs to move. */
 const navLabels = (page: Page) =>
-	navOf(page).locator("button:not(.rail-chevron)").allInnerTexts();
+	navOf(page)
+		.locator("button:not(.rail-chevron):not([aria-keyshortcuts])")
+		.allInnerTexts();
 const customiseOf = (page: Page) =>
 	page.getByRole("region", { name: "Customise sidebar" });
 /** The rows of one menu in Customise mode, top to bottom. */
@@ -129,7 +132,6 @@ test.describe("customise the sidebar", () => {
 		page,
 	}) => {
 		const problems = watch(page);
-		// Tall enough that the list doesn't scroll under the pointer.
 		await page.setViewportSize({ height: 1000, width: 900 });
 		await open(page, "downloads", ["no-auto-update", "signed-in"]);
 		const account = page.getByRole("button", { name: /^Account menu for /u });
@@ -148,13 +150,16 @@ test.describe("customise the sidebar", () => {
 			page.getByRole("button", { name: "Hide Settings" })
 		).toHaveCount(0);
 
-		// Dragged by its name to the top of the sidebar.
-		const first = await page.locator('[data-row="home"]').boundingBox();
-		if (!first) {
-			throw new Error("no first row");
+		// Dragged by its name to the top of the sidebar: held at the list's edge,
+		// it scrolls the list on to its first spot.
+		const scroller = customiseOf(page).locator("[data-row-scroll]");
+		const view = await scroller.boundingBox();
+		if (!view) {
+			throw new Error("no list");
 		}
 		const settings = page.locator('[data-row="menu.settings"]');
-		await dragTo(page, settings, first.y + 2);
+		await dragTo(page, settings, view.y + 4);
+		await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBe(0);
 		await expect(page.locator('[data-part="landing"]')).toBeVisible();
 		await page.mouse.up();
 		expect(await customiseOrder(page)).toEqual(["menu.settings", ...SIGNED_IN]);
@@ -231,7 +236,7 @@ test.describe("customise the sidebar", () => {
 		await page.locator('[data-row="orders"]').hover();
 		await page.getByRole("button", { name: "Move Orders to…" }).click();
 		await page.getByRole("menuitem", { exact: true, name: "Market" }).click();
-		expect(await under("Market")).toEqual(["orders"]);
+		await expect.poll(() => under("Market")).toEqual(["orders"]);
 		await page.getByRole("button", { name: "Hide Ledger" }).click();
 
 		// A main item takes its subitems along.
@@ -260,12 +265,16 @@ test.describe("customise the sidebar", () => {
 	test("by keyboard: arrows on the grip, the eye, Esc", async ({ page }) => {
 		await open(page, "settings", ["no-auto-update"]);
 		await page.getByRole("button", { name: "Customise sidebar" }).click();
-		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
+		await expect(
+			page.getByRole("button", { exact: true, name: "Move Home" })
+		).toBeFocused();
 		await page.keyboard.press("ArrowDown");
 		await expect(customiseOf(page).getByRole("status")).toHaveText(
 			"Home, 2 of 10"
 		);
-		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
+		await expect(
+			page.getByRole("button", { exact: true, name: "Move Home" })
+		).toBeFocused();
 		await page.getByRole("button", { name: "Hide Feed" }).click();
 		await expect(page.getByRole("button", { name: "Show Feed" })).toBeVisible();
 		await page.keyboard.press("Escape");

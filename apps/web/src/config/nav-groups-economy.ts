@@ -137,6 +137,8 @@ export const economyNavGroup: NavGroup = {
 					title: "Break the Safe",
 				},
 			],
+			// Giveaways is below this address, but a row of its own (#1523).
+			apart: ["/arcade/giveaways"],
 			href: "/arcade",
 			icon: Gamepad2Icon,
 			keywords: ["casino", "games", "minigame", "climb", "daily game"],

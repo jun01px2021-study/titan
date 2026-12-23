@@ -252,7 +252,7 @@ test("subitems: out, under another item and hidden, by drag, key and menu (#849)
 	await row("supply").hover();
 	await page.getByRole("button", { name: "Move Supply Store to…" }).click();
 	await page.getByRole("menuitem", { exact: true, name: "Market" }).click();
-	expect((await under("Market")).at(-1)).toBe("supply");
+	await expect.poll(async () => (await under("Market")).at(-1)).toBe("supply");
 	await row("gifts").getByRole("button", { name: /^Hide/ }).click();
 	await page.getByRole("button", { name: "Done" }).click();
 
