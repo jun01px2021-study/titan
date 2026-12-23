@@ -1,11 +1,6 @@
 // Read side of the inventory package (inventory grid, inspect).
 // Collection book: ./collection-book.ts; loadout view: ./loadout.ts; trading
 // cards: ./card-list.ts.
-import { isKeepsakeItemType } from "@hype/contracts/item-schema";
-import {
-	itemTypeSearchTexts,
-	storedItemType,
-} from "@hype/contracts/item-type-names";
 import {
 	BankItemModel,
 	type CollectionSlotModel,
@@ -16,7 +11,6 @@ import {
 } from "@hype/db";
 import { staysWithOwner } from "../medals/locked";
 import {
-	type InventoryMode,
 	type ItemDefView,
 	isPreviewableType,
 	isSellable,
@@ -36,6 +30,7 @@ import {
 } from "./copy-marks";
 import type { HistoryViewer } from "./history-players";
 import { keptLevel } from "./levels";
+import { type PageFilters, pageDefs, pageFacets } from "./page-filters";
 import type { SortDir } from "./sort";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -58,13 +53,12 @@ export interface InventoryRow extends ItemDefView, CopyMarks {
 	unseen?: boolean;
 }
 
-export interface ListInventoryInput {
-	category?: string;
+export interface ListInventoryInput extends PageFilters {
+	/** Also count what each filter would list (the first page asks). */
+	facets?: boolean;
 	limit: number;
-	mode: InventoryMode;
 	order: number;
 	page: number;
-	search?: string;
 	/** Only the copies their owner has not looked at yet (#226). */
 	unseen?: boolean;
 }
@@ -126,18 +120,6 @@ const cmpId = (a: string, b: string): number => {
 	}
 	return a < b ? -1 : 1;
 };
-
-/**
- * In-memory legacy search (UPPER(quality name) LIKE / name ILIKE). A new type
- * name also finds the stored one (#846: "Battle Cry: X", "Battle Call: X").
- */
-function matchesSearch(item: CatalogItem, search: string): boolean {
-	return itemTypeSearchTexts(search).some(
-		(text) =>
-			item.searchName.includes(text.toUpperCase()) ||
-			item.name.toLowerCase().includes(text.toLowerCase())
-	);
-}
 
 interface OwnedDef {
 	count: number;
@@ -379,20 +361,8 @@ export async function listInventory(
 	if (input.unseen) {
 		match.unseen = true;
 	}
-	const category =
-		input.category && input.category !== "Any"
-			? storedItemType(input.category)
-			: null;
-	const search = input.search?.trim() ?? "";
 	const { defs: owned, orphans } = await ownedDefs(match);
-	const defs = owned.filter(
-		({ item }) =>
-			(!category || item.type === category) &&
-			(!sellOrDelete || item.price > 0) &&
-			// Badges, medals and bounty heads are never deleted (#1469).
-			!(input.mode === "delete" && isKeepsakeItemType(item.type)) &&
-			(!search || matchesSearch(item, search))
-	);
+	const defs = pageDefs(owned, input);
 	const q: PageQuery = {
 		match,
 		order: input.order,
@@ -417,6 +387,7 @@ export async function listInventory(
 		...newMark(row, userId, viewer),
 	}));
 	return {
+		...(input.facets ? { facets: pageFacets(owned, input) } : {}),
 		items,
 		limit: input.limit,
 		page: input.page,

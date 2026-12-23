@@ -386,15 +386,34 @@ const OWNER = {
 	steamId: "0",
 };
 
+/** How many of `items` share each value of `key`. */
+const countBy = (items, key) => {
+	const counts = new Map();
+	for (const item of items) {
+		counts.set(item[key], (counts.get(item[key]) ?? 0) + 1);
+	}
+	return [...counts].map(([value, count]) => ({ count, value }));
+};
+
 /** Your own items (/inventory/me): the search works, each opens with every action. */
 const inventory = () => ({
 	reads: {
 		"/api/inventory/users/me/items": (_live, query) => {
 			const search = (query.get("search") ?? "").toLowerCase();
-			const items = OWNED.filter(({ name }) =>
+			const found = OWNED.filter(({ name }) =>
 				name.toLowerCase().includes(search)
 			);
+			const category = query.get("category") ?? "Any";
+			const items = found.filter(
+				({ type }) => category === "Any" || type === category
+			);
 			return {
+				facets: {
+					locked: 0,
+					qualities: countBy(items, "quality"),
+					tradable: items.length,
+					types: countBy(found, "type"),
+				},
 				items,
 				limit: 120,
 				mode: "inspect",

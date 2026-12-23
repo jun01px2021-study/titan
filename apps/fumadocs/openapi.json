@@ -72011,7 +72011,9 @@
 						"required": false,
 						"schema": {"default":1,"type":"integer","minimum":1,"maximum":10000}
 					},
+					{"in":"query","name":"quality","required":false,"schema":{"type":"string","maxLength":32}},
 					{"in":"query","name":"search","required":false,"schema":{"type":"string","maxLength":100}},
+					{"in":"query","name":"tradable","required":false,"schema":{"type":"string","enum":["1"]}},
 					{"in":"query","name":"unseen","required":false,"schema":{"type":"string","enum":["1"]}}
 				]
 			}

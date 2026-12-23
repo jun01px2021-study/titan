@@ -21,6 +21,7 @@ import type { ReactNode } from "react";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { formatNumberFull } from "@/lib/format";
 
+import { FilterPill } from "./facet-select";
 import type { PickerItem, PickerSort } from "./model";
 import { PICKER_GRID, PickerGrid } from "./picker-grid";
 import { PickerToolbar } from "./picker-toolbar";
@@ -83,34 +84,20 @@ function ResultLine<T extends PickerItem>({
 				{status}
 			</span>
 			{picker.tradableChoice ? (
-				<button
-					aria-pressed={picker.tradableOnly}
-					className={cn(
-						"rounded-full px-2.5 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-						picker.tradableOnly
-							? "bg-brand text-brand-foreground"
-							: "bg-tint text-foreground hover:bg-tint/70"
-					)}
-					onClick={() => picker.set({ tradableOnly: !picker.tradableOnly })}
-					type="button"
+				<FilterPill
+					on={picker.tradableOnly}
+					onChange={(tradableOnly) => picker.set({ tradableOnly })}
 				>
 					Tradable only
-				</button>
+				</FilterPill>
 			) : null}
 			{picked > 0 ? (
-				<button
-					aria-pressed={picker.pickedOnly}
-					className={cn(
-						"rounded-full px-2.5 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-						picker.pickedOnly
-							? "bg-brand text-brand-foreground"
-							: "bg-tint text-foreground hover:bg-tint/70"
-					)}
-					onClick={() => picker.set({ pickedOnly: !picker.pickedOnly })}
-					type="button"
+				<FilterPill
+					on={picker.pickedOnly}
+					onChange={(pickedOnly) => picker.set({ pickedOnly })}
 				>
 					Picked ({picked})
-				</button>
+				</FilterPill>
 			) : null}
 			{picker.filtered ? (
 				<button

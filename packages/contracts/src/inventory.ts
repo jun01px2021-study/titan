@@ -81,7 +81,30 @@ export type InventoryMode =
 	| "group"
 	| "delete";
 
+/** One choice of a filter and how many rows it lists. */
+export interface InventoryFacet {
+	count: number;
+	value: string;
+}
+
+/**
+ * What each filter of the inventory would list with the other filters as they
+ * are (#1547). A type or rarity that would list nothing is left out.
+ */
+export interface InventoryFacets {
+	/** Rows that stay with their owner: medals and earned Flair. */
+	locked: number;
+	/** Rarest first. */
+	qualities: InventoryFacet[];
+	/** Rows that may be listed or traded. */
+	tradable: number;
+	/** By stored item type. */
+	types: InventoryFacet[];
+}
+
 export interface InventoryPage extends PageResult<InventoryRow> {
+	/** On the first page only. */
+	facets?: InventoryFacets;
 	mode: InventoryMode;
 	owner: InventoryOwner;
 	/** `held`: copies a game, a giveaway, the lottery or a mystery box holds right now. */
