@@ -69,6 +69,11 @@ export function findDirectItemWrites(source: string): DirectWrite[] {
  * the writes it may make, each with the reason.
  */
 const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
+	"scripts/backfill-bounty-heads.ts": {
+		reason:
+			"only reads which indexes exist before the backfill (#52), which gives the heads through the gateway; no item rows",
+		writes: ["InventoryItemModel.collection"],
+	},
 	"scripts/seed-demo/sections/market-browse.ts": {
 		reason:
 			"demo seed only: dresses a seeded copy as an imported stack with an old copy number (the import's fields, which no route writes); no owner change, create or delete",

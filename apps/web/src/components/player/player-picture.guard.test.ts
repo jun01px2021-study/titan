@@ -36,6 +36,10 @@ const OWN_PICTURE_ALLOWED: Record<string, string> = {
 	"apps/web/src/components/moderation/moderation-bits.tsx": "staff tool",
 	"apps/web/src/components/staff-profile/staff-actions.tsx":
 		"staff tool: who each action in a staff member's Staff view was on",
+	"apps/web/src/lib/og/detail-art.tsx":
+		"the detail share card image: satori draws a plain <img>, not components",
+	"apps/web/src/lib/og/detail-card.tsx":
+		"the detail share card image: satori draws a plain <img>, not components",
 	"apps/web/src/lib/og/thread-card.tsx":
 		"the thread share card image: satori draws a plain <img>, not components",
 	"packages/site/src/components/player/player-picture.tsx": "the one picture",

@@ -45,7 +45,7 @@ export async function trophyShelf(
 		return EMPTY;
 	}
 	const mine = {
-		"bountyHead.claimEventId": { $type: "string" },
+		"bountyHead.claimEventId": { $type: "string" as const },
 		itemId: await bountyHeadItemId(),
 		userId: profile.userId,
 	};
