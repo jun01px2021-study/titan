@@ -34,7 +34,9 @@ describe("side panel contract block (#981)", () => {
 	});
 
 	test("shows the objective under the giver", () => {
-		expect(panel).toContain("Format_Objective(client, objective");
+		expect(panel).toContain("Format_Objective(client, out, maxlen, limit)");
+		// An empty line above it; without an objective no gap at all.
+		expect(panel).toContain('Format(out, maxlen, " \\n%s\\n", out)');
 		expect(format).toContain("#define OBJECTIVE_MAX_BYTES");
 	});
 
@@ -182,8 +184,8 @@ describe("side panel Auto mode (#1419)", () => {
 
 	test("offered blocks end in one blank line", () => {
 		expect(panel).toContain(
-			'FormatEx(block, sizeof(block), "%s %s\\n%s%s\\n \\n"'
+			'FormatEx(block, sizeof(block), "%s %s\\n%s \\n%s\\n \\n"'
 		);
-		expect(quests).toContain('"%s\\n%s/%s\\n \\n"');
+		expect(quests).toContain('"%s\\n \\n%s/%s\\n \\n"');
 	});
 });
