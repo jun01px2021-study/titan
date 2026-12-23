@@ -18,7 +18,7 @@ FIFO=/run/nav-console LOG=/var/log/srcds.log
 FIGHT=240  # seconds of play
 say() { echo; echo "=== $*"; }
 keep() { mkdir -p "$OUT"; cp "$LOG" "$OUT/console.log" 2>/dev/null || true; cat $SM/logs/errors_*.log >"$OUT/errors.log" 2>/dev/null || true; chmod -R a+rX "$OUT"; }
-die() { echo "FAILED: $*"; tail -n 60 "$LOG" 2>/dev/null || true; keep; exit 1; }
+die() { echo "FAILED: $*"; tail -n 150 "$LOG" 2>/dev/null || true; keep; exit 1; }
 as_tf2() { runuser -u tf2 -- env HOME=$T "$@"; }
 
 say "packages and TF2 (app 232250)"
@@ -98,7 +98,18 @@ bots() { smlog | grep -aoE 'Idle bots: [0-9].*' | tail -1 | tr -d '\r'; }
 wait_bots() { # seconds, text of the line
 	local end=$((SECONDS + $1))
 	while ((SECONDS < end)); do [[ $(bots) == *"$2"* ]] && return 0; sleep 2; done
+	why
 	die "wanted '$2', the last line is '$(bots)'"
+}
+why() { # no bots: what the bot manager works with, and which step brings them in
+	local c
+	say "why there are not enough bots"
+	for c in tf_bot_quota tf_bot_quota_mode tf_bot_join_after_player tf_bot_auto_vacate tf_bot_offline_practice mp_teams_unbalance_limit mp_tournament tf_training_client_message tf_allow_server_hibernation sv_pausable; do send "$c"; done
+	send status; sleep 3
+	send "echo STEP quota again"; send "tf_bot_join_after_player 0"; send "tf_bot_quota 0"; sleep 1; send "tf_bot_quota 8"; sleep 10; send status; sleep 2
+	send "echo STEP one bot by hand"; send "tf_bot_add 1 heavyweapons red noquota"; sleep 10; send status; sleep 2
+	send "echo STEP without titan-server"; send "sm plugins unload titan-server"; sleep 1
+	send "tf_bot_quota_mode fill"; send "tf_bot_join_after_player 0"; send "tf_bot_quota 8"; sleep 10; send status; sleep 3
 }
 send "tf_bot_join_after_player 0"  # no players here: let the bots in without one
 wait_bots 90 "8 bots (4 RED, 4 BLU)"
