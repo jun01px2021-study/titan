@@ -38,7 +38,10 @@ const first = (page: Page) => nameOf(list(page).first());
 /** Opens the list; a seeded account can have gift dialogs waiting over it. */
 async function openList(page: Page, path = "/servers") {
 	await page.goto(path);
-	await page.waitForLoadState("networkidle");
+	// The live stream stays open, so networkidle may never come: cap it.
+	await page
+		.waitForLoadState("networkidle", { timeout: 5000 })
+		.catch(() => undefined);
 	// Off the sidebar: it opens over the list while the pointer is on it.
 	await page.mouse.move(1000, 400);
 	const gift = page.getByRole("dialog").getByRole("button", {

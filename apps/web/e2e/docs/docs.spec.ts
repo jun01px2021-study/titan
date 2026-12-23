@@ -130,7 +130,11 @@ test.describe("docs site", () => {
 			});
 			for (const path of paths) {
 				current = path;
-				const res = await page.goto(path, { waitUntil: "networkidle" });
+				const res = await page.goto(path);
+				// Capped: one request that hangs must not use up the time of every page.
+				await page
+					.waitForLoadState("networkidle", { timeout: 8000 })
+					.catch(() => undefined);
 				expect(res?.status(), path).toBe(200);
 				const { violations } = await new AxeBuilder({ page }).analyze();
 				for (const v of violations) {
