@@ -150,7 +150,7 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	}
 	if (StrEqual(fn, CLASSSWAP_FUNCTION))
 	{
-		return ClassSwap_Apply(client, pending.choice); // the class picked from its menu
+		return ClassSwap_Apply(client); // the class changed before the consume (#1700)
 	}
 	if (StrEqual(fn, WARP_FUNCTION))
 	{
