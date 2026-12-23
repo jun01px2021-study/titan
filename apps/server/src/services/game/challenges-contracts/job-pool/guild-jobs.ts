@@ -2,7 +2,7 @@
 // the job board. A guild that picks one for the week fills its bar with every
 // member's finished run (services/guilds/contract-bars.ts), so each goal is a
 // week of play for one member and names nothing the job pool asks for in the
-// same size.
+// same size (scripts/game/job-pool.test.ts checks every goal).
 import {
 	as,
 	type JobSeed,
@@ -86,11 +86,11 @@ export const GUILD_JOBS: readonly JobSeed[] = [
 	guildJob(
 		"Class Reunion",
 		"Every trade in the guild gets a turn.",
-		kills(60, "scout"),
-		kills(60, "soldier"),
-		kills(60, "pyro"),
-		kills(60, "demoman"),
-		kills(60, "heavy")
+		kills(75, "scout"),
+		kills(75, "soldier"),
+		kills(75, "pyro"),
+		kills(75, "demoman"),
+		kills(75, "heavy")
 	),
 	guildJob(
 		"Air Superiority",

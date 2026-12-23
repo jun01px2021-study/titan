@@ -26,12 +26,66 @@ const CLASSES = [
 ];
 const ALL = [...POOL_JOBS, ...GUILD_JOBS];
 
+/** One goal in one string: its counter, size, maps and rules. */
+const goalOf = (t: JobSeed["tasks"][number]) =>
+	[t.module, t.goal, t.map, t.parameters].join("|");
+
 /** What a job asks for, in one string: two jobs must never share it. */
-const goalsOf = (job: JobSeed) =>
-	job.tasks
-		.map((t) => [t.module, t.goal, t.map, t.parameters].join("|"))
-		.sort()
-		.join(" + ");
+const goalsOf = (job: JobSeed) => job.tasks.map(goalOf).sort().join(" + ");
+
+/** Entity classes of the weapons each class can hold, as titan-law reads them. */
+const WEAPONS: Record<string, string> = {
+	demoman:
+		"bottle cannon grenadelauncher katana pipebomblauncher stickbomb sword",
+	engineer:
+		"drg_pomson robot_arm sentry_revenge shotgun_building_rescue shotgun_primary wrench",
+	heavy: "fists minigun shotgun_hwg",
+	medic: "bonesaw crossbow syringegun_medic",
+	pyro: "breakable_sign fireaxe flamethrower flaregun flaregun_revenge rocketlauncher_fireball shotgun_pyro slap",
+	scout:
+		"bat bat_fish bat_giftwrap bat_wood cleaver handgun_scout_primary handgun_scout_secondary pep_brawler_blaster pistol_scout scattergun soda_popper",
+	sniper:
+		"charged_smg club compound_bow smg sniperrifle sniperrifle_classic sniperrifle_decap",
+	soldier:
+		"katana particle_cannon raygun rocketlauncher rocketlauncher_airstrike rocketlauncher_directhit shotgun_soldier shovel",
+	spy: "knife revolver",
+};
+
+/** Counters that only go up in Mann vs. Machine (titan-law/mvm.sp, objective.sp). */
+const MVM_ONLY = new Set([
+	"collect_money",
+	"damage_tank",
+	"kill_bomb_carrier",
+	"play_wave",
+	"revive_player",
+	"use_powerup",
+]);
+/** Counters that never go up there: a round of MvM is a wave (objective.sp). */
+const NEVER_IN_MVM = new Set(["play_round", "win_round"]);
+/** Rules that only a kill can meet. */
+const KILL_ONLY_RULE = /^(?:killtype|onelife|weaponclass);/u;
+
+/** Why the game could never finish this goal, or null. */
+const impossible = (t: JobSeed["tasks"][number]): string | null => {
+	const rules = (t.parameters ?? "").split(",");
+	const mvm = t.map?.includes("mvm_") ?? false;
+	if (MVM_ONLY.has(t.module) && !mvm) {
+		return "counts in MvM only";
+	}
+	if (NEVER_IN_MVM.has(t.module) && mvm) {
+		return "never counts in MvM";
+	}
+	if (t.module !== "kill" && rules.some((rule) => KILL_ONLY_RULE.test(rule))) {
+		return "a weapon, kill type or streak rule needs a kill";
+	}
+	const cls = rules.find((rule) => rule.endsWith("!SELF"))?.split("!")[0];
+	const held = (WEAPONS[cls ?? ""] ?? "").split(" ");
+	const wrong = rules
+		.filter((rule) => rule.startsWith("weaponclass;"))
+		.map((rule) => rule.replace("weaponclass;tf_weapon_", ""))
+		.filter((weapon) => !held.includes(weapon));
+	return wrong.length > 0 ? `${cls} never holds ${wrong.join(", ")}` : null;
+};
 
 test("every goal uses a counter a plugin sends", () => {
 	const dead = ALL.flatMap((job) =>
@@ -43,6 +97,26 @@ test("every goal uses a counter a plugin sends", () => {
 	expect(Object.keys(THEME_GOALS).filter((code) => !sent.has(code))).toEqual(
 		[]
 	);
+});
+
+test("every goal can be finished: its maps, class and weapons fit its counter", () => {
+	const broken = ALL.flatMap((job) =>
+		job.tasks.flatMap((t) => {
+			const why = impossible(t);
+			return why ? [`${job.name}: ${t.description}: ${why}`] : [];
+		})
+	);
+	expect(broken).toEqual([]);
+});
+
+test("no guild contract has a goal the job pool has", () => {
+	const pool = new Set(POOL_JOBS.flatMap((job) => job.tasks.map(goalOf)));
+	const copied = GUILD_JOBS.flatMap((job) =>
+		job.tasks
+			.filter((t) => pool.has(goalOf(t)))
+			.map((t) => `${job.name}: ${t.description}`)
+	);
+	expect(copied).toEqual([]);
 });
 
 test("at least 100 jobs, each with its own name and its own goals", () => {

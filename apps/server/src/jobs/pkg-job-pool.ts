@@ -1,6 +1,7 @@
 // The job pool (#853) and the themes that feed it (#1411).
 import { endGatheringOnce } from "../services/challenges/gathering-ended";
 import { convertEndedThemes } from "../services/challenges/theme-jobs";
+import { raiseClassReunionOnce } from "../services/game/challenges-contracts/job-pool/class-reunion";
 import { seedJobPoolOnce } from "../services/game/challenges-contracts/job-pool/seed";
 import { markOffered } from "../services/progression/contract-rotation";
 import { restockContracts } from "../services/progression/contracts";
@@ -19,6 +20,10 @@ export const seedJobPoolJob = defineJob({
 	async run(ctx) {
 		const now = ctx.startedAt;
 		const seed = await seedJobPoolOnce();
+		const raised = await raiseClassReunionOnce();
+		if (raised) {
+			ctx.log("guild contract goals raised", { raised });
+		}
 		if (!seed) {
 			return { done: true, stocked: 0 };
 		}
