@@ -12,3 +12,5 @@ edf96c3433ead60b3e76c5817c40f37156ba28a5:packages/contracts/src/featured-stat-li
 # Two made-up keys (letters and digits in order) in the console cleaner test, not secrets (#1748).
 eee691889832712b1353bc7079d3522eec491b5a:apps/server/src/services/servers/console/clean.test.ts:generic-api-key:12
 eee691889832712b1353bc7079d3522eec491b5a:apps/server/src/services/servers/console/clean.test.ts:generic-api-key:13
+# The same test's made-up key built from parts (0 to F, repeated), not a secret (#1748).
+3c206f095cf4d00591c7e87b2bcec9ad1df4318b:apps/server/src/services/servers/console/clean.test.ts:generic-api-key:16
