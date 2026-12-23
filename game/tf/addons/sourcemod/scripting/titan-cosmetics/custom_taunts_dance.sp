@@ -26,7 +26,8 @@ void TauntDance_Init()
 	HookUserMessage(GetUserMessageId("PlayerTauntSoundLoopStart"), TauntDance_OnMusic, true);
 }
 
-bool TauntDance_Active(int client)
+/** For game/tests/custom-taunts-test.sp. */
+stock bool TauntDance_Active(int client)
 {
 	return s_bDancing[client];
 }
