@@ -117410,6 +117410,254 @@
 				]
 			}
 		},
+		"/api/social/drafts": {
+			"get": {
+				"operationId": "get_api_social_drafts",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"cardOff": {"type":["string","null"]},
+													"guestbook": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {"name":{"type":"string"},"steamId":{"type":"string"}},
+																"required": ["name","steamId"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"id": {"type":"string"},
+													"pictures": {"type":"array","items":{"type":"string"}},
+													"text": {"type":"string"},
+													"updatedAt": {"type":"string"}
+												},
+												"required": ["cardOff","guestbook","id","pictures","text","updatedAt"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Your drafts of posts, last saved first",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/drafts/{id}": {
+			"delete": {
+				"operationId": "delete_api_social_drafts_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"removed":{"type":"boolean","const":true}},
+									"required": ["removed"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Delete a draft of a post (posted=1 keeps its pictures)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"format": "uuid",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+						}
+					},
+					{"in":"query","name":"posted","required":false,"schema":{"type":"string","enum":["1"]}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"put": {
+				"operationId": "put_api_social_drafts_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cardOff": {"type":["string","null"]},
+										"guestbook": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"name":{"type":"string"},"steamId":{"type":"string"}},
+													"required": ["name","steamId"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"id": {"type":"string"},
+										"pictures": {"type":"array","items":{"type":"string"}},
+										"text": {"type":"string"},
+										"updatedAt": {"type":"string"}
+									},
+									"required": ["cardOff","guestbook","id","pictures","text","updatedAt"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`; `PLAYER_NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND","PLAYER_NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`DRAFT_LIMIT`",
+						"x-error-codes": ["DRAFT_LIMIT"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Save a draft of a post (safe to retry)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"format": "uuid",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"cardOff": {"anyOf":[{"type":"string","maxLength":2048},{"type":"null"}]},
+									"guestbookSteamId": {"anyOf":[{"type":"string","pattern":"^\\d{17}$"},{"type":"null"}]},
+									"pictures": {"maxItems":10,"type":"array","items":{"type":"string","maxLength":2048,"format":"uri"}},
+									"text": {"type":"string","maxLength":5000}
+								},
+								"required": ["cardOff","guestbookSteamId","pictures","text"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/social/feed": {
 			"get": {
 				"operationId": "get_api_social_feed",

@@ -12,3 +12,12 @@ export const POST_COUNTS_MAX = 50;
 
 /** The most SteamID64s one `GET /api/social/players` takes. */
 export const PLAYER_CARDS_MAX = 100;
+
+/** The writer's own drafts of posts (#240; shapes in ./post-drafts). */
+export const POST_DRAFTS_PATH = "/api/social/drafts";
+
+/** The most drafts one player keeps. */
+export const POST_DRAFT_MAX = 100;
+
+/** The most pictures in one draft, as many as the post window takes. */
+export const POST_DRAFT_PICTURES_MAX = 10;

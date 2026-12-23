@@ -17,6 +17,7 @@ import {
 } from "@hype/db";
 
 import { deleteChatLinesQuietly } from "../../chat/live/quiet-delete";
+import { eraseDrafts } from "../../social/draft-pictures";
 import {
 	accountPlans,
 	type CollectionPlan,
@@ -184,6 +185,13 @@ export async function eraseAccount(
 	const active = plans.filter(
 		(p) => p.mode === "delete" || p.mode === "anonymise"
 	);
+	try {
+		// Before the plans: the drafts say which pictures were never posted.
+		const drafts = await eraseDrafts(subject.userId);
+		bump(tally.deleted, "social_post_drafts", drafts);
+	} catch {
+		tally.failed.push("social_post_drafts");
+	}
 	for (const plan of active) {
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: one collection at a time keeps the load low

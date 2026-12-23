@@ -191,6 +191,8 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"DELETE /api/social/comments/:id",
 	"PATCH /api/social/comments/:id",
 	"PUT /api/social/comments/:id/like",
+	"DELETE /api/social/drafts/:id",
+	"PUT /api/social/drafts/:id",
 	"PUT /api/social/follows/:steamId",
 	"POST /api/social/insights/profiles/:steamId/link",
 	"POST /api/social/insights/profiles/:steamId/view",
