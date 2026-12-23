@@ -92,7 +92,7 @@ export function NameTagShelf({
 					</button>
 				</p>
 			) : (
-				<div className="flex max-h-[30vh] flex-wrap gap-2 overflow-y-auto p-1">
+				<div className="flex shrink-0 flex-wrap gap-2 p-1 md:max-h-[30vh] md:overflow-y-auto">
 					{sale.isPending
 						? SAMPLE_TILES.map((key) => (
 								<Skeleton className="size-20" key={key} />

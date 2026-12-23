@@ -47,7 +47,8 @@ function SiteRow({ children, place }: { children: ReactNode; place: string }) {
 /**
  * The player's name as others see it, in the three places it appears: game
  * chat (TF2's own look), the kill feed, and the site (profile header, post
- * author, chat). `compact` is the short form inside the picker.
+ * author, chat). `compact` is the short form inside the picker; on a phone it
+ * shows game chat only, so the search and the tags fit under it.
  */
 export function NamePreview({
 	compact = false,
@@ -124,7 +125,7 @@ export function NamePreview({
 							: " The kill feed and scoreboard show your Steam name only: TF2 draws them itself."}
 					</p>
 				</div>
-				<div className="min-w-0 space-y-1.5">
+				<div className={cn("min-w-0 space-y-1.5", compact && "max-md:hidden")}>
 					<div className="flex h-6 items-center">
 						<PreviewLabel>On the site</PreviewLabel>
 					</div>
