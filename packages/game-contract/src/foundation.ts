@@ -65,6 +65,7 @@ export const GAME_SETTINGS_SHAPE = {
 	loadoutPreset: small,
 	logo: flag,
 	lootSounds: flag,
+	lowPerformance: flag,
 	missionProgress: flag,
 	missionStats: flag,
 	missions: flag,

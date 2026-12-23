@@ -6,6 +6,7 @@ bool g_bApi;
 
 bool g_bWaveNotifications[MAXPLAYERS + 1];
 bool g_bTankNotifications[MAXPLAYERS + 1];
+bool g_bLowPerformance[MAXPLAYERS + 1]; // is not sent the fire of charged robots (titan/lowperf.inc)
 
 bool g_bAprilFools;
 bool g_bHalloween;
@@ -15,6 +16,7 @@ void Mvm_ResetClient(int client)
 {
 	g_bWaveNotifications[client] = true;
 	g_bTankNotifications[client] = true;
+	g_bLowPerformance[client] = false;
 }
 
 bool Mvm_IsHuman(int client)
@@ -28,6 +30,7 @@ void Mvm_LoadSettings(int client)
 	{
 		return;
 	}
+	g_bLowPerformance[client] = Titan_IsLowPerformance(client);
 	int value = 1;
 	g_bWaveNotifications[client] = !TitanAPI_GetSetting(client, "waveNotifications", value) || value != 0;
 	value = 1;

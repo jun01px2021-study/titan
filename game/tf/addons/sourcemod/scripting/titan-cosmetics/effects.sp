@@ -39,6 +39,11 @@ public Action Command_ToggleEffects(int client, int args)
 	{
 		return Plugin_Handled;
 	}
+	if (g_bApi && Titan_IsLowPerformance(client))
+	{
+		Cosmetics_Reply(client, TITAN_LOWPERF_TEXT);
+		return Plugin_Handled;
+	}
 	g_bHideEffects[client] = !g_bHideEffects[client];
 	if (g_bApi)
 	{

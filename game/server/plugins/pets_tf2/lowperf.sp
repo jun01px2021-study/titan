@@ -1,0 +1,52 @@
+// Low Performance Mode (titan/lowperf.inc, titantf/titan#1646): such a player is not sent the pets, their parts
+// and their particles. The entities get a SetTransmit hook only while such a player is on the server, so without
+// one a pet costs nothing more. Pets already out are hooked when the first one comes.
+
+#include <titan/lowperf>
+
+static bool s_Low[MAXPLAYERS + 1];
+static int s_LowCount;
+
+void LowPerf_Read(int client)
+{
+	LowPerf_Set(client, g_Api && !IsFakeClient(client) && Titan_IsLowPerformance(client));
+}
+
+void LowPerf_Set(int client, bool low)
+{
+	if (s_Low[client] == low)
+		return;
+	s_Low[client] = low;
+	s_LowCount += low ? 1 : -1;
+	if (!low || s_LowCount != 1)
+		return;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		LowPerf_HookRef(g_PetRef[i]);
+		LowPerf_HookRef(g_ParticleRef[i]);
+		for (int n = 0; n < ACT_PARTS; n++)
+			LowPerf_HookRef(g_Act[i].part[n]);
+	}
+}
+
+/** Every new pet, part and particle. */
+void LowPerf_Hook(int entity)
+{
+	if (s_LowCount > 0)
+		SDKHook(entity, SDKHook_SetTransmit, Hook_PetTransmit);
+}
+
+static void LowPerf_HookRef(int ref)
+{
+	int entity = ref == 0 || ref == INVALID_ENT_REFERENCE ? -1 : EntRefToEntIndex(ref);
+	if (entity <= MaxClients)
+		return;
+	SDKUnhook(entity, SDKHook_SetTransmit, Hook_PetTransmit); // from an earlier such player
+	LowPerf_Hook(entity);
+}
+
+public Action Hook_PetTransmit(int entity, int viewer)
+{
+	Titan_LetHookDecide(entity);
+	return viewer > 0 && viewer <= MaxClients && s_Low[viewer] ? Plugin_Handled : Plugin_Continue;
+}

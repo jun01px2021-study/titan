@@ -51,6 +51,10 @@ const LAUNCHER = ["launcher"] as const;
 /** The list. Game keys are the names `TitanAPI_GetSetting` uses. */
 export const PLAYER_SETTINGS = [
 	...rows("general", GAME, [
+		flag("lowPerformance", "Low Performance Mode", false, {
+			description:
+				"For a slow PC: hides pets, trails, snow, fireworks and the effects of robots and titles, for you only. The website has its own, in Customization.",
+		}),
 		flag("thirdPerson", "Third Person", false),
 		flag("pyroVision", "Pyrovision", false),
 		flag("hideEffects", "Particle Effects", false, {

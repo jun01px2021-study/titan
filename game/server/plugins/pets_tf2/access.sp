@@ -43,6 +43,8 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 {
 	if (StrEqual(section, "profile"))
 		Access_Check(client);
+	else if (StrEqual(section, "settings"))
+		LowPerf_Read(client);
 }
 
 /** A new connection: nothing is known about the player yet. */
@@ -86,6 +88,7 @@ void Access_Check(int client)
 	if (!IsClientInGame(client))
 		return;
 	Access_Read(client);
+	LowPerf_Read(client);
 	if (LockedPet(client) == 0 || PetEntity(client) == -1)
 		return;
 	KillPet(client, true);

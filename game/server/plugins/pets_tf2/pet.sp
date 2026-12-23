@@ -114,6 +114,7 @@ int NewPet(int type, const char[] classname, const float pos[3])
 	DispatchKeyValue(pet, "solid", "0"); // players and shots pass through it
 	DispatchSpawn(pet);
 	TeleportEntity(pet, pos, NULL_VECTOR, NULL_VECTOR);
+	LowPerf_Hook(pet);
 	return pet;
 }
 
@@ -273,6 +274,7 @@ void SetPetParticle(int client, int pet, const char[] effect)
 	DispatchSpawn(particle);
 	ActivateEntity(particle);
 	AcceptEntityInput(particle, "start");
+	LowPerf_Hook(particle);
 	g_ParticleRef[client] = EntIndexToEntRef(particle);
 }
 

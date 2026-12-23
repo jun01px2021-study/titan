@@ -44,6 +44,7 @@ export const gameSettingsSchema = new Schema(
 		loadoutPreset: { default: 0, type: Number }, // loadout_preset
 		logo: { default: true, type: Boolean }, // logo
 		lootSounds: { default: true, type: Boolean }, // (new) loot sounds heard
+		lowPerformance: { type: Boolean }, // (new) heavy effects hidden on the game servers, off unless turned on (#1646)
 		missionProgress: { default: true, type: Boolean }, // missionprogress
 		missionStats: { default: true, type: Boolean }, // missionstats
 		missions: { default: true, type: Boolean }, // missions

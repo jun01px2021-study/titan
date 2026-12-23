@@ -284,6 +284,7 @@ public void OnClientConnected(int client)
 public void OnClientDisconnect(int client)
 {
 	KillPet(client, false);
+	LowPerf_Set(client, false);
 	delete g_SoundTimer[client];
 }
 
@@ -388,6 +389,7 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/anim.sp"
 #include "pets_tf2/move.sp"
 #include "pets_tf2/acts.sp"
+#include "pets_tf2/lowperf.sp"
 #include "pets_tf2/parts.sp"
 #include "pets_tf2/stages.sp"
 #include "pets_tf2/near.sp"

@@ -121,7 +121,7 @@ bool Trail_Equip(int client)
 
 	g_iTrail[client] = EntIndexToEntRef(trail);
 	strcopy(g_sTrailActive[client], sizeof(g_sTrailActive[]), g_sTrail[client]);
-	SDKHook(trail, SDKHook_SetTransmit, Hook_VisibleToInstalled);
+	SDKHook(trail, SDKHook_SetTransmit, Hook_TrailTransmit);
 	return true;
 }
 
@@ -133,7 +133,7 @@ void Trail_Remove(int client)
 	g_sTrailActive[client][0] = '\0';
 	if (trail > MaxClients && IsValidEntity(trail))
 	{
-		SDKUnhook(trail, SDKHook_SetTransmit, Hook_VisibleToInstalled);
+		SDKUnhook(trail, SDKHook_SetTransmit, Hook_TrailTransmit);
 		RemoveEntity(trail);
 	}
 }

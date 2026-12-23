@@ -28,6 +28,7 @@
 #include <tf2_stocks>
 #include <ripext>
 #include <titan/api>
+#include <titan/lowperf>
 #include <titan/level>
 #include <titan/settings>
 #include <titan/version>

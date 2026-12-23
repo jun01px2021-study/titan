@@ -48,6 +48,7 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		killstreakAmount: stored?.killstreakAmount ?? 0,
 		killstreakEffect: stored?.killstreakEffect ?? 0,
 		killstreakSheen: stored?.killstreakSheen ?? 0,
+		lowPerformance: stored?.lowPerformance ?? false,
 		mvmUpgradeOrder: stored?.mvmUpgradeOrder ?? "",
 		petDye: stored?.petDye ?? 0,
 		petName: stored?.petName ?? "",

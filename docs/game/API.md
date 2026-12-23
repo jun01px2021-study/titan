@@ -723,6 +723,21 @@ Payload:
             }
           ]
         },
+        "lowPerformance": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "missionProgress": {
           "anyOf": [
             {
@@ -1808,6 +1823,9 @@ Hot paths: none
     "lootSounds": {
       "type": "boolean"
     },
+    "lowPerformance": {
+      "type": "boolean"
+    },
     "missionProgress": {
       "type": "boolean"
     },
@@ -1990,6 +2008,7 @@ Hot paths: none
     "loadoutPreset",
     "logo",
     "lootSounds",
+    "lowPerformance",
     "missionProgress",
     "missionStats",
     "missions",

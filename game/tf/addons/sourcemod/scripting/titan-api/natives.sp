@@ -329,10 +329,30 @@ public any Native_GetServerJSON(Handle plugin, int numParams)
 	return GiveToCaller(plugin, WalkJSON(g_ServerSections, path));
 }
 
+/** Low Performance Mode (titan/lowperf.inc) answers for these two, whatever is saved. */
+static bool LowPerformance_Answers(int client, const char[] key, int &answer)
+{
+	bool effects = StrEqual(key, "hideEffects");
+	char on[8];
+	if ((!effects && !StrEqual(key, "snow"))
+		|| !FlatGet(client, "settings.lowPerformance", on, sizeof(on)) || Titan_StringToIntClamped(on) == 0)
+	{
+		return false;
+	}
+	answer = effects ? 1 : 0;
+	return true;
+}
+
 public any Native_GetSetting(Handle plugin, int numParams)
 {
 	char key[64], path[PATH_LEN], value[64];
 	GetNativeString(2, key, sizeof(key));
+	int answer;
+	if (LowPerformance_Answers(GetNativeCell(1), key, answer))
+	{
+		SetNativeCellRef(3, answer);
+		return true;
+	}
 	Format(path, sizeof(path), "settings.%s", key);
 	if (!FlatGet(GetNativeCell(1), path, value, sizeof(value)) || value[0] == '\0')
 	{

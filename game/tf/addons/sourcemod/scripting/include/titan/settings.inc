@@ -198,6 +198,7 @@ stock const TitanSettingOption g_TitanSettingOptions[] =
 // key, label, section, type, access, fallback, inverted, min, max, step, unit, firstOption, optionCount, shownKey, shownValue
 stock const TitanSettingDef g_TitanSettings[] =
 {
+	{ "lowPerformance", "Low Performance Mode", 0, TitanSetting_Boolean, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "thirdPerson", "Third Person", 0, TitanSetting_Boolean, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "pyroVision", "Pyrovision", 0, TitanSetting_Boolean, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "hideEffects", "Particle Effects", 0, TitanSetting_Boolean, TitanAccess_Everyone, 0, true, 0, 0, 0, "", 0, 0, "", 0 },

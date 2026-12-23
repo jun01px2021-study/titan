@@ -30,6 +30,7 @@
 #include <tf2_stocks>
 #include <ripext>
 #include <titan/api>
+#include <titan/lowperf>
 #include <titan/version>
 #include <titan/common/entity>
 #include <titan/common/color>

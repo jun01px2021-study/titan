@@ -216,7 +216,7 @@ static int NYFx_Seeing(const float pos[3], float range, int weight, int budget, 
 	full = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if ((only != 0 && client != only) || !Seasonal_IsHuman(client))
+		if ((only != 0 && client != only) || !Seasonal_IsHuman(client) || g_bLowPerformance[client])
 		{
 			continue;
 		}

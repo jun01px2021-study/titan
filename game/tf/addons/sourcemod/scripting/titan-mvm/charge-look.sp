@@ -230,6 +230,19 @@ static void Look_Burn(int client, int tier, float now)
 		{
 			had++;
 		}
+		if (g_bLowPerformance[viewer])
+		{
+			if (view & LOOK_VIEW_LIT)
+			{
+				Look_StopFire(client, viewer); // turned on while this robot burned
+			}
+			g_iLookView[client][viewer] = view & LOOK_VIEW_LIT ? LOOK_VIEW_STOP : view & LOOK_VIEW_STOP;
+			if (!(view & LOOK_VIEW_LIT))
+			{
+				Look_StopAgain(client, viewer);
+			}
+			continue;
+		}
 		if (!isNear[viewer] || !IsClientInGame(viewer) || IsFakeClient(viewer))
 		{
 			g_iLookView[client][viewer] = view & ~LOOK_VIEW_NEAR;

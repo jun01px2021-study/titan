@@ -160,7 +160,7 @@ static bool Settings_IsServed(int client, int def)
 	}
 	static const char keys[][] = {
 		"sidePanel", "buildingHats", "footprints", "killstreakAmount", "killstreakSheen", "killstreakEffect", "saySounds", "saySoundsChat",
-		"skinWeapons", "tradeAds", "seasonalMusic", "afkServerOffer"
+		"skinWeapons", "tradeAds", "seasonalMusic", "afkServerOffer", "lowPerformance"
 	};
 	for (int i = 0; i < sizeof(keys); i++)
 	{
@@ -361,6 +361,11 @@ static void Settings_Select(int client, const char[] key)
 	if (g_TitanSettings[def].type == TitanSetting_Colour || g_TitanSettings[def].type == TitanSetting_Text)
 	{
 		Motd_OpenSite(client, "/settings/game");
+		return;
+	}
+	if ((StrEqual(key, "hideEffects") || StrEqual(key, "snow")) && g_bApi && Titan_IsLowPerformance(client))
+	{
+		Players_Reply(client, TITAN_LOWPERF_TEXT);
 		return;
 	}
 	g_bChanged[client] = true;

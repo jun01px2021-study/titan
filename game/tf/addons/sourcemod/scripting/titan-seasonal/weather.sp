@@ -256,6 +256,11 @@ public Action Command_SnowFog(int client, int args)
 		Seasonal_Reply(client, "This command can only be run by players.");
 		return Plugin_Handled;
 	}
+	if (g_bLowPerformance[client])
+	{
+		Seasonal_Reply(client, TITAN_LOWPERF_TEXT);
+		return Plugin_Handled;
+	}
 	g_bSnowSetting[client] = !g_bSnowSetting[client];
 	if (g_bApi)
 	{

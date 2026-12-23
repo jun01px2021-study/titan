@@ -155,6 +155,7 @@ char g_sTips[][] =
 	"Open the voice line menu with `/speak`, or the chat bubble menu with `/cb`.",
 	"Open the taunt menu with `/taunt`, or freeze a pose with `/pose`.",
 	"%MOTD%",
+	"Slow PC? Turn on Low Performance Mode in `/settings`, General: no pets, trails, snow or heavy effects.",
 	"Hide particle effects with `/eff`, and set the volume of Titan sounds with `/vol (0-100)`.",
 	"{{cmd:sm_chatprefix}}Type `/chatprefix` to change the prefix in front of your name in chat, or `/chatprefix short` for short numbers.",
 	"Set your field of view on every Titan server with `/fov (number)`.",

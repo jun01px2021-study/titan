@@ -150,6 +150,8 @@ export const gameSettingsSchema = z
 		loadoutPreset: zeroTo(7),
 		logo: z.boolean(),
 		lootSounds: z.boolean(),
+		// Heavy effects hidden on the game servers (#1646)
+		lowPerformance: z.boolean(),
 		missionProgress: z.boolean(),
 		missionStats: z.boolean(),
 		missions: z.boolean(),
