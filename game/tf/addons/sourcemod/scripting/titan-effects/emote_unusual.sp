@@ -5,7 +5,13 @@
 /** Of the sprite over the player's head: "<hat|taunt|weapon> <particle system>", "" without one. */
 char g_sEmoteUnusual[MAXPLAYERS + 1][96];
 
-/** The effect of the equipped copy `sprite` is drawn from. A new sprite, or a new loadout. */
+/** A new loadout: the sprite the player shows may now come from another copy. */
+void EmoteUnusual_Reload(int client)
+{
+	EmoteUnusual_Load(client, g_sCurrentEmote[client]);
+}
+
+/** The effect of the equipped copy `sprite` is drawn from. */
 void EmoteUnusual_Load(int client, const char[] sprite)
 {
 	g_sEmoteUnusual[client][0] = '\0';

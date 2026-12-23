@@ -136,7 +136,7 @@ void Cache_Load(int client)
 	Cache_SlotString(client, "deathcry", "function", g_sDeathCry[client], EFFECT_FN_LEN);
 	Cache_SlotString(client, "trail", "function", g_sTrail[client], PLATFORM_MAX_PATH);
 	Cache_SlotString(client, "afksprite", "function", g_sAfkSprite[client], EFFECT_FN_LEN);
-	EmoteUnusual_Load(client, g_sCurrentEmote[client]);
+	EmoteUnusual_Reload(client);
 
 	Cache_Music(client, "dispenser", g_sDispenserTheme[client], g_fDispenserLength[client],
 		g_sDispenserName[client], g_sDispenserQuality[client]);
