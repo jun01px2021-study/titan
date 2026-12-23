@@ -48,7 +48,7 @@ const ITEM_EFFECT_SLOTS: [string, LoadoutSlotSpec][] = [
 	["deadtag", { category: "Dead Tag", id: 68, label: "*DEAD* Tag" }],
 	...numbered(
 		"chatbubble",
-		"Chat Bubble",
+		"Bubble",
 		"Chat Bubble",
 		[69, 70, 71, 72, 73, 74, 75, 76]
 	),
