@@ -183,6 +183,7 @@ export interface WithdrawBlock {
 export interface WithdrawFacts {
 	/** Refined the player may still withdraw today; null while unknown. */
 	dailyRoom: number | null;
+	/** The gems that can be withdrawn, not the whole balance. */
 	gems: number;
 	hasTradeUrl: boolean;
 	picks: Picks;
@@ -291,8 +292,8 @@ export function withdrawBlock(facts: WithdrawFacts): WithdrawBlock | null {
 	const total = linesTotal(lines);
 	if (total > gems) {
 		return {
-			detail: `You have ${formatNumberFull(gems)} gems and need ${formatNumberFull(total - gems)} more.`,
-			title: "Not enough gems",
+			detail: `You can withdraw ${formatNumberFull(gems)} gems and need ${formatNumberFull(total - gems)} more.`,
+			title: "Not enough gems to withdraw",
 		};
 	}
 	return null;

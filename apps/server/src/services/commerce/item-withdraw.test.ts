@@ -269,6 +269,8 @@ describe("ordering", () => {
 			gemsSpent: 4000,
 			status: "pending",
 		});
+		const stored = await ExchangeOrderModel.findById(order.id).lean();
+		expect(stored?.gemsWithdrawable).toBe(4000);
 		expect(order.items.map((item) => item.assetId)).toEqual(["1", "2"]);
 		expect((await rowNamed("Scattergun"))?.available).toBe(1);
 		expect(await ledgerOf(player, "exchange.withdraw")).toHaveLength(1);

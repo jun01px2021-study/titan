@@ -1,0 +1,103 @@
+// The two parts of a gem balance at the Bank and the Supply Store (#524): a
+// withdrawal takes only gems that can be withdrawn and writes how many on the
+// order, and a refund or a cancel gives each part its own gems back.
+import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+
+import { ExchangeOrderModel, mongoose, StockModel } from "@hype/db";
+
+import { exchangeOverview, getStock, withdrawGems } from "./exchange";
+import { processOrders } from "./exchange-admin";
+import { cancelWithdrawal } from "./exchange-cancel";
+import { buySupplyOffer, cancelSupplyOrder } from "./supply/orders";
+import { key, makeOffer } from "./supply/supply-fixtures";
+import {
+	makeUser,
+	type Oid,
+	profileOf,
+	race,
+	setupTestDb,
+} from "./test-helpers";
+import { openWithdrawals } from "./testing/open-withdrawals";
+
+setupTestDb("withdrawable-gems");
+beforeAll(openWithdrawals);
+beforeEach(async () => {
+	await StockModel.deleteMany({});
+	await StockModel.create({ priceCents: 5, quantity: 50, type: "refined" });
+});
+
+const makePlayer = (gems: number, gemsWithdrawable: number) =>
+	makeUser({ gems }, { gemsWithdrawable });
+
+/** [all gems, the part that can be withdrawn]. */
+const partsOf = async (userId: Oid) => {
+	const profile = await profileOf(userId);
+	return [profile?.gems, profile?.gemsWithdrawable];
+};
+
+describe("withdrawing", () => {
+	test("the order says how many gems came from the withdrawable part", async () => {
+		const player = await makePlayer(5000, 3000);
+		const { order } = await withdrawGems(player, 2, key());
+		expect(await partsOf(player)).toEqual([3000, 1000]);
+		const stored = await ExchangeOrderModel.findById(order.id).lean();
+		expect(stored).toMatchObject({ gemsSpent: 2000, gemsWithdrawable: 2000 });
+	});
+
+	test("gems for spending here only are refused, with nothing taken", async () => {
+		const player = await makePlayer(5000, 1000);
+		await expect(withdrawGems(player, 2, key())).rejects.toMatchObject({
+			code: "INSUFFICIENT_FUNDS",
+		});
+		expect(await partsOf(player)).toEqual([5000, 1000]);
+		expect(await ExchangeOrderModel.countDocuments({ userId: player })).toBe(0);
+		expect((await getStock()).refined.quantity).toBe(50);
+	});
+
+	test("two requests at once with gems for one make one order", async () => {
+		const player = await makePlayer(5000, 1000);
+		const { ok } = await race(2, () => withdrawGems(player, 1, key()));
+		expect(ok).toHaveLength(1);
+		expect(await partsOf(player)).toEqual([4000, 0]);
+		expect((await getStock()).refined.quantity).toBe(49);
+	});
+
+	test("the Bank page gets both amounts", async () => {
+		const player = await makePlayer(5000, 1000);
+		expect((await exchangeOverview(player)).wallets).toMatchObject({
+			gems: 5000,
+			gemsWithdrawable: 1000,
+		});
+	});
+});
+
+describe("giving gems back", () => {
+	test("a cancelled withdrawal can be withdrawn again", async () => {
+		const player = await makePlayer(5000, 2000);
+		const { order } = await withdrawGems(player, 2, key());
+		await cancelWithdrawal(player, order.id);
+		await cancelWithdrawal(player, order.id);
+		expect(await partsOf(player)).toEqual([5000, 2000]);
+	});
+
+	test("so can one that staff refunded", async () => {
+		const player = await makePlayer(5000, 2000);
+		const { order } = await withdrawGems(player, 2, key());
+		await processOrders(
+			"refund",
+			{ orderId: order.id },
+			{ id: new mongoose.Types.ObjectId(), name: "admin" }
+		);
+		expect(await partsOf(player)).toEqual([5000, 2000]);
+	});
+
+	test("a cancelled Supply Store order gives each part its own gems", async () => {
+		const player = await makePlayer(1000, 600);
+		const price = { currency: "gems" as const, price: 700 };
+		const offerId = await makeOffer(price);
+		const { order } = await buySupplyOffer(player, offerId, price, key());
+		expect(await partsOf(player)).toEqual([300, 300]);
+		await cancelSupplyOrder(player, order.id);
+		expect(await partsOf(player)).toEqual([1000, 600]);
+	});
+});

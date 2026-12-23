@@ -42,7 +42,8 @@ const sources = (): string[] =>
 
 const UPDATE =
 	/\b(?:ProfileModel|collection\(\s*["']profiles["']\s*\))\s*\.\s*(?:updateOne|updateMany|findOneAndUpdate|findByIdAndUpdate|bulkWrite)\s*\(/gu;
-const CURRENCY = /["']?\b(?:credits|gems|luckycoins|tokens)\b["']?\s*:/u;
+const CURRENCY =
+	/["']?\b(?:credits|gems|gemsWithdrawable|luckycoins|tokens)\b["']?\s*:/u;
 const OPERATOR = /\$(?:inc|set)\b/u;
 
 describe("wallet writes (#816)", () => {

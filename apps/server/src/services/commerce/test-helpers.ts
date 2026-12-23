@@ -57,6 +57,7 @@ export async function makeUser(
 	await ProfileModel.create({
 		credits: balances.credits ?? 0,
 		gems: balances.gems ?? 0,
+		gemsWithdrawable: balances.gems ?? 0,
 		name: `user${steamSeq}`,
 		steamId: String(steamSeq),
 		tradeUrl: ownTradeUrl(String(steamSeq)),

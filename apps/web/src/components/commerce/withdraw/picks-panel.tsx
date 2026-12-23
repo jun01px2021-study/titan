@@ -174,7 +174,7 @@ export function PickList({
 	);
 }
 
-/** The total, and what it leaves of the player's gems. */
+/** The total, and what it leaves of the gems the player can withdraw. */
 export function PickSummary({ gems, total }: { gems: number; total: number }) {
 	const left = gems - total;
 	return (
@@ -186,7 +186,7 @@ export function PickSummary({ gems, total }: { gems: number; total: number }) {
 				</dd>
 			</div>
 			<div className="flex items-baseline justify-between gap-3 text-muted-foreground">
-				<dt>Your gems after</dt>
+				<dt>Left to withdraw</dt>
 				<dd>
 					{left < 0 ? (
 						<span className="font-medium text-destructive tabular-nums">

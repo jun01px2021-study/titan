@@ -116,13 +116,11 @@ const profileSchema = new Schema(
 		 */
 		gameSettingsUpdatedAt: { default: () => new Map(), of: Date, type: Map },
 		gems: { default: 0, min: 0, type: Number }, // gems
+		gemsWithdrawable: { min: 0, type: Number }, // new: the part of `gems` that can leave as TF2 items (lib/gem-parts.ts); absent until counted
 		/** (new) A used Golden Key waiting for the next chest (#1050); unset when that chest opens. */
 		goldenKeyAt: { required: false, type: Date },
-		/**
-		 * A write lock bumped in the transaction of each new market listing (market/shelves.ts):
-		 * two at once by one player conflict, so the second counts again and no shelf is taken
-		 * twice. Nobody reads it.
-		 */
+		// A write lock, never read: two market listings at once by one player conflict, so no
+		// shelf is taken twice (market/shelves.ts).
 		listingWrites: { required: false, type: Number },
 		joinedAt: { default: Date.now, type: Date }, // joined
 		lastPlayedAt: { type: Date }, // lastplayed
@@ -203,6 +201,7 @@ const ledgerEntrySchema = new Schema(
 		createdAt: { default: Date.now, immutable: true, type: Date },
 		currency: { enum: CURRENCY_FIELDS, required: true, type: String },
 		delta: { required: true, type: Number },
+		gemsWithdrawable: { type: Number }, // gem rows: how much of `delta` is withdrawable gems (lib/gem-parts.ts)
 		meta: { type: Mixed },
 		reason: { required: true, type: String }, // e.g. "shop.purchase", "coinflip.win"
 		refId: { type: String }, // stringified id of the referenced document

@@ -6,6 +6,7 @@ import {
 	LedgerEntryModel,
 	ProfileModel,
 } from "../models/core";
+import { moveGemParts } from "./gem-parts";
 import { withTransaction } from "./tx";
 
 export { CURRENCY_FIELDS, type Currency } from "../models/core";
@@ -34,8 +35,12 @@ export class InsufficientFunds extends Error {
 	readonly code = "INSUFFICIENT_FUNDS";
 	readonly currency: Currency;
 	readonly required: number;
-	constructor(currency: Currency, required: number) {
-		super(`Insufficient ${currency}: ${required} required`);
+	constructor(
+		currency: Currency,
+		required: number,
+		message = `Insufficient ${currency}: ${required} required`
+	) {
+		super(message);
 		this.name = "InsufficientFunds";
 		this.currency = currency;
 		this.required = required;
@@ -113,10 +118,37 @@ function reportChanges(changes: WalletChange[]): void {
 }
 
 /**
+ * How a change of gems moves their withdrawable part; null when it has none.
+ * A withdrawal of more than that part holds is refused.
+ */
+async function gemPartOf(
+	userId: UserIdLike,
+	delta: number,
+	{ meta, reason, ref }: WalletOptions,
+	session: ClientSession
+): Promise<{ after: number; before: number } | null> {
+	if (delta === 0) {
+		return null;
+	}
+	const refId = ref?.id ? String(ref.id) : undefined;
+	const move = { delta, meta, reason, refId, refType: ref?.type };
+	const part = await moveGemParts(userId, move, session);
+	if (part && part.after < 0) {
+		throw new InsufficientFunds(
+			"gems",
+			-delta,
+			`Only ${part.before} of your gems can be withdrawn, ${-delta} required`
+		);
+	}
+	return part;
+}
+
+/**
  * Atomically apply several deltas (possibly across currencies) to ONE profile.
  * Negative deltas are guarded with `$gte` so balances never go below zero;
  * throws `InsufficientFunds` (for the first currency that is short) otherwise.
  * Appends one LedgerEntry per non-zero delta. Returns balances after the op.
+ * A gem change moves the withdrawable part with it (./gem-parts).
  */
 export async function applyDeltas(
 	userId: UserIdLike,
@@ -141,13 +173,18 @@ export async function applyDeltas(
 					filter[currency] = { $gte: -delta };
 				}
 			}
+			// Read in this transaction: a second change at once conflicts and retries.
+			const part = await gemPartOf(userId, deltas.gems ?? 0, options, session);
+			const update = part
+				? { $inc: inc, $set: { gemsWithdrawable: part.after } }
+				: { $inc: inc };
 			const projection = Object.fromEntries(CURRENCY_FIELDS.map((c) => [c, 1]));
 			const updated = entries.length
-				? await ProfileModel.findOneAndUpdate(
-						filter,
-						{ $inc: inc },
-						{ projection, returnDocument: "after", session }
-					).lean<Partial<Balances>>()
+				? await ProfileModel.findOneAndUpdate(filter, update, {
+						projection,
+						returnDocument: "after",
+						session,
+					}).lean<Partial<Balances>>()
 				: await ProfileModel.findOne({ userId }, projection, {
 						session,
 					}).lean<Partial<Balances>>();
@@ -177,6 +214,10 @@ export async function applyDeltas(
 						balanceAfter: balances[currency],
 						currency,
 						delta,
+						gemsWithdrawable:
+							part && currency === "gems"
+								? part.after - part.before
+								: undefined,
 						meta: options.meta,
 						reason: options.reason,
 						refId: options.ref?.id ? String(options.ref.id) : undefined,

@@ -14,6 +14,7 @@ import {
 	type StockType,
 } from "@hype/db";
 import { createdAtOf } from "@hype/db/lib/created-at";
+import { withdrawableGemsOf } from "@hype/db/lib/gem-parts";
 import { pageResult } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 import { applyDeltas, type Balances, debit } from "@hype/db/lib/wallet";
@@ -51,6 +52,8 @@ export interface ExchangeOrderLean {
 	/** Absent on a legacy row whose date was NULL: see `orderDate`. */
 	date?: Date | null;
 	gemsSpent?: number;
+	/** Withdrawals: gems of it from the withdrawable part; absent = not checked. */
+	gemsWithdrawable?: number;
 	/** Staff member who closed it (deliver / fail / refund). */
 	handledById?: ObjectId | null;
 	/** The picked TF2 items of a withdrawal (./item-withdraw). */
@@ -302,6 +305,8 @@ export function withdrawGems(
 						{
 							amount: refined * SCRAP_PER_REFINED,
 							gemsSpent: gemsCost,
+							// The debit below takes them all from there, or undoes the order.
+							gemsWithdrawable: gemsCost,
 							idempotencyKey,
 							status: "pending",
 							steamId: profile.steamId,
@@ -361,7 +366,7 @@ export async function requestMetalWithdrawal(
 /** Exchange dashboard (external/exchange index.php). */
 export async function exchangeOverview(userId: Id) {
 	const uid = new mongoose.Types.ObjectId(String(userId));
-	const [profile, stats, recent, stock, queue] = await Promise.all([
+	const [profile, stats, recent, stock, queue, parts] = await Promise.all([
 		getProfileByUserId(userId),
 		ExchangeOrderModel.aggregate<{ count: number; last: Date | null }>([
 			{ $match: { userId: uid } },
@@ -373,6 +378,7 @@ export async function exchangeOverview(userId: Id) {
 			.lean<ExchangeOrderLean[]>(),
 		getStock(),
 		ExchangeOrderModel.countDocuments({ status: "pending" }),
+		withdrawableGemsOf([uid]),
 	]);
 	return {
 		hasTradeUrl: hasOwnTradeUrl(profile),
@@ -384,6 +390,8 @@ export async function exchangeOverview(userId: Id) {
 		wallets: {
 			credits: profile.credits ?? 0,
 			gems: profile.gems ?? 0,
+			/** The part of `gems` that can be withdrawn as TF2 items. */
+			gemsWithdrawable: parts.get(String(uid)) ?? 0,
 			luckycoins: profile.luckycoins ?? 0,
 			xp: profile.score ?? 0,
 		},

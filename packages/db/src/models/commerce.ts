@@ -186,6 +186,11 @@ const exchangeOrderSchema = new Schema(
 		date: { default: Date.now, type: Date }, // date
 		/** Gems debited for this order (Withdraw / Sell) — used for exact refunds. */
 		gemsSpent: { default: 0, type: Number },
+		/**
+		 * Gem withdrawals: how many of `gemsSpent` came from the withdrawable part
+		 * (@hype/db/lib/gem-parts). Absent on an order from before that was checked.
+		 */
+		gemsWithdrawable: { type: Number },
 		handledAt: { type: Date },
 		handledById: { ref: "User", type: ObjectId }, // new: admin who delivered/failed it
 		/** Per-user idempotency key (double-click protection). */

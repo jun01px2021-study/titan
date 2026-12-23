@@ -43,7 +43,7 @@ export function useWithdrawal(
 	const total = linesTotal(lines);
 	const block = withdrawBlock({
 		dailyRoom: requirements ? dailyRoom(requirements) : null,
-		gems: data.wallets.gems,
+		gems: data.wallets.gemsWithdrawable,
 		hasTradeUrl: data.hasTradeUrl,
 		picks,
 		requirements: requirements?.requirements ?? null,

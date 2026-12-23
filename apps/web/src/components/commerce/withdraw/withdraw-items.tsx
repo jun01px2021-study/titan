@@ -48,13 +48,23 @@ const BOT_STATE = {
 	{ dot: string; text: string } | null
 >;
 
+/** One of the two gem amounts: what it is for, then how many. */
+function GemPart({ label, value }: { label: string; value: number }) {
+	return (
+		<span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-tint px-2.5 text-sm">
+			<span className="text-muted-foreground">{label}</span>
+			<ExactGems className="font-semibold" value={value} />
+		</span>
+	);
+}
+
 function Heading({
 	delivery,
-	gems,
+	wallets: { gems, gemsWithdrawable },
 }: {
 	/** Undefined while it loads. */
 	delivery: ItemDeliveryState | undefined;
-	gems: number;
+	wallets: ExchangeOverview["wallets"];
 }) {
 	const state = delivery ? BOT_STATE[delivery] : null;
 	return (
@@ -75,13 +85,16 @@ function Heading({
 						{state.text}
 					</span>
 				) : null}
-				<span className="inline-flex h-7 items-center rounded-full bg-tint px-2.5 font-semibold text-sm">
-					<ExactGems value={gems} />
-				</span>
+				<GemPart label="Can withdraw" value={gemsWithdrawable} />
+				<GemPart label="Spend here only" value={gems - gemsWithdrawable} />
 			</div>
 			<p className="text-muted-foreground text-sm">
 				Everything Titan Bot can give, Refined Metal and keys too. It comes to
 				you as a Steam trade offer.
+			</p>
+			<p className="text-muted-foreground text-sm">
+				Gems you bought or earned by playing on our servers can be withdrawn.
+				All others, like gems from another player, are for spending here.
 			</p>
 		</header>
 	);
@@ -181,7 +194,7 @@ export function WithdrawItems({
 }) {
 	const withdrawal = useWithdrawal(data, requirements);
 	const { block, count, picks, query, stock, total } = withdrawal;
-	const { gems } = data.wallets;
+	const { gemsWithdrawable: gems } = data.wallets;
 	const orders = useItemOrders().data?.items ?? NO_ORDERS;
 	const itemOrders = shownItemOrders(orders, Date.now());
 	const metalOrders = openMetalOrders(orders);
@@ -209,7 +222,7 @@ export function WithdrawItems({
 	);
 	return (
 		<div className="space-y-4">
-			<Heading delivery={query.data?.delivery} gems={gems} />
+			<Heading delivery={query.data?.delivery} wallets={data.wallets} />
 			<div className="grid items-start gap-x-6 gap-y-4 lg:grid-cols-[minmax(0,1fr)_21.5rem] lg:grid-rows-[auto_1fr]">
 				{hasOrders ? (
 					<PlacedOrders

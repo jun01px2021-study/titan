@@ -141,6 +141,8 @@ async function place(
 			{
 				amount: price.scrap,
 				gemsSpent: price.gems,
+				// The debit below takes them all from there, or undoes the order.
+				gemsWithdrawable: price.gems,
 				idempotencyKey,
 				items: picked.map(storedItem),
 				status: "pending",

@@ -250,7 +250,14 @@ export interface ExchangeOverview {
 	recent: ExchangeOrder[];
 	stock: StockInfo;
 	transactions: number;
-	wallets: { credits: number; gems: number; luckycoins: number; xp: number };
+	wallets: {
+		credits: number;
+		gems: number;
+		/** The part of `gems` that can be withdrawn as TF2 items. */
+		gemsWithdrawable: number;
+		luckycoins: number;
+		xp: number;
+	};
 }
 
 export interface OrderHistory extends Paged<ExchangeOrder> {
