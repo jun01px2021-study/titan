@@ -152,6 +152,7 @@ function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		saySounds: stored?.saySounds ?? true,
 		saySoundsChat: stored?.saySoundsChat ?? true,
 		sidePanel: stored?.sidePanel ?? 1,
+		skinWeapons: stored?.skinWeapons ?? true,
 		sprayRulesSeen: stored?.sprayRulesSeen ?? false,
 	};
 }

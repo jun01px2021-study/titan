@@ -67,6 +67,7 @@ export const gameSettingsSchema = new Schema(
 		saySoundsChat: { type: Boolean }, // (new) say sound messages in chat, on unless turned off
 		shortChatPrefix: { default: false, type: Boolean }, // shortchatprefix
 		sidePanel: { type: Number }, // (new) side panel: 0 manual, 1 auto; no default here, so only a choice is stored (#1419)
+		skinWeapons: { type: Boolean }, // (new) Golden and Ice skins cover weapons, on unless turned off (#1549)
 		snow: { default: true, type: Boolean }, // snow
 		spectators: { default: 1, type: Number }, // spectators
 		sprayRulesSeen: { type: Boolean }, // (new) accepted the spray rules in game; no row in the list

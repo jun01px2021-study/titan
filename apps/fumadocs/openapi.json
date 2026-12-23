@@ -37606,6 +37606,10 @@
 													"description": "Killstreak Sheen. Used by: game."
 												},
 												"killstreakEffect": {"type":"number","enum":[0,1,2,3,4,5,6,7],"description":"Killstreaker. Used by: game."},
+												"skinWeapons": {
+													"type": "boolean",
+													"description": "Skin Covers Weapons. Golden and Ice skins cover your weapons too. In game: !skins. Used by: game."
+												},
 												"mute": {
 													"type": "boolean",
 													"description": "Custom Item Sounds. Battle Cries, Dispenser Music, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
@@ -37848,6 +37852,7 @@
 												"killstreakAmount",
 												"killstreakSheen",
 												"killstreakEffect",
+												"skinWeapons",
 												"mute",
 												"volume",
 												"radioVolume",
@@ -38127,6 +38132,10 @@
 													"description": "Killstreak Sheen. Used by: game."
 												},
 												"killstreakEffect": {"type":"number","enum":[0,1,2,3,4,5,6,7],"description":"Killstreaker. Used by: game."},
+												"skinWeapons": {
+													"type": "boolean",
+													"description": "Skin Covers Weapons. Golden and Ice skins cover your weapons too. In game: !skins. Used by: game."
+												},
 												"mute": {
 													"type": "boolean",
 													"description": "Custom Item Sounds. Battle Cries, Dispenser Music, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
@@ -38369,6 +38378,7 @@
 												"killstreakAmount",
 												"killstreakSheen",
 												"killstreakEffect",
+												"skinWeapons",
 												"mute",
 												"volume",
 												"radioVolume",
@@ -38624,6 +38634,10 @@
 									},
 									"killstreakSheen": {"type":"number","enum":[0,1,2,3,4,5,6,7],"description":"Killstreak Sheen. Used by: game."},
 									"killstreakEffect": {"type":"number","enum":[0,1,2,3,4,5,6,7],"description":"Killstreaker. Used by: game."},
+									"skinWeapons": {
+										"type": "boolean",
+										"description": "Skin Covers Weapons. Golden and Ice skins cover your weapons too. In game: !skins. Used by: game."
+									},
 									"mute": {
 										"type": "boolean",
 										"description": "Custom Item Sounds. Battle Cries, Dispenser Music, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
@@ -40366,6 +40380,7 @@
 									"saySoundsChat": {"type":"boolean"},
 									"shortChatPrefix": {"type":"boolean"},
 									"sidePanel": {"type":"integer","minimum":0,"maximum":1},
+									"skinWeapons": {"type":"boolean"},
 									"snow": {"type":"boolean"},
 									"spectators": {"type":"integer","minimum":0,"maximum":2},
 									"supplyFaucets": {"type":"boolean"},

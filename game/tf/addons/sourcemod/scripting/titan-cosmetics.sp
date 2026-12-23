@@ -13,8 +13,8 @@
 // last-write-wins against website edits). Third person and "hide effects"
 // are `Profile.gameSettings` keys written with TitanAPI_SetSetting.
 //
-// Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_apply, skin_statue, skin_covers,
-// ragdolls, body, respawn_data, respawn, thirdperson, taunt_data, taunt, pose, zombie,
+// Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_apply, skin_statue, skin_copy,
+// skin_covers, skin_weapons, ragdolls, body, respawn_data, respawn, thirdperson, taunt_data, taunt, pose, zombie,
 // speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets.
 //
 // Footprints, killstreaks, sheens, building hats, say sounds, the spray rules and the pet used
@@ -59,7 +59,9 @@
 #include "titan-cosmetics/skin.sp"
 #include "titan-cosmetics/skin_apply.sp"
 #include "titan-cosmetics/skin_statue.sp"
+#include "titan-cosmetics/skin_copy.sp"
 #include "titan-cosmetics/skin_covers.sp"
+#include "titan-cosmetics/skin_weapons.sp"
 #include "titan-cosmetics/ragdolls.sp"
 #include "titan-cosmetics/body.sp"
 #include "titan-cosmetics/respawn_data.sp"
@@ -113,6 +115,7 @@ public void OnPluginStart()
 	Effects_Init();
 	Skin_Init();
 	SkinStatue_Init();
+	SkinWeapons_Init();
 	Ragdolls_Init();
 	Body_Init();
 	Respawn_Init();
@@ -180,6 +183,7 @@ public void OnMapStart()
 
 public void OnMapEnd()
 {
+	SkinCopy_OnMapEnd();
 	Taunt_OnMapEnd();
 	Radio_OnMapEnd();
 }
@@ -191,12 +195,13 @@ public void OnEntityCreated(int entity, const char[] classname)
 
 public void OnEntityDestroyed(int entity)
 {
-	SkinCovers_OnDestroyed(entity);
+	SkinCopy_OnDestroyed(entity);
 }
 
 public void OnClientPutInServer(int client)
 {
 	Ragdolls_OnClient(client);
+	SkinWeapons_OnClient(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -237,6 +242,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	{
 		bool thirdPerson = g_bThirdPerson[client];
 		Effects_LoadSettings(client);
+		SkinWeapons_Load(client);
 		ThirdPerson_OnSettings(client, thirdPerson);
 		Pyrovision_Apply(client);
 		Radio_OnSettings(client);
@@ -355,7 +361,7 @@ public void Event_PlayerClass(Event event, const char[] name, bool dontBroadcast
 public void TF2_OnConditionAdded(int client, TFCond condition)
 {
 	// Bots too: the live test drives the skin on bots (skin_livetest.sp).
-	SkinApply_OnCondition(client, condition);
+	SkinApply_OnCondition(client, condition, true);
 	if (!Cosmetics_IsHuman(client) || !IsPlayerAlive(client))
 	{
 		return;
@@ -372,7 +378,7 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 
 public void TF2_OnConditionRemoved(int client, TFCond condition)
 {
-	SkinApply_OnCondition(client, condition);
+	SkinApply_OnCondition(client, condition, false);
 	if (!Cosmetics_IsHuman(client) || !IsPlayerAlive(client))
 	{
 		return;

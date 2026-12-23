@@ -108,7 +108,7 @@ describe("settings from outside the game", () => {
 		expect(await settings()).toMatchObject({ sidePanel: 1 });
 	});
 
-	test("only a choice is stored for footprints, killstreaks, hats and say sounds (#1494, #416)", async () => {
+	test("only a choice is stored for footprints, killstreaks, hats, say sounds and skin weapons (#1494, #416, #1549)", async () => {
 		const { profileId, settings, sim } = await connected();
 		const defaults = {
 			buildingHats: true,
@@ -118,6 +118,7 @@ describe("settings from outside the game", () => {
 			killstreakSheen: 0,
 			saySounds: true,
 			saySoundsChat: true,
+			skinWeapons: true,
 			sprayRulesSeen: false,
 		};
 		expect(await settings()).toMatchObject(defaults);
@@ -133,6 +134,7 @@ describe("settings from outside the game", () => {
 				killstreakEffect: 7,
 				killstreakSheen: 3,
 				saySounds: 0,
+				skinWeapons: 0,
 				sprayRulesSeen: 1,
 			},
 		});
@@ -145,6 +147,7 @@ describe("settings from outside the game", () => {
 			killstreakSheen: 3,
 			saySounds: false,
 			saySoundsChat: true,
+			skinWeapons: false,
 			sprayRulesSeen: true,
 		});
 	});

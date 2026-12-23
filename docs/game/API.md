@@ -949,6 +949,21 @@ Payload:
           "minimum": 0,
           "maximum": 1000
         },
+        "skinWeapons": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "snow": {
           "anyOf": [
             {
@@ -1826,6 +1841,9 @@ Hot paths: none
       "minimum": 0,
       "maximum": 1000
     },
+    "skinWeapons": {
+      "type": "boolean"
+    },
     "snow": {
       "type": "boolean"
     },
@@ -1934,6 +1952,7 @@ Hot paths: none
     "saySoundsChat",
     "shortChatPrefix",
     "sidePanel",
+    "skinWeapons",
     "snow",
     "spectators",
     "sprayRulesSeen",

@@ -159,7 +159,8 @@ static bool Settings_IsServed(int client, int def)
 		return Settings_UpgradeOrder(client, own);
 	}
 	static const char keys[][] = {
-		"sidePanel", "buildingHats", "footprints", "killstreakAmount", "killstreakSheen", "killstreakEffect", "saySounds", "saySoundsChat"
+		"sidePanel", "buildingHats", "footprints", "killstreakAmount", "killstreakSheen", "killstreakEffect", "saySounds", "saySoundsChat",
+		"skinWeapons"
 	};
 	for (int i = 0; i < sizeof(keys); i++)
 	{

@@ -174,6 +174,7 @@ export const gameSettingsSchema = z
 		shortChatPrefix: z.boolean(),
 		// Side panel lines: the tracked list, 0 = own order, 1 = closest to complete first (#1419)
 		sidePanel: zeroTo(1),
+		skinWeapons: z.boolean(),
 		snow: z.boolean(),
 		spectators: zeroTo(2),
 		supplyFaucets: z.boolean(),

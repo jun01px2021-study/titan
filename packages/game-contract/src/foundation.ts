@@ -87,6 +87,7 @@ export const GAME_SETTINGS_SHAPE = {
 	saySoundsChat: flag,
 	shortChatPrefix: flag,
 	sidePanel: small,
+	skinWeapons: flag,
 	snow: flag,
 	spectators: small,
 	sprayRulesSeen: flag,

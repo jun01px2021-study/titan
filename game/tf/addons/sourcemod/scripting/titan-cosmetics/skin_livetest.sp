@@ -10,7 +10,8 @@
 //     health and primary weapon stay the same. A clear takes it all off;
 //   - Golden (#1346) and Ice (#1487) on each class's bot are that class's statue
 //     models, merged onto the hidden class model like the others, with the hat
-//     covered (Golden) or tinted (Ice), and off again with the skin;
+//     and the weapon in the hands covered (Golden) or tinted (Ice), and off
+//     again with the skin;
 //   - on the Spy's bot (#109): while disguised the plain class model shows (no
 //     wearable, no custom model, not hidden), also when a skin is picked during
 //     the disguise; when it drops the skin is back. Cloaked: no wearable and
@@ -135,7 +136,7 @@ static void SkinLiveTest_Class(int client, int cls)
 		SkinLiveTest_Pick(client, "");
 		SkinLiveTest_Off(client, "%s off %s", name, g_sClassNames[cls]);
 	}
-	char shown[PLATFORM_MAX_PATH];
+	char shown[PLATFORM_MAX_PATH], weapon[128];
 	SkinStatue_TestHat(client);
 	for (int kind = 0; kind < sizeof(g_sStatueSkin); kind++)
 	{
@@ -145,9 +146,12 @@ static void SkinLiveTest_Class(int client, int cls)
 		int hats = 0;
 		int done = SkinCovers_Count(client, kind, hats);
 		TitanTest_Check(hats > 0 && done == hats, "%s on %s: %d of %d hats match", g_sStatueSkin[kind], g_sClassNames[cls], done, hats);
+		bool armed = SkinWeapons_Shows(client, kind, weapon, sizeof(weapon));
+		TitanTest_Check(armed, "%s on %s: weapon matches: %s", g_sStatueSkin[kind], g_sClassNames[cls], weapon);
 		SkinLiveTest_Pick(client, "");
 		SkinLiveTest_Off(client, "%s off %s", g_sStatueSkin[kind], g_sClassNames[cls]);
 		TitanTest_Check(SkinCovers_Clean(client), "%s off %s: the hats look normal", g_sStatueSkin[kind], g_sClassNames[cls]);
+		TitanTest_Check(SkinWeapons_Clean(client), "%s off %s: the weapons look normal", g_sStatueSkin[kind], g_sClassNames[cls]);
 	}
 }
 

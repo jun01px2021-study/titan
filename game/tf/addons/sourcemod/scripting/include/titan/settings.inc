@@ -256,6 +256,7 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "killstreakAmount", "Killstreak on Spawn", 6, TitanSetting_Integer, TitanAccess_Everyone, 0, false, 0, 100, 5, "", 0, 0, "", 0 },
 	{ "killstreakSheen", "Killstreak Sheen", 6, TitanSetting_Choice, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 96, 8, "", 0 },
 	{ "killstreakEffect", "Killstreaker", 6, TitanSetting_Choice, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 104, 8, "", 0 },
+	{ "skinWeapons", "Skin Covers Weapons", 6, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "mute", "Custom Item Sounds", 7, TitanSetting_Boolean, TitanAccess_Everyone, 0, true, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "volume", "Volume", 7, TitanSetting_Integer, TitanAccess_Everyone, 100, false, 0, 100, 10, "%", 0, 0, "", 0 },
 	{ "radioVolume", "Radio Volume", 7, TitanSetting_Integer, TitanAccess_Everyone, 100, false, 10, 100, 10, "%", 0, 0, "", 0 },

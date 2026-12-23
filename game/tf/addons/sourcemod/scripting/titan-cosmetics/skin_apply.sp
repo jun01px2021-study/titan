@@ -20,7 +20,7 @@
 // taken off and the player stays hidden, so nothing shows through the cloak.
 //
 // Golden (#1346) and Ice (#1487) are bone merges too, of the class's statue
-// models, with their own hats, death and log lines: skin_statue.sp.
+// models, with their own hats, weapons, death and log lines: skin_statue.sp.
 //
 // Death: a bone merged skin becomes the custom model for the ragdoll, so the
 // body looks like the skin; a Dead Ringer's fake death does the same, so it
@@ -202,8 +202,11 @@ int SkinApply_GiveWearable(int client, int modelIndex)
 	return wearable;
 }
 
-/** Puts a plain `tf_wearable` of the item definition `item` on the player; -1 when it cannot. */
-int SkinApply_GiveItem(int client, int item)
+/**
+ * Puts a plain wearable of the item definition `item` on the player; -1 when it cannot.
+ * `tf_wearable` goes on the body, `tf_wearable_vm` on the view model (first person).
+ */
+int SkinApply_GiveItem(int client, int item, const char[] classname = "tf_wearable")
 {
 	if (g_hSDKEquipWearable == null || !Titan_CanSpawnEntity())
 	{
@@ -213,7 +216,7 @@ int SkinApply_GiveItem(int client, int item)
 	if (Cosmetics_HasTF2Items())
 	{
 		Handle spec = TF2Items_CreateItem(OVERRIDE_ALL | FORCE_GENERATION);
-		TF2Items_SetClassname(spec, "tf_wearable");
+		TF2Items_SetClassname(spec, classname);
 		TF2Items_SetItemIndex(spec, item);
 		TF2Items_SetQuality(spec, 6);
 		TF2Items_SetLevel(spec, 1);
@@ -223,7 +226,7 @@ int SkinApply_GiveItem(int client, int item)
 	else
 	{
 		// Without TF2Items: the same plain item the zombie skin builds (zombie.sp).
-		wearable = CreateEntityByName("tf_wearable");
+		wearable = CreateEntityByName(classname);
 		if (wearable > MaxClients && IsValidEntity(wearable))
 		{
 			char netClass[64];
@@ -329,8 +332,8 @@ void SkinApply_OnDeath(int client, bool feign)
 	SetEntProp(client, Prop_Send, "m_nRenderFX", feign ? SKIN_RENDERFX_HIDDEN : 0);
 }
 
-/** Disguise, cloak and Halloween invisibility start or end. Not on a dead player: dying clears them, after the ragdoll got the skin. */
-void SkinApply_OnCondition(int client, TFCond condition)
+/** Disguise, cloak and Halloween invisibility start or end, a taunt too. Not on a dead player: dying clears them, after the ragdoll got the skin. */
+void SkinApply_OnCondition(int client, TFCond condition, bool added)
 {
 	if (!IsClientInGame(client) || !IsPlayerAlive(client))
 	{
@@ -338,6 +341,18 @@ void SkinApply_OnCondition(int client, TFCond condition)
 	}
 	if (Titan_HidesCondition(condition))
 	{
+		if (Titan_IsHidden(client))
+		{
+			SkinCopy_RemoveFor(client, SKIN_END_HIDE);
+		}
 		SkinApply_Refresh(client, false);
+	}
+	else if (condition == TFCond_Taunting)
+	{
+		if (!added)
+		{
+			SkinCopy_RemoveFor(client, SKIN_END_TAUNT);
+		}
+		SkinWeapons_OnTaunt(client);
 	}
 }
