@@ -7,7 +7,7 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import type { ReactNode } from "react";
-import { CurrencyText } from "@/components/core/currency-amount";
+import { withCurrency } from "@/components/core/currency-amount";
 import { PictureField } from "@/components/core/picture-field";
 import type { FormState, SetField } from "./submission-form-state";
 
@@ -32,9 +32,7 @@ export function Field({
 			<Label htmlFor={htmlFor}>{label}</Label>
 			{children}
 			{hint ? (
-				<p className="text-muted-foreground text-xs">
-					<CurrencyText>{hint}</CurrencyText>
-				</p>
+				<p className="text-muted-foreground text-xs">{withCurrency(hint)}</p>
 			) : null}
 		</div>
 	);
