@@ -267,4 +267,49 @@ describe("syncContributorLevels", () => {
 		expect(result.checked).toBe(1);
 		expect(waits.some((ms) => ms >= 3000)).toBe(true);
 	});
+
+	test("waits out a burst limit that names no time, longer the second time", async () => {
+		await linkedPlayer(108, "grace");
+		let refused = 0;
+		const waits: number[] = [];
+		const fetch: GithubFetch = () => {
+			if (refused < 2) {
+				refused += 1;
+				return Promise.resolve(
+					Response.json(
+						{ message: "You have exceeded a secondary rate limit." },
+						{ headers: { "x-ratelimit-remaining": "21" }, status: 403 }
+					)
+				);
+			}
+			return Promise.resolve(
+				Response.json({ incomplete_results: false, items: [] })
+			);
+		};
+		const result = await syncContributorLevels({
+			fetch,
+			token: "t",
+			wait: (ms) => {
+				waits.push(ms);
+				return Promise.resolve();
+			},
+		});
+		expect(result.checked).toBe(1);
+		expect(waits.filter((ms) => ms >= 60_000)).toEqual([60_000, 120_000]);
+	});
+
+	test("a refusal that is no rate limit is not asked again", async () => {
+		await linkedPlayer(109, "heidi");
+		let calls = 0;
+		const fetch: GithubFetch = () => {
+			calls += 1;
+			return Promise.resolve(
+				Response.json({ message: "Forbidden" }, { status: 403 })
+			);
+		};
+		await expect(
+			syncContributorLevels({ fetch, token: "t", wait: noWait })
+		).rejects.toBeInstanceOf(GithubApiError);
+		expect(calls).toBe(1);
+	});
 });

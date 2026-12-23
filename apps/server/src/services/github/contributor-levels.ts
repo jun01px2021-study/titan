@@ -34,8 +34,14 @@ const NEXT_LINK_RE = /<([^>]+)>;\s*rel="next"/;
 const LOGIN_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 /** Gap between search requests: 30 a minute with a token, 10 without. */
 export const SEARCH_GAP_MS = { anonymous: 6500, token: 2200 } as const;
-/** Longest wait for a spent rate limit to reset before giving up. */
-const MAX_RESET_WAIT_MS = 70_000;
+/** Longest wait for a rate limit before giving up until the next run. */
+const MAX_WAIT_MS = 120_000;
+/**
+ * GitHub also limits bursts ("secondary rate limit") without saying for how
+ * long. Its docs ask for a minute, then longer each time.
+ */
+const BURST_WAITS_MS = [60_000, 120_000] as const;
+const RATE_LIMIT_RE = /rate limit/i;
 
 export type Wait = (ms: number, signal?: AbortSignal) => Promise<void>;
 const realWait: Wait = async (ms, signal) => {
@@ -128,6 +134,26 @@ export function searchUrl(login: string): string {
 	return `${API}/search/issues?${new URLSearchParams({ per_page: "100", q })}`;
 }
 
+/**
+ * How long GitHub wants us to wait before the same request again, or null for
+ * an answer that is not about a rate limit. `tries` = waits already made.
+ */
+async function limitWait(res: Response, tries: number): Promise<number | null> {
+	if (res.status !== 403 && res.status !== 429) {
+		return null;
+	}
+	const retryAfter = Number(res.headers.get("retry-after") ?? 0) * 1000;
+	if (retryAfter > 0) {
+		return retryAfter;
+	}
+	if (res.headers.get("x-ratelimit-remaining") === "0") {
+		const reset = Number(res.headers.get("x-ratelimit-reset") ?? 0) * 1000;
+		return Math.max(reset - Date.now(), 1000);
+	}
+	const burst = RATE_LIMIT_RE.test(await res.clone().text());
+	return burst ? (BURST_WAITS_MS[tries] ?? null) : null;
+}
+
 /** Requests spaced under the search rate limit, waiting out a spent one. */
 function searcher(options: LevelSyncOptions) {
 	const token = options.token ?? ENV.GITHUB_SYNC_TOKEN;
@@ -140,23 +166,17 @@ function searcher(options: LevelSyncOptions) {
 		last = Date.now();
 		return fetcher(url, { headers: headersFor(token), signal: options.signal });
 	};
-	return async (url: string): Promise<Response> => {
+	return async function ask(url: string, tries = 0): Promise<Response> {
 		const res = await send(url);
-		const spent =
-			(res.status === 403 || res.status === 429) &&
-			(res.headers.get("x-ratelimit-remaining") === "0" ||
-				res.headers.has("retry-after"));
-		if (!spent) {
+		const ms = await limitWait(res, tries);
+		if (ms === null || tries >= BURST_WAITS_MS.length) {
 			return res;
 		}
-		const retryAfter = Number(res.headers.get("retry-after") ?? 0) * 1000;
-		const reset = Number(res.headers.get("x-ratelimit-reset") ?? 0) * 1000;
-		const ms = Math.max(retryAfter, reset - Date.now(), 1000);
-		if (ms > MAX_RESET_WAIT_MS) {
+		if (ms > MAX_WAIT_MS) {
 			throw new GithubApiError(res.status, url, "rate limit reached");
 		}
 		await wait(ms, options.signal);
-		return send(url);
+		return ask(url, tries + 1);
 	};
 }
 
