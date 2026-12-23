@@ -185,7 +185,8 @@ export function VoteForm({ review }: { review: BanReviewDetail }) {
 				</Field>
 				<div className="flex justify-end">
 					<Button
-						disabled={!chosen || trimmed.length < MIN || vote.isPending}
+						busy={vote.isPending}
+						disabled={!chosen || trimmed.length < MIN}
 						type="submit"
 					>
 						{vote.isPending ? "Voting…" : "Vote"}
@@ -284,7 +285,8 @@ export function DecideForm({ review }: { review: BanReviewDetail }) {
 				</Field>
 				<div className="flex justify-end">
 					<Button
-						disabled={!chosen || trimmed.length < MIN || decide.isPending}
+						busy={decide.isPending}
+						disabled={!chosen || trimmed.length < MIN}
 						type="submit"
 						variant="outline"
 					>

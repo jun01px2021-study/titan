@@ -264,7 +264,7 @@ function NewsForm({
 				<Button onClick={onDone} type="button" variant="secondary">
 					Cancel
 				</Button>
-				<Button disabled={save.isPending} type="submit">
+				<Button busy={save.isPending} type="submit">
 					{save.isPending ? "Saving" : copy.submit}
 				</Button>
 			</DialogFooter>

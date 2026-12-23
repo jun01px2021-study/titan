@@ -94,7 +94,7 @@ export function YoutubeSponsorshipForm() {
 					abusing this feature, you will receive a severe penalty.
 				</div>
 				<div className="flex justify-end">
-					<Button disabled={submit.isPending} type="submit">
+					<Button busy={submit.isPending} type="submit">
 						{submit.isPending ? "Submitting…" : "Submit request"}
 					</Button>
 				</div>

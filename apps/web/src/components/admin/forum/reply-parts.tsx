@@ -109,7 +109,7 @@ export function ReplyRow({
 				{row.can.remove ? (
 					<Button
 						aria-label={`Remove the reply by ${row.author.name}`}
-						disabled={busy}
+						busy={busy}
 						onClick={() => onAction("remove")}
 						size="icon-sm"
 						title="Remove"
@@ -121,7 +121,7 @@ export function ReplyRow({
 				{row.can.restore ? (
 					<Button
 						aria-label={`Restore the reply by ${row.author.name}`}
-						disabled={busy}
+						busy={busy}
 						onClick={() => onAction("restore")}
 						size="icon-sm"
 						title="Restore"
@@ -152,7 +152,7 @@ function ReplySheetFooter({
 		<>
 			{row.can.remove ? (
 				<Button
-					disabled={busy}
+					busy={busy}
 					onClick={() => onAction(row, "remove")}
 					variant="destructive"
 				>
@@ -161,7 +161,7 @@ function ReplySheetFooter({
 				</Button>
 			) : null}
 			{row.can.restore ? (
-				<Button disabled={busy} onClick={() => onAction(row, "restore")}>
+				<Button busy={busy} onClick={() => onAction(row, "restore")}>
 					<RotateCcwIcon data-icon="inline-start" />
 					Restore reply
 				</Button>

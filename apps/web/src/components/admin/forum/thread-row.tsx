@@ -169,7 +169,7 @@ export function ThreadRow({
 	const trigger = (
 		<Button
 			aria-label={`Actions for the thread ${row.title}`}
-			disabled={busy}
+			busy={busy}
 			size="icon-sm"
 			variant="ghost"
 		/>

@@ -59,14 +59,14 @@ export function TwoStepReset({
 				compact ? (
 					<Button
 						aria-label={short}
-						disabled={reset.isPending}
+						busy={reset.isPending}
 						size="icon-sm"
 						variant="ghost"
 					/>
 				) : (
 					<Button
+						busy={reset.isPending}
 						className="h-10 w-full"
-						disabled={reset.isPending}
 						variant="secondary"
 					/>
 				)

@@ -101,7 +101,8 @@ export function ConfigPanel() {
 							)
 						)}
 						<Button
-							disabled={save.isPending || Object.keys(patch).length === 0}
+							busy={save.isPending}
+							disabled={Object.keys(patch).length === 0}
 							type="submit"
 						>
 							Save

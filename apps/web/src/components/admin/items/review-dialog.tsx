@@ -262,7 +262,7 @@ export function ReviewDialog({
 						<Button onClick={onClose} type="button" variant="outline">
 							Keep editing
 						</Button>
-						<Button disabled={busy} type="submit">
+						<Button busy={busy} type="submit">
 							{submitLabel}
 						</Button>
 					</DialogFooter>

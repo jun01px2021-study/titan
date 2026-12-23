@@ -86,10 +86,11 @@ function BackupRow({
 			{canRoot ? (
 				<div className="flex items-center gap-1">
 					<ConfirmButton
+						busy={busy}
 						confirmLabel="Restore"
 						description="The server's files go back to this backup. Changes made since then are lost. The server stops while it restores."
 						destructive
-						disabled={busy || !ready}
+						disabled={!ready}
 						onConfirm={() => onChange("restore")}
 						title={`Restore ${backup.name}?`}
 					>
@@ -97,10 +98,10 @@ function BackupRow({
 						Restore
 					</ConfirmButton>
 					<ConfirmButton
+						busy={busy}
 						confirmLabel="Delete"
 						description="This backup is gone for good."
 						destructive
-						disabled={busy}
 						label={`Delete ${backup.name}`}
 						onConfirm={() => onChange("delete")}
 						size="icon-sm"
@@ -195,7 +196,7 @@ export function HostBackups({
 						placeholder="Name, like before map update"
 						value={name}
 					/>
-					<Button disabled={!clean || change.isPending} type="submit">
+					<Button busy={change.isPending} disabled={!clean} type="submit">
 						{change.isPending ? <Spinner /> : null}
 						Make backup
 					</Button>

@@ -125,7 +125,8 @@ export function PowerDialog({
 								Cancel
 							</Button>
 							<Button
-								disabled={short || power.isPending}
+								busy={power.isPending}
+								disabled={short}
 								type="submit"
 								variant={isStoppingAction(action) ? "destructive" : "default"}
 							>

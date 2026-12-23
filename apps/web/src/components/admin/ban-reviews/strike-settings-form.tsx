@@ -124,7 +124,7 @@ function SettingsEditor({ data }: { data: StrikeSettingsResponse }) {
 					</FieldDescription>
 				</Field>
 				<div className="flex justify-end">
-					<Button disabled={!valid || save.isPending} type="submit">
+					<Button busy={save.isPending} disabled={!valid} type="submit">
 						{save.isPending ? "Saving…" : "Save strike rules"}
 					</Button>
 				</div>

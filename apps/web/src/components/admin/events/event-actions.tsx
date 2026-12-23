@@ -89,8 +89,8 @@ export function EventActions({ row }: { row: StaffEventRow }) {
 		<div className="flex items-center justify-end gap-1">
 			{canApprove ? (
 				<Button
+					busy={busy}
 					className="hidden md:inline-flex"
-					disabled={busy}
 					onClick={() => approve.mutate()}
 					size="sm"
 				>
@@ -99,8 +99,8 @@ export function EventActions({ row }: { row: StaffEventRow }) {
 			) : null}
 			{canApprove && row.canRemove ? (
 				<Button
+					busy={busy}
 					className="hidden md:inline-flex"
-					disabled={busy}
 					onClick={() => setRejecting(true)}
 					size="sm"
 					variant="secondary"
@@ -110,8 +110,8 @@ export function EventActions({ row }: { row: StaffEventRow }) {
 			) : null}
 			{row.deleted ? (
 				<Button
+					busy={busy}
 					className="hidden md:inline-flex"
-					disabled={busy}
 					onClick={() => restore.mutate()}
 					size="sm"
 					variant="secondary"
@@ -124,7 +124,7 @@ export function EventActions({ row }: { row: StaffEventRow }) {
 					render={
 						<Button
 							aria-label={`Actions for ${row.title}`}
-							disabled={busy}
+							busy={busy}
 							size="icon-sm"
 							variant="ghost"
 						/>

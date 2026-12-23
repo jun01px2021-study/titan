@@ -107,7 +107,7 @@ function ApproveDialog({
 						>
 							Cancel
 						</Button>
-						<Button disabled={approve.isPending} type="submit">
+						<Button busy={approve.isPending} type="submit">
 							{approve.isPending ? "Approving…" : "Approve sponsorship"}
 						</Button>
 					</DialogFooter>

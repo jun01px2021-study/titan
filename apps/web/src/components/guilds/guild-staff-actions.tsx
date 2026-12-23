@@ -138,7 +138,7 @@ export function StaffRename({ detail }: { detail: Detail }) {
 						>
 							Cancel
 						</Button>
-						<Button disabled={rename.isPending} type="submit">
+						<Button busy={rename.isPending} type="submit">
 							Rename
 						</Button>
 					</DialogFooter>
@@ -166,7 +166,9 @@ export function StaffDisband({ detail }: { detail: Detail }) {
 			destructive
 			onConfirm={(reason) => disband.mutate(reason)}
 			title="Disband guild (staff)"
-			trigger={<Button size="sm" variant="destructive" />}
+			trigger={
+				<Button busy={disband.isPending} size="sm" variant="destructive" />
+			}
 		>
 			Disband (staff)
 		</ReasonDialog>

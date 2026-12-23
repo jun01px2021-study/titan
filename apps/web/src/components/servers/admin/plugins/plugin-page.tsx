@@ -131,18 +131,25 @@ function PluginList({
 	const [search, setSearch] = useUrlSearch(filters.q, (q) => setFilters({ q }));
 	const details = useDialogTarget<ServerPlugin>();
 	const flip = useSwitchPlugin(id);
-	const long = data.plugins.length >= LONG_LIST;
+	// The switch shows what was picked while it saves.
+	const plugins = flip.isPending
+		? data.plugins.map((p) =>
+				p.file === flip.variables.file
+					? { ...p, wantedOff: !flip.variables.on }
+					: p
+			)
+		: data.plugins;
+	const long = plugins.length >= LONG_LIST;
 	const show = long && isPluginFilter(filters.show) ? filters.show : "all";
 	const shown = long
-		? data.plugins.filter((p) => pluginMatches(p, show, search))
-		: data.plugins;
+		? plugins.filter((p) => pluginMatches(p, show, search))
+		: plugins;
 	const onSwitch = (plugin: ServerPlugin, on: boolean) =>
 		flip.mutate({ file: plugin.file, on });
 	const busyFile = flip.isPending ? (flip.variables?.file ?? null) : null;
 	// The open details follow the newest list (after a switch).
 	const open = details.target
-		? (data.plugins.find((p) => p.file === details.target?.file) ??
-			details.target)
+		? (plugins.find((p) => p.file === details.target?.file) ?? details.target)
 		: null;
 	return (
 		<>
@@ -156,7 +163,7 @@ function PluginList({
 					<FilterChips
 						label="Show"
 						onChange={(value) => setFilters({ show: value })}
-						options={pluginFilterOptions(data.plugins)}
+						options={pluginFilterOptions(plugins)}
 						value={show}
 					/>
 				</FilterBar>

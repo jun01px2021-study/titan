@@ -156,7 +156,8 @@ export function BalanceDialog({
 						Cancel
 					</Button>
 					<Button
-						disabled={!valid || mutation.isPending}
+						busy={mutation.isPending}
+						disabled={!valid}
 						onClick={() => mutation.mutate()}
 						variant={direction === "remove" ? "destructive" : "default"}
 					>

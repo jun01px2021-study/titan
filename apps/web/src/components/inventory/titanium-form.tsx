@@ -147,7 +147,7 @@ export function TitaniumForm({
 							toItem={fromDef}
 							value={item}
 						/>
-						<Button disabled={grant.isPending} type="submit">
+						<Button busy={grant.isPending} type="submit">
 							Grant
 						</Button>
 					</form>

@@ -104,9 +104,7 @@ export function ReviewActions({
 				description="The maker reads this and can send in a new version."
 				onConfirm={(reason) => ask.mutate({ reason, version })}
 				title="Ask for changes"
-				trigger={
-					<Button className="w-full" disabled={busy} variant="outline" />
-				}
+				trigger={<Button busy={busy} className="w-full" variant="outline" />}
 			>
 				<MessageSquareIcon aria-hidden />
 				Ask for changes
@@ -117,7 +115,7 @@ export function ReviewActions({
 				destructive
 				onConfirm={(reason) => decline.mutate({ reason, version })}
 				title="Decline this mission?"
-				trigger={<Button className="w-full" disabled={busy} variant="ghost" />}
+				trigger={<Button busy={busy} className="w-full" variant="ghost" />}
 			>
 				<XIcon aria-hidden />
 				Decline

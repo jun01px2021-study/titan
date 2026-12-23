@@ -133,7 +133,7 @@ export function PostRow({
 				{row.can.remove ? (
 					<Button
 						aria-label={`Remove the ${noun} by ${name}`}
-						disabled={busy}
+						busy={busy}
 						onClick={() => onAction("remove")}
 						size="icon-sm"
 						title="Remove"
@@ -145,7 +145,7 @@ export function PostRow({
 				{row.can.restore ? (
 					<Button
 						aria-label={`Restore the ${noun} by ${name}`}
-						disabled={busy}
+						busy={busy}
 						onClick={() => onAction("restore")}
 						size="icon-sm"
 						title="Restore"

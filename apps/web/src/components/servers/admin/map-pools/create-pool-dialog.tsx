@@ -120,7 +120,7 @@ export function CreatePoolDialog({
 						>
 							Cancel
 						</Button>
-						<Button disabled={create.isPending} type="submit">
+						<Button busy={create.isPending} type="submit">
 							Create pool
 						</Button>
 					</DialogFooter>

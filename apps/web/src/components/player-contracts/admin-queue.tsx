@@ -87,7 +87,7 @@ function ActionButton({ action, id }: { action: Action; id: string }) {
 			title={ACTION[action].title}
 			trigger={
 				<Button
-					disabled={run.isPending}
+					busy={run.isPending}
 					size="sm"
 					variant={action === "approve" ? "default" : "secondary"}
 				/>

@@ -75,10 +75,11 @@ export function MapRatingPanel({
 			</ul>
 			{hasRole(role, "root") ? (
 				<ConfirmButton
+					busy={reset.isPending}
 					confirmLabel="Reset ratings"
 					description={`Deletes ${countLabel(rating.count, "rating")} of ${mapName}. Those players can rate it again. This cannot be undone.`}
 					destructive
-					disabled={!rated || reset.isPending}
+					disabled={!rated}
 					onConfirm={() => reset.mutate()}
 					title={`Reset the rating of ${mapName}?`}
 					variant="ghost"

@@ -157,7 +157,7 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 					value={rewards}
 				/>
 			</Field>
-			<Button disabled={create.isPending} type="submit">
+			<Button busy={create.isPending} type="submit">
 				Create contract
 			</Button>
 		</form>

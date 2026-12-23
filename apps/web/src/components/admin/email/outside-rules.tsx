@@ -110,7 +110,8 @@ function LinkDialog({
 							Cancel
 						</Button>
 						<Button
-							disabled={link.isPending || !userId}
+							busy={link.isPending}
+							disabled={!userId}
 							onClick={() =>
 								link.mutate(userId, { onSuccess: () => setOpen(false) })
 							}
@@ -179,7 +180,8 @@ function DeleteRuleDialog({ rule }: { rule: StaffEmailOutsideRule }) {
 							Cancel
 						</Button>
 						<Button
-							disabled={!matches || remove.isPending}
+							busy={remove.isPending}
+							disabled={!matches}
 							onClick={() =>
 								remove.mutate(undefined, { onSuccess: () => setOpen(false) })
 							}
@@ -227,7 +229,7 @@ function RuleRow({
 			<div className="flex flex-wrap items-center gap-2">
 				{rule.linkable && suggestion ? (
 					<Button
-						disabled={link.isPending}
+						busy={link.isPending}
 						onClick={() => link.mutate()}
 						size="sm"
 						variant="outline"

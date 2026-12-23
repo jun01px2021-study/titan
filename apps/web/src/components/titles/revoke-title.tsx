@@ -47,8 +47,8 @@ export function RevokeTitle({ card }: { card: TitleCard }) {
 			title={`Take ${card.name} away?`}
 			trigger={
 				<Button
+					busy={revoke.isPending}
 					className="shrink-0"
-					disabled={revoke.isPending}
 					size="sm"
 					variant="secondary"
 				/>

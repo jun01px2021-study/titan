@@ -85,7 +85,7 @@ export function NameDialog({
 						<Button onClick={onClose} type="button" variant="outline">
 							Cancel
 						</Button>
-						<Button disabled={!ready || busy} type="submit">
+						<Button busy={busy} disabled={!ready} type="submit">
 							{busy ? <Spinner /> : null}
 							{action}
 						</Button>

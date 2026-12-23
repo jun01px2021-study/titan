@@ -322,6 +322,7 @@ export function RegistryPanel({ role }: { role: string }) {
 												<PencilIcon />
 											</Button>
 											<ConfirmButton
+												busy={rotate.isPending}
 												description="The old token keeps working for 15 minutes, so the server can be redeployed without errors."
 												label="Rotate plugin token"
 												onConfirm={() =>
@@ -334,6 +335,7 @@ export function RegistryPanel({ role }: { role: string }) {
 												<KeyRoundIcon />
 											</ConfirmButton>
 											<ConfirmButton
+												busy={rotate.isPending}
 												confirmLabel="Revoke"
 												description="Token compromised: the old token stops working immediately, and the server is offline until it runs with the new one."
 												destructive
@@ -351,6 +353,7 @@ export function RegistryPanel({ role }: { role: string }) {
 												<>
 													<SponsorActions server={s} />
 													<ConfirmButton
+														busy={remove.isPending}
 														confirmLabel="Delete"
 														destructive
 														label="Delete"
@@ -448,7 +451,7 @@ export function RegistryPanel({ role }: { role: string }) {
 								{toggle("featured", "Featured")}
 								{toggle("locked", "Locked")}
 							</div>
-							<Button disabled={save.isPending} type="submit">
+							<Button busy={save.isPending} type="submit">
 								Save
 							</Button>
 						</FieldGroup>

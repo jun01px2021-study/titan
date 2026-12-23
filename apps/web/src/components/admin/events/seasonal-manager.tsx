@@ -75,11 +75,11 @@ function EventRow({
 					Edit
 				</Button>
 				<ConfirmButton
+					busy={busy}
 					className="size-10"
 					confirmLabel="Delete"
 					description="It goes from the Seasonal events page for good. To take it off for a while, edit it and turn off Players can see it."
 					destructive
-					disabled={busy}
 					label={`Delete ${event.title}`}
 					onConfirm={onDelete}
 					size="icon-sm"

@@ -92,7 +92,8 @@ function CategoryRow({
 				<div className="flex shrink-0 items-center gap-0.5">
 					<Button
 						aria-label={`Move ${category.name} up`}
-						disabled={busy || index === 0}
+						busy={busy}
+						disabled={index === 0}
 						onClick={() => onMove(-1)}
 						size="icon-sm"
 						variant="ghost"
@@ -101,7 +102,8 @@ function CategoryRow({
 					</Button>
 					<Button
 						aria-label={`Move ${category.name} down`}
-						disabled={busy || last}
+						busy={busy}
+						disabled={last}
 						onClick={() => onMove(1)}
 						size="icon-sm"
 						variant="ghost"
@@ -110,7 +112,7 @@ function CategoryRow({
 					</Button>
 					<Button
 						aria-label={`Edit ${category.name}`}
-						disabled={busy}
+						busy={busy}
 						onClick={onEdit}
 						size="icon-sm"
 						variant="ghost"
@@ -126,7 +128,7 @@ function CategoryRow({
 						trigger={
 							<Button
 								aria-label={`Delete ${category.name}`}
-								disabled={busy}
+								busy={busy}
 								size="icon-sm"
 								variant="ghost"
 							/>
@@ -180,6 +182,16 @@ export function CategoriesView({ canManage }: { canManage: boolean }) {
 			refresh();
 		},
 	});
+	const showOrder = (ids: string[]) =>
+		queryClient.setQueryData<StaffForumCategoryList>(CATEGORIES_KEY, (old) =>
+			old
+				? {
+						items: ids
+							.map((id) => old.items.find((c) => c.id === id))
+							.filter((c): c is StaffForumCategory => Boolean(c)),
+					}
+				: old
+		);
 	const reorder = useMutation({
 		mutationFn: (ids: string[]) =>
 			api.post<StaffCategoryOrderResult>(
@@ -190,17 +202,13 @@ export function CategoriesView({ canManage }: { canManage: boolean }) {
 			fail("Could not save the order")(e);
 			refresh();
 		},
+		// The row moves on the tap; the saved order confirms it.
+		onMutate: async (ids) => {
+			await queryClient.cancelQueries({ queryKey: CATEGORIES_KEY });
+			showOrder(ids);
+		},
 		onSuccess: ({ ids }) => {
-			// Show the saved order at once; the refetch confirms it.
-			queryClient.setQueryData<StaffForumCategoryList>(CATEGORIES_KEY, (old) =>
-				old
-					? {
-							items: ids
-								.map((id) => old.items.find((c) => c.id === id))
-								.filter((c): c is StaffForumCategory => Boolean(c)),
-						}
-					: old
-			);
+			showOrder(ids);
 			toast.success("Order saved.");
 			refresh();
 		},

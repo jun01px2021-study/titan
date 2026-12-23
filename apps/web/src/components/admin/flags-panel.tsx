@@ -48,7 +48,7 @@ export function FlagsPanel() {
 				enabled,
 			}),
 		onError: (e) => toastError(e, "Could not switch the flag"),
-		onSuccess: async (flag) => {
+		onSuccess: (flag) => {
 			queryClient.setQueryData<{ items: AdminFeatureFlag[] }>(
 				ADMIN_FLAGS_KEY,
 				(d) =>
@@ -59,9 +59,16 @@ export function FlagsPanel() {
 			toast.success(
 				`${flag.key} is ${flag.enabled ? "on" : "off"}. Everyone sees it within a minute.`
 			);
-			await queryClient.invalidateQueries({ queryKey: FLAGS_QUERY_KEY });
+			queryClient
+				.invalidateQueries({ queryKey: FLAGS_QUERY_KEY })
+				.catch(() => undefined);
 		},
 	});
+	/** The switch shows what was picked while it saves. */
+	const isOn = (flag: AdminFeatureFlag) =>
+		save.isPending && save.variables.key === flag.key
+			? save.variables.enabled
+			: flag.enabled;
 
 	return (
 		<SettingsCard
@@ -105,7 +112,7 @@ export function FlagsPanel() {
 							>
 								<Switch
 									aria-label={`${flag.key} on`}
-									checked={flag.enabled}
+									checked={isOn(flag)}
 									disabled={save.isPending}
 									onCheckedChange={(enabled) =>
 										save.mutate({ enabled, key: flag.key })

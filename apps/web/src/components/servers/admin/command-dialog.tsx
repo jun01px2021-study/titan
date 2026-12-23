@@ -185,7 +185,7 @@ export function CommandDialog({
 						>
 							Cancel
 						</Button>
-						<Button disabled={save.isPending} type="submit">
+						<Button busy={save.isPending} type="submit">
 							{command ? "Save command" : "Add command"}
 						</Button>
 					</DialogFooter>

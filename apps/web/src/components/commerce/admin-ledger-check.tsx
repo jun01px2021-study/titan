@@ -192,7 +192,7 @@ export function LedgerCheckPanel() {
 			<PanelTitle
 				actions={
 					<Button
-						disabled={run.isPending}
+						busy={run.isPending}
 						onClick={() => run.mutate()}
 						size="sm"
 						variant="outline"

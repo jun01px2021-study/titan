@@ -106,7 +106,7 @@ function ReasonDialog({
 				<DialogFooter>
 					{recurring ? (
 						<Button
-							disabled={pending}
+							busy={pending}
 							onClick={() => submit(true)}
 							variant="destructive"
 						>
@@ -114,7 +114,7 @@ function ReasonDialog({
 						</Button>
 					) : null}
 					<Button
-						disabled={pending}
+						busy={pending}
 						onClick={() => submit(false)}
 						variant="destructive"
 					>
@@ -172,7 +172,7 @@ export function ModerationToolbar({ detail }: { detail: EventDetail }) {
 			{permissions.canModerate && event.deleted ? (
 				<>
 					<Button
-						disabled={mutation.isPending}
+						busy={mutation.isPending}
 						onClick={() => mutation.mutate({ all: false, kind: "restore" })}
 						size="sm"
 						variant="outline"
@@ -181,7 +181,7 @@ export function ModerationToolbar({ detail }: { detail: EventDetail }) {
 					</Button>
 					{recurring ? (
 						<Button
-							disabled={mutation.isPending}
+							busy={mutation.isPending}
 							onClick={() => mutation.mutate({ all: true, kind: "restore" })}
 							size="sm"
 							variant="outline"
@@ -194,7 +194,7 @@ export function ModerationToolbar({ detail }: { detail: EventDetail }) {
 			{permissions.canModerate && event.pending && !event.deleted ? (
 				<>
 					<Button
-						disabled={mutation.isPending}
+						busy={mutation.isPending}
 						onClick={() => mutation.mutate({ kind: "approve" })}
 						size="sm"
 					>

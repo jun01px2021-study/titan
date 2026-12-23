@@ -137,7 +137,7 @@ export function CreateMissionPoolDialog({
 						>
 							Cancel
 						</Button>
-						<Button disabled={create.isPending} type="submit">
+						<Button busy={create.isPending} type="submit">
 							{create.isPending ? <Spinner /> : null}
 							Create pool
 						</Button>

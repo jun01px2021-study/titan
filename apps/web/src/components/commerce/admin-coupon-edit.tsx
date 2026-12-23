@@ -207,7 +207,7 @@ export function CouponEditDialog({
 						<Button onClick={onClose} type="button" variant="outline">
 							Cancel
 						</Button>
-						<Button disabled={save.isPending} type="submit">
+						<Button busy={save.isPending} type="submit">
 							Save changes
 						</Button>
 					</DialogFooter>

@@ -131,7 +131,7 @@ export function PostSheet({
 					<>
 						{row.can.remove ? (
 							<Button
-								disabled={busy}
+								busy={busy}
 								onClick={() => onAction(row, "remove")}
 								variant="destructive"
 							>
@@ -140,7 +140,7 @@ export function PostSheet({
 							</Button>
 						) : null}
 						{row.can.restore ? (
-							<Button disabled={busy} onClick={() => onAction(row, "restore")}>
+							<Button busy={busy} onClick={() => onAction(row, "restore")}>
 								<RotateCcwIcon data-icon="inline-start" />
 								Restore {noun}
 							</Button>

@@ -99,8 +99,8 @@ function NewsActions({
 		<div className="flex items-center justify-end gap-1">
 			<Button
 				aria-label={`Edit ${row.title}`}
+				busy={busy}
 				className="hidden md:inline-flex"
-				disabled={busy}
 				onClick={() => onEdit({ mode: "edit", row })}
 				size="icon-sm"
 				title="Edit"
@@ -113,7 +113,7 @@ function NewsActions({
 					render={
 						<Button
 							aria-label={`Actions for ${row.title}`}
-							disabled={busy}
+							busy={busy}
 							size="icon-sm"
 							variant="ghost"
 						/>

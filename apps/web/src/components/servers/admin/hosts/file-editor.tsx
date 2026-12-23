@@ -102,7 +102,8 @@ export function FileEditor({
 						</Button>
 						{canSave ? (
 							<Button
-								disabled={!changed || tooBig || save.isPending}
+								busy={save.isPending}
+								disabled={!changed || tooBig}
 								onClick={() => save.mutate()}
 								size="sm"
 							>

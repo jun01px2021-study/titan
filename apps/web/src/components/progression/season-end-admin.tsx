@@ -116,7 +116,8 @@ export function SeasonEndAdmin() {
 					title={`Move the end of ${current.name}?`}
 					trigger={
 						<Button
-							disabled={!(changed && valid) || save.isPending}
+							busy={save.isPending}
+							disabled={!(changed && valid)}
 							size="sm"
 						/>
 					}

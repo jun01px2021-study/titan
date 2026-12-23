@@ -224,7 +224,7 @@ export function PasteCommandsDialog({
 						>
 							Cancel
 						</Button>
-						<Button disabled={add.isPending} type="submit">
+						<Button busy={add.isPending} type="submit">
 							{fresh > 0
 								? `Add ${countLabel(fresh, "command")}`
 								: "Add commands"}

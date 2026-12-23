@@ -122,7 +122,8 @@ export function ScheduleEditor({
 					title="Change the schedule?"
 					trigger={
 						<Button
-							disabled={changed.length === 0 || incomplete || save.isPending}
+							busy={save.isPending}
+							disabled={changed.length === 0 || incomplete}
 						/>
 					}
 				>
@@ -191,7 +192,7 @@ export function MinimumEditor({ event }: { event: SantaEventView }) {
 							save.mutate(reason, { onSuccess: () => setValue("") })
 						}
 						title="Change the minimum?"
-						trigger={<Button disabled={save.isPending} variant="outline" />}
+						trigger={<Button busy={save.isPending} variant="outline" />}
 					>
 						Change minimum
 					</ReasonDialog>
@@ -228,7 +229,7 @@ export function CancelEvent({ event }: { event: SantaEventView }) {
 					destructive
 					onConfirm={(reason) => cancel.mutate(reason)}
 					title={`Cancel Secret Santa ${event.year}?`}
-					trigger={<Button disabled={cancel.isPending} variant="destructive" />}
+					trigger={<Button busy={cancel.isPending} variant="destructive" />}
 				>
 					Cancel the event
 				</ReasonDialog>

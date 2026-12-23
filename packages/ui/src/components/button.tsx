@@ -2,6 +2,8 @@ import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
+import { BusyButton } from "./busy-button";
+
 const buttonVariants = cva(
 	"group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-lg border border-transparent bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
 	{
@@ -46,21 +48,30 @@ const buttonVariants = cva(
  * while focused (a pending mutation, an emptied composer) keeps keyboard focus
  * instead of dropping it to <body> (WCAG 2.4.3). It is announced as
  * `aria-disabled` and Base UI swallows its clicks / key presses.
+ *
+ * `busy` (the save it starts is running) locks it too and shows a turning
+ * circle on the button that was pressed. Give it `mutation.isPending`; keep
+ * `disabled` for the other reasons.
  */
 function Button({
+	busy,
 	className,
 	variant = "default",
 	size = "default",
 	focusableWhenDisabled = true,
 	...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
-	return (
-		<ButtonPrimitive
-			className={cn(buttonVariants({ className, size, variant }))}
-			data-slot="button"
-			focusableWhenDisabled={focusableWhenDisabled}
-			{...props}
-		/>
+}: ButtonPrimitive.Props &
+	VariantProps<typeof buttonVariants> & { busy?: boolean }) {
+	const shared = {
+		className: cn(buttonVariants({ className, size, variant })),
+		"data-slot": "button",
+		focusableWhenDisabled,
+		...props,
+	};
+	return busy === undefined ? (
+		<ButtonPrimitive {...shared} />
+	) : (
+		<BusyButton {...shared} busy={busy} />
 	);
 }
 

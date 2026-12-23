@@ -149,7 +149,7 @@ function Picker({
 				<Button onClick={onCancel} type="button" variant="secondary">
 					Cancel
 				</Button>
-				<Button disabled={saving || !data} type="submit">
+				<Button busy={saving} disabled={!data} type="submit">
 					Save categories
 				</Button>
 			</DialogFooter>

@@ -154,7 +154,8 @@ export function ArticleEditor({
 						Cancel
 					</Button>
 					<Button
-						disabled={save.isPending || !draft.content.trim()}
+						busy={save.isPending}
+						disabled={!draft.content.trim()}
 						type="submit"
 					>
 						{number ? "Update" : "Submit"}

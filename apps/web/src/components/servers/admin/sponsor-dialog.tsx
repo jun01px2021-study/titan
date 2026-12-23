@@ -190,7 +190,7 @@ function SponsorForm({
 					/>
 					<FieldDescription>Only staff see it.</FieldDescription>
 				</Field>
-				<Button disabled={save.isPending} type="submit">
+				<Button busy={save.isPending} type="submit">
 					Save
 				</Button>
 			</FieldGroup>

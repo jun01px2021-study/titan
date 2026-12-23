@@ -113,7 +113,7 @@ export function ReviewTable({
 									{a.status === "pending" ? (
 										<Button
 											aria-label="Approve"
-											disabled={act.isPending}
+											busy={act.isPending}
 											onClick={() =>
 												act.mutate({ action: "approve", number: a.number })
 											}
@@ -126,7 +126,7 @@ export function ReviewTable({
 									{a.status === "rejected" ? (
 										<Button
 											aria-label="Restore"
-											disabled={act.isPending}
+											busy={act.isPending}
 											onClick={() =>
 												act.mutate({ action: "restore", number: a.number })
 											}
@@ -151,7 +151,7 @@ export function ReviewTable({
 											trigger={
 												<Button
 													aria-label="Reject"
-													disabled={act.isPending}
+													busy={act.isPending}
 													size="icon-sm"
 													variant="ghost"
 												/>
@@ -254,7 +254,7 @@ export function TopicManager({ topics }: { topics: HelpCategory[] }) {
 										trigger={
 											<Button
 												aria-label={`Delete ${t.name}`}
-												disabled={remove.isPending}
+												busy={remove.isPending}
 												size="icon-sm"
 												variant="ghost"
 											/>
@@ -300,7 +300,7 @@ export function TopicManager({ topics }: { topics: HelpCategory[] }) {
 					placeholder="Description"
 					value={description}
 				/>
-				<Button disabled={create.isPending} type="submit">
+				<Button busy={create.isPending} type="submit">
 					Add topic
 				</Button>
 			</form>

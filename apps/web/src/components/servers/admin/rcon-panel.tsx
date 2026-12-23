@@ -150,7 +150,8 @@ export function RconPanel() {
 							/>
 						</Field>
 						<Button
-							disabled={!(serverId && command.trim()) || run.isPending}
+							busy={run.isPending}
+							disabled={!(serverId && command.trim())}
 							type="submit"
 						>
 							Run

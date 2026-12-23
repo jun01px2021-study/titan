@@ -280,7 +280,7 @@ export function OrdersQueue({
 														title={`${ACTIONS[action].label}: ${order.title}`}
 														trigger={
 															<Button
-																disabled={act.isPending}
+																busy={act.isPending}
 																size="sm"
 																variant={
 																	action === "refund"

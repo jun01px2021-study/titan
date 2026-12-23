@@ -174,7 +174,7 @@ export function EconomyDashboard() {
 							<PanelTitle
 								actions={
 									<Button
-										disabled={refresh.isPending}
+										busy={refresh.isPending}
 										onClick={() => refresh.mutate()}
 										size="sm"
 										variant="outline"

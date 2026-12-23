@@ -191,7 +191,7 @@ export function BanDialog({
 							Cancel
 						</Button>
 						<Button
-							disabled={mutation.isPending}
+							busy={mutation.isPending}
 							type="submit"
 							variant="destructive"
 						>

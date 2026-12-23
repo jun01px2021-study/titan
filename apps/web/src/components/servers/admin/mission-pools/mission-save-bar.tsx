@@ -69,13 +69,14 @@ function Bar({ edit }: { edit: MissionDraftState }) {
 							: `Not saved yet: ${names}.`)}
 				</p>
 				<div className="flex shrink-0 gap-2">
-					<Button disabled={edit.busy} onClick={edit.discard} variant="outline">
+					<Button busy={edit.busy} onClick={edit.discard} variant="outline">
 						<RotateCcwIcon />
 						Discard
 					</Button>
 					<Button
+						busy={edit.busy}
 						className="flex-1 sm:flex-none"
-						disabled={edit.busy || problem !== null}
+						disabled={problem !== null}
 						onClick={edit.save}
 					>
 						{edit.busy ? <Spinner /> : <SaveIcon />}

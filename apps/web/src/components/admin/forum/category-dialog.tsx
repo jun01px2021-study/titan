@@ -152,7 +152,7 @@ function Form({
 				<Button onClick={onCancel} type="button" variant="secondary">
 					Cancel
 				</Button>
-				<Button disabled={saving} type="submit">
+				<Button busy={saving} type="submit">
 					{initial ? "Save category" : "Add category"}
 				</Button>
 			</DialogFooter>

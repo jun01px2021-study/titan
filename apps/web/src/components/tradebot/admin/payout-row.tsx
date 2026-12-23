@@ -124,9 +124,9 @@ export function PayoutRow({
 			<TableCell className="space-x-1 text-right">
 				{canApprove(row, enabled) ? (
 					<ConfirmButton
+						busy={busy}
 						confirmLabel="Let the bot send it"
 						description={approveText(row)}
-						disabled={busy}
 						onConfirm={onApprove}
 						title={`Send ${itemsLabel("refined", row.refined)} to ${row.name || row.steamId}?`}
 					>
@@ -135,9 +135,9 @@ export function PayoutRow({
 				) : null}
 				{canTakeBack(row) ? (
 					<ConfirmButton
+						busy={busy}
 						confirmLabel="Take back"
 						description="The withdrawal goes back to staff. The player's gems stay spent until it is delivered or refunded."
-						disabled={busy}
 						onConfirm={onTakeBack}
 						title="Take this withdrawal back from the bot?"
 						variant="ghost"

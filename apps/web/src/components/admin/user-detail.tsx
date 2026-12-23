@@ -156,7 +156,7 @@ function SeasonExcludedButton({
 					? `Put ${user.name} back in the seasons?`
 					: `Leave ${user.name} out of the seasons?`
 			}
-			trigger={<Button disabled={toggle.isPending} variant="outline" />}
+			trigger={<Button busy={toggle.isPending} variant="outline" />}
 		>
 			<TrophyIcon />
 			{label}
@@ -251,11 +251,7 @@ function ActionsBar({
 					onConfirm={(reason) => unban.mutate(reason)}
 					title={`Unban ${user.name}?`}
 					trigger={
-						<Button
-							data-ban-toggle
-							disabled={unban.isPending}
-							variant="outline"
-						/>
+						<Button busy={unban.isPending} data-ban-toggle variant="outline" />
 					}
 				>
 					<ShieldCheckIcon />
@@ -269,7 +265,7 @@ function ActionsBar({
 					destructive
 					onConfirm={(reason) => revoke.mutate(reason)}
 					title={`Sign ${user.name} out everywhere?`}
-					trigger={<Button disabled={revoke.isPending} variant="outline" />}
+					trigger={<Button busy={revoke.isPending} variant="outline" />}
 				>
 					<LogOutIcon />
 					Sign out everywhere

@@ -207,7 +207,7 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 					days.
 				</p>
 				<div className="flex justify-end">
-					<Button disabled={submit.isPending} type="submit">
+					<Button busy={submit.isPending} type="submit">
 						{submit.isPending ? "Placing order…" : "Create order"}
 					</Button>
 				</div>

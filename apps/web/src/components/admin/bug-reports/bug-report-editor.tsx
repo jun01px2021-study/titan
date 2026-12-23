@@ -247,7 +247,7 @@ function EditorDialog({
 						>
 							Cancel
 						</Button>
-						<Button disabled={busy} type="submit">
+						<Button busy={busy} type="submit">
 							{submitLabel}
 						</Button>
 					</DialogFooter>

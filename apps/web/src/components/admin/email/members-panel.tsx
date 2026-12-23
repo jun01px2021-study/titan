@@ -49,7 +49,7 @@ function LinkMatched({ member }: { member: StaffEmailMember }) {
 		return null;
 	}
 	return (
-		<Button disabled={link.isPending} onClick={() => link.mutate()} size="sm">
+		<Button busy={link.isPending} onClick={() => link.mutate()} size="sm">
 			<Link2Icon aria-hidden />
 			Link to {member.name}
 		</Button>

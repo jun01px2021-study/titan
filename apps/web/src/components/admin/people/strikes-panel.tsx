@@ -285,7 +285,7 @@ function StrikeActions({
 						destructive
 						onConfirm={(reason) => decide.mutate({ ban: true, reason })}
 						title={`Ban ${name} for good?`}
-						trigger={<Button disabled={busy} size="sm" variant="destructive" />}
+						trigger={<Button busy={busy} size="sm" variant="destructive" />}
 					>
 						Confirm permanent ban
 					</ReasonDialog>
@@ -294,7 +294,7 @@ function StrikeActions({
 						description="The strike still counts. The player keeps only the ban on the servers of whoever gave the strike."
 						onConfirm={(reason) => decide.mutate({ ban: false, reason })}
 						title="Decline the permanent ban?"
-						trigger={<Button disabled={busy} size="sm" variant="outline" />}
+						trigger={<Button busy={busy} size="sm" variant="outline" />}
 					>
 						Decline
 					</ReasonDialog>
@@ -306,7 +306,7 @@ function StrikeActions({
 					description="The strike no longer counts, and an automatic ban that depended on it is lifted. Staff rights it took away do not come back by themselves."
 					onConfirm={(reason) => remove.mutate(reason)}
 					title="Take this strike back?"
-					trigger={<Button disabled={busy} size="sm" variant="outline" />}
+					trigger={<Button busy={busy} size="sm" variant="outline" />}
 				>
 					Take back
 				</ReasonDialog>

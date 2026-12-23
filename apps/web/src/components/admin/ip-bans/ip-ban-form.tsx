@@ -185,9 +185,8 @@ export function IpBanForm({ isAdmin }: { isAdmin: boolean }) {
 				</Field>
 				<div className="flex justify-end">
 					<Button
-						disabled={
-							!target || why.length < IP_BAN_LIMITS.minReason || ban.isPending
-						}
+						busy={ban.isPending}
+						disabled={!target || why.length < IP_BAN_LIMITS.minReason}
 						type="submit"
 						variant="destructive"
 					>

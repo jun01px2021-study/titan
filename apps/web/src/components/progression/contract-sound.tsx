@@ -65,7 +65,8 @@ export function ContractAcceptSound({
 					value={value}
 				/>
 				<Button
-					disabled={save.isPending || next === saved}
+					busy={save.isPending}
+					disabled={next === saved}
 					size="sm"
 					type="submit"
 					variant="outline"

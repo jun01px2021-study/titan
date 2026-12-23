@@ -58,10 +58,11 @@ function DeletePool({ pool, inUse }: { pool: MapPool; inUse: boolean }) {
 	});
 	return (
 		<ConfirmButton
+			busy={remove.isPending}
 			confirmLabel="Delete pool"
 			description="Its list of maps and its older versions are gone for good."
 			destructive
-			disabled={inUse || remove.isPending}
+			disabled={inUse}
 			onConfirm={() => remove.mutate()}
 			size="default"
 			title={`Delete ${pool.name}?`}
@@ -131,13 +132,14 @@ function SaveBar({ edit }: { edit: PoolDraftState }) {
 					{problem ?? `Not saved yet: ${names}.`}
 				</p>
 				<div className="flex shrink-0 gap-2">
-					<Button disabled={busy} onClick={edit.discard} variant="outline">
+					<Button busy={busy} onClick={edit.discard} variant="outline">
 						<RotateCcwIcon />
 						Discard
 					</Button>
 					<Button
+						busy={busy}
 						className="flex-1 sm:flex-none"
-						disabled={busy || problem !== null}
+						disabled={problem !== null}
 						onClick={() => edit.save.mutate()}
 					>
 						{busy ? <Spinner /> : <SaveIcon />}

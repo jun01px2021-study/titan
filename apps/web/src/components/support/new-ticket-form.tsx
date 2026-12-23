@@ -96,7 +96,7 @@ export function NewTicketForm({ groups }: { groups: TicketCategoryGroup[] }) {
 					{form.error("ticket-message")}
 				</Field>
 				<div className="flex justify-end">
-					<Button disabled={submit.isPending} type="submit">
+					<Button busy={submit.isPending} type="submit">
 						{submit.isPending ? "Opening…" : "Open ticket"}
 					</Button>
 				</div>

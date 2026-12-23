@@ -176,7 +176,7 @@ export function SettingsForm({
 						Undo changes
 					</Button>
 				) : null}
-				<Button disabled={save.isPending} type="submit">
+				<Button busy={save.isPending} type="submit">
 					Save settings
 				</Button>
 			</div>

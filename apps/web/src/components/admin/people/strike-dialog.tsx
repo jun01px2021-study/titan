@@ -191,11 +191,7 @@ export function StrikeDialog({
 						>
 							Cancel
 						</Button>
-						<Button
-							disabled={give.isPending}
-							type="submit"
-							variant="destructive"
-						>
+						<Button busy={give.isPending} type="submit" variant="destructive">
 							{give.isPending ? "Giving…" : "Give strike"}
 						</Button>
 					</DialogFooter>

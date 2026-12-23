@@ -101,7 +101,7 @@ export function AddressStatus({
 					{email.state === "waiting" ? (
 						<>
 							<Button
-								disabled={busy}
+								busy={busy}
 								onClick={() => sync.mutate()}
 								size="sm"
 								variant="outline"
@@ -110,7 +110,7 @@ export function AddressStatus({
 								Check again
 							</Button>
 							<Button
-								disabled={busy}
+								busy={busy}
 								onClick={() => resend.mutate()}
 								size="sm"
 								variant="outline"
@@ -121,13 +121,14 @@ export function AddressStatus({
 						</>
 					) : null}
 					{email.state === "needs_sync" ? (
-						<Button disabled={busy} onClick={() => sync.mutate()} size="sm">
+						<Button busy={busy} onClick={() => sync.mutate()} size="sm">
 							<RefreshCwIcon aria-hidden />
 							Turn forwarding on
 						</Button>
 					) : null}
 					{email.canRemove ? (
 						<ConfirmButton
+							busy={busy}
 							confirmLabel="Remove address"
 							description={
 								outside
@@ -135,7 +136,6 @@ export function AddressStatus({
 									: `Cloudflare stops forwarding ${email.address}. ${email.destination} stays verified on the Cloudflare account.`
 							}
 							destructive
-							disabled={busy}
 							onConfirm={() => remove.mutate()}
 							title={`Remove ${email.address}?`}
 						>

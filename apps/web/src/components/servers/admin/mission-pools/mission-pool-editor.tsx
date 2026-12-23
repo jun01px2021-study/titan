@@ -57,10 +57,10 @@ function DeletePool({ pool }: { pool: MissionPool }) {
 	});
 	return (
 		<ConfirmButton
+			busy={remove.isPending}
 			confirmLabel="Delete pool"
 			description="Its list of missions and its older versions are gone for good."
 			destructive
-			disabled={remove.isPending}
 			onConfirm={() => remove.mutate()}
 			size="default"
 			title={`Delete ${pool.name}?`}

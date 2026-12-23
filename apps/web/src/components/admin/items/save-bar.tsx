@@ -71,7 +71,8 @@ export function SaveBar({
 				</p>
 				<div className="flex shrink-0 gap-2">
 					<Button
-						disabled={!dirty || busy}
+						busy={busy}
+						disabled={!dirty}
 						onClick={onDiscard}
 						type="button"
 						variant="outline"
@@ -80,8 +81,9 @@ export function SaveBar({
 						{creating ? "Start over" : "Discard"}
 					</Button>
 					<Button
+						busy={busy}
 						className="flex-1 sm:flex-none"
-						disabled={!dirty || busy || problem !== null}
+						disabled={!dirty || problem !== null}
 						onClick={onSave}
 						type="button"
 					>

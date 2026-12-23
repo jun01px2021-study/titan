@@ -66,7 +66,7 @@ export function MapPictures({
 							</p>
 						</div>
 						<Button
-							disabled={busy}
+							busy={busy}
 							onClick={() =>
 								setStatus(
 									groups.pending.slice(0, MAP_SHOTS_PATCH_MAX).map((s) => s.id),
@@ -86,14 +86,14 @@ export function MapPictures({
 								shot={shot}
 							>
 								<Button
-									disabled={busy}
+									busy={busy}
 									onClick={() => setStatus([shot.id], "approved")}
 									size="xs"
 								>
 									Approve
 								</Button>
 								<Button
-									disabled={busy}
+									busy={busy}
 									onClick={() => setStatus([shot.id], "hidden")}
 									size="xs"
 									variant="ghost"
@@ -126,7 +126,7 @@ export function MapPictures({
 								<>
 									{canBeCover(shot) ? (
 										<Button
-											disabled={busy}
+											busy={busy}
 											onClick={() => cover.mutate(shot.id)}
 											size="xs"
 											variant="outline"
@@ -135,7 +135,7 @@ export function MapPictures({
 										</Button>
 									) : null}
 									<Button
-										disabled={busy}
+										busy={busy}
 										onClick={() => setStatus([shot.id], "hidden")}
 										size="xs"
 										variant="ghost"
@@ -167,7 +167,7 @@ export function MapPictures({
 							{groups.hidden.map((shot) => (
 								<ShotTile dimmed key={shot.id} shot={shot}>
 									<Button
-										disabled={busy}
+										busy={busy}
 										onClick={() => setStatus([shot.id], "approved")}
 										size="xs"
 										variant="outline"

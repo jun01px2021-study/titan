@@ -135,7 +135,7 @@ export function CreatePackDialog({
 						>
 							Cancel
 						</Button>
-						<Button disabled={create.isPending} type="submit">
+						<Button busy={create.isPending} type="submit">
 							Create pack
 						</Button>
 					</DialogFooter>

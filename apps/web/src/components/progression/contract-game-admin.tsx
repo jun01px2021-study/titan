@@ -132,7 +132,8 @@ export function ContractsConfigCard() {
 					/>
 				</Field>
 				<Button
-					disabled={save.isPending || !draft.sidePerDay}
+					busy={save.isPending}
+					disabled={!draft.sidePerDay}
 					size="sm"
 					type="submit"
 				>
@@ -269,7 +270,7 @@ function MetaForm({
 				/>
 			</Field>
 			<div className="flex justify-end sm:col-span-2">
-				<Button disabled={save.isPending} type="submit">
+				<Button busy={save.isPending} type="submit">
 					Save
 				</Button>
 			</div>

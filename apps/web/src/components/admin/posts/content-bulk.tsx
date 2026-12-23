@@ -204,7 +204,8 @@ export function ContentBulkDialog({
 							Cancel
 						</Button>
 						<Button
-							disabled={!ready || run.isPending}
+							busy={run.isPending}
+							disabled={!ready}
 							type="submit"
 							variant={copy.destructive ? "destructive" : "default"}
 						>

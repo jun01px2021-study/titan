@@ -277,7 +277,8 @@ export function BulkDialog({
 							Cancel
 						</Button>
 						<Button
-							disabled={changing === 0 || run.isPending}
+							busy={run.isPending}
+							disabled={changing === 0}
 							type="submit"
 							variant={copy.destructive ? "destructive" : "default"}
 						>

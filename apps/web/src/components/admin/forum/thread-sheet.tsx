@@ -180,7 +180,7 @@ export function ThreadSheet({
 					<>
 						{threadActions(shown).map((action) => (
 							<Button
-								disabled={busy}
+								busy={busy}
 								key={action}
 								onClick={() => onAction(shown, action)}
 								variant={action === "remove" ? "destructive" : "secondary"}

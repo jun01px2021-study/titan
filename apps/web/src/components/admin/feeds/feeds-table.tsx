@@ -91,7 +91,7 @@ function Actions({
 	return (
 		<div className="flex items-center gap-1.5">
 			<Button
-				disabled={busy}
+				busy={busy}
 				onClick={() => actions.onPause(feed, !feed.paused)}
 				size="sm"
 				variant="outline"

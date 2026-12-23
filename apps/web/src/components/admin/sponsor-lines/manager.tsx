@@ -92,10 +92,10 @@ function LineRow({
 				<div className="flex flex-wrap items-center gap-2">
 					{line.state === "pending" && canApprove ? (
 						<ConfirmButton
+							busy={busy}
 							className="h-10 px-4"
 							confirmLabel="Approve"
 							description={`Players read: "Sponsor ${line.sponsor}: ${line.text}" with a link to ${line.href}. Check the link and the content rules first.`}
-							disabled={busy}
 							label={`Approve ${line.sponsor}`}
 							onConfirm={onApprove}
 							title={`Show the line of ${line.sponsor}?`}
@@ -106,8 +106,8 @@ function LineRow({
 					) : null}
 					<Button
 						aria-label={`Edit ${line.sponsor}`}
+						busy={busy}
 						className="h-10 px-4"
-						disabled={busy}
 						onClick={onEdit}
 						variant="secondary"
 					>
@@ -122,8 +122,8 @@ function LineRow({
 						trigger={
 							<Button
 								aria-label={`Remove ${line.sponsor}`}
+								busy={busy}
 								className="h-10 px-4"
-								disabled={busy}
 								variant="ghost"
 							/>
 						}

@@ -144,6 +144,7 @@ function QueueRow({
 				) : null}
 				{isRoot ? (
 					<ConfirmButton
+						busy={busy}
 						confirmLabel={`Credit ${payout(order)}`}
 						description={
 							<>
@@ -155,7 +156,6 @@ function QueueRow({
 								is logged.
 							</>
 						}
-						disabled={busy}
 						onConfirm={() => confirm.mutate()}
 						title={`Confirm the trade of ${order.user.name}?`}
 						variant="default"
@@ -169,7 +169,7 @@ function QueueRow({
 					destructive
 					onConfirm={(reason) => reject.mutate(reason)}
 					title={`Reject the order of ${order.user.name}?`}
-					trigger={<Button disabled={busy} size="sm" variant="outline" />}
+					trigger={<Button busy={busy} size="sm" variant="outline" />}
 				>
 					Reject
 				</ReasonDialog>

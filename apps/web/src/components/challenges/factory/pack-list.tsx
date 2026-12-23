@@ -51,7 +51,11 @@ export function PackList({ options }: { options: FactoryOptions }) {
 					{options.isRoot ? (
 						<Switch
 							aria-label={`Enable ${s.name}`}
-							checked={s.enabled}
+							checked={
+								toggle.isPending && toggle.variables.id === s.id
+									? toggle.variables.enabled
+									: s.enabled
+							}
 							disabled={toggle.isPending}
 							onCheckedChange={(enabled) =>
 								toggle.mutate({ enabled, id: s.id })

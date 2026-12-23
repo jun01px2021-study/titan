@@ -27,6 +27,7 @@ export function RenownPromoForm({ initial }: { initial: SitePromo }) {
 			);
 		},
 	});
+	const shown = save.isPending ? save.variables : promo.enabled;
 	const switchId = "promo-renown";
 	return (
 		<Section
@@ -47,13 +48,13 @@ export function RenownPromoForm({ initial }: { initial: SitePromo }) {
 							Show the Renown promo
 						</label>
 						<p className="text-muted-foreground text-xs">
-							{promo.enabled
+							{shown
 								? "On: shown to everyone who has not closed it."
 								: "Off: hidden from everyone."}
 						</p>
 					</div>
 					<Switch
-						checked={promo.enabled}
+						checked={shown}
 						disabled={save.isPending}
 						id={switchId}
 						onCheckedChange={(enabled) => save.mutate(enabled)}

@@ -290,7 +290,7 @@ function TaskEditor({
 				>
 					Add task
 				</Button>
-				<Button disabled={save.isPending} size="sm" type="submit">
+				<Button busy={save.isPending} size="sm" type="submit">
 					Save tasks
 				</Button>
 			</div>

@@ -108,7 +108,8 @@ function FillDialog({
 						Cancel
 					</Button>
 					<Button
-						disabled={!serverId || fill.isPending}
+						busy={fill.isPending}
+						disabled={!serverId}
 						onClick={() => fill.mutate()}
 					>
 						{fill.isPending ? <Spinner /> : null}

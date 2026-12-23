@@ -130,9 +130,7 @@ function ToggleButton({ coupon }: { coupon: AdminCoupon }) {
 			destructive={!off}
 			onConfirm={(reason) => toggle.mutate(reason)}
 			title={off ? `Enable ${coupon.code}?` : `Disable ${coupon.code}?`}
-			trigger={
-				<Button disabled={toggle.isPending} size="sm" variant="outline" />
-			}
+			trigger={<Button busy={toggle.isPending} size="sm" variant="outline" />}
 		>
 			{off ? "Enable" : "Disable"}
 		</ReasonDialog>

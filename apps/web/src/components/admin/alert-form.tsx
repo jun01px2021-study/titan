@@ -186,7 +186,7 @@ export function AlertForm({
 					</Field>
 				</div>
 				<div className="flex justify-end">
-					<Button disabled={save.isPending} onClick={() => save.mutate()}>
+					<Button busy={save.isPending} onClick={() => save.mutate()}>
 						Update
 					</Button>
 				</div>
