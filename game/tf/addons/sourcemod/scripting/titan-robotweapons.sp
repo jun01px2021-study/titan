@@ -3,7 +3,8 @@
 // with: regular robots rarely (titan_robotweapons_chance), giants more often
 // (titan_robotweapons_giant_chance). Legend robots drop their own signature
 // weapon (titan-legends, #863) and Sentry Busters drop nothing. The drop is
-// the weapon's stock model, turning and glowing, with a marker and a chat
+// the weapon's stock model, turning and glowing in the colour of its rarity
+// (#1656), with a marker and a chat
 // line for the players who can take it (#1454); the first RED human of the
 // robot's class who presses TF2's pickup key (H by default) at it takes it
 // (#1348). It takes the place of their own weapon of that slot and goes into
@@ -33,8 +34,8 @@
 //
 // Modules (titan-robotweapons/*.sp): pure and copy-rules (rules, tested), drop
 // (the weapon on the ground), hold (the robot weapon a player took), copies (the
-// wear of kept weapons, saved in the inventory), loadout (the weapons picked on
-// titan.tf), equip (a custom weapon into the hands), regive (all of them after a spawn or resupply), wear (durability, the side
+// wear of kept weapons, saved in the inventory), loadout and loadout-parse (the
+// weapons picked on titan.tf), equip (a custom weapon into the hands), regive (all of them after a spawn or resupply), wear (durability, the side
 // panel), pickup (the pickup key, the titan inventory), letgo (the drop key and
 // !dropweapon).
 #pragma semicolon 1
@@ -58,6 +59,7 @@
 #include <titan/hud>
 #include <titan/stafftest>
 #include <titan/mvm-upgrades>
+#include <titan/weapon-name>
 #include <titan/x1000>
 #include <tf2attributes>
 #define REQUIRE_PLUGIN
@@ -77,6 +79,7 @@ bool g_bHud;
 #include "titan-robotweapons/drop.sp"
 #include "titan-robotweapons/hold.sp"
 #include "titan-robotweapons/copies.sp"
+#include "titan-robotweapons/loadout-parse.sp"
 #include "titan-robotweapons/loadout.sp"
 #include "titan-robotweapons/equip.sp"
 #include "titan-robotweapons/regive.sp"

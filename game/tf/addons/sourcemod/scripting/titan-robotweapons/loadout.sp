@@ -191,7 +191,9 @@ static void Loadout_TellTooStrong(int client)
 		s_hPicks[client].GetArray(i, item, sizeof(item));
 		if (Loadout_IsTooStrong(item))
 		{
-			Titan_PrintPlain(client, "\x05%s\x01 has x1000 stats, so your Titan loadout gives it on x1000 servers only.", item.title);
+			char painted[TITAN_PAINTED_BYTES];
+			TitanRarity_Paint(item.rarity, item.title, painted, sizeof(painted));
+			Titan_PrintPlain(client, "%s has x1000 stats, so your Titan loadout gives it on x1000 servers only.", painted);
 		}
 	}
 }
@@ -206,47 +208,6 @@ static void Loadout_Sign(int client)
 		sum += item.copy * 31 + item.classType * ROBOTLOADOUT_SLOTS + item.slot;
 	}
 	s_iSignature[client] = sum;
-}
-
-/** One weapon of the answer; false for one that can not be given. */
-static bool Loadout_Parse(int client, JSONObject weapon, RobotWeaponItem item)
-{
-	char id[32], source[8];
-	item.classType = weapon.GetInt("classType");
-	item.slot = weapon.GetInt("slot");
-	if (item.classType < 1 || item.classType > 9 || item.slot < 0 || item.slot >= ROBOTLOADOUT_SLOTS
-		|| !weapon.GetString("entityClass", item.classname, sizeof(RobotWeaponItem::classname))
-		|| !RobotWeapon_IsHoldable(item.classname)
-		|| !weapon.GetString("title", item.title, sizeof(RobotWeaponItem::title))
-		|| !weapon.GetString("inventoryId", id, sizeof(id)) || id[0] == '\0')
-	{
-		return false;
-	}
-	weapon.GetString("source", source, sizeof(source));
-	item.source = RobotWeapon_SourceOfName(source);
-	item.defindex = weapon.GetInt("defindex");
-	item.scale = Loadout_Number(weapon, "scale");
-	JSONArray attrs = view_as<JSONArray>(weapon.Get("attrs"));
-	for (int i = 0; i < attrs.Length && item.attrCount < TITAN_FOUND_ATTRS_MAX; i++)
-	{
-		JSONObject attr = view_as<JSONObject>(attrs.Get(i));
-		item.attrs[item.attrCount] = attr.GetInt("id");
-		item.values[item.attrCount++] = Loadout_Number(attr, "value");
-		delete attr;
-	}
-	delete attrs;
-	item.keptBy = GetSteamAccountID(client);
-	item.maxDurability = weapon.GetInt("maxDurability");
-	item.copy = Copies_Open(item.keptBy, id, weapon.GetInt("durability"), item.maxDurability);
-	item.durability = Copies_Left(client, item);
-	return true;
-}
-
-/** A JSON number as a float: ripext reads a whole one only with GetInt. */
-static float Loadout_Number(JSONObject from, const char[] key)
-{
-	int whole = from.GetInt(key);
-	return whole != 0 ? float(whole) : from.GetFloat(key);
 }
 
 /* -------------------------------- giving them ------------------------------- */

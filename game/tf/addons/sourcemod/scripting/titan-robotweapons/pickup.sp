@@ -82,8 +82,10 @@ void Pickup_Keep(int client, RobotWeaponItem item, bool tell)
 	{
 		if (tell && item.keptBy > 0 && item.keptBy != account)
 		{
-			Titan_PrintPlain(client, "Another player already has \x05%s\x01 in their Titan inventory. You can fight with it here until it wears out.",
-				item.title);
+			char painted[TITAN_PAINTED_BYTES];
+			TitanRarity_Paint(item.rarity, item.title, painted, sizeof(painted));
+			Titan_PrintPlain(client, "Another player already has %s in their Titan inventory. You can fight with it here until it wears out.",
+				painted);
 		}
 		return;
 	}
@@ -108,6 +110,7 @@ void Pickup_Keep(int client, RobotWeaponItem item, bool tell)
 	kept.durability = item.durability;
 	kept.maxDurability = item.maxDurability;
 	kept.tier = item.tier;
+	kept.rarity = item.rarity;
 	kept.robot = item.robot;
 	// The record first: the weapon wears before the site has answered.
 	item.copy = Copies_Open(account, "", item.durability, item.maxDurability);

@@ -466,8 +466,10 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
 - Signature weapon (#863, `titan-legends/weapon-drop.sp`, `weapon-hold.sp`, pure logic in
   `weapon-pure.sp`): when the legend robot dies it drops its signature weapon where it fell,
   the first weapon of its loadout a player can hold (no shield, builder, sapper or PDA); The
-  Larper drops the launcher it fought with. The stock world model turns and glows, with a
-  marker and a chat line. The first human of the legend's class (either team) who presses
+  Larper drops the launcher it fought with. The stock world model turns and glows in
+  the color of its rarity (#1656: Legendary, or Mythic or Exotic by its tier), with a marker
+  and a chat line; its name has that color in chat, and on the screen when its holder
+  switches to it (#1661, `weapon-names.sp`). The first human of the legend's class (either team) who presses
   TF2's pickup key at it (#1348, `weapon-pickup.sp`) gets it in place of their own, active,
   with the exact stats it had on the legend (`stats.sp`) and a killstreak sheen, and once in
   their titan inventory (`items.weapon.keep`). They keep it until they die, change class or

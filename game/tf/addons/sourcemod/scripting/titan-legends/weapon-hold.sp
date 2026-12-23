@@ -110,14 +110,18 @@ bool WeaponHold_Take(int client, LegendWeaponItem item)
 	TitanGiantSounds_Carry(client, weapon, s_Held[client].defindex, s_Held[client].scale, true);
 
 	EmitSoundToAll(WEAPONHOLD_SOUND, client);
-	char name[TITAN_CHAT_NAME_BYTES];
+	char name[TITAN_CHAT_NAME_BYTES], painted[TITAN_PAINTED_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name), "\x05");
-	Titan_PrintNamed(0, "\x01%s\x01 picked up the weapon of \x07%s%s\x01!", name, s_Held[client].color, s_Held[client].title);
+	TitanRarity_Paint(s_Held[client].rarity, s_Held[client].title, painted, sizeof(painted));
+	Titan_PrintNamed(0, "\x01%s\x01 picked up %s!", name, painted);
 	PrintHintText(client, "Legend weapon: the very stats it had on the Legend.\nYours until you die, change class or the round ends.");
 	TitanLetGo_Hint(client);
-	char tier[8];
+	RequestFrame(WeaponNames_Frame, GetClientUserId(client));
+	char tier[8], rarity[16];
 	TitanFound_TierName(s_Held[client].tier, tier, sizeof(tier));
-	LogMessage("legend weapon taken by \"%L\": item %d of %s, tier %s", client, s_Held[client].defindex, s_Held[client].title, tier);
+	TitanRarity_Name(s_Held[client].rarity, rarity, sizeof(rarity));
+	LogMessage("legend weapon taken by \"%L\": item %d, %s, tier %s, rarity %s", client, s_Held[client].defindex, s_Held[client].title,
+		tier, rarity);
 	WeaponPickup_Keep(client, s_Held[client], true);
 	return true;
 }
@@ -207,6 +211,17 @@ bool WeaponHold_IsOut(int client)
 {
 	int weapon = WeaponHold_IsHolder(client) && IsPlayerAlive(client) ? EntRefToEntIndex(s_iHeldWeapon[client]) : INVALID_ENT_REFERENCE;
 	return weapon != INVALID_ENT_REFERENCE && GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") == weapon;
+}
+
+/** The legend weapon in the player's hands goes into `item` too (WeaponHold_IsOut); false when it is not out. */
+bool WeaponHold_Out(int client, LegendWeaponItem item)
+{
+	if (!WeaponHold_IsOut(client))
+	{
+		return false;
+	}
+	item = s_Held[client];
+	return true;
 }
 
 /**
@@ -431,6 +446,17 @@ public void WeaponHold_CheckDropped(any ref)
 			return;
 		}
 	}
+}
+
+/** Its name in chat, on the screen and in the inventory: "Legend V · Leeroy's Huntsman". */
+void WeaponHold_Title(const Legend legend, LegendWeaponItem item)
+{
+	char owner[96], kind[32];
+	LegendWeaponSpec spec;
+	WeaponHold_Spec(item, spec);
+	TitanFound_KindName(spec.classname, kind, sizeof(kind));
+	Legends_Title(legend, owner, sizeof(owner));
+	TitanFound_Title(owner, kind, item.title, sizeof(LegendWeaponItem::title));
 }
 
 /** The stats of `item`: those of the same weapon on `robot`, else the fixed ones (LegendWeapon_Stats). */

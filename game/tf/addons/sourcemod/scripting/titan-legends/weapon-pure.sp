@@ -4,6 +4,7 @@
 // state here; tests in tests/test-titan-legends-weapon.sp.
 
 #include <titan/found-weapon-rules>
+#include <titan/weapon-rarity>
 
 /** A drop nobody takes vanishes after this many seconds. */
 #define LEGEND_WEAPON_LIFETIME     60.0
@@ -17,9 +18,8 @@ enum struct LegendWeaponItem
 	int power;
 	/** Size it had on the legend (1.0 normal, #1422). */
 	float scale;
-	/** The legend's name and colour in chat, and the weapon's model on the ground. */
-	char title[128];
-	char color[8];
+	/** Its name ("Legend V · Leeroy's Huntsman"), and its model on the ground. */
+	char title[96];
 	char model[PLATFORM_MAX_PATH];
 	/** Its stats as it dropped, and its killstreak look. */
 	int attrCount;
@@ -29,6 +29,7 @@ enum struct LegendWeaponItem
 	int keptBy;
 	/** Rolled when it dropped (#1656), and the legend robot that had it. */
 	TitanWeaponTier tier;
+	TitanWeaponRarity rarity;
 	TitanWeaponRobot robot;
 	/** A player had it: it comes with the rounds left in its clip (-1 = no clip), not with new ammo. */
 	bool used;

@@ -23,6 +23,7 @@
 #include <titan/common/chat>
 #include <titan/events/items>
 #include <titan/found-weapon-rules>
+#include <titan/weapon-rarity>
 #include <tf2attributes>
 
 /**
@@ -59,6 +60,7 @@ enum struct TitanKeptWeapon
 	int durability;
 	int maxDurability;
 	TitanWeaponTier tier;
+	TitanWeaponRarity rarity;
 	/** Who dropped it; health 0 = not known. */
 	TitanWeaponRobot robot;
 }
@@ -267,9 +269,11 @@ stock bool TitanFound_Keep(int client, const TitanKeptWeapon weapon, TitanKeptCa
 		payload.SetInt("durability", weapon.durability);
 		payload.SetInt("maxDurability", weapon.maxDurability);
 	}
-	char tier[8];
-	TitanFound_TierName(weapon.tier, tier, sizeof(tier));
-	payload.SetString("tier", tier);
+	char word[16];
+	TitanFound_TierName(weapon.tier, word, sizeof(word));
+	payload.SetString("tier", word);
+	TitanRarity_Name(weapon.rarity, word, sizeof(word));
+	payload.SetString("rarity", word);
 	if (weapon.robot.health > 0)
 	{
 		JSONObject robot = new JSONObject();
@@ -292,6 +296,7 @@ stock bool TitanFound_Keep(int client, const TitanKeptWeapon weapon, TitanKeptCa
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(GetSteamAccountID(client));
 	pack.WriteString(weapon.title);
+	pack.WriteCell(weapon.rarity);
 	pack.WriteCell(tag);
 	pack.WriteCell(callback != INVALID_FUNCTION);
 	if (callback != INVALID_FUNCTION)
@@ -361,6 +366,7 @@ public void TitanFound_OnKept(TitanEventStatus status, const char[] eventId, con
 	int account = pack.ReadCell();
 	char title[96];
 	pack.ReadString(title, sizeof(title));
+	TitanWeaponRarity rarity = view_as<TitanWeaponRarity>(pack.ReadCell());
 	int tag = pack.ReadCell();
 	Function callback = pack.ReadCell() ? pack.ReadFunction() : INVALID_FUNCTION;
 	delete pack;
@@ -380,13 +386,15 @@ public void TitanFound_OnKept(TitanEventStatus status, const char[] eventId, con
 	}
 	if (client != 0 && IsClientInGame(client))
 	{
+		char painted[TITAN_PAINTED_BYTES];
+		TitanRarity_Paint(rarity, title, painted, sizeof(painted));
 		if (kept)
 		{
-			Titan_PrintPlain(client, "\x05%s\x01 is in your Titan inventory now. Dropping it here does not take it away.", title);
+			Titan_PrintPlain(client, "%s is in your Titan inventory now. Dropping it here does not take it away.", painted);
 		}
 		else
 		{
-			Titan_PrintPlain(client, "\x05%s\x01 could not be saved in your Titan inventory. You can still fight with it here.", title);
+			Titan_PrintPlain(client, "%s could not be saved in your Titan inventory. You can still fight with it here.", painted);
 		}
 	}
 	if (callback != INVALID_FUNCTION)

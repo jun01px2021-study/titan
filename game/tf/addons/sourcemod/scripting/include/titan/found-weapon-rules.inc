@@ -139,6 +139,16 @@ stock void TitanFound_TierName(TitanWeaponTier tier, char[] name, int maxlen)
 	strcopy(name, maxlen, names[view_as<int>(tier)]);
 }
 
+/** The tier the site names; base for one it does not know, or none (a weapon from before tiers). */
+stock TitanWeaponTier TitanFound_TierOfName(const char[] name)
+{
+	if (StrEqual(name, "mythic"))
+	{
+		return TitanWeaponTier_Mythic;
+	}
+	return StrEqual(name, "exotic") ? TitanWeaponTier_Exotic : TitanWeaponTier_Base;
+}
+
 /** Hold a robot's size and health to what the inventory takes. One without health or a model is not known. */
 stock void TitanFound_LimitRobot(TitanWeaponRobot robot)
 {

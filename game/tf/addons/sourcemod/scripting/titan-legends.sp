@@ -57,7 +57,7 @@
 //
 // Modules (titan-legends/*.sp): pure, pure-scale, globals, poll, spawn,
 // spawn-items, fight, fight-log, fight-rules, larper, powers, signature, signature-skills, weapon-pure,
-// weapon-hold, weapon-drop, weapon-pickup, robot-loot, target-pure, target, scale,
+// weapon-hold, weapon-drop, weapon-pickup, weapon-letgo, weapon-names, robot-loot, target-pure, target, scale,
 // neutral-place, neutral-bots, neutral, neutral-fight, guest, guest-move, neutral-log, admin, egg-pure, egg,
 // stats, spawn-options, bossbar, killfeed, unstick, mvm-boss, escort, raids.
 #pragma semicolon 1
@@ -120,6 +120,7 @@
 #include "titan-legends/weapon-drop.sp"
 #include "titan-legends/weapon-pickup.sp"
 #include "titan-legends/weapon-letgo.sp"
+#include "titan-legends/weapon-names.sp"
 #include "titan-legends/robot-loot.sp"
 #include "titan-legends/target-pure.sp"
 #include "titan-legends/target.sp"
@@ -307,6 +308,7 @@ public void OnClientPutInServer(int client)
 {
 	Neutral_OnClientPutInServer(client);
 	Guest_OnClientPutInServer(client);
+	WeaponNames_OnPutInServer(client);
 }
 
 public void Titan_OnLaw(int client, const char[] code, int amount, int client2, int extra)

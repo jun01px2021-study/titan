@@ -3,8 +3,9 @@
 // loadout that a player holds (not a shield, builder, sapper or PDA;
 // weapon-pure.sp), or for The Larper (#973) the rocket launcher it fought with
 // (it rolls one at each spawn). The drop is the weapon's own model at the size
-// it had on the legend (#1422), turning. A glow, a marker and a chat line are
-// for the players who can take it (titan/ground-weapon, #1454). The first human
+// it had on the legend (#1422), turning. A glow in the colour of
+// its rarity (#1656), a marker and a chat line (weapon-names.sp) are for the
+// players who can take it (titan/ground-weapon, #1454). The first human
 // of the legend's class, on either team, who presses the pickup key at it takes
 // it with the exact stats it had on the legend (weapon-pickup.sp, weapon-hold.sp); walking
 // over it does nothing (#1348). A weapon a player let go of (weapon-letgo.sp,
@@ -21,7 +22,6 @@
 native bool TF2Econ_GetItemDefinitionString(int defindex, const char[] key, char[] buffer, int maxlen, const char[] defaultValue = "");
 
 #define WEAPONDROP_TICK          0.1
-#define WEAPONDROP_GLOW          "255 200 40 255"
 #define WEAPONDROP_ANNOTATION_ID 86300
 #define WEAPONDROP_LABEL_SECONDS 10.0
 #define WEAPONDROP_MAX           4
@@ -57,6 +57,7 @@ void WeaponDrop_Start()
 		"sm_legendweapon <legend number 1-7> <player>: drop that awake legend's signature weapon in front of the player (a test; no fight, kill or reward)");
 	WeaponHold_Start();
 	WeaponLetGo_Start();
+	WeaponNames_Start();
 }
 
 void WeaponDrop_Precache()
@@ -188,9 +189,9 @@ static bool WeaponDrop_FromLegend(const float origin[3], const Legend legend, in
 	item.scale = Titan_GiantWeaponScale(size);
 	item.keptBy = real ? 0 : TITAN_FOUND_NEVER_KEPT;
 	WeaponHold_FillStats(robot, item);
-	Legends_Title(legend, item.title, sizeof(LegendWeaponItem::title));
-	Legends_TeamColor(legend, item.color, sizeof(LegendWeaponItem::color));
+	WeaponHold_Title(legend, item);
 	item.tier = TitanFound_RollTier();
+	item.rarity = TitanRarity_OfWeapon(item.tier, true, item.attrs, item.values, item.attrCount);
 	if (robot != 0)
 	{
 		TitanFound_ReadRobot(robot, item.robot);
@@ -200,11 +201,12 @@ static bool WeaponDrop_FromLegend(const float origin[3], const Legend legend, in
 	{
 		return false;
 	}
-	char tier[8];
+	char tier[8], rarity[16];
 	TitanFound_TierName(s_Drops[i].item.tier, tier, sizeof(tier));
-	LogMessage("legend weapon dropped: item %d of %s, tier %s, robot health %d, size %.2f, %d attribute(s)", s_Drops[i].item.defindex,
-		s_Drops[i].item.title, tier, s_Drops[i].item.robot.health, s_Drops[i].item.robot.scale, s_Drops[i].item.robot.attrCount);
-	WeaponDrop_Announce(i, 0);
+	TitanRarity_Name(s_Drops[i].item.rarity, rarity, sizeof(rarity));
+	LogMessage("legend weapon dropped: item %d, %s, tier %s, rarity %s, robot health %d, size %.2f, %d attribute(s)", s_Drops[i].item.defindex,
+		s_Drops[i].item.title, tier, rarity, s_Drops[i].item.robot.health, s_Drops[i].item.robot.scale, s_Drops[i].item.robot.attrCount);
+	WeaponNames_Dropped(i, s_Drops[i].item, 0);
 	return true;
 }
 
@@ -220,8 +222,8 @@ bool WeaponDrop_LetGo(int client, const float origin[3], LegendWeaponItem item)
 	{
 		return false;
 	}
-	LogMessage("legend weapon dropped by \"%L\": item %d of %s", client, s_Drops[i].item.defindex, s_Drops[i].item.title);
-	WeaponDrop_Announce(i, client);
+	LogMessage("legend weapon dropped by \"%L\": item %d, %s", client, s_Drops[i].item.defindex, s_Drops[i].item.title);
+	WeaponNames_Dropped(i, s_Drops[i].item, client);
 	return true;
 }
 
@@ -264,10 +266,12 @@ static int WeaponDrop_Spawn(const float origin[3], LegendWeaponItem item)
 		s_hDropTick = CreateTimer(WEAPONDROP_TICK, Timer_WeaponDropTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	}
 
-	char className[16], text[64];
+	char className[16], rarity[16], glow[24], text[64];
+	TitanRarity_Name(s_Drops[i].item.rarity, rarity, sizeof(rarity));
+	TitanRarity_Glow(s_Drops[i].item.rarity, glow, sizeof(glow));
 	LegendWeapon_ClassName(s_Drops[i].item.classType, className, sizeof(className));
-	Format(text, sizeof(text), "Legend weapon (%s)", className);
-	TitanGround_Open(i, prop, target, WEAPONDROP_GLOW, WEAPONDROP_ANNOTATION_ID + i, text,
+	Format(text, sizeof(text), "%s Legend weapon (%s)", rarity, className);
+	TitanGround_Open(i, prop, target, glow, WEAPONDROP_ANNOTATION_ID + i, text,
 		WEAPONDROP_LABEL_SECONDS, LEGEND_WEAPON_LIFETIME);
 	return i;
 }
@@ -291,7 +295,7 @@ static int WeaponDrop_FreePlace()
 }
 
 /** The player can take drop `i` when it is in reach. */
-static bool WeaponDrop_CanTake(int i, int client)
+bool WeaponDrop_CanTake(int i, int client)
 {
 	return GetClientTeam(client) >= 2 && LegendWeapon_CanPick(view_as<int>(TF2_GetPlayerClass(client)),
 		s_Drops[i].item.classType, IsPlayerAlive(client), IsFakeClient(client));
@@ -332,32 +336,6 @@ void WeaponDrop_TakeUp(int i, float origin[3], LegendWeaponItem item)
 void WeaponDrop_PutBack(const float origin[3], LegendWeaponItem item)
 {
 	WeaponDrop_Spawn(origin, item);
-}
-
-/** Chat tells the players who can take drop `i`, a legend's or the one `dropper` let go of (0 = a legend's). */
-static void WeaponDrop_Announce(int i, int dropper)
-{
-	char className[16], name[TITAN_CHAT_NAME_BYTES];
-	LegendWeapon_ClassName(s_Drops[i].item.classType, className, sizeof(className));
-	if (dropper != 0)
-	{
-		TitanChat_StyledName(dropper, name, sizeof(name), "\x05");
-	}
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (client == dropper || !IsClientInGame(client) || !WeaponDrop_CanTake(i, client))
-		{
-			continue;
-		}
-		if (dropper == 0)
-		{
-			Titan_PrintPlain(client, "\x07%s%s\x01 dropped its signature weapon! The first \x05%s\x01 to pick it up (H key) fights with the very stats it had on the Legend.",
-				s_Drops[i].item.color, s_Drops[i].item.title, className);
-			continue;
-		}
-		Titan_PrintNamed(client, "\x01%s\x01 dropped the weapon of \x07%s%s\x01. The first \x05%s\x01 to pick it up (H key) has it.",
-			name, s_Drops[i].item.color, s_Drops[i].item.title, className);
-	}
 }
 
 /** A weapon a player of the legend's class holds in a weapon slot. */
@@ -450,7 +428,8 @@ public Action Timer_WeaponDropTick(Handle timer)
 		int prop = EntRefToEntIndex(s_Drops[i].prop);
 		if (prop == INVALID_ENT_REFERENCE || GetGameTime() >= s_Drops[i].expires)
 		{
-			WeaponDrop_Vanish(i);
+			WeaponNames_Vanished(i, s_Drops[i].item);
+			WeaponDrop_Clear(i);
 			continue;
 		}
 		any = true;
@@ -471,19 +450,6 @@ public Action Timer_WeaponDropTick(Handle timer)
 		return Plugin_Stop;
 	}
 	return Plugin_Continue;
-}
-
-/** Nobody took drop `i`: the players who could are told. */
-static void WeaponDrop_Vanish(int i)
-{
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (IsClientInGame(client) && TitanGround_Sees(i, client))
-		{
-			Titan_PrintPlain(client, "The weapon of \x07%s%s\x01 vanished.", s_Drops[i].item.color, s_Drops[i].item.title);
-		}
-	}
-	WeaponDrop_Clear(i);
 }
 
 /** Holders lose theirs a frame later: the shot that ends a wave is still being fired (WeaponLetGo_DropFrame). */

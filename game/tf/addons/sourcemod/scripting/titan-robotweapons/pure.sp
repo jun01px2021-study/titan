@@ -4,6 +4,7 @@
 // here; tests in tests/test-titan-robotweapons.sp.
 
 #include <titan/found-weapon-rules>
+#include <titan/weapon-rarity>
 #include <titan/giant>
 
 /** Where a dropped weapon came from. Legends drop their own (titan-legends, #863). */
@@ -43,6 +44,7 @@ enum struct RobotWeaponItem
 	int copy;
 	/** Rolled when it dropped (#1656), and the robot that had it. */
 	TitanWeaponTier tier;
+	TitanWeaponRarity rarity;
 	TitanWeaponRobot robot;
 	/** A player had it: it comes with the rounds left in its clip (-1 = no clip), not with new ammo. */
 	bool used;
@@ -262,6 +264,12 @@ bool RobotWeapon_IsX1000(const RobotWeaponItem item)
 		}
 	}
 	return false;
+}
+
+/** The weapon's rarity by its tier and stats (#1656): once, when it drops. The one from a Legend is Legendary at least. */
+void RobotWeapon_SetRarity(RobotWeaponItem item)
+{
+	item.rarity = TitanRarity_OfWeapon(item.tier, item.source == RobotWeaponSource_None, item.attrs, item.values, item.attrCount);
 }
 
 /** Killstreak sheen of the drop: Deadly Daffodil for robots, Hot Rod for giants. */

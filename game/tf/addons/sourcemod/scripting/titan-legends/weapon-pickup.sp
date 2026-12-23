@@ -90,9 +90,7 @@ void WeaponPickup_Keep(int client, LegendWeaponItem item, bool tell)
 	kept.slot = spec.slot;
 	strcopy(kept.source, sizeof(TitanKeptWeapon::source), "legend");
 	strcopy(kept.entityClass, sizeof(TitanKeptWeapon::entityClass), spec.classname);
-	char kind[32];
-	TitanFound_KindName(spec.classname, kind, sizeof(kind));
-	TitanFound_Title(item.title, kind, kept.title, sizeof(TitanKeptWeapon::title));
+	strcopy(kept.title, sizeof(TitanKeptWeapon::title), item.title);
 	for (int i = 0; i < item.attrCount; i++)
 	{
 		kept.attrs[i] = item.attrs[i];
@@ -101,6 +99,7 @@ void WeaponPickup_Keep(int client, LegendWeaponItem item, bool tell)
 	kept.attrCount = item.attrCount;
 	kept.scale = item.scale;
 	kept.tier = item.tier;
+	kept.rarity = item.rarity;
 	kept.robot = item.robot;
 	if (TitanFound_Keep(client, kept))
 	{

@@ -58,13 +58,13 @@ public void LetGo_DropFrame(any userId)
 	{
 		return;
 	}
-	char title[96];
-	if (!Hold_LetGo(client, title, sizeof(title)))
+	char painted[TITAN_PAINTED_BYTES];
+	if (!Hold_LetGo(client, painted, sizeof(painted)))
 	{
 		Titan_PrintPlain(client, "There is no room for a weapon on the ground right now. Try again in a moment.");
 		return;
 	}
-	Titan_PrintPlain(client, "You dropped \x05%s\x01 and have your own weapon back.", title);
+	Titan_PrintPlain(client, "You dropped %s and have your own weapon back.", painted);
 }
 
 /** Neither this plugin nor titan-legends had a weapon to drop. */

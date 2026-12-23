@@ -2,7 +2,7 @@
 // death (MvM, BLU bot, not a legend or Sentry Buster) a roll by source
 // decides, and a second one its tier (#1656); the weapon it held (the active one, else its first holdable one)
 // lies where it fell: its stock model turning (a giant's at the giant's size,
-// #1422). A glow in the source's colour, a marker and a chat line are for the
+// #1422). A glow in the colour of its rarity, a marker and a chat line are for the
 // players who can take it (titan/ground-weapon, #1454). The first RED human of
 // the robot's class who presses the pickup key at it takes it (pickup.sp,
 // hold.sp); walking over it does nothing (#1348). A weapon a player let go of
@@ -18,8 +18,6 @@
 #define ROBOTWEAPON_TICK           0.1
 #define ROBOTWEAPON_ANNOTATION_ID  89400
 #define ROBOTWEAPON_LABEL_SECONDS  8.0
-#define ROBOTWEAPON_GLOW_ROBOT     "120 200 255 255"
-#define ROBOTWEAPON_GLOW_GIANT     "255 140 40 255"
 
 enum struct RobotDrop
 {
@@ -85,16 +83,18 @@ public Action Drop_OnPlayerDeath(Event event, const char[] name, bool dontBroadc
 	}
 	item.scale = RobotWeapon_ScaleOf(source, GetEntPropFloat(victim, Prop_Send, "m_flModelScale"));
 	item.tier = TitanFound_RollTier();
+	RobotWeapon_SetRarity(item);
 	TitanFound_ReadRobot(victim, item.robot);
 	float origin[3];
 	GetClientAbsOrigin(victim, origin);
 	int drop = Drop_Spawn(origin, item);
 	if (drop != -1)
 	{
-		char tier[8];
+		char tier[8], rarity[16];
 		TitanFound_TierName(s_Drops[drop].item.tier, tier, sizeof(tier));
-		LogMessage("robot weapon dropped: %s, tier %s, robot health %d, size %.2f, %d attribute(s)", s_Drops[drop].item.title,
-			tier, s_Drops[drop].item.robot.health, s_Drops[drop].item.robot.scale, s_Drops[drop].item.robot.attrCount);
+		TitanRarity_Name(s_Drops[drop].item.rarity, rarity, sizeof(rarity));
+		LogMessage("robot weapon dropped: %s, tier %s, rarity %s, robot health %d, size %.2f, %d attribute(s)", s_Drops[drop].item.title,
+			tier, rarity, s_Drops[drop].item.robot.health, s_Drops[drop].item.robot.scale, s_Drops[drop].item.robot.attrCount);
 		Drop_Announce(drop, 0);
 	}
 	return Plugin_Continue;
@@ -214,6 +214,7 @@ public Action Drop_Command(int client, int args)
 	}
 	item.scale = RobotWeapon_ScaleOf(source, TITAN_GIANT_DEFAULT_SCALE);
 	item.keptBy = TITAN_FOUND_NEVER_KEPT; // a test copy
+	RobotWeapon_SetRarity(item);
 	float eyes[3], ahead[3], origin[3];
 	GetClientEyeAngles(target, eyes);
 	eyes[0] = 0.0;
@@ -288,12 +289,13 @@ static int Drop_Spawn(const float origin[3], RobotWeaponItem item)
 		s_hTick = CreateTimer(ROBOTWEAPON_TICK, Timer_RobotWeaponTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	}
 
-	bool giant = s_Drops[i].item.source == RobotWeaponSource_Giant;
-	char className[16], text[64];
+	char className[16], rarity[16], glow[24], text[64];
+	TitanRarity_Name(s_Drops[i].item.rarity, rarity, sizeof(rarity));
+	TitanRarity_Glow(s_Drops[i].item.rarity, glow, sizeof(glow));
 	RobotWeapons_ClassName(s_Drops[i].item.classType, className, sizeof(className));
-	Format(text, sizeof(text), "%s (%s)", giant ? "Giant weapon" : "Robot weapon", className);
-	TitanGround_Open(i, prop, target, giant ? ROBOTWEAPON_GLOW_GIANT : ROBOTWEAPON_GLOW_ROBOT,
-		ROBOTWEAPON_ANNOTATION_ID + i, text, ROBOTWEAPON_LABEL_SECONDS, g_cvLifetime.FloatValue);
+	Format(text, sizeof(text), "%s %s weapon (%s)", rarity,
+		s_Drops[i].item.source == RobotWeaponSource_Giant ? "giant" : "robot", className);
+	TitanGround_Open(i, prop, target, glow, ROBOTWEAPON_ANNOTATION_ID + i, text, ROBOTWEAPON_LABEL_SECONDS, g_cvLifetime.FloatValue);
 	return i;
 }
 
@@ -357,8 +359,9 @@ void Drop_PutBack(const float origin[3], RobotWeaponItem item)
 /** Chat tells the players who can take drop `i`, a robot's or the one `dropper` let go of (0 = a robot's). */
 static void Drop_Announce(int i, int dropper)
 {
-	char className[16], name[TITAN_CHAT_NAME_BYTES];
+	char className[16], name[TITAN_CHAT_NAME_BYTES], painted[TITAN_PAINTED_BYTES];
 	RobotWeapons_ClassName(s_Drops[i].item.classType, className, sizeof(className));
+	TitanRarity_Paint(s_Drops[i].item.rarity, s_Drops[i].item.title, painted, sizeof(painted));
 	if (dropper != 0)
 	{
 		TitanChat_StyledName(dropper, name, sizeof(name), "\x05");
@@ -371,12 +374,11 @@ static void Drop_Announce(int i, int dropper)
 		}
 		if (dropper == 0)
 		{
-			Titan_PrintPlain(client, "\x05%s\x01 dropped! The first \x05%s\x01 to pick it up (H key) keeps it.",
-				s_Drops[i].item.title, className);
+			Titan_PrintPlain(client, "%s dropped! The first \x05%s\x01 to pick it up (H key) keeps it.", painted, className);
 			continue;
 		}
-		Titan_PrintNamed(client, "\x01%s\x01 dropped \x05%s\x01 (%d%% durability). The first \x05%s\x01 to pick it up (H key) has it.",
-			name, s_Drops[i].item.title, RobotWeapon_Percent(s_Drops[i].item.durability, s_Drops[i].item.maxDurability), className);
+		Titan_PrintNamed(client, "\x01%s\x01 dropped %s (%d%% durability). The first \x05%s\x01 to pick it up (H key) has it.",
+			name, painted, RobotWeapon_Percent(s_Drops[i].item.durability, s_Drops[i].item.maxDurability), className);
 	}
 }
 

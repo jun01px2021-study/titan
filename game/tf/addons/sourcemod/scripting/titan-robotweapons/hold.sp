@@ -146,17 +146,20 @@ bool Hold_Take(int client, RobotWeaponItem item)
 	Carry_Update(client, true);
 
 	EmitSoundToAll(ROBOTHOLD_SOUND_TAKE, client);
-	char name[TITAN_CHAT_NAME_BYTES];
+	char name[TITAN_CHAT_NAME_BYTES], painted[TITAN_PAINTED_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name), "\x05");
-	Titan_PrintNamed(0, "\x01%s\x01 picked up \x05%s\x01!", name, g_Held[client].title);
+	TitanRarity_Paint(g_Held[client].rarity, g_Held[client].title, painted, sizeof(painted));
+	Titan_PrintNamed(0, "\x01%s\x01 picked up %s!", name, painted);
 	PrintHintText(client, "%s: yours for this map until it wears out.\nShots, hits and time held wear it down.", g_Held[client].title);
 	TitanLetGo_Hint(client);
-	char tier[8];
+	char tier[8], rarity[16];
 	TitanFound_TierName(g_Held[client].tier, tier, sizeof(tier));
-	LogMessage("robot weapon taken by \"%L\": %s, tier %s, durability %d/%d", client, g_Held[client].title, tier,
+	TitanRarity_Name(g_Held[client].rarity, rarity, sizeof(rarity));
+	LogMessage("robot weapon taken by \"%L\": %s, tier %s, rarity %s, durability %d/%d", client, g_Held[client].title, tier, rarity,
 		g_Held[client].durability, g_Held[client].maxDurability);
 	Pickup_Keep(client, g_Held[client], true);
 	Hold_Panel(client);
+	RequestFrame(Carry_Frame, GetClientUserId(client));
 	return true;
 }
 
@@ -175,14 +178,15 @@ void Hold_SayBroken(int client, const RobotWeaponItem broken)
 	Copies_Report(client);
 	Loadout_Unpick(client, broken.copy);
 	EmitSoundToAll(ROBOTHOLD_SOUND_BREAK, client);
-	char name[TITAN_CHAT_NAME_BYTES];
+	char name[TITAN_CHAT_NAME_BYTES], painted[TITAN_PAINTED_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name), "\x05");
-	Titan_PrintNamed(0, "\x01%s\x01's \x05%s\x01 wore out and broke.", name, broken.title);
+	TitanRarity_Paint(broken.rarity, broken.title, painted, sizeof(painted));
+	Titan_PrintNamed(0, "\x01%s\x01's %s wore out and broke.", name, painted);
 	if (saved)
 	{
-		Titan_PrintPlain(client, "\x05%s\x01 left your Titan inventory.", broken.title);
+		Titan_PrintPlain(client, "%s is now Broken in your Titan inventory.", painted);
 	}
-	PrintHintText(client, "%s broke%s. Pick up another from a robot!", broken.title, saved ? " and left your Titan inventory" : "");
+	PrintHintText(client, "%s broke%s. Pick up another from a robot!", broken.title, saved ? " and is now Broken in your Titan inventory" : "");
 }
 
 /**
@@ -218,13 +222,13 @@ bool Hold_IsOut(int client)
 
 /**
  * The player lets go of the robot weapon in their hands (Hold_IsOut): it lies on
- * the floor under them as it is, and they get their own back. `title` is the
- * weapon's. False when there is no entity room: they keep it.
+ * the floor under them as it is, and they get their own back. `painted` is its
+ * name for chat. False when there is no entity room: they keep it.
  */
-bool Hold_LetGo(int client, char[] title, int maxlen)
+bool Hold_LetGo(int client, char[] painted, int maxlen)
 {
 	int weapon = Hold_ActiveWeapon(client);
-	strcopy(title, maxlen, g_Held[client].title);
+	TitanRarity_Paint(g_Held[client].rarity, g_Held[client].title, painted, maxlen);
 	if (!Hold_ToGround(client))
 	{
 		return false;
