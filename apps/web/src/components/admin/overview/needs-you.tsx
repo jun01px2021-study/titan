@@ -7,6 +7,7 @@ import Link from "next/link";
 
 import { useStaffQueues } from "@/components/admin/admin-sidebar";
 import { Num } from "@/components/core/num";
+import { balanceSuggestionsHref } from "@/components/servers/admin/balance/balance-links";
 
 interface Tile {
 	href: Route;
@@ -73,7 +74,7 @@ export function NeedsYou({
 			n: queue(data?.missionSubmissions),
 		},
 		{
-			href: "/admin/servers/balance/x1000/suggestions" as Route,
+			href: balanceSuggestionsHref("x1000"),
 			key: "weapon-votes",
 			label: "Weapon votes",
 			n: queue(data?.balanceSuggestions),
