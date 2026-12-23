@@ -18,6 +18,7 @@ import { grantItems } from "../inventory/testing";
 import { addComment } from "./comments";
 import { loadContentRenderContext, renderContentHtml } from "./content-text";
 import { assertItemsShareable } from "./item-share";
+import { headCardFor } from "./link-cards/head-card";
 import { editPost } from "./post-edit";
 import { createPost } from "./posts";
 
@@ -170,6 +171,29 @@ describe("the items of a text", () => {
 		expect(html).toContain("data-head=");
 		expect(html).toContain("medic");
 		expect(html).not.toContain("<b>");
+
+		const link = `https://titan.tf/item/${serial}`;
+		expect(await headCardFor(link)).toMatchObject({
+			domain: "titan.tf",
+			image: null,
+			item: { head: { class: "medic" }, href: `/item/${serial}` },
+			url: link,
+		});
+		await hideInventory(owner);
+		expect(await headCardFor(link)).toBeNull();
+	});
+
+	test("a link to another item or page has no head card", async () => {
+		const { serial } = await copyFor(await viewer("nh-owner"));
+		for (const url of [
+			`https://titan.tf/item/${serial}`,
+			"https://titan.tf/item/999999999",
+			"https://titan.tf/drops",
+			`https://example.com/item/${serial}`,
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one link after the other.
+			expect(await headCardFor(url)).toBeNull();
+		}
 	});
 
 	test("are found by id, by old number and by copy", async () => {

@@ -66162,6 +66162,50 @@
 																{"type":"null"}
 															]
 														},
+														"item": {
+															"description": "Set for a titan.tf link to a Bounty Head: whose head it is, to draw it.",
+															"type": "object",
+															"properties": {
+																"fn": {"type":"string"},
+																"head": {
+																	"type": "object",
+																	"properties": {
+																		"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+																		"items": {
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"def": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"effect": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																					"model": {"type":["string","null"]},
+																					"paint": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																					"quality": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																					"style": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
+																				},
+																				"required": ["def","effect","model","paint","quality","style"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"team": {"type":"string","enum":["red","blu"]},
+																		"amountCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"claimedAt": {"type":"string"},
+																		"server": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																		"victim": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false}
+																	},
+																	"required": ["class","items","team","amountCents","claimedAt","server","victim"],
+																	"additionalProperties": false
+																},
+																"href": {"type":"string"},
+																"id": {"type":"string"},
+																"image": {"type":"string"},
+																"name": {"type":"string"},
+																"quality": {"type":"string"},
+																"type": {"type":"string"}
+															},
+															"required": ["fn","head","href","id","image","name","quality","type"],
+															"additionalProperties": false
+														},
 														"layout": {"type":"string","enum":["compact","large","text"]},
 														"siteName": {"anyOf":[{"type":"string","maxLength":80},{"type":"null"}]},
 														"title": {"type":"string","maxLength":200},
@@ -66188,7 +66232,7 @@
 				},
 				"tags": ["social"],
 				"summary": "Link card of an outside page",
-				"description": "The page's title, description, site name and picture from its Open Graph tags. `card` is null when the address may not be read (private network, other ports), could not be read, or has nothing to show.",
+				"description": "The page's title, description, site name and picture from its Open Graph tags. `card` is null when the address may not be read (private network, other ports), could not be read, or has nothing to show. A titan.tf link to a Bounty Head brings the head in `item`.",
 				"parameters": [{"in":"query","name":"url","required":true,"schema":{"type":"string","minLength":1,"maxLength":2048,"description":"The http(s) address a post links to."}}]
 			}
 		},

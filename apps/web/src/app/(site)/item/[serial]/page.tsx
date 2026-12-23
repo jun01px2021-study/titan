@@ -8,6 +8,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 
+import { headLabel } from "@/components/bounty-heads/head-text";
 import { ItemHistoryView } from "@/components/items/history/item-history-view";
 import { itemHref } from "@/components/items/history/item-href";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
@@ -41,13 +42,17 @@ const load = cache((serial: number) =>
 	apiGetOrNull<ItemHistory>(`/api/items/history/${serial}`)
 );
 
+/** "Epic Team Captain", or whose head a Bounty Head is. */
+const nameOf = ({ head, item }: ItemHistory): string =>
+	head ? headLabel(head) : `${item.quality} ${plainText(item.name)}`;
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { serial } = await serialOf(params);
 	const history = serial === null ? null : await load(serial);
 	if (!history) {
 		notFound();
 	}
-	const name = `${history.item.quality} ${plainText(history.item.name)}`;
+	const name = nameOf(history);
 	return pageMetadata({
 		description: `Ownership history of ${name} ${formatSerial(history.serial)}: where it came from and every owner since.`,
 		// opengraph-image.tsx next to this page draws the item's card.
@@ -72,7 +77,7 @@ export default async function ItemHistoryPage({ params }: Props) {
 	if (!history) {
 		notFound();
 	}
-	const name = `${history.item.quality} ${plainText(history.item.name)} ${formatSerial(history.serial)}`;
+	const name = `${nameOf(history)} ${formatSerial(history.serial)}`;
 	const path = itemHref(history.serial);
 	return (
 		<>

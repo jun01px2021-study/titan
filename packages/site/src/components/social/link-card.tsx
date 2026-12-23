@@ -1,9 +1,12 @@
 "use client";
 
+import type {
+	LinkCardView as LinkCardData,
+	LinkCardResponse,
+} from "@hype/contracts/link-card-schemas";
 import {
 	cardDomain,
 	cardLinkOf,
-	type LinkCard as LinkCardData,
 	mayHoldLink,
 } from "@hype/contracts/link-cards";
 import { isOwnHref, ownSitePath } from "@hype/contracts/own-site";
@@ -12,13 +15,14 @@ import { useQuery } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useState } from "react";
 import {
 	SKULLET_BLOCK,
 	SkeletonOf,
 	useIsSample,
 } from "@/components/site/skullet";
 import { api } from "@/lib/api-client";
+import { itemSlots } from "@/lib/item-slots";
 
 /**
  * Link cards (#237), drawn as X draws them: a post's first outside link
@@ -54,7 +58,7 @@ function useLinkCard(url: string | null) {
 	return useQuery({
 		enabled: Boolean(url) && !sample,
 		queryFn: () =>
-			api.get<{ card: LinkCardData | null }>("/api/social/link-card", {
+			api.get<LinkCardResponse>("/api/social/link-card", {
 				url: url ?? "",
 			}),
 		queryKey: ["link-card", url],
@@ -203,6 +207,30 @@ function CardBody({
 }
 
 /**
+ * A link to a Bounty Head (#52) is the item card with that head, as when the
+ * item itself is shared. Elsewhere (Titan Desktop) the card is its text.
+ */
+function CardContent(props: {
+	card: LinkCardData;
+	href: string;
+	inert: boolean;
+	isSample: boolean;
+}) {
+	const { item } = props.card;
+	const Item = itemSlots()?.Card;
+	if (!(item && Item)) {
+		return <CardBody {...props} />;
+	}
+	return (
+		<div inert={props.inert}>
+			<Suspense fallback={<CardBody {...props} />}>
+				<Item {...item} name={props.card.title} />
+			</Suspense>
+		</div>
+	);
+}
+
+/**
  * The card for `url`, once the server has read the page. Nothing at all
  * when the page cannot be read or has nothing to show. `onRemove` adds the
  * composer's remove button; a card in the composer does not navigate.
@@ -229,7 +257,12 @@ export function LinkCard({
 				sample={SAMPLE_CARD}
 			>
 				{(card, isSample) => (
-					<CardBody card={card} href={url} inert={inert} isSample={isSample} />
+					<CardContent
+						card={card}
+						href={url}
+						inert={inert}
+						isSample={isSample}
+					/>
 				)}
 			</SkeletonOf>
 			{onRemove && query.data?.card ? (

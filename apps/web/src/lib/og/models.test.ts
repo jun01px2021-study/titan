@@ -44,6 +44,15 @@ describe("itemCard", () => {
 		} as ItemHistory);
 		expect(card.name).toBe("Red Chest");
 	});
+
+	test("names whose head a Bounty Head is", () => {
+		const card = itemCard({
+			...history,
+			head: { victim: { name: "Taxi Driver", steamId: "1" } },
+			item: { ...history.item, name: "Bounty Head", type: "Bounty Head" },
+		} as unknown as ItemHistory);
+		expect(card.name).toBe("The head of Taxi Driver");
+	});
 });
 
 describe("threadCard", () => {

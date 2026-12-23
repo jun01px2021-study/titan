@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 
+import { bountyHeadSchema } from "./bounty-head";
 import {
 	LINK_CARD_DESCRIPTION_MAX,
 	LINK_CARD_SITE_NAME_MAX,
@@ -20,6 +21,18 @@ export const linkCardQuerySchema = z.object({
 		.describe("The http(s) address a post links to."),
 });
 
+/** The item a card shows instead of the page's picture (#52). */
+export const linkCardItemSchema = z.object({
+	fn: z.string(),
+	head: bountyHeadSchema,
+	href: z.string(),
+	id: z.string(),
+	image: z.string(),
+	name: z.string(),
+	quality: z.string(),
+	type: z.string(),
+});
+
 export const linkCardSchema = z.object({
 	description: z.string().max(LINK_CARD_DESCRIPTION_MAX),
 	domain: z.string(),
@@ -30,6 +43,11 @@ export const linkCardSchema = z.object({
 			width: z.number().int().nullable(),
 		})
 		.nullable(),
+	item: linkCardItemSchema
+		.optional()
+		.describe(
+			"Set for a titan.tf link to a Bounty Head: whose head it is, to draw it."
+		),
 	layout: z.enum(["compact", "large", "text"]),
 	siteName: z.string().max(LINK_CARD_SITE_NAME_MAX).nullable(),
 	title: z.string().max(LINK_CARD_TITLE_MAX),
@@ -42,6 +60,7 @@ export const linkCardResponseSchema = z.object({
 });
 
 export type LinkCardResponse = z.infer<typeof linkCardResponseSchema>;
+export type LinkCardView = z.infer<typeof linkCardSchema>;
 
 /** A new post's choice about its card (POST /api/social/posts and guild posts). */
 export const linkCardChoiceSchema = z.object({

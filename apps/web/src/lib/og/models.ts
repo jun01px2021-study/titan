@@ -9,6 +9,7 @@ import type { ThreadDetail } from "@hype/contracts/forum";
 import { formatSerial, type ItemHistory } from "@hype/contracts/item-history";
 import { normalizeQuality, qualityColor } from "@hype/contracts/items";
 
+import { headLabel } from "@/components/bounty-heads/head-text";
 import { brandCardStill } from "@/components/items/brand-cards/spec";
 import { locationOf } from "@/components/servers/locations";
 import {
@@ -41,7 +42,8 @@ export interface ItemCardModel {
 /** One copy of an item: art on its quality colour, name, type, serial, owners. */
 export function itemCard(history: ItemHistory): ItemCardModel {
 	const { item } = history;
-	const name = plainText(item.name);
+	// The picture stays the generic trophy: a head is drawn in the browser.
+	const name = history.head ? headLabel(history.head) : plainText(item.name);
 	const quality = normalizeQuality(item.quality) ?? item.quality;
 	const serial = formatSerial(history.serial);
 	const owners = countOf(history.stats.owners, "owner");
