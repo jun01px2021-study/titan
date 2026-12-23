@@ -62,6 +62,11 @@ public void OnMapStart()
 	SideQuestFortHits_OnMapStart();
 }
 
+public void OnConfigsExecuted()
+{
+	LogMessage("Fort test: ready");
+}
+
 /** The floor under `at`; false when there is none near. */
 bool Floor(const float at[3], float out[3])
 {
