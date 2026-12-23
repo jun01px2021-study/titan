@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 
 import { MarkShapes } from "@/components/site/logo";
 import { MARK_VIEW_BOX } from "@/lib/brand-mark";
+import { OWN_SIZE } from "./art";
 
 const SHADE = "var(--hat-shade)";
 const SHINE = "var(--hat-shine)";
@@ -35,6 +36,7 @@ function Sword({
 	return (
 		<svg
 			aria-hidden="true"
+			className={OWN_SIZE}
 			height={tall}
 			style={{ color: fill }}
 			viewBox={MARK_VIEW_BOX}

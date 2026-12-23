@@ -27,9 +27,19 @@ async function expectDressed(picture: Locator) {
 	await expect(picture.locator(".avatar-fire canvas")).toBeAttached();
 }
 
-/** And no edge round the picture cuts the hat. */
+const widthOf = async (part: Locator) => (await part.boundingBox())?.width ?? 0;
+
+/** The hat has its full size, and no edge round the picture cuts it. */
 async function expectWhole(picture: Locator) {
 	await expectDressed(picture);
+	// A button or menu once drew the hat as a small icon.
+	await expect
+		.poll(
+			async () =>
+				(await widthOf(picture.locator(".flair-hat"))) /
+				(await widthOf(picture))
+		)
+		.toBeGreaterThan(0.6);
 	// Home's account card stands below the first screen.
 	await picture.scrollIntoViewIfNeeded();
 	await expect(picture.locator(".flair-hat")).toBeInViewport({ ratio: 0.99 });

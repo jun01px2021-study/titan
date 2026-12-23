@@ -39,6 +39,21 @@ function drawn(item: FlairItem): string {
  */
 const NOT_DRAWN_YET = new Set<FlairItem["kind"]>(["badge"]);
 
+const SVG_TAG = /<svg[^>]*>/g;
+const HAS_SIZE_CLASS = /class="[^"]*size-/;
+
+test("buttons and menus leave hats and frames at their own size (#1604)", () => {
+	// They draw an svg without a `size-` class as a small icon.
+	const small = FLAIR.filter((i) => i.kind === "hat" || i.kind === "frame")
+		.filter((item) =>
+			(drawn(item).match(SVG_TAG) ?? []).some(
+				(tag) => !HAS_SIZE_CLASS.test(tag)
+			)
+		)
+		.map((item) => item.id);
+	expect(small).toEqual([]);
+});
+
 describe("animated flair", () => {
 	test("kinds without art are not drawn yet", () => {
 		for (const item of FLAIR.filter((i) => NOT_DRAWN_YET.has(i.kind))) {
