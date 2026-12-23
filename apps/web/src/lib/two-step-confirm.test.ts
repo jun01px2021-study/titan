@@ -246,7 +246,7 @@ describe("a request while nothing is set up", () => {
 test("a page's own loading stays quiet until its button is pressed", async () => {
 	closed.set("/api/admin/a", "session");
 	const refused = await api.get("/api/admin/a").catch((error) => error);
-	expect(refused.code).toBe(TWO_STEP_CONFIRM_CODE);
+	expect(refused).toMatchObject({ code: TWO_STEP_CONFIRM_CODE });
 	expect(currentConfirm()).toBeNull();
 	const pressed = openTwoStep(refused);
 	expect(currentConfirm()).not.toBeNull();
