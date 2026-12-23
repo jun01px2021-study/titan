@@ -32,24 +32,29 @@ export const PLAY_HREF = "/servers";
 
 /**
  * The rail's first level after the main tabs (#742, revised 18 Dec): one
- * short list, most used first, with no section names or dividers. Guilds
- * only shows while the API serves guilds. Home, Search and the main tabs
- * (Community and Market: main-tabs.ts; Stats, Chat, Maps and Events sit
- * under Community) come first (nav-list.tsx). The bell sits beside the
+ * short list, most used first, with no section names or dividers. The Trade
+ * Outpost comes right after the Market, and the Loadout and the Bank between
+ * the Inventory and the Shop (#1635). Guilds only shows while the API serves guilds. Home,
+ * Search and the main tabs (Community, Chat and Market: main-tabs.ts; Stats,
+ * Maps and Events sit under Community) come first. The bell sits beside the
  * account button (rail-account.tsx, the phone bar), Studio in the account
  * menu, and every other page there too ("Explore" signed out), so "More" is
  * empty and gone. Each href is an item of `navGroups`. No "/servers": the
  * rail's blue Play button and the phone's lightning button open the server
  * list (rail-play.tsx, bottom-tabs.tsx). The player can hide and move each
- * row (Customise), also into the account menu (config/nav-places.ts).
+ * row and subitem (Customise), also into the account menu
+ * (config/nav-places.ts).
  */
 export const PRIMARY_NAV_HREFS: readonly string[] = [
+	"/outpost",
 	"/guilds",
 	"/arcade",
 	"/arcade/giveaways",
 	"/contracts",
 	"/battlepass",
 	"/inventory",
+	"/loadout",
+	"/bank",
 	"/shop",
 	"/plus",
 	"/workshop",

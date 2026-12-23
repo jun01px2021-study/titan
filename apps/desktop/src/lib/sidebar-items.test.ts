@@ -48,11 +48,60 @@ describe("sidebar items (#742)", () => {
 		}
 	});
 
-	test("the Supply Store (#939) is a main row right after Market", () => {
-		expect(SIDEBAR_ITEMS.slice(3, 5).map(placeOfItem)).toEqual([
-			"site/market",
-			"site/supply",
+	test("the shops and the player's own pages follow Market, as on the site (#1635)", () => {
+		expect(
+			SIDEBAR_ITEMS.slice(3, 9).map((item) => [
+				item.label,
+				(item.children ?? []).map((page) => page.label),
+			])
+		).toEqual([
+			["Market", []],
+			["Trade Outpost", ["New trade", "Trade offers"]],
+			[
+				"Inventory",
+				[
+					"Collection",
+					"Medals",
+					"Cards",
+					"Chemistry",
+					"Find items",
+					"Reward tickets",
+				],
+			],
+			["Loadout", []],
+			["Bank", ["Orders", "Ledger"]],
+			["Shop", ["Item Catalog", "Supply Store", "Gifts", "Promotions"]],
 		]);
+	});
+
+	test("no two rows of a list share an icon or a name, and every id is used once", () => {
+		const lists = [
+			SIDEBAR_ITEMS,
+			...SIDEBAR_ITEMS.map((item) => item.children ?? []),
+		];
+		for (const list of lists) {
+			expect(new Set(list.map((item) => item.icon)).size).toBe(list.length);
+			expect(new Set(list.map((item) => item.label)).size).toBe(list.length);
+		}
+		const ids = lists.flat().map((item) => item.id);
+		expect(new Set(ids).size).toBe(ids.length);
+	});
+
+	test("the most exact address lights up: Reward tickets is Inventory's, not the Bank's", () => {
+		for (const [current, top, child] of [
+			["site/bank/tickets", "inventory", "reward-tickets"],
+			["site/bank", "bank", null],
+			["site/bank/history/items", "bank", "ledger"],
+			["site/orders", "bank", "orders"],
+			["site/loadout", "loadout", null],
+			["site/outpost/new", "outpost", "outpost.new"],
+			["site/outpost/42", "outpost", null],
+			["site/trading/history", "outpost", "trading"],
+			["site/supply/stock", "shop", "supply-store"],
+			["site/items", "shop", "items"],
+		] as const) {
+			expect(activeNav(SIDEBAR_ITEMS, current)).toEqual({ child, top });
+		}
 	});
 
 	test("Chat is not a page under Community any more", () => {
@@ -109,7 +158,8 @@ describe("sidebar items (#742)", () => {
 			version: 1 as const,
 		};
 		const place: NavPlace = "main";
-		const ids = navPlaces(saved, "home").places[place]?.all ?? [];
+		const ids =
+			navPlaces(saved, "home", { signedIn: true }).places[place]?.all ?? [];
 		expect(ids.slice(0, 4)).toEqual(["home", "community", "chat", "market"]);
 	});
 

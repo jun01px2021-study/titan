@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { MarketTabs } from "@/components/market/browse/market-tabs";
 import { MarketMerchant } from "@/components/merchants/merchants";
 import { PageContainer } from "@/components/site/page-header";
 import { Outpost } from "@/components/tf2/outpost/outpost-lazy";
@@ -15,10 +14,7 @@ export default function OutpostLayout({ children }: { children: ReactNode }) {
 		<>
 			<MarketMerchant />
 			<PageContainer>
-				<MarketTabs />
-				<div className="pt-4">
-					<Outpost />
-				</div>
+				<Outpost />
 			</PageContainer>
 			{children}
 		</>

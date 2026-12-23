@@ -1,12 +1,16 @@
 /**
  * Customise mode of the sidebar (issues #569, #849): every item of the sidebar
  * and the account menu in the list titan.tf uses (packages/site place-list.tsx).
- * Drag a row, or use the arrow keys on its grip, to put it anywhere in either
- * menu; the eye hides or shows it; Reset goes back to the default. Every
+ * Drag a row, use the arrow keys on its grip or its menu, to put it anywhere in
+ * either menu, as a main item or under one; the eye hides or shows it; Reset goes back to the default. Every
  * change is saved at once. Settings and the open page always show.
  */
 
-import { isDefaultPlaces, movePlace } from "@hype/contracts/nav-places";
+import {
+	isDefaultPlaces,
+	movePlace,
+	placeIn,
+} from "@hype/contracts/nav-places";
 import { PlaceList } from "@hype/site/components/site/place-list";
 import { Button } from "@hype/ui/components/button";
 import { CheckIcon } from "lucide-react";
@@ -18,7 +22,7 @@ import {
 	setCustomising,
 	useNavLayout,
 } from "../lib/nav-layout-store";
-import { hideItem, NAV_RULES } from "../lib/nav-places";
+import { fitsNav, hideItem, NAV_RULES } from "../lib/nav-places";
 import { useAccount } from "../lib/queries";
 import { useNavPlaces } from "../lib/use-nav-places";
 
@@ -58,12 +62,14 @@ export function SidebarCustomise({ current }: { current: string }) {
 				data-row-scroll=""
 			>
 				<PlaceList
-					fits={() => true}
+					fits={fitsNav}
 					headings={signedIn ? [SIDEBAR, ACCOUNT_MENU] : [SIDEBAR]}
 					here={nav.here}
 					itemOf={(id) => {
 						const item = nav.itemOf(id);
-						return item && { icon: item.icon, title: item.label };
+						return (
+							item && { group: placeIn(id), icon: item.icon, title: item.label }
+						);
 					}}
 					locked={nav.locked}
 					onHide={(id, hidden) => {
@@ -87,9 +93,8 @@ export function SidebarCustomise({ current }: { current: string }) {
 						Customise sidebar
 					</h2>
 					<p className="mt-1 text-muted-foreground text-xs leading-snug">
-						{signedIn
-							? "Drag a row anywhere, also into the account menu. Use the eye to hide what you do not need."
-							: "Drag to reorder. Use the eye to hide what you do not need."}
+						Drag a row up or down. Pull it right to put it under the item above,
+						left to make it a main item. The eye hides it.
 					</p>
 				</div>
 				<div className="flex items-center gap-2">

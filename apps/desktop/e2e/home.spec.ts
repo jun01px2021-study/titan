@@ -31,8 +31,9 @@ test.describe("home", () => {
 		const arrow = nav.getByRole("button", { name: "Community pages" });
 		const stats = nav.getByRole("button", { exact: true, name: "Stats" });
 		const title = page.getByRole("heading", { level: 1 });
-		// Only the row with pages under it has one.
-		await expect(nav.locator(".rail-chevron")).toHaveCount(1);
+		// Only a row with pages under it has one: Community and the Shop
+		// (signed out, the Trade Outpost has none to show).
+		await expect(nav.locator(".rail-chevron")).toHaveCount(2);
 		await expect(arrow).toHaveAttribute("aria-expanded", "false");
 		await expect(stats).toHaveCount(0);
 		// At the end of the row, inside its pill and clear of the name.

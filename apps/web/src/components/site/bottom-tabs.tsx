@@ -16,8 +16,8 @@ import { usePathname } from "next/navigation";
 
 import { countWords, RowCount } from "@/components/site/nav-row";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { MAIN_TABS } from "@/config/main-tabs";
 import { isActivePath, isNavVisible, navGroups, PLAY_HREF } from "@/config/nav";
+import { entryId } from "@/config/nav-places";
 import type { NavEntry, NavItem } from "@/config/nav-types";
 import { useFlags } from "@/hooks/use-flags";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -25,7 +25,6 @@ import { useMe } from "@/hooks/use-me";
 import { useNavMarks } from "@/hooks/use-nav-marks";
 import { useNavPlaces } from "@/hooks/use-nav-places";
 import { FESTIVE_NAV, festiveNavAt } from "@/lib/festive-nav";
-import { navId } from "@/lib/nav-layout";
 import type { NewBadgeId } from "@/lib/new-badges/registry";
 import { viewerOf } from "@/lib/staff-role";
 import { IntentLink } from "./intent-link";
@@ -143,19 +142,18 @@ export function BottomTabs() {
 	const unread = me?.unreadNotifications ?? 0;
 	const serversActive = !openMobile && isActivePath(pathname, PLAY_HREF);
 	const flags = useFlags();
-	const { isHidden } = useNavPlaces();
+	const { isHidden, rows } = useNavPlaces();
 	const inMenu = (item: NavEntry) =>
-		isNavVisible(item, viewerOf(me), flags) && !isHidden(navId(item.href));
-	// Everything new or to claim in the menu, as one number (#1559); the "New"
-	// dot of a section only shows while there is none.
+		isNavVisible(item, viewerOf(me), flags) && !isHidden(entryId(item));
+	// Everything new or to claim in the rows the player kept, as one number
+	// (#1559); the "New" dot of a section only shows while there is none.
 	const hydrated = useHydrated();
 	const festive = hydrated
 		? festiveNavAt(Date.now()).map((id) => FESTIVE_NAV[id])
 		: [];
 	const { claim, count } = useNavMarks()([
 		...festive,
-		...MAIN_TABS,
-		...navGroups.flatMap((group) => group.items).filter(inMenu),
+		...[...rows("main"), ...rows("menu")].map((row) => row.entry),
 	]);
 	const marked = claim || count > 0;
 	const newRows = marked ? [] : NEW_ROWS.filter(inMenu);

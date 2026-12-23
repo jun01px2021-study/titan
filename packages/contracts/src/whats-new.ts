@@ -38,7 +38,7 @@ export const NEWS_HREF: Record<NewsSection, string> = {
 	events: "/events",
 	giveaways: "/arcade/giveaways",
 	offers: "/market/orders",
-	outpost: "/market?tab=tf2",
+	outpost: "/outpost",
 	shop: "/shop",
 	sold: "/market/orders",
 	supply: "/supply",

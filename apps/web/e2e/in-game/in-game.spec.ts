@@ -37,6 +37,7 @@ const NAV_FILES = [
 	"market-pages",
 	"nav-events",
 	"nav-groups",
+	"nav-groups-economy",
 	"nav-groups-site",
 ];
 const HREF = /href: "(\/[^"]*)"/g;

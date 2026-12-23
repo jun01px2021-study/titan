@@ -4,15 +4,16 @@
 
 /** One row of the list, top to bottom. */
 export interface PlaceRow {
-	/** The submenu this row stands for: it has pages of its own. */
+	/** The place this row holds its subitems in, also without any. */
 	group?: string;
 	/** The item's id; a heading's is the place it names. */
 	id: string;
 	kind: "heading" | "item";
-	/** 1 for a page inside an open submenu. */
+	/** 1 for a subitem, under its open main item. */
 	level: 0 | 1;
+	/** Its subitems are rows of the list too. */
 	open?: boolean;
-	/** A submenu's pages, in order, also while it is shut. */
+	/** Its subitems, in order, also while it is shut. */
 	pages?: readonly string[];
 	/** The place the row is in; a heading's is the place it names. */
 	place: string;
@@ -21,7 +22,7 @@ export interface PlaceRow {
 export interface PlaceSlot {
 	/** The item it lands behind; null for the first spot of the place. */
 	after: string | null;
-	/** Lands in this shut submenu, at its end. */
+	/** Lands under this main item, behind the subitems it has. */
 	into?: string;
 	level: 0 | 1;
 	place: string;
@@ -37,14 +38,10 @@ export interface RowBox {
 
 export type Fits = (id: string, place: string) => boolean;
 
-/** The middle part of a shut submenu's row that takes a page in. */
-const INTO_FROM = 0.3;
-const INTO_TO = 0.7;
-
 export const rowKey = (row: Pick<PlaceRow, "id" | "kind">) =>
 	row.kind === "heading" ? `#${row.id}` : row.id;
 
-/** A dragged submenu takes its open pages along. */
+/** A dragged main item takes its open subitems along. */
 const others = (rows: readonly PlaceRow[], id: string) => {
 	const own = rows.find((row) => row.kind === "item" && row.id === id);
 	return rows.filter(
@@ -76,7 +73,7 @@ export function slotsFor(
 		if (!(row.group && row.open) && fits(id, row.place)) {
 			out.push({ after: row.id, level: row.level, place: row.place, under });
 		}
-		// An open submenu ends here: behind it, back on the first level.
+		// An open main item ends here: behind it, back on the first level.
 		const next = list[index + 1];
 		const parent = list.findLast(
 			(other, at) => at <= index && other.kind === "item" && other.level === 0
@@ -89,81 +86,178 @@ export function slotsFor(
 	return out;
 }
 
+/** The item right before `id` in its own place, and that place. */
+function spotOf(rows: readonly PlaceRow[], id: string) {
+	const index = rows.findIndex((row) => row.kind === "item" && row.id === id);
+	const place = rows[index]?.place;
+	const before = rows
+		.slice(0, Math.max(index, 0))
+		.findLast((row) => row.kind === "item" && row.place === place);
+	return { after: before?.id ?? null, index, place };
+}
+
 /** The spot `id` is on now. */
 export function slotNow(
 	rows: readonly PlaceRow[],
 	id: string,
 	slots: readonly PlaceSlot[]
 ): number {
-	const own = rows.find((row) => row.kind === "item" && row.id === id);
-	const before = rows
-		.slice(0, own ? rows.indexOf(own) : 0)
-		.findLast((row) => row.kind === "item" && row.place === own?.place);
+	const now = spotOf(rows, id);
 	return slots.findIndex(
-		(slot) => slot.place === own?.place && slot.after === (before?.id ?? null)
+		(slot) => slot.place === now.place && slot.after === now.after
 	);
 }
 
-/** A spot and the height of its landing line; none for a shut submenu. */
+/** Under main item `main`, behind the subitems it has. */
+export function slotUnder(
+	main: PlaceRow | undefined,
+	id: string,
+	fits: Fits
+): PlaceSlot | null {
+	if (!main?.group || main.id === id || !fits(id, main.group)) {
+		return null;
+	}
+	return {
+		after: main.pages?.findLast((page) => page !== id) ?? null,
+		into: main.id,
+		level: 1,
+		place: main.group,
+		under: rowKey(main),
+	};
+}
+
+/** One level in: a main item goes under the main item above it. */
+export function slotIn(
+	rows: readonly PlaceRow[],
+	id: string,
+	fits: Fits
+): PlaceSlot | null {
+	const { index } = spotOf(rows, id);
+	if (rows[index]?.level !== 0) {
+		return null;
+	}
+	return slotUnder(
+		rows.slice(0, index).findLast((row) => row.level === 0),
+		id,
+		fits
+	);
+}
+
+/** One level out: a subitem becomes a main item, behind the one it was under. */
+export function slotOut(
+	rows: readonly PlaceRow[],
+	id: string,
+	fits: Fits
+): PlaceSlot | null {
+	const own = rows[spotOf(rows, id).index];
+	const main = rows.find((row) => row.group === own?.place);
+	return main && own?.level === 1 && fits(id, main.place)
+		? { after: main.id, level: 0, place: main.place, under: rowKey(main) }
+		: null;
+}
+
+/** A spot and the height of its landing line. */
 export interface Landing {
-	line: number | null;
+	line: number;
 	slot: PlaceSlot;
 }
 
+/** Where a row is held: its height, and pulled right (1) or left (-1). */
+export interface Aim {
+	pull: -1 | 0 | 1;
+	y: number;
+}
+
+/** The row whose bottom edge is nearest; a row's own box is "stay here". */
+function rowAbove(
+	rows: readonly PlaceRow[],
+	boxes: ReadonlyMap<string, RowBox>,
+	id: string,
+	y: number
+): PlaceRow | undefined {
+	const own = boxes.get(id);
+	const before = rows[spotOf(rows, id).index - 1];
+	let best: PlaceRow | undefined;
+	let least = Number.POSITIVE_INFINITY;
+	for (const row of others(rows, id)) {
+		const line = boxes.get(rowKey(row))?.bottom ?? Number.POSITIVE_INFINITY;
+		const away =
+			row === before && own
+				? Math.max(own.top - y, y - own.bottom, 0)
+				: Math.abs(line - y);
+		if (away < least) {
+			least = away;
+			best = row;
+		}
+	}
+	return best;
+}
+
+/** The two spots at the bottom of `row`, the one at the asked level first. */
+function landingsAt(
+	rows: readonly PlaceRow[],
+	boxes: ReadonlyMap<string, RowBox>,
+	id: string,
+	{ main, pull, row }: { main: PlaceRow; pull: Aim["pull"]; row: PlaceRow },
+	fits: Fits
+): (Landing | null)[] {
+	const under = rowKey(row);
+	const lineOf = (key: string) => boxes.get(key)?.bottom ?? 0;
+	const list = others(rows, id);
+	const between = list[list.indexOf(row) + 1]?.level === 1;
+	const own = rows[spotOf(rows, id).index]?.level ?? 0;
+	const straight = between ? 1 : own;
+	const level = pull === 0 ? straight : Number(pull > 0);
+
+	const after = row.level === 1 ? row.id : null;
+	const inner: PlaceSlot | null = main.open
+		? { after, level: 1, place: main.group ?? "", under }
+		: slotUnder(main, id, fits);
+	// Behind the main item is below the last subitem that shows.
+	const last = rows.findLast((other) => other.place === main.group) ?? main;
+	const outer: PlaceSlot = {
+		after: main.id,
+		level: 0,
+		place: main.place,
+		under: rowKey(last),
+	};
+	const landings = [
+		inner && { line: lineOf(under), slot: inner },
+		{ line: lineOf(outer.under), slot: outer },
+	];
+	return level === 0 ? landings.reverse() : landings;
+}
+
 /**
- * The spot under the pointer at height `y`: the nearest line, or inside a shut
- * submenu while the pointer is on the middle of its row. Null leaves the row
- * where it is. The dragged row's box holds its open pages too.
+ * The spot for a held row: the nearest line gives the height, the pull gives
+ * the level. Held straight, a row keeps its level, except between two subitems,
+ * where there is only one. Pulled right it goes under the main item above the
+ * line, pulled left behind it. Null leaves the row where it is.
  */
 export function slotAt(
 	rows: readonly PlaceRow[],
 	boxes: ReadonlyMap<string, RowBox>,
 	id: string,
-	y: number,
+	{ pull, y }: Aim,
 	fits: Fits
 ): Landing | null {
-	const own = boxes.get(id);
-	const folder = others(rows, id).find((row) => {
-		const box = boxes.get(rowKey(row));
-		if (!(row.group && !row.open && box && fits(id, row.group))) {
-			return false;
-		}
-		const at = (y - box.top) / (box.bottom - box.top);
-		return at >= INTO_FROM && at <= INTO_TO;
-	});
-	if (folder?.group) {
-		const slot: PlaceSlot = {
-			after: folder.pages?.at(-1) ?? null,
-			into: folder.id,
-			level: 1,
-			place: folder.group,
-			under: rowKey(folder),
-		};
-		return { line: null, slot };
+	const now = spotOf(rows, id);
+	const row = rowAbove(rows, boxes, id, y);
+	if (!row) {
+		return null;
 	}
-	const slots = slotsFor(rows, id, fits);
-	const now = slotNow(rows, id, slots);
-	let best: Landing | null = null;
-	let least = Number.POSITIVE_INFINITY;
-	slots.forEach((slot, index) => {
-		// The spot behind the submenu that this row ends sits below the row.
-		const below = index > now && slot.under === slots[now]?.under && own;
-		const line = (below || boxes.get(slot.under))?.bottom;
-		if (line === undefined) {
-			return;
-		}
-		// Its own box is all "stay here".
-		const away =
-			index === now && own
-				? Math.max(own.top - y, y - own.bottom, 0)
-				: Math.abs(line - y);
-		// Two spots on one line: above it the inner one, below it the outer one.
-		if (away < least || (away === least && y > line)) {
-			least = away;
-			best = index === now ? null : { line, slot };
-		}
-	});
-	return best;
+	const under = rowKey(row);
+	const main =
+		row.level === 1 ? rows.find((other) => other.group === row.place) : row;
+	const line = boxes.get(under)?.bottom ?? 0;
+	const landings: (Landing | null)[] =
+		row.kind === "heading" || !main
+			? [{ line, slot: { after: null, level: 0, place: row.id, under } }]
+			: landingsAt(rows, boxes, id, { main, pull, row }, fits);
+	const landing = landings.find((x) => x && fits(id, x.slot.place)) ?? null;
+	const stays =
+		landing?.slot.place === now.place && landing?.slot.after === now.after;
+	return stays ? null : landing;
 }
 
 /** A place of the list with its heading. */
@@ -172,7 +266,7 @@ export interface PlaceHeading {
 	title: string;
 }
 
-/** The list top to bottom: each heading, its items, and open submenus' pages. */
+/** The list top to bottom: each heading, its items, and the open subitems. */
 export function placeRows(
 	headings: readonly PlaceHeading[],
 	itemsOf: (place: string) => readonly string[],
@@ -187,7 +281,7 @@ export function placeRows(
 				return [{ id, kind: "item", level: 0, place }];
 			}
 			const pages = itemsOf(group);
-			const isOpen = open.has(id);
+			const isOpen = pages.length > 0 && open.has(id);
 			return [
 				{ group, id, kind: "item", level: 0, open: isOpen, pages, place },
 				...(isOpen ? pages : []).map(

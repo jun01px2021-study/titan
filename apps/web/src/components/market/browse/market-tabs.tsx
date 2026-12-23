@@ -4,7 +4,6 @@ import { SubNav, type SubNavItem } from "@/components/site/sub-nav";
 import { MARKET_PAGES, type MarketPage } from "@/config/market-pages";
 import { MARKET_SECTIONS, type MarketSection } from "@/config/market-sections";
 import { isNavVisible } from "@/config/nav-rules";
-import { OUTPOST_HREF } from "@/config/outpost-pages";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { viewerOf } from "@/lib/staff-role";
@@ -19,9 +18,6 @@ interface InPlace {
 
 function tabItem(page: MarketPage, inPlace?: InPlace): SubNavItem {
 	const { tab } = page;
-	if (tab === "tf2") {
-		return { href: OUTPOST_HREF, title: page.title };
-	}
 	if (!tab) {
 		return { href: page.href, title: page.title };
 	}

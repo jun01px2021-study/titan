@@ -7,8 +7,11 @@ import {
 	type RowBox,
 	rowKey,
 	slotAt,
+	slotIn,
 	slotNow,
+	slotOut,
 	slotsFor,
+	slotUnder,
 } from "./place-slots";
 
 const ITEMS: Record<string, string[]> = {
@@ -30,8 +33,12 @@ const boxesOf = (rows: ReturnType<typeof rowsOf>) =>
 	new Map<string, RowBox>(
 		rows.map((row, i) => [rowKey(row), { bottom: i * 40 + 40, top: i * 40 }])
 	);
-const at = (rows: ReturnType<typeof rowsOf>, id: string, y: number) =>
-	slotAt(rows, boxesOf(rows), id, y, fits);
+const at = (
+	rows: ReturnType<typeof rowsOf>,
+	id: string,
+	y: number,
+	pull: -1 | 0 | 1 = 0
+) => slotAt(rows, boxesOf(rows), id, { pull, y }, fits);
 const spots = (rows: ReturnType<typeof rowsOf>, id: string) =>
 	slotsFor(rows, id, fits).map(({ after, place }) => `${place}:${after}`);
 
@@ -81,18 +88,20 @@ describe("slotsFor", () => {
 		]);
 	});
 
-	test("an empty open submenu still takes a page", () => {
+	test("an item without subitems is not a list to step into", () => {
 		const rows = placeRows(
 			[{ id: "menu", title: "Account menu" }],
 			(place) => (place === "menu" ? ["menu.help", "studio"] : []),
 			groupOf,
 			new Set(["menu.help"])
 		);
-		expect(spots(rows, "studio")).toEqual([
-			"menu:null",
-			"help:null",
-			"menu:menu.help",
-		]);
+		expect(spots(rows, "studio")).toEqual(["menu:null", "menu:menu.help"]);
+		// Right puts it there.
+		expect(slotIn(rows, "studio", fits)).toMatchObject({
+			after: null,
+			level: 1,
+			place: "help",
+		});
 	});
 
 	test("knows the spot a row is on", () => {
@@ -126,33 +135,78 @@ describe("slotAt", () => {
 		});
 	});
 
-	test("the middle of a shut submenu takes it in, the edges do not", () => {
-		expect(at(rowsOf(), "shop", 220)).toMatchObject({
-			line: null,
-			slot: { after: "docs", into: "menu.help", place: "help" },
+	test("under a shut main item: straight goes behind it, right goes into it", () => {
+		expect(at(rowsOf(), "shop", 238)).toMatchObject({
+			line: 240,
+			slot: { after: "menu.help", level: 0, place: "menu" },
 		});
-		expect(at(rowsOf(), "shop", 238)?.slot).toMatchObject({
-			after: "menu.help",
-			place: "menu",
+		expect(at(rowsOf(), "shop", 238, 1)).toMatchObject({
+			line: 240,
+			slot: { after: "docs", into: "menu.help", level: 1, place: "help" },
 		});
 	});
 
-	test("the last page of an open submenu can step out just below itself", () => {
+	test("the last subitem pulled left becomes a main item", () => {
 		const rows = rowsOf("menu.help");
 		// docs is the row from 280 to 320.
 		expect(at(rows, "docs", 300)).toBeNull();
-		expect(at(rows, "docs", 322)).toMatchObject({
+		expect(at(rows, "docs", 300, 1)).toBeNull();
+		expect(at(rows, "docs", 300, -1)).toMatchObject({
 			line: 320,
 			slot: { after: "menu.help", level: 0, place: "menu" },
 		});
 	});
 
-	test("a row below an open submenu goes into it just above itself", () => {
+	test("a row below an open main item pulled right goes to its end", () => {
 		const rows = rowsOf("menu.help");
 		// studio is the row from 320 to 360.
-		expect(at(rows, "studio", 318)).toMatchObject({
+		expect(at(rows, "studio", 340)).toBeNull();
+		expect(at(rows, "studio", 340, 1)).toMatchObject({
 			line: 320,
 			slot: { after: "docs", level: 1, place: "help" },
 		});
+	});
+
+	test("between two subitems there is only one level", () => {
+		expect(at(rowsOf("menu.help"), "shop", 278)).toMatchObject({
+			line: 280,
+			slot: { after: "support", level: 1, place: "help" },
+		});
+	});
+
+	test("a main item with subitems never goes under itself", () => {
+		expect(at(rowsOf(), "menu.help", 220, 1)).toBeNull();
+	});
+});
+
+describe("in and out, for the keys and the row's menu", () => {
+	test("in goes under the main item above, out goes right behind it", () => {
+		const rows = rowsOf("menu.help");
+		expect(slotIn(rows, "studio", fits)).toMatchObject({
+			after: "docs",
+			into: "menu.help",
+			place: "help",
+		});
+		expect(slotOut(rows, "support", fits)).toMatchObject({
+			after: "menu.help",
+			level: 0,
+			place: "menu",
+		});
+	});
+
+	test("nothing to do for the first row of a menu, a subitem or a main item", () => {
+		const rows = rowsOf("menu.help");
+		expect(slotIn(rows, "insights", fits)).toBeNull();
+		expect(slotIn(rows, "docs", fits)).toBeNull();
+		expect(slotOut(rows, "studio", fits)).toBeNull();
+	});
+
+	test("under a named item it goes behind the subitems it has", () => {
+		const help = rowsOf().find((row) => row.id === "menu.help");
+		expect(slotUnder(help, "shop", fits)).toMatchObject({
+			after: "docs",
+			place: "help",
+		});
+		expect(slotUnder(help, "menu.help", fits)).toBeNull();
 	});
 });

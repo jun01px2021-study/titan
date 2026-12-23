@@ -38,12 +38,30 @@ describe("parseNavLayout", () => {
 		expect(
 			parseNavLayout({
 				...ok,
-				sections: Array.from({ length: 17 }, () => ok.sections[0]),
+				sections: Array.from({ length: 65 }, () => ok.sections[0]),
 			})
 		).toBeNull();
 		expect(
 			parseNavLayout({ ...ok, sections: [{ id: "main", order: [1] }] })
 		).toBeNull();
+	});
+});
+
+describe("the Supply Store's old main row (#1635)", () => {
+	test("leaves the order of the main rows, stays hidden and stays in the account menu", () => {
+		const parsed = (hidden: string[]) =>
+			parseNavLayout(layout(["home", "supply", "chat"], hidden))?.sections[0];
+		expect(parsed([])).toEqual({
+			hidden: [],
+			id: "main",
+			order: ["home", "chat"],
+		});
+		expect(parsed(["supply"])?.hidden).toEqual(["supply-store"]);
+		const moved = parseNavLayout({
+			...layout(["home"]),
+			sections: [{ hidden: [], id: "menu", order: ["menu.account", "supply"] }],
+		});
+		expect(moved?.sections[0]?.order).toEqual(["menu.account", "supply-store"]);
 	});
 });
 

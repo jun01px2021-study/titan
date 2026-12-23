@@ -48,24 +48,6 @@ const tickets = (n: number) => countLabel(n, "ticket");
 function Header() {
 	return (
 		<PageHeader
-			actions={
-				<>
-					<Button
-						nativeButton={false}
-						render={<Link href="/bank" />}
-						variant="outline"
-					>
-						Bank
-					</Button>
-					<Button
-						nativeButton={false}
-						render={<Link href="/bank/history" />}
-						variant="outline"
-					>
-						Ledger
-					</Button>
-				</>
-			}
 			description="Earn tickets when staff approve your reports and accept your workshop items, then trade them for Titan+ time."
 			title="Reward tickets"
 		/>

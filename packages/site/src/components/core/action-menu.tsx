@@ -27,6 +27,8 @@ export interface MenuAction {
 	/** Red: it deletes or removes. */
 	destructive?: boolean;
 	disabled?: boolean;
+	/** The name of the group it starts, over it ("Move under…"). */
+	heading?: string;
 	/** One of the site's own pages (opens in this tab) instead of `onSelect`. */
 	href?: string;
 	icon: ReactNode;
@@ -54,6 +56,8 @@ const onPhoneChange = (notify: () => void) => {
 	query.addEventListener("change", notify);
 	return () => query.removeEventListener("change", notify);
 };
+
+const HEADING = "font-semibold text-muted-foreground text-xs";
 
 const ROW =
 	"flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
@@ -89,28 +93,35 @@ function SheetMenu({ actions, title, trigger }: ActionMenuProps) {
 								<span className="min-w-0 flex-1 truncate">{action.label}</span>
 							</>
 						);
-						return action.href ? (
-							<Link
-								className={className}
-								href={action.href as Route}
-								key={action.id}
-								onClick={() => setOpen(false)}
-							>
-								{content}
-							</Link>
-						) : (
-							<button
-								className={className}
-								disabled={action.disabled}
-								key={action.id}
-								onClick={() => {
-									setOpen(false);
-									action.onSelect?.();
-								}}
-								type="button"
-							>
-								{content}
-							</button>
+						return (
+							<Fragment key={action.id}>
+								{action.heading ? (
+									<p className={cn(HEADING, "px-3 pt-3 pb-1")}>
+										{action.heading}
+									</p>
+								) : null}
+								{action.href ? (
+									<Link
+										className={className}
+										href={action.href as Route}
+										onClick={() => setOpen(false)}
+									>
+										{content}
+									</Link>
+								) : (
+									<button
+										className={className}
+										disabled={action.disabled}
+										onClick={() => {
+											setOpen(false);
+											action.onSelect?.();
+										}}
+										type="button"
+									>
+										{content}
+									</button>
+								)}
+							</Fragment>
 						);
 					})}
 				</SheetBody>
@@ -127,6 +138,11 @@ function DropMenu({ actions, className, trigger }: ActionMenuProps) {
 				{actions.map((action, i) => (
 					<Fragment key={action.id}>
 						{action.section && i > 0 ? <DropdownMenuSeparator /> : null}
+						{action.heading ? (
+							<p className={cn(HEADING, "px-1.5 pt-2 pb-1")}>
+								{action.heading}
+							</p>
+						) : null}
 						<DropdownMenuItem
 							disabled={action.disabled}
 							onClick={action.onSelect}

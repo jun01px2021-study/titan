@@ -5,9 +5,9 @@ import { type Mark, sumMarks } from "@hype/site/lib/nav-marks";
 
 import type { NavItem } from "./sidebar-items";
 
-/** Pages the website lists by themselves and the launcher under one row. */
+/** Pages the website lists by themselves and the launcher has no row for. */
 const ALSO: Readonly<Record<string, readonly string[]>> = {
-	market: [NEWS_HREF.offers, NEWS_HREF.outpost],
+	market: [NEWS_HREF.offers],
 };
 
 export function markOf(item: NavItem, marks: ReadonlyMap<string, Mark>): Mark {

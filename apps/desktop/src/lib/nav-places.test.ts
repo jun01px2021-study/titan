@@ -1,11 +1,17 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 import type { NavLayout } from "@hype/contracts/nav-layout";
-import { isDefaultPlaces, movePlace } from "@hype/contracts/nav-places";
+import {
+	isDefaultPlaces,
+	movePlace,
+	placeIn,
+} from "@hype/contracts/nav-places";
 
+import { parseNavLayout } from "./nav-layout";
 import { hideItem, NAV_RULES, navPlaces, stepItem } from "./nav-places";
 
-const ME = "76561198000000001";
+const STEAM_ID = "76561198000000001";
+const ME = { signedIn: true, steamId: STEAM_ID };
 const MENU = ["menu.account", "menu.profile", "menu.studio", "menu.settings"];
 const NOW = new Date("2026-12-23T10:00:00.000Z");
 
@@ -78,11 +84,105 @@ describe("the sidebar and the account menu (#849)", () => {
 
 	test("Profile is there with a linked Steam account only", () => {
 		const menu = (steamId?: string) =>
-			navPlaces(null, "home", steamId)
+			navPlaces(null, "home", { signedIn: true, steamId })
 				.rows("menu")
 				.map((item) => item.id);
-		expect(menu(ME)).toEqual(MENU);
+		expect(menu(STEAM_ID)).toEqual(MENU);
 		expect(menu()).toEqual(MENU.filter((id) => id !== "menu.profile"));
+	});
+
+	test("signed out, the player's own pages are left out", () => {
+		const out = navPlaces(null, "home", { signedIn: false });
+		const shown = out.rows("main");
+		for (const id of ["inventory", "loadout", "bank"]) {
+			expect(shown.map((item) => item.id)).not.toContain(id);
+		}
+		const pages = (id: string) =>
+			shown.find((item) => item.id === id)?.children?.map((page) => page.id);
+		expect(pages("shop")).toEqual(["items", "supply-store", "gifts"]);
+		// Both its pages need an account: no arrow on the row.
+		expect(pages("outpost")).toBeUndefined();
+	});
+
+	test("a subitem is hidden, moves to another item and becomes a main item", () => {
+		const under = (layout: NavLayout | null, id: string) =>
+			navPlaces(layout, "home", ME)
+				.rows("main")
+				.find((item) => item.id === id)
+				?.children?.map((page) => page.id);
+		const at = navPlaces(null, "home", ME);
+		const hidden = hideItem(null, at, "orders", true, NOW);
+		expect(under(hidden, "bank")).toEqual(["ledger"]);
+
+		const there = movePlace(null, NAV_RULES, {
+			after: null,
+			id: "orders",
+			now: NOW,
+			place: placeIn("market"),
+		});
+		expect(under(there, "bank")).toEqual(["ledger"]);
+		expect(under(there, "market")).toEqual(["orders"]);
+
+		const out = movePlace(there, NAV_RULES, {
+			after: "home",
+			id: "orders",
+			now: NOW,
+			place: "main",
+		});
+		expect(ids(out).slice(0, 3)).toEqual(["home", "orders", "community"]);
+		expect(under(out, "market")).toBeUndefined();
+	});
+
+	test("a main item goes under another with its subitems", () => {
+		const layout = movePlace(null, NAV_RULES, {
+			after: "loadout",
+			id: "bank",
+			now: NOW,
+			place: "main",
+		});
+		expect(isDefaultPlaces(layout, NAV_RULES)).toBe(true);
+		const under = movePlace(null, NAV_RULES, {
+			after: "promotions",
+			id: "bank",
+			now: NOW,
+			place: placeIn("shop"),
+		});
+		const shop = navPlaces(under, "home", ME)
+			.rows("main")
+			.find((item) => item.id === "shop");
+		expect(shop?.children?.map((page) => page.id).slice(-3)).toEqual([
+			"bank",
+			"orders",
+			"ledger",
+		]);
+		expect(ids(under)).not.toContain("bank");
+	});
+
+	test("the open page keeps the item it is under on show", () => {
+		const at = navPlaces(null, "site/bank/history", ME);
+		expect(at.locked.has("bank")).toBe(true);
+		expect(hideItem(null, at, "bank", true, NOW)).toBeNull();
+	});
+
+	test("a sidebar saved with the Supply Store as a main row gets it under the Shop", () => {
+		const order = ["home", "community", "chat", "market", "supply", "feed"];
+		const shop = (layout: NavLayout | null) =>
+			navPlaces(layout, "home", ME)
+				.rows("main")
+				.find((item) => item.id === "shop")
+				?.children?.map((page) => page.id);
+		expect(shop(parseNavLayout(saved(order)))).toContain("supply-store");
+		expect(shop(parseNavLayout(saved(order, ["supply"])))).not.toContain(
+			"supply-store"
+		);
+		expect(ids(parseNavLayout(saved(order))).slice(3, 9)).toEqual([
+			"market",
+			"outpost",
+			"inventory",
+			"loadout",
+			"bank",
+			"shop",
+		]);
 	});
 
 	test("Move up and Move down step past hidden rows and stop at the ends", () => {

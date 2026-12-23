@@ -22,7 +22,7 @@ import { accountRole } from "../lib/account-role";
 import { formatNumber } from "../lib/format";
 import { setCustomising } from "../lib/nav-layout-store";
 import { keys, useCommand } from "../lib/queries";
-import { placeOfItem } from "../lib/sidebar-items";
+import { type NavItem, placeOfItem } from "../lib/sidebar-items";
 import { openSitePage } from "../lib/site-pages";
 import type { Account } from "../lib/types";
 import { useNavPlaces } from "../lib/use-nav-places";
@@ -50,7 +50,10 @@ const triggerClass = (rail: boolean) =>
 
 interface MenuPage {
 	icon: LucideIcon;
+	id: string;
 	label: string;
+	/** Under the row before it (#849). */
+	nested?: boolean;
 	open: () => void;
 }
 
@@ -127,8 +130,8 @@ function AccountDropdown({ me, pages, rail, signingOut, signOut }: MenuProps) {
 				<DropdownMenuSeparator className="mx-2 my-1 bg-transparent" />
 				{pages.map((page) => (
 					<DropdownMenuItem
-						className={MENU_ROW}
-						key={page.label}
+						className={cn(MENU_ROW, page.nested && "pl-6")}
+						key={page.id}
 						onClick={page.open}
 					>
 						<span className={MENU_TILE}>
@@ -184,8 +187,8 @@ function AccountSheet({ me, pages, rail, signingOut, signOut }: MenuProps) {
 					<div className="mt-2">
 						{pages.map((page) => (
 							<button
-								className={SHEET_ROW}
-								key={page.label}
+								className={cn(SHEET_ROW, page.nested && "pl-8")}
+								key={page.id}
 								onClick={() => {
 									setOpen(false);
 									page.open();
@@ -247,17 +250,23 @@ export function AccountMenu({
 }) {
 	const phone = useIsMobile();
 	const signOut = useCommand("sign_out", [keys.account]);
+	const pageOf = (item: NavItem, nested = false): MenuPage => ({
+		icon: item.icon,
+		id: item.id,
+		label: item.label,
+		nested,
+		open: () => (item.site ? openSitePage(item.site) : onGo(placeOfItem(item))),
+	});
 	const pages: MenuPage[] = [
 		...useNavPlaces(current)
 			.rows("menu")
-			.map((item) => ({
-				icon: item.icon,
-				label: item.label,
-				open: () =>
-					item.site ? openSitePage(item.site) : onGo(placeOfItem(item)),
-			})),
+			.flatMap((item) => [
+				pageOf(item),
+				...(item.children ?? []).map((child) => pageOf(child, true)),
+			]),
 		{
 			icon: SlidersHorizontalIcon,
+			id: "customise",
 			label: "Customise sidebar",
 			open: () => setCustomising(true),
 		},

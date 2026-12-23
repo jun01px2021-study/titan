@@ -196,6 +196,77 @@ test("an item moves from the account menu to the sidebar and back", async ({
 	await context.close();
 });
 
+test("subitems: out, under another item and hidden, by drag, key and menu (#849)", async ({
+	browser,
+}) => {
+	const { context, monitor, page } = await openSignedOut(browser);
+	await page.goto("/downloads");
+	const before = await links(page);
+	await customise(page);
+	const row = (id: string) => page.locator(`[data-row="${id}"]`);
+	const under = (name: string) =>
+		page
+			.getByRole("list", { exact: true, name })
+			.locator("[data-row]")
+			.evaluateAll((all) =>
+				all.map((item) => (item as HTMLElement).dataset.row ?? "")
+			);
+	const pull = async (id: string, aside: number, level: string) => {
+		await row(id).scrollIntoViewIfNeeded();
+		const box = await row(id).locator("[data-grip]").boundingBox();
+		if (!box) {
+			throw new Error(`${id} is not on screen`);
+		}
+		const y = box.y + box.height / 2;
+		await page.mouse.move(box.x + 10, y);
+		await page.mouse.down();
+		await page.mouse.move(box.x + 10 + aside, y, { steps: 6 });
+		await expect(page.locator('[data-part="landing"]')).toHaveAttribute(
+			"data-level",
+			level
+		);
+		await page.mouse.up();
+	};
+	await page.getByRole("button", { name: "Pages in Shop" }).click();
+	const shop = await under("Shop");
+	expect(shop).toEqual(["items", "supply", "gifts"]);
+
+	// Left makes it a main item right behind the Shop, right puts it back.
+	await pull("gifts", -40, "0");
+	expect(await under("Shop")).toEqual(["items", "supply"]);
+	const main = await order(page);
+	expect(main[main.indexOf("shop") + 3]).toBe("gifts");
+	await pull("gifts", 40, "1");
+	expect(await under("Shop")).toEqual(shop);
+
+	// The same two moves with the arrow keys.
+	const supply = row("supply").locator("[data-grip]");
+	await supply.focus();
+	await page.keyboard.press("ArrowLeft");
+	expect(await under("Shop")).toEqual(["items", "gifts"]);
+	await expect(supply).toBeFocused();
+	await page.keyboard.press("ArrowRight");
+	expect(await under("Shop")).toEqual(["items", "gifts", "supply"]);
+
+	// And with the row's menu, to any main item.
+	await row("supply").hover();
+	await page.getByRole("button", { name: "Move Supply Store to…" }).click();
+	await page.getByRole("menuitem", { exact: true, name: "Market" }).click();
+	expect((await under("Market")).at(-1)).toBe("supply");
+	await row("gifts").getByRole("button", { name: /^Hide/ }).click();
+	await page.getByRole("button", { name: "Done" }).click();
+
+	// The rail has it in its new place, after a reload too.
+	await page.reload();
+	expect(await links(page)).toEqual(before);
+	await page.goto("/supply");
+	const at = await links(page);
+	expect(at.indexOf("/supply")).toBeGreaterThan(at.indexOf("/market"));
+	expect(at.indexOf("/supply")).toBeLessThan(at.indexOf("/outpost"));
+	expect(monitor.hydration).toEqual([]);
+	await context.close();
+});
+
 test("signed in: the layout follows the account, a reset too", async ({
 	browser,
 }) => {
@@ -246,6 +317,22 @@ test("phone: Customise menu opens a sheet from the drawer and Back keeps the pag
 		.locator(`[data-row="${first}"]`)
 		.getByRole("button", { name: /^Hide/ })
 		.tap();
+
+	// A subitem goes under another item by touch, with its row's menu.
+	const shop = sheet.getByRole("list", { exact: true, name: "Shop" });
+	await sheet.getByRole("button", { name: "Pages in Shop" }).tap();
+	await expect(shop.locator('[data-row="supply"]')).toBeVisible();
+	await sheet.getByRole("button", { name: "Move Supply Store to…" }).tap();
+	await page
+		.getByRole("dialog", { name: "Move Supply Store" })
+		.getByRole("button", { exact: true, name: "Market" })
+		.tap();
+	await expect(shop.locator('[data-row="supply"]')).toHaveCount(0);
+	await expect(
+		sheet
+			.getByRole("list", { exact: true, name: "Market" })
+			.locator('[data-row="supply"]')
+	).toHaveCount(1);
 	await sheet.getByRole("button", { name: "Done" }).tap();
 	await expect(sheet).toHaveCount(0);
 	await page.getByRole("button", { exact: true, name: "Menu" }).click();

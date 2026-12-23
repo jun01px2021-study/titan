@@ -51,12 +51,6 @@ const OTHER_CODE = [
 	"../../packages/contracts/src",
 	"../../packages/site/src",
 ];
-/** Changed with the sidebar (#1635): the counters look entries up by address. */
-const WAITING = [
-	"config/market-pages.ts",
-	"config/nav-groups.ts",
-	"src/whats-new.ts",
-];
 const QUERY = /\?[^#]*/;
 /** How `[[...x]]` reads in a route: the page answers its bare address too. */
 const OPTIONAL_END = "(?:/.*)?";
@@ -175,9 +169,6 @@ describe("internal links", () => {
 		const old: string[] = [];
 		for (const file of files) {
 			const name = relative(WEB, file).replaceAll("\\", "/");
-			if (WAITING.some((waiting) => name.endsWith(waiting))) {
-				continue;
-			}
 			const source = readFileSync(file, "utf8").replace(COMMENT_LINE, "");
 			for (const [, path = "", query = ""] of source.matchAll(QUERY_LINK)) {
 				const to = cleanAddress(

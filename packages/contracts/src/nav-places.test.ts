@@ -8,18 +8,51 @@ import {
 	isDefaultPlaces,
 	movePlace,
 	type PlaceRules,
+	placeIn,
 	placeOf,
 } from "./nav-places";
 
 const NOW = new Date("2026-12-23T10:00:00.000Z");
 const rules: PlaceRules = {
 	fits: (id, place) => !id.startsWith("menu.") || place === "main",
+	holds: { "menu.help": "help" },
 	places: {
 		help: ["help", "support", "docs"],
 		main: ["shop", "arcade", "plus"],
 		menu: ["insights", "menu.help"],
 	},
 };
+// Every item holds a place of its own, most of them empty.
+const TREE = {
+	bank: ["orders", "ledger"],
+	inventory: ["tickets"],
+	ledger: [],
+	market: [],
+	orders: [],
+	shop: ["items", "gifts"],
+};
+const tree: PlaceRules = {
+	holds: Object.fromEntries(Object.keys(TREE).map((id) => [id, placeIn(id)])),
+	places: {
+		main: ["market", "inventory", "bank", "shop"],
+		menu: ["settings"],
+		...Object.fromEntries(
+			Object.entries(TREE).map(([id, ids]) => [placeIn(id), ids])
+		),
+	},
+};
+const shape = (layout: NavLayout | null) =>
+	Object.fromEntries(
+		Object.entries(arrangePlaces(layout, tree))
+			.filter(([, { all: ids }]) => ids.length > 0)
+			.map(([place, { all: ids }]) => [place, ids])
+	);
+const put = (
+	layout: NavLayout | null,
+	id: string,
+	place: string,
+	after: string | null
+) => movePlace(layout, tree, { after, id, now: NOW, place });
 const of = (sections: NavLayout["sections"]): NavLayout => ({
 	sections,
 	updatedAt: "2026-12-01T00:00:00.000Z",
@@ -135,6 +168,85 @@ describe("arrangePlaces", () => {
 			hidden: ["plus"],
 			shown: ["shop"],
 		});
+	});
+});
+
+describe("two levels", () => {
+	test("a subitem moves up in its group, to another group and out", () => {
+		expect(shape(put(null, "ledger", "in.bank", null))["in.bank"]).toEqual([
+			"ledger",
+			"orders",
+		]);
+		const other = put(null, "orders", "in.shop", "items");
+		expect(shape(other)["in.shop"]).toEqual(["items", "orders", "gifts"]);
+		expect(shape(other)["in.bank"]).toEqual(["ledger"]);
+		const out = put(null, "orders", "main", "bank");
+		expect(shape(out).main).toEqual([
+			"market",
+			"inventory",
+			"bank",
+			"orders",
+			"shop",
+		]);
+		expect(isDefaultPlaces(put(out, "orders", "in.bank", null), tree)).toBe(
+			true
+		);
+	});
+
+	test("a main item goes under another with its subitems, and back", () => {
+		const under = put(null, "bank", "in.shop", "items");
+		expect(shape(under)).toEqual({
+			"in.inventory": ["tickets"],
+			"in.shop": ["items", "bank", "orders", "ledger", "gifts"],
+			main: ["market", "inventory", "shop"],
+			menu: ["settings"],
+		});
+		expect(placeOf(under, tree, "orders")).toBe("in.shop");
+		const back = put(under, "bank", "main", "inventory");
+		expect(isDefaultPlaces(back, tree)).toBe(true);
+	});
+
+	test("what was put under an item the viewer lost stands in its place", () => {
+		const layout = put(null, "settings", "in.bank", "orders");
+		const { "in.bank": bank, main } = arrangePlaces(layout, tree, {
+			sees: (id) => id !== "bank",
+		});
+		expect(main?.all).toEqual(["market", "inventory", "settings", "shop"]);
+		expect(bank?.all).toEqual([]);
+	});
+
+	test("an item without subitems can hold some", () => {
+		const layout = put(null, "ledger", "in.market", null);
+		expect(shape(layout)["in.market"]).toEqual(["ledger"]);
+	});
+
+	test("nothing goes under a subitem or under itself", () => {
+		expect(put(null, "items", "in.orders", null)).toBeNull();
+		expect(put(null, "bank", "in.bank", null)).toBeNull();
+	});
+
+	test("two items saved under each other both still show", () => {
+		const layout = of([
+			{ hidden: [], id: "in.bank", order: ["shop"] },
+			{ hidden: [], id: "in.shop", order: ["bank"] },
+		]);
+		const shown = Object.values(shape(layout)).flat().toSorted();
+		expect(shown).toEqual(Object.values(shape(null)).flat().toSorted());
+	});
+
+	test("the hidden mark stays with a subitem wherever its main item goes", () => {
+		const hidden = hideInPlace(null, tree, { hidden: true, id: "orders" });
+		const under = put(hidden, "bank", "in.shop", null);
+		const stepped = put(under, "gifts", "in.shop", null);
+		expect(arrangePlaces(stepped, tree)["in.shop"]?.hidden).toEqual(["orders"]);
+	});
+
+	test("a sidebar saved before new items keeps its order, new ones first", () => {
+		const layout = of([
+			{ hidden: ["inventory"], id: "main", order: ["shop", "inventory"] },
+		]);
+		expect(shape(layout).main).toEqual(["market", "shop", "inventory", "bank"]);
+		expect(arrangePlaces(layout, tree).main?.hidden).toEqual(["inventory"]);
 	});
 });
 

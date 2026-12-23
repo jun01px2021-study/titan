@@ -4,8 +4,9 @@ import { expect, test } from "@playwright/test";
 
 import { open, seriousViolations, watch } from "./helpers";
 
-const MARKET = /^Market\s*, 3 new items$/u;
-const SUPPLY = /^Supply Store\s*, 120 new items$/u;
+const MARKET = /^Market\s*, 2 new items$/u;
+const OUTPOST = /^Trade Outpost\s*, 1 new item$/u;
+const SHOP = /^Shop\s*, 120 new items$/u;
 const COMMUNITY = /^Community\s*, something to claim$/u;
 const EVENTS = /^Events\s*, something to claim$/u;
 
@@ -14,17 +15,20 @@ test("rows count what is new on titan.tf", async ({ page }) => {
 	// Only an account has news: signed out there is nothing to count.
 	await open(page, "home", ["no-auto-update", "signed-in", "news"]);
 	const nav = page.getByRole("navigation", { name: "Pages" });
-	// Trades and the Outpost have no row of their own here.
+	// Your trades have a row of their own; your orders count on the Market.
 	const market = nav.getByRole("button", { name: MARKET });
-	await expect(market.locator(".badge-pop")).toHaveText("3");
-	const supply = nav.getByRole("button", { name: SUPPLY });
-	await expect(supply.locator(".badge-pop")).toHaveText("99+");
+	await expect(market.locator(".badge-pop")).toHaveText("2");
+	const outpost = nav.getByRole("button", { name: OUTPOST });
+	await expect(outpost.locator(".badge-pop")).toHaveText("1");
+	// The Supply Store is a page of the Shop, which says it while it is shut.
+	const shop = nav.getByRole("button", { name: SHOP });
+	await expect(shop.locator(".badge-pop")).toHaveText("99+");
 	// Shut, Community still says what waits on a page under it.
 	const community = nav.getByRole("button", { name: COMMUNITY });
 	await expect(community.locator(".badge-pop")).toHaveText("!");
 	await nav.getByRole("button", { name: "Community pages" }).click();
 	await expect(nav.getByRole("button", { name: EVENTS })).toBeVisible();
-	await expect(nav.locator(".badge-pop")).toHaveCount(3);
+	await expect(nav.locator(".badge-pop")).toHaveCount(4);
 	expect(await seriousViolations(page)).toEqual([]);
 	expect(problems).toEqual([]);
 });

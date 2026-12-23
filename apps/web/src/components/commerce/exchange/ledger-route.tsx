@@ -1,6 +1,3 @@
-import { Button } from "@hype/ui/components/button";
-import Link from "next/link";
-
 import { HistoryView } from "@/components/commerce/exchange/history-view";
 import { RequireSignIn } from "@/components/commerce/require-sign-in";
 import { CurrencyWallet } from "@/components/commerce/wallet/currency-wallet";
@@ -26,24 +23,6 @@ export async function LedgerRoute({
 			title={LEDGER_PAGES[view].title}
 		>
 			<HistoryView
-				actions={
-					<>
-						<Button
-							nativeButton={false}
-							render={<Link href="/bank" />}
-							variant="outline"
-						>
-							Bank
-						</Button>
-						<Button
-							nativeButton={false}
-							render={<Link href="/bank/tickets" />}
-							variant="outline"
-						>
-							Reward tickets
-						</Button>
-					</>
-				}
 				description="Every change to your XP, credits, gems and lucky coins, and every item you got or gave away, newest first. Other players cannot see it."
 				initial={{
 					currency: paramOf(params, "currency"),

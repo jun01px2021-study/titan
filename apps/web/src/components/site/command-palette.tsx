@@ -206,7 +206,7 @@ export function CommandPalette({
 											onSelect={() => go(child.href)}
 											value={`${item.title} ${child.title}`}
 										>
-											<item.icon />
+											<child.icon />
 											{child.title}
 										</CommandItem>
 									)),

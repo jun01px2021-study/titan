@@ -27,14 +27,15 @@ const row = (id: string): NavItem => {
 };
 
 describe("the sidebar's counters (#1559)", () => {
-	test("Market counts trades and the Outpost, which have no row here", () => {
+	test("Market counts orders and sales, the Trade Outpost its own trades", () => {
 		const marks = marksFor(
 			section("offers", 2),
 			section("sold", 3),
 			section("outpost", 1)
 		);
-		expect(markOf(row("market"), marks)).toEqual({ claim: false, count: 6 });
-		expect(markOf(row("supply"), marks)).toEqual({ claim: false, count: 0 });
+		expect(markOf(row("market"), marks)).toEqual({ claim: false, count: 5 });
+		expect(markOf(row("outpost"), marks)).toEqual({ claim: false, count: 1 });
+		expect(markOf(row("shop"), marks)).toEqual({ claim: false, count: 0 });
 	});
 
 	test("Community carries the sum of the pages under it", () => {
@@ -48,6 +49,20 @@ describe("the sidebar's counters (#1559)", () => {
 	test("the launcher's own pages have none", () => {
 		const marks = marksFor(section("shop", 4), section("supply", 1));
 		expect(markOf(row("home"), marks).count).toBe(0);
-		expect(markOf(row("supply"), marks).count).toBe(1);
+	});
+
+	test("the Shop counts the Supply Store under it, Inventory the reward tickets", () => {
+		const marks = marksFor(
+			section("shop", 4),
+			section("supply", 1),
+			section("tickets", 2)
+		);
+		expect(markOf(row("shop"), marks).count).toBe(5);
+		const supply = row("shop").children?.find(
+			(page) => page.id === "supply-store"
+		);
+		expect(supply && markOf(supply, marks).count).toBe(1);
+		expect(markOf(row("inventory"), marks).count).toBe(2);
+		expect(markOf(row("bank"), marks).count).toBe(0);
 	});
 });

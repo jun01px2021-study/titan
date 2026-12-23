@@ -1,0 +1,330 @@
+// The sidebar's Customise mode (issues #569, #849 and #1635) against the
+// browser mock.
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+import { open, seriousViolations, watch } from "./helpers";
+
+const menuOf = (page: Page) => page.getByRole("menu");
+const rowsOf = (page: Page) => menuOf(page).getByRole("menuitem");
+const navOf = (page: Page) => page.getByRole("navigation", { name: "Pages" });
+/** The rows by name; the arrow at a row's end (#1545) is not a row. */
+const navLabels = (page: Page) =>
+	navOf(page).locator("button:not(.rail-chevron)").allInnerTexts();
+const customiseOf = (page: Page) =>
+	page.getByRole("region", { name: "Customise sidebar" });
+/** The rows of one menu in Customise mode, top to bottom. */
+const customiseOrder = (page: Page, menu = "Sidebar") =>
+	customiseOf(page)
+		.getByRole("region", { exact: true, name: menu })
+		.locator("[data-row]")
+		.evaluateAll((rows) => rows.map((r) => r.getAttribute("data-row")));
+
+// Community, Chat and Market are main rows (#742), then the Trade Outpost and
+// the Shop (#1635), as on titan.tf.
+const DEFAULT = [
+	"home",
+	"community",
+	"chat",
+	"market",
+	"outpost",
+	"shop",
+	"feed",
+	"downloads",
+	"huds",
+	"custom",
+];
+/** An account has its Inventory, Loadout and Bank between those two. */
+const SIGNED_IN = [
+	...DEFAULT.slice(0, 5),
+	"inventory",
+	"loadout",
+	"bank",
+	...DEFAULT.slice(5),
+];
+
+async function dragTo(page: Page, grip: Locator, y: number, aside = 0) {
+	// A small window shows part of the list: a player scrolls to the row first.
+	await grip.scrollIntoViewIfNeeded();
+	const box = await grip.boundingBox();
+	if (!box) {
+		throw new Error("no grip");
+	}
+	const x = box.x + box.width / 2;
+	await page.mouse.move(x, box.y + box.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(x + aside, y, { steps: 6 });
+}
+
+test.describe("customise the sidebar", () => {
+	test("Hide and Move from an item's menu are saved", async ({ page }) => {
+		await open(page, "downloads", ["no-auto-update"]);
+		const item = (name: string) =>
+			navOf(page).getByRole("button", { exact: true, name });
+		await item("Feed").click({ button: "right" });
+		await rowsOf(page).filter({ hasText: "Hide" }).click();
+		await expect(item("Feed")).toHaveCount(0);
+		await item("Installations").focus();
+		for (let step = 0; step < DEFAULT.length - 1; step += 1) {
+			await page.keyboard.press("Alt+ArrowUp");
+		}
+		await expect(item("Installations")).toBeFocused();
+		expect((await navLabels(page))[0]).toBe("Installations");
+		await page.waitForLoadState("networkidle");
+		await page.reload();
+		await expect(navOf(page)).toBeVisible();
+		expect((await navLabels(page))[0]).toBe("Installations");
+		await expect(item("Feed")).toHaveCount(0);
+		// The open page can't be hidden.
+		await item("Downloads").click({ button: "right" });
+		await expect(rowsOf(page).filter({ hasText: "Hide" })).toHaveAttribute(
+			"aria-disabled",
+			"true"
+		);
+	});
+
+	test("drag to the top, the middle and the very end", async ({ page }) => {
+		const problems = watch(page);
+		await open(page, "settings", ["no-auto-update"]);
+		await page.getByRole("button", { name: "Customise sidebar" }).click();
+		await expect(customiseOf(page)).toBeVisible();
+		expect(await customiseOrder(page)).toEqual(DEFAULT);
+		expect(await seriousViolations(page)).toEqual([]);
+
+		// At this size the list is taller than its box, so a row held at the
+		// box's edge has to scroll it on to reach the first and the last spot.
+		const scroller = customiseOf(page).locator("[data-row-scroll]");
+		const view = await scroller.boundingBox();
+		if (!view) {
+			throw new Error("no list");
+		}
+		const above = () => scroller.evaluate((el) => el.scrollTop);
+		const below = () =>
+			scroller.evaluate(
+				(el) => el.scrollHeight - el.clientHeight - el.scrollTop
+			);
+		expect(await below()).toBeGreaterThan(1);
+		const grip = (id: string) => page.locator(`[data-row="${id}"] [data-grip]`);
+		await dragTo(page, grip("feed"), view.y + 4);
+		await expect.poll(above).toBe(0);
+		await expect(page.locator('[data-part="landing"]')).toBeVisible();
+		await page.mouse.up();
+		await expect(page.locator('[data-part="landing"]')).toHaveCount(0);
+		expect((await customiseOrder(page))[0]).toBe("feed");
+
+		await dragTo(page, grip("feed"), view.y + view.height - 4);
+		await expect.poll(below).toBeLessThanOrEqual(1);
+		await page.mouse.up();
+		expect((await customiseOrder(page)).at(-1)).toBe("feed");
+
+		await page.getByRole("button", { name: "Reset" }).click();
+		expect(await customiseOrder(page)).toEqual(DEFAULT);
+		await expect(page.getByRole("button", { name: "Reset" })).toBeDisabled();
+		await page.getByRole("button", { name: "Done" }).click();
+		await expect(customiseOf(page)).toHaveCount(0);
+		expect(problems).toEqual([]);
+	});
+
+	test("an item moves from the account menu to the sidebar and back", async ({
+		page,
+	}) => {
+		const problems = watch(page);
+		// Tall enough that the list doesn't scroll under the pointer.
+		await page.setViewportSize({ height: 1000, width: 900 });
+		await open(page, "downloads", ["no-auto-update", "signed-in"]);
+		const account = page.getByRole("button", { name: /^Account menu for /u });
+		const row = (name: string) =>
+			page.getByRole("menuitem", { exact: true, name });
+		await account.click();
+		await row("Customise sidebar").click();
+		const menu = await customiseOrder(page, "Account menu");
+		expect(menu).toEqual([
+			"menu.account",
+			"menu.profile",
+			"menu.studio",
+			"menu.settings",
+		]);
+		await expect(
+			page.getByRole("button", { name: "Hide Settings" })
+		).toHaveCount(0);
+
+		// Dragged by its name to the top of the sidebar.
+		const first = await page.locator('[data-row="home"]').boundingBox();
+		if (!first) {
+			throw new Error("no first row");
+		}
+		const settings = page.locator('[data-row="menu.settings"]');
+		await dragTo(page, settings, first.y + 2);
+		await expect(page.locator('[data-part="landing"]')).toBeVisible();
+		await page.mouse.up();
+		expect(await customiseOrder(page)).toEqual(["menu.settings", ...SIGNED_IN]);
+		expect(await customiseOrder(page, "Account menu")).toEqual(
+			menu.slice(0, -1)
+		);
+		expect(await seriousViolations(page)).toEqual([]);
+		await page.getByRole("button", { name: "Done" }).click();
+
+		// Both menus show it at once, and the row opens its page.
+		await account.click();
+		await expect(row("Studio")).toBeVisible();
+		await expect(row("Settings")).toHaveCount(0);
+		await page.keyboard.press("Escape");
+		await navOf(page).getByRole("button", { name: "Settings" }).click();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			"Settings"
+		);
+
+		await account.click();
+		await row("Customise sidebar").click();
+		await page.getByRole("button", { name: "Reset" }).click();
+		expect(await customiseOrder(page)).toEqual(SIGNED_IN);
+		expect(await customiseOrder(page, "Account menu")).toEqual(menu);
+		expect(problems).toEqual([]);
+	});
+
+	test("subitems: out, under another item and hidden, by drag, key and menu (#849)", async ({
+		page,
+	}) => {
+		const problems = watch(page);
+		await page.setViewportSize({ height: 1000, width: 900 });
+		await open(page, "settings", ["no-auto-update", "signed-in"]);
+		await page.getByRole("button", { name: /^Account menu for /u }).click();
+		await page
+			.getByRole("menuitem", { exact: true, name: "Customise sidebar" })
+			.click();
+		const under = (name: string) =>
+			customiseOf(page)
+				.getByRole("list", { exact: true, name })
+				.locator("[data-row]")
+				.evaluateAll((all) => all.map((row) => row.getAttribute("data-row")));
+		const grip = (id: string) => page.locator(`[data-row="${id}"] [data-grip]`);
+		const top = (id: string) =>
+			page.locator(`[data-row="${id}"]`).evaluate((row) => {
+				const box = row.getBoundingClientRect();
+				return box.top + box.height / 2;
+			});
+		await page.getByRole("button", { name: "Pages in Bank" }).click();
+		expect(await under("Bank")).toEqual(["orders", "ledger"]);
+
+		// Left: the last subitem becomes a main item right behind the Bank.
+		const landing = page.locator('[data-part="landing"]');
+		await dragTo(page, grip("ledger"), await top("ledger"), -40);
+		await expect(landing).toHaveAttribute("data-level", "0");
+		await page.mouse.up();
+		expect(await under("Bank")).toEqual(["orders"]);
+
+		// Right: back under it.
+		await dragTo(page, grip("ledger"), await top("ledger"), 40);
+		await expect(landing).toHaveAttribute("data-level", "1");
+		await page.mouse.up();
+		expect(await under("Bank")).toEqual(["orders", "ledger"]);
+
+		// The same two moves with the arrow keys.
+		await grip("orders").focus();
+		await page.keyboard.press("ArrowLeft");
+		expect(await under("Bank")).toEqual(["ledger"]);
+		await expect(grip("orders")).toBeFocused();
+		await page.keyboard.press("ArrowRight");
+		expect(await under("Bank")).toEqual(["ledger", "orders"]);
+
+		// And with the row's menu, to any main item.
+		await page.locator('[data-row="orders"]').hover();
+		await page.getByRole("button", { name: "Move Orders to…" }).click();
+		await page.getByRole("menuitem", { exact: true, name: "Market" }).click();
+		expect(await under("Market")).toEqual(["orders"]);
+		await page.getByRole("button", { name: "Hide Ledger" }).click();
+
+		// A main item takes its subitems along.
+		await grip("market").focus();
+		await page.keyboard.press("ArrowRight");
+		expect((await under("Chat")).slice(0, 2)).toEqual(["market", "orders"]);
+		expect(await seriousViolations(page)).toEqual([]);
+
+		await page.getByRole("button", { name: "Done" }).click();
+		await page.waitForLoadState("networkidle");
+		await page.reload();
+		const nav = navOf(page);
+		await nav.getByRole("button", { name: "Chat pages" }).click();
+		for (const name of ["Market", "Orders"]) {
+			await expect(
+				nav.getByRole("button", { exact: true, name })
+			).toBeVisible();
+		}
+		// Its last page is hidden and the other one is away: no arrow left.
+		await expect(nav.getByRole("button", { name: "Bank pages" })).toHaveCount(
+			0
+		);
+		expect(problems).toEqual([]);
+	});
+
+	test("by keyboard: arrows on the grip, the eye, Esc", async ({ page }) => {
+		await open(page, "settings", ["no-auto-update"]);
+		await page.getByRole("button", { name: "Customise sidebar" }).click();
+		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
+		await page.keyboard.press("ArrowDown");
+		await expect(customiseOf(page).getByRole("status")).toHaveText(
+			"Home, 2 of 10"
+		);
+		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
+		await page.getByRole("button", { name: "Hide Feed" }).click();
+		await expect(page.getByRole("button", { name: "Show Feed" })).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(customiseOf(page)).toHaveCount(0);
+		expect(await navLabels(page)).toEqual([
+			"Community",
+			"Home",
+			"Chat",
+			"Market",
+			"Trade Outpost",
+			"Shop",
+			"Downloads",
+			"HUDs",
+			"Installations",
+		]);
+	});
+
+	test("a click on the dimmed page is Done", async ({ page }) => {
+		await open(page, "settings", ["no-auto-update"]);
+		await page.getByRole("button", { name: "Customise sidebar" }).click();
+		await page.mouse.click(700, 400);
+		await expect(customiseOf(page)).toHaveCount(0);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			"Settings"
+		);
+	});
+
+	test("the account's saved layout comes with sign-in", async ({ page }) => {
+		await open(page, "downloads", [
+			"no-auto-update",
+			"signed-in",
+			"nav-layout-saved",
+		]);
+		// That layout was saved with the old Servers row (#1266): Servers is
+		// in the PLAY button's menu now, so the list starts at Downloads.
+		await expect.poll(async () => (await navLabels(page))[0]).toBe("Downloads");
+		await expect(
+			navOf(page).getByRole("button", { exact: true, name: "Servers" })
+		).toHaveCount(0);
+		await expect(
+			navOf(page).getByRole("button", { exact: true, name: "Chat" })
+		).toHaveCount(0);
+	});
+
+	test("without the account route the layout stays on this PC, with no error", async ({
+		page,
+	}) => {
+		const problems = watch(page);
+		await open(page, "downloads", [
+			"no-auto-update",
+			"signed-in",
+			"nav-layout-404",
+		]);
+		await navOf(page)
+			.getByRole("button", { name: "Installations" })
+			.click({ button: "right" });
+		await rowsOf(page).filter({ hasText: "Move up" }).click();
+		expect((await navLabels(page)).at(-2)).toBe("Installations");
+		await page.waitForTimeout(800);
+		expect(problems).toEqual([]);
+	});
+});

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { placeIn } from "@hype/contracts/nav-places";
+
 import { EVENTS_NAV } from "@/components/events/events-nav-items";
 import { LEADERBOARD_NAV } from "@/components/stats/leaderboard-nav";
 
@@ -18,7 +20,9 @@ import {
 	PLAY_HREF,
 	primaryNav,
 } from "./nav";
-import type { NavChild } from "./nav-types";
+import { NAV_ENTRIES, NAV_RULES, submenuOf } from "./nav-places";
+import type { NavChild, NavItem } from "./nav-types";
+import { sectionAt } from "./section-tabs";
 import { findNavLink } from "./site-links";
 
 /** A tab's pages and the pages under them (Stats' and Events' own). */
@@ -46,32 +50,27 @@ describe("site navigation", () => {
 			["Market", "/market"],
 		]);
 		expect(primaryNav.map((item) => item.title)).toEqual([
+			"Trade Outpost",
 			"Guilds",
 			"Arcade",
 			"Giveaways",
 			"Contracts",
 			"Battle Passes",
 			"Inventory",
+			"Loadout",
+			"Bank",
 			"Shop",
 			"Titan+",
 			"Workshop",
 			"Downloads",
 		]);
-		// Trade is a page of the Market, not of Inventory (#1335).
-		const inventory = primaryNav.find((item) => item.href === "/inventory");
-		expect(inventory?.children?.map((c) => c.href)).not.toContain("/trading");
 		const market = MAIN_TABS.find((tab) => tab.href === "/market");
-		const trade = market?.children?.find((c) => c.href === "/trading");
-		expect(trade?.title).toBe("Trade");
-		// The sidebar and the tabs on those pages share one list (#1334); Trade
-		// is in the command palette and on Your orders.
+		// The sidebar and the tabs on those pages share one list (#1334).
 		expect(MARKET_PAGES.map((page) => page.title)).toEqual([
 			"Listings",
 			"Your orders",
 			"Mystery boxes",
-			"The Outpost",
 			"Drops",
-			"Item Catalog",
 			"My market",
 		]);
 		expect(
@@ -80,19 +79,91 @@ describe("site navigation", () => {
 				.map((c) => [c.title, c.href, c.auth])
 		).toEqual(MARKET_PAGES.map((page) => [page.title, page.href, page.auth]));
 		// The Gems exchange is the Bank (#1335).
-		const shop = primaryNav.find((item) => item.href === "/shop");
-		const bank = shop?.children?.find((c) => c.href === "/bank");
-		expect(bank?.title).toBe("Bank");
 		expect(findNavLink("/gems")).toBeUndefined();
-		// Cart is in the command palette only (#1334).
+		// An empty trade offer and the Cart are in the command palette only
+		// (#1334).
 		const paletteOnly = primaryNav
 			.flatMap((item) => deep(item.children))
 			.filter((child) => child.paletteOnly)
 			.map((child) => child.href);
-		expect(paletteOnly).toEqual(["/cart"]);
+		expect(paletteOnly).toEqual(["/trading/new", "/cart"]);
 		expect(primaryNav.find((item) => item.href === "/guilds")?.newBadge).toBe(
 			"guilds"
 		);
+	});
+
+	test("the player's own things and the shops each have one place (#1635)", () => {
+		const under = (href: string) =>
+			primaryNav
+				.find((item) => item.href === href)
+				?.children?.filter((child) => !child.paletteOnly)
+				.map((child): [string, string] => [child.title, child.href]);
+		expect(under("/outpost")).toEqual([
+			["New trade", "/outpost/new"],
+			["Trade offers", "/trading"],
+		]);
+		expect(under("/inventory")?.at(-1)).toEqual([
+			"Reward tickets",
+			"/bank/tickets",
+		]);
+		expect(under("/bank")).toEqual([
+			["Orders", "/orders"],
+			["Ledger", "/bank/history"],
+		]);
+		expect(under("/shop")).toEqual([
+			["Item Catalog", "/items"],
+			["Supply Store", "/supply"],
+			["Gifts", "/gifts"],
+			["Promotions", "/promotions"],
+		]);
+	});
+
+	test("the tabs over a page are those of the item that holds it (#1635)", () => {
+		for (const [path, section] of [
+			["/bank", "Bank"],
+			["/bank/history", "Bank"],
+			["/bank/history/items", "Bank"],
+			["/orders", "Bank"],
+			["/bank/tickets", "Inventory"],
+			["/items", "Shop"],
+			["/supply/stock", "Shop"],
+			["/outpost", "Trade Outpost"],
+			["/trading", "Trade Outpost"],
+			["/market", undefined],
+			["/loadout", undefined],
+		] as const) {
+			expect(sectionAt(path)?.title).toBe(section as string);
+		}
+	});
+
+	test("a page lights one item: Reward tickets is Inventory's, not the Bank's", () => {
+		const lit = (pathname: string) =>
+			[...NAV_ENTRIES]
+				.filter(([, entry]) => !entry.external)
+				.filter(([, entry]) =>
+					isInSection(entry as NavItem, pathname, { role: "user" })
+				)
+				.map(([id]) => id);
+		expect(lit("/bank/tickets")).toEqual(["bank.tickets"]);
+		expect(lit("/bank/history")).toEqual(["bank.history"]);
+		expect(lit("/bank")).toEqual(["bank"]);
+		expect(lit("/outpost/new")).toEqual(["outpost.new"]);
+		expect(lit("/outpost/42")).toEqual(["outpost"]);
+		expect(NAV_RULES.places[placeIn("inventory")]).toContain("bank.tickets");
+		expect(NAV_RULES.places[placeIn("bank")]).toEqual([
+			"orders",
+			"bank.history",
+		]);
+	});
+
+	test("every item has an icon, and no two in one list the same (#849)", () => {
+		for (const [place, ids] of Object.entries(NAV_RULES.places)) {
+			const icons = ids.map(
+				(id) => NAV_ENTRIES.get(id)?.icon ?? submenuOf(id)?.icon
+			);
+			expect(icons).not.toContain(undefined);
+			expect([place, new Set(icons).size]).toEqual([place, ids.length]);
+		}
 	});
 
 	test("Giveaways is one row of its own, not a page of Arcade (#1523)", () => {

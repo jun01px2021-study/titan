@@ -21,7 +21,27 @@ export interface NavVisibility {
 	signedOut?: boolean;
 }
 
-export interface NavChild extends NavVisibility {
+/** A row a player can arrange (#849), wherever it is in the menus. */
+interface NavPlaced extends NavVisibility {
+	/**
+	 * Pages below this address that are rows of their own (Giveaways, below
+	 * /arcade): they light up their own row, not this one.
+	 */
+	apart?: readonly string[];
+	/** Every row has one: any subitem can become a main item. */
+	icon: LucideIcon;
+	/**
+	 * The name a saved layout knows this row by, where it is not the address
+	 * (nav-places.ts `entryId`). It never changes, the address may.
+	 */
+	id?: string;
+	/** Its name away from the section it starts in ("Contract market"). */
+	longTitle?: string;
+	/** Opens a page of another row (Personalize): only that row lights up. */
+	shortcut?: true;
+}
+
+export interface NavChild extends NavPlaced {
 	href: Route;
 	/** Extra words for the command palette. */
 	keywords?: string[];
@@ -39,17 +59,11 @@ export interface NavChild extends NavVisibility {
 	title: string;
 }
 
-export interface NavItem extends NavVisibility {
-	/**
-	 * Pages below this address that are rows of their own (Giveaways, below
-	 * /arcade): they light up their own row, not this one.
-	 */
-	apart?: readonly Route[];
+export interface NavItem extends NavPlaced {
 	children?: NavChild[];
 	/** Not a route of this app (see ExternalNavItem). */
 	external?: false;
 	href: Route;
-	icon: LucideIcon;
 	keywords?: string[];
 	/**
 	 * Marks the section as new: a "New" badge on its row until the viewer
@@ -64,11 +78,10 @@ export interface NavItem extends NavVisibility {
  * subdomains) loads in the same tab; only a third-party address opens a new
  * tab with an outside-link icon (lib/own-site.ts).
  */
-export interface ExternalNavItem extends NavVisibility {
+export interface ExternalNavItem extends NavPlaced {
 	children?: undefined;
 	external: true;
 	href: string;
-	icon: LucideIcon;
 	keywords?: string[];
 	title: string;
 }

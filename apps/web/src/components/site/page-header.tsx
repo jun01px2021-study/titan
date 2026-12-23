@@ -1,13 +1,16 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
+import { SectionTabs } from "./section-tabs";
+
 const TITLE =
 	"text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]";
 
 /**
  * Standard page title row (title, optional description and actions). The
  * title is set in the display face; status chips go in `badge`: next to the
- * <h1>, not inside the heading text.
+ * <h1>, not inside the heading text. A page of the Trade Outpost, Inventory,
+ * Bank or Shop gets that section's tabs over it (`SectionTabs`).
  */
 export function PageHeader({
 	title,
@@ -23,31 +26,34 @@ export function PageHeader({
 	className?: string;
 }) {
 	return (
-		<div
-			className={cn(
-				"flex flex-wrap items-end justify-between gap-x-3 gap-y-4 pb-5",
-				className
-			)}
-		>
-			<div className="min-w-0 space-y-1.5">
-				{badge ? (
-					<div className="flex flex-wrap items-center gap-2">
-						<h1 className={TITLE}>{title}</h1>
-						{badge}
-					</div>
-				) : (
-					<h1 className={TITLE}>{title}</h1>
+		<>
+			<SectionTabs />
+			<div
+				className={cn(
+					"flex flex-wrap items-end justify-between gap-x-3 gap-y-4 pb-5",
+					className
 				)}
-				{description ? (
-					<p className="max-w-prose text-[15px] text-muted-foreground">
-						{description}
-					</p>
+			>
+				<div className="min-w-0 space-y-1.5">
+					{badge ? (
+						<div className="flex flex-wrap items-center gap-2">
+							<h1 className={TITLE}>{title}</h1>
+							{badge}
+						</div>
+					) : (
+						<h1 className={TITLE}>{title}</h1>
+					)}
+					{description ? (
+						<p className="max-w-prose text-[15px] text-muted-foreground">
+							{description}
+						</p>
+					) : null}
+				</div>
+				{actions ? (
+					<div className="flex flex-wrap items-center gap-2">{actions}</div>
 				) : null}
 			</div>
-			{actions ? (
-				<div className="flex flex-wrap items-center gap-2">{actions}</div>
-			) : null}
-		</div>
+		</>
 	);
 }
 

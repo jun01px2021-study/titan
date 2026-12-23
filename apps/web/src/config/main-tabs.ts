@@ -32,15 +32,15 @@ const STATS: TabPage = {
  * open. Chat is a main row of its own again (18 Dec); Stats, Maps and
  * Events are pages of Community, and so are We are Titan and Sponsored
  * servers (out of the account menu's "More from Titan" since 18 Dec);
- * Creator sponsorship is in the account menu's Help and support (#1334). The
- * tabs are not part of the player's own order (Customise): they always keep
- * their place.
+ * Creator sponsorship is in the account menu's Help and support (#1334). A
+ * player can move and hide them and their pages like every other row
+ * (Customise, config/nav-places.ts).
  */
 const MAIN_TAB_PAGES: {
 	href: Route;
 	icon: NavItem["icon"];
 	keywords: string[];
-	pages: readonly TabPage[];
+	pages: readonly (NavChild | TabPage)[];
 	title: string;
 }[] = [
 	{
@@ -77,9 +77,8 @@ const MAIN_TAB_PAGES: {
 		href: "/market",
 		icon: StoreIcon,
 		keywords: ["market", "trade posts"],
-		// The same list as the tabs on those pages (#1334); Trade is in the
-		// command palette and on Your orders.
-		pages: [...MARKET_PAGES.map((page) => page.href), "/trading"],
+		// The same list as the tabs on those pages (#1334).
+		pages: MARKET_PAGES.map(({ tab: _tab, ...page }) => page),
 		title: "Market",
 	},
 ];
@@ -90,7 +89,6 @@ const TAB_TITLES: Record<string, string> = {
 	"/leaderboards": "Stats",
 	"/stats": "Statistics",
 	"/titles": "Title races",
-	...Object.fromEntries(MARKET_PAGES.map((page) => [page.href, page.title])),
 };
 
 const CATALOG = navGroups.flatMap((group) => group.items);
@@ -102,9 +100,13 @@ function catalogPage(href: string): NavChild | undefined {
 		auth: page.auth,
 		flag: page.flag,
 		href: page.href,
+		icon: page.icon,
+		id: page.id,
 		keywords: page.keywords,
+		longTitle: page.longTitle,
 		minRole: page.minRole,
 		paletteOnly: "paletteOnly" in page ? page.paletteOnly : undefined,
+		shortcut: page.shortcut,
 		signedOut: page.signedOut,
 		title: TAB_TITLES[page.href] ?? page.title,
 	});
@@ -123,8 +125,8 @@ function catalogPage(href: string): NavChild | undefined {
 }
 
 /** The hrefs that show under a tab's page. */
-function pagesOf(page: TabPage): readonly string[] {
-	if (typeof page === "string") {
+function pagesOf(page: NavChild | TabPage): readonly string[] {
+	if (typeof page === "string" || "title" in page) {
 		return [];
 	}
 	if (page.pages !== "catalog") {
@@ -135,7 +137,10 @@ function pagesOf(page: TabPage): readonly string[] {
 }
 
 /** A tab's page as a rail child, with the pages under it. */
-function tabChild(page: TabPage): NavChild[] {
+function tabChild(page: NavChild | TabPage): NavChild[] {
+	if (typeof page !== "string" && "title" in page) {
+		return [page];
+	}
 	const href = typeof page === "string" ? page : page.href;
 	const child = catalogPage(href);
 	if (!child) {

@@ -5,8 +5,10 @@
 // ./nav-places.ts, on the rules the website uses.
 import type { NavLayout, NavLayoutSection } from "@hype/contracts/nav-layout";
 
+import { SUPPLY_ID } from "./sidebar-items";
+
 /** Limits a stored or downloaded layout must stay within (junk is dropped, not shown). */
-const MAX_SECTIONS = 16;
+const MAX_SECTIONS = 64;
 const MAX_ITEMS = 64;
 const MAX_ID = 64;
 
@@ -17,6 +19,26 @@ const ids = (value: unknown): string[] | null =>
 	Array.isArray(value) && value.length <= MAX_ITEMS && value.every(isId)
 		? [...new Set(value as string[])]
 		: null;
+
+/** The Supply Store's main row, before it went under the Shop (#1635). */
+const OLD_SUPPLY = "supply";
+
+/**
+ * A sidebar saved before the Supply Store went under the Shop lists it among
+ * the main rows. It takes its new place, unless the player had put it in the
+ * account menu; hidden, it stays hidden.
+ */
+function withSupply({ hidden, id, order }: NavLayoutSection): NavLayoutSection {
+	const renamed = (item: string) => (item === OLD_SUPPLY ? SUPPLY_ID : item);
+	return {
+		hidden: hidden.map(renamed),
+		id,
+		order:
+			id === "main"
+				? order.filter((item) => item !== OLD_SUPPLY)
+				: order.map(renamed),
+	};
+}
 
 /** A NavLayout from storage or the API, or null when it isn't one. */
 export function parseNavLayout(value: unknown): NavLayout | null {
@@ -44,7 +66,7 @@ export function parseNavLayout(value: unknown): NavLayout | null {
 		if (!(isId(id) && orderIds && hiddenIds)) {
 			return null;
 		}
-		parsed.push({ hidden: hiddenIds, id, order: orderIds });
+		parsed.push(withSupply({ hidden: hiddenIds, id, order: orderIds }));
 	}
 	return { sections: parsed, updatedAt, version: 1 };
 }

@@ -17,6 +17,8 @@ import {
 	slotAt,
 } from "./place-slots";
 
+/** Pulled this far (px) sideways, a row changes level. */
+const PULL = 20;
 /** This close to the list's edge (px), holding a row scrolls it. */
 const EDGE = 44;
 /** Fastest edge scroll, px per frame. */
@@ -27,7 +29,8 @@ const SLACK = 10;
 const START = 3;
 
 export interface PlaceDrag {
-	/** How far the row has moved, in px. */
+	/** How far the row has moved, in px; sideways no more than one level. */
+	dx: number;
 	dy: number;
 	id: string;
 	/** Where it lands; null leaves it where it is. */
@@ -36,7 +39,8 @@ export interface PlaceDrag {
 
 /**
  * Drag a row of the Customise list (place-list.tsx) to any spot, over the
- * headings between the menus too. With a mouse the whole row moves, with a
+ * headings between the menus too: right to put it under the main item above
+ * the line, left to make it a main item. With a mouse the whole row moves, with a
  * finger its grip does, so the list still scrolls under a thumb. Near the
  * edges of its `[data-row-scroll]` box (or sheet body) the list scrolls on.
  */
@@ -83,7 +87,7 @@ export function usePlaceDrag(
 			const { heading, row: key = "" } = element.dataset;
 			boxes.set(heading ? `#${heading}` : key, measure(element));
 		}
-		// An open submenu moves with its pages.
+		// An open main item moves with its subitems.
 		const own = measure(row.closest("li") ?? row);
 		boxes.set(id, own);
 
@@ -91,13 +95,16 @@ export function usePlaceDrag(
 			"[data-row-scroll], [data-sheet-body]"
 		);
 		const grabbed = event.clientY - origin;
+		const grabbedX = event.clientX;
+		let pointerX = event.clientX;
 		let pointerY = event.clientY;
 		let landing: Landing | null = null;
 		let moving = false;
 
 		const update = () => {
 			const at = pointerY - box.getBoundingClientRect().top;
-			moving ||= Math.abs(at - grabbed) >= START;
+			const aside = pointerX - grabbedX;
+			moving ||= Math.max(Math.abs(at - grabbed), Math.abs(aside)) >= START;
 			if (!moving) {
 				return;
 			}
@@ -105,8 +112,10 @@ export function usePlaceDrag(
 				frameBox.height - own.bottom + SLACK,
 				Math.max(-own.top - SLACK, at - grabbed)
 			);
-			landing = slotAt(rows, boxes, id, grabbed + dy, fits);
-			setDrag({ dy, id, landing });
+			const dx = Math.min(PULL, Math.max(-PULL, aside));
+			const pull = Math.abs(dx) < PULL ? 0 : (Math.sign(dx) as -1 | 1);
+			landing = slotAt(rows, boxes, id, { pull, y: grabbed + dy }, fits);
+			setDrag({ dx, dy, id, landing });
 		};
 
 		let frame = 0;
@@ -140,6 +149,7 @@ export function usePlaceDrag(
 		grip.addEventListener(
 			"pointermove",
 			(e) => {
+				pointerX = e.clientX;
 				pointerY = e.clientY;
 				update();
 			},

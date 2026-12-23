@@ -184,7 +184,7 @@ function NavRow({
 	const [toggled, setToggled] = useState<{ at: string; open: boolean } | null>(
 		null
 	);
-	const arrow = Boolean(nav.children) && !rail;
+	const arrow = nav.children !== undefined && !rail;
 	const mark = markOf(nav);
 	const words = countWords(mark.count, mark.claim);
 	const expanded = arrow && toggled?.at === current ? toggled.open : isOpen;

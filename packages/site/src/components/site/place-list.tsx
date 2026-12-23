@@ -3,42 +3,26 @@
 // The list of the Customise mode (#849), drawn by titan.tf's sidebar and phone
 // sheet and by the launcher's sidebar: every item of the sidebar and of the
 // account menu in the player's order, hidden ones dimmed in place. An item
-// goes anywhere: up, down, into the other menu, in or out of a submenu.
+// goes anywhere: up, down, into the other menu, right to go under the main item
+// above it, left to become a main item. A main item takes its subitems along.
 import type { ArrangedSection } from "@hype/contracts/nav-layout-merge";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	ChevronRightIcon,
-	EyeIcon,
-	EyeOffIcon,
-	GripVerticalIcon,
-	LockIcon,
-} from "lucide-react";
-import {
-	type ComponentType,
-	type KeyboardEvent,
-	type ReactNode,
-	type PointerEvent as ReactPointerEvent,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import type { PlaceMoves } from "./place-menu";
+import { type PlaceItem, PlaceRow } from "./place-row";
 import {
 	type Fits,
 	type PlaceHeading,
 	type PlaceSlot,
 	placeRows,
+	slotIn,
 	slotNow,
+	slotOut,
 	slotsFor,
+	slotUnder,
 } from "./place-slots";
 import { usePlaceDrag } from "./use-place-drag";
-
-export interface PlaceItem {
-	/** The submenu this item stands for. */
-	group?: string;
-	icon?: ComponentType<{ className?: string }>;
-	title: string;
-}
 
 export interface PlaceListProps {
 	fits: Fits;
@@ -56,228 +40,10 @@ export interface PlaceListProps {
 	roomy?: boolean;
 }
 
-const ICON_BUTTON =
-	"grid shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
-
-interface RowProps {
-	/** The pages of an open submenu, under its row. */
-	children?: ReactNode;
-	dy: number | null;
-	expanded: boolean;
-	here: boolean;
-	hidden: boolean;
-	id: string;
-	/** A page is held over this shut submenu. */
-	into: boolean;
-	item: PlaceItem;
-	level: 0 | 1;
-	locked: boolean;
-	onExpand: (open: boolean) => void;
-	onGrab: (event: ReactPointerEvent<HTMLElement>) => void;
-	onHide: () => void;
-	onStep: (by: -1 | 1) => void;
-	roomy: boolean;
-}
-
-function Grip({
-	box,
-	hint,
-	locked,
-	onKeyDown,
-}: {
-	box: string;
-	hint: string;
-	locked: boolean;
-	onKeyDown: (event: KeyboardEvent) => void;
-}) {
-	return (
-		<button
-			aria-label={hint}
-			aria-roledescription="sortable"
-			className={cn(
-				ICON_BUTTON,
-				"cursor-grab touch-none active:cursor-grabbing group-hover/row:text-foreground",
-				box
-			)}
-			data-grip=""
-			// In the phone's sheet a finger here moves the row, not the sheet.
-			data-sheet-nodrag=""
-			onKeyDown={onKeyDown}
-			type="button"
-		>
-			<GripVerticalIcon
-				aria-hidden="true"
-				className={cn(
-					"size-4",
-					locked && "hidden group-focus-within/row:block group-hover/row:block"
-				)}
-			/>
-			{locked ? (
-				<LockIcon
-					aria-hidden="true"
-					className="size-4 group-focus-within/row:hidden group-hover/row:hidden"
-				/>
-			) : null}
-		</button>
-	);
-}
-
-function ExpandButton({
-	box,
-	expanded,
-	onClick,
-	title,
-}: {
-	box: string;
-	expanded: boolean;
-	onClick: () => void;
-	title: string;
-}) {
-	return (
-		<button
-			aria-expanded={expanded}
-			aria-label={`Pages in ${title}`}
-			className={cn(ICON_BUTTON, box)}
-			onClick={onClick}
-			type="button"
-		>
-			<ChevronRightIcon
-				aria-hidden="true"
-				className={cn(
-					"size-4 transition-transform motion-reduce:transition-none",
-					expanded && "rotate-90"
-				)}
-			/>
-		</button>
-	);
-}
-
-function EyeButton({
-	box,
-	hidden,
-	onClick,
-	title,
-}: {
-	box: string;
-	hidden: boolean;
-	onClick: () => void;
-	title: string;
-}) {
-	const Icon = hidden ? EyeOffIcon : EyeIcon;
-	return (
-		<button
-			aria-label={`${hidden ? "Show" : "Hide"} ${title}`}
-			className={cn(ICON_BUTTON, box)}
-			onClick={onClick}
-			type="button"
-		>
-			<Icon aria-hidden="true" className="size-4" />
-		</button>
-	);
-}
-
-function Row({
-	children,
-	dy,
-	expanded,
-	here,
-	hidden,
-	id,
-	into,
-	item,
-	level,
-	locked,
-	onExpand,
-	onGrab,
-	onHide,
-	onStep,
-	roomy,
-}: RowProps) {
-	const { group, icon: Icon, title } = item;
-	const box = roomy ? "size-11" : "size-9";
-	const onKeyDown = (event: KeyboardEvent) => {
-		if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-			event.preventDefault();
-			onStep(event.key === "ArrowUp" ? -1 : 1);
-		} else if (
-			group &&
-			(event.key === "ArrowRight" || event.key === "ArrowLeft")
-		) {
-			event.preventDefault();
-			onExpand(event.key === "ArrowRight");
-		}
-	};
-	const dragged = dy !== null;
-	return (
-		<li
-			className={cn(
-				"relative",
-				dragged && "z-10 rounded-[1.375rem] bg-muted shadow-lg"
-			)}
-			style={
-				dragged ? { transform: `translateY(${dy}px) rotate(-1deg)` } : undefined
-			}
-		>
-			<div
-				className={cn(
-					"group/row relative flex select-none items-center rounded-full font-semibold",
-					roomy ? "h-11 text-base" : "h-9 text-[15px]",
-					level === 1 &&
-						(roomy
-							? "pl-5 font-medium text-[15px]"
-							: "pl-4 font-medium text-sm"),
-					into && "bg-brand/15",
-					!(dragged || into) && "hover:bg-foreground/[0.05]"
-				)}
-				data-row={id}
-				onPointerDown={onGrab}
-			>
-				<Grip
-					box={box}
-					hint={`Move ${title}${locked && !here ? " (always shown)" : ""}`}
-					locked={locked}
-					onKeyDown={onKeyDown}
-				/>
-				{Icon ? (
-					<Icon
-						aria-hidden="true"
-						className={cn("mr-2 size-[18px] shrink-0", hidden && "opacity-50")}
-					/>
-				) : null}
-				<span
-					className={cn(
-						"min-w-0 flex-1 truncate pl-1",
-						hidden && "text-muted-foreground/70"
-					)}
-				>
-					{title}
-				</span>
-				{here ? (
-					<span className="shrink-0 pr-3 pl-2 font-normal text-muted-foreground text-xs">
-						this page
-					</span>
-				) : null}
-				{group ? (
-					<ExpandButton
-						box={box}
-						expanded={expanded}
-						onClick={() => onExpand(!expanded)}
-						title={title}
-					/>
-				) : null}
-				{locked ? null : (
-					<EyeButton box={box} hidden={hidden} onClick={onHide} title={title} />
-				)}
-			</div>
-			{children}
-		</li>
-	);
-}
-
 /**
- * A row is dragged, or moved with the arrow keys on its grip: up and down
- * through every spot, right and left to open and shut a submenu. Every change
- * goes straight to `onMove` and `onHide`.
+ * A row is dragged, moved with the arrow keys on its grip (up and down through
+ * every spot, right under the main item above it, left to make it a main item),
+ * or with its menu. Every change goes straight to `onMove` and `onHide`.
  */
 export function PlaceList({
 	fits,
@@ -347,13 +113,40 @@ export function PlaceList({
 		setSaid(`${titleOf(id)}, ${at + 1} of ${rest.length + 1}${where}`);
 	};
 	const { drag, start } = usePlaceDrag(list, rows, fits, land);
-
-	const step = (id: string, by: -1 | 1) => {
-		const slots = slotsFor(rows, id, fits);
-		const slot = slots[slotNow(rows, id, slots) + by];
+	const landOn = (id: string, slot: PlaceSlot | null | undefined) => {
 		if (slot) {
 			land(id, slot);
 		}
+	};
+
+	const step = (id: string, by: -1 | 1) => {
+		const slots = slotsFor(rows, id, fits);
+		landOn(id, slots[slotNow(rows, id, slots) + by]);
+	};
+
+	/** What the menu of a row offers. */
+	const movesOf = (id: string): PlaceMoves => {
+		const own = rows.find((row) => row.kind === "item" && row.id === id);
+		const main = rows.find((row) => row.group === own?.place) ?? own;
+		return {
+			menus: headings
+				.filter(({ id: place }) => place !== main?.place && fits(id, place))
+				.map(({ id: place, title }) => ({
+					slot: {
+						after: itemsIn(place).at(-1) ?? null,
+						level: 0,
+						place,
+						under: "",
+					},
+					title,
+				})),
+			out: slotOut(rows, id, fits),
+			under: rows.flatMap((row) => {
+				const item = row.level === 0 ? itemOf(row.id) : undefined;
+				const slot = row.group === own?.place ? null : slotUnder(row, id, fits);
+				return item && slot ? [{ id: row.id, item, slot }] : [];
+			}),
+		};
 	};
 
 	const rowsIn = (place: string, level: 0 | 1): ReactNode =>
@@ -363,10 +156,11 @@ export function PlaceList({
 				return null;
 			}
 			const hidden = places[place]?.hidden.includes(id) ?? false;
-			const expanded = Boolean(item.group) && open.has(id);
+			const subitems = level === 0 && item.group ? itemsIn(item.group) : [];
+			const expanded = subitems.length > 0 && open.has(id);
 			return (
-				<Row
-					dy={drag?.id === id ? drag.dy : null}
+				<PlaceRow
+					drag={drag?.id === id ? drag : null}
 					expanded={expanded}
 					here={here === id}
 					hidden={hidden}
@@ -376,26 +170,24 @@ export function PlaceList({
 					key={id}
 					level={level}
 					locked={locked.has(id)}
-					onExpand={(on) => expand(id, on)}
+					moves={() => movesOf(id)}
+					onExpand={subitems.length > 0 ? (on) => expand(id, on) : null}
 					onGrab={start(id)}
 					onHide={() => {
 						onHide(id, !hidden);
 						setSaid(`${item.title} ${hidden ? "shown" : "hidden"}`);
 					}}
+					onLand={(slot) => land(id, slot)}
+					onLevel={(by) =>
+						landOn(id, (by === 1 ? slotIn : slotOut)(rows, id, fits))
+					}
 					onStep={(by) => step(id, by)}
 					roomy={roomy}
 				>
 					{item.group && expanded ? (
-						<ul aria-label={item.title}>
-							{rowsIn(item.group, 1)}
-							{itemsIn(item.group).length === 0 ? (
-								<li className="py-1.5 pl-14 text-muted-foreground text-sm">
-									Drag a page here
-								</li>
-							) : null}
-						</ul>
+						<ul aria-label={item.title}>{rowsIn(item.group, 1)}</ul>
 					) : null}
-				</Row>
+				</PlaceRow>
 			);
 		});
 
@@ -422,8 +214,9 @@ export function PlaceList({
 						aria-hidden="true"
 						className={cn(
 							"pointer-events-none absolute right-2 z-20 h-0.5 -translate-y-1/2 rounded-full bg-brand",
-							drag?.landing?.slot.level === 1 ? "left-8" : "left-2"
+							drag?.landing?.slot.level === 1 ? "left-9" : "left-2"
 						)}
+						data-level={drag?.landing?.slot.level}
 						data-part="landing"
 						style={{ top: line }}
 					/>

@@ -39,7 +39,7 @@ export const NAV_LAYOUT_LIMITS = {
 	/** Ids in one section's `order`, and in its `hidden`. */
 	idsPerSection: 64,
 	/** Sections in one layout. */
-	sections: 16,
+	sections: 64,
 } as const;
 
 /** Section and item ids: a letter or digit, then letters, digits and `._:/-`. */

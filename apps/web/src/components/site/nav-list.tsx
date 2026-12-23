@@ -20,7 +20,6 @@ import {
 	QuietCount,
 	RowIcon,
 } from "@/components/site/nav-row";
-import { MAIN_TABS } from "@/config/main-tabs";
 import {
 	isActivePath,
 	isInSection,
@@ -206,8 +205,8 @@ function Row({
 const HOME: NavEntry = { href: "/", icon: HouseIcon, title: "Home" };
 
 /**
- * The site navigation: Home, Search, the main tabs (Community, Market), then
- * one short list of rows with no section names (#742). The bell sits beside
+ * The site navigation: Home and Search, then one short list of rows with no
+ * section names (#742), Community, Chat and Market first. The bell sits beside
  * the account button (rail-account.tsx) and every other page lives in the
  * account menu ("Explore" signed out) until the player moves it (#849);
  * "More" only shows while the catalog
@@ -249,8 +248,8 @@ export function NavList({
 			items: group.items.filter((item) => isNavVisible(item, viewer, flags)),
 		}))
 		.filter((group) => group.items.length > 0);
-	// Home, Search and the main tabs come first, so the rows after them move on.
-	const place = (index: number) => index + 2 + MAIN_TABS.length;
+	// Home and Search come first, so the rows after them move on.
+	const place = (index: number) => index + 2;
 	// "More" and what it holds come in after the first-level rows.
 	const after = place(primary.length);
 	// Shut, "More" shows the sum of the rows in it.
@@ -318,21 +317,9 @@ export function NavList({
 				<FestiveNav mode={mode} onNavigate={onNavigate} pathname={pathname} />
 				{home}
 				{search}
-				{MAIN_TABS.map((tab, index) => (
+				{primary.map(({ entry, head, id }, index) => (
 					<Row
-						index={index + 2}
-						item={tab}
-						key={tab.href}
-						mode={mode}
-						onDrill={drill}
-						onNavigate={onNavigate}
-						pathname={pathname}
-						viewer={viewer}
-					/>
-				))}
-				{primary.map(({ entry, id, pages }, index) => (
-					<Row
-						head={!pages}
+						head={head}
 						index={place(index)}
 						item={entry}
 						key={id}

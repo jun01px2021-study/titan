@@ -80,7 +80,9 @@ const FIRST: readonly [words: string, href: string][] = [
 	["store", "/shop"],
 	["tickets", "/tickets"],
 	["titles", "/titles"],
-	["trade", "/trading"],
+	["trade", "/outpost"],
+	["trade offers", "/trading"],
+	["trading", "/outpost"],
 	["wallet", "/bank"],
 	["workshop", "/workshop"],
 ];

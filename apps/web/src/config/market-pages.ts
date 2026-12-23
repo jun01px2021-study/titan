@@ -1,10 +1,17 @@
-import type { MarketTab } from "@/components/market/browse/filters";
+import {
+	BoxIcon,
+	ClipboardListIcon,
+	ListIcon,
+	PackageOpenIcon,
+	TagIcon,
+} from "lucide-react";
 
+import type { MarketSection } from "./market-sections";
 import type { NavChild } from "./nav-types";
 
 export interface MarketPage extends NavChild {
 	/** A tab of `/market` itself: the page switches to it in place. */
-	tab?: MarketTab;
+	tab?: MarketSection;
 }
 
 /**
@@ -13,37 +20,56 @@ export interface MarketPage extends NavChild {
  * (market-tabs.tsx). Add, rename or move a page here, never in one of them.
  */
 export const MARKET_PAGES: readonly MarketPage[] = [
-	{ href: "/market", tab: "listings", title: "Listings" },
+	{
+		href: "/market",
+		icon: ListIcon,
+		// The Market's own page: "market" is the main item.
+		id: "market.listings",
+		tab: "listings",
+		longTitle: "Market listings",
+		title: "Listings",
+	},
 	{
 		auth: true,
 		href: "/market/orders",
+		icon: ClipboardListIcon,
 		keywords: ["buy orders", "sales"],
+		longTitle: "Market orders",
 		title: "Your orders",
 	},
 	{
-		href: "/market?tab=mysteryboxes",
+		href: "/market/mystery-boxes",
+		icon: BoxIcon,
+		id: "market.mysteryboxes",
 		keywords: ["mystery box", "random item"],
 		tab: "mysteryboxes",
 		title: "Mystery boxes",
 	},
 	{
-		href: "/market?tab=tf2",
-		keywords: ["trade posts", "trading", "tf2 items", "wanted", "have"],
-		tab: "tf2",
-		title: "The Outpost",
+		href: "/drops",
+		icon: PackageOpenIcon,
+		keywords: [
+			"recent drops",
+			"unboxes",
+			"loot",
+			"item history",
+			"ownership",
+			"serial",
+		],
+		title: "Drops",
 	},
-	{ href: "/drops", title: "Drops" },
-	{ href: "/items", title: "Item Catalog" },
 	{
 		auth: true,
-		href: "/market?tab=mine",
+		href: "/market/mine",
+		icon: TagIcon,
+		id: "market.mine",
 		keywords: ["my listings", "my sales"],
 		tab: "mine",
 		title: "My market",
 	},
 ];
 
-/** The ones below `/market` itself: its children in the page catalog. */
+/** The ones below Listings, which is the Market's own page. */
 export const MARKET_CHILDREN: NavChild[] = MARKET_PAGES.filter(
-	(page) => page.href !== "/market" && page.href.startsWith("/market")
+	(page) => page.href !== "/market"
 ).map(({ tab: _tab, ...page }) => page);

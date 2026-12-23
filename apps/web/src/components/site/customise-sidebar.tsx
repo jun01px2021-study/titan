@@ -14,7 +14,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import { LogoMark } from "@/components/site/logo";
-import { type PlaceItem, PlaceList } from "@/components/site/place-list";
+import { PlaceList } from "@/components/site/place-list";
+import type { PlaceItem } from "@/components/site/place-row";
 import { NAV_RULES, submenuOf } from "@/config/nav-places";
 import { useMe } from "@/hooks/use-me";
 import { closeCustomise, useEditNav, useNav } from "@/hooks/use-nav-layout";
@@ -22,7 +23,7 @@ import { useNavPlaces } from "@/hooks/use-nav-places";
 import { emptyLayout } from "@/lib/nav-layout";
 
 const HELP =
-	"Drag a row anywhere, also into another menu. Use the eye to hide what you do not need.";
+	"Drag a row up or down. Pull it right to put it under the item above, left to make it a main item. The eye hides it.";
 
 /** The logo itself, as on the submenu's row in the account menu. */
 const TitanIcon = ({ className }: { className?: string }) => (
@@ -38,15 +39,17 @@ function CustomiseList({ roomy = false }: { roomy?: boolean }) {
 	const edit = useEditNav();
 	const signedIn = Boolean(useMe().data);
 	const itemOf = (id: string): PlaceItem | undefined => {
+		const group = NAV_RULES.holds?.[id];
 		const menu = submenuOf(id);
 		if (menu) {
 			return {
-				group: menu.place,
+				group,
 				icon: menu.place === "titan" ? TitanIcon : menu.icon,
 				title: menu.title,
 			};
 		}
-		return nav.entry(id);
+		const entry = nav.entry(id);
+		return entry && { group, icon: entry.icon, title: entry.title };
 	};
 	return (
 		<PlaceList

@@ -1,7 +1,6 @@
 "use client";
 
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
-import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import {
 	Tabs,
@@ -85,31 +84,6 @@ export function ExchangeView() {
 	return (
 		<PageContainer>
 			<PageHeader
-				actions={
-					<>
-						<Button
-							nativeButton={false}
-							render={<Link href="/bank/history" />}
-							variant="outline"
-						>
-							Ledger
-						</Button>
-						<Button
-							nativeButton={false}
-							render={<Link href="/orders" />}
-							variant="outline"
-						>
-							Orders
-						</Button>
-						<Button
-							nativeButton={false}
-							render={<Link href="/bank/tickets" />}
-							variant="outline"
-						>
-							Reward tickets
-						</Button>
-					</>
-				}
 				description="Your credits, gems and lucky coins in one place: convert gems, buy more, send to a friend and see where it all came from."
 				title="Bank"
 			/>
