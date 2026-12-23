@@ -46,7 +46,7 @@ public any Native_RefundUpgrades(Handle plugin, int numParams)
 		TitanRobotWeapons_ForgetUpgrades(client);
 	}
 	int given = AutoUpgrade_Cash(client);
-	int after = given + Fast_BonusIn(client);
+	int after = Cash_Sum(given, Fast_BonusIn(client));
 	if (after < before)
 	{
 		after = before;

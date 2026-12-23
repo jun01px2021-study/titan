@@ -90,15 +90,17 @@ public MRESReturn Cash_OnAddCurrency(int client, DHookParam params)
 	return MRES_Supercede;
 }
 
+/** a + b for two amounts of cash, kept at the 32-bit limit: a refund on top of a huge balance never turns negative (#900). */
+int Cash_Sum(int a, int b)
+{
+	return b > 0 && a > CASH_INT_MAX - b ? CASH_INT_MAX : a + b;
+}
+
 /** cash + amount, between 0 and max (0 = the int limit), without overflow. */
 static int Cash_Add(int cash, int amount, int max)
 {
 	int limit = max > 0 ? max : CASH_INT_MAX;
-	if (amount > 0 && cash > CASH_INT_MAX - amount)
-	{
-		return limit;
-	}
-	int total = cash + amount;
+	int total = Cash_Sum(cash, amount);
 	if (total < 0)
 	{
 		return 0;

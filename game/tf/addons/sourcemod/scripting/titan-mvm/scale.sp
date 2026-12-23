@@ -378,7 +378,7 @@ static int Scale_SpentAverage()
 			count++;
 			if (g_iScaleSpentUser[client] == GetClientUserId(client))
 			{
-				total += g_iScaleSpent[client];
+				total = Cash_Sum(total, g_iScaleSpent[client]);
 			}
 		}
 	}
@@ -404,7 +404,7 @@ static void Scale_SampleSpend()
 		}
 		else if (g_iScaleCash[client] > cash)
 		{
-			g_iScaleSpent[client] += g_iScaleCash[client] - cash;
+			g_iScaleSpent[client] = Cash_Sum(g_iScaleSpent[client], g_iScaleCash[client] - cash);
 		}
 		g_iScaleCash[client] = cash;
 	}

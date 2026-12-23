@@ -143,13 +143,14 @@ static bool AutoLost_Sweep(int client, bool weapons)
 static void AutoLost_Pay(int client, int class, ArrayList has, bool weapons, LostSum sum)
 {
 	int before = AutoUpgrade_Cash(client);
+	int after = Cash_Sum(before, sum.cash);
 	char text[96], items[160], amount[16];
 	FormatEx(text, sizeof(text), "self.RemoveCurrency(%d)", -sum.cash);
 	SetVariantString(text);
 	AcceptEntityInput(client, "RunScriptCode", client, client); // runs now, in this frame
-	if (AutoUpgrade_Cash(client) != before + sum.cash)
+	if (AutoUpgrade_Cash(client) != after)
 	{
-		SetEntProp(client, Prop_Send, "m_nCurrency", before + sum.cash); // past TF2's own limit
+		SetEntProp(client, Prop_Send, "m_nCurrency", after); // past TF2's own limit
 	}
 	Titan_FormatNumber(sum.cash, amount, sizeof(amount));
 	if (weapons)
