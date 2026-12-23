@@ -30,7 +30,7 @@ function SmallTile({ className }: { className?: string }) {
 	return (
 		<div
 			className={cn(
-				"w-39 shrink-0 overflow-hidden @2xl:w-auto rounded-xl bg-card",
+				"@2xl:w-auto w-39 shrink-0 overflow-hidden rounded-xl bg-card",
 				className
 			)}
 		>
@@ -53,7 +53,7 @@ export function ShelvesSkeleton() {
 		>
 			<div className="@container space-y-3">
 				<Title />
-				<div className="@2xl:grid @2xl:auto-rows-[minmax(228px,auto)] @2xl:grid-cols-4 @4xl:grid-cols-5 @2xl:gap-3 space-y-2.5 @2xl:space-y-0">
+				<div className="@2xl:grid @2xl:auto-rows-[minmax(228px,auto)] @2xl:grid-cols-4 @4xl:grid-cols-5 @2xl:gap-3 @2xl:space-y-0 space-y-2.5">
 					<div className="@2xl:col-span-2 @2xl:row-span-2 flex min-h-[372px] flex-col overflow-hidden rounded-xl bg-card">
 						<div className="flex-1 bg-tint" />
 						<Lines large />
@@ -82,7 +82,7 @@ export function ShelvesSkeleton() {
 					<div className={SWIPE_ROW}>
 						{NEW.map((key, index) => (
 							<SmallTile
-								className={index < 4 ? undefined : "@2xl:hidden @4xl:block"}
+								className={index < 4 ? undefined : "@4xl:block @2xl:hidden"}
 								key={key}
 							/>
 						))}

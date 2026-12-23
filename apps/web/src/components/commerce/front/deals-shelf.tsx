@@ -65,7 +65,7 @@ export function DealsShelf({
 					/>
 				</p>
 			</div>
-			<div className="@2xl:grid @2xl:auto-rows-[minmax(228px,auto)] @2xl:grid-cols-4 @4xl:grid-cols-5 @2xl:gap-3 space-y-2.5 @2xl:space-y-0">
+			<div className="@2xl:grid @2xl:auto-rows-[minmax(228px,auto)] @2xl:grid-cols-4 @4xl:grid-cols-5 @2xl:gap-3 @2xl:space-y-0 space-y-2.5">
 				{hero ? (
 					<HeroTile
 						className={cn(TABLET.L, DESKTOP.L)}
