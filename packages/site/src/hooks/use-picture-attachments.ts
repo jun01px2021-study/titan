@@ -56,7 +56,8 @@ export function usePictureAttachments(
 	posted: readonly string[] = NO_URLS,
 	shared?: Attachments
 ) {
-	const [store] = useState(() => shared ?? createPictureStore(posted));
+	const [mine] = useState(() => createPictureStore(posted));
+	const store = shared ?? mine;
 	const queryClient = useQueryClient();
 	const items = useSyncExternalStore(store.subscribe, store.get, () => NONE);
 

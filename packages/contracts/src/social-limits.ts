@@ -20,11 +20,48 @@ export const PLAYER_CARDS_MAX = 100;
 export const POST_AUDIENCES = ["public", "guild", "guild-public"] as const;
 export type PostAudience = (typeof POST_AUDIENCES)[number];
 
-/** The writer's own drafts of posts (#240; shapes in ./post-drafts). */
+/** The writer's own drafts (#240; shapes in ./post-drafts). */
 export const POST_DRAFTS_PATH = "/api/social/drafts";
 
-/** The most drafts one player keeps. */
+/** What a draft becomes: a post, a forum thread, or a comment or reply. */
+export const DRAFT_KINDS = ["post", "thread", "comment"] as const;
+export type DraftKind = (typeof DRAFT_KINDS)[number];
+
+/** The most drafts of posts and threads one player keeps. */
 export const POST_DRAFT_MAX = 100;
+
+/** The most half-written comments one player keeps; the oldest one goes. */
+export const COMMENT_DRAFT_MAX = 200;
+
+/** As long as the longest text of the site, a forum thread. */
+export const DRAFT_TEXT_MAX = 30_000;
+
+/** The title, tags and poll of a forum thread that is being written. */
+export interface ThreadDraftPart {
+	locked: boolean;
+	pinned: boolean;
+	poll: { length: number; options: string[]; question: string } | null;
+	tagIds: string[];
+	title: string;
+}
+
+/** Whether there is anything in it to keep. */
+export const hasDraftContent = ({
+	pictures,
+	text,
+	thread,
+}: {
+	pictures: readonly string[];
+	text: string;
+	thread: ThreadDraftPart | null;
+}): boolean =>
+	pictures.length > 0 ||
+	[
+		text,
+		thread?.title ?? "",
+		thread?.poll?.question ?? "",
+		...(thread?.poll?.options ?? []),
+	].some((words) => words.trim() !== "");
 
 /** The most pictures in one draft, as many as the post window takes. */
 export const POST_DRAFT_PICTURES_MAX = 10;

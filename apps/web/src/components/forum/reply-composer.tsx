@@ -4,7 +4,7 @@ import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import { useMutation } from "@tanstack/react-query";
 import { ReplyIcon, XIcon } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import {
 	ComposerReply,
 	useComposer,
@@ -12,7 +12,13 @@ import {
 import { replyPrompt } from "@/components/composer/composer-state";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { CommentBox, CommentBoxActions } from "@/components/social/comment-box";
+import { liveDrafts } from "@/components/social/live-drafts";
 import type { FeedComment } from "@/components/social/types";
+import {
+	useBoxDraft,
+	useDraftWords,
+	useOpenBar,
+} from "@/components/social/use-box-draft";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { announce, moveFocus, scrollBehavior } from "@/lib/a11y";
@@ -34,7 +40,11 @@ import {
 /** The reply composer's textarea (focus target after Post / Cancel / Reply). */
 export const REPLY_INPUT_ID = "reply-input";
 
+type Answered = Pick<FeedComment, "author" | "id">;
+
 interface ComposerProps {
+	/** A loaded reply of the thread, for a draft that answers one (#240). */
+	findReply: (id: string) => Answered | undefined;
 	/** The reply whose page this is: answered unless another one is picked. */
 	focusId?: string | null;
 	onCancelReply: () => void;
@@ -44,56 +54,97 @@ interface ComposerProps {
 	/** A quote to put after what is written (#1233). */
 	quoted: string | null;
 	/** The reply being answered, picked with its Reply button. */
-	replyTo: Pick<FeedComment, "author" | "id"> | null;
+	replyTo: Answered | null;
 	threadId: string;
 }
 
-function Composer({
-	threadId,
+/**
+ * The reply box's draft (#240): it saves itself, and after a reload the text
+ * is back in the box, as an answer to the same reply.
+ */
+function useReplyDraft({
+	findReply,
 	focusId = null,
-	replyTo,
-	onCancelReply,
-	onPosted,
 	onQuoted,
 	quoted,
+	replyTo,
+	threadId,
 }: ComposerProps) {
-	const [content, setContent] = useState("");
+	const { session } = useBoxDraft(
+		focusId ? `forum:${threadId}:${focusId}` : `forum:${threadId}`,
+		"comment"
+	);
+	const words = useDraftWords(session);
+	const picked = replyTo?.id ?? null;
+	const before = useRef<string | null>(null);
 	useEffect(() => {
-		if (quoted) {
-			setContent((draft) => addQuote(draft, quoted));
+		if (session && before.current !== picked) {
+			before.current = picked;
+			session.edit({ replyTo: picked });
+		}
+	}, [picked, session]);
+	useEffect(() => {
+		if (session && quoted) {
+			session.edit({ text: addQuote(session.words().text, quoted) });
 			onQuoted();
 		}
-	}, [onQuoted, quoted]);
+	}, [onQuoted, quoted, session]);
+	const { replyTo: answeredId, text: content } = words;
+	let answered: Answered | undefined;
+	if (answeredId !== null) {
+		answered =
+			answeredId === picked && replyTo ? replyTo : findReply(answeredId);
+	}
+	return { answered, answeredId, content, session };
+}
+
+function Composer(props: ComposerProps) {
+	const { threadId, focusId = null, onCancelReply, onPosted } = props;
+	const { answered, answeredId, content, session } = useReplyDraft(props);
+	const setContent = (text: string) => session?.edit({ text });
+	// The reply it answers may be on a page that is not loaded.
+	const answers = answered ? plainPlayerName(answered.author.name) : null;
 	// In the page's floating composer, its errors show there, not as toasts.
 	const bar = useComposer();
+	useOpenBar(bar, session);
 	const form = useFormErrors();
 	const invalidateMe = useInvalidateMe();
 	const attempt = useAttemptKey();
 	// The bar folds back to its pill only with nothing in the box.
-	const hasDraft = content.length > 0 || replyTo !== null;
+	const hasDraft = content.length > 0 || answeredId !== null;
 	const barDispatch = bar?.dispatch;
 	useEffect(() => {
 		barDispatch?.({ has: hasDraft, type: "draft" });
 	}, [barDispatch, hasDraft]);
 	const post = useMutation({
 		mutationFn: () => {
-			const body = { content, replyTo: replyTo?.id ?? focusId };
+			const body = { content, replyTo: answeredId ?? focusId };
 			return api.post<CreateCommentResponse>(commentsUrl(threadId), body, {
 				idempotencyKey: attempt.keyFor({ body, threadId }),
 			});
 		},
 		onError: (error) => {
+			if (session) {
+				session.sending(false);
+				liveDrafts.putBack(session);
+			}
 			if (bar) {
 				bar.dispatch({ error: errorMessage(error), type: "failed" });
 			} else {
 				toast.error(errorMessage(error));
 			}
 		},
-		onMutate: () => bar?.dispatch({ type: "submit" }),
+		onMutate: () => {
+			session?.sending(true);
+			bar?.dispatch({ type: "submit" });
+		},
 		onSuccess: (r) => {
 			attempt.reset();
 			bar?.dispatch({ type: "sent" });
-			setContent("");
+			if (session) {
+				session.posted().catch(() => undefined);
+				liveDrafts.fresh(session);
+			}
 			onCancelReply();
 			onPosted(r.comment);
 			const reward = rewardMessage(r.reward);
@@ -129,18 +180,21 @@ function Composer({
 					})
 				)}
 			>
-				{replyTo ? (
+				{answeredId ? (
 					<div className="flex items-center gap-1.5 pt-1 text-muted-foreground text-xs">
 						<ReplyIcon className="size-3.5" />
 						Replying to{" "}
-						<span className="font-medium text-foreground">
-							{plainPlayerName(replyTo.author.name)}
-						</span>
+						{answers ? (
+							<span className="font-medium text-foreground">{answers}</span>
+						) : (
+							"an earlier reply"
+						)}
 						<Button
 							aria-label="Cancel reply"
 							className="max-md:size-10"
 							onClick={() => {
 								onCancelReply();
+								session?.edit({ replyTo: null });
 								moveFocus(`#${REPLY_INPUT_ID}`);
 							}}
 							size="icon-xs"
@@ -167,11 +221,7 @@ function Composer({
 							submit
 						/>
 					}
-					aria-label={
-						replyTo
-							? `Reply to ${plainPlayerName(replyTo.author.name)}`
-							: "Reply"
-					}
+					aria-label={answers ? `Reply to ${answers}` : "Reply"}
 					describedBy={form.invalid(REPLY_INPUT_ID)["aria-describedby"]}
 					id={REPLY_INPUT_ID}
 					invalid={form.invalid(REPLY_INPUT_ID)["aria-invalid"]}

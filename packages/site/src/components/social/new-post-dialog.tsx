@@ -1,6 +1,5 @@
 "use client";
 
-import type { PostDraft } from "@hype/contracts/post-drafts";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -14,34 +13,12 @@ import { ArrowLeftIcon, XIcon } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { Composer, type GuestbookTarget } from "@/components/social/composer";
-import { errorToast } from "@/components/social/feedback";
+import type { FoundDraft } from "@/lib/draft-copies";
 import type { DraftSession } from "@/lib/post-draft-session";
 import { toast } from "@/lib/toast";
-import { keepOnly, openDraft, startDraft } from "./live-drafts";
+import { keepDraft } from "./draft-toasts";
+import { liveDrafts } from "./live-drafts";
 import { PostDraftsList } from "./post-drafts-list";
-
-/** The window closed: what is in it is saved, and the writer is told. */
-async function keepDraft(session: DraftSession) {
-	if (session.taken()) {
-		return;
-	}
-	const { changed, empty, failedPicture, uploading } = session.state();
-	const saved = await session.save();
-	if (!saved) {
-		errorToast(
-			session.problem(),
-			"Couldn't save your draft. Open the window again to keep it."
-		);
-	} else if (uploading) {
-		toast.info("Your pictures are still uploading. The draft keeps them too.");
-	} else if (failedPicture) {
-		toast.error(
-			"A picture didn't upload, so your draft is without it. Open the window again to retry."
-		);
-	} else if (changed && !empty) {
-		toast.success("Saved to Drafts");
-	}
-}
 
 const HEADER_BUTTON = {
 	// The cross and the arrow stand over the picture's left edge.
@@ -58,24 +35,28 @@ function PostWindow({
 	current,
 	guestbook,
 	onPosted,
+	startListed,
 	userId,
 }: {
 	/** The draft in the window, for when it closes. */
 	current: RefObject<DraftSession | null>;
 	guestbook: GuestbookTarget | null;
 	onPosted: (session: DraftSession) => void;
+	startListed: boolean;
 	userId: string;
 }) {
-	const [session, setSession] = useState(() => startDraft(userId, guestbook));
-	const [listed, setListed] = useState(false);
+	const [session, setSession] = useState(() =>
+		liveDrafts.startDraft(userId, guestbook)
+	);
+	const [listed, setListed] = useState(startListed);
 	useEffect(() => {
 		current.current = session;
-		keepOnly(session);
+		liveDrafts.keepOnly(session);
 	}, [current, session]);
 
-	const goOn = (draft: PostDraft) => {
+	const goOn = (draft: FoundDraft) => {
 		if (draft.id !== session.id) {
-			setSession(openDraft(userId, draft));
+			setSession(liveDrafts.openDraft(userId, draft));
 			if (draft.guestbook && !draft.guestbook.steamId) {
 				toast.info(
 					`${draft.guestbook.name} is no longer here, so this is an ordinary post now.`
@@ -100,13 +81,14 @@ function PostWindow({
 					<DialogTitle>Drafts</DialogTitle>
 				</DialogHeader>
 				<PostDraftsList
+					kind="post"
 					onDeleted={(id) => {
 						if (id === session.id) {
-							setSession(startDraft(userId, guestbook));
+							setSession(liveDrafts.startDraft(userId, guestbook));
 						}
 					}}
 					onOpen={goOn}
-					session={session}
+					userId={userId}
 				/>
 			</>
 		);
@@ -137,6 +119,7 @@ function PostWindow({
 				key={session.id}
 				onPosted={() => onPosted(session)}
 				session={session}
+				stage
 			/>
 		</>
 	);
@@ -146,17 +129,19 @@ function PostWindow({
  * The post composer over any page (#1552), opened by the plus button. Closing
  * it posts nothing and saves a draft to the account (#240), so a tap beside
  * it loses nothing; "Drafts" lists them. With `guestbook` it writes in that
- * player's guestbook.
+ * player's guestbook. `startListed`: it opens with the list.
  */
 export function NewPostDialog({
 	guestbook,
 	onOpenChange,
 	open,
+	startListed = false,
 	userId,
 }: {
 	guestbook: GuestbookTarget | null;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
+	startListed?: boolean;
 	userId: string;
 }) {
 	const queryClient = useQueryClient();
@@ -188,6 +173,7 @@ export function NewPostDialog({
 						}
 						queryClient.invalidateQueries({ queryKey: ["social", "feed"] });
 					}}
+					startListed={startListed}
 					userId={userId}
 				/>
 			</DialogContent>

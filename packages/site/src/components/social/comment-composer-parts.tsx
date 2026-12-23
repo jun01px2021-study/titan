@@ -3,7 +3,7 @@
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { XIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect } from "react";
+import { type Key, useEffect } from "react";
 
 import type { ComposerContextValue } from "@/components/composer/composer-context";
 
@@ -88,7 +88,7 @@ export function SheetComposer({
 	pictures,
 	reply,
 }: {
-	editorKey: number;
+	editorKey: Key;
 	autoFocus: boolean;
 	draft: string;
 	onChange: (value: string) => void;

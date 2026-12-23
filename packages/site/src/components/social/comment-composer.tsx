@@ -1,13 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import type { Key } from "react";
 
-import {
-	type PictureAttachments,
-	usePictureAttachments,
-} from "@/hooks/use-picture-attachments";
-import { outcomeUncertain } from "@/lib/api-client";
-import { withPictures } from "@/lib/picture-attachments";
+import type { PictureAttachments } from "@/hooks/use-picture-attachments";
 
 import { CommentBox, CommentBoxActions } from "./comment-box";
 import { canSendDraft, pictureProps } from "./comment-composer-parts";
@@ -18,8 +13,7 @@ import { MarkdownEditor } from "./markdown-editor";
  * The feed's reply box, the one composer of every comment thread on the site
  * (#1365): your avatar, the minimal editor with its tools (pictures and
  * GIFs, @mentions, emotes, which open as bottom drawers on phones) and the
- * brand pill that sends. The draft lives with the caller; see
- * `CommentComposer` for a box that keeps its own.
+ * brand pill that sends. The draft lives with the caller.
  */
 export function CommentComposerCard({
 	autoFocus,
@@ -46,7 +40,7 @@ export function CommentComposerCard({
 	compact?: boolean;
 	draft: string;
 	/** The editor takes its text once: a new key starts it on `draft`. */
-	editorKey: number;
+	editorKey: Key;
 	hasDraft: boolean;
 	/** The send pill's word ("Comment"). */
 	label?: string;
@@ -82,81 +76,5 @@ export function CommentComposerCard({
 				{...pictureProps(pictures, maxLength)}
 			/>
 		</CommentBox>
-	);
-}
-
-/**
- * `CommentComposerCard` with its own draft and pictures, for the threads
- * outside the feed (events, trades, giveaways, Workshop, profile walls).
- * `onSend` gets the text with the pictures' links; the box empties once it
- * resolves and keeps everything when it throws (the caller says why).
- */
-export function CommentComposer({
-	className,
-	compact,
-	label,
-	maxLength = COMMENT_MAX_LENGTH,
-	onSend,
-	placeholder = "Write a comment…",
-}: {
-	className?: string;
-	compact?: boolean;
-	label?: string;
-	maxLength?: number;
-	onSend: (content: string) => Promise<unknown>;
-	placeholder?: string;
-}) {
-	const pictures = usePictureAttachments();
-	const [draft, setDraft] = useState("");
-	const [editorKey, setEditorKey] = useState(0);
-	const [pending, setPending] = useState(false);
-	const restart = () => {
-		setDraft("");
-		setEditorKey((k) => k + 1);
-	};
-	const canSend =
-		canSendDraft(draft, pictures) &&
-		draft.length + pictures.length <= maxLength;
-	const send = () => {
-		const content = withPictures(draft, pictures.urls).trim();
-		if (pending || !(canSend && content)) {
-			return;
-		}
-		// As the feed's box does: the pictures go out with the text and come
-		// back to the draft if it is refused.
-		const sent = pictures.store.take();
-		setPending(true);
-		onSend(content).then(
-			() => {
-				pictures.store.posted(sent);
-				restart();
-				setPending(false);
-			},
-			(error: unknown) => {
-				pictures.store.putBack(sent, outcomeUncertain(error), true);
-				setPending(false);
-			}
-		);
-	};
-	return (
-		<CommentComposerCard
-			canSend={canSend}
-			className={className}
-			compact={compact}
-			draft={draft}
-			editorKey={editorKey}
-			hasDraft={draft.length > 0 || pictures.has}
-			label={label}
-			maxLength={maxLength}
-			onCancel={() => {
-				pictures.store.clear();
-				restart();
-			}}
-			onChange={setDraft}
-			onSend={send}
-			pending={pending}
-			pictures={pictures}
-			placeholder={placeholder}
-		/>
 	);
 }

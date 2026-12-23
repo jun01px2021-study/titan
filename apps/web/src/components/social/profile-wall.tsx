@@ -14,7 +14,7 @@ import {
 import { InfiniteEnd, uniqueItems } from "@/components/site/infinite-list";
 import { QueryState } from "@/components/site/query-state";
 import { AuthorAvatar } from "@/components/social/author";
-import { Composer } from "@/components/social/composer";
+import { BoxComposer } from "@/components/social/box-composer";
 import { FeedSkeleton } from "@/components/social/feed-skeleton";
 import { PostCard } from "@/components/social/post-card";
 import type { FeedPost } from "@/components/social/types";
@@ -107,7 +107,7 @@ export function ProfileWall({
 	const items = uniqueItems(wall.data?.pages, (p) => p.id);
 	return (
 		<div>
-			<Composer
+			<BoxComposer
 				guestbook={{ name, steamId }}
 				onPosted={(post) =>
 					setPages((list, i) => (i === 0 ? [post, ...list] : list))

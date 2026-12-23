@@ -218,6 +218,7 @@ export function ForumReplyPage({
 				<ReplyComposer
 					archived={thread.archived}
 					canComment={viewer.canComment}
+					findReply={(reply) => below.find((c) => c.id === reply)}
 					focusId={id}
 					locked={thread.locked}
 					onCancelReply={replies.cancelReply}

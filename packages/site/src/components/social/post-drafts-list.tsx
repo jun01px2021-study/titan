@@ -1,7 +1,10 @@
 "use client";
 
 import type { PostDraft, PostDraftList } from "@hype/contracts/post-drafts";
-import { POST_DRAFTS_PATH } from "@hype/contracts/social-limits";
+import {
+	type DraftKind,
+	POST_DRAFTS_PATH,
+} from "@hype/contracts/social-limits";
 import {
 	Empty,
 	EmptyDescription,
@@ -16,13 +19,21 @@ import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { errorToast } from "@/components/social/feedback";
 import { api } from "@/lib/api-client";
-import { type DraftSession, draftLine } from "@/lib/post-draft-session";
-import { deleteDraft, isTaken } from "./live-drafts";
-
-const DRAFTS_KEY = ["social", "drafts"];
+import type { FoundDraft } from "@/lib/draft-copies";
+import { draftLine } from "@/lib/post-draft-session";
+import { liveDrafts } from "./live-drafts";
 
 const pictureCount = (count: number) =>
 	count === 1 ? "1 picture" : `${count} pictures`;
+
+/** What it is known by: its title, else its words, pictures or poll. */
+function lineOf({ pictures, text, thread }: PostDraft): string {
+	const words = thread?.title.trim() || draftLine(text);
+	if (words) {
+		return words;
+	}
+	return pictures.length > 0 ? pictureCount(pictures.length) : "Poll";
+}
 
 /** Where the post will go, when it is not simply everyone's feed. */
 function placeOf({ audience, guestbook }: PostDraft): string | null {
@@ -37,7 +48,7 @@ function DraftRow({
 	onDelete,
 	onOpen,
 }: {
-	draft: PostDraft;
+	draft: FoundDraft;
 	onDelete: () => void;
 	onOpen: () => void;
 }) {
@@ -52,7 +63,7 @@ function DraftRow({
 			>
 				<span className="min-w-0 flex-1">
 					<span className="line-clamp-2 break-words text-[15px] leading-5">
-						{draftLine(draft.text) || pictureCount(draft.pictures.length)}
+						{lineOf(draft)}
 					</span>
 					<span className="mt-0.5 flex min-w-0 gap-1.5 text-muted-foreground text-xs">
 						<RelativeTime className="shrink-0" date={draft.updatedAt} />
@@ -88,45 +99,65 @@ function DraftRow({
 	);
 }
 
+const EMPTY_TEXT = {
+	comment: "What you write is kept here. Only you can see it.",
+	post: "Close the window while you write and your post is kept here. Only you can see it.",
+	thread:
+		"Press Save draft while you write a thread and it is kept here. Only you can see it.",
+} satisfies Record<DraftKind, string>;
+
 /**
- * The writer's drafts (#240), last saved first, in the post window. What was
- * being written (`session`) is saved before the list loads, so it is in it.
+ * The writer's drafts of posts or of forum threads (#240), last saved first.
+ * What is being written is saved before the list loads, so it is in it.
  */
 export function PostDraftsList({
+	kind,
 	onDeleted,
 	onOpen,
-	session,
+	userId,
 }: {
-	onDeleted: (id: string) => void;
-	onOpen: (draft: PostDraft) => void;
-	session: DraftSession;
+	kind: DraftKind;
+	onDeleted?: (id: string) => void;
+	onOpen: (draft: FoundDraft) => void;
+	userId: string;
 }) {
 	const queryClient = useQueryClient();
+	const queryKey = ["social", "drafts", kind, userId];
 	const drafts = useQuery({
 		// Never an old copy: a draft goes on from what the account has now.
 		gcTime: 0,
 		queryFn: async () => {
-			await session.save();
-			return api.get<PostDraftList>(POST_DRAFTS_PATH);
+			await liveDrafts.saveAll();
+			try {
+				const { items } = await api.get<PostDraftList>(POST_DRAFTS_PATH, {
+					kind,
+				});
+				return liveDrafts.listed(userId, kind, items);
+			} catch (error) {
+				// Offline: what this browser has is better than nothing.
+				const here = liveDrafts.listed(userId, kind, null);
+				if (here.length > 0) {
+					return here;
+				}
+				throw error;
+			}
 		},
-		queryKey: DRAFTS_KEY,
+		queryKey,
 	});
 	const remove = useMutation({
-		mutationFn: deleteDraft,
+		mutationFn: (id: string) => liveDrafts.deleteDraft(userId, id),
 		onError: (error) => {
 			errorToast(error, "Couldn't delete the draft.");
 			drafts.refetch();
 		},
 		onMutate: (id) => {
-			queryClient.setQueryData<PostDraftList>(
-				DRAFTS_KEY,
-				(list) =>
-					list && { items: list.items.filter((draft) => draft.id !== id) }
+			queryClient.setQueryData<FoundDraft[]>(queryKey, (list) =>
+				list?.filter((draft) => draft.id !== id)
 			);
 		},
-		onSettled: (_done, _error, id) => onDeleted(id),
+		onSettled: (_done, _error, id) => onDeleted?.(id),
 	});
-	const items = drafts.data?.items.filter(({ id }) => !isTaken(id)) ?? [];
+	const items = drafts.data?.filter(({ id }) => !liveDrafts.isTaken(id)) ?? [];
 	return (
 		<div className="px-2 pt-1 pb-3 max-sm:shrink-0 sm:min-h-64 sm:overflow-y-auto">
 			<QueryState
@@ -134,10 +165,7 @@ export function PostDraftsList({
 					<Empty>
 						<EmptyHeader>
 							<EmptyTitle>No drafts yet</EmptyTitle>
-							<EmptyDescription>
-								Close the window while you write and your post is kept here.
-								Only you can see it.
-							</EmptyDescription>
+							<EmptyDescription>{EMPTY_TEXT[kind]}</EmptyDescription>
 						</EmptyHeader>
 					</Empty>
 				}

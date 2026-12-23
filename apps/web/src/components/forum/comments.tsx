@@ -163,6 +163,7 @@ export function ThreadComments({
 			<ReplyComposer
 				archived={archived}
 				canComment={canComment}
+				findReply={(id) => items.find((c) => c.id === id)}
 				locked={locked}
 				onCancelReply={replies.cancelReply}
 				onPosted={replies.onPosted}

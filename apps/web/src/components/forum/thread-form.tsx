@@ -1,5 +1,6 @@
 "use client";
 
+import type { ThreadDraftPart } from "@hype/contracts/social-limits";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import {
@@ -14,16 +15,20 @@ import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDownIcon, ListChecksIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import { liveDrafts } from "@/components/social/live-drafts";
+import { useBoxDraft, useDraftWords } from "@/components/social/use-box-draft";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { errorMessage } from "@/lib/error-message";
+import type { DraftSession } from "@/lib/post-draft-session";
 import { toast } from "@/lib/toast";
 import { hexColor } from "./author-chip";
 import { MarkdownEditor } from "./markdown-editor";
 import { threadHref } from "./thread-card";
+import { ThreadDrafts } from "./thread-drafts";
 import {
 	type Category,
 	type CreateThreadResponse,
@@ -40,6 +45,41 @@ const POLL_LENGTHS = POLL_DURATION_OPTIONS.map((option) => ({
 
 const MAX_TAGS = 3;
 const POLL_OPTION_SLOTS = 10;
+
+/** The box of the New Thread page (#240). */
+const NEW_THREAD_BOX = "forum:new";
+
+const EMPTY_THREAD: ThreadDraftPart = {
+	locked: false,
+	pinned: false,
+	poll: null,
+	tagIds: [],
+	title: "",
+};
+
+type Poll = NonNullable<ThreadDraftPart["poll"]>;
+
+/** All the option fields, the filled ones first. */
+const pollFields = (poll: Poll | null): Poll => ({
+	length: poll?.length ?? 0,
+	options: Array.from(
+		{ length: POLL_OPTION_SLOTS },
+		(_slot, index) => poll?.options[index] ?? ""
+	),
+	question: poll?.question ?? "",
+});
+
+/** What the poll is sent with (null: no poll). */
+function wantedPoll(poll: Poll | null): Poll | null {
+	const question = poll?.question.trim();
+	return poll && question
+		? {
+				length: poll.length,
+				options: poll.options.map((o) => o.trim()).filter(Boolean),
+				question,
+			}
+		: null;
+}
 
 export interface ThreadFormInitial {
 	id: string;
@@ -104,20 +144,13 @@ function TagSelect({
 }
 
 function PollFields({
-	question,
-	setQuestion,
-	length,
-	setLength,
-	options,
-	setOptions,
+	onChange,
+	poll,
 }: {
-	question: string;
-	setQuestion: (v: string) => void;
-	length: number;
-	setLength: (v: number) => void;
-	options: string[];
-	setOptions: (v: string[]) => void;
+	onChange: (poll: Poll) => void;
+	poll: Poll;
 }) {
+	const { length, options, question } = poll;
 	return (
 		<div className="space-y-3 p-3 pt-0">
 			<p className="text-muted-foreground text-xs">
@@ -127,14 +160,14 @@ function PollFields({
 				<Input
 					aria-label="Poll question"
 					maxLength={300}
-					onChange={(e) => setQuestion(e.target.value)}
+					onChange={(e) => onChange({ ...poll, question: e.target.value })}
 					placeholder="Poll Question"
 					value={question}
 				/>
 				<OptionSelect
 					aria-label="Poll duration"
 					className="w-auto"
-					onValueChange={(next) => setLength(Number(next))}
+					onValueChange={(next) => onChange({ ...poll, length: Number(next) })}
 					options={POLL_LENGTHS}
 					value={String(length)}
 				/>
@@ -146,7 +179,10 @@ function PollFields({
 						key={`opt-${i.toString()}`}
 						maxLength={200}
 						onChange={(e) =>
-							setOptions(options.map((o, j) => (j === i ? e.target.value : o)))
+							onChange({
+								...poll,
+								options: options.map((o, j) => (j === i ? e.target.value : o)),
+							})
 						}
 						placeholder={`Option ${i + 1}`}
 						value={value}
@@ -157,13 +193,96 @@ function PollFields({
 	);
 }
 
-/** New Thread / Edit Thread form (legacy forum.php?new and ?edit). */
-export function ThreadForm({
-	categories,
-	initial,
-}: {
+interface ThreadFormProps {
 	categories: Category[];
 	initial?: ThreadFormInitial;
+}
+
+/** New Thread / Edit Thread form (legacy forum.php?new and ?edit). */
+export function ThreadForm({ categories, initial }: ThreadFormProps) {
+	return initial ? (
+		<EditedThread categories={categories} initial={initial} />
+	) : (
+		<NewThread categories={categories} />
+	);
+}
+
+function EditedThread({ categories, initial }: Required<ThreadFormProps>) {
+	const [message, setMessage] = useState(initial.message);
+	const [thread, setThread] = useState<ThreadDraftPart>({
+		locked: initial.locked,
+		pinned: initial.pinned,
+		poll: null,
+		tagIds: initial.tagIds,
+		title: initial.title,
+	});
+	return (
+		<ThreadFields
+			categories={categories}
+			initial={initial}
+			message={message}
+			onMessage={setMessage}
+			onThread={(part) => setThread((now) => ({ ...now, ...part }))}
+			thread={thread}
+		/>
+	);
+}
+
+/**
+ * A new thread keeps itself while it is written (#240): text, title, tags
+ * and poll are back after a reload. "Drafts" has the ones put away.
+ */
+function NewThread({ categories }: ThreadFormProps) {
+	const { key, session } = useBoxDraft(NEW_THREAD_BOX, "thread");
+	const { text, thread } = useDraftWords(session);
+	const now = thread ?? EMPTY_THREAD;
+	return (
+		<ThreadFields
+			categories={categories}
+			drafts={(locked) =>
+				session ? (
+					<ThreadDrafts
+						box={NEW_THREAD_BOX}
+						locked={locked}
+						session={session}
+					/>
+				) : null
+			}
+			key={key}
+			message={text}
+			onMessage={(next) => session?.edit({ text: next })}
+			onThread={(part) =>
+				session?.edit({
+					thread: { ...(session.words().thread ?? EMPTY_THREAD), ...part },
+				})
+			}
+			session={session}
+			thread={{
+				...now,
+				// A tag may be gone since.
+				tagIds: now.tagIds.filter((id) => categories.some((c) => c.id === id)),
+			}}
+		/>
+	);
+}
+
+function ThreadFields({
+	categories,
+	drafts,
+	initial,
+	message,
+	onMessage,
+	onThread,
+	session = null,
+	thread,
+}: ThreadFormProps & {
+	/** The draft buttons; `locked` while the thread is on its way. */
+	drafts?: (locked: boolean) => ReactNode;
+	message: string;
+	onMessage: (message: string) => void;
+	onThread: (part: Partial<ThreadDraftPart>) => void;
+	session?: DraftSession | null;
+	thread: ThreadDraftPart;
 }) {
 	const router = useRouter();
 	const queryClient = useQueryClient();
@@ -171,24 +290,16 @@ export function ThreadForm({
 	const { isAdmin } = useForumViewer();
 	const editing = Boolean(initial);
 
-	const [title, setTitle] = useState(initial?.title ?? "");
-	const [message, setMessage] = useState(initial?.message ?? "");
-	const [tagIds, setTagIds] = useState<string[]>(initial?.tagIds ?? []);
-	const [locked, setLocked] = useState(initial?.locked ?? false);
-	const [pinned, setPinned] = useState(initial?.pinned ?? false);
-	const [pollOpen, setPollOpen] = useState(false);
-	const [question, setQuestion] = useState("");
-	const [length, setLength] = useState(0);
-	const [options, setOptions] = useState<string[]>(
-		Array.from({ length: POLL_OPTION_SLOTS }, () => "")
-	);
+	const { locked, pinned, tagIds, title } = thread;
+	const pollOpen = thread.poll !== null;
+	// Closing the poll leaves it out, and opening it again brings it back.
+	const [poll, setPoll] = useState(() => pollFields(thread.poll));
 
 	const attempt = useAttemptKey();
 	const mutation = useMutation({
 		mutationFn: () => {
-			const filledOptions = options.map((o) => o.trim()).filter(Boolean);
-			const wantsPoll = pollOpen && question.trim().length > 0;
-			if (wantsPoll && filledOptions.length < 2) {
+			const wanted = wantedPoll(thread.poll);
+			if (wanted && wanted.options.length < 2) {
 				return Promise.reject(new Error("A poll needs at least 2 options."));
 			}
 			const body = {
@@ -204,19 +315,23 @@ export function ThreadForm({
 					{ idempotencyKey: attempt.keyFor({ body, id: initial.id }) }
 				);
 			}
-			const createBody = {
-				...body,
-				poll: wantsPoll
-					? { length, options: filledOptions, question: question.trim() }
-					: null,
-			};
+			const createBody = { ...body, poll: wanted };
 			return api.post<CreateThreadResponse>("/api/forum/threads", createBody, {
 				idempotencyKey: attempt.keyFor(createBody),
 			});
 		},
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: (error) => {
+			if (session) {
+				session.sending(false);
+				liveDrafts.putBack(session);
+			}
+			toast.error(errorMessage(error));
+		},
+		onMutate: () => session?.sending(true),
 		onSuccess: (result) => {
 			attempt.reset();
+			// The form stays as it is until the new thread's page is there.
+			session?.posted().catch(() => undefined);
 			queryClient.invalidateQueries({ queryKey: ["forum"] });
 			const reward =
 				"reward" in result ? rewardMessage(result.reward as DailyReward) : null;
@@ -254,7 +369,7 @@ export function ThreadForm({
 					id="thread-title"
 					maxLength={200}
 					onChange={(e) => {
-						setTitle(e.target.value);
+						onThread({ title: e.target.value });
 						form.clear("thread-title");
 					}}
 					placeholder="Title"
@@ -271,7 +386,7 @@ export function ThreadForm({
 					invalid={form.invalid("thread-content")["aria-invalid"]}
 					minRows={12}
 					onChange={(value) => {
-						setMessage(value);
+						onMessage(value);
 						form.clear("thread-content");
 					}}
 					placeholder="Write your thread… Markdown supported."
@@ -288,7 +403,7 @@ export function ThreadForm({
 				</p>
 				<TagSelect
 					categories={categories}
-					onChange={setTagIds}
+					onChange={(ids) => onThread({ tagIds: ids })}
 					value={tagIds}
 				/>
 			</div>
@@ -297,14 +412,14 @@ export function ThreadForm({
 					<Label className="flex items-center gap-2 font-normal">
 						<Checkbox
 							checked={locked}
-							onCheckedChange={(v) => setLocked(Boolean(v))}
+							onCheckedChange={(v) => onThread({ locked: Boolean(v) })}
 						/>
 						Lock thread
 					</Label>
 					<Label className="flex items-center gap-2 font-normal">
 						<Checkbox
 							checked={pinned}
-							onCheckedChange={(v) => setPinned(Boolean(v))}
+							onCheckedChange={(v) => onThread({ pinned: Boolean(v) })}
 						/>
 						Pin thread
 					</Label>
@@ -313,7 +428,7 @@ export function ThreadForm({
 			{editing ? null : (
 				<Collapsible
 					className="rounded-lg bg-tint"
-					onOpenChange={setPollOpen}
+					onOpenChange={(open) => onThread({ poll: open ? poll : null })}
 					open={pollOpen}
 				>
 					<CollapsibleTrigger className="flex w-full items-center gap-2 px-3 py-2.5 text-left font-medium text-sm">
@@ -331,17 +446,17 @@ export function ThreadForm({
 					</CollapsibleTrigger>
 					<CollapsibleContent>
 						<PollFields
-							length={length}
-							options={options}
-							question={question}
-							setLength={setLength}
-							setOptions={setOptions}
-							setQuestion={setQuestion}
+							onChange={(next) => {
+								setPoll(next);
+								onThread({ poll: next });
+							}}
+							poll={poll}
 						/>
 					</CollapsibleContent>
 				</Collapsible>
 			)}
-			<div className="flex items-center justify-end gap-2">
+			<div className="flex flex-wrap items-center justify-end gap-2">
+				{drafts?.(mutation.isPending)}
 				<Button onClick={() => router.back()} type="button" variant="ghost">
 					Cancel
 				</Button>

@@ -29,7 +29,7 @@ test("editing a comment opens the box it was written in (#1574)", () => {
 });
 
 describe("comment boxes (#1365)", () => {
-	test("no thread builds its own: they share CommentComposer", () => {
+	test("no thread builds its own: they share one card", () => {
 		const own = readdirSync(COMPONENTS, { recursive: true })
 			.map((path) => String(path).replaceAll("\\", "/"))
 			.filter((path) => path.endsWith(".tsx"))
@@ -49,7 +49,8 @@ describe("comment boxes (#1365)", () => {
 	});
 
 	test("a guestbook has the feed's composer (#1552)", () => {
-		expect(read("social/profile-wall.tsx")).toContain("<Composer");
+		expect(read("social/profile-wall.tsx")).toContain("<BoxComposer");
+		expect(shared("box-composer.tsx")).toContain("<Composer");
 	});
 
 	test("a giveaway shows its feed post's thread", () => {

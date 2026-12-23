@@ -1,10 +1,13 @@
-// Drafts of posts (#240): list, save and delete. Every query names the
+// Drafts of posts, threads and comments (#240): list, save and delete. Every query names the
 // writer, so nobody reaches another player's draft, staff included.
 import type { PostDraft, PostDraftBody } from "@hype/contracts/post-drafts";
 import type { ReplyAudience } from "@hype/contracts/social";
 import {
+	COMMENT_DRAFT_MAX,
+	type DraftKind,
 	POST_DRAFT_MAX,
 	type PostAudience,
+	type ThreadDraftPart,
 } from "@hype/contracts/social-limits";
 import { type mongoose, PostDraftModel } from "@hype/db";
 
@@ -19,11 +22,15 @@ interface DraftRow {
 	_id: string;
 	approveReplies?: boolean;
 	audience?: PostAudience;
+	box?: string | null;
 	cardOff?: string | null;
 	guestbookOfId?: ObjectId | null;
+	kind?: DraftKind;
 	pictures: string[];
 	replyAudience?: ReplyAudience;
+	replyTo?: string | null;
 	text: string;
+	thread?: ThreadDraftPart | null;
 	updatedAt: Date;
 }
 
@@ -39,38 +46,73 @@ function toDraft(row: DraftRow, owners: Owners): PostDraft {
 	return {
 		approveReplies: row.approveReplies ?? false,
 		audience: row.audience ?? "public",
+		box: row.box ?? null,
 		cardOff: row.cardOff ?? null,
 		guestbook: owner ? { name: owner.name, steamId: owner.steamId } : null,
 		id: row._id,
+		kind: row.kind ?? "post",
 		pictures: row.pictures,
 		replyAudience: row.replyAudience ?? "anyone",
+		replyTo: row.replyTo ?? null,
 		text: row.text,
+		thread: row.thread ?? null,
 		updatedAt: row.updatedAt.toISOString(),
 	};
 }
 
-/** The writer's drafts, last saved first. */
-export async function listDrafts(
-	userId: ObjectId
+async function listed(
+	where: { box?: object; kind?: object | string; userId: ObjectId },
+	limit: number
 ): Promise<{ items: PostDraft[] }> {
-	const rows = await PostDraftModel.find({ userId })
+	const rows = await PostDraftModel.find(where)
 		.sort({ updatedAt: -1, _id: -1 })
-		.limit(POST_DRAFT_MAX)
+		.limit(limit)
 		.lean<DraftRow[]>();
 	const owners = await loadAuthors(rows.map((row) => row.guestbookOfId));
 	return { items: rows.map((row) => toDraft(row, owners)) };
 }
 
+/** The writer's drafts of posts or of threads, last saved first. */
+export const listDrafts = (userId: ObjectId, kind: "post" | "thread") =>
+	// A row from before the kinds is a post.
+	listed(
+		{ kind: kind === "post" ? { $nin: ["comment", "thread"] } : kind, userId },
+		POST_DRAFT_MAX
+	);
+
+/** What the writer has in the boxes of the site, last saved first. */
+export const listBoxDrafts = (userId: ObjectId) =>
+	listed({ box: { $ne: null }, userId }, COMMENT_DRAFT_MAX + POST_DRAFT_MAX);
+
 async function assertRoom(userId: ObjectId, id: string): Promise<void> {
 	const [known, count] = await Promise.all([
 		PostDraftModel.exists({ _id: id, userId }),
-		PostDraftModel.countDocuments({ userId }),
+		PostDraftModel.countDocuments({ kind: { $ne: "comment" }, userId }),
 	]);
 	if (!known && count >= POST_DRAFT_MAX) {
 		throw new SocialError(
 			409,
 			"DRAFT_LIMIT",
 			`You can keep ${POST_DRAFT_MAX} drafts. Delete one to save another.`
+		);
+	}
+}
+
+/** Half-written comments have no list to tidy up: the oldest ones go. */
+async function dropOldComments(userId: ObjectId): Promise<void> {
+	const rows = await PostDraftModel.find({ kind: "comment", userId })
+		.sort({ updatedAt: -1, _id: -1 })
+		.skip(COMMENT_DRAFT_MAX)
+		.select({ pictures: 1 })
+		.lean<Pick<DraftRow, "_id" | "pictures">[]>();
+	if (rows.length > 0) {
+		await PostDraftModel.deleteMany({
+			_id: { $in: rows.map((row) => row._id) },
+			userId,
+		});
+		await removeUnusedPictures(
+			userId,
+			rows.flatMap((row) => row.pictures)
 		);
 	}
 }
@@ -88,16 +130,20 @@ export async function saveDraft(
 		body.guestbookSteamId === null
 			? null
 			: userBySteamId(body.guestbookSteamId),
-		assertRoom(userId, id),
+		body.kind === "comment" ? null : assertRoom(userId, id),
 	]);
 	const content = {
 		approveReplies: body.approveReplies,
 		audience: body.audience,
+		box: body.box,
 		cardOff: body.cardOff,
 		guestbookOfId: guestbookOf?.userId ?? null,
+		kind: body.kind,
 		pictures: body.pictures,
 		replyAudience: body.replyAudience,
+		replyTo: body.replyTo,
 		text: body.text,
+		thread: body.thread,
 		updatedAt: new Date(),
 	};
 	// Answers the draft as it was before, to see which pictures it lost.
@@ -120,6 +166,9 @@ export async function saveDraft(
 		if (!before) {
 			throw socialNotFound("That draft was not found.");
 		}
+	}
+	if (!before && body.kind === "comment") {
+		await dropOldComments(userId);
 	}
 	const kept = new Set(body.pictures);
 	await removeUnusedPictures(

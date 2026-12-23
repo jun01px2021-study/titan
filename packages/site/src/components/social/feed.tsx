@@ -43,7 +43,9 @@ import { useFeedTab } from "./use-feed-tab";
  * a profile's Activity tab never does, so the composer and its editor are a
  * chunk of their own that the profile page does not load.
  */
-const Composer = dynamic(() => import("./composer").then((m) => m.Composer));
+const Composer = dynamic(() =>
+	import("./box-composer").then((m) => m.BoxComposer)
+);
 
 /* Only guild posts get the guild's line (#741), so it is a chunk of its own. */
 const GuildPostStrip = dynamic(

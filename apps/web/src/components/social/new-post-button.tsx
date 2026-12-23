@@ -10,7 +10,7 @@ import { useMe } from "@/hooks/use-me";
 import { useGuestbookTarget } from "./guestbook-target";
 
 /* The composer is a chunk of its own, loaded once a player reaches for it. */
-const loadDialog = () => import("./new-post-dialog");
+const loadDialog = () => import("@/components/social/new-post-dialog");
 const preloadDialog = () => {
 	loadDialog().catch(() => undefined);
 };

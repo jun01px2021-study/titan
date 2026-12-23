@@ -46,9 +46,17 @@ export interface DraftStart {
 	text: string;
 }
 
-/** The words, pictures and link card of a post that is being written. */
-export function usePostDraft(start: DraftStart) {
-	const [text, setText] = useState(start.text);
+/**
+ * The words, pictures and link card of a post that is being written. With
+ * `setKept` the caller keeps the words, and `start.text` is what they are now.
+ */
+export function usePostDraft(
+	start: DraftStart,
+	setKept?: (text: string) => void
+) {
+	const [own, setOwn] = useState(start.text);
+	const text = setKept ? start.text : own;
+	const setText = setKept ?? setOwn;
 	const pictures = usePictureAttachments(start.pictures, start.store);
 	// The card of the draft's first link (#237), which the author may remove.
 	const linkCard = useDraftLinkCard(text, start.cardOff);
@@ -84,6 +92,7 @@ export function ComposerCard({
 	children,
 	className,
 	draft,
+	footer,
 	id,
 	keepOpen,
 	locked,
@@ -96,6 +105,8 @@ export function ComposerCard({
 	children?: ReactNode;
 	className?: string;
 	draft: PostDraft;
+	/** Under the text of a card, such as its draft buttons (#240). */
+	footer?: ReactNode;
 	id?: string;
 	/** The options panel has the focus: the tools row stays. */
 	keepOpen: boolean;
@@ -173,7 +184,7 @@ export function ComposerCard({
 			// One seamless card: the text sits straight on the card colour with no
 			// box of its own, and the toolbar fades in only while it has focus.
 			className={cn(
-				"mx-4 mt-1 mb-3 flex scroll-mt-28 gap-3 rounded-2xl bg-muted/60 p-3 md:scroll-mt-20",
+				"group/card mx-4 mt-1 mb-3 flex scroll-mt-28 gap-3 rounded-2xl bg-muted/60 p-3 md:scroll-mt-20",
 				className
 			)}
 			data-quiet-flat=""
@@ -181,7 +192,10 @@ export function ComposerCard({
 			{...pictures.dropZone}
 		>
 			{avatar}
-			<div className="min-w-0 flex-1">{editor}</div>
+			<div className="min-w-0 flex-1">
+				{editor}
+				{footer}
+			</div>
 			{children}
 		</div>
 	);

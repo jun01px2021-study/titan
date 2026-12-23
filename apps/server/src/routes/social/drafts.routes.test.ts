@@ -12,10 +12,11 @@ import {
 	postDraftSchema,
 } from "@hype/contracts/post-drafts";
 import {
+	COMMENT_DRAFT_MAX,
+	DRAFT_TEXT_MAX,
 	POST_DRAFT_MAX,
 	POST_DRAFT_PICTURES_MAX,
 	POST_DRAFTS_PATH,
-	POST_MAX_LENGTH,
 } from "@hype/contracts/social-limits";
 
 import {
@@ -84,8 +85,8 @@ async function saved(
 	return postDraftSchema.parse(await res.json());
 }
 
-async function listed(user: SessionUser) {
-	const res = await send("GET", "", user);
+async function listed(user: SessionUser, path = "") {
+	const res = await send("GET", path, user);
 	expect(res.status).toBe(200);
 	return postDraftListSchema.parse(await res.json()).items;
 }
@@ -184,7 +185,7 @@ describe("saving", () => {
 		const url = "https://example.com/a.png";
 		const refused = await Promise.all([
 			save(user, id, { text: "  \n" }),
-			save(user, id, { text: "x".repeat(POST_MAX_LENGTH + 1) }),
+			save(user, id, { text: "x".repeat(DRAFT_TEXT_MAX + 1) }),
 			save(user, id, { pictures: ["not an address"] }),
 			save(user, id, {
 				pictures: Array.from(
@@ -213,10 +214,99 @@ describe("saving", () => {
 	});
 });
 
+describe("the boxes of the site", () => {
+	const ids = (items: { id: string }[]) => items.map((draft) => draft.id);
+
+	test("a comment comes back to its box and is in no list", async () => {
+		const user = await makeUser();
+		const id = randomUUID();
+		const place = {
+			box: "comments:64b0c0c0c0c0c0c0c0c0c0c0",
+			kind: "comment",
+			replyTo: "64b0c0c0c0c0c0c0c0c0c0c1",
+		} as const;
+		expect(await saved(user, id, place)).toMatchObject(place);
+		expect((await listed(user, "/boxes"))[0]).toMatchObject({ id, ...place });
+		expect(await listed(user)).toEqual([]);
+		expect(await listed(user, "?kind=thread")).toEqual([]);
+		// Posted: it is gone from the box.
+		await removed(user, `/${id}?posted=1`);
+		expect(await listed(user, "/boxes")).toEqual([]);
+	});
+
+	test("a thread keeps its title, tags and poll, with or without text", async () => {
+		const user = await makeUser();
+		const id = randomUUID();
+		const thread = {
+			locked: false,
+			pinned: false,
+			poll: { length: 7, options: ["Yes", ""], question: "Well?" },
+			tagIds: ["64b0c0c0c0c0c0c0c0c0c0c0"],
+			title: "A title",
+		};
+		await saved(user, id, {
+			box: "forum:new",
+			kind: "thread",
+			text: "",
+			thread,
+		});
+		expect((await listed(user, "?kind=thread"))[0]).toMatchObject({
+			box: "forum:new",
+			id,
+			kind: "thread",
+			thread,
+		});
+		expect(await listed(user)).toEqual([]);
+		// Tags alone are nothing to keep.
+		const bare = { ...thread, poll: null, title: " " };
+		const refused = await save(user, randomUUID(), {
+			kind: "thread",
+			text: "",
+			thread: bare,
+		});
+		expect(refused.status).toBe(400);
+	});
+
+	test("Save draft takes a post out of its box, into the list", async () => {
+		const user = await makeUser();
+		const id = randomUUID();
+		await saved(user, id, { box: "home" });
+		expect(ids(await listed(user, "/boxes"))).toEqual([id]);
+		await saved(user, id, { box: null });
+		expect(await listed(user, "/boxes")).toEqual([]);
+		expect(ids(await listed(user))).toEqual([id]);
+		const odd = await save(user, id, { box: "<b>" });
+		expect(odd.status).toBe(400);
+	});
+
+	test("comments never fill the list up: the oldest one goes", async () => {
+		const user = await makeUser();
+		const old = Array.from({ length: COMMENT_DRAFT_MAX }, () => randomUUID());
+		await db.PostDraftModel.insertMany(
+			old.map((_id, index) => ({
+				_id,
+				box: `comments:${index}`,
+				kind: "comment",
+				text: "kept",
+				updatedAt: new Date(1_700_000_000_000 + index),
+				userId: oid(user.id),
+			}))
+		);
+		const id = randomUUID();
+		await saved(user, id, { box: "comments:new", kind: "comment" });
+		const kept = ids(await listed(user, "/boxes"));
+		expect(kept).toHaveLength(COMMENT_DRAFT_MAX);
+		expect(kept[0]).toBe(id);
+		expect(kept).not.toContain(old[0] ?? "");
+		await saved(user, randomUUID());
+	});
+});
+
 describe("only the writer", () => {
 	test("signed out: 401 everywhere", async () => {
 		const id = randomUUID();
 		await expectError(await send("GET", "", null), 401, "UNAUTHORIZED");
+		await expectError(await send("GET", "/boxes", null), 401, "UNAUTHORIZED");
 		await expectError(await save(null, id), 401, "UNAUTHORIZED");
 		await expectError(
 			await send("DELETE", `/${id}`, null),
@@ -228,11 +318,12 @@ describe("only the writer", () => {
 	test("another player, staff included, cannot read, change or delete it", async () => {
 		const user = await makeUser();
 		const id = randomUUID();
-		await saved(user, id, { text: "mine" });
+		await saved(user, id, { box: "home", text: "mine" });
 		const others = await Promise.all([makeUser(), makeUser("admin")]);
 		await Promise.all(
 			others.map(async (other) => {
 				expect(await listed(other)).toEqual([]);
+				expect(await listed(other, "/boxes")).toEqual([]);
 				await expectError(
 					await save(other, id, { text: "theirs" }),
 					404,

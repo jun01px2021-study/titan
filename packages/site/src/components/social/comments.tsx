@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useComposer } from "@/components/composer/composer-context";
 import { requestComposerReply } from "@/components/composer/composer-events";
 import { replyCheck } from "@/components/composer/composer-state";
@@ -14,6 +14,7 @@ import { api, outcomeUncertain } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { errorMessage } from "@/lib/error-message";
 import { type AttachedPicture, withPictures } from "@/lib/picture-attachments";
+import type { DraftSession } from "@/lib/post-draft-session";
 import { CommentComposerCard } from "./comment-composer";
 import {
 	boxPlaceholder,
@@ -45,10 +46,12 @@ import {
 } from "./comment-threads";
 import { CommentsFrame, NoComments } from "./comments-frame";
 import { errorToast, rewardToast } from "./feedback";
+import { liveDrafts } from "./live-drafts";
 import { GatedComposer, gatePlace, heldNotice, replyGate } from "./reply-gate";
 import { SignInPrompt } from "./sign-in-prompt";
 import { SAMPLE_FEED_COMMENTS } from "./social-samples";
 import type { AuthorSummary, DailyReward, FeedComment } from "./types";
+import { useBoxDraft, useDraftWords, useOpenBar } from "./use-box-draft";
 import { useLinkedComment } from "./use-linked-comment";
 import { countOwnComment, readCountsAgain } from "./use-live-counts";
 
@@ -67,15 +70,33 @@ interface PostedComment {
 
 /** A comment on its way: what to put back if the server refuses it. */
 interface SentComment {
-	draft: string;
 	pendingId: string;
 	pictures: readonly AttachedPicture[];
 	reply: ReplyTarget | null;
+	session: DraftSession | null;
+}
+
+/** Whom the draft answers, once the comment is there. */
+function replyTargetOf(
+	id: string | null,
+	items: readonly FeedComment[],
+	viewerId: string | undefined
+): ReplyTarget | null {
+	const comment = id === null ? undefined : items.find((c) => c.id === id);
+	if (!comment) {
+		return null;
+	}
+	return {
+		comment,
+		// No mention of yourself on a reply to your own comment.
+		mention: comment.author.id === viewerId ? "" : mentionOf(comment.author),
+	};
 }
 
 /**
  * The comments of a post, or the replies of one comment on its own page
- * (`focus`), with a composer.
+ * (`focus`), with a composer. What is written in it is kept (#240) and is
+ * back in the box after a reload, as an answer to the same comment.
  */
 export function Comments({
 	postId,
@@ -108,17 +129,22 @@ export function Comments({
 	const floating = useComposer();
 	const bar = layout === "page" ? floating : null;
 	const invalidateMe = useInvalidateMe();
-	const [draft, setDraft] = useState("");
-	const draftNow = useRef(draft);
-	draftNow.current = draft;
-	const pictures = usePictureAttachments();
-	const [editorKey, setEditorKey] = useState(0);
+	const { key: draftKey, session } = useBoxDraft(
+		focus ? `comments:${postId}:${focus.id}` : `comments:${postId}`,
+		"comment"
+	);
+	const { replyTo: replyId, text: draft } = useDraftWords(session);
+	const pictures = usePictureAttachments(undefined, session?.pictures);
+	const [restarts, setRestarts] = useState(0);
+	const editorKey = `${draftKey}:${restarts}`;
 	const [focusComposer, setFocusComposer] = useState(false);
-	const [reply, setReply] = useState<ReplyTarget | null>(null);
 	/** The viewer's own new replies: they show however deep they are. */
 	const [mine, setMine] = useState<ReadonlySet<string>>(() => new Set());
 	const query = commentsQuery(postId, focus?.id);
 	const comments = useQuery(query);
+	const items = comments.data?.items ?? [];
+	const viewerId = me.data?.user.id;
+	const reply = replyTargetOf(replyId, items, viewerId);
 	const listId = focus?.id ?? postId;
 	const { linked, marked } = useLinkedComment(
 		listId,
@@ -130,11 +156,15 @@ export function Comments({
 			...old,
 			items: fn(old?.items ?? []),
 		}));
-	const restartEditor = (text: string, focusBox: boolean) => {
-		// The editor takes its text once, so a new text starts it again.
-		setDraft(text);
+	const restartEditor = (
+		text: string,
+		answers: string | null,
+		focusBox: boolean
+	) => {
+		session?.edit({ replyTo: answers, text });
+		// A new editor takes the focus, or gives it back.
 		setFocusComposer(focusBox);
-		setEditorKey((k) => k + 1);
+		setRestarts((k) => k + 1);
 	};
 
 	const attempt = useAttemptKey();
@@ -153,12 +183,12 @@ export function Comments({
 			if (sent) {
 				setItems((prev) => prev.filter((c) => c.id !== sent.pendingId));
 				onCountChange?.(-1);
-				// The text comes back to the box, unless a new one was started.
-				const empty = !draftNow.current && pictures.store.get().length === 0;
-				pictures.store.putBack(sent.pictures, outcomeUncertain(error), empty);
-				if (empty) {
-					setReply(sent.reply);
-					restartEditor(sent.draft, false);
+				// The text comes back to the box, unless a new one was started:
+				// then it is kept for the next time.
+				if (sent.session) {
+					sent.session.pictures.failed(sent.pictures, outcomeUncertain(error));
+					sent.session.sending(false);
+					liveDrafts.putBack(sent.session);
 				}
 			}
 			if (bar) {
@@ -176,8 +206,14 @@ export function Comments({
 			if (!viewer) {
 				return undefined;
 			}
+			// The box is empty at once, for the next comment.
+			session?.sending(true);
+			const gone = session?.pictures.send() ?? [];
+			setFocusComposer(false);
+			if (session) {
+				liveDrafts.fresh(session);
+			}
 			await queryClient.cancelQueries({ queryKey: query.queryKey });
-			const items = comments.data?.items ?? [];
 			const target = reply?.comment ?? focus;
 			const pending = pendingComment({
 				author: viewerAuthor(viewer, items),
@@ -191,24 +227,17 @@ export function Comments({
 			countOwnComment(queryClient, [postId, target?.id]);
 			onCountChange?.(1);
 			bar?.dispatch({ type: "submit" });
-			const sent: SentComment = {
-				draft,
-				pendingId: pending.id,
-				pictures: pictures.store.take(),
-				reply,
-			};
-			setReply(null);
-			restartEditor("", false);
 			window.requestAnimationFrame(() =>
 				document
 					.querySelector(`[data-comment-id="${pending.id}"]`)
 					?.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" })
 			);
-			return sent;
+			return { pendingId: pending.id, pictures: gone, reply, session };
 		},
 		onSuccess: ({ comment, reward }, _body, sent) => {
 			attempt.reset();
-			pictures.store.posted(sent?.pictures ?? []);
+			sent?.session?.posted().catch(() => undefined);
+			sent?.session?.pictures.posted(sent.pictures);
 			setItems((prev) => {
 				const rest = prev.filter(
 					(c) => c.id !== sent?.pendingId && c.id !== comment.id
@@ -231,30 +260,29 @@ export function Comments({
 	});
 
 	const page = layout === "page";
-	const items = comments.data?.items ?? [];
-	const viewerId = me.data?.user.id;
 	const gate = replyGate(comments.data?.rules, Boolean(me.data), closed);
 	const hasDraft = holdsDraft(draft, pictures.has, reply);
 	useBarDraft(bar, hasDraft);
+	useOpenBar(bar, session);
 
 	const replyTo = (comment: FeedComment) => {
-		// No mention of yourself on a reply to your own comment.
-		const mention =
-			comment.author.id === viewerId ? "" : mentionOf(comment.author);
-		setReply({ comment, mention });
-		restartEditor(startReply(draft, reply?.mention ?? "", mention), true);
+		const mention = replyTargetOf(comment.id, [comment], viewerId)?.mention;
+		restartEditor(
+			startReply(draft, reply?.mention ?? "", mention ?? ""),
+			comment.id,
+			true
+		);
 		if (bar) {
 			requestComposerReply();
 		}
 	};
 	const cancelReply = () => {
 		if (reply) {
-			restartEditor(stopReply(draft, reply.mention), false);
+			restartEditor(stopReply(draft, reply.mention), null, false);
 		}
-		setReply(null);
 	};
 	const editDraft = (value: string) => {
-		setDraft(value);
+		session?.edit({ text: value });
 		bar?.dispatch({ type: "edit" });
 	};
 	const send = () => {
@@ -266,7 +294,9 @@ export function Comments({
 				return;
 			}
 		}
-		if (!(content && pictures.ready)) {
+		// Whom it answers is not known before the comments are there.
+		const waits = replyId !== null && comments.isPending;
+		if (!(session && content && pictures.ready) || waits) {
 			return;
 		}
 		const target = reply?.comment ?? focus;
@@ -295,8 +325,7 @@ export function Comments({
 				hasDraft={hasDraft}
 				onCancel={() => {
 					pictures.store.clear();
-					setReply(null);
-					restartEditor("", false);
+					restartEditor("", null, false);
 				}}
 				onChange={editDraft}
 				onSend={send}
