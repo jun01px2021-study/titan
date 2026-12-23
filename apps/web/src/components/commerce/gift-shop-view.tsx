@@ -24,6 +24,7 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
+import { Spinner } from "@hype/ui/components/spinner";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CreditCardIcon, GiftIcon } from "lucide-react";
 import { useRef, useState } from "react";
@@ -55,7 +56,7 @@ import { ItemCard } from "./item-card";
 import { ITEM_TILES } from "./item-tiles";
 import { ItemImage, QualityTag } from "./item-visuals";
 import { OwnedCount } from "./owned-count";
-import { startCheckout } from "./polar-checkout";
+import { useCheckout } from "./polar-checkout";
 import { RecipientPicker } from "./recipient-picker";
 import type { GiftShop, Recipient, ShopItem } from "./types";
 import { toastError } from "./use-api-error";
@@ -97,6 +98,7 @@ export function GiftShopView({
 	const { data: meta } = useCommerceMeta();
 	// Card payments are 18+: hidden for a player who said they are under 18.
 	const minor = useIsMinor();
+	const checkout = useCheckout();
 	const [selected, setSelected] = useState<{
 		item: ShopItem;
 		kind: Kind;
@@ -154,10 +156,11 @@ export function GiftShopView({
 								</CardHeader>
 								<CardContent>
 									<Button
-										onClick={() => startCheckout("exp-pack")}
+										disabled={checkout.pending}
+										onClick={() => checkout.start("exp-pack")}
 										variant="outline"
 									>
-										<CreditCardIcon />
+										{checkout.pending ? <Spinner /> : <CreditCardIcon />}
 										Buy with card
 									</Button>
 								</CardContent>
@@ -463,7 +466,7 @@ function GiftDialog({
 function RealMoneyGiftCard() {
 	const { data: me } = useMe();
 	const [recipient, setRecipient] = useState<Recipient | null>(null);
-	const [pending, setPending] = useState(false);
+	const { pending, start } = useCheckout();
 	return (
 		<Card size="sm">
 			<CardHeader>
@@ -484,13 +487,9 @@ function RealMoneyGiftCard() {
 				)}
 				<Button
 					disabled={pending || !me}
-					onClick={async () => {
-						setPending(true);
-						await startCheckout("giftcard", { recipientId: recipient?.id });
-						setPending(false);
-					}}
+					onClick={() => start("giftcard", { recipientId: recipient?.id })}
 				>
-					<CreditCardIcon />
+					{pending ? <Spinner /> : <CreditCardIcon />}
 					{me ? "Buy gift card" : "Sign in to buy"}
 				</Button>
 			</CardContent>

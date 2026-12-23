@@ -1,6 +1,7 @@
 "use client";
 
 import type { CheckoutResponse, CheckoutSlug } from "@hype/contracts/commerce";
+import { useEffect, useState } from "react";
 import {
 	isAdultGateClosed,
 	withAdultCheck,
@@ -13,12 +14,13 @@ export type PolarSlug = CheckoutSlug;
 
 /**
  * Start a card checkout. The API server creates it at Polar (product, price,
- * no discount codes or trials) and returns the hosted checkout URL.
+ * no discount codes or trials) and returns the hosted checkout URL. True when
+ * the browser is on its way there.
  */
-export async function startCheckout(
+async function startCheckout(
 	slug: CheckoutSlug,
 	options: { recipientId?: string } = {}
-): Promise<void> {
+): Promise<boolean> {
 	try {
 		// Card payments are 18+: asks once when the account has no 18+ answer.
 		const { url } = await withAdultCheck(() =>
@@ -28,10 +30,39 @@ export async function startCheckout(
 			})
 		);
 		window.location.assign(url);
+		return true;
 	} catch (error) {
-		if (isAdultGateClosed(error)) {
-			return;
+		if (!isAdultGateClosed(error)) {
+			toastError(error, "Could not start the checkout");
 		}
-		toastError(error, "Could not start the checkout");
+		return false;
 	}
+}
+
+/**
+ * A button that opens the payment page. `pending` from the press until the
+ * browser has left, so the page never looks as if nothing happened (#1533).
+ */
+export function useCheckout() {
+	const [pending, setPending] = useState(false);
+	useEffect(() => {
+		// Back from the payment page, the browser may show this page as it was.
+		const back = (event: PageTransitionEvent) => {
+			if (event.persisted) {
+				setPending(false);
+			}
+		};
+		window.addEventListener("pageshow", back);
+		return () => window.removeEventListener("pageshow", back);
+	}, []);
+	const start = async (
+		slug: CheckoutSlug,
+		options?: { recipientId?: string }
+	) => {
+		setPending(true);
+		if (!(await startCheckout(slug, options))) {
+			setPending(false);
+		}
+	};
+	return { pending, start };
 }

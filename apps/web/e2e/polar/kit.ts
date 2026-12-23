@@ -242,7 +242,14 @@ async function fillCard(frame: FrameLocator, number: string) {
 export async function openCheckout(player: Player) {
 	const { page } = player;
 	await page.goto("/plus");
-	await page.getByRole("button", { exact: true, name: "Subscribe" }).click();
+	const button = page.getByRole("button", { exact: true, name: "Subscribe" });
+	// A press before the page has woken up does nothing: press until it asks.
+	await expect(async () => {
+		const asked = page.waitForRequest(/\/api\/commerce\/checkout$/, {
+			timeout: 5000,
+		});
+		await Promise.all([asked, button.click({ timeout: 5000 })]);
+	}).toPass({ timeout: 60_000 });
 	await page.waitForURL(/sandbox\.polar\.sh\/checkout/, { timeout: 60_000 });
 	const email = page.getByRole("textbox", { name: "Email" });
 	await expect(email).toBeVisible({ timeout: 60_000 });

@@ -11,6 +11,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
+import { Spinner } from "@hype/ui/components/spinner";
 import { useMutation } from "@tanstack/react-query";
 import { CreditCardIcon, KeyRoundIcon } from "lucide-react";
 import Link from "next/link";
@@ -28,7 +29,7 @@ import { toast } from "@/lib/toast";
 import { cardPrice } from "./format";
 import { useInvalidateCommerce } from "./hooks";
 import { KEY_PLANS } from "./plus-perks";
-import { startCheckout } from "./polar-checkout";
+import { useCheckout } from "./polar-checkout";
 import type { CardPlan } from "./types";
 import { toastError } from "./use-api-error";
 
@@ -43,6 +44,7 @@ export function SubscribeCard({
 	const { data: me } = useMe();
 	// Card payments are 18+: hidden for a player who said they are under 18.
 	const minor = useIsMinor();
+	const checkout = useCheckout();
 	return (
 		<Card size="sm">
 			<CardHeader>
@@ -70,11 +72,11 @@ export function SubscribeCard({
 			<CardFooter className="gap-2">
 				{me && !minor ? (
 					<Button
-						disabled={!available}
-						onClick={() => startCheckout("titan-plus")}
+						disabled={!available || checkout.pending}
+						onClick={() => checkout.start("titan-plus")}
 						variant="plus"
 					>
-						<CreditCardIcon />
+						{checkout.pending ? <Spinner /> : <CreditCardIcon />}
 						{available ? "Subscribe" : "Unavailable right now"}
 					</Button>
 				) : null}
