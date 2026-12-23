@@ -1,0 +1,228 @@
+// titan-tf2loadout — TF2 loadouts made on titan.tf (titantf/titan#1726).
+// On titan.tf a player builds a loadout per class from every item in TF2:
+// weapons with skins, Australium, killstreaks and Festivizers, hats with paint,
+// styles and unusual effects, and a taunt. In the game they get it at each
+// spawn and resupply, whatever is in their Steam backpack.
+//
+// The order in a weapon slot: a Legend's weapon (titan-legends), a weapon kept
+// from MvM (titan-robotweapons), the TF2 loadout, the player's own item. The
+// loadout's hats come first; the player's own stay when they share no place on
+// the body with one of them, up to three hats in all.
+//
+// The items are plain TF2 items with TF2's own stats, made by the server. They
+// never leave the server: TF2 takes them away at the next resupply, on a class
+// change and on death like any other item, and a dropped one is removed. They
+// are no Titan items either. x1000 stats (tf2x1000) and MvM upgrades
+// (titan-mvm) go on them as on the player's own. Needs tf2attributes and
+// tf_econ_data.
+//
+// Bots, bosses, giants and players with a robot's model keep what they have.
+// Modes with their own weapons and matches give the hats and the taunt, but no
+// weapons: the same list as for weapons kept from MvM (titan/loadout-off).
+//
+// Modules (titan-tf2loadout/*.sp): pure (rules, tested), fetch (the loadouts of
+// each player, from the site), items (making one item), weapons, hats, give
+// (after a spawn or resupply), menu (!tf2loadout, also in !loadout). The taunt
+// is played by titan-cosmetics (taunt_loadout.sp), which asks here.
+#pragma semicolon 1
+#pragma newdecls required
+
+#include <sourcemod>
+#include <sdktools>
+#include <sdkhooks>
+#include <tf2>
+#include <tf2_stocks>
+#include <ripext>
+#include <titan/version>
+#include <titan/common/chat>
+#include <titan/common/entity>
+#include <titan/common/tf2>
+#include <titan/found-weapon-rules>
+#include <titan/giant>
+#include <titan/menu>
+#include <titan/skin-copy>
+#undef REQUIRE_PLUGIN
+#include <titan/api>
+#include <titan/modes>
+#include <titan/mvm-upgrades>
+#include <titan/tf2loadout>
+#include <titan/x1000>
+#include <tf2attributes>
+#define REQUIRE_PLUGIN
+
+// tf_econ_data (vendored; no include in the repo): declared here, optional.
+native bool TF2Econ_GetItemName(int defindex, char[] buffer, int maxlen);
+native bool TF2Econ_GetItemClassName(int defindex, char[] buffer, int maxlen);
+native int TF2Econ_GetItemLoadoutSlot(int defindex, TFClassType playerClass);
+native bool TF2Econ_TranslateWeaponEntForClass(char[] buffer, int maxlen, TFClassType playerClass);
+native int TF2Econ_GetItemEquipRegionMask(int defindex);
+native int TF2Econ_GetItemEquipRegionGroupBits(int defindex);
+native bool TF2Econ_GetParticleAttributeSystemName(int particleIndex, char[] buffer, int maxlen);
+
+// Freak Fortress, only on its own maps.
+native int FF2_GetBossIndex(int client);
+
+#include "titan-tf2loadout/pure.sp"
+
+ConVar g_cvEnabled;
+bool g_bApi;
+bool g_bAttrib;
+bool g_bEcon;
+GlobalForward g_hOnGiven;
+
+#include "titan-tf2loadout/fetch.sp"
+#include "titan-tf2loadout/items.sp"
+#include "titan-tf2loadout/weapons.sp"
+#include "titan-tf2loadout/hats.sp"
+#include "titan-tf2loadout/give.sp"
+#include "titan-tf2loadout/menu.sp"
+
+public Plugin myinfo =
+{
+	name = "Titan TF2 Loadouts",
+	author = "Titan",
+	description = "Weapons, hats and a taunt from the TF2 loadout a player made on titan.tf",
+	version = TITAN_VERSION,
+	url = "https://titan.tf"
+};
+
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
+{
+	MarkNativeAsOptional("TF2Econ_GetItemName");
+	MarkNativeAsOptional("TF2Econ_GetItemClassName");
+	MarkNativeAsOptional("TF2Econ_GetItemLoadoutSlot");
+	MarkNativeAsOptional("TF2Econ_TranslateWeaponEntForClass");
+	MarkNativeAsOptional("TF2Econ_GetItemEquipRegionMask");
+	MarkNativeAsOptional("TF2Econ_GetItemEquipRegionGroupBits");
+	MarkNativeAsOptional("TF2Econ_GetParticleAttributeSystemName");
+	MarkNativeAsOptional("FF2_GetBossIndex");
+	CreateNative("TitanTf2Loadout_HasKillstreak", Native_HasKillstreak);
+	CreateNative("TitanTf2Loadout_GetTaunt", Native_GetTaunt);
+	RegPluginLibrary("titan-tf2loadout");
+	return APLRes_Success;
+}
+
+public void OnPluginStart()
+{
+	g_cvEnabled = CreateConVar("titan_tf2loadout_enabled", "1",
+		"TF2 loadouts made on titan.tf (#1726): 0 off, 1 on but no weapons in modes with their own and in matches, 2 on everywhere", _, true, 0.0, true, 2.0);
+	AutoExecConfig(true, "titan-tf2loadout");
+	g_hOnGiven = new GlobalForward("TitanTf2Loadout_OnGiven", ET_Ignore, Param_Cell);
+
+	g_bApi = LibraryExists(TITAN_API_LIBRARY);
+	g_bAttrib = LibraryExists("tf2attributes");
+	g_bEcon = LibraryExists("tf_econ_data");
+	Fetch_Start();
+	Items_Start();
+	Give_Start();
+	Menu_Start();
+}
+
+public void OnLibraryAdded(const char[] name)
+{
+	if (StrEqual(name, "tf2attributes"))
+	{
+		g_bAttrib = true;
+	}
+	else if (StrEqual(name, "tf_econ_data"))
+	{
+		g_bEcon = true;
+	}
+	else if (StrEqual(name, TITAN_API_LIBRARY))
+	{
+		g_bApi = true;
+		Fetch_LoadAll();
+	}
+}
+
+public void OnLibraryRemoved(const char[] name)
+{
+	if (StrEqual(name, "tf2attributes"))
+	{
+		g_bAttrib = false;
+	}
+	else if (StrEqual(name, "tf_econ_data"))
+	{
+		g_bEcon = false;
+	}
+	else if (StrEqual(name, TITAN_API_LIBRARY))
+	{
+		g_bApi = false;
+	}
+}
+
+/** Every map start, and a load in the middle of a map: the players are here already. */
+public void OnConfigsExecuted()
+{
+	Fetch_LoadAll();
+}
+
+public void OnMapEnd()
+{
+	Fetch_Reset();
+	Give_Reset();
+}
+
+public void OnClientDisconnect(int client)
+{
+	Fetch_Forget(client);
+	Give_Forget(client);
+}
+
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	Weapons_OnEntityCreated(entity, classname);
+}
+
+/** A player on the server, not a bot or SourceTV. */
+bool Tf2L_IsHuman(int client)
+{
+	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);
+}
+
+/** Everything that makes the items is here. */
+bool Tf2L_Ready()
+{
+	return g_cvEnabled.IntValue != 0 && g_bAttrib && g_bEcon;
+}
+
+/** Why loadout weapons are off now, PvpOff_None when they are on. titan_tf2loadout_enabled 2: on everywhere. */
+PvpOff Tf2L_Off()
+{
+	if (g_cvEnabled.IntValue == 2)
+	{
+		return PvpOff_None;
+	}
+	char mode[64];
+	if (GetFeatureStatus(FeatureType_Native, "TitanMode_GetId") == FeatureStatus_Available)
+	{
+		TitanMode_GetId(mode, sizeof(mode));
+	}
+	return Pvp_OffFor(Titan_IsMvM(), mode, Tf2L_IsOn("mp_tournament"), GameRules_GetProp("m_bPlayingMedieval") != 0,
+		Tf2L_IsOn("mp_stalemate_meleeonly") && GameRules_GetRoundState() == RoundState_Stalemate);
+}
+
+bool Tf2L_IsOn(const char[] convar)
+{
+	ConVar cv = FindConVar(convar);
+	return cv != null && cv.BoolValue;
+}
+
+public any Native_HasKillstreak(Handle plugin, int params)
+{
+	return Weapons_HasKillstreak(GetNativeCell(1), GetNativeCell(2));
+}
+
+public any Native_GetTaunt(Handle plugin, int params)
+{
+	int client = GetNativeCell(1);
+	char effect[128];
+	int defindex = Give_Taunt(client, effect, sizeof(effect));
+	if (defindex == -1)
+	{
+		return false;
+	}
+	SetNativeCellRef(2, defindex);
+	SetNativeString(3, effect, GetNativeCell(4));
+	return true;
+}

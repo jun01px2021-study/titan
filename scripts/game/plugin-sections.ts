@@ -39,5 +39,6 @@ export const PLUGIN_SECTIONS: Record<string, string> = {
 	"titan-server": "Server, links and fun",
 	"titan-store": "Shop and website",
 	"titan-supply": "Supply drops and loot",
+	"titan-tf2loadout": "TF2 loadouts",
 	"titan-legends": "Defeat the 7 Legends",
 };

@@ -1,0 +1,177 @@
+// titan-tf2loadout: !tf2loadout, the "TF2 Loadouts" page of !loadout (#1726):
+// the player's saved loadouts for the class they play, last edited first. A
+// pick is saved on titan.tf, so it is the same on every server; it counts from
+// the next resupply. Loadouts are made on titan.tf.
+
+#define TF2L_MENU_OWN "-"
+
+/* The class each player's open list is for. */
+static int s_iMenuClass[MAXPLAYERS + 1];
+
+void Menu_Start()
+{
+	RegConsoleCmd("sm_tf2loadout", Command_Tf2Loadout, "Pick your TF2 loadout from titan.tf for the class you play");
+	RegConsoleCmd("sm_tf2loadouts", Command_Tf2Loadout, "Pick your TF2 loadout from titan.tf for the class you play");
+}
+
+public Action Command_Tf2Loadout(int client, int args)
+{
+	if (!Tf2L_IsHuman(client))
+	{
+		return Plugin_Handled;
+	}
+	int classType = view_as<int>(TF2_GetPlayerClass(client));
+	PvpOff off = Tf2L_Off();
+	char steamId[32];
+	if (!Tf2L_Ready())
+	{
+		Titan_PrintToChat(client, "TF2 loadouts are off on this server.");
+	}
+	else if (!Fetch_IsOn(client))
+	{
+		Titan_PrintToChat(client, "TF2 loadouts are off at the moment.");
+	}
+	else if (classType < 1 || classType > 9)
+	{
+		Titan_PrintToChat(client, "Join a team and pick a class first: a TF2 loadout is for one class.");
+	}
+	else if (!g_bApi || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
+	{
+		Titan_PrintToChat(client, "Your TF2 loadouts can not be loaded now. Try again in a minute.");
+	}
+	else
+	{
+		if (off == PvpOff_Mode || off == PvpOff_Match)
+		{
+			char reason[64];
+			Pvp_Reason(off, reason, sizeof(reason));
+			Titan_PrintToChat(client, "You get the hats and the taunt of a TF2 loadout here, not its weapons: %s.", reason);
+		}
+		char path[96], number[4];
+		Format(path, sizeof(path), "/players/%s/tf2-loadouts/saved", steamId);
+		IntToString(classType, number, sizeof(number));
+		StringMap query = new StringMap();
+		query.SetString("classType", number);
+		s_iMenuClass[client] = classType;
+		TitanAPI_Get(path, query, Menu_OnSaved, GetClientUserId(client));
+		delete query;
+	}
+	return Plugin_Handled;
+}
+
+/** The player's saved loadouts for the class of s_iMenuClass. */
+public void Menu_OnSaved(int httpStatus, JSON body, const char[] error, any userId)
+{
+	int client = GetClientOfUserId(userId);
+	if (!Tf2L_IsHuman(client))
+	{
+		return;
+	}
+	JSONObject root = view_as<JSONObject>(body);
+	if (httpStatus != 200 || root == null || !root.HasKey("loadouts"))
+	{
+		Titan_PrintToChat(client, "Your TF2 loadouts can not be loaded now. Try again in a minute.");
+		return;
+	}
+	char className[16];
+	Titan_ClassName(view_as<TFClassType>(s_iMenuClass[client]), className, sizeof(className));
+	className[0] = CharToUpper(className[0]);
+	JSONArray saved = view_as<JSONArray>(root.Get("loadouts"));
+	Menu menu = new Menu(Menu_OnPick);
+	Titan_MenuTitle(menu, "Loadout -> TF2 Loadouts\n%s%s", className, saved.Length == 0 ? ": none yet.\nMake one on titan.tf" : "");
+	bool inUse = false;
+	for (int i = 0; i < saved.Length; i++)
+	{
+		JSONObject one = view_as<JSONObject>(saved.Get(i));
+		char slug[24], name[64], row[80];
+		one.GetString("slug", slug, sizeof(slug));
+		one.GetString("name", name, sizeof(name));
+		bool active = one.GetBool("active");
+		delete one;
+		TitanAPI_SanitizeRemoteText(name, sizeof(name));
+		TitanMenu_Fit(row, sizeof(row), name, active ? TITAN_MENU_WIDTH - 9 : TITAN_MENU_WIDTH);
+		if (active)
+		{
+			inUse = true;
+			StrCat(row, sizeof(row), " (in use)");
+		}
+		menu.AddItem(slug, row);
+	}
+	delete saved;
+	menu.AddItem(TF2L_MENU_OWN, inUse ? "Your own TF2 items" : "Your own TF2 items (in use)");
+	menu.ExitBackButton = CommandExists("sm_loadout");
+	menu.Display(client, MENU_TIME_FOREVER);
+}
+
+public int Menu_OnPick(Menu menu, MenuAction action, int client, int item)
+{
+	if (action == MenuAction_End)
+	{
+		delete menu;
+	}
+	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack && Tf2L_IsHuman(client))
+	{
+		FakeClientCommand(client, "sm_loadout");
+	}
+	else if (action == MenuAction_Select)
+	{
+		char slug[24];
+		menu.GetItem(item, slug, sizeof(slug));
+		Menu_Save(client, slug);
+	}
+	return 0;
+}
+
+/** The pick goes to titan.tf, which answers with the player's loadouts. */
+static void Menu_Save(int client, const char[] slug)
+{
+	char steamId[32];
+	if (Fetch_IsPicking(client))
+	{
+		return; // the last pick is on its way
+	}
+	if (!g_bApi || GetFeatureStatus(FeatureType_Native, "TitanAPI_Post") != FeatureStatus_Available
+		|| !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
+	{
+		Titan_PrintToChat(client, "Your pick could not be saved. Try again in a minute.");
+		return;
+	}
+	JSONObject body = new JSONObject();
+	body.SetString("steamId", steamId);
+	body.SetInt("classType", s_iMenuClass[client]);
+	if (StrEqual(slug, TF2L_MENU_OWN))
+	{
+		body.SetNull("slug");
+	}
+	else
+	{
+		body.SetString("slug", slug);
+	}
+	Fetch_SetPicking(client, true);
+	TitanAPI_Post("/tf2-loadout", body, Menu_OnSavedPick, GetClientUserId(client));
+	delete body;
+}
+
+public void Menu_OnSavedPick(int httpStatus, JSON body, const char[] error, any userId)
+{
+	int client = GetClientOfUserId(userId);
+	if (!Tf2L_IsHuman(client))
+	{
+		return;
+	}
+	Fetch_SetPicking(client, false);
+	if (!Fetch_Take(client, httpStatus, body, error))
+	{
+		Titan_PrintToChat(client, "Your pick could not be saved. Try again in a minute.");
+		return;
+	}
+	Tf2Loadout loadout;
+	if (Fetch_Loadout(client, s_iMenuClass[client], loadout))
+	{
+		Titan_PrintToChat(client, "TF2 loadout: %s. You get it at your next resupply.", loadout.name);
+	}
+	else
+	{
+		Titan_PrintToChat(client, "You use your own TF2 items again from your next resupply.");
+	}
+}

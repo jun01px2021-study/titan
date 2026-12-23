@@ -15,7 +15,7 @@
 //
 // Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_menu, skin_apply, skin_statue, skin_cast_data,
 // skin_cast, skin_stock, skin_copy, skin_covers, skin_weapons, ragdolls, body, respawn_data, respawn, thirdperson, taunt_data,
-// taunt, custom_taunts_rows, custom_taunts_owned, custom_taunts_dance, custom_taunts, pose, zombie,
+// taunt, taunt_loadout, custom_taunts_rows, custom_taunts_owned, custom_taunts_dance, custom_taunts, pose, zombie,
 // speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets.
 //
 // Footprints, killstreaks, sheens, building hats, say sounds, the spray rules and the pet used
@@ -50,6 +50,7 @@
 #include <tf2attributes>
 #include <titan/cheats>
 #include <titan/store>
+#include <titan/tf2loadout>
 #define REQUIRE_PLUGIN
 // TF2Items is not part of the pinned runtime (game/vendor/lock.json): an
 // optional extension, so the plugin loads without it and only the features
@@ -83,6 +84,7 @@
 #include "titan-cosmetics/thirdperson.sp"
 #include "titan-cosmetics/taunt_data.sp"
 #include "titan-cosmetics/taunt.sp"
+#include "titan-cosmetics/taunt_loadout.sp"
 #include "titan-cosmetics/custom_taunts_rows.sp"
 #include "titan-cosmetics/custom_taunts_owned.sp"
 #include "titan-cosmetics/custom_taunts_dance.sp"
@@ -210,6 +212,7 @@ public void OnMapStart()
 	SkinFitted_OnMapStart();
 	BodiesOff_OnMapStart();
 	CustomTaunts_OnMapStart();
+	TauntLoadout_OnMapStart();
 }
 
 public void OnMapEnd()
@@ -240,6 +243,7 @@ public void OnClientDisconnect(int client)
 {
 	Ragdolls_Reset(client);
 	CustomTaunts_OnDisconnect(client);
+	TauntLoadout_Remove(client);
 	Respawn_Remove(client);
 	Zombie_OnDisconnect(client);
 	Speak_OnDisconnect(client);
@@ -351,6 +355,7 @@ public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast
 	bool feign = (event.GetInt("death_flags") & 32) != 0;
 	// First: the body must look like the player, not like the taunt's model.
 	TauntDance_Stop(client, false);
+	TauntLoadout_Remove(client);
 	SkinApply_OnDeath(client, feign);
 	if (!BodiesOff_OnDeath(client))
 	{
@@ -405,6 +410,12 @@ public void Event_PlayerClass(Event event, const char[] name, bool dontBroadcast
 	}
 }
 
+/** Weapons of the player's TF2 loadout came after their own (#1726): the chosen sheen goes on those too. */
+public void TitanTf2Loadout_OnGiven(int client)
+{
+	Killstreak_ApplySheen(client);
+}
+
 public void TF2_OnConditionAdded(int client, TFCond condition)
 {
 	// Bots too: the live test drives the skin on bots (skin_livetest.sp).
@@ -416,6 +427,7 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
 	if (Titan_HidesCondition(condition))
 	{
 		Respawn_Remove(client);
+		TauntLoadout_Remove(client);
 	}
 	else if (condition == TFCond_Zoomed)
 	{
@@ -428,6 +440,7 @@ public void TF2_OnConditionRemoved(int client, TFCond condition)
 	if (condition == TFCond_Taunting)
 	{
 		TauntDance_Stop(client, true);
+		TauntLoadout_Remove(client);
 	}
 	SkinApply_OnCondition(client, condition, false);
 	if (!Cosmetics_IsHuman(client) || !IsPlayerAlive(client))

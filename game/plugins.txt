@@ -42,3 +42,4 @@ titan-saysounds.sp
 titan-robotweapons.sp
 titan-autoplay.sp
 titan-partner.sp
+titan-tf2loadout.sp

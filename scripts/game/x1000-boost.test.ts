@@ -88,10 +88,11 @@ describe("x1000 stats for a picked-up weapon (#1601)", () => {
 		);
 	});
 
-	test("both plugins ask for it after the weapon has its stats, before its ammo", () => {
+	test("every plugin asks for it after the weapon has its stats, before its ammo", () => {
 		for (const [file, weapon] of [
 			["titan-robotweapons/equip.sp", "weapon"],
 			["titan-legends/weapon-give.sp", "item"],
+			["titan-tf2loadout/weapons.sp", "weapon"],
 		]) {
 			const text = read(`${SCRIPTING}/${file}`);
 			const at = text.indexOf(`TitanX1000_Boost(client, ${weapon});`);
@@ -106,8 +107,12 @@ describe("x1000 stats for a picked-up weapon (#1601)", () => {
 		}
 	});
 
-	test("neither plugin needs tf2x1000: Machine Attacks and Idle unload it", () => {
-		for (const file of ["titan-robotweapons.sp", "titan-legends.sp"]) {
+	test("no plugin needs tf2x1000: Machine Attacks and Idle unload it", () => {
+		for (const file of [
+			"titan-robotweapons.sp",
+			"titan-legends.sp",
+			"titan-tf2loadout.sp",
+		]) {
 			const text = read(`${SCRIPTING}/${file}`);
 			const before = text.slice(0, text.indexOf("#include <titan/x1000>"));
 			expect(before.lastIndexOf("#undef REQUIRE_PLUGIN"), file).toBeGreaterThan(

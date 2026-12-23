@@ -442,7 +442,7 @@ free (`TITAN_ENTITY_RESERVE`), so that room stays for the game. Every 5 s it als
 weapons nobody holds (`titan_fix_orphan_weapons`, titantf/titan#39): a player the engine cannot hand
 a weapon to leaves one in the world on every spawn and resupply.
 `tf2-comp-fixes` has every fix off by default. `tf_econ_data` and `tf2items_giveweapon` stay out of the
-list: the mode configs load them and `unload_gamemodes.cfg` unloads them.
+list: `unload_gamemodes.cfg` loads the first on every map (TF2 loadouts, titantf/titan#1726), the mode configs the second.
 
 The public MvM server also loads the set of the old MvM and Machine Attacks servers (titantf/titan#593):
 

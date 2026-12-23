@@ -1,0 +1,267 @@
+// titan-tf2loadout: the weapons of a loadout (#1726), each in place of the
+// player's own weapon of that slot. A weapon of titan-robotweapons (0.15 s
+// after the resupply) stands in its slot already and stays; a Legend's comes
+// after ours (0.2 s) and takes the slot. A Spy keeps their Sapper and Disguise
+// Kit, an Engineer their PDAs and toolbox. No free ammo: a slot that was not
+// full stays as it was (a weapon let go of in the field, #1468).
+
+/* What stood in the slot when TF2 gave the player their items (client * TF2L_SLOTS + slot): 0 for
+   no weapon, INVALID_ENT_REFERENCE when the slot is not ours to fill. */
+static int s_iOwnRef[(MAXPLAYERS + 1) * TF2L_SLOTS];
+/* What this plugin put there (a weapon, or boots, a shield or a backpack). */
+static int s_iGivenRef[(MAXPLAYERS + 1) * TF2L_SLOTS];
+/* It has a killstreak of its own. */
+static bool s_bStreak[(MAXPLAYERS + 1) * TF2L_SLOTS];
+
+void Weapons_Forget(int client)
+{
+	for (int slot = 0; slot < TF2L_SLOTS; slot++)
+	{
+		int i = client * TF2L_SLOTS + slot;
+		s_iOwnRef[i] = INVALID_ENT_REFERENCE;
+		s_iGivenRef[i] = INVALID_ENT_REFERENCE;
+		s_bStreak[i] = false;
+	}
+}
+
+/** The weapon in the slot as a reference, 0 for none. */
+static int Weapons_InSlot(int client, int slot)
+{
+	int weapon = GetPlayerWeaponSlot(client, slot);
+	return weapon == -1 ? 0 : EntIndexToEntRef(weapon);
+}
+
+/** `own`: TF2 gave the player their items just now. Else (upgrades refunded) only our weapons are made again. */
+void Weapons_Remember(int client, bool own)
+{
+	for (int slot = 0; slot < TF2L_SLOTS; slot++)
+	{
+		int i = client * TF2L_SLOTS + slot;
+		int now = Weapons_InSlot(client, slot);
+		s_iOwnRef[i] = own || (now != 0 && now == s_iGivenRef[i]) ? now : INVALID_ENT_REFERENCE;
+		if (own)
+		{
+			s_iGivenRef[i] = INVALID_ENT_REFERENCE;
+			s_bStreak[i] = false;
+		}
+	}
+}
+
+/** Something of the loadout still stands in one of the player's slots. */
+bool Weapons_HasAny(int client)
+{
+	for (int slot = 0; slot < TF2L_SLOTS; slot++)
+	{
+		if (EntRefToEntIndex(s_iGivenRef[client * TF2L_SLOTS + slot]) > MaxClients)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool Weapons_HasKillstreak(int client, int weapon)
+{
+	if (!Tf2L_IsHuman(client) || weapon <= MaxClients)
+	{
+		return false;
+	}
+	for (int slot = 0; slot < TF2L_SLOTS; slot++)
+	{
+		int i = client * TF2L_SLOTS + slot;
+		if (s_bStreak[i] && EntRefToEntIndex(s_iGivenRef[i]) == weapon)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** The loadout's weapons for this class; what was given goes on `list`. */
+void Weapons_Give(int client, TFClassType cls, PvpOff off, char[] list, int maxlen)
+{
+	int active = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	int out = -1;
+	for (int slot = 0; slot < TF2L_SLOTS; slot++)
+	{
+		if (active != -1 && GetPlayerWeaponSlot(client, slot) == active)
+		{
+			out = slot;
+		}
+	}
+	int count = Fetch_Count(client);
+	for (int i = 0; i < count; i++)
+	{
+		Tf2Item item;
+		Fetch_Get(client, i, item);
+		if (item.classType != view_as<int>(cls) || item.slot == Tf2Slot_Cosmetic || item.slot == Tf2Slot_Taunt
+			|| !Tf2L_GivesIn(item.slot, off))
+		{
+			continue;
+		}
+		int slot = Tf2L_WeaponSlot(item.classType, TF2Econ_GetItemLoadoutSlot(item.defindex, cls));
+		if (slot == -1 || s_iOwnRef[client * TF2L_SLOTS + slot] != Weapons_InSlot(client, slot)
+			|| (slot == 4 && TF2_IsPlayerInCondition(client, TFCond_Cloaked)))
+		{
+			continue;
+		}
+		if (Weapons_Put(client, slot, cls, item))
+		{
+			Give_AddName(list, maxlen, item.defindex);
+		}
+	}
+	if (out == -1 || GetPlayerWeaponSlot(client, out) == active)
+	{
+		return;
+	}
+	// The weapon in their hands was replaced; by boots or a shield: the first weapon they have.
+	for (int slot = 0; slot <= 2 && GetPlayerWeaponSlot(client, out) == -1; slot++)
+	{
+		out = slot;
+	}
+	Titan_SwitchToSlot(client, out);
+}
+
+/** One item in its slot, in place of what is there. */
+static bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
+{
+	char classname[64];
+	if (!TF2Econ_GetItemClassName(item.defindex, classname, sizeof(classname)))
+	{
+		return false;
+	}
+	// Changes a name that depends on the class (a shotgun). False only says that this one does not.
+	TF2Econ_TranslateWeaponEntForClass(classname, sizeof(classname), cls);
+	bool worn = StrContains(classname, "tf_wearable") == 0;
+	if (worn ? g_hSDKEquipWearable == null : StrContains(classname, "tf_weapon_") != 0)
+	{
+		return false;
+	}
+	if (StrEqual(classname, "tf_weapon_builder") || StrEqual(classname, "tf_weapon_sapper"))
+	{
+		return false;
+	}
+	int own = GetPlayerWeaponSlot(client, slot);
+	bool full = worn || Weapons_IsFull(client, own);
+	int clip = own != -1 && HasEntProp(own, Prop_Send, "m_iClip1") ? GetEntProp(own, Prop_Send, "m_iClip1") : -1;
+	float charge = own != -1 && HasEntProp(own, Prop_Send, "m_flChargeLevel") ? GetEntPropFloat(own, Prop_Send, "m_flChargeLevel") : 0.0;
+	int weapon = Items_Create(client, classname, item);
+	if (weapon == -1)
+	{
+		return false;
+	}
+	Items_SetLook(weapon, item);
+	Weapons_ClearSlot(client, slot);
+	int i = client * TF2L_SLOTS + slot;
+	s_iGivenRef[i] = EntIndexToEntRef(weapon);
+	s_bStreak[i] = item.killstreak > 0;
+	if (worn)
+	{
+		SDKCall(g_hSDKEquipWearable, client, weapon);
+		return true;
+	}
+	EquipPlayerWeapon(client, weapon);
+	// TF2 may have put upgrades bought for this item number on it already (#1647): back to its own look, so
+	// TitanMvm_Carry puts each on once.
+	TF2Attrib_RemoveAll(weapon);
+	Items_SetLook(weapon, item);
+	TitanX1000_Boost(client, weapon);   // #1601
+	TitanMvm_Carry(client, weapon);     // #1647, after the x1000 stats: an upgrade goes on top of them
+	if (charge > 0.0 && HasEntProp(weapon, Prop_Send, "m_flChargeLevel"))
+	{
+		SetEntPropFloat(weapon, Prop_Send, "m_flChargeLevel", charge);
+	}
+	Weapons_Fill(client, weapon, full, clip);
+	return true;
+}
+
+/** Full ammo when the player's own weapon was full, else no more in the clip than that one had. */
+static void Weapons_Fill(int client, int weapon, bool full, int clip)
+{
+	if (!full)
+	{
+		if (clip >= 0 && GetEntProp(weapon, Prop_Send, "m_iClip1") > clip)
+		{
+			SetEntProp(weapon, Prop_Send, "m_iClip1", clip);
+		}
+		return;
+	}
+	int type = GetEntProp(weapon, Prop_Send, "m_iPrimaryAmmoType");
+	if (type >= 0)
+	{
+		GivePlayerAmmo(client, 999, type, true);
+	}
+}
+
+/** No more ammo goes in for this weapon: TF2 just filled it. A slot without a weapon counts as full. */
+static bool Weapons_IsFull(int client, int weapon)
+{
+	int type = weapon == -1 ? -1 : GetEntProp(weapon, Prop_Send, "m_iPrimaryAmmoType");
+	if (type < 0)
+	{
+		return true;
+	}
+	int before = GetEntProp(client, Prop_Send, "m_iAmmo", _, type);
+	if (GivePlayerAmmo(client, 999, type, true) <= 0)
+	{
+		return true;
+	}
+	SetEntProp(client, Prop_Send, "m_iAmmo", before, _, type);
+	// x1000 stats raise what a weapon holds after TF2 filled it.
+	return Tf2L_IsOn("tf2x1000_enabled");
+}
+
+/** The weapon of the slot goes, and the boots, shield or backpack worn in it (as TitanFound_ClearSlot). */
+static void Weapons_ClearSlot(int client, int slot)
+{
+	int active = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	if (active > MaxClients && GetPlayerWeaponSlot(client, slot) == active)
+	{
+		// A spinning minigun and a sniper's zoom slow the player down.
+		TF2_RemoveCondition(client, TFCond_Slowed);
+		TF2_RemoveCondition(client, TFCond_Zoomed);
+	}
+	TF2_RemoveWeaponSlot(client, slot);
+	int worn[8];
+	int count = 0;
+	int entity = -1;
+	while (count < sizeof(worn) && (entity = FindEntityByClassname(entity, "tf_wearable*")) != -1)
+	{
+		if (HasEntProp(entity, Prop_Send, "m_iItemDefinitionIndex") && GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client
+			&& TitanFound_WornSlot(GetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex")) == slot)
+		{
+			worn[count++] = entity;
+		}
+	}
+	for (int i = 0; i < count; i++)
+	{
+		TF2_RemoveCondition(client, TFCond_Charging);
+		TF2_RemoveWearable(client, worn[i]);
+	}
+}
+
+/* --------------------------------- drops ---------------------------------- */
+
+/** A weapon of ours on the ground (a death) goes away: nobody picks up what no backpack has. */
+void Weapons_OnEntityCreated(int entity, const char[] classname)
+{
+	if (StrEqual(classname, "tf_dropped_weapon"))
+	{
+		SDKHook(entity, SDKHook_SpawnPost, Weapons_OnDropSpawned);
+	}
+}
+
+public void Weapons_OnDropSpawned(int entity)
+{
+	RequestFrame(Weapons_CheckDrop, EntIndexToEntRef(entity));
+}
+
+public void Weapons_CheckDrop(any ref)
+{
+	int entity = EntRefToEntIndex(ref);
+	if (entity > MaxClients && Tf2L_IsOurDrop(GetEntProp(entity, Prop_Send, "m_iEntityQuality"), GetEntProp(entity, Prop_Send, "m_iAccountID"),
+		GetEntProp(entity, Prop_Send, "m_iItemIDLow"), GetEntProp(entity, Prop_Send, "m_iItemIDHigh")))
+	{
+		RemoveEntity(entity);
+	}
+}

@@ -106,7 +106,14 @@ void Loadout_Menu(int client)
 	Format(text, sizeof(text), "[Current Preset: %c]", 'A' + g_iPreset[client]);
 	panel.DrawItem(text, ITEMDRAW_CONTROL);
 	panel.DrawItem(page > 0 ? "[< Prev Page]" : "[Unequip All]", ITEMDRAW_CONTROL);
-	panel.DrawItem("[> Next Page]", page + 1 < pages ? ITEMDRAW_CONTROL : ITEMDRAW_DISABLED);
+	if (page + 1 >= pages && CommandExists("sm_tf2loadout"))
+	{
+		panel.DrawItem("[> TF2 Loadouts]", ITEMDRAW_CONTROL); // titan-tf2loadout (#1726)
+	}
+	else
+	{
+		panel.DrawItem("[> Next Page]", page + 1 < pages ? ITEMDRAW_CONTROL : ITEMDRAW_DISABLED);
+	}
 	panel.DrawItem("[Close]", ITEMDRAW_CONTROL);
 	panel.Send(client, Loadout_PanelHandler, MENU_TIME_FOREVER);
 	delete panel;
@@ -162,6 +169,11 @@ public int Loadout_PanelHandler(Menu menu, MenuAction action, int client, int ke
 		{
 			Loadout_UnequipAllConfirm(client);
 		}
+	}
+	else if (key == 9 && page + 1 >= Loadout_Pages())
+	{
+		g_Menu[client].loadoutPage = 0;
+		FakeClientCommand(client, "sm_tf2loadout");
 	}
 	else if (key == 9)
 	{

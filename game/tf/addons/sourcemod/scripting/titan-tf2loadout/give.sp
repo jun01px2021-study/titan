@@ -1,0 +1,209 @@
+// titan-tf2loadout: after each spawn and resupply TF2 has given the player
+// their own items; a moment later the loadout of their class goes over them
+// (weapons.sp, hats.sp). The delay is between titan-robotweapons (0.15 s) and
+// titan-legends (0.2 s), which is the order of the weapons in a slot. The
+// player's loadout is looked up here each time, so a change on titan.tf counts
+// from the next resupply.
+
+#define TF2L_GIVE_DELAY 0.17
+
+static Handle s_hTimer[MAXPLAYERS + 1];
+/* TF2 gave the player their own items (else: upgrades refunded, weapons only). */
+static bool s_bOwn[MAXPLAYERS + 1];
+/* What the log said this life, so a resupply does not say it again. */
+static char s_sLogged[MAXPLAYERS + 1][512];
+/* The log said on this map that tf_econ_data is missing. */
+static bool s_bToldEcon;
+
+void Give_Start()
+{
+	for (int client = 0; client <= MAXPLAYERS; client++)
+	{
+		Weapons_Forget(client);
+		Hats_Forget(client);
+	}
+	HookEvent("post_inventory_application", Give_OnInventory);
+	HookEvent("player_spawn", Give_OnSpawn);
+}
+
+/** Map end: SourceMod ends the timers itself. */
+void Give_Reset()
+{
+	for (int client = 0; client <= MaxClients; client++)
+	{
+		s_hTimer[client] = null;
+		Give_Forget(client);
+	}
+	s_bToldEcon = false;
+}
+
+void Give_Forget(int client)
+{
+	delete s_hTimer[client];
+	s_sLogged[client][0] = '\0';
+	Weapons_Forget(client);
+	Hats_Forget(client);
+}
+
+public void Give_OnSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	s_sLogged[GetClientOfUserId(event.GetInt("userid"))][0] = '\0';
+}
+
+public void Give_OnInventory(Event event, const char[] name, bool dontBroadcast)
+{
+	Give_Schedule(GetClientOfUserId(event.GetInt("userid")), true);
+}
+
+/** titan-mvm refunded the player's upgrades: our weapons again, new ones without them. */
+public void TitanMvm_OnUpgradesRefunded(int client)
+{
+	if (Tf2L_IsHuman(client) && Weapons_HasAny(client))
+	{
+		Give_Schedule(client, false);
+	}
+}
+
+/** A mode with its own weapons, or a match, starts on this map: the player's own weapons again. */
+public void TitanMode_OnChanged(const char[] id, const char[] gamemode)
+{
+	PvpOff off = Tf2L_Off();
+	if (off != PvpOff_Mode && off != PvpOff_Match)
+	{
+		return;
+	}
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (Tf2L_IsHuman(client) && IsPlayerAlive(client) && Weapons_HasAny(client))
+		{
+			TF2_RegeneratePlayer(client);
+		}
+	}
+}
+
+static void Give_Schedule(int client, bool own)
+{
+	if (!Tf2L_IsHuman(client))
+	{
+		return;
+	}
+	// A refund right after a resupply: the hats of that resupply still have to come.
+	s_bOwn[client] = own || (s_hTimer[client] != null && s_bOwn[client]);
+	Weapons_Remember(client, s_bOwn[client]);
+	delete s_hTimer[client];
+	s_hTimer[client] = CreateTimer(TF2L_GIVE_DELAY, Timer_Give, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_Give(Handle timer, any userId)
+{
+	int client = GetClientOfUserId(userId);
+	if (client == 0)
+	{
+		return Plugin_Stop; // Give_Forget ended this one
+	}
+	s_hTimer[client] = null;
+	Tf2Loadout loadout;
+	PvpOff off = Tf2L_Off();
+	if (!Give_Fits(client, off)
+		|| !Fetch_Loadout(client, view_as<int>(TF2_GetPlayerClass(client)), loadout))
+	{
+		return Plugin_Stop;
+	}
+	if (!Tf2L_Ready())
+	{
+		Give_TellMissing();
+		return Plugin_Stop;
+	}
+	char list[512];
+	TFClassType cls = TF2_GetPlayerClass(client);
+	Weapons_Give(client, cls, off, list, sizeof(list));
+	if (s_bOwn[client])
+	{
+		Hats_Give(client, cls, list, sizeof(list));
+	}
+	if (list[0] == '\0')
+	{
+		return Plugin_Stop;
+	}
+	Call_StartForward(g_hOnGiven);
+	Call_PushCell(client);
+	Call_Finish();
+	if (s_bOwn[client] && !StrEqual(list, s_sLogged[client]))
+	{
+		strcopy(s_sLogged[client], sizeof(s_sLogged[]), list);
+		char className[16];
+		Titan_ClassName(cls, className, sizeof(className));
+		LogMessage("TF2 loadout %s given (%s): %s", loadout.slug, className, list); // no name or SteamID
+	}
+	return Plugin_Stop;
+}
+
+/** One log line per map, when loadouts are on and somebody has one. */
+static void Give_TellMissing()
+{
+	if (!s_bToldEcon && g_cvEnabled.IntValue != 0)
+	{
+		s_bToldEcon = true;
+		LogError("titan-tf2loadout: %s is not loaded: no TF2 loadouts on this map", g_bEcon ? "tf2attributes" : "tf_econ_data");
+	}
+}
+
+/** A living player in their own body: no giant, boss or robot. A mode with its own rules may give them another one. */
+static bool Give_Fits(int client, PvpOff off)
+{
+	if (!Tf2L_IsHuman(client) || !IsPlayerAlive(client) || Titan_IsGiant(client))
+	{
+		return false;
+	}
+	if (GetFeatureStatus(FeatureType_Native, "FF2_GetBossIndex") == FeatureStatus_Available && FF2_GetBossIndex(client) >= 0)
+	{
+		return false;
+	}
+	char model[PLATFORM_MAX_PATH];
+	GetEntPropString(client, Prop_Send, "m_iszCustomModel", model, sizeof(model));
+	if (StrContains(model, "models/bots/", false) == 0 || (off == PvpOff_Mode && model[0] != '\0'))
+	{
+		return false;
+	}
+	GetClientModel(client, model, sizeof(model));
+	return off == PvpOff_Mode ? StrContains(model, "models/player/", false) == 0 : StrContains(model, "models/bots/", false) != 0;
+}
+
+/** "Rocket Launcher (205), Team Captain (378)" for the log. */
+void Give_AddName(char[] list, int maxlen, int defindex)
+{
+	char name[64];
+	Items_Name(defindex, name, sizeof(name));
+	int length = strlen(list);
+	FormatEx(list[length], maxlen - length, "%s%s (%d)", length > 0 ? ", " : "", name, defindex);
+}
+
+/** The taunt of the player's loadout for the class they play, -1 for none. `effect`: its particles, "" for none. */
+int Give_Taunt(int client, char[] effect, int maxlen)
+{
+	effect[0] = '\0';
+	Tf2Loadout loadout;
+	if (!Tf2L_Ready() || !Give_Fits(client, Tf2L_Off())
+		|| !Fetch_Loadout(client, view_as<int>(TF2_GetPlayerClass(client)), loadout))
+	{
+		return -1;
+	}
+	int count = Fetch_Count(client);
+	for (int i = 0; i < count; i++)
+	{
+		Tf2Item item;
+		Fetch_Get(client, i, item);
+		// 11: TF2's first taunt slot. -1 is a taunt this class can not do.
+		if (item.classType != loadout.classType || item.slot != Tf2Slot_Taunt
+			|| TF2Econ_GetItemLoadoutSlot(item.defindex, view_as<TFClassType>(item.classType)) < 11)
+		{
+			continue;
+		}
+		if (item.unusual > 0 && TF2Econ_GetParticleAttributeSystemName(item.unusual, effect, maxlen))
+		{
+			Tf2L_TeamEffect(effect, maxlen, GetClientTeam(client));
+		}
+		return item.defindex;
+	}
+	return -1;
+}

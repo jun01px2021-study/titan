@@ -8,6 +8,7 @@
 // The old killstreak plugin still sets its own saved amount at each spawn, so ours goes on one
 // frame later. The sheen and killstreaker are attributes of each weapon, put on whenever TF2
 // hands out the items; a weapon that has a higher killstreak tier of its own keeps the tier.
+// A weapon of a TF2 loadout with a killstreak keeps all three as chosen on titan.tf (#1726).
 
 #define KILLSTREAK_MAX 100
 #define KILLSTREAK_ON 10
@@ -147,7 +148,7 @@ void Killstreak_ApplySheen(int client)
 	for (int slot = 0; slot < KILLSTREAK_SLOTS; slot++)
 	{
 		int weapon = GetPlayerWeaponSlot(client, slot);
-		if (weapon == -1)
+		if (weapon == -1 || TitanTf2Loadout_KeepsKillstreak(client, weapon))
 		{
 			continue;
 		}

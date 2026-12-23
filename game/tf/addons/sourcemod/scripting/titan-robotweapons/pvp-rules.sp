@@ -1,71 +1,9 @@
 // titan-robotweapons: pure rules of the Titan loadout weapons outside MvM
-// (#1648): where they stay off, and how strong a robot's stats may be against
-// players. No game state here (pvp.sp); tests in tests/robotweapons-pvp.sp.
+// (#1648): how strong a robot's stats may be against players. Where they stay
+// off is in titan/loadout-off, shared with titan-tf2loadout. No game state here
+// (pvp.sp); tests in tests/robotweapons-pvp.sp.
 
-/** Why the loadout weapons are off here. */
-enum PvpOff
-{
-	PvpOff_None = 0,
-	/** The mode gives its own weapons, or the player's are part of its rules. */
-	PvpOff_Mode,
-	/** A ranked or mixed match (TF2's tournament mode). */
-	PvpOff_Match,
-	PvpOff_Medieval,
-	/** Sudden Death with melee weapons only. */
-	PvpOff_Melee
-};
-
-/** The modes (titan-modes ids) with their own weapons, or rules a stronger weapon breaks. */
-static const char s_sPvpOffModes[][] =
-{
-	"battle-royale", "boss-fight", "deathrun", "dodgeball", "fortress-royale", "freakfortress", "glass-attack",
-	"gungame", "huntsman-hell", "jailbreak", "jump", "kart-racing", "mge", "minigames", "official-vsh", "prop-hunt",
-	"randomizer", "roleplay", "scp-fortress", "slender-fortress", "slide", "smash-fortress", "stop-that-tank",
-	"super-zombie-fortress", "tf2ware", "tfgo", "the-hidden", "the-hunted", "warioware"
-};
-
-bool Pvp_IsOffMode(const char[] mode)
-{
-	for (int i = 0; i < sizeof(s_sPvpOffModes); i++)
-	{
-		if (StrEqual(mode, s_sPvpOffModes[i]))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-/** Whether loadout weapons are off. MvM runs in TF2's tournament mode too: that is no match. */
-PvpOff Pvp_OffFor(bool mvm, const char[] mode, bool tournament, bool medieval, bool meleeOnly)
-{
-	if (Pvp_IsOffMode(mode))
-	{
-		return PvpOff_Mode;
-	}
-	if (mvm)
-	{
-		return PvpOff_None;
-	}
-	if (tournament)
-	{
-		return PvpOff_Match;
-	}
-	return medieval ? PvpOff_Medieval : (meleeOnly ? PvpOff_Melee : PvpOff_None);
-}
-
-/** The reason in chat. */
-void Pvp_Reason(PvpOff off, char[] text, int maxlen)
-{
-	switch (off)
-	{
-		case PvpOff_Mode: strcopy(text, maxlen, "this game mode has its own weapons or rules");
-		case PvpOff_Match: strcopy(text, maxlen, "this is a ranked or mixed match");
-		case PvpOff_Medieval: strcopy(text, maxlen, "this map is in Medieval mode");
-		case PvpOff_Melee: strcopy(text, maxlen, "Sudden Death is melee only");
-		default: text[0] = '\0';
-	}
-}
+#include <titan/loadout-off>
 
 /* ------------------------------ the PvP limits ----------------------------- */
 

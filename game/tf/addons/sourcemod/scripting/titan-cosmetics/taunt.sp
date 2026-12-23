@@ -83,7 +83,7 @@ public Action Command_InterceptTaunt(int client, const char[] command, int args)
 		}
 		if ((team == 2 || team == 3) && (flags & ignore))
 		{
-			return Plugin_Continue;
+			return TauntLoadout_Command(client, command, StringToInt(arg));
 		}
 	}
 	int delay = action ? g_cvActionTauntDelay.IntValue : g_cvTauntDelay.IntValue;
@@ -97,11 +97,11 @@ public Action Command_InterceptTaunt(int client, const char[] command, int args)
 		if (g_iLastTauntTime[client][slot] < now)
 		{
 			g_iLastTauntTime[client][slot] = now + delay;
-			return Plugin_Continue;
+			return TauntLoadout_Command(client, command, StringToInt(arg));
 		}
 		return Plugin_Handled;
 	}
-	return Plugin_Continue;
+	return TauntLoadout_Command(client, command, StringToInt(arg));
 }
 
 public Action Command_TauntMenu(int client, int args)
@@ -133,6 +133,7 @@ void Taunt_Menu(int client, int position)
 	int cls = view_as<int>(TF2_GetPlayerClass(client));
 	Menu menu = new Menu(Menu_Taunts);
 	Titan_MenuTitle(menu, "Taunts\n \n");
+	TauntLoadout_AddToMenu(menu, client);
 	menu.AddItem("Poses", "» Poses");
 	CustomTaunts_AddToMenu(menu, view_as<TFClassType>(cls));
 	char id[12];
@@ -168,6 +169,11 @@ public int Menu_Taunts(Menu menu, MenuAction action, int client, int item)
 		{
 			Pose_Menu(client, 0);
 		}
+		else if (StrEqual(info, "loadout"))
+		{
+			TauntLoadout_Play(client);
+			Taunt_Menu(client, menu.Selection);
+		}
 		else if (!CustomTaunts_OnMenu(client, info))
 		{
 			Taunt_Execute(client, StringToInt(info));
@@ -183,19 +189,20 @@ public int Menu_Taunts(Menu menu, MenuAction action, int client, int item)
  * taunt's definition index; it is never equipped. Plain SourceMod, no
  * TF2Items: that extension is not in the pinned runtime, and with it missing
  * every !taunt entry silently did nothing (found by the live tests).
+ * True when the taunt started.
  * `effect` is the game's id of an Unusual taunt effect: the game itself shows
  * it for as long as the taunt runs, as with a bought Unusual taunt.
  */
-void Taunt_Execute(int client, int itemIndex, int effect = 0)
+bool Taunt_Execute(int client, int itemIndex, int effect = 0)
 {
 	if (g_hSDKPlayTauntSceneFromItem == null || !IsPlayerAlive(client))
 	{
-		return;
+		return false;
 	}
 	int entity = CreateEntityByName("tf_wearable_vm");
 	if (entity <= MaxClients || !IsValidEntity(entity))
 	{
-		return;
+		return false;
 	}
 	SetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex", itemIndex);
 	SetEntProp(entity, Prop_Send, "m_bInitialized", 1);
@@ -211,7 +218,8 @@ void Taunt_Execute(int client, int itemIndex, int effect = 0)
 		AcceptEntityInput(entity, "RunScriptCode");
 	}
 	Address econItemView = GetEntityAddress(entity) + view_as<Address>(FindSendPropInfo("CTFWearable", "m_Item"));
-	if (SDKCall(g_hSDKPlayTauntSceneFromItem, client, econItemView))
+	bool played = SDKCall(g_hSDKPlayTauntSceneFromItem, client, econItemView);
+	if (played)
 	{
 		g_iTauntsPlayed++;
 	}
@@ -220,4 +228,5 @@ void Taunt_Execute(int client, int itemIndex, int effect = 0)
 		g_iTauntsRefused++;
 	}
 	RemoveEntity(entity);
+	return played;
 }
