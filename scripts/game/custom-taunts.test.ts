@@ -1,5 +1,5 @@
 // Custom taunts (#1696): titan-cosmetics plays the taunts that the shop sells, so
-// its table (titan-cosmetics/custom_taunts_data.sp) is the list of
+// its table (titan-cosmetics/custom_taunts_rows.sp) is the list of
 // @hype/contracts, and every server fetches their models.
 // `bun run game:test`.
 import { describe, expect, test } from "bun:test";
@@ -18,7 +18,7 @@ const FILE_ROW =
 	/^[0-9a-f]{40}\t[1-9]\d*\tmodels\/titan\/taunts\/[a-z0-9_]+\.mdl$/;
 
 describe("custom taunts in the plugin", () => {
-	const data = plugin("custom_taunts_data.sp");
+	const data = plugin("custom_taunts_rows.sp");
 	const main = plugin("custom_taunts.sp");
 
 	test("the same slugs, names, classes and models as the shop items", () => {

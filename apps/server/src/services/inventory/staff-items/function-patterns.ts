@@ -84,7 +84,7 @@ const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 	},
 	taunt: {
 		example: "floss",
-		source: "titan-cosmetics/custom_taunts_data.sp",
+		source: "titan-cosmetics/custom_taunts_rows.sp",
 	},
 	tauntReaction: { example: "1650", source: "titan-effects/reactions.sp" },
 	title: { example: "E7B53B", source: "services/titles/grants.ts" },

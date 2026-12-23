@@ -74,7 +74,7 @@ int TauntOwned_Effect(int client, int taunt) { return TauntOwned_Has(client, tau
 void TauntOwned_Refresh(int client) { LogMessage("Taunt test: reads the taunts of %N again", client); }
 
 #include "titan-cosmetics/taunt_data.sp"
-#include "titan-cosmetics/custom_taunts_data.sp"
+#include "titan-cosmetics/custom_taunts_rows.sp"
 #include "titan-cosmetics/taunt.sp"
 #include "titan-cosmetics/custom_taunts_dance.sp"
 #include "titan-cosmetics/custom_taunts.sp"

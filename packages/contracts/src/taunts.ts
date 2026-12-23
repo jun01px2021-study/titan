@@ -3,7 +3,7 @@
 // also its command in the game chat (`!floss`), its class, its author and the
 // game file. No loadout slot: holding a copy is enough.
 //
-// The game's copy of this table is titan-cosmetics/custom_taunts_data.sp; the
+// The game's copy of this table is titan-cosmetics/custom_taunts_rows.sp; the
 // test scripts/game/custom-taunts.test.ts keeps the two the same. A new taunt
 // is a new row at the END of both: the row number gives the shop item its
 // legacy id. Only an upload whose licence lets us use and change it may be

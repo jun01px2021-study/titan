@@ -15,7 +15,7 @@
 //
 // Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_menu, skin_apply, skin_statue, skin_cast_data,
 // skin_cast, skin_stock, skin_copy, skin_covers, skin_weapons, ragdolls, body, respawn_data, respawn, thirdperson, taunt_data,
-// taunt, custom_taunts_data, custom_taunts_owned, custom_taunts_dance, custom_taunts, pose, zombie,
+// taunt, custom_taunts_rows, custom_taunts_owned, custom_taunts_dance, custom_taunts, pose, zombie,
 // speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets.
 //
 // Footprints, killstreaks, sheens, building hats, say sounds, the spray rules and the pet used
@@ -83,7 +83,7 @@
 #include "titan-cosmetics/thirdperson.sp"
 #include "titan-cosmetics/taunt_data.sp"
 #include "titan-cosmetics/taunt.sp"
-#include "titan-cosmetics/custom_taunts_data.sp"
+#include "titan-cosmetics/custom_taunts_rows.sp"
 #include "titan-cosmetics/custom_taunts_owned.sp"
 #include "titan-cosmetics/custom_taunts_dance.sp"
 #include "titan-cosmetics/custom_taunts.sp"

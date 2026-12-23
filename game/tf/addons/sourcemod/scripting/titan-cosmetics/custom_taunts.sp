@@ -1,7 +1,7 @@
 // titan-cosmetics: custom taunts (titantf/titan#1696), dances made by the
 // community and sold in the shop as "Taunt" items. A player types the taunt's
 // command (`!floss`) or picks it in `!taunt`. The rows are in
-// custom_taunts_data.sp, the look of the dance in custom_taunts_dance.sp.
+// custom_taunts_rows.sp, the look of the dance in custom_taunts_dance.sp.
 //
 // A player must own the item from the moment the shop sells it. Until then
 // everyone can play the taunt, so there is no switch to set on the servers.
