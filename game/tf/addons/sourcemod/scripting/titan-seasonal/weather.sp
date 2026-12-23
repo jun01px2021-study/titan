@@ -25,8 +25,8 @@
 // The weather of the map, first to last: an admin's `sm_weather` (this map), a
 // Weather Machine (TitanSeasonal_StartWeather of titan-consumables,
 // titantf/titan#1064, #1299: snow, ash, fog or a storm until the map ends, any
-// time of year), Christmas (snow and fog). A theme per map
-// (titantf/titan#330) would go between the last two, in Weather_Wanted.
+// time of year), the fog of the map's theme (themes.sp, titantf/titan#330: the
+// night of New Year's Eve), Christmas (snow and fog).
 //
 // Snow is off unless titan_weather_snowfall is on, and turns itself off when
 // players drop together (snowwatch.sp). The two kinds before it stay off: one
@@ -37,7 +37,7 @@
 // and ash is a haze without flakes.
 
 // What a Weather Machine may set (never rain, none or auto).
-static const bool g_bWeatherItem[] = { false, false, true, true, true, true };
+static const bool g_bWeatherItem[] = { false, false, true, true, true, true, false };
 
 #define WEATHER_USAGE  "sm_weather <none|snow|ash|fog|storm|auto>"
 
@@ -108,13 +108,16 @@ static WeatherType Weather_Wanted()
 	return Holiday_Active(Holiday_Christmas) ? Weather_Snow : Weather_None;
 }
 
-/** The look whose fog this map should have: Christmas has its own, snow at another time of year has none. */
+/** The look whose fog this map should have: a theme's comes before the Christmas one, snow at another time of year has none. */
 static WeatherType Weather_FogWanted()
 {
-	bool christmas = Holiday_Active(Holiday_Christmas);
 	if (!s_bWeatherOverride || s_bMapWeather || s_eWeatherOverride == Weather_Snow)
 	{
-		return christmas ? Weather_Snow : Weather_None;
+		if (Theme_Current() != Theme_None)
+		{
+			return Weather_Theme;
+		}
+		return Holiday_Active(Holiday_Christmas) ? Weather_Snow : Weather_None;
 	}
 	return s_eWeatherOverride;
 }
@@ -176,7 +179,8 @@ static WeatherType Weather_Current()
 	{
 		return Weather_Snow;
 	}
-	return Fog_Look() == Weather_Snow ? Weather_None : Fog_Look(); // the Christmas fog alone is no weather
+	WeatherType look = Fog_Look();
+	return look == Weather_Snow || look == Weather_Theme ? Weather_None : look; // the fog of Christmas or of a theme is no weather
 }
 
 /** A look by the name a Weather Machine sends; Weather_None for anything it may not set. */
@@ -300,7 +304,7 @@ public Action Command_Weather(int client, int args)
 	else
 	{
 		int found = -1;
-		for (int i = 0; i < view_as<int>(Weather_TypeCount) && found == -1; i++)
+		for (int i = 0; i < view_as<int>(Weather_Theme) && found == -1; i++)
 		{
 			if (StrEqual(arg, g_sWeatherNames[i], false))
 			{

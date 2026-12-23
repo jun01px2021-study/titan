@@ -1429,6 +1429,12 @@
 	},
 	{
 		"alias": "",
+		"category": "Staff",
+		"command": "sm_theme <info/night/off/auto> [next]",
+		"description": "The sky, light and fog of this map, or of the next one: sm_theme <info/night/off/auto> [next]. Staff only (admin flag i)."
+	},
+	{
+		"alias": "",
 		"category": "Seasonal events",
 		"command": "!adminmenu",
 		"description": "Admin menu"

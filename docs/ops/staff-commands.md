@@ -114,6 +114,7 @@ Every `RegAdminCmd` of the plugins in `game/plugins.txt` (66 commands). Run them
 | `sm_spawnboss` |  | `n` | Spawn a random boss where you stand |
 | `sm_deleteboss` |  | `b` | Remove every boss on the map |
 | `sm_weather <none\|snow\|ash\|fog\|storm\|auto>` |  | `i` | Set this map's weather: sm_weather <none\|snow\|ash\|fog\|storm\|auto> |
+| `sm_theme <info\|night\|off\|auto> [next]` |  | `i` | The sky, light and fog of this map, or of the next one: sm_theme <info\|night\|off\|auto> [next] |
 | `sm_spawnstatues` |  | `n` | Spawn the soldier statues where you stand |
 | `sm_newyear [utc offset] [seconds]` |  | `i` | New Year countdown: sm_newyear [preview \| info \| test [utc offset] [seconds] \| stop] |
 | `sm_christmas [preview \| info \| stop]` |  | `z` | Merry Christmas in the sky: sm_christmas [preview \| info \| stop] |

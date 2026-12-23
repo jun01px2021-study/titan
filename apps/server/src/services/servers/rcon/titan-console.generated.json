@@ -313,6 +313,12 @@
 			"plugin": "titan-seasonal"
 		},
 		{
+			"args": "<info|night|off|auto> [next]",
+			"description": "The sky, light and fog of this map, or of the next one: sm_theme <info|night|off|auto> [next]",
+			"name": "sm_theme",
+			"plugin": "titan-seasonal"
+		},
+		{
 			"args": "",
 			"description": "Spawn the soldier statues where you stand",
 			"name": "sm_spawnstatues",
@@ -2508,6 +2514,14 @@
 			"max": "2",
 			"min": "0",
 			"name": "titan_weather_snowfall",
+			"plugin": "titan-seasonal"
+		},
+		{
+			"default": "1",
+			"description": "Night sky, darker light and night fog on New Year's Eve, from an hour before the first midnight in the world until the last show is over (1 = on)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_newyear_night",
 			"plugin": "titan-seasonal"
 		},
 		{

@@ -455,6 +455,7 @@ No config file: set these in `server.cfg`.
 | `titan_weather_snow` | `0` | 0 … 1 | 1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow: full servers dropped players in groups while it was on (titantf/titan#900). |
 | `titan_weather_snow_max` | `32` | 0 … float(MAXPLAYERS) | Most players with particle snow at once (one system each, sent to that player only). |
 | `titan_weather_snowfall` | `0` | 0 … 2 | 1 = TF2's own snowfall (at most 500 flakes) over the open ground of the map, 2 = on MvM maps too (titantf/titan#1326). Goes off by itself, and stays off, when two players drop within a minute. |
+| `titan_newyear_night` | `1` | 0 … 1 | Night sky, darker light and night fog on New Year's Eve, from an hour before the first midnight in the world until the last show is over (1 = on) |
 | `titan_orange_no_cap_win` | `1` | 0 … 1 | On Orange servers / cp_orange_ maps, capturing control points does not win the round (0 = off) |
 | `titan_newyear_intensity` | `1.0` | 0 … 2 | How much of the New Year fireworks and confetti each player is sent (1 = normal, 0 = countdown only) |
 | `titan_newyear` | `1` | 0 … 1 | New Year countdown and fireworks on 31 Dec / 1 Jan as each time zone reaches midnight (1 = on) |

@@ -18,7 +18,8 @@
 //
 // Modules (titan-seasonal/*.sp): globals, calendar, halloween, zombiemob, spells,
 // horde (and how its zombies die: zombieremains, zombiedeath, zombieblood, #1512), boss, sky,
-// weather (snow, fog, storm and ash, #1131, #1299), fools, rickmay, gamemodes,
+// weather (snow, fog, storm and ash, #1131, #1299), the themes of a map (themes_pure,
+// themes: another sky, light and fog, first the night of New Year's Eve, #330, #1768), fools, rickmay, gamemodes,
 // the New Year countdown and show (newyear_pure, newyear, newyear_show: #1243,
 // #1540), word of the next one and of a midnight that has passed (newyear_notice:
 // #1684), the fireworks of that show and of an MvM victory (newyear_show_pure,
@@ -68,6 +69,7 @@
 
 #include "titan-seasonal/pure.sp"
 #include "titan-seasonal/newyear_pure.sp"
+#include "titan-seasonal/themes_pure.sp"
 #include "titan-seasonal/newyear_show_pure.sp"
 #include "titan-seasonal/newyear_sound_pure.sp"
 #include "titan-seasonal/christmas_pure.sp"
@@ -88,6 +90,7 @@
 #include "titan-seasonal/snowfall_pure.sp"
 #include "titan-seasonal/weather_snow.sp"
 #include "titan-seasonal/weather.sp"
+#include "titan-seasonal/themes.sp"
 #include "titan-seasonal/fools.sp"
 #include "titan-seasonal/rickmay.sp"
 #include "titan-seasonal/gamemodes.sp"
@@ -138,6 +141,7 @@ public void OnPluginStart()
 	ZombieBlood_Init();
 	Boss_Init();
 	Weather_Init();
+	Theme_Init();
 	Fools_Init();
 	RickMay_Init();
 	Gamemodes_Init();
@@ -216,6 +220,7 @@ public void OnMapStart()
 	RickMay_OnMapStart();
 	Gamemodes_OnMapStart();
 	Weather_OnMapStart();
+	Theme_OnMapStart(); // after the weather: it resets the fog
 	NewYear_OnMapStart();
 	Christmas_OnMapStart(); // after the New Year: it resets the sky spot
 	Victory_OnMapStart();
@@ -244,12 +249,14 @@ public void OnPluginEnd()
 	Fireworks_Stop("stopped: plugin unloaded");
 	NewYear_OnPluginEnd(); // the sky clock and the show
 	Christmas_End(); // the letters in the sky
+	Theme_OnPluginEnd(); // the light, the sun and the far fog
 	Weather_OnPluginEnd(); // the precipitation and our fog
 }
 
 public void OnClientDisconnect(int client)
 {
 	Weather_OnClientDisconnect(client);
+	Theme_OnClientDisconnect(client);
 	Christmas_OnClientDisconnect(client);
 	Seasonal_ResetClient(client);
 }

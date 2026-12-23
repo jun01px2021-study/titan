@@ -1,6 +1,7 @@
 // titan-seasonal: the weather looks and their fog (weather.sp,
 // titantf/titan#1131, #1299; legacy CreateFog of titan/event/winter). Included
-// before weather.sp.
+// before weather.sp. The fog of the map's theme (themes.sp, titantf/titan#330) is one
+// more look, with its values from the table in themes_pure.sp.
 //
 // One fog controller of our own per look, set on players with `snow` on: the
 // map's fog is never changed, so players with `snow` off keep the map's look,
@@ -30,17 +31,18 @@ enum WeatherType
 	Weather_Ash,
 	Weather_Fog,
 	Weather_Storm,
+	Weather_Theme, // not a weather of its own: the fog of the map's theme
 	Weather_TypeCount
 }
 
-stock const char g_sWeatherNames[][] = { "none", "rain", "snow", "ash", "fog", "storm" };
+stock const char g_sWeatherNames[][] = { "none", "rain", "snow", "ash", "fog", "storm", "theme" };
 
 // The fog of each look ("" = none). Snow's is the Christmas fog, only up at Christmas (Weather_FogWanted).
-static const char s_sFogName[][] = { "", "", "titan_snow_fog", "titan_ash_fog", "titan_weather_fog", "titan_storm_fog" };
-static const char s_sFogColor[][] = { "", "", "221 249 241", "104 94 86", "190 198 204", "92 100 112" };
-static const float s_flFogStart[] = { 0.0, 0.0, -100.0, 100.0, 0.0, 100.0 };
-static const float s_flFogEnd[] = { 0.0, 0.0, 500.0, 1800.0, 1500.0, 1800.0 };
-static const float s_flFogDensity[] = { 0.0, 0.0, 0.10, 0.28, 0.30, 0.30 };
+static const char s_sFogName[][] = { "", "", "titan_snow_fog", "titan_ash_fog", "titan_weather_fog", "titan_storm_fog", "titan_theme_fog" };
+static const char s_sFogColor[][] = { "", "", "221 249 241", "104 94 86", "190 198 204", "92 100 112", "" };
+static const float s_flFogStart[] = { 0.0, 0.0, -100.0, 100.0, 0.0, 100.0, 0.0 };
+static const float s_flFogEnd[] = { 0.0, 0.0, 500.0, 1800.0, 1500.0, 1800.0, 0.0 };
+static const float s_flFogDensity[] = { 0.0, 0.0, 0.10, 0.28, 0.30, 0.30, 0.0 };
 static const int s_iStormColor[4] = { 92, 100, 112, 255 };
 static const int s_iLightningColor[4] = { 170, 182, 200, 255 };
 
@@ -103,6 +105,24 @@ static bool Fog_IsOurs(const char[] name)
 	return false;
 }
 
+/** The colour ("r g b") and the numbers of a look's fog. */
+static void Fog_Values(WeatherType look, char[] color, int maxlen, float &start, float &end, float &density)
+{
+	if (look == Weather_Theme)
+	{
+		ThemeId theme = Theme_Current();
+		Format(color, maxlen, "%d %d %d", g_iThemeFogColor[theme][0], g_iThemeFogColor[theme][1], g_iThemeFogColor[theme][2]);
+		start = g_flThemeFogStart[theme];
+		end = g_flThemeFogEnd[theme];
+		density = g_flThemeFogDensity[theme];
+		return;
+	}
+	strcopy(color, maxlen, s_sFogColor[look]);
+	start = s_flFogStart[look];
+	end = s_flFogEnd[look];
+	density = s_flFogDensity[look];
+}
+
 /** The controller of a look, made when missing (Weather_None: one without fog), or -1 when it cannot be made. */
 static int Fog_Controller(WeatherType look)
 {
@@ -122,12 +142,15 @@ static int Fog_Controller(WeatherType look)
 	DispatchKeyValue(fog, "fogenable", look == Weather_None ? "0" : "1");
 	if (look != Weather_None)
 	{
+		char color[16];
+		float start, end, density;
+		Fog_Values(look, color, sizeof(color), start, end, density);
 		DispatchKeyValue(fog, "fogblend", "0");
-		DispatchKeyValue(fog, "fogcolor", s_sFogColor[look]);
-		DispatchKeyValue(fog, "fogcolor2", s_sFogColor[look]);
-		DispatchKeyValueFloat(fog, "fogstart", s_flFogStart[look]);
-		DispatchKeyValueFloat(fog, "fogend", s_flFogEnd[look]);
-		DispatchKeyValueFloat(fog, "fogmaxdensity", s_flFogDensity[look]);
+		DispatchKeyValue(fog, "fogcolor", color);
+		DispatchKeyValue(fog, "fogcolor2", color);
+		DispatchKeyValueFloat(fog, "fogstart", start);
+		DispatchKeyValueFloat(fog, "fogend", end);
+		DispatchKeyValueFloat(fog, "fogmaxdensity", density);
 		DispatchKeyValueFloat(fog, "foglerptime", LIGHTNING_BLEND);
 	}
 	DispatchSpawn(fog);
@@ -179,7 +202,10 @@ bool Fog_Set(WeatherType look)
 		LogMessage("Weather: %s fog off, the map's own fog is back", g_sWeatherNames[before]);
 		return true;
 	}
-	LogMessage("Weather: %s fog on (%s, density %.2f%s)", g_sWeatherNames[look], s_sFogName[look], s_flFogDensity[look],
+	char color[16];
+	float start, end, density;
+	Fog_Values(look, color, sizeof(color), start, end, density);
+	LogMessage("Weather: %s fog on (%s, density %.2f%s)", g_sWeatherNames[look], s_sFogName[look], density,
 		look == Weather_Storm ? ", soft lightning every 25 to 55 s" : "");
 	if (look == Weather_Storm && s_hLightning == null)
 	{
@@ -191,6 +217,7 @@ bool Fog_Set(WeatherType look)
 /** Gives the player the fog of the weather, or the map's own back (`snow` off or no fog up). */
 void Fog_Apply(int client)
 {
+	Theme_SkyFog(client);
 	if (s_eFogLook == Weather_None || !g_bSnowSetting[client])
 	{
 		Fog_Restore(client);

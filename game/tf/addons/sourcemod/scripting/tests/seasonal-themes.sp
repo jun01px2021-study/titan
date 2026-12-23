@@ -1,0 +1,98 @@
+// The themes of a map of titan-seasonal (titan-seasonal/themes_pure.sp,
+// titantf/titan#330, #1768): the table, the maps that are night already and the
+// hours of New Year's night. Part of test-titan-seasonal.sp.
+
+#define TEST_NIGHT_UTC 1798761600 // 2027-01-01 00:00 UTC
+
+void Themes_RunTests()
+{
+	Tests_Run("Themes: the table", Test_ThemeTable);
+	Tests_Run("Themes: maps that are night already", Test_ThemeNightSkies);
+	Tests_Run("Themes: the light of a map", Test_ThemeLight);
+	Tests_Run("Themes: the hours of New Year's night", Test_ThemeNightHours);
+	Tests_Run("Themes: night falls on a running map", Test_ThemeNightFade);
+}
+
+void Test_ThemeTable()
+{
+	int count = view_as<int>(Theme_Count);
+	AssertTrue("a line for each theme in every table", sizeof(g_sThemeNames) == count && sizeof(g_sThemeSky) == count
+		&& sizeof(g_iThemeLight) == count && sizeof(g_bThemeDark) == count && sizeof(g_iThemeFogColor) == count
+		&& sizeof(g_flThemeFogStart) == count && sizeof(g_flThemeFogEnd) == count && sizeof(g_flThemeFogDensity) == count
+		&& sizeof(g_iThemeSkyFogColor) == count);
+	for (int i = 1; i < count; i++)
+	{
+		AssertTrue("a name", g_sThemeNames[i][0] != '\0');
+		AssertEq("found by it", view_as<int>(Theme_ByName(g_sThemeNames[i])), i);
+		AssertEq("a sky", StrContains(g_sThemeSky[i], "sky_"), 0);
+		AssertTrue("light enough to see players", g_iThemeLight[i] >= 'h' && g_iThemeLight[i] <= 'p');
+		AssertTrue("nobody can hide in the fog", g_flThemeFogDensity[i] <= THEME_FOG_MAX);
+		AssertTrue("it starts before it ends", g_flThemeFogStart[i] < g_flThemeFogEnd[i]);
+	}
+	AssertEq("none is no theme", view_as<int>(Theme_ByName("none")), 0);
+	AssertEq("nor is a wrong name", view_as<int>(Theme_ByName("nigh")), 0);
+	AssertEq("capitals do not matter", view_as<int>(Theme_ByName("Night")), view_as<int>(Theme_Night));
+	AssertTrue("the night's own sky is a night sky", Theme_IsNightSky(g_sThemeSky[Theme_Night]));
+}
+
+void Test_ThemeNightSkies()
+{
+	static const char night[][] = { "sky_night_01", "sky_nightfall_01", "sky_halloween", "sky_halloween_night2014_01", "sky_harvest_night_01", "sky_midnight_02", "SKY_BLACK" };
+	static const char day[][] = { "sky_tf2_04", "sky_hydro_01", "sky_goldnight_01", "sky_dusk_01", "sky_alpinestorm_01", "sky_morningsnow_01", "" };
+	for (int i = 0; i < sizeof(night); i++)
+	{
+		AssertTrue(night[i], Theme_IsNightSky(night[i]));
+	}
+	for (int i = 0; i < sizeof(day); i++)
+	{
+		AssertFalse(day[i], Theme_IsNightSky(day[i]));
+	}
+}
+
+void Test_ThemeLight()
+{
+	AssertEq("the sun's brightness", Theme_SunBrightness("255 240 200 500"), 500);
+	AssertEq("a light without one", Theme_SunBrightness("255 240 200"), -1);
+	AssertEq("no light at all", Theme_SunBrightness(""), -1);
+	AssertEq("a sunny map gets darker", Theme_LightFor(Theme_Night, 500), 'i');
+	AssertEq("a dim map keeps its light", Theme_LightFor(Theme_Night, 60), THEME_LIGHT_MAP);
+	AssertEq("so does one without a sun", Theme_LightFor(Theme_Night, -1), THEME_LIGHT_MAP);
+	int light = THEME_LIGHT_MAP;
+	int steps = 0;
+	while (light != 'i' && steps < 26)
+	{
+		light = Theme_LightStep(light, 'i');
+		steps++;
+	}
+	AssertEq("one letter at a time", steps, THEME_LIGHT_MAP - 'i');
+	AssertEq("and it stays there", Theme_LightStep(light, 'i'), 'i');
+	AssertEq("and back", Theme_LightStep(light, THEME_LIGHT_MAP), 'j');
+}
+
+void Test_ThemeNightHours()
+{
+	int from, until;
+	Theme_NightWindow(TEST_NIGHT_UTC - 5 * 86400, from, until);
+	AssertEq("from 31 December 09:00 UTC", from, TEST_NIGHT_UTC - 15 * 3600);
+	AssertEq("until the show at UTC-12 is over", until, TEST_NIGHT_UTC + 12 * 3600 + NY_LINGER_MAX);
+	AssertFalse("day at 08:59 UTC", Theme_NightHours(from - 1));
+	AssertTrue("night at 09:00", Theme_NightHours(from));
+	AssertTrue("at the turn of the year", Theme_NightHours(TEST_NIGHT_UTC - 1) && Theme_NightHours(TEST_NIGHT_UTC));
+	AssertTrue("in the last show", Theme_NightHours(until - 1));
+	AssertFalse("and then it is over", Theme_NightHours(until));
+	AssertFalse("not on Christmas Day", Theme_NightHours(TEST_NIGHT_UTC - 7 * 86400));
+	AssertTrue("a year later too", Theme_NightHours(TEST_NIGHT_UTC + 365 * 86400 - 3600));
+}
+
+void Test_ThemeNightFade()
+{
+	int first = TEST_NIGHT_UTC - NY_FIRST_ZONE * 3600;
+	AssertFalse("still day 11 minutes before the first midnight", Theme_NightFadeDue(first - 11 * 60));
+	AssertTrue("night falls 10 minutes before it", Theme_NightFadeDue(first - THEME_NIGHT_FADE));
+	AssertTrue("until the last second", Theme_NightFadeDue(first - 1));
+	AssertFalse("half an hour after it the next is far off", Theme_NightFadeDue(first + 1800));
+	AssertTrue("and then again", Theme_NightFadeDue(first + 3600 - THEME_NIGHT_FADE));
+	int last = TEST_NIGHT_UTC - NY_LAST_ZONE * 3600;
+	AssertTrue("before the last one", Theme_NightFadeDue(last - 60));
+	AssertFalse("not after it", Theme_NightFadeDue(last));
+}
