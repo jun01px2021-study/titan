@@ -166,6 +166,22 @@ describe("PlayerLevel", () => {
 		expect(get).toHaveBeenCalledTimes(3);
 	});
 
+	test("an id that is no account is not asked for, so the others get their level", async () => {
+		const steamId = "76561198300000000";
+		const get = spyOn(api, "get").mockResolvedValue({
+			levels: { [steamId]: { level: 3 } },
+		});
+		watchLevel("76561190000000001", () => undefined);
+		watchLevel("76561197960265728", () => undefined);
+		await new Promise<void>((resolve) => {
+			watchLevel(steamId, resolve);
+		});
+		expect(get.mock.calls.map(([path]) => path)).toEqual([
+			`/api/social/levels?ids=${steamId}`,
+		]);
+		expect(levelSoFar(steamId)).toEqual({ level: 3 });
+	});
+
 	test("a failed read leaves the rows without a level and is not repeated", async () => {
 		const steamId = "76561198200000000";
 		const get = spyOn(api, "get").mockRejectedValue(new Error("down"));

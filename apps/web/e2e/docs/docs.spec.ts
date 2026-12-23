@@ -45,7 +45,7 @@ const API_PAGE = /^\/docs\/api\//;
 /** One in this many generated API pages is rendered; all of them are fetched. */
 const API_SAMPLE = 20;
 /** The rendered pages are split over this many tests, which run in parallel. */
-const RENDER_PARTS = [1, 2] as const;
+const RENDER_PARTS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 /** Pages fetched at the same time by the links test. */
 const FETCHERS = 8;
 
@@ -98,7 +98,7 @@ test.describe("docs site", () => {
 		test(`pages render cleanly, part ${part} (console, requests, axe)`, async ({
 			page,
 		}) => {
-			test.setTimeout(8 * 60_000);
+			test.setTimeout(5 * 60_000);
 			const paths = renderedPaths(await docsPaths(page)).filter(
 				(_path, index) => index % RENDER_PARTS.length === part - 1
 			);

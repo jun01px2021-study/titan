@@ -147,7 +147,6 @@ export function UserMenu({
 	const row = variant === "row" && !isMobile;
 	const trigger = (
 		<Button
-			aria-label="Account"
 			className={
 				variant === "row"
 					? "h-12 w-full justify-start gap-0 rounded-full p-0"
@@ -161,6 +160,8 @@ export function UserMenu({
 	);
 	const face = (
 		<>
+			{/* Before the visible name and level, which stay part of the button's name. */}
+			<span className="sr-only">Account</span>
 			{/* `row` is the rail's account row: the avatar sits in the rail's 3rem
 			    icon box and the name fades in beside it (`.rail-label`). */}
 			<span

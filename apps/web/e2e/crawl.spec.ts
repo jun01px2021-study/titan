@@ -58,10 +58,11 @@ const LEGACY_ASSETS_CONFIGURED = Boolean(
  * 404 when a 404 is the expected outcome, signed-out 401s from session-aware
  * API calls, and 429s from per-user rate limits that only trip because the
  * crawl visits pages of one account in parallel (recorded, not counted),
- * and /assets/* 404s when the run has no legacy art configured.
+ * /assets/*, game fonts and item files that are 404 when the run has no legacy
+ * art and game data configured, and redirects the browser moves to https.
  */
 function expectedReason(
-	issue: { status: number; url: string },
+	issue: { failure?: string; status: number; url: string },
 	role: Role,
 	docUrl: string,
 	outcome: Outcome
@@ -85,13 +86,30 @@ function expectedReason(
 	if (
 		issue.status === 404 &&
 		!LEGACY_ASSETS_CONFIGURED &&
-		new URL(issue.url).pathname.startsWith("/assets/")
+		LEGACY_PATH_RE.test(new URL(issue.url).pathname)
 	) {
 		return "no-legacy-assets";
+	}
+	// The seeded site has no Legend Hunt running, and its read is closed then.
+	if (issue.status === 404 && new URL(issue.url).pathname === "/api/legends") {
+		return "no-legend-hunt";
+	}
+	// The page asks the browser to upgrade http (lib/csp.ts), and it does so for
+	// the target of a redirect too. The test server only speaks http.
+	if (
+		issue.failure?.includes("ERR_SSL_PROTOCOL_ERROR") &&
+		issue.url.startsWith("https://localhost:")
+	) {
+		return "https-upgrade-on-localhost";
 	}
 	return null;
 }
 
+/** Files that come from the asset store: art, the TF2 fonts and the item files. */
+const LEGACY_PATH_RE =
+	/^\/(?:assets\/|update\/tf2-[a-z]+\.ttf$|api\/tf2-data\/files\/items-)/;
+
+const RESOURCE_FAILURE_RE = /Failed to load resource: (net::\S+)/;
 const RESOURCE_STATUS_RE =
 	/Failed to load resource: the server responded with a status of (\d+)/;
 
@@ -213,10 +231,11 @@ for (const route of routes) {
 		// they are expected exactly when that request is.
 		const consoleErrors = monitor.consoleErrors.map((e) => {
 			const resourceStatus = Number(RESOURCE_STATUS_RE.exec(e.text)?.[1] ?? 0);
+			const failure = RESOURCE_FAILURE_RE.exec(e.text)?.[1];
 			const reason =
-				resourceStatus && e.url
+				(resourceStatus || failure) && e.url
 					? expectedReason(
-							{ status: resourceStatus, url: e.url },
+							{ failure, status: resourceStatus, url: e.url },
 							meta.role,
 							docUrl,
 							outcome
