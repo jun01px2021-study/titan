@@ -56,7 +56,7 @@ Related: [Help center](/help) · [Feed docs](https://titan.tf/docs/community/act
 	},
 	{
 		category: "website",
-		content: `News, updates and articles are on the [Blog](/updates?type=blog). What's new on the game servers and the site is on [GitHub](https://github.com/titantf/titan/releases), and older notes are in the [Patch notes](/updates?type=patch) archive.
+		content: `News, updates and articles are on the [Blog](/updates/blog). What's new on the game servers and the site is on [GitHub](https://github.com/titantf/titan/releases), and older notes are in the [Patch notes](/updates/patches) archive.
 
 ## Reading the blog
 
@@ -69,14 +69,14 @@ Related: [Help center](/help) · [Feed docs](https://titan.tf/docs/community/act
 ## Get new posts as they come out
 
 - **Feed**: every new blog post is announced on the [feed](/), so you see them while scrolling.
-- **RSS**: click **RSS** at the top of the [Blog](/updates?type=blog) to add the feed to your RSS reader.
+- **RSS**: click **RSS** at the top of the [Blog](/updates/blog) to add the feed to your RSS reader.
 - **Search**: press **Ctrl K** and type a few words. Blog posts and patch notes have their own result sections.
 
 ## Who writes the blog?
 
 Blog posts are written by the Titan team. Players cannot publish blog posts. If you want to share news with the community, write a post on the [feed](/) or start a thread on the [Forum](/forum).
 
-Related: [Patch notes](/updates?type=patch) · [Feed](/) · [Forum](/forum)
+Related: [Patch notes](/updates/patches) · [Feed](/) · [Forum](/forum)
 `,
 		featured: false,
 		legacy: false,

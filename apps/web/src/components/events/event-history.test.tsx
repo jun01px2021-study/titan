@@ -75,7 +75,7 @@ describe("EventHistory", () => {
 		expect(html).toContain('href="/updates/halloween-slug"');
 		expect(html).toContain("https://i.imgur.com/p7TzAWm.jpeg");
 		expect(html).toContain("Major");
-		expect(html).toContain('href="/updates?type=event"');
+		expect(html).toContain('href="/updates/events"');
 		expect(html).not.toContain("Load older events");
 	});
 

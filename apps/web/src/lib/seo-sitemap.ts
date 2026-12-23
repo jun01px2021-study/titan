@@ -9,6 +9,7 @@ import {
 	SITEMAP_PAGE_MAX,
 	type SitemapCollection,
 } from "@hype/contracts/seo-sitemap";
+import { UPDATE_TYPE_PATHS } from "@hype/contracts/updates-limits";
 
 import { isDisallowed } from "./seo-robots";
 
@@ -84,6 +85,11 @@ export const SECTION_EXTRAS: Readonly<Record<string, readonly string[]>> = {
 	"/arcade/jackpot": ["/arcade/jackpot/fair"],
 	"/arcade/lottery": ["/arcade/lottery/fair"],
 	"/leaderboards": ["/leaderboards/bounties"],
+	"/updates": [
+		UPDATE_TYPE_PATHS.blog,
+		UPDATE_TYPE_PATHS.patch,
+		UPDATE_TYPE_PATHS.event,
+	],
 };
 
 /**
@@ -217,7 +223,7 @@ export function datedSections(
 		let at: string | null = null;
 		if (path === "/") {
 			at = everything;
-		} else if (path === "/updates") {
+		} else if (path === "/updates" || path.startsWith("/updates/")) {
 			at = updatesNewest;
 		} else if (SECTION_COLLECTIONS[path]) {
 			at = byType(SECTION_COLLECTIONS[path]);

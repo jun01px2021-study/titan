@@ -121,6 +121,7 @@ describe("adPlaceOf", () => {
 	test("the pages with a slot", () => {
 		expect(adPlaceOf("/updates")).toBe("titan-updates");
 		expect(adPlaceOf("/updates?page=2")).toBe("titan-updates");
+		expect(adPlaceOf("/updates/patches?year=2018")).toBe("titan-updates");
 		expect(adPlaceOf("/updates/winter-update")).toBe("titan-update");
 		expect(adPlaceOf("/blog/abc123")).toBe("titan-blog-post");
 		expect(adPlaceOf("/stats?range=week")).toBe("titan-stats");
@@ -179,8 +180,8 @@ describe("the pages", () => {
 			"app/(site)/blog/[id]/page.tsx",
 			"app/(site)/maps/page.tsx",
 			"app/(site)/stats/page.tsx",
-			"app/(site)/updates/(hub)/page.tsx",
 			"app/(site)/updates/[slug]/page.tsx",
+			"components/updates/hub-page.tsx",
 		]);
 		expect(withSlot.map(count)).toEqual(withSlot.map(() => 1));
 	});

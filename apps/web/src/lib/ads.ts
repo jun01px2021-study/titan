@@ -3,6 +3,8 @@
  * a slot, and who sees it. Pure, so bun can test it; the slot is
  * components/ads/ad-slot.tsx and /ads.txt is lib/ads-txt.ts.
  */
+import { UPDATE_TYPE_PATHS } from "@hype/contracts/updates-limits";
+
 import type { Me } from "@/lib/types";
 
 import { containerEnv, type RuntimeEnv, readRuntimeEnv } from "./runtime-env";
@@ -42,6 +44,8 @@ export function adNetwork(
 	return null;
 }
 
+const UPDATE_LISTS: readonly string[] = Object.values(UPDATE_TYPE_PATHS);
+
 /**
  * The only pages with a slot, one each, below the content: two to read, three
  * to browse, all public and none about an account or money. A list of what is
@@ -59,6 +63,9 @@ export const AD_PLACES: readonly { id: string; path: RegExp }[] = [
 /** The slot id of a requested path (its query aside), or null: no ad there. */
 export function adPlaceOf(requestPath: string | null): string | null {
 	const pathname = requestPath?.split("?", 1)[0] ?? "";
+	if (UPDATE_LISTS.includes(pathname)) {
+		return "titan-updates";
+	}
 	return AD_PLACES.find(({ path }) => path.test(pathname))?.id ?? null;
 }
 

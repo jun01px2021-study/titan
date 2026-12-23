@@ -1,8 +1,9 @@
-// The /updates hub's state lives in its URL (?type=&year=&q=&page=), so every
-// filter, search and page has an address of its own. Values the hub does not
-// know are dropped, so an old or edited link still opens a page.
+// The /updates hub's state lives in its URL: a type is a page of its own
+// (/updates/patches, #1637), the rest is its query (?year=&q=&page=). Values
+// the hub does not know are dropped, so an old or edited link still opens a
+// page.
 import {
-	UPDATE_TYPES,
+	UPDATE_TYPE_PATHS,
 	UPDATES_QUERY_MAX,
 	type UpdateType,
 } from "@hype/contracts/updates-limits";
@@ -25,9 +26,8 @@ const PAGE_MAX = 10_000;
 const YEAR_RE = /^\d{4}$/;
 const PAGE_RE = /^\d{1,5}$/;
 
-/** The hub's state from its URL. */
-export function readHubParams(raw: RawHubParams): HubParams {
-	const type = first(raw.type);
+/** The hub's state from its page (every type without one) and its query. */
+export function readHubParams(raw: RawHubParams, type?: UpdateType): HubParams {
 	const year = first(raw.year) ?? "";
 	const page = first(raw.page) ?? "";
 	return {
@@ -35,7 +35,7 @@ export function readHubParams(raw: RawHubParams): HubParams {
 			? Math.min(Math.max(1, Number(page)), PAGE_MAX)
 			: 1,
 		q: (first(raw.q) ?? "").trim().slice(0, UPDATES_QUERY_MAX),
-		type: UPDATE_TYPES.find((t) => t === type),
+		type,
 		year: YEAR_RE.test(year) ? Number(year) : undefined,
 	};
 }
@@ -67,9 +67,6 @@ export function hubHref(
 	if (q) {
 		next.set("q", q);
 	}
-	if (type) {
-		next.set("type", type);
-	}
 	if (year) {
 		next.set("year", String(year));
 	}
@@ -77,5 +74,6 @@ export function hubHref(
 		next.set("page", String(page));
 	}
 	const qs = next.toString();
-	return (qs ? `/updates?${qs}` : "/updates") as Route;
+	const path = type ? UPDATE_TYPE_PATHS[type] : "/updates";
+	return (qs ? `${path}?${qs}` : path) as Route;
 }

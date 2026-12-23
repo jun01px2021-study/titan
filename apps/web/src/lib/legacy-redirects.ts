@@ -37,10 +37,10 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/post/:id", "/activity/:id"],
 	["/posts/:id", "/activity/:id"],
 	// Pages folded into another one (12 Dec 2026): the /blog and /patches
-	// lists are the /updates hub filtered to their type, /home is the
+	// lists are pages of the /updates hub, /home is the
 	// activity timeline. The detail pages (/blog/<id>, /patches/<n>) stay.
-	["/blog", "/updates?type=blog"],
-	["/patches", "/updates?type=patch"],
+	["/blog", "/updates/blog"],
+	["/patches", "/updates/patches"],
 	["/home", "/activity"],
 	// The one Contracts page (#62, 21 Dec 2026): the old quests, challenges
 	// and LAW modules addresses lead to it and its tabs.
@@ -69,13 +69,13 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// The community picture wall (the old weare.titan.tf).
 	["/gallery", "/weare"],
 	["/we-are-titan", "/weare"],
-	["/blogs", "/updates?type=blog"],
+	["/blogs", "/updates/blog"],
 	["/blogs/new", "/blog/new"],
 	// blogs/<n> is the blog post with legacy id n (legacy home page links).
 	["/blogs/:id", "/blog/:id"],
-	["/patch", "/updates?type=patch"],
+	["/patch", "/updates/patches"],
 	// Patch notes are a read-only archive (#1421).
-	["/patch/new", "/updates?type=patch"],
+	["/patch/new", "/updates/patches"],
 	// 97 and the dotted 2.1.97 are both patch numbers.
 	["/patch/:number(\\d[\\d.]*)", "/patches/:number"],
 	["/event/:id", "/events/:id"],

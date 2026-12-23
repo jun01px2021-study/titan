@@ -63,7 +63,7 @@ describe("robots.txt", () => {
 			"/market/5f0000000000000000000001",
 			"/u/76561198000000001",
 			"/maps/cp_badlands",
-			"/updates?type=blog",
+			"/updates/blog",
 			"/preview-notes",
 			"/docs/getting-started",
 			"/apply",

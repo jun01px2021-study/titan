@@ -224,7 +224,7 @@ Related: [How do I check which Titan version a server runs?](/help/article/3)
 
 ## The patch notes archive
 
-Notes from before Titan 3 stay on the site under [Patch notes](/updates?type=patch). Their links, comments and RSS feed still work. No new notes are added there, and new comments are closed.
+Notes from before Titan 3 stay on the site under [Patch notes](/updates/patches). Their links, comments and RSS feed still work. No new notes are added there, and new comments are closed.
 
 | Part | What it is |
 | --- | --- |
