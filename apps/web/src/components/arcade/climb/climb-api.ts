@@ -36,11 +36,14 @@ export function startRun(input: ClimbStartInput): Promise<ClimbRunView> {
 
 export function finishRun(
 	id: string,
-	body: { cls: ClimbLook["cls"]; steps: ClimbStep[] }
+	body: { cls: ClimbLook["cls"]; steps: ClimbStep[] },
+	/** The attempt's key: the same one again gives the first answer back. */
+	idempotencyKey: string
 ): Promise<ClimbFinishResult> {
 	return api.post<ClimbFinishResult>(
 		`${BASE}/runs/${encodeURIComponent(id)}/finish`,
-		body
+		body,
+		{ idempotencyKey }
 	);
 }
 

@@ -21,8 +21,8 @@ import {
 	runSeed,
 } from "@hype/contracts/climb-replay";
 import { ClimbBestModel, ClimbRunModel, mongoose } from "@hype/db";
-import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
+import type { ClientSession } from "mongoose";
 
 import { grantArcadePlay } from "../arcade/play-reward";
 import {
@@ -97,7 +97,9 @@ function judge(
 
 /**
  * Raises the player's best on one board when `floor` beats it (a tie keeps
- * the earlier run). True when the stored best changed.
+ * the earlier run). True when the stored best changed. Two runs that finish
+ * at once write the same row, so one transaction runs again and sees the
+ * other's floor.
  */
 async function raiseBest(
 	userId: mongoose.Types.ObjectId,
@@ -108,26 +110,29 @@ async function raiseBest(
 		floor: number;
 		reachedAt: Date;
 		runId: unknown;
-	}
+	},
+	session: ClientSession
 ): Promise<boolean> {
 	if (best.floor < 1) {
 		return false;
 	}
-	try {
-		const res = await ClimbBestModel.updateOne(
-			{ day, floor: { $lt: best.floor }, userId },
-			{ $set: best },
-			{ upsert: true }
-		);
-		return res.modifiedCount + res.upsertedCount > 0;
-	} catch (error) {
-		// The row exists with an equal or higher floor: the upsert's insert lost.
-		if (isDuplicateKeyError(error)) {
-			return false;
-		}
-		throw error;
+	const held = await ClimbBestModel.findOne({ day, userId })
+		.select({ floor: 1 })
+		.session(session)
+		.lean<{ floor: number }>();
+	if (held && held.floor >= best.floor) {
+		return false;
 	}
+	await ClimbBestModel.updateOne(
+		{ day, userId },
+		{ $set: best },
+		{ session, upsert: true }
+	);
+	return true;
 }
+
+const refusal = (reason: string) =>
+	reason === "expired" ? runExpired() : replayRejected(reason);
 
 async function bestOn(userId: mongoose.Types.ObjectId, day: number) {
 	const row = await ClimbBestModel.findOne({ day, userId })
@@ -152,11 +157,15 @@ export async function finishRun(
 	if (run.userId.toHexString() !== userId) {
 		throw runNotYours();
 	}
+	if (run.status === "rejected") {
+		// Asked again after a lost answer: the same refusal, never "counted".
+		throw refusal(run.rejectedFor ?? "rejected");
+	}
 	if (run.status !== "open") {
 		throw runFinished();
 	}
 	const verdict = judge(run, input.steps, now);
-	if (!verdict.ok) {
+	if ("reason" in verdict) {
 		const closed = await ClimbRunModel.updateOne(
 			{ _id: run._id, status: "open" },
 			{
@@ -171,12 +180,20 @@ export async function finishRun(
 		if (closed.modifiedCount === 0) {
 			throw runFinished();
 		}
-		throw verdict.reason === "expired"
-			? runExpired()
-			: replayRejected(verdict.reason);
+		throw refusal(verdict.reason);
 	}
-	// The close and the run's XP commit together: a run pays once.
-	const play = await withTransaction(async (session) => {
+	const best = {
+		cls: input.cls,
+		coins: verdict.coins,
+		floor: verdict.floor,
+		reachedAt: now,
+		runId: run._id,
+	};
+	// A free run has no day, so it counts on the all-time board only.
+	const day = run.day ?? null;
+	// The close, the run's XP and its bests commit together: a run pays once,
+	// and one that paid is always on the leaderboard.
+	const { newBest, play } = await withTransaction(async (session) => {
 		const closed = await ClimbRunModel.updateOne(
 			{ _id: run._id, status: "open" },
 			{
@@ -193,32 +210,24 @@ export async function finishRun(
 		if (closed.modifiedCount === 0) {
 			throw runFinished();
 		}
-		return verdict.floor > 0
-			? await grantArcadePlay(
-					run.userId,
-					{
-						action: "floor",
-						game: "climb",
-						ref: { id: run._id, type: "ClimbRun" },
-						units: verdict.floor,
-					},
-					{ now, session }
-				)
-			: null;
+		const allTimeRaised = await raiseBest(run.userId, ALL_TIME, best, session);
+		const dayRaised =
+			day !== null && (await raiseBest(run.userId, day, best, session));
+		const paid =
+			verdict.floor > 0
+				? await grantArcadePlay(
+						run.userId,
+						{
+							action: "floor",
+							game: "climb",
+							ref: { id: run._id, type: "ClimbRun" },
+							units: verdict.floor,
+						},
+						{ now, session }
+					)
+				: null;
+		return { newBest: allTimeRaised || dayRaised, play: paid };
 	});
-	const best = {
-		cls: input.cls,
-		coins: verdict.coins,
-		floor: verdict.floor,
-		reachedAt: now,
-		runId: run._id,
-	};
-	// A free run has no day, so it counts on the all-time board only.
-	const day = run.day ?? null;
-	const raised = await Promise.all([
-		raiseBest(run.userId, ALL_TIME, best),
-		day === null ? false : raiseBest(run.userId, day, best),
-	]);
 	const [allTime, daily] = await Promise.all([
 		bestOn(run.userId, ALL_TIME),
 		day === null ? null : bestOn(run.userId, day),
@@ -229,7 +238,7 @@ export async function finishRun(
 		daily,
 		death: verdict.death,
 		floor: verdict.floor,
-		newBest: raised.some(Boolean),
+		newBest,
 		play,
 	};
 }

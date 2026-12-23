@@ -1,0 +1,86 @@
+/**
+ * Sends a finished climb until the server answers: a few tries now, and the
+ * ones without an answer stay in this browser for later (./climb-unsent).
+ * Every try carries the same Idempotency-Key, so a run counts once.
+ */
+
+import { CLIMB_ERRORS, type ClimbFinishResult } from "@hype/contracts/climb";
+
+import { ApiError, attemptFinished } from "@/lib/api-client";
+import { finishRun } from "./climb-api";
+import { dropUnsent, type UnsentClimb } from "./climb-unsent";
+
+export type Sent =
+	| { kind: "saved"; result: ClimbFinishResult }
+	/** Counted on the server, but its answer is gone. */
+	| { kind: "stored" }
+	/** Refused for good. */
+	| { error: unknown; kind: "refused" }
+	/** No answer yet; kept in this browser. */
+	| { error: unknown; kind: "waiting" };
+
+/** The pauses before the second and the third try. */
+const PAUSES_MS = [2000, 6000];
+
+/** The sends under way, so a page never sends one run twice at a time. */
+const underWay = new Map<string, Promise<Sent>>();
+
+export const isSending = (runId: string) => underWay.has(runId);
+
+const pause = (ms: number) =>
+	new Promise<void>((resolve) => {
+		setTimeout(resolve, ms);
+	});
+
+/** What an error says about the run. */
+export function sentError(error: unknown): Sent {
+	if (error instanceof ApiError) {
+		if (
+			error.code === CLIMB_ERRORS.finished ||
+			error.code === "IDEMPOTENT_REPLAY_UNAVAILABLE"
+		) {
+			return { kind: "stored" };
+		}
+		// Signed out, or signed in as somebody else: the run's own player may
+		// still come back to this browser.
+		if (error.status === 401 || error.code === CLIMB_ERRORS.notYours) {
+			return { error, kind: "waiting" };
+		}
+	}
+	return { error, kind: attemptFinished(error) ? "refused" : "waiting" };
+}
+
+const signedOut = (error: unknown) =>
+	error instanceof ApiError && (error.status === 401 || error.status === 403);
+
+async function tryFrom(climb: UnsentClimb, tries: number): Promise<Sent> {
+	try {
+		const result = await finishRun(climb.runId, climb.body, climb.key);
+		return { kind: "saved", result };
+	} catch (error) {
+		const sent = sentError(error);
+		const wait = PAUSES_MS[tries];
+		if (sent.kind !== "waiting" || wait === undefined || signedOut(error)) {
+			return sent;
+		}
+		await pause(wait);
+		return tryFrom(climb, tries + 1);
+	}
+}
+
+export function sendClimb(climb: UnsentClimb): Promise<Sent> {
+	const running = underWay.get(climb.runId);
+	if (running) {
+		return running;
+	}
+	const sending = tryFrom(climb, 0)
+		.then((sent) => {
+			if (sent.kind !== "waiting") {
+				dropUnsent(climb.runId);
+			}
+			return sent;
+		})
+		.finally(() => underWay.delete(climb.runId));
+	underWay.set(climb.runId, sending);
+	return sending;
+}

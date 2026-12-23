@@ -7,10 +7,13 @@ import {
 	type ClimbRunView,
 } from "@hype/contracts/climb";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { ApiError } from "@/lib/api-client";
-import { CLIMB_BOARD_KEY, finishRun, startRun } from "./climb-api";
+import { ApiError, newIdempotencyKey } from "@/lib/api-client";
+import { toast } from "@/lib/toast";
+import { CLIMB_BOARD_KEY, startRun } from "./climb-api";
+import { isSending, sendClimb } from "./climb-send";
+import { keepUnsent, readUnsent } from "./climb-unsent";
 import type { Finished, Mode } from "./use-climb";
 
 /** How long a climb waits for the server's tower before it starts on its
@@ -22,7 +25,10 @@ export type SaveStatus =
 	| { kind: "signed-out" }
 	| { kind: "saving" }
 	| { kind: "saved"; result: ClimbFinishResult }
-	| { kind: "unsaved"; why: string };
+	/** The server counted the run, but its answer was lost. */
+	| { kind: "stored" }
+	/** `kept`: the run waits in this browser and is sent again. */
+	| { kept?: boolean; kind: "unsaved"; why: string };
 
 /** Why a run could not be saved, in the player's words. */
 export function unsavedReason(error: unknown): string {
@@ -73,7 +79,8 @@ interface Issued {
  * A climb's life on the server, signed in: `open` asks for a run (the
  * day's tower or a fresh one), `close` sends the steps for the server to
  * replay. Either failing leaves the climb playable; the Over panel then
- * says the run was not saved and why.
+ * says the run was not saved and why. A finished climb the server did not
+ * answer for is sent again when the page opens or the connection is back.
  */
 export function useClimbSave(signedIn: boolean) {
 	const queryClient = useQueryClient();
@@ -81,6 +88,11 @@ export function useClimbSave(signedIn: boolean) {
 	/** Counts climbs, so an old climb's answer never lands on a new one. */
 	const climb = useRef(0);
 	const [status, setStatus] = useState<SaveStatus | null>(null);
+	const refreshBoard = useCallback(() => {
+		queryClient
+			.invalidateQueries({ queryKey: CLIMB_BOARD_KEY })
+			.catch(() => undefined);
+	}, [queryClient]);
 
 	/** Starts a run; resolves to it, or null when it is not on the server. */
 	const open = useCallback(
@@ -137,18 +149,55 @@ export function useClimbSave(signedIn: boolean) {
 				});
 				return;
 			}
-			try {
-				const result = await finishRun(run.id, { cls, steps: finished.steps });
-				land({ kind: "saved", result });
-				queryClient
-					.invalidateQueries({ queryKey: CLIMB_BOARD_KEY })
-					.catch(() => undefined);
-			} catch (error) {
-				land({ kind: "unsaved", why: unsavedReason(error) });
+			const climbed = {
+				body: { cls, steps: finished.steps },
+				key: newIdempotencyKey(),
+				runId: run.id,
+				startedAt: run.startedAt,
+			};
+			keepUnsent(climbed);
+			const sent = await sendClimb(climbed);
+			if (sent.kind === "saved") {
+				land({ kind: "saved", result: sent.result });
+			} else if (sent.kind === "stored") {
+				land({ kind: "stored" });
+			} else {
+				land({
+					kept: sent.kind === "waiting",
+					kind: "unsaved",
+					why: unsavedReason(sent.error),
+				});
+			}
+			if (sent.kind === "saved" || sent.kind === "stored") {
+				refreshBoard();
 			}
 		},
-		[queryClient, signedIn]
+		[refreshBoard, signedIn]
 	);
+
+	/** Sends what an earlier visit or a lost connection left behind. */
+	useEffect(() => {
+		if (!signedIn) {
+			return;
+		}
+		const resend = () => {
+			for (const left of readUnsent().filter((c) => !isSending(c.runId))) {
+				sendClimb(left)
+					.then((sent) => {
+						if (sent.kind === "saved") {
+							toast.success(
+								`Your earlier climb to floor ${sent.result.floor} is saved.`
+							);
+							refreshBoard();
+						}
+					})
+					.catch(() => undefined);
+			}
+		};
+		resend();
+		window.addEventListener("online", resend);
+		return () => window.removeEventListener("online", resend);
+	}, [refreshBoard, signedIn]);
 
 	return { close, open, status };
 }

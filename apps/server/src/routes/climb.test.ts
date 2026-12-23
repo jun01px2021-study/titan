@@ -2,7 +2,7 @@
 // the daily or a fresh tower, the finish replay (accepted, and each refusal:
 // unknown, another player's, reused, expired, too fast, longer than the wall
 // time, oversized), the best-of logic and the leaderboard rows.
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 
 import type {
 	ClimbFinishResult,
@@ -301,6 +301,45 @@ describe("finish", () => {
 		expect(await again.json()).toEqual(await first.json());
 	});
 
+	test("a best that cannot be written undoes the finish; the retry counts it", async () => {
+		const u = await makeUser();
+		const run = await startRun(u);
+		await backdate(run.id, 60_000);
+		const body = { cls: "scout", steps: climbSteps(run.seed, 9) };
+		const write = spyOn(ClimbBestModel, "updateOne").mockImplementation((() =>
+			Promise.reject(new Error("chaos: best write failed"))) as never);
+		try {
+			const failed = await call("POST", `/runs/${run.id}/finish`, u, body);
+			expect(failed.status).toBe(500);
+		} finally {
+			write.mockRestore();
+		}
+		expect((await ClimbRunModel.findById(run.id).lean())?.status).toBe("open");
+		expect(await ClimbBestModel.countDocuments({ userId: u })).toBe(0);
+
+		const again = await call("POST", `/runs/${run.id}/finish`, u, body);
+		expect(again.status).toBe(200);
+		expect(((await again.json()) as ClimbFinishResult).allTime?.floor).toBe(9);
+	});
+
+	test("two runs finished at once keep the higher floor", async () => {
+		const u = await makeUser();
+		const floors = [6, 14];
+		const runs = await Promise.all(floors.map(() => startRun(u)));
+		await Promise.all(runs.map((run) => backdate(run.id, 60_000)));
+		const answers = await Promise.all(
+			runs.map((run, i) =>
+				call("POST", `/runs/${run.id}/finish`, u, {
+					cls: "scout",
+					steps: climbSteps(run.seed, floors[i] ?? 0),
+				})
+			)
+		);
+		expect(answers.map((r) => r.status)).toEqual([200, 200]);
+		const best = await ClimbBestModel.findOne({ day: 0, userId: u }).lean();
+		expect(best?.floor).toBe(14);
+	});
+
 	test("steps faster than a person are rejected and close the run", async () => {
 		const u = await makeUser();
 		const run = await startRun(u);
@@ -317,6 +356,12 @@ describe("finish", () => {
 		expect((await ClimbRunModel.findById(run.id).lean())?.status).toBe(
 			"rejected"
 		);
+		const again = await call("POST", `/runs/${run.id}/finish`, u, {
+			cls: "scout",
+			steps: climbSteps(run.seed, 3),
+		});
+		expect(again.status).toBe(422);
+		expect((await codeOf(again)).code).toBe("CLIMB_REPLAY_REJECTED");
 		expect(await ClimbBestModel.countDocuments({})).toBe(0);
 	});
 

@@ -53,9 +53,19 @@ export function SaveNote({
 			<p className={NOTE} role="status">
 				<CloudOffIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
 				<span>
-					This run was not saved. {status.why} Your floor still counts as a best
-					in this browser.
+					{status.kept
+						? `This run is not saved yet. ${status.why} It is sent again when you are back online or open The Climb again within two hours.`
+						: `This run was not saved. ${status.why}`}{" "}
+					Your floor still counts as a best in this browser.
 				</span>
+			</p>
+		);
+	}
+	if (status.kind === "stored") {
+		return (
+			<p className={NOTE} role="status">
+				<CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+				Saved. The leaderboard shows your best.
 			</p>
 		);
 	}
