@@ -243,10 +243,10 @@ static bool Loadout_Parse(int client, JSONObject weapon, RobotWeaponItem item)
 }
 
 /** A JSON number as a float: ripext reads a whole one only with GetInt. */
-static float Loadout_Number(JSONObject object, const char[] key)
+static float Loadout_Number(JSONObject from, const char[] key)
 {
-	int whole = object.GetInt(key);
-	return whole != 0 ? float(whole) : object.GetFloat(key);
+	int whole = from.GetInt(key);
+	return whole != 0 ? float(whole) : from.GetFloat(key);
 }
 
 /* -------------------------------- giving them ------------------------------- */
