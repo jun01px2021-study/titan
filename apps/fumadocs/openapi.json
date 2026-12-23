@@ -14165,8 +14165,8 @@
 											"checkedOnSteam": {"type":"boolean"},
 											"orderId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
 											"seenRequirements": {
-												"type": "array",
 												"maxItems": 14,
+												"type": "array",
 												"items": {"type":"object","properties":{"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","steamBan","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]}},"required":["key","state"]}
 											}
 										},
@@ -14177,8 +14177,8 @@
 										"properties": {
 											"checkedOnSteam": {"type":"boolean"},
 											"seenRequirements": {
-												"type": "array",
 												"maxItems": 14,
+												"type": "array",
 												"items": {"type":"object","properties":{"key":{"type":"string","enum":["steam","level","playtime","accountAge","titanBan","steamBan","dailyLimit"]},"state":{"type":"string","enum":["met","missing","unknown"]}},"required":["key","state"]}
 											},
 											"type": {"type":"string","enum":["Withdraw Gems","Buy Keys","Buy Refined"]},
@@ -19466,6 +19466,7 @@
 								"Dispenser Theme",
 								"Spawn Music",
 								"Upgrade Station Music",
+								"Say Sound",
 								"Weapon",
 								"Trading Card",
 								"Chest",
@@ -21136,8 +21137,8 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"address": {"type":["string","null"],"description":"host:port; null when hidden by Steam or on no server"},
-										"server": {"type":["string","null"],"description":"The name of one of our servers"},
+										"address": {"description":"host:port; null when hidden by Steam or on no server","type":["string","null"]},
+										"server": {"description":"The name of one of our servers","type":["string","null"]},
 										"state": {"type":"string","enum":["menu","server","unknown"]}
 									},
 									"required": ["address","server","state"],
@@ -21438,6 +21439,7 @@
 												},
 												"buildingHats": {"type":"boolean","description":"Building Hats. Your buildings wear hats, on the servers that have building hats. In game: !buildinghats. Used by: game."},
 												"afkServerOffer": {"type":"boolean","description":"AFK Server Offers. When you are AFK on a quiet server, offer you a busier one. In game: !hop lists them all. Used by: game."},
+												"autoSeed": {"type":"boolean","description":"Auto Seed. While you are AFK, move to the server that needs players most, for extra XP. You get a warning first and can cancel. In game: !autoseed. Used by: game."},
 												"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 												"targetHudSpawn": {"type":"boolean","description":"Target Hud on Spawn. Shows your own hud 5 seconds after respawning. Used by: game."},
 												"levelHud": {"type":"number","enum":[0,1,2,3,4,5],"description":"Level Hud. Used by: game."},
@@ -21564,6 +21566,7 @@
 												"mvmUpgradeOrder",
 												"buildingHats",
 												"afkServerOffer",
+												"autoSeed",
 												"targetHud",
 												"targetHudSpawn",
 												"levelHud",
@@ -21742,6 +21745,7 @@
 												},
 												"buildingHats": {"type":"boolean","description":"Building Hats. Your buildings wear hats, on the servers that have building hats. In game: !buildinghats. Used by: game."},
 												"afkServerOffer": {"type":"boolean","description":"AFK Server Offers. When you are AFK on a quiet server, offer you a busier one. In game: !hop lists them all. Used by: game."},
+												"autoSeed": {"type":"boolean","description":"Auto Seed. While you are AFK, move to the server that needs players most, for extra XP. You get a warning first and can cancel. In game: !autoseed. Used by: game."},
 												"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 												"targetHudSpawn": {"type":"boolean","description":"Target Hud on Spawn. Shows your own hud 5 seconds after respawning. Used by: game."},
 												"levelHud": {"type":"number","enum":[0,1,2,3,4,5],"description":"Level Hud. Used by: game."},
@@ -21868,6 +21872,7 @@
 												"mvmUpgradeOrder",
 												"buildingHats",
 												"afkServerOffer",
+												"autoSeed",
 												"targetHud",
 												"targetHudSpawn",
 												"levelHud",
@@ -22029,6 +22034,7 @@
 									},
 									"buildingHats": {"type":"boolean","description":"Building Hats. Your buildings wear hats, on the servers that have building hats. In game: !buildinghats. Used by: game."},
 									"afkServerOffer": {"type":"boolean","description":"AFK Server Offers. When you are AFK on a quiet server, offer you a busier one. In game: !hop lists them all. Used by: game."},
+									"autoSeed": {"type":"boolean","description":"Auto Seed. While you are AFK, move to the server that needs players most, for extra XP. You get a warning first and can cancel. In game: !autoseed. Used by: game."},
 									"targetHud": {"type":"boolean","description":"Target Hud. Used by: game."},
 									"targetHudSpawn": {"type":"boolean","description":"Target Hud on Spawn. Shows your own hud 5 seconds after respawning. Used by: game."},
 									"levelHud": {"type":"number","enum":[0,1,2,3,4,5],"description":"Level Hud. Used by: game."},
@@ -22794,6 +22800,7 @@
 									"bunnyHop": {"type":"boolean"},
 									"buildingHats": {"type":"boolean"},
 									"afkServerOffer": {"type":"boolean"},
+									"autoSeed": {"type":"boolean"},
 									"voiceChat": {"type":"boolean"},
 									"challengeNotifications": {"type":"boolean"},
 									"connectNotifications": {"type":"boolean"},
@@ -35378,6 +35385,77 @@
 				"description": "With `?wait=<seconds>&since=<cursor>` the call is held until a rev of a listed player on this server or the published build changes, or for `wait` seconds. Every answer lists all revs and carries `cursor`, `version` and `wait` (the accepted `?wait=`).",
 				"parameters": [{"in":"query","name":"since","required":false,"schema":{"type":"string","pattern":"^[A-Za-z0-9._-]{1,64}$"}},{"in":"query","name":"wait","required":false,"schema":{"default":0,"type":"integer","minimum":0,"maximum":20}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"steamIds":{"maxItems":101,"type":"array","items":{"type":"string"}}},"required":["steamIds"]}}},"required":true},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/players/{steamId64}/auto-seed": {
+			"post": {
+				"operationId": "post_api_game_v1_players_steamId64_auto_seed",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"action": {"type":"string","enum":["stay","move","none"]},
+										"activePlayers": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"address": {"type":"string"},
+										"arrived": {"type":"boolean"},
+										"boostEndsAt": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"boostPercent": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"boostXpLeft": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"checkInSeconds": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"name": {"type":"string","maxLength":64},
+										"reason": {"type":"string"}
+									},
+									"required": ["action","activePlayers","address","arrived","boostEndsAt","boostPercent","boostXpLeft","checkInSeconds","name","reason"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "Where an AFK player with Auto seed on should go",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"canMove":{"type":"boolean"},"regions":{"maxItems":10,"type":"array","items":{"type":"string","maxLength":8}},"roundRunning":{"type":"boolean"}},
+								"required": ["canMove","regions","roundRunning"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/players/{steamId64}/auto-seed/stop": {
+			"post": {
+				"operationId": "post_api_game_v1_players_steamId64_auto_seed_stop",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "End Auto seed for a player who is back or said no",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{},"additionalProperties":false}}},"required":true},
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}
@@ -59180,6 +59258,20 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"autoSeed": {
+										"type": "object",
+										"properties": {
+											"boostDailyXp": {"default":3000,"type":"integer","minimum":0,"maximum":50000},
+											"boostMaxPercent": {"default":100,"type":"integer","minimum":0,"maximum":1000},
+											"busyPercent": {"default":50,"type":"integer","minimum":10,"maximum":100},
+											"enabled": {"default":true,"type":"boolean"},
+											"maxMovesPerHour": {"default":2,"type":"integer","minimum":1,"maximum":20},
+											"maxPingMs": {"default":120,"type":"integer","minimum":20,"maximum":1000},
+											"maxSeedersPerServer": {"default":6,"type":"integer","minimum":1,"maximum":50},
+											"minStayMinutes": {"default":20,"type":"integer","minimum":1,"maximum":240},
+											"reserveSeconds": {"default":180,"type":"integer","minimum":60,"maximum":900}
+										}
+									},
 									"fastDlBaseUrl": {"anyOf":[{"type":"string","format":"uri"},{"type":"string","const":""}]},
 									"mapRequestWebhookUrl": {"type":"string","maxLength":300},
 									"patchWebhookUrl": {"type":"string","maxLength":300},
@@ -63938,6 +64030,87 @@
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"announce":{"default":false,"type":"boolean"},"required":{"type":"boolean"}},"required":["required"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "root"
+			}
+		},
+		"/api/servers/auto-seed/next": {
+			"post": {
+				"operationId": "post_api_servers_auto_seed_next",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"action": {"type":"string","enum":["stay","move","none"]},
+										"boost": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"activePlayers": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"endsAtPlayers": {"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},
+														"percent": {"type":"integer","minimum":0,"maximum":9007199254740991},
+														"xpLeftToday": {"type":"integer","minimum":0,"maximum":9007199254740991}
+													},
+													"required": ["activePlayers","endsAtPlayers","percent","xpLeftToday"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"checkAgainAt": {"type":"string"},
+										"reason": {"type":"string","enum":["needed","helping","noBetterServer","minStay","hourlyLimit","roundRunning","playing","noServer","launcher","off"]},
+										"reservedUntil": {"type":["string","null"]},
+										"server": {"anyOf":[{"type":"object","properties":{"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}
+									},
+									"required": ["action","boost","checkAgainAt","reason","reservedUntil","server"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "The server that needs me most (Auto seed)",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"current": {"anyOf":[{"type":"string","pattern":"^[0-9a-f]{24}$"},{"type":"null"}]},
+									"pings": {"default":{},"type":"object","propertyNames":{"type":"string","pattern":"^[0-9a-f]{24}$"},"additionalProperties":{"type":"integer","minimum":0,"maximum":5000}}
+								},
+								"required": ["current"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/auto-seed/stop": {
+			"post": {
+				"operationId": "post_api_servers_auto_seed_stop",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["servers"],
+				"summary": "Stop Auto seed",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/servers/commands": {

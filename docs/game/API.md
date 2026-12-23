@@ -339,6 +339,21 @@ Payload:
             }
           ]
         },
+        "autoSeed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "botChat": {
           "anyOf": [
             {
@@ -1771,6 +1786,9 @@ Hot paths: none
     "autoConvert": {
       "type": "boolean"
     },
+    "autoSeed": {
+      "type": "boolean"
+    },
     "botChat": {
       "type": "boolean"
     },
@@ -2073,6 +2091,7 @@ Hot paths: none
   "required": [
     "afkServerOffer",
     "autoConvert",
+    "autoSeed",
     "botChat",
     "buildingHats",
     "bunnyHop",
