@@ -161,10 +161,11 @@ export function scheduleNodes(mission: Mission): KvNode[] {
 			: [pair("CanBotsAttackWhileInSpawnRoom", "no")]),
 		...flag("Advanced", mission.advanced, "1"),
 		...(mission.eventHalloween ? [pair("EventPopfile", "Halloween")] : []),
-		...mission.extra,
+		// Before a second Templates block in `extra`: the game reads the first.
 		...(mission.templates.length > 0
 			? [block("Templates", mission.templates)]
 			: []),
+		...mission.extra,
 		...mission.missions.map((entry) =>
 			block("Mission", missionEntryNodes(entry))
 		),

@@ -25,6 +25,7 @@ import {
 	WEAPON_RESTRICTIONS,
 } from "./mission";
 import { usesNonStockKeys } from "./mission-checks";
+import { spawnerNodes } from "./pop-export";
 
 export type ImportResult =
 	| { error: string; ok: false }
@@ -162,7 +163,9 @@ const BOT_READERS: Record<string, Reader<Bot>> = {
 	name: botField.text("name"),
 	scale: botField.text("scale"),
 	skill: botField.list("skill", SKILLS),
-	template: botField.text("template"),
+	// The game takes the first Template, and the last of every other key.
+	template: (bot, node) =>
+		bot.template === "" && botField.text("template")(bot, node),
 	weaponrestrictions: botField.list("weaponRestrictions", WEAPON_RESTRICTIONS),
 };
 
@@ -199,21 +202,31 @@ export function readSpawner(node: KvNode): Spawner | null {
 		: null;
 }
 
-/** A reader for the one spawner of a WaveSpawn or Mission. */
-function spawnerField<T extends { spawner: Spawner | null }>(): Reader<T> {
+interface HasSpawner {
+	extra: KvNode[];
+	spawner: Spawner | null;
+}
+
+/**
+ * A reader for the one spawner of a WaveSpawn or Mission. The game sends the
+ * last one; those before it stay as written, in front of it.
+ */
+function spawnerField<T extends HasSpawner>(): Reader<T> {
 	return (target, node) => {
-		if (target.spawner) {
-			return false;
+		const spawner = readSpawner(node);
+		if (spawner) {
+			target.extra.push(...spawnerNodes(target.spawner));
+			target.spawner = spawner;
 		}
-		target.spawner = readSpawner(node);
-		return target.spawner !== null;
+		return spawner !== null;
 	};
 }
 
+// A blank Where is a real one: the game takes the spawn points without a name.
 function whereField<T extends { where: string[] }>(): Reader<T> {
 	return (target, node) => {
 		const value = text(node);
-		if (value === null) {
+		if (!value?.trim()) {
 			return false;
 		}
 		target.where.push(value);
@@ -221,7 +234,7 @@ function whereField<T extends { where: string[] }>(): Reader<T> {
 	};
 }
 
-function spawnerReaders<T extends { spawner: Spawner | null }>() {
+function spawnerReaders<T extends HasSpawner>() {
 	const read = spawnerField<T>();
 	return {
 		mob: read,
@@ -253,7 +266,8 @@ const WAVE_SPAWN_READERS: Record<string, Reader<WaveSpawn>> = {
 	totalcount: spawnField.text("totalCount"),
 	totalcurrency: spawnField.text("totalCurrency"),
 	waitbeforestarting: spawnField.text("waitBeforeStarting"),
-	waitbetweenspawns: spawnField.text("waitBetweenSpawns"),
+	waitbetweenspawns: (spawn, node) =>
+		!spawn.afterDeath && spawnField.text("waitBetweenSpawns")(spawn, node),
 	waitbetweenspawnsafterdeath: (spawn, node) => {
 		const value = text(node);
 		if (value === null || spawn.waitBetweenSpawns) {
@@ -372,7 +386,10 @@ const SCHEDULE_READERS: Record<string, Reader<Mission>> = {
 	},
 	canbotsattackwhileinspawnroom: (mission, node) => {
 		const value = text(node);
-		mission.canBotsAttackInSpawn = value === null || isOn(value);
+		// Any other word is a yes to the game, "0" too.
+		mission.canBotsAttackInSpawn = !["false", "no"].includes(
+			value?.toLowerCase() ?? ""
+		);
 		return value !== null;
 	},
 	eventpopfile: (mission, node) => {
