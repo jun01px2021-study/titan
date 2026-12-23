@@ -36348,6 +36348,70 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/style": {
+			"post": {
+				"operationId": "post_api_game_v1_style",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"itemId": {"type":"string","pattern":"^[a-f0-9]{24}$"},
+										"message": {"type":"string"},
+										"name": {"type":"string"},
+										"styles": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"choices":{"type":"array","prefixItems":[{"type":"string"},{"type":"string"}],"items":false,"minItems":2,"maxItems":2},"id":{"type":"string","enum":["level","still","quiet"]},"on":{"type":"boolean"}},
+												"required": ["choices","id","on"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["itemId","message","name","styles"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`ITEM_NOT_FOUND`",
+						"x-error-codes": ["ITEM_NOT_FOUND"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`NOT_OFFERED`; `ITEM_WRAPPED`; `ITEM_GONE`",
+						"x-error-codes": ["NOT_OFFERED","ITEM_WRAPPED","ITEM_GONE"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "Turn a style of an item on or off",
+				"description": "Turns one style of an item the player owns (`itemId`) on or off, for free: `level` shows their real level after its name, `still` stops the moving colours of a title, `quiet` hides the effect of an Unusual title. The player must be on the calling server. `styles` lists every style the item offers, as set now; errors answer { error: { code, message } }.",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"on":{"type":"boolean"},"steamId":{"type":"string"},"style":{"type":"string","enum":["level","still","quiet"]}},
+								"required": ["itemId","on","steamId","style"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/supply/faucet": {
 			"get": {
 				"operationId": "get_api_game_v1_supply_faucet",
@@ -40763,6 +40827,86 @@
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
 				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/inventory/items/{id}/style": {
+			"put": {
+				"operationId": "put_api_inventory_items_id_style",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"item": {
+											"type": "object",
+											"properties": {
+												"colouredName": {"type":"string"},
+												"description": {"type":"string"},
+												"function": {"type":"string"},
+												"image": {"type":"string"},
+												"itemId": {"type":"string"},
+												"legacyId": {"type":["number","null"]},
+												"limited": {"type":"boolean"},
+												"name": {"type":"string"},
+												"price": {"type":"number"},
+												"quality": {"type":"string"},
+												"sale": {"type":"number"},
+												"type": {"type":"string"},
+												"count": {"type":"number"},
+												"favourite": {"type":"boolean"},
+												"id": {"type":"string"},
+												"styles": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"level": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																"offered": {"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},
+																"picked": {"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}
+															},
+															"required": ["level","offered","picked"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												}
+											},
+											"required": ["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type","count","favourite","id","styles"],
+											"additionalProperties": false
+										},
+										"message": {"type":"string"}
+									},
+									"required": ["item","message"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`ITEM_NOT_FOUND`",
+						"x-error-codes": ["ITEM_NOT_FOUND"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`NOT_OFFERED`; `ITEM_WRAPPED`; `ITEM_GONE`",
+						"x-error-codes": ["NOT_OFFERED","ITEM_WRAPPED","ITEM_GONE"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["inventory"],
+				"summary": "Turn a style of an item on or off",
+				"description": "Turns one style of one of your items on or off, for free and as often as you like. `level` shows your real level after the name of a role title or a medal, `still` stops the moving colours of a title, `quiet` hides the effect of an Unusual title. A style the item has no use for is refused (NOT_OFFERED); turning one off always works. The styles stay with the item when it is traded.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"on":{"type":"boolean"},"style":{"type":"string","enum":["level","still","quiet"]}},"required":["on","style"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -51069,7 +51213,8 @@
 											},
 											"required": ["advent","challengeSets","commits","contractRanks","donatedCents","memberSince","santa"],
 											"additionalProperties": false
-										}
+										},
+										"styleLevels": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"integer","minimum":1,"maximum":9007199254740991}}
 									},
 									"required": ["flair","progress"],
 									"additionalProperties": false

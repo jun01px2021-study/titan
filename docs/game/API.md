@@ -1697,6 +1697,10 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
         "name": {
           "type": "string"
         },
+        "still": {
+          "type": "boolean",
+          "const": true
+        },
         "unusual": {
           "type": "string"
         },
