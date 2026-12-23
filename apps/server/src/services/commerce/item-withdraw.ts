@@ -128,7 +128,6 @@ async function place(
 	session: ClientSession
 ): Promise<ItemWithdrawal> {
 	const profile = await getProfileByUserId(userId, session);
-	assertTradeUrl(profile);
 	const picked = pickCopies(await freeCopies(copies, session), request.items);
 	const price = priceOf(picked, request.total, maxRefined);
 	await assertMayWithdraw(
@@ -136,6 +135,8 @@ async function place(
 		steamBans,
 		session
 	);
+	// Second: without a Steam account no trade URL could be right.
+	assertTradeUrl(profile);
 	const [order] = await ExchangeOrderModel.create(
 		[
 			{
