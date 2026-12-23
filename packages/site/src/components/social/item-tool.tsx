@@ -8,6 +8,8 @@ import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import type { RichEditorHandle } from "@/components/core/rich-editor";
 import { itemSlots } from "@/lib/item-slots";
 
+import { PageTool } from "./page-tool";
+
 /**
  * The item picker of a text box (#1429): the picked item goes in at the
  * caret. Null where the site has no picker (Titan Desktop). Render `picker`
@@ -81,12 +83,17 @@ export function ItemTool({
 	);
 }
 
-/** The item tool of a toolbar row, in texts that show items as cards. */
+/** The item and page tools of a row, in texts that show both as cards. */
 export function RowItemTool({
 	show,
 	...tool
 }: ComponentProps<typeof ItemTool> & { show: boolean }) {
-	return show ? <ItemTool {...tool} /> : null;
+	return show ? (
+		<>
+			<ItemTool {...tool} />
+			<PageTool {...tool} />
+		</>
+	) : null;
 }
 
 /** The same in a chat composer: a round button beside the text. */

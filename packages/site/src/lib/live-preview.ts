@@ -1,3 +1,5 @@
+import { mapPageMentions, mayNamePages } from "@hype/contracts/page-mentions";
+
 /**
  * Whether a draft has anything the rich editor cannot draw itself. Bold,
  * lists, links and pictures already look right while typing; the forum's
@@ -15,6 +17,18 @@ const TOKENS: readonly RegExp[] = [
 	/:[A-Za-z0-9_]+:/u,
 ];
 
+/** A page of the site (#1757), picked or as its address: it gets a card. */
+function namesPage(text: string): boolean {
+	let found = false;
+	if (mayNamePages(text)) {
+		mapPageMentions(text, () => {
+			found = true;
+			return null;
+		});
+	}
+	return found;
+}
+
 export function wantsPreview(text: string): boolean {
-	return TOKENS.some((pattern) => pattern.test(text));
+	return TOKENS.some((pattern) => pattern.test(text)) || namesPage(text);
 }

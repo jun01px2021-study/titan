@@ -172,6 +172,7 @@ export function GuildComposer({
 							</Button>
 						</>
 					}
+					items
 					keepOpen={optionsOpen}
 					key={editorKey}
 					maxLength={POST_MAX_LENGTH}

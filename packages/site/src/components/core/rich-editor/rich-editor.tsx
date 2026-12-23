@@ -65,8 +65,9 @@ import {
 	markdownToValue,
 	valueToMarkdown,
 } from "./markdown";
-import { ItemPlugin, MentionPlugin } from "./mention-element";
+import { ItemPlugin, MentionPlugin, PagePlugin } from "./mention-element";
 import { startMention, useEditorMentions } from "./mentions";
+import { pageNode } from "./page-node";
 import {
 	asWritten,
 	emptyEchoes,
@@ -120,6 +121,7 @@ const plugins = [
 	ImagePlugin,
 	MentionPlugin,
 	ItemPlugin,
+	PagePlugin,
 	IndentPlugin.configure({ inject: { targetPlugins: LIST_TARGETS } }),
 	ListPlugin.configure({
 		inject: { targetPlugins: LIST_TARGETS },
@@ -215,6 +217,12 @@ function createHandle(editor: PlateEditor): RichEditorHandle {
 			// The address itself is the text when nothing is selected.
 			upsertLink(editor, { text: selectedText() ? undefined : url, url });
 		},
+		insertPage: (target) => {
+			focus();
+			editor.tf.insertNodes([pageNode(target), { text: " " }], {
+				select: true,
+			});
+		},
 		insertRule: () => {
 			focus();
 			editor.tf.insertNodes(
@@ -281,6 +289,7 @@ export function RichEditor({
 	typography = POST_TYPOGRAPHY,
 	onPictures,
 	onReady,
+	pages = false,
 }: RichEditorProps) {
 	const editor = usePlateEditor({
 		autoSelect: autoFocus ? "end" : undefined,
@@ -320,7 +329,7 @@ export function RichEditor({
 	}, [editor, value, composing]);
 
 	const picturePaste = usePicturePaste(editor, onPictures);
-	const mentions = useEditorMentions(editor);
+	const mentions = useEditorMentions(editor, pages);
 	const handle = useMemo(() => createHandle(editor), [editor]);
 	// Before paint, so the composer swaps its placeholder for the editor in
 	// one frame.

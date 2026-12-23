@@ -10,9 +10,9 @@ import { useRef } from "react";
 
 import type { CaretBox } from "@/components/core/mention-picker/place";
 import { useMentionPicker } from "@/components/core/mention-picker/use-mention-picker";
-import type { MentionCandidate } from "@/components/core/mention-picker/use-mention-search";
 
-import { mentionNode } from "./mention-node";
+import { type MentionElement, mentionNode } from "./mention-node";
+import { type PageElement, pageNode } from "./page-node";
 
 const SPACE_RE = /\s/u;
 
@@ -87,14 +87,15 @@ function caretBox(): CaretBox | null {
  * The @ picker in the rich editor (#770). A pick becomes one mention piece
  * (#1224), which the editor writes out as the stored mention
  * `@[Name](/u/<SteamID64>)`. It takes the place of the typed `@query`, and
- * only once a phone keyboard has finished its word (#911).
+ * only once a phone keyboard has finished its word (#911). With `pages` the
+ * list has the site's pages too (#1757), each kind under its own heading.
  */
-export function useEditorMentions(editor: PlateEditor) {
+export function useEditorMentions(editor: PlateEditor, pages: boolean) {
 	const composing = useRef(false);
 	// The `@` the list was opened for: moving the caret keeps it open.
 	const shown = useRef<string | null>(null);
 
-	const insert = (player: MentionCandidate) => {
+	const insert = (piece: MentionElement | PageElement) => {
 		// The text may have moved on since the list was drawn: read it again.
 		const found = findTyped(editor, composing.current);
 		if (!found) {
@@ -106,14 +107,14 @@ export function useEditorMentions(editor: PlateEditor) {
 			focus: { offset: at.end, path },
 		});
 		editor.tf.delete();
-		editor.tf.insertNodes(
-			[mentionNode(player.steamId, player.name), { text: " " }],
-			{ select: true }
-		);
+		editor.tf.insertNodes([piece, { text: " " }], { select: true });
 		editor.tf.focus();
 	};
 
-	const picker = useMentionPicker({ onPick: insert });
+	const picker = useMentionPicker({
+		onPage: pages ? (page) => insert(pageNode(page)) : undefined,
+		onPick: (player) => insert(mentionNode(player.steamId, player.name)),
+	});
 
 	/** `changed`: the text changed. Only typing opens an empty `@`. */
 	const refresh = (changed: boolean) => {

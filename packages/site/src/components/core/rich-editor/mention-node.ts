@@ -8,6 +8,7 @@
 
 import { itemToken } from "@hype/contracts/item-mentions";
 import { mentionName, mentionToken } from "@hype/contracts/mentions";
+import { pageToken } from "@hype/contracts/page-mentions";
 import {
 	createSlatePlugin,
 	ElementApi,
@@ -26,6 +27,13 @@ import {
 	linkItem,
 	textOf,
 } from "./item-node";
+import {
+	isPageNode,
+	linkPage,
+	PAGE_KEY,
+	type PageElement,
+	pageAsLink,
+} from "./page-node";
 
 export const MENTION_KEY = "mention";
 
@@ -84,24 +92,28 @@ export function linkMention(
 }
 
 /**
- * The piece a link stands for: a player mention, or an item (#1429).
+ * The piece a link stands for: a player mention, a page (#1757) or an item
+ * (#1429). A listing's page is both, so its label says which (`pageOfLink`).
  * `atBefore`: the `@` or `#` before the link is part of it.
  */
 export function linkPiece(
 	node: unknown,
 	lead: string
-): { atBefore: boolean; piece: ItemElement | MentionElement } | null {
+): {
+	atBefore: boolean;
+	piece: ItemElement | MentionElement | PageElement;
+} | null {
 	const found = linkMention(node, lead);
 	if (found) {
 		return { atBefore: found.atBefore, piece: found.mention };
 	}
-	const item = linkItem(node, lead);
-	return item ? { atBefore: true, piece: item } : null;
+	const piece = linkPage(node, lead) ?? linkItem(node, lead);
+	return piece ? { atBefore: true, piece } : null;
 }
 
 type Child = TElement | TText;
 
-/** Each block's stored mentions and items as pieces, all the way down. */
+/** Each block's stored mentions, items and pages as pieces, all the way. */
 function childrenToMentions(children: Child[]): Child[] {
 	const out: Child[] = [];
 	for (const child of children) {
@@ -122,7 +134,7 @@ function childrenToMentions(children: Child[]): Child[] {
 	return out;
 }
 
-/** Editor content with stored mentions and items as pieces. */
+/** Editor content with stored mentions, items and pages as pieces. */
 export const linksToMentions = (value: Value): Value =>
 	childrenToMentions(value) as Value;
 
@@ -141,6 +153,9 @@ function childrenToLinks(children: Child[]): Child[] {
 		if (isItemNode(child)) {
 			return itemAsLink(child);
 		}
+		if (isPageNode(child)) {
+			return pageAsLink(child);
+		}
 		return ElementApi.isElement(child)
 			? [{ ...child, children: childrenToLinks(child.children) }]
 			: [child];
@@ -151,19 +166,25 @@ function childrenToLinks(children: Child[]): Child[] {
 export const mentionsToLinks = (value: Value): Value =>
 	childrenToLinks(value) as Value;
 
-/** Whether copied content holds a mention or an item anywhere. */
+/** Whether copied content holds a mention, an item or a page anywhere. */
 export const hasMention = (nodes: Child[]): boolean =>
 	nodes.some(
 		(node) =>
 			isMention(node) ||
 			isItemNode(node) ||
+			isPageNode(node) ||
 			(ElementApi.isElement(node) && hasMention(node.children))
 	);
 
 /** Inline pieces stay on their line; every block ends one. */
-const INLINE_TYPES = new Set<string>([KEYS.link, ITEM_KEY, MENTION_KEY]);
+const INLINE_TYPES = new Set<string>([
+	KEYS.link,
+	ITEM_KEY,
+	MENTION_KEY,
+	PAGE_KEY,
+]);
 
-/** Plain text of copied content, mentions and items as their stored token. */
+/** Plain text of copied content, with each piece as its stored token. */
 export function plainWithTokens(nodes: Child[]): string {
 	return nodes
 		.map((node) => {
@@ -172,6 +193,9 @@ export function plainWithTokens(nodes: Child[]): string {
 			}
 			if (isItemNode(node)) {
 				return itemToken(node.name, node);
+			}
+			if (isPageNode(node)) {
+				return pageToken(node);
 			}
 			if (TextApi.isText(node)) {
 				return node.text;

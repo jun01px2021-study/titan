@@ -28,6 +28,9 @@ describe("wantsPreview", () => {
 			"!thread 123",
 			"!item 42",
 			"nice :kappa:",
+			"join #[Giveaway](/arcade/giveaways/12)",
+			"#[Contract](/contracts/campaign?set=0123456789abcdef01234567)",
+			"look: https://titan.tf/arcade/giveaways/12",
 		]) {
 			expect(wantsPreview(text)).toBe(true);
 		}

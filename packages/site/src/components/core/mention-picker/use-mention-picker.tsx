@@ -1,6 +1,7 @@
 "use client";
 
 import { type MentionQuery, stepPick } from "@hype/contracts/mentions";
+import type { PageTarget } from "@hype/contracts/page-mentions";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	type ReactNode,
@@ -13,12 +14,14 @@ import {
 import { createPortal } from "react-dom";
 
 import { MentionRow, MentionRowCard } from "./mention-row";
+import { PageOptions } from "./page-row";
 import { type CaretBox, type ListPlace, placeList, screenBox } from "./place";
 import {
 	type MentionCandidate,
 	type MentionSearchState,
 	useMentionSearch,
 } from "./use-mention-search";
+import { usePageSearch } from "./use-page-search";
 
 /** The `@query` a text box has at its caret, and where it is on screen. */
 export interface TypedMention {
@@ -71,6 +74,37 @@ const NOTES: Record<Exclude<MentionSearchState, "found">, string> = {
 	searching: "Searching…",
 };
 
+/** The same where the list has the site's pages too (#1757). */
+const PAGE_NOTES: typeof NOTES = {
+	error: "Couldn't search. Try again.",
+	hint: "Type a name to mention a player or a page",
+	none: "Nothing found",
+	searching: NOTES.searching,
+};
+
+/** What the list has for a query: players first, then pages by kind. */
+function useFound(query: string | null, withPages: boolean) {
+	const { players, state } = useMentionSearch(query);
+	const pages = usePageSearch(withPages ? query : null);
+	const hits = pages.groups.flatMap((group) => group.items);
+	const count = players.length + hits.length;
+	let shown = state;
+	if (count > 0) {
+		shown = "found";
+	} else if (pages.state === "searching") {
+		shown = "searching";
+	}
+	return {
+		count,
+		groups: pages.groups,
+		hits,
+		label: withPages ? "Mention" : "Players to mention",
+		notes: withPages ? PAGE_NOTES : NOTES,
+		players,
+		state: shown,
+	};
+}
+
 /** The key is the list's: the box and a dialog around it do not see it. */
 const used = (event: PickerKey) => {
 	event.preventDefault();
@@ -97,11 +131,17 @@ const sameTyped = (a: TypedMention | null, b: TypedMention | null) =>
  * The text box tells it what is typed (`show`) and puts the pick in place of
  * the `@query` (`onPick`). Neither happens while a phone keyboard is building
  * a word (#911): the box passes null then, and picks after compositionend.
+ *
+ * With `onPage` the list goes on with the site's pages (#1757): giveaways,
+ * contracts, shop items and listings, each kind under its name.
  */
 export function useMentionPicker({
+	onPage,
 	onPick,
 	prefer = "below",
 }: {
+	/** A page was picked. Without it the list has players only. */
+	onPage?: (page: PageTarget, at: MentionQuery) => void;
 	onPick: (player: MentionCandidate, at: MentionQuery) => void;
 	/** The side of the caret the list goes when both fit. */
 	prefer?: "above" | "below";
@@ -112,11 +152,14 @@ export function useMentionPicker({
 	const [dismissed, setDismissed] = useState<number | null>(null);
 	const [active, setActive] = useState({ index: 0, key: "" });
 	const open = typed !== null && typed.at.start !== dismissed;
-	const { players, state } = useMentionSearch(open ? typed.at.query : null);
+	const { count, groups, hits, label, notes, players, state } = useFound(
+		open ? typed.at.query : null,
+		Boolean(onPage)
+	);
 	const key = typed ? `${typed.at.start}:${typed.at.query}` : "";
-	const index =
-		active.key === key ? Math.min(active.index, players.length - 1) : 0;
-	const current = open && state === "found" ? players[index] : undefined;
+	const index = active.key === key ? Math.min(active.index, count - 1) : 0;
+	const picking = open && count > 0;
+	const optionId = (at: number) => `${listId}-${at}`;
 
 	const show = useCallback((next: TypedMention | null) => {
 		setTyped((previous) => (sameTyped(previous, next) ? previous : next));
@@ -125,10 +168,20 @@ export function useMentionPicker({
 		}
 	}, []);
 
-	const pick = (player: MentionCandidate) => {
-		if (typed) {
+	/** The row at `at`: a player, or a page after the last of them. */
+	const pick = (at: number) => {
+		const player = players[at];
+		const page = hits[at - players.length];
+		if (typed && player) {
 			onPick(player, typed.at);
-			setTyped(null);
+		} else if (typed && page) {
+			onPage?.(page, typed.at);
+		}
+		setTyped(null);
+	};
+	const hover = (at: number) => {
+		if (at !== index) {
+			setActive({ index: at, key });
 		}
 	};
 
@@ -137,19 +190,23 @@ export function useMentionPicker({
 			return false;
 		}
 		const step = ARROWS[event.key];
-		if (step !== undefined && players.length > 0 && state === "found") {
+		if (step !== undefined && picking) {
 			used(event);
-			setActive({ index: stepPick(index, players.length, step), key });
+			const next = stepPick(index, count, step);
+			setActive({ index: next, key });
+			document
+				.getElementById(optionId(next))
+				?.scrollIntoView({ block: "nearest" });
 			return true;
 		}
 		const modified =
 			event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
 		if ((event.key === "Enter" || event.key === "Tab") && !modified) {
-			if (!current) {
+			if (!picking) {
 				return false;
 			}
 			used(event);
-			pick(current);
+			pick(index);
 			return true;
 		}
 		if (event.key === "Escape") {
@@ -203,8 +260,6 @@ export function useMentionPicker({
 		open && typed
 			? (typed.box.closest<HTMLElement>("[role=dialog]") ?? document.body)
 			: null;
-	const optionId = (at: number) => `${listId}-${at}`;
-
 	const list = host
 		? createPortal(
 				<div
@@ -212,7 +267,7 @@ export function useMentionPicker({
 					ref={origin}
 				>
 					<div
-						aria-label="Players to mention"
+						aria-label={label}
 						className={cn(
 							"pointer-events-auto absolute overflow-y-auto overscroll-contain rounded-lg border bg-popover p-1 text-popover-foreground shadow-md",
 							place?.side === "above" && "-translate-y-full",
@@ -235,23 +290,29 @@ export function useMentionPicker({
 						tabIndex={-1}
 					>
 						{state === "found" ? (
-							players.map((player, at) => (
-								<MentionRow
-									active={at === index}
-									id={optionId(at)}
-									key={player.steamId}
-									onHover={() => {
-										if (at !== index) {
-											setActive({ index: at, key });
-										}
-									}}
-									onPick={() => pick(player)}
-									player={player}
+							<>
+								{players.map((player, at) => (
+									<MentionRow
+										active={at === index}
+										id={optionId(at)}
+										key={player.steamId}
+										onHover={() => hover(at)}
+										onPick={() => pick(at)}
+										player={player}
+									/>
+								))}
+								<PageOptions
+									active={index}
+									first={players.length}
+									groups={groups}
+									idOf={optionId}
+									onHover={hover}
+									onPick={pick}
 								/>
-							))
+							</>
 						) : (
 							<p className="px-2 py-2.5 text-muted-foreground text-sm">
-								{NOTES[state]}
+								{notes[state]}
 							</p>
 						)}
 					</div>
@@ -263,7 +324,7 @@ export function useMentionPicker({
 
 	return {
 		boxProps: {
-			"aria-activedescendant": current ? optionId(index) : undefined,
+			"aria-activedescendant": picking ? optionId(index) : undefined,
 			"aria-autocomplete": "list",
 			"aria-controls": open ? listId : undefined,
 		},

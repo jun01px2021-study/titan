@@ -25,6 +25,7 @@ import {
 	MinusIcon,
 	PackageIcon,
 	PaletteIcon,
+	PlusIcon,
 	QuoteIcon,
 	SmileIcon,
 	VideoIcon,
@@ -41,6 +42,7 @@ import type { RichEditorHandle } from "@/components/core/rich-editor";
 import { PicturePopover } from "@/components/core/rich-editor/picture-popover";
 import { UrlPopover } from "@/components/core/rich-editor/url-popover";
 import { useItemInsert } from "@/components/social/item-tool";
+import { usePageInsert } from "@/components/social/page-tool";
 
 import { EmotePicker } from "./emote-picker";
 
@@ -172,6 +174,7 @@ export function MarkdownToolbar({
 		editor?.wrapText(before, after, fallback);
 	const insert = (text: string) => editor?.insertText(text);
 	const items = useItemInsert(editor);
+	const pages = usePageInsert(editor);
 	return (
 		// One Tab stop for the whole hotbar (arrow keys move inside it),
 		// so the text is not ~20 Tab presses away.
@@ -268,6 +271,10 @@ export function MarkdownToolbar({
 					{items.picker}
 				</>
 			) : null}
+			<ToolButton expanded={pages.open} label="Add a page" onClick={pages.show}>
+				<PlusIcon />
+			</ToolButton>
+			{pages.picker}
 			<ToolButton label="List" onClick={() => editor?.toggleList("disc")}>
 				<ListIcon />
 			</ToolButton>

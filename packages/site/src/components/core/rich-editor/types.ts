@@ -1,4 +1,5 @@
 import type { ItemTarget } from "@hype/contracts/item-mentions";
+import type { PageTarget } from "@hype/contracts/page-mentions";
 
 /** What a toolbar outside the editor can ask of it (`onReady` hands it over). */
 export interface RichEditorHandle {
@@ -8,6 +9,8 @@ export interface RichEditorHandle {
 	insertItem: (name: string, target: ItemTarget) => void;
 	/** A link on the selection, or the address itself when nothing is selected. */
 	insertLink: (url: string) => void;
+	/** A page at the caret, shown as its live card once posted (#1757). */
+	insertPage: (target: PageTarget) => void;
 	insertRule: () => void;
 	/** Plain text at the caret: emotes, mentions, embeds. */
 	insertText: (text: string) => void;
@@ -41,6 +44,8 @@ export interface RichEditorProps {
 	onPictures?: (files: File[]) => void;
 	/** The editor's commands, for a toolbar outside it. */
 	onReady?: (handle: RichEditorHandle) => void;
+	/** `@` finds pages too (#1757): this text shows them as cards. */
+	pages?: boolean;
 	placeholder?: string;
 	/**
 	 * Classes that draw the text as it will look once posted. Posts are the

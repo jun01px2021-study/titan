@@ -15,6 +15,8 @@ import {
 	useSelected,
 } from "platejs/react";
 
+import { PageName } from "@/components/social/page-name";
+
 import { ITEM_KEY, type ItemElement as ItemNode } from "./item-node";
 import {
 	hasMention,
@@ -23,6 +25,7 @@ import {
 	type MentionElement as MentionNode,
 	plainWithTokens,
 } from "./mention-node";
+import { PAGE_KEY, type PageElement as PageNode } from "./page-node";
 
 const LAST_NEWLINE_RE = /\n$/u;
 
@@ -66,6 +69,35 @@ export function ItemElement(props: PlateElementProps<ItemNode>) {
 	);
 }
 
+/** A page while writing (#1757): its icon and name; the preview has its card. */
+export function PageElement(props: PlateElementProps<PageNode>) {
+	const selected = useSelected();
+	const { kind, ref } = props.element;
+	return (
+		<PlateElement {...props} as="span">
+			<span
+				className="page-chip"
+				contentEditable={false}
+				data-selected={selected ? "" : undefined}
+			>
+				<PageName page={{ kind, ref }} />
+			</span>
+			{props.children}
+		</PlateElement>
+	);
+}
+
+/** Pages in the rich editor (#1757). MentionPlugin reads and copies them. */
+export const PagePlugin = createPlatePlugin({
+	key: PAGE_KEY,
+	node: {
+		component: PageElement,
+		isElement: true,
+		isInline: true,
+		isVoid: true,
+	},
+});
+
 /** Items in the rich editor (#1429). MentionPlugin reads and copies them. */
 export const ItemPlugin = createPlatePlugin({
 	key: ITEM_KEY,
@@ -82,8 +114,8 @@ export const ItemPlugin = createPlatePlugin({
  * piece, stored as the token. A profile link that comes in after an `@` or
  * written `@Name` (a pasted token, a copied post) becomes a mention, and
  * copying writes the token into the plain text, so a paste anywhere on the
- * site keeps who it was. Items (#1429) come in and go out the same way, from
- * a `#` and a link to an item's page.
+ * site keeps who it was. Items (#1429) and pages (#1757) come in and go out
+ * the same way, from a `#` and a link to the page.
  */
 export const MentionPlugin = createPlatePlugin({
 	key: MENTION_KEY,

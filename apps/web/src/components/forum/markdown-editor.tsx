@@ -198,6 +198,7 @@ export function MarkdownEditor({
 		id,
 		onChange,
 		onReady: setEditor,
+		pages: true,
 		placeholder,
 		typography: FORUM_TYPOGRAPHY,
 		value,

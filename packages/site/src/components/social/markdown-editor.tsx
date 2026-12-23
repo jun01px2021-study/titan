@@ -223,7 +223,7 @@ export function MarkdownEditor({
 	 * are uploaded and put in the text.
 	 */
 	onPictures?: (files: File[]) => void;
-	/** Adds the item tool: this text shows items as cards (#1429). */
+	/** Item and page tools: this text shows them as cards (#1429, #1757). */
 	items?: boolean;
 	/**
 	 * Minimal mode only: a panel opened from `actions` (post options) has the
@@ -247,6 +247,7 @@ export function MarkdownEditor({
 		onChange,
 		onPictures,
 		onReady: setEditor,
+		pages: items,
 		placeholder,
 		value,
 	};

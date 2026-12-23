@@ -10,6 +10,7 @@ import {
 	mentionNode,
 	plainWithTokens,
 } from "@/components/core/rich-editor/mention-node";
+import { pageNode } from "@/components/core/rich-editor/page-node";
 
 const roundTrip = (markdown: string) =>
 	valueToMarkdown(markdownToValue(markdown));
@@ -107,6 +108,30 @@ describe("rich editor Markdown", () => {
 			"hi @[Ana Lee](/u/76561190000000001)\nbye\n"
 		);
 		expect(hasMention(markdownToValue("plain"))).toBe(false);
+	});
+
+	test("a picked page is one piece and saves as its token (#1757)", () => {
+		const token = "#[Giveaway](/arcade/giveaways/12)";
+		const value = markdownToValue(`join ${token} now`);
+		const line = value[0]?.children ?? [];
+		expect(line).toContainEqual(pageNode({ kind: "giveaway", ref: "12" }));
+		expect(valueToMarkdown(value)).toBe(`join ${token} now`);
+		expect(hasMention(value)).toBe(true);
+		expect(plainWithTokens(value)).toBe(`join ${token} now\n`);
+		for (const markdown of [
+			token,
+			`- ${token}`,
+			"#[Market listing](/market/12) and #[Shop item](/shop?item=7)",
+			// Named after the item: an item card (#1429), not a page.
+			"#[Hat](/market/12)",
+			// An address stays an address: posts draw its card.
+			"see https://titan.tf/arcade/giveaways/12 now",
+			"[a raffle](/arcade/giveaways/12)",
+		]) {
+			expect(roundTrip(markdown)).toBe(markdown);
+		}
+		const items = markdownToValue("#[Hat](/market/12)")[0]?.children ?? [];
+		expect(items.some((node) => node.type === "item_mention")).toBe(true);
 	});
 
 	test("everyday text is not rewritten", () => {
