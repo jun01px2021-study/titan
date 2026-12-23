@@ -2,11 +2,7 @@
 // function string (`#RRGGBB|<text>`) and the function the game receives. The
 // server runs these on every equip, every player text and every loadout
 // snapshot; the web runs the same checks before it sends a text.
-import {
-	DIVIDER_SYMBOLS,
-	type ItemEffectSpec,
-	itemEffectOf,
-} from "./item-effects";
+import { DIVIDER_SYMBOLS, type ItemEffectSpec } from "./item-effects";
 import {
 	itemTextColor,
 	normalizeItemText,
@@ -14,7 +10,6 @@ import {
 	type PlainTextProblem,
 	plainTextProblem,
 } from "./item-text-rules";
-import { stockSoundFunction } from "./stock-sounds";
 
 export type EffectTextProblem =
 	| PlainTextProblem
@@ -152,24 +147,6 @@ export function effectiveEffectFunction(
 		return "";
 	}
 	return composeEffectFunction({ color: parsed.value.color, text: own });
-}
-
-/**
- * The function a public item view carries (shop, Black Market): the stored
- * function of a valid text item (a blank one stays `#RRGGBB|`, never an
- * owner's text), or of an item that plays TF2's own sound, so its tile shows no
- * play button. Null for every other item or an invalid function.
- */
-export function publicEffectFunction(item: {
-	function?: string | null;
-	type?: string | null;
-}): string | null {
-	const spec = itemEffectOf(item.type);
-	if (!spec) {
-		return stockSoundFunction(item);
-	}
-	const parsed = parseEffectFunction(spec, item.function);
-	return parsed.ok ? composeEffectFunction(parsed.value) : null;
 }
 
 const PLACEHOLDER_RE = /\{(name|team)\}/g;

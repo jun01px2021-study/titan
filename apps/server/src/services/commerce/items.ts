@@ -1,11 +1,11 @@
 // Store item helpers: catalogue filters, prices and display formatting.
 import { colouredName, plainText } from "@hype/contracts/colour-codes";
-import { publicEffectFunction } from "@hype/contracts/item-effect-functions";
 import {
 	itemLevelRange,
 	itemTypeExplanation,
 } from "@hype/contracts/item-schema";
 import { titleColourCode } from "@hype/contracts/player-titles";
+import { publicEffectFunction } from "@hype/contracts/public-item-function";
 import { StoreItemModel } from "@hype/db";
 import { PREVIEWABLE_TYPES } from "./constants";
 import { CommerceError } from "./errors";

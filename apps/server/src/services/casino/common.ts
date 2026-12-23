@@ -5,8 +5,8 @@
 import { randomUUID } from "node:crypto";
 import { colouredName, plainText } from "@hype/contracts/colour-codes";
 import type { ItemCopyView } from "@hype/contracts/item-copy";
-import { publicEffectFunction } from "@hype/contracts/item-effect-functions";
 import { titleColourCode } from "@hype/contracts/player-titles";
+import { publicEffectFunction } from "@hype/contracts/public-item-function";
 import {
 	ActivityModel,
 	BankItemModel,

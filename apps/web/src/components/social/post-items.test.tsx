@@ -2,7 +2,7 @@
 
 // The item of a feed post (#840, #1708) in its banner and of a text (#1429), as
 // a page without the site's item pictures (Titan Desktop) draws them.
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { TextCard } from "@/components/items/text-card";
@@ -10,7 +10,12 @@ import { AnnouncementBanner } from "@/components/social/announcement";
 import { announcementStyle } from "@/components/social/announcement-kinds";
 import { ItemLink, MoreItems, moreItems } from "@/components/social/post-items";
 import type { FeedPost, SystemEvent } from "@/components/social/types";
-import type { ItemCardProps } from "@/lib/item-slots";
+import { type ItemCardProps, itemSlots, setItemSlots } from "@/lib/item-slots";
+
+// A test before this one in the same run may have loaded the site's tile.
+const siteSlots = itemSlots();
+beforeAll(() => setItemSlots(null));
+afterAll(() => setItemSlots(siteSlots));
 
 const event = (items?: SystemEvent["items"], subtitle = ""): SystemEvent => ({
 	href: "/drops",

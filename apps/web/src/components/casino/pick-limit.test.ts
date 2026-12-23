@@ -51,7 +51,11 @@ describe("copiesOf", () => {
 	});
 
 	test("each copy keeps its own number", () => {
-		const hat = { id: "a1", name: "Hat", serial: 7 };
+		const hat: { id: string; name: string; serial: number | null } = {
+			id: "a1",
+			name: "Hat",
+			serial: 7,
+		};
 		expect(
 			copiesOf([{ ids: ["a1", "a2"], item: hat, serials: [7, null] }])
 		).toEqual([

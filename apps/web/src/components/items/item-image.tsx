@@ -22,7 +22,6 @@ import { shineRef } from "@/lib/item-shine";
 import { itemImageUrl, normalizeQuality, qualityColor } from "@/lib/items";
 
 import { isPaintCanType } from "../paint/paint-look";
-import { BrandCard } from "./brand-cards/brand-card";
 import { brandCardOf } from "./brand-cards/spec";
 import {
 	type EffectItem,
@@ -40,6 +39,10 @@ import { InItemHover, ItemHover } from "./preview/item-hover";
 import type { ShownItem } from "./preview/preview-data";
 import { tagColours } from "./preview/tag-colours";
 
+// titan.tf's own cards, loaded with the first one.
+const BrandCard = dynamic(() =>
+	import("./brand-cards/brand-card").then((m) => m.BrandCard)
+);
 // A bounty head (#52) is drawn in 3D, loaded with the first one.
 const HeadArt = dynamic(() =>
 	import("@/components/bounty-heads/head-art").then((m) => m.HeadArt)

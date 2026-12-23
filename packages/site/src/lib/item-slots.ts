@@ -58,7 +58,7 @@ let current: ItemSlots | null = null;
 
 export const itemSlots = (): ItemSlots | null => current;
 
-/** Once, before the first page renders. */
-export function setItemSlots(next: ItemSlots) {
+/** Once, before the first page renders; null in a test of Titan Desktop. */
+export function setItemSlots(next: ItemSlots | null) {
 	current = next;
 }

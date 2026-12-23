@@ -1,7 +1,7 @@
 // Store items as history and feed rows show them (cleaned name, resolved
 // image). Shared by ./history-views.ts and ./drops-views.ts.
-import { publicEffectFunction } from "@hype/contracts/item-effect-functions";
 import type { HistoryItem } from "@hype/contracts/item-history";
+import { publicEffectFunction } from "@hype/contracts/public-item-function";
 import { StoreItemModel } from "@hype/db";
 
 import { type StoreItemLike, toItemDefView } from "./catalog";

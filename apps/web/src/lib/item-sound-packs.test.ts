@@ -9,7 +9,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { publicEffectFunction } from "@hype/contracts/item-effect-functions";
+import { publicEffectFunction } from "@hype/contracts/public-item-function";
 import { SAY_SOUNDS } from "@hype/contracts/say-sounds";
 import { isStockSound } from "@hype/contracts/stock-sounds";
 

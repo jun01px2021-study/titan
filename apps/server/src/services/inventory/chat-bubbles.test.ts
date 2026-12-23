@@ -13,9 +13,9 @@ import {
 import {
 	effectiveEffectFunction,
 	isValidEffectFunction,
-	publicEffectFunction,
 } from "@hype/contracts/item-effect-functions";
 import { CHAT_BUBBLE_MAX, itemEffectOf } from "@hype/contracts/item-effects";
+import { publicEffectFunction } from "@hype/contracts/public-item-function";
 import { mongoose, StoreItemModel } from "@hype/db";
 
 import { clearTestDatabase, SERVER_TEST_DB_URL } from "../../testing/db";

@@ -2,8 +2,8 @@
 // the site and in Titan Desktop: its name as this copy shows it, and what the
 // copy has besides its item.
 import { plainText } from "@hype/contracts/colour-codes";
+import { itemLevelLabel } from "@hype/contracts/item-level";
 import { giftTitle } from "@hype/contracts/item-origin";
-import { itemLevelLabel } from "@hype/contracts/item-schema";
 import { styledName } from "@hype/contracts/item-styles";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { normalizeQuality } from "@hype/contracts/items";
