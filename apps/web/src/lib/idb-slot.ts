@@ -62,9 +62,11 @@ export function idbSlot<T>({
 			}
 		},
 		async write(value) {
-			await run<unknown>("readwrite", (objects) =>
-				value === null ? objects.delete(key) : objects.put(value, key)
-			);
+			if (value === null) {
+				await run("readwrite", (objects) => objects.delete(key));
+				return;
+			}
+			await run("readwrite", (objects) => objects.put(value, key));
 		},
 	};
 }
