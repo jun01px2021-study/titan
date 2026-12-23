@@ -1,0 +1,39 @@
+# The custom taunts of the shop on a real TF2 server with bots (titantf/titan#1696): who may start one, the look during
+# it and that all is put back. The runner is the server: no players, gone when the job ends. It downloads the whole game
+# (about 14 GB), so it runs only when the taunts change, or by hand. Steps: game/tests/custom-taunts.sh.
+name: Custom taunts on a server
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - game/tests/custom-taunts*
+      - game/tf/addons/sourcemod/scripting/titan-cosmetics/custom_taunts*.sp
+      - game/tf/addons/sourcemod/scripting/titan-cosmetics/taunt.sp
+      - game/server/taunt-files.txt
+      - game/server/setup-taunts.sh
+      - .github/workflows/custom-taunts.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: custom-taunts
+
+jobs:
+  taunts:
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Dance on a server
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/custom-taunts.sh "$RUNNER_TEMP/custom-taunts"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: custom-taunts
+          path: ${{ runner.temp }}/custom-taunts
+          retention-days: 14
