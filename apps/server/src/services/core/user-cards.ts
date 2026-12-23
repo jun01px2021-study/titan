@@ -275,6 +275,7 @@ export async function loadProfileCards(
 			legacyId: 1,
 			name: 1,
 			nameColor: 1,
+			plusUntil: 1,
 			steamId: 1,
 			userId: 1,
 		},

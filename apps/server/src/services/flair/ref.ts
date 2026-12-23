@@ -2,23 +2,48 @@
 // (`flair`), so the batched profile reads of the player ref builders
 // (core/user-cards.ts, social/authors.ts, stats/player-ref.ts) get them with
 // the same query: add `FLAIR_PROFILE_FIELD` to the projection and map the row
-// through `flairRefOf`. No extra query per row.
+// through `flairRefOf`. No extra query per row. Load `plusUntil` with it: a
+// member's own theme (#1783) shows only while their Titan+ runs.
 import {
 	cleanLoadout,
 	type FlairLoadout,
 	isEmptyLoadout,
 } from "@hype/contracts/flair-catalog";
+import { OWN_THEME_ID } from "@hype/contracts/theme-look";
+
+import { isPlusActive } from "../core/badges";
 
 /** Profile field holding the equipped ids (add it to player projections). */
 export const FLAIR_PROFILE_FIELD = "flair";
+
+/** What a profile row must have loaded for its flair. */
+export interface FlairRow {
+	flair?: unknown;
+	plusUntil?: Date | null;
+}
+
+/**
+ * What the player wears now, cleaned. A member's own theme is left out when
+ * their Titan+ ended: it stays stored, so it is back on renewal, and until
+ * then the pieces they wore before it show.
+ */
+export function wornFlair(
+	profile: FlairRow | null | undefined,
+	now: Date = new Date()
+): FlairLoadout {
+	const loadout = cleanLoadout(profile?.flair);
+	return loadout.theme !== OWN_THEME_ID || isPlusActive(profile?.plusUntil, now)
+		? loadout
+		: cleanLoadout({ ...loadout, theme: undefined });
+}
 
 /**
  * Public flair of a profile row: known ids of the right kind only, `null`
  * when nothing is worn (so rows without flair stay as small as before).
  */
 export function flairRefOf(
-	profile: { flair?: unknown } | null | undefined
+	profile: FlairRow | null | undefined
 ): FlairLoadout | null {
-	const loadout = cleanLoadout(profile?.flair);
+	const loadout = wornFlair(profile);
 	return isEmptyLoadout(loadout) ? null : loadout;
 }

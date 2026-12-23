@@ -13,6 +13,7 @@ import {
 	TITAN2_FIRST_YEAR,
 } from "./flair-catalog";
 import { ITEM_QUALITIES } from "./items";
+import { ownThemeSchema } from "./theme-look-schemas";
 
 export {
 	CHRISTMAS_2026,
@@ -84,21 +85,25 @@ const badgeYearSchema = z
  * `badgeYear` is the year on a worn Titan 2 Legacy medal, written by the
  * server from the legacy roster (never taken from a request).
  * `theme` is a whole profile look; `themeOver` names the kinds whose own
- * piece shows on top of it.
+ * piece shows on top of it. `own` is the design of a Titan+ member's own
+ * theme, there while `theme` is "theme-own".
  */
-export const flairLoadoutSchema = z.object({
-	backdrop: z.string().optional(),
-	badge: z.string().optional(),
-	badgeYear: badgeYearSchema.optional(),
-	banner: z.string().optional(),
-	effect: z.string().optional(),
-	frame: z.string().optional(),
-	hat: z.string().optional(),
-	nameStyle: z.string().optional(),
-	nameplate: z.string().optional(),
-	theme: z.string().optional(),
-	themeOver: z.array(flairKindSchema).optional(),
-});
+export const flairLoadoutSchema = z
+	.object({
+		backdrop: z.string().optional(),
+		badge: z.string().optional(),
+		badgeYear: badgeYearSchema.optional(),
+		banner: z.string().optional(),
+		effect: z.string().optional(),
+		frame: z.string().optional(),
+		hat: z.string().optional(),
+		nameStyle: z.string().optional(),
+		nameplate: z.string().optional(),
+		own: ownThemeSchema.optional(),
+		theme: z.string().optional(),
+		themeOver: z.array(flairKindSchema).optional(),
+	})
+	.meta({ id: "FlairLoadout" });
 
 /** How an item is got: bought in the shop, or earned (see the catalogue). */
 export const flairSourceSchema = z.discriminatedUnion("kind", [

@@ -44,6 +44,7 @@ import { describe } from "../lib/route-meta";
 import { staffActorOf } from "../lib/staff-audit";
 import { logStaffAction } from "../services/admin/logs";
 import { forgetRemovedAvatar } from "../services/core/avatar-choice";
+import { forgetRemovedThemePicture } from "../services/flair/own-theme/pictures";
 import {
 	removeMedia,
 	uploadMedia,
@@ -169,6 +170,8 @@ export const mediaUploadRoutes = new Hono<AppEnv>()
 			);
 			// A picture worn as the avatar ("My loadout") goes back to Steam.
 			await forgetRemovedAvatar(id);
+			// One in the player's own profile theme (#1783) becomes a plain blend.
+			await forgetRemovedThemePicture(removed.ownerId, id);
 			if (removed.byStaff) {
 				await logStaffAction(
 					staffActorOf(c),

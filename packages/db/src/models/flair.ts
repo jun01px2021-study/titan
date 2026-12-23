@@ -14,7 +14,9 @@ import { defineModel } from "../lib/model";
  * Only `apps/server/src/services/flair` writes it, after an ownership check.
  * `badgeYear` is the year on a worn Titan 2 Legacy medal, copied from the
  * legacy roster by that same equip. `theme` is a whole profile look (#1616)
- * and `themeOver` the kinds whose own piece shows on top of it.
+ * and `themeOver` the kinds whose own piece shows on top of it. `own` is the
+ * worn design of a Titan+ member's own theme (#1783), a copy of the saved one
+ * in ./theme-designs.ts.
  */
 export const flairLoadoutSchema = new Schema(
 	{
@@ -27,6 +29,7 @@ export const flairLoadoutSchema = new Schema(
 		hat: { type: String },
 		nameStyle: { type: String },
 		nameplate: { type: String },
+		own: { type: Schema.Types.Mixed },
 		theme: { type: String },
 		themeOver: { default: undefined, type: [String] },
 	},

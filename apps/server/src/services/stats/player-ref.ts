@@ -27,6 +27,7 @@ export interface ProfileLean {
 	gems?: number;
 	name?: string;
 	nameColor?: string;
+	plusUntil?: Date | null;
 	rebirth?: { count?: number; spentXp?: number } | null;
 	score?: number;
 	settings?: { timezone?: string | null } | null;
@@ -56,6 +57,7 @@ export const PLAYER_PROJECTION = {
 	[NAME_TAG_PROFILE_FIELD]: 1,
 	name: 1,
 	nameColor: 1,
+	plusUntil: 1,
 	steamId: 1,
 	userId: 1,
 } as const;

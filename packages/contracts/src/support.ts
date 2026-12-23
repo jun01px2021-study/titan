@@ -17,6 +17,8 @@ export const CONTENT_REPORT_TYPES = [
 	"trade_offer",
 	"trade_rating",
 	"contract",
+	// A Titan+ member's own profile theme, by the design's id (#1783).
+	"profile_theme",
 ] as const;
 export type ContentReportType = (typeof CONTENT_REPORT_TYPES)[number];
 

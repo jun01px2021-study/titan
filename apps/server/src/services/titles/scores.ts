@@ -52,12 +52,13 @@ interface ProfileRow {
 	flair?: unknown;
 	name?: string;
 	nameColor?: string;
+	plusUntil?: Date | null;
 	settings?: { privateProfile?: boolean | null } | null;
 	steamId: string;
 	userId: mongoose.Types.ObjectId;
 }
 
-const PROFILE_FIELDS = `userId steamId name avatar nameColor country settings.privateProfile ${FLAIR_PROFILE_FIELD}`;
+const PROFILE_FIELDS = `userId steamId name avatar nameColor country plusUntil settings.privateProfile ${FLAIR_PROFILE_FIELD}`;
 
 const toPlayer = (p: ProfileRow): TitlePlayer => ({
 	avatar: p.avatar ?? "",

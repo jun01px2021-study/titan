@@ -11,6 +11,8 @@ import {
 	themePieceId,
 	wearFlair,
 } from "@hype/contracts/flair-catalog";
+import { isThemeCover } from "@hype/contracts/flair-themes";
+import { OWN_THEME_ID, type OwnTheme } from "@hype/contracts/theme-look";
 
 import { safeSteamId } from "./flair-owner";
 
@@ -45,15 +47,30 @@ export const wornTheme = (
 	loadout: FlairLoadout | null | undefined
 ): string | undefined => knownId(loadout, "theme");
 
+/** The member's own design in the theme slot (#1783), if one is worn. */
+export const wornDesign = (
+	loadout: FlairLoadout | null | undefined
+): OwnTheme | undefined =>
+	loadout?.theme === OWN_THEME_ID ? loadout.own : undefined;
+
+/** True when a theme dresses the profile: one of the shop's or their own. */
+export const isThemed = (loadout: FlairLoadout | null | undefined): boolean =>
+	wornTheme(loadout) !== undefined || wornDesign(loadout) !== undefined;
+
 /**
  * The id drawn for `kind`: the item worn there, or the matching piece of the
  * theme that covers it ("frame-theme-titan"). A theme has no piece for the
- * effect: the moving part of its own scene is (theme-scene.tsx).
+ * effect: the moving part of its own scene is (theme-scene.tsx). A member's
+ * own design names a piece for each kind, or shows none.
  */
 export function wornId(
 	loadout: FlairLoadout | null | undefined,
 	kind: FlairKind
 ): string | undefined {
+	const design = wornDesign(loadout);
+	if (design && isThemeCover(kind) && themeHides(loadout, kind)) {
+		return design.look.pieces[kind];
+	}
 	const theme = wornTheme(loadout);
 	return theme && themeHides(loadout, kind)
 		? themePieceId(theme, kind)

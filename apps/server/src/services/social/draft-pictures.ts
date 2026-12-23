@@ -1,7 +1,7 @@
 // The pictures of post drafts that go away (#240). An upload in a deleted
 // draft is removed from storage, unless the writer uses it somewhere else: a
-// post, comment, forum text or reply waiting for approval, another draft, or
-// their avatar. Apart from ./post-drafts so account deletion can use it
+// post, comment, forum text or reply waiting for approval, another draft, a
+// profile theme of their own (#1783) or their avatar. Apart from ./post-drafts so account deletion can use it
 // without the rest of the social services.
 import { DomainError } from "@hype/contracts/errors";
 import {
@@ -13,6 +13,7 @@ import {
 	PostDraftModel,
 	PostModel,
 	ProfileModel,
+	ThemeDesignModel,
 } from "@hype/db";
 
 import { logEvent } from "../../lib/request-log";
@@ -34,10 +35,13 @@ async function textsWithUploads(userId: ObjectId): Promise<string> {
 		ForumCommentModel.collection,
 		PendingReplyModel.collection,
 	];
-	const [drafts, profile, rows] = await Promise.all([
+	const [drafts, designs, profile, rows] = await Promise.all([
 		PostDraftModel.find({ userId })
 			.select({ pictures: 1, text: 1 })
 			.lean<{ pictures: string[]; text: string }[]>(),
+		ThemeDesignModel.find({ userId })
+			.select({ draft: 1, look: 1 })
+			.lean<{ draft?: unknown; look?: unknown }[]>(),
 		ProfileModel.collection.findOne(
 			{ userId },
 			{ projection: { avatarChoice: 1 } }
@@ -55,6 +59,7 @@ async function textsWithUploads(userId: ObjectId): Promise<string> {
 	]);
 	return [
 		...drafts.flatMap((draft) => [draft.text, ...draft.pictures]),
+		...designs.map(({ draft, look }) => JSON.stringify([draft, look])),
 		String(profile?.avatarChoice?.upload ?? ""),
 		...rows.flat().map((row) => String(row.message)),
 	].join("\n");

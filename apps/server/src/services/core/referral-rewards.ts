@@ -404,6 +404,7 @@ const USER_FIELDS = {
 	legacyId: 1,
 	name: 1,
 	nameColor: 1,
+	plusUntil: 1,
 	score: 1,
 	steamId: 1,
 	userId: 1,

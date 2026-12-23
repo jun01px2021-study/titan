@@ -17,6 +17,7 @@ import {
 } from "@hype/db";
 
 import { deleteChatLinesQuietly } from "../../chat/live/quiet-delete";
+import { eraseDesigns } from "../../flair/own-theme/pictures";
 import { eraseDrafts } from "../../social/draft-pictures";
 import {
 	accountPlans,
@@ -185,6 +186,13 @@ export async function eraseAccount(
 	const active = plans.filter(
 		(p) => p.mode === "delete" || p.mode === "anonymise"
 	);
+	try {
+		// Before the plans: the designs name the pictures made for them.
+		const designs = await eraseDesigns(subject.userId);
+		bump(tally.deleted, "theme_designs", designs);
+	} catch {
+		tally.failed.push("theme_designs");
+	}
 	try {
 		// Before the plans: the drafts say which pictures were never posted.
 		const drafts = await eraseDrafts(subject.userId);

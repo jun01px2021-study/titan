@@ -1,0 +1,160 @@
+// Colours of a member's own theme that can be read (#1783). The designer page
+// shows what would change while the member picks; the server applies the same
+// rule on save, so no profile is ever hard to read.
+//
+// The page and the cards stay light by day and dark by night: names, states
+// and roles on a profile have colours of their own, made for one or the other.
+// Text and button then stand out from the page and from a card by 4.5 to 1
+// (WCAG AA). A colour that already works is never touched.
+import {
+	THEME_PALETTE_KEYS,
+	type ThemeLook,
+	type ThemePalette,
+	type ThemePaletteKey,
+} from "./theme-look";
+import { relativeLuminance } from "./title-colour";
+
+export const READABLE_CONTRAST = 4.5;
+
+export type ThemeTime = "day" | "night";
+
+const BLACK = "#000000";
+const WHITE = "#ffffff";
+/** Per time of day: the ink, the paper, and how far a ground is from the ink. */
+const TIMES = {
+	day: { ground: 15, ink: BLACK, paper: WHITE },
+	night: { ground: 13, ink: WHITE, paper: BLACK },
+} as const;
+/** How finely a colour is moved: one twentieth of the way at a time. */
+const STEPS = 20;
+/** Quiet text starts this far from the text colour toward the page. */
+const QUIET_STEPS = 7;
+
+const channels = (hex: string): [number, number, number] => [
+	Number.parseInt(hex.slice(1, 3), 16),
+	Number.parseInt(hex.slice(3, 5), 16),
+	Number.parseInt(hex.slice(5, 7), 16),
+];
+
+/** WCAG contrast of two "#rrggbb" colours, 1 to 21. */
+export function contrastOf(a: string, b: string): number {
+	const one = relativeLuminance(channels(a)) + 0.05;
+	const two = relativeLuminance(channels(b)) + 0.05;
+	return one > two ? one / two : two / one;
+}
+
+/** `from` moved `step` twentieths of the way to `to`. */
+function mix(from: string, to: string, step: number): string {
+	const end = channels(to);
+	const mixed = channels(from).map((channel, i) =>
+		Math.round(channel + (((end[i] ?? 0) - channel) * step) / STEPS)
+	);
+	return `#${mixed.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** `colour` moved toward `goal` just as far as it takes to pass. */
+function moved(
+	colour: string,
+	goal: string,
+	passes: (next: string) => boolean
+): string {
+	for (let step = 0; step < STEPS; step += 1) {
+		const next = mix(colour, goal, step);
+		if (passes(next)) {
+			return next;
+		}
+	}
+	return goal;
+}
+
+const readsOn =
+	(...grounds: string[]) =>
+	(colour: string): boolean =>
+		grounds.every((ground) => contrastOf(colour, ground) >= READABLE_CONTRAST);
+
+/** Black or white, whichever reads better on `ground`. */
+export const inkOn = (ground: string): string =>
+	contrastOf(WHITE, ground) >= contrastOf(BLACK, ground) ? WHITE : BLACK;
+
+export interface ReadablePalette {
+	/** The colours that had to change, for the hint. */
+	fixed: ThemePaletteKey[];
+	palette: ThemePalette;
+}
+
+/** `palette` with every colour that is hard to read corrected. */
+export function readablePalette(
+	palette: ThemePalette,
+	time: ThemeTime
+): ReadablePalette {
+	const { ground, ink, paper } = TIMES[time];
+	const isGround = (next: string) => contrastOf(next, ink) >= ground;
+	const page = moved(palette.page, paper, isGround);
+	const card = moved(palette.card, paper, isGround);
+	const reads = readsOn(page, card);
+	const out: ThemePalette = {
+		button: moved(palette.button, ink, reads),
+		card,
+		page,
+		text: moved(palette.text, ink, reads),
+	};
+	return {
+		fixed: THEME_PALETTE_KEYS.filter((key) => out[key] !== palette[key]),
+		palette: out,
+	};
+}
+
+export interface ThemeFixes {
+	day: ThemePaletteKey[];
+	night: ThemePaletteKey[];
+}
+
+/** A look with both sets of colours corrected, and what changed in each. */
+export function readableLook(look: ThemeLook): {
+	fixes: ThemeFixes;
+	look: ThemeLook;
+} {
+	const day = readablePalette(look.day, "day");
+	const night = readablePalette(look.night, "night");
+	return {
+		fixes: { day: day.fixed, night: night.fixed },
+		look: { ...look, day: day.palette, night: night.palette },
+	};
+}
+
+/** Every colour a profile is drawn in, worked out from the four picked. */
+export interface ThemeColours extends ThemePalette {
+	/** Text on the button colour. */
+	onButton: string;
+	/** Dates, counts and other quiet text. */
+	quiet: string;
+	/** A chip or a field on a card, and one that is hovered or picked. */
+	soft: string;
+	strong: string;
+}
+
+/** The card moved a little toward the text, as far as the text still reads. */
+function surface({ button, card, text }: ThemePalette, most: number): string {
+	for (let step = most; step > 0; step -= 1) {
+		const next = mix(card, text, step);
+		const reads = readsOn(next);
+		if (reads(text) && reads(button)) {
+			return next;
+		}
+	}
+	return card;
+}
+
+/** The colours of a readable palette (readablePalette). */
+export function themeColours(palette: ThemePalette): ThemeColours {
+	const { button, card, page, text } = palette;
+	const soft = surface(palette, 1);
+	const strong = surface(palette, 2);
+	const reads = readsOn(page, card, soft, strong);
+	let quiet = text;
+	for (let step = QUIET_STEPS; step > 0 && quiet === text; step -= 1) {
+		const next = mix(text, page, step);
+		quiet = reads(next) ? next : text;
+	}
+	return { ...palette, onButton: inkOn(button), quiet, soft, strong };
+}

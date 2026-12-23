@@ -1,7 +1,7 @@
 import { wearFlair } from "@hype/contracts/flair-catalog";
 import type { ReactNode } from "react";
 
-import { wornTheme } from "@/components/flair/flair-model";
+import { isThemed } from "@/components/flair/flair-model";
 import { ThemeScene } from "@/components/flair/theme-scene";
 import { ThemeScope } from "@/components/flair/theme-scope";
 import { ThemeTryBarLazy } from "@/components/flair/theme-try-bar-lazy";
@@ -43,7 +43,7 @@ export function ProfileFrame({
 		<ThemeScope flair={flair} own={own}>
 			<ThemeScene flair={flair} steamId={steamId} />
 			<PageContainer
-				className={wornTheme(flair) ? "theme-sheet space-y-4" : "space-y-4"}
+				className={isThemed(flair) ? "theme-sheet space-y-4" : "space-y-4"}
 			>
 				{children}
 			</PageContainer>

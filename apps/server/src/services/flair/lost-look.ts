@@ -2,13 +2,18 @@
 // sold, traded, listed, wrapped, staked or refunded. `pruneLoadout`
 // (../inventory/loadout.ts) calls this wherever it unequips the in-game
 // loadout, inside the same transaction. Earned Flair has no copy and stays.
-// A theme that leaves brings back the pieces it covered (#1616).
+// A theme that leaves brings back the pieces it covered (#1616). A member's
+// own theme (#1783) stays on without the sold part.
 import { cleanLoadout, FLAIR_KINDS } from "@hype/contracts/flair-catalog";
 import { siteItemLegacyId } from "@hype/contracts/site-items";
 import { type mongoose, ProfileModel } from "@hype/db";
 
+import { itemsOfLook, keepOwned } from "./own-theme/parts";
 import { ownedSoldFlair } from "./ownership";
 import { takeOffUpdate } from "./take-off";
+
+const isSold = (id: string): boolean =>
+	siteItemLegacyId({ id, source: "flair" }) !== null;
 
 /** Take off every sold Flair item the player no longer owns; how many. */
 export async function takeOffLostLook(
@@ -23,25 +28,31 @@ export async function takeOffLostLook(
 	const loadout = cleanLoadout(profile?.flair);
 	const worn = FLAIR_KINDS.flatMap((kind) => {
 		const id = loadout[kind];
-		return id && siteItemLegacyId({ id, source: "flair" }) !== null
-			? [{ id, kind }]
-			: [];
+		return id && isSold(id) ? [{ id, kind }] : [];
 	});
-	if (worn.length === 0) {
+	const design = loadout.own?.look;
+	const used = design ? itemsOfLook(design).filter(isSold) : [];
+	if (worn.length + used.length === 0) {
 		return 0;
 	}
 	const owned = await ownedSoldFlair(
 		{ steamId: profile?.steamId ?? "", userId },
-		worn.map(({ id }) => id),
+		[...worn.map(({ id }) => id), ...used],
 		session
 	);
 	const lost = worn.filter(({ id }) => !owned.has(id));
-	if (lost.length > 0) {
+	const left =
+		design && keepOwned(design, (id) => !isSold(id) || owned.has(id));
+	const redone = left?.dropped.length ?? 0;
+	if (lost.length + redone > 0) {
 		await ProfileModel.updateOne(
 			{ userId },
-			takeOffUpdate(lost.map(({ kind }) => kind)),
+			{
+				...(lost.length > 0 && takeOffUpdate(lost.map(({ kind }) => kind))),
+				...(redone > 0 && { $set: { "flair.own.look": left?.look } }),
+			},
 			{ session }
 		);
 	}
-	return lost.length;
+	return lost.length + redone;
 }

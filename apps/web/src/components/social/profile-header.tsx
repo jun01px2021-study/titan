@@ -21,6 +21,7 @@ import { Flag } from "@/components/core/flag";
 import { PresenceDot, presenceLabel } from "@/components/core/presence-dot";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { ProfilePictureChange } from "@/components/flair/avatar-change";
+import { wornDesign } from "@/components/flair/flair-model";
 import { PlayerName } from "@/components/flair/player-name";
 import { ProfileBanner } from "@/components/flair/profile-banner";
 import { GuildTag } from "@/components/guilds/guild-tag";
@@ -128,12 +129,15 @@ function LinkedAccountChips({ links }: { links: ProfileLinks | undefined }) {
 /** The buttons under the banner: the owner's own, or what a visitor can do. */
 function HeaderActions({
 	canEdit,
+	designId,
 	name,
 	own,
 	serverIp,
 	steamId,
 }: {
 	canEdit: boolean;
+	/** The player's own profile theme on show (#1783). */
+	designId: string | undefined;
 	name: string;
 	own: boolean;
 	serverIp: string;
@@ -155,7 +159,12 @@ function HeaderActions({
 				<ProfileEdit />
 			) : (
 				<>
-					<ProfileMoreMenu name={name} serverIp={serverIp} steamId={steamId} />
+					<ProfileMoreMenu
+						designId={designId}
+						name={name}
+						serverIp={serverIp}
+						steamId={steamId}
+					/>
 					{/* No direct messages on Titan: a message goes in the player's guestbook. */}
 					<Button
 						nativeButton={false}
@@ -269,6 +278,7 @@ export function ProfileHeader({
 					</div>
 					<HeaderActions
 						canEdit={Boolean(view?.canEdit)}
+						designId={wornDesign(user.flair)?.id}
 						name={user.name}
 						own={Boolean(view?.isOwner)}
 						serverIp={presence?.serverIp ?? ""}

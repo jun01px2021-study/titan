@@ -3,13 +3,22 @@ import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { BannerArt } from "./art";
-import { flairSlug, ownerAttr, wornId, wornTheme } from "./flair-model";
+import {
+	flairSlug,
+	isThemed,
+	ownerAttr,
+	wornDesign,
+	wornId,
+	wornTheme,
+} from "./flair-model";
+import { ownThemeColours } from "./own-theme";
 
 /**
  * A part of the page in the colours of its player's theme (#1616): the profile,
  * the small profile card and the preview of either. It sets the site's own
  * colour tokens (flair-themes.css), so everything inside follows. Without a
- * theme it is a plain box with `className`.
+ * theme it is a plain box with `className`. A member's own design (#1783)
+ * brings its colours along (flair-theme-own.css).
  *
  * `own` is the viewer's own look: it stays while "Show other players' flair"
  * is off.
@@ -25,12 +34,15 @@ export function ThemeScope({
 	flair: FlairLoadout | null | undefined;
 	own?: boolean;
 }) {
+	const design = wornDesign(flair);
 	const theme = wornTheme(flair);
+	const slug = design ? "own" : theme && flairSlug(theme);
 	return (
 		<div
 			className={className}
-			data-profile-theme={theme ? flairSlug(theme) : undefined}
-			data-theme-own={theme && own ? "" : undefined}
+			data-profile-theme={slug}
+			data-theme-own={slug && own ? "" : undefined}
+			style={design && ownThemeColours(design.look)}
 		>
 			{children}
 		</div>
@@ -54,7 +66,7 @@ export function ThemedCard({
 	own: boolean;
 	steamId: string;
 }) {
-	const themed = wornTheme(flair) !== undefined;
+	const themed = isThemed(flair);
 	const banner = themed ? wornId(flair, "banner") : undefined;
 	return (
 		<ThemeScope

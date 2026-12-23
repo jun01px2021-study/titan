@@ -3,16 +3,16 @@
 import type { FlairKind } from "@hype/contracts/flair-catalog";
 
 /** What is stored next to a kind and goes with it. */
-const COMPANION: Partial<Record<FlairKind, string>> = {
-	badge: "badgeYear",
-	theme: "themeOver",
+const COMPANIONS: Partial<Record<FlairKind, readonly string[]>> = {
+	badge: ["badgeYear"],
+	theme: ["themeOver", "own"],
 };
 
-/** Takes `kinds` off: a medal with its year, a theme with its swaps. */
+/** Takes `kinds` off: a medal with its year, a theme with its swaps and design. */
 export const takeOffUpdate = (kinds: readonly FlairKind[]) => ({
 	$unset: Object.fromEntries(
 		kinds
-			.flatMap((kind) => [kind, COMPANION[kind] ?? kind])
+			.flatMap((kind) => [kind, ...(COMPANIONS[kind] ?? [])])
 			.map((key) => [`flair.${key}`, 1])
 	),
 });

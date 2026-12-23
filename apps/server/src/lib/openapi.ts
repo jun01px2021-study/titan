@@ -15,6 +15,10 @@
  * by default is left out, so a hidden feature is not listed before it ships
  * (tests that probe every route ask for it with `includeUnlisted`).
  *
+ * A response schema with an id (`.meta({ id: "ThemeLook" })`) is written once,
+ * in `components.schemas`, and every route points to it. Meant for a schema
+ * that many answers carry; a request schema needs an id of its own.
+ *
  * Limitation: a sub-router with its own `.onError` wraps its handlers, which
  * hides their metadata (the route is still listed). Rely on the global
  * `onError` instead.
@@ -81,6 +85,35 @@ function toJsonSchema(
 	} catch {
 		return {};
 	}
+}
+
+/** Moves the schemas with an id out of the paths, to `components.schemas`. */
+function shareSchemas(paths: Record<string, Record<string, unknown>>) {
+	const shared: Record<string, JsonSchema> = {};
+	const lift = (_key: string, value: unknown) => {
+		if (!(value && typeof value === "object" && "$defs" in value)) {
+			return value;
+		}
+		const { $defs, ...rest } = value;
+		for (const [id, def] of Object.entries($defs as typeof shared)) {
+			const { id: _id, ...schema } = def;
+			shared[id] = schema;
+		}
+		return rest;
+	};
+	const text = JSON.stringify(paths, lift);
+	const point = (json: string) =>
+		JSON.parse(json.replaceAll('"#/$defs/', '"#/components/schemas/'));
+	return {
+		paths: point(text) as typeof paths,
+		schemas: point(
+			JSON.stringify(
+				Object.fromEntries(
+					Object.entries(shared).sort(([a], [b]) => a.localeCompare(b))
+				)
+			)
+		) as typeof shared,
+	};
 }
 
 const toOpenApiPath = (path: string) => path.replace(PARAM_RE, "{$1}");
@@ -340,9 +373,10 @@ export function generateOpenApi(
 		paths[path] = { ...ops, ...paths[path] };
 	}
 
+	const { paths: listed, schemas } = shareSchemas(paths);
 	return {
 		components: {
-			schemas: { Error: ERROR_SCHEMA },
+			schemas: { Error: ERROR_SCHEMA, ...schemas },
 			securitySchemes: {
 				bearer: {
 					description:
@@ -367,7 +401,7 @@ export function generateOpenApi(
 		},
 		info,
 		openapi: "3.1.0",
-		paths,
+		paths: listed,
 	};
 }
 

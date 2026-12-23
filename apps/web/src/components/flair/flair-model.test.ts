@@ -5,12 +5,14 @@ import {
 	drawsFlair,
 	flairSlug,
 	isAnimated,
+	isThemed,
 	nameplateClass,
 	nameStyleClass,
 	othersOffRule,
 	ownerAttr,
 	safeSteamId,
 	tryOn,
+	wornDesign,
 	wornFlair,
 	wornId,
 	wornTheme,
@@ -53,6 +55,45 @@ describe("flair model", () => {
 		expect(wornId(swapped, "frame")).toBe("frame-ring");
 		expect(wornId(swapped, "banner")).toBe("banner-theme-titan");
 		expect(wornTheme({ theme: "hat-crown" })).toBeUndefined();
+	});
+
+	test("a member's own design draws the pieces it names, and no others", () => {
+		const palette = {
+			button: "#ffc46b",
+			card: "#1d2230",
+			page: "#10131c",
+			text: "#f2f4fa",
+		};
+		const own = {
+			id: "design",
+			look: {
+				day: palette,
+				motion: "snow" as const,
+				night: palette,
+				pieces: { frame: "frame-ring" },
+				scene: { id: "2fort", kind: "ready" as const },
+			},
+		};
+		const worn = {
+			banner: "banner-dots",
+			frame: "frame-ember",
+			hat: "hat-crown",
+			own,
+			theme: "theme-own",
+		};
+		expect(wornFlair(worn)).toEqual(worn);
+		expect(wornDesign(worn)).toBe(own);
+		expect([isThemed(worn), isThemed({ theme: "theme-mvm" })]).toEqual([
+			true,
+			true,
+		]);
+		expect(isThemed({ frame: "frame-ring" })).toBe(false);
+		expect(wornTheme(worn)).toBeUndefined();
+		expect(wornId(worn, "frame")).toBe("frame-ring");
+		expect(wornId(worn, "banner")).toBeUndefined();
+		expect(wornId(worn, "hat")).toBe("hat-crown");
+		const swapped = { ...worn, themeOver: ["banner" as const] };
+		expect(wornId(swapped, "banner")).toBe("banner-dots");
 	});
 
 	test("class names come from the id without its prefix", () => {

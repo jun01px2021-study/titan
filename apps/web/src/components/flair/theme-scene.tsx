@@ -4,6 +4,7 @@
 // moving layers over its banner. The art is in public/themes/<slug>, the
 // motion in flair-themes.css.
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
+import type { ThemeLook } from "@hype/contracts/theme-look";
 import { cn } from "@hype/ui/lib/utils";
 import { type CSSProperties, useRef } from "react";
 
@@ -11,8 +12,10 @@ import { ART } from "@/components/flair/art";
 import {
 	flairSlug,
 	ownerAttr,
+	wornDesign,
 	wornTheme,
 } from "@/components/flair/flair-model";
+import { MOTION_LAYERS, sceneVars } from "@/components/flair/own-theme";
 
 import { useOnScreen } from "./use-on-screen";
 
@@ -50,19 +53,58 @@ const pictures = (files: Record<string, string>): CSSProperties =>
 		Object.entries(files).map(([name, file]) => [`--${name}`, `url("${file}")`])
 	);
 
-function Layers({ banner = false, slug }: { banner?: boolean; slug: string }) {
-	const layers = THEME_LAYERS[slug]?.[banner ? "banner" : "page"] ?? [];
-	return layers.map((layer) => (
+function Layer({
+	banner = false,
+	className,
+	layer,
+	slug,
+}: {
+	banner?: boolean;
+	className?: string;
+	layer: string;
+	slug: string;
+}) {
+	return (
 		<i
 			className={cn(
 				"theme-layer",
 				`theme-layer--${layer}`,
-				layer.startsWith(SNOW) && "theme-layer--snow"
+				layer.startsWith(SNOW) && "theme-layer--snow",
+				className
 			)}
-			key={layer}
 			style={pictures(layerFiles(slug, layer, banner))}
 		/>
+	);
+}
+
+function Layers({ banner = false, slug }: { banner?: boolean; slug: string }) {
+	const layers = THEME_LAYERS[slug]?.[banner ? "banner" : "page"] ?? [];
+	return layers.map((layer) => (
+		<Layer banner={banner} key={layer} layer={layer} slug={slug} />
 	));
+}
+
+/** The scene of a member's own design (#1783) and what moves over it. */
+function DesignScene({ look }: { look: ThemeLook }) {
+	return (
+		<div
+			{...ART}
+			className="theme-scene theme-scene--own"
+			style={sceneVars(look.scene)}
+		>
+			{look.scene.kind === "picture" ? <i className="theme-picture" /> : null}
+			{MOTION_LAYERS[look.motion].map(({ layer, slug }, i) => (
+				<Layer
+					className={
+						i === 0 && look.motion !== "snow" ? "theme-layer--lead" : undefined
+					}
+					key={layer}
+					layer={layer}
+					slug={slug}
+				/>
+			))}
+		</div>
+	);
 }
 
 /** The theme's scene behind the whole page. Nothing without a theme. */
@@ -73,6 +115,14 @@ export function ThemeScene({
 	flair: FlairLoadout | null | undefined;
 	steamId: string;
 }) {
+	const design = wornDesign(flair);
+	if (design) {
+		return (
+			<div data-flair-owner={ownerAttr(steamId)}>
+				<DesignScene look={design.look} />
+			</div>
+		);
+	}
 	const theme = wornTheme(flair);
 	if (!theme) {
 		return null;
@@ -126,5 +176,24 @@ export function ThemeThumb({
 			aria-hidden="true"
 			className={cn("theme-thumb", `theme-thumb--${flairSlug(id)}`, className)}
 		/>
+	);
+}
+
+/** The small picture of a member's own design. */
+export function DesignThumb({
+	className,
+	scene,
+}: {
+	className?: string;
+	scene: ThemeLook["scene"];
+}) {
+	return (
+		<span
+			aria-hidden="true"
+			className={cn("theme-thumb theme-thumb--own", className)}
+			style={sceneVars(scene)}
+		>
+			{scene.kind === "picture" ? <i className="theme-picture" /> : null}
+		</span>
 	);
 }

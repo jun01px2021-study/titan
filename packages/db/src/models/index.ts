@@ -167,6 +167,8 @@ export * from "./tf2-creations";
 export * from "./tf2-data";
 export * from "./tf2-item-prices";
 export * from "./tf2-trading";
+// The profile themes Titan+ members designed (#1783).
+export * from "./theme-designs";
 export * from "./title-grants";
 export * from "./titles";
 export * from "./trade-bans";

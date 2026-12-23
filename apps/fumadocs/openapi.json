@@ -1,6 +1,98 @@
 {
 	"components": {
-		"schemas": {"Error":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}},
+		"schemas": {
+			"Error": {"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"},
+			"FlairLoadout": {
+				"type": "object",
+				"properties": {
+					"backdrop": {"type":"string"},
+					"badge": {"type":"string"},
+					"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
+					"banner": {"type":"string"},
+					"effect": {"type":"string"},
+					"frame": {"type":"string"},
+					"hat": {"type":"string"},
+					"nameStyle": {"type":"string"},
+					"nameplate": {"type":"string"},
+					"own": {"$ref":"#/components/schemas/OwnTheme"},
+					"theme": {"type":"string"},
+					"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
+				},
+				"additionalProperties": false
+			},
+			"OwnTheme": {"type":"object","properties":{"id":{"type":"string"},"look":{"$ref":"#/components/schemas/ThemeLook"}},"required":["id","look"],"additionalProperties":false},
+			"ThemeLook": {
+				"type": "object",
+				"properties": {
+					"day": {
+						"type": "object",
+						"properties": {"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},
+						"required": ["button","card","page","text"],
+						"additionalProperties": false
+					},
+					"motion": {"type":"string","enum":["none","snow","sparks","fog","stars"]},
+					"night": {
+						"type": "object",
+						"properties": {"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},
+						"required": ["button","card","page","text"],
+						"additionalProperties": false
+					},
+					"pieces": {
+						"type": "object",
+						"properties": {
+							"backdrop": {"type":"string","minLength":1,"maxLength":64},
+							"banner": {"type":"string","minLength":1,"maxLength":64},
+							"effect": {"type":"string","minLength":1,"maxLength":64},
+							"frame": {"type":"string","minLength":1,"maxLength":64},
+							"nameStyle": {"type":"string","minLength":1,"maxLength":64},
+							"nameplate": {"type":"string","minLength":1,"maxLength":64}
+						},
+						"additionalProperties": false
+					},
+					"scene": {
+						"oneOf": [
+							{
+								"type": "object",
+								"properties": {
+									"angle": {"type":"number","minimum":0,"maximum":360},
+									"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"],"additionalProperties":false},
+									"kind": {"type":"string","const":"blend"},
+									"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"],"additionalProperties":false}
+								},
+								"required": ["angle","day","kind","night"],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"desktop": {
+										"type": "object",
+										"properties": {"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"zoom":{"type":"number","minimum":1,"maximum":4}},
+										"required": ["x","y","zoom"],
+										"additionalProperties": false
+									},
+									"kind": {"type":"string","const":"picture"},
+									"phone": {
+										"type": "object",
+										"properties": {"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"zoom":{"type":"number","minimum":1,"maximum":4}},
+										"required": ["x","y","zoom"],
+										"additionalProperties": false
+									},
+									"upload": {"type":"string","pattern":"^[0-9a-f]{32}$"},
+									"url": {"type":"string"}
+								},
+								"required": ["desktop","kind","phone","upload","url"],
+								"additionalProperties": false
+							},
+							{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":64},"kind":{"type":"string","const":"ready"}},"required":["id","kind"],"additionalProperties":false},
+							{"type":"object","properties":{"kind":{"type":"string","const":"theme"},"theme":{"type":"string","minLength":1,"maxLength":64}},"required":["kind","theme"],"additionalProperties":false}
+						]
+					}
+				},
+				"required": ["day","motion","night","pieces","scene"],
+				"additionalProperties": false
+			}
+		},
 		"securitySchemes": {
 			"bearer": {"description":"Machine token (`Authorization: Bearer …`): JOBS_SECRET, CI_PATCH_SECRET, DISCORD_API_KEY, SUPPORT_RSS_TOKEN or the trade bot's signed token, depending on the route.","scheme":"bearer","type":"http"},
 			"gameServer": {"description":"Game API v1 server token (`Authorization: Bearer gs_…`), issued per game server in /admin/servers.","scheme":"bearer","type":"http"},
@@ -24136,29 +24228,7 @@
 												{"type":"null"}
 											]
 										},
-										"flair": {
-											"description": "Worn flair ids by kind (hat, frame, backdrop); null without",
-											"anyOf": [
-												{
-													"type": "object",
-													"properties": {
-														"backdrop": {"type":"string"},
-														"badge": {"type":"string"},
-														"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-														"banner": {"type":"string"},
-														"effect": {"type":"string"},
-														"frame": {"type":"string"},
-														"hat": {"type":"string"},
-														"nameStyle": {"type":"string"},
-														"nameplate": {"type":"string"},
-														"theme": {"type":"string"},
-														"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-													},
-													"additionalProperties": false
-												},
-												{"type":"null"}
-											]
-										},
+										"flair": {"description":"Worn flair ids by kind (hat, frame, backdrop); null without","anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 										"inGame": {"description":"Signed in from the game: some actions need Steam (403 SCOPE)","type":"boolean"},
 										"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
@@ -27277,29 +27347,7 @@
 														{"type":"null"}
 													]
 												},
-												"flair": {
-													"description": "Worn flair ids by kind (hat, frame, backdrop); null without",
-													"anyOf": [
-														{
-															"type": "object",
-															"properties": {
-																"backdrop": {"type":"string"},
-																"badge": {"type":"string"},
-																"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																"banner": {"type":"string"},
-																"effect": {"type":"string"},
-																"frame": {"type":"string"},
-																"hat": {"type":"string"},
-																"nameStyle": {"type":"string"},
-																"nameplate": {"type":"string"},
-																"theme": {"type":"string"},
-																"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-															},
-															"additionalProperties": false
-														},
-														{"type":"null"}
-													]
-												},
+												"flair": {"description":"Worn flair ids by kind (hat, frame, backdrop); null without","anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 												"inGame": {"description":"Signed in from the game: some actions need Steam (403 SCOPE)","type":"boolean"},
 												"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
@@ -32001,9 +32049,9 @@
 				"x-required-role": "user"
 			}
 		},
-		"/api/flair/equip": {
-			"put": {
-				"operationId": "put_api_flair_equip",
+		"/api/flair/designs": {
+			"get": {
+				"operationId": "get_api_flair_designs",
 				"responses": {
 					"200": {
 						"content": {
@@ -32011,31 +32059,524 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"equipped": {
-											"type": "object",
-											"properties": {
-												"backdrop": {"type":"string"},
-												"badge": {"type":"string"},
-												"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-												"banner": {"type":"string"},
-												"effect": {"type":"string"},
-												"frame": {"type":"string"},
-												"hat": {"type":"string"},
-												"nameStyle": {"type":"string"},
-												"nameplate": {"type":"string"},
-												"theme": {"type":"string"},
-												"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-											},
-											"additionalProperties": false
-										}
+										"designs": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"draft": {"anyOf":[{"$ref":"#/components/schemas/ThemeLook"},{"type":"null"}]},
+													"id": {"type":"string"},
+													"look": {"anyOf":[{"$ref":"#/components/schemas/ThemeLook"},{"type":"null"}]},
+													"name": {"type":"string"},
+													"savedAt": {"type":["string","null"]},
+													"updatedAt": {"type":"string"}
+												},
+												"required": ["draft","id","look","name","savedAt","updatedAt"],
+												"additionalProperties": false
+											}
+										},
+										"limit": {"type":"number"},
+										"plus": {"type":"boolean"},
+										"worn": {"type":["string","null"]}
 									},
-									"required": ["equipped"],
+									"required": ["designs","limit","plus","worn"],
 									"additionalProperties": false
 								}
 							}
 						},
 						"description": "Success"
 					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["flair"],
+				"summary": "Your own profile themes, with their drafts",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_flair_designs",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"draft": {"anyOf":[{"$ref":"#/components/schemas/ThemeLook"},{"type":"null"}]},
+										"id": {"type":"string"},
+										"look": {"anyOf":[{"$ref":"#/components/schemas/ThemeLook"},{"type":"null"}]},
+										"name": {"type":"string"},
+										"savedAt": {"type":["string","null"]},
+										"updatedAt": {"type":"string"}
+									},
+									"required": ["draft","id","look","name","savedAt","updatedAt"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`THEME_PICTURE_TOO_SMALL`",
+						"x-error-codes": ["THEME_PICTURE_TOO_SMALL"]
+					},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`PLUS_REQUIRED`",
+						"x-error-codes": ["PLUS_REQUIRED"]
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`THEME_PICTURE_NOT_FOUND`",
+						"x-error-codes": ["THEME_PICTURE_NOT_FOUND"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`THEME_DESIGN_LIMIT`",
+						"x-error-codes": ["THEME_DESIGN_LIMIT"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["flair"],
+				"summary": "Start a profile theme of your own (Titan+)",
+				"description": "The new design is a draft until it is saved. A member keeps up to 5.",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"look": {
+										"type": "object",
+										"properties": {
+											"day": {
+												"type": "object",
+												"properties": {"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},
+												"required": ["button","card","page","text"]
+											},
+											"motion": {"type":"string","enum":["none","snow","sparks","fog","stars"]},
+											"night": {
+												"type": "object",
+												"properties": {"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},
+												"required": ["button","card","page","text"]
+											},
+											"pieces": {
+												"type": "object",
+												"properties": {
+													"backdrop": {"type":"string","minLength":1,"maxLength":64},
+													"banner": {"type":"string","minLength":1,"maxLength":64},
+													"effect": {"type":"string","minLength":1,"maxLength":64},
+													"frame": {"type":"string","minLength":1,"maxLength":64},
+													"nameStyle": {"type":"string","minLength":1,"maxLength":64},
+													"nameplate": {"type":"string","minLength":1,"maxLength":64}
+												}
+											},
+											"scene": {
+												"oneOf": [
+													{
+														"type": "object",
+														"properties": {
+															"angle": {"type":"number","minimum":0,"maximum":360},
+															"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},
+															"kind": {"type":"string","const":"blend"},
+															"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}
+														},
+														"required": ["angle","day","kind","night"]
+													},
+													{
+														"type": "object",
+														"properties": {
+															"desktop": {"type":"object","properties":{"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"zoom":{"type":"number","minimum":1,"maximum":4}},"required":["x","y","zoom"]},
+															"kind": {"type":"string","const":"picture"},
+															"phone": {"type":"object","properties":{"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"zoom":{"type":"number","minimum":1,"maximum":4}},"required":["x","y","zoom"]},
+															"upload": {"type":"string","pattern":"^[0-9a-f]{32}$"}
+														},
+														"required": ["desktop","kind","phone","upload"]
+													},
+													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":64},"kind":{"type":"string","const":"ready"}},"required":["id","kind"]},
+													{"type":"object","properties":{"kind":{"type":"string","const":"theme"},"theme":{"type":"string","minLength":1,"maxLength":64}},"required":["kind","theme"]}
+												]
+											}
+										},
+										"required": ["day","motion","night","pieces","scene"]
+									},
+									"name": {"type":"string","minLength":1,"maxLength":40}
+								},
+								"required": ["look","name"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/flair/designs/{id}": {
+			"delete": {
+				"operationId": "delete_api_flair_designs_id",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"deleted":{"type":"boolean","const":true}},"required":["deleted"],"additionalProperties":false}}},"description":"Success"},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`THEME_DESIGN_NOT_FOUND`",
+						"x-error-codes": ["THEME_DESIGN_NOT_FOUND"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["flair"],
+				"summary": "Delete a design, and take it off when it is worn",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/flair/designs/{id}/draft": {
+			"delete": {
+				"operationId": "delete_api_flair_designs_id_draft",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"draft": {"anyOf":[{"$ref":"#/components/schemas/ThemeLook"},{"type":"null"}]},
+										"id": {"type":"string"},
+										"look": {"anyOf":[{"$ref":"#/components/schemas/ThemeLook"},{"type":"null"}]},
+										"name": {"type":"string"},
+										"savedAt": {"type":["string","null"]},
+										"updatedAt": {"type":"string"}
+									},
+									"required": ["draft","id","look","name","savedAt","updatedAt"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`THEME_DESIGN_NOT_FOUND`",
+						"x-error-codes": ["THEME_DESIGN_NOT_FOUND"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`THEME_DESIGN_UNSAVED`",
+						"x-error-codes": ["THEME_DESIGN_UNSAVED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["flair"],
+				"summary": "Drop the draft and go back to the saved design",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"put": {
+				"operationId": "put_api_flair_designs_id_draft",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"draft": {"anyOf":[{"$ref":"#/components/schemas/ThemeLook"},{"type":"null"}]},
+										"id": {"type":"string"},
+										"look": {"anyOf":[{"$ref":"#/components/schemas/ThemeLook"},{"type":"null"}]},
+										"name": {"type":"string"},
+										"savedAt": {"type":["string","null"]},
+										"updatedAt": {"type":"string"}
+									},
+									"required": ["draft","id","look","name","savedAt","updatedAt"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`THEME_PICTURE_TOO_SMALL`",
+						"x-error-codes": ["THEME_PICTURE_TOO_SMALL"]
+					},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`PLUS_REQUIRED`",
+						"x-error-codes": ["PLUS_REQUIRED"]
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`THEME_PICTURE_NOT_FOUND`; `THEME_DESIGN_NOT_FOUND`",
+						"x-error-codes": ["THEME_PICTURE_NOT_FOUND","THEME_DESIGN_NOT_FOUND"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["flair"],
+				"summary": "Keep the changes to a design without saving it (Titan+)",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"look": {
+										"type": "object",
+										"properties": {
+											"day": {
+												"type": "object",
+												"properties": {"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},
+												"required": ["button","card","page","text"]
+											},
+											"motion": {"type":"string","enum":["none","snow","sparks","fog","stars"]},
+											"night": {
+												"type": "object",
+												"properties": {"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},
+												"required": ["button","card","page","text"]
+											},
+											"pieces": {
+												"type": "object",
+												"properties": {
+													"backdrop": {"type":"string","minLength":1,"maxLength":64},
+													"banner": {"type":"string","minLength":1,"maxLength":64},
+													"effect": {"type":"string","minLength":1,"maxLength":64},
+													"frame": {"type":"string","minLength":1,"maxLength":64},
+													"nameStyle": {"type":"string","minLength":1,"maxLength":64},
+													"nameplate": {"type":"string","minLength":1,"maxLength":64}
+												}
+											},
+											"scene": {
+												"oneOf": [
+													{
+														"type": "object",
+														"properties": {
+															"angle": {"type":"number","minimum":0,"maximum":360},
+															"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},
+															"kind": {"type":"string","const":"blend"},
+															"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}
+														},
+														"required": ["angle","day","kind","night"]
+													},
+													{
+														"type": "object",
+														"properties": {
+															"desktop": {"type":"object","properties":{"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"zoom":{"type":"number","minimum":1,"maximum":4}},"required":["x","y","zoom"]},
+															"kind": {"type":"string","const":"picture"},
+															"phone": {"type":"object","properties":{"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"zoom":{"type":"number","minimum":1,"maximum":4}},"required":["x","y","zoom"]},
+															"upload": {"type":"string","pattern":"^[0-9a-f]{32}$"}
+														},
+														"required": ["desktop","kind","phone","upload"]
+													},
+													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":64},"kind":{"type":"string","const":"ready"}},"required":["id","kind"]},
+													{"type":"object","properties":{"kind":{"type":"string","const":"theme"},"theme":{"type":"string","minLength":1,"maxLength":64}},"required":["kind","theme"]}
+												]
+											}
+										},
+										"required": ["day","motion","night","pieces","scene"]
+									},
+									"name": {"type":"string","minLength":1,"maxLength":40}
+								},
+								"required": ["look","name"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/flair/designs/{id}/save": {
+			"post": {
+				"operationId": "post_api_flair_designs_id_save",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"design": {
+											"type": "object",
+											"properties": {
+												"draft": {"anyOf":[{"$ref":"#/components/schemas/ThemeLook"},{"type":"null"}]},
+												"id": {"type":"string"},
+												"look": {"anyOf":[{"$ref":"#/components/schemas/ThemeLook"},{"type":"null"}]},
+												"name": {"type":"string"},
+												"savedAt": {"type":["string","null"]},
+												"updatedAt": {"type":"string"}
+											},
+											"required": ["draft","id","look","name","savedAt","updatedAt"],
+											"additionalProperties": false
+										},
+										"dropped": {"type":"array","items":{"type":"string","enum":["scene","frame","backdrop","nameplate","effect","banner","nameStyle"]}},
+										"fixes": {
+											"type": "object",
+											"properties": {"day":{"type":"array","items":{"type":"string","enum":["page","card","button","text"]}},"night":{"type":"array","items":{"type":"string","enum":["page","card","button","text"]}}},
+											"required": ["day","night"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["design","dropped","fixes"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`THEME_PICTURE_TOO_SMALL`",
+						"x-error-codes": ["THEME_PICTURE_TOO_SMALL"]
+					},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`PLUS_REQUIRED`",
+						"x-error-codes": ["PLUS_REQUIRED"]
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`THEME_PICTURE_NOT_FOUND`; `THEME_DESIGN_NOT_FOUND`",
+						"x-error-codes": ["THEME_PICTURE_NOT_FOUND","THEME_DESIGN_NOT_FOUND"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["flair"],
+				"summary": "Save a design (Titan+)",
+				"description": "Colours that make text hard to read are corrected, and pieces the member does not own are left out; the answer names both. A worn design changes for everyone at once.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"look": {
+										"type": "object",
+										"properties": {
+											"day": {
+												"type": "object",
+												"properties": {"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},
+												"required": ["button","card","page","text"]
+											},
+											"motion": {"type":"string","enum":["none","snow","sparks","fog","stars"]},
+											"night": {
+												"type": "object",
+												"properties": {"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},
+												"required": ["button","card","page","text"]
+											},
+											"pieces": {
+												"type": "object",
+												"properties": {
+													"backdrop": {"type":"string","minLength":1,"maxLength":64},
+													"banner": {"type":"string","minLength":1,"maxLength":64},
+													"effect": {"type":"string","minLength":1,"maxLength":64},
+													"frame": {"type":"string","minLength":1,"maxLength":64},
+													"nameStyle": {"type":"string","minLength":1,"maxLength":64},
+													"nameplate": {"type":"string","minLength":1,"maxLength":64}
+												}
+											},
+											"scene": {
+												"oneOf": [
+													{
+														"type": "object",
+														"properties": {
+															"angle": {"type":"number","minimum":0,"maximum":360},
+															"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},
+															"kind": {"type":"string","const":"blend"},
+															"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}
+														},
+														"required": ["angle","day","kind","night"]
+													},
+													{
+														"type": "object",
+														"properties": {
+															"desktop": {"type":"object","properties":{"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"zoom":{"type":"number","minimum":1,"maximum":4}},"required":["x","y","zoom"]},
+															"kind": {"type":"string","const":"picture"},
+															"phone": {"type":"object","properties":{"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"zoom":{"type":"number","minimum":1,"maximum":4}},"required":["x","y","zoom"]},
+															"upload": {"type":"string","pattern":"^[0-9a-f]{32}$"}
+														},
+														"required": ["desktop","kind","phone","upload"]
+													},
+													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":64},"kind":{"type":"string","const":"ready"}},"required":["id","kind"]},
+													{"type":"object","properties":{"kind":{"type":"string","const":"theme"},"theme":{"type":"string","minLength":1,"maxLength":64}},"required":["kind","theme"]}
+												]
+											}
+										},
+										"required": ["day","motion","night","pieces","scene"]
+									},
+									"name": {"type":"string","minLength":1,"maxLength":40}
+								},
+								"required": ["look","name"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/flair/designs/{id}/wear": {
+			"post": {
+				"operationId": "post_api_flair_designs_id_wear",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"equipped":{"$ref":"#/components/schemas/FlairLoadout"}},"required":["equipped"],"additionalProperties":false}}},"description":"Success"},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`PLUS_REQUIRED`",
+						"x-error-codes": ["PLUS_REQUIRED"]
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`THEME_DESIGN_NOT_FOUND`",
+						"x-error-codes": ["THEME_DESIGN_NOT_FOUND"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`THEME_DESIGN_UNSAVED`",
+						"x-error-codes": ["THEME_DESIGN_UNSAVED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["flair"],
+				"summary": "Wear a saved design (Titan+)",
+				"description": "It goes in the theme slot; PUT /api/flair/equip with kind \"theme\" and itemId null takes it off.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/flair/equip": {
+			"put": {
+				"operationId": "put_api_flair_equip",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"equipped":{"$ref":"#/components/schemas/FlairLoadout"}},"required":["equipped"],"additionalProperties":false}}},"description":"Success"},
 					"400": {
 						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
 						"description": "`FLAIR_WRONG_KIND`",
@@ -32086,23 +32627,7 @@
 									"properties": {
 										"badgeYear": {"anyOf":[{"type":"integer","minimum":2018,"maximum":9999},{"type":"null"}]},
 										"credits": {"type":"number"},
-										"equipped": {
-											"type": "object",
-											"properties": {
-												"backdrop": {"type":"string"},
-												"badge": {"type":"string"},
-												"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-												"banner": {"type":"string"},
-												"effect": {"type":"string"},
-												"frame": {"type":"string"},
-												"hat": {"type":"string"},
-												"nameStyle": {"type":"string"},
-												"nameplate": {"type":"string"},
-												"theme": {"type":"string"},
-												"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-											},
-											"additionalProperties": false
-										},
+										"equipped": {"$ref":"#/components/schemas/FlairLoadout"},
 										"items": {
 											"type": "array",
 											"items": {
@@ -55166,28 +55691,7 @@
 														"type": "object",
 														"properties": {
 															"avatar": {"type":"string"},
-															"flair": {
-																"anyOf": [
-																	{
-																		"type": "object",
-																		"properties": {
-																			"backdrop": {"type":"string"},
-																			"badge": {"type":"string"},
-																			"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																			"banner": {"type":"string"},
-																			"effect": {"type":"string"},
-																			"frame": {"type":"string"},
-																			"hat": {"type":"string"},
-																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"},
-																			"theme": {"type":"string"},
-																			"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																		},
-																		"additionalProperties": false
-																	},
-																	{"type":"null"}
-																]
-															},
+															"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 															"legacyId": {"type":["number","null"]},
 															"level": {"type":"number"},
 															"name": {"type":"string"},
@@ -55565,28 +56069,7 @@
 											"type": "object",
 											"properties": {
 												"avatar": {"type":"string"},
-												"flair": {
-													"anyOf": [
-														{
-															"type": "object",
-															"properties": {
-																"backdrop": {"type":"string"},
-																"badge": {"type":"string"},
-																"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																"banner": {"type":"string"},
-																"effect": {"type":"string"},
-																"frame": {"type":"string"},
-																"hat": {"type":"string"},
-																"nameStyle": {"type":"string"},
-																"nameplate": {"type":"string"},
-																"theme": {"type":"string"},
-																"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-															},
-															"additionalProperties": false
-														},
-														{"type":"null"}
-													]
-												},
+												"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 												"legacyId": {"type":["number","null"]},
 												"level": {"type":"number"},
 												"name": {"type":"string"},
@@ -55983,28 +56466,7 @@
 											"type": "object",
 											"properties": {
 												"avatar": {"type":"string"},
-												"flair": {
-													"anyOf": [
-														{
-															"type": "object",
-															"properties": {
-																"backdrop": {"type":"string"},
-																"badge": {"type":"string"},
-																"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																"banner": {"type":"string"},
-																"effect": {"type":"string"},
-																"frame": {"type":"string"},
-																"hat": {"type":"string"},
-																"nameStyle": {"type":"string"},
-																"nameplate": {"type":"string"},
-																"theme": {"type":"string"},
-																"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-															},
-															"additionalProperties": false
-														},
-														{"type":"null"}
-													]
-												},
+												"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 												"legacyId": {"type":["number","null"]},
 												"level": {"type":"number"},
 												"name": {"type":"string"},
@@ -56404,28 +56866,7 @@
 											"type": "object",
 											"properties": {
 												"avatar": {"type":"string"},
-												"flair": {
-													"anyOf": [
-														{
-															"type": "object",
-															"properties": {
-																"backdrop": {"type":"string"},
-																"badge": {"type":"string"},
-																"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																"banner": {"type":"string"},
-																"effect": {"type":"string"},
-																"frame": {"type":"string"},
-																"hat": {"type":"string"},
-																"nameStyle": {"type":"string"},
-																"nameplate": {"type":"string"},
-																"theme": {"type":"string"},
-																"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-															},
-															"additionalProperties": false
-														},
-														{"type":"null"}
-													]
-												},
+												"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 												"legacyId": {"type":["number","null"]},
 												"level": {"type":"number"},
 												"name": {"type":"string"},
@@ -56798,28 +57239,7 @@
 											"type": "object",
 											"properties": {
 												"avatar": {"type":"string"},
-												"flair": {
-													"anyOf": [
-														{
-															"type": "object",
-															"properties": {
-																"backdrop": {"type":"string"},
-																"badge": {"type":"string"},
-																"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																"banner": {"type":"string"},
-																"effect": {"type":"string"},
-																"frame": {"type":"string"},
-																"hat": {"type":"string"},
-																"nameStyle": {"type":"string"},
-																"nameplate": {"type":"string"},
-																"theme": {"type":"string"},
-																"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-															},
-															"additionalProperties": false
-														},
-														{"type":"null"}
-													]
-												},
+												"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 												"legacyId": {"type":["number","null"]},
 												"level": {"type":"number"},
 												"name": {"type":"string"},
@@ -57455,28 +57875,7 @@
 													"type": "object",
 													"properties": {
 														"avatar": {"type":"string"},
-														"flair": {
-															"anyOf": [
-																{
-																	"type": "object",
-																	"properties": {
-																		"backdrop": {"type":"string"},
-																		"badge": {"type":"string"},
-																		"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																		"banner": {"type":"string"},
-																		"effect": {"type":"string"},
-																		"frame": {"type":"string"},
-																		"hat": {"type":"string"},
-																		"nameStyle": {"type":"string"},
-																		"nameplate": {"type":"string"},
-																		"theme": {"type":"string"},
-																		"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																	},
-																	"additionalProperties": false
-																},
-																{"type":"null"}
-															]
-														},
+														"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 														"legacyId": {"type":["number","null"]},
 														"level": {"type":"number"},
 														"name": {"type":"string"},
@@ -57844,28 +58243,7 @@
 											"type": "object",
 											"properties": {
 												"avatar": {"type":"string"},
-												"flair": {
-													"anyOf": [
-														{
-															"type": "object",
-															"properties": {
-																"backdrop": {"type":"string"},
-																"badge": {"type":"string"},
-																"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																"banner": {"type":"string"},
-																"effect": {"type":"string"},
-																"frame": {"type":"string"},
-																"hat": {"type":"string"},
-																"nameStyle": {"type":"string"},
-																"nameplate": {"type":"string"},
-																"theme": {"type":"string"},
-																"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-															},
-															"additionalProperties": false
-														},
-														{"type":"null"}
-													]
-												},
+												"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 												"legacyId": {"type":["number","null"]},
 												"level": {"type":"number"},
 												"name": {"type":"string"},
@@ -58414,28 +58792,7 @@
 														"type": "object",
 														"properties": {
 															"avatar": {"type":"string"},
-															"flair": {
-																"anyOf": [
-																	{
-																		"type": "object",
-																		"properties": {
-																			"backdrop": {"type":"string"},
-																			"badge": {"type":"string"},
-																			"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																			"banner": {"type":"string"},
-																			"effect": {"type":"string"},
-																			"frame": {"type":"string"},
-																			"hat": {"type":"string"},
-																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"},
-																			"theme": {"type":"string"},
-																			"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																		},
-																		"additionalProperties": false
-																	},
-																	{"type":"null"}
-																]
-															},
+															"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 															"legacyId": {"type":["number","null"]},
 															"level": {"type":"number"},
 															"name": {"type":"string"},
@@ -80993,23 +81350,7 @@
 														"required": ["repos"],
 														"additionalProperties": false
 													},
-													"flair": {
-														"type": "object",
-														"properties": {
-															"backdrop": {"type":"string"},
-															"badge": {"type":"string"},
-															"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-															"banner": {"type":"string"},
-															"effect": {"type":"string"},
-															"frame": {"type":"string"},
-															"hat": {"type":"string"},
-															"nameStyle": {"type":"string"},
-															"nameplate": {"type":"string"},
-															"theme": {"type":"string"},
-															"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-														},
-														"additionalProperties": false
-													},
+													"flair": {"$ref":"#/components/schemas/FlairLoadout"},
 													"guild": {"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},
 													"level": {"type":"number"},
 													"rebirths": {"type":"number"}
@@ -84054,28 +84395,7 @@
 																"description": "The player's faction tag chip; null or absent when in no faction",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 															},
-															"flair": {
-																"anyOf": [
-																	{
-																		"type": "object",
-																		"properties": {
-																			"backdrop": {"type":"string"},
-																			"badge": {"type":"string"},
-																			"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																			"banner": {"type":"string"},
-																			"effect": {"type":"string"},
-																			"frame": {"type":"string"},
-																			"hat": {"type":"string"},
-																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"},
-																			"theme": {"type":"string"},
-																			"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																		},
-																		"additionalProperties": false
-																	},
-																	{"type":"null"}
-																]
-															},
+															"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 															"guild": {
 																"description": "The player's guild tag chip; null or absent when in no guild",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -84139,28 +84459,7 @@
 																"description": "The player's faction tag chip; null or absent when in no faction",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 															},
-															"flair": {
-																"anyOf": [
-																	{
-																		"type": "object",
-																		"properties": {
-																			"backdrop": {"type":"string"},
-																			"badge": {"type":"string"},
-																			"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																			"banner": {"type":"string"},
-																			"effect": {"type":"string"},
-																			"frame": {"type":"string"},
-																			"hat": {"type":"string"},
-																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"},
-																			"theme": {"type":"string"},
-																			"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																		},
-																		"additionalProperties": false
-																	},
-																	{"type":"null"}
-																]
-															},
+															"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 															"guild": {
 																"description": "The player's guild tag chip; null or absent when in no guild",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -84278,28 +84577,7 @@
 																"description": "The player's faction tag chip; null or absent when in no faction",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 															},
-															"flair": {
-																"anyOf": [
-																	{
-																		"type": "object",
-																		"properties": {
-																			"backdrop": {"type":"string"},
-																			"badge": {"type":"string"},
-																			"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																			"banner": {"type":"string"},
-																			"effect": {"type":"string"},
-																			"frame": {"type":"string"},
-																			"hat": {"type":"string"},
-																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"},
-																			"theme": {"type":"string"},
-																			"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																		},
-																		"additionalProperties": false
-																	},
-																	{"type":"null"}
-																]
-															},
+															"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 															"guild": {
 																"description": "The player's guild tag chip; null or absent when in no guild",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -84364,28 +84642,7 @@
 																"description": "The player's faction tag chip; null or absent when in no faction",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 															},
-															"flair": {
-																"anyOf": [
-																	{
-																		"type": "object",
-																		"properties": {
-																			"backdrop": {"type":"string"},
-																			"badge": {"type":"string"},
-																			"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																			"banner": {"type":"string"},
-																			"effect": {"type":"string"},
-																			"frame": {"type":"string"},
-																			"hat": {"type":"string"},
-																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"},
-																			"theme": {"type":"string"},
-																			"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																		},
-																		"additionalProperties": false
-																	},
-																	{"type":"null"}
-																]
-															},
+															"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 															"guild": {
 																"description": "The player's guild tag chip; null or absent when in no guild",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -84405,28 +84662,7 @@
 																"description": "The player's faction tag chip; null or absent when in no faction",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 															},
-															"flair": {
-																"anyOf": [
-																	{
-																		"type": "object",
-																		"properties": {
-																			"backdrop": {"type":"string"},
-																			"badge": {"type":"string"},
-																			"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																			"banner": {"type":"string"},
-																			"effect": {"type":"string"},
-																			"frame": {"type":"string"},
-																			"hat": {"type":"string"},
-																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"},
-																			"theme": {"type":"string"},
-																			"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																		},
-																		"additionalProperties": false
-																	},
-																	{"type":"null"}
-																]
-															},
+															"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 															"guild": {
 																"description": "The player's guild tag chip; null or absent when in no guild",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -84495,28 +84731,7 @@
 																"description": "The player's faction tag chip; null or absent when in no faction",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 															},
-															"flair": {
-																"anyOf": [
-																	{
-																		"type": "object",
-																		"properties": {
-																			"backdrop": {"type":"string"},
-																			"badge": {"type":"string"},
-																			"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																			"banner": {"type":"string"},
-																			"effect": {"type":"string"},
-																			"frame": {"type":"string"},
-																			"hat": {"type":"string"},
-																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"},
-																			"theme": {"type":"string"},
-																			"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																		},
-																		"additionalProperties": false
-																	},
-																	{"type":"null"}
-																]
-															},
+															"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 															"guild": {
 																"description": "The player's guild tag chip; null or absent when in no guild",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -84580,28 +84795,7 @@
 																"description": "The player's faction tag chip; null or absent when in no faction",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 															},
-															"flair": {
-																"anyOf": [
-																	{
-																		"type": "object",
-																		"properties": {
-																			"backdrop": {"type":"string"},
-																			"badge": {"type":"string"},
-																			"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																			"banner": {"type":"string"},
-																			"effect": {"type":"string"},
-																			"frame": {"type":"string"},
-																			"hat": {"type":"string"},
-																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"},
-																			"theme": {"type":"string"},
-																			"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																		},
-																		"additionalProperties": false
-																	},
-																	{"type":"null"}
-																]
-															},
+															"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 															"guild": {
 																"description": "The player's guild tag chip; null or absent when in no guild",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -84637,28 +84831,7 @@
 																"description": "The player's faction tag chip; null or absent when in no faction",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 															},
-															"flair": {
-																"anyOf": [
-																	{
-																		"type": "object",
-																		"properties": {
-																			"backdrop": {"type":"string"},
-																			"badge": {"type":"string"},
-																			"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																			"banner": {"type":"string"},
-																			"effect": {"type":"string"},
-																			"frame": {"type":"string"},
-																			"hat": {"type":"string"},
-																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"},
-																			"theme": {"type":"string"},
-																			"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																		},
-																		"additionalProperties": false
-																	},
-																	{"type":"null"}
-																]
-															},
+															"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 															"guild": {
 																"description": "The player's guild tag chip; null or absent when in no guild",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -84776,28 +84949,7 @@
 																				"description": "The player's faction tag chip; null or absent when in no faction",
 																				"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 																			},
-																			"flair": {
-																				"anyOf": [
-																					{
-																						"type": "object",
-																						"properties": {
-																							"backdrop": {"type":"string"},
-																							"badge": {"type":"string"},
-																							"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																							"banner": {"type":"string"},
-																							"effect": {"type":"string"},
-																							"frame": {"type":"string"},
-																							"hat": {"type":"string"},
-																							"nameStyle": {"type":"string"},
-																							"nameplate": {"type":"string"},
-																							"theme": {"type":"string"},
-																							"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																						},
-																						"additionalProperties": false
-																					},
-																					{"type":"null"}
-																				]
-																			},
+																			"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 																			"guild": {
 																				"description": "The player's guild tag chip; null or absent when in no guild",
 																				"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -84858,28 +85010,7 @@
 																				"description": "The player's faction tag chip; null or absent when in no faction",
 																				"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 																			},
-																			"flair": {
-																				"anyOf": [
-																					{
-																						"type": "object",
-																						"properties": {
-																							"backdrop": {"type":"string"},
-																							"badge": {"type":"string"},
-																							"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																							"banner": {"type":"string"},
-																							"effect": {"type":"string"},
-																							"frame": {"type":"string"},
-																							"hat": {"type":"string"},
-																							"nameStyle": {"type":"string"},
-																							"nameplate": {"type":"string"},
-																							"theme": {"type":"string"},
-																							"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																						},
-																						"additionalProperties": false
-																					},
-																					{"type":"null"}
-																				]
-																			},
+																			"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 																			"guild": {
 																				"description": "The player's guild tag chip; null or absent when in no guild",
 																				"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -84945,28 +85076,7 @@
 																"description": "The player's faction tag chip; null or absent when in no faction",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 															},
-															"flair": {
-																"anyOf": [
-																	{
-																		"type": "object",
-																		"properties": {
-																			"backdrop": {"type":"string"},
-																			"badge": {"type":"string"},
-																			"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																			"banner": {"type":"string"},
-																			"effect": {"type":"string"},
-																			"frame": {"type":"string"},
-																			"hat": {"type":"string"},
-																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"},
-																			"theme": {"type":"string"},
-																			"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																		},
-																		"additionalProperties": false
-																	},
-																	{"type":"null"}
-																]
-															},
+															"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 															"guild": {
 																"description": "The player's guild tag chip; null or absent when in no guild",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -84999,28 +85109,7 @@
 																"description": "The player's faction tag chip; null or absent when in no faction",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 															},
-															"flair": {
-																"anyOf": [
-																	{
-																		"type": "object",
-																		"properties": {
-																			"backdrop": {"type":"string"},
-																			"badge": {"type":"string"},
-																			"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																			"banner": {"type":"string"},
-																			"effect": {"type":"string"},
-																			"frame": {"type":"string"},
-																			"hat": {"type":"string"},
-																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"},
-																			"theme": {"type":"string"},
-																			"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																		},
-																		"additionalProperties": false
-																	},
-																	{"type":"null"}
-																]
-															},
+															"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 															"guild": {
 																"description": "The player's guild tag chip; null or absent when in no guild",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -85228,28 +85317,7 @@
 																					"description": "The player's faction tag chip; null or absent when in no faction",
 																					"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 																				},
-																				"flair": {
-																					"anyOf": [
-																						{
-																							"type": "object",
-																							"properties": {
-																								"backdrop": {"type":"string"},
-																								"badge": {"type":"string"},
-																								"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																								"banner": {"type":"string"},
-																								"effect": {"type":"string"},
-																								"frame": {"type":"string"},
-																								"hat": {"type":"string"},
-																								"nameStyle": {"type":"string"},
-																								"nameplate": {"type":"string"},
-																								"theme": {"type":"string"},
-																								"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																							},
-																							"additionalProperties": false
-																						},
-																						{"type":"null"}
-																					]
-																				},
+																				"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 																				"guild": {
 																					"description": "The player's guild tag chip; null or absent when in no guild",
 																					"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -85348,28 +85416,7 @@
 																					"description": "The player's faction tag chip; null or absent when in no faction",
 																					"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 																				},
-																				"flair": {
-																					"anyOf": [
-																						{
-																							"type": "object",
-																							"properties": {
-																								"backdrop": {"type":"string"},
-																								"badge": {"type":"string"},
-																								"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																								"banner": {"type":"string"},
-																								"effect": {"type":"string"},
-																								"frame": {"type":"string"},
-																								"hat": {"type":"string"},
-																								"nameStyle": {"type":"string"},
-																								"nameplate": {"type":"string"},
-																								"theme": {"type":"string"},
-																								"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																							},
-																							"additionalProperties": false
-																						},
-																						{"type":"null"}
-																					]
-																				},
+																				"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 																				"guild": {
 																					"description": "The player's guild tag chip; null or absent when in no guild",
 																					"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -85428,28 +85475,7 @@
 																					"description": "The player's faction tag chip; null or absent when in no faction",
 																					"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 																				},
-																				"flair": {
-																					"anyOf": [
-																						{
-																							"type": "object",
-																							"properties": {
-																								"backdrop": {"type":"string"},
-																								"badge": {"type":"string"},
-																								"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																								"banner": {"type":"string"},
-																								"effect": {"type":"string"},
-																								"frame": {"type":"string"},
-																								"hat": {"type":"string"},
-																								"nameStyle": {"type":"string"},
-																								"nameplate": {"type":"string"},
-																								"theme": {"type":"string"},
-																								"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																							},
-																							"additionalProperties": false
-																						},
-																						{"type":"null"}
-																					]
-																				},
+																				"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 																				"guild": {
 																					"description": "The player's guild tag chip; null or absent when in no guild",
 																					"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -85553,28 +85579,7 @@
 																"description": "The player's faction tag chip; null or absent when in no faction",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 															},
-															"flair": {
-																"anyOf": [
-																	{
-																		"type": "object",
-																		"properties": {
-																			"backdrop": {"type":"string"},
-																			"badge": {"type":"string"},
-																			"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																			"banner": {"type":"string"},
-																			"effect": {"type":"string"},
-																			"frame": {"type":"string"},
-																			"hat": {"type":"string"},
-																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"},
-																			"theme": {"type":"string"},
-																			"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																		},
-																		"additionalProperties": false
-																	},
-																	{"type":"null"}
-																]
-															},
+															"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 															"guild": {
 																"description": "The player's guild tag chip; null or absent when in no guild",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -85621,28 +85626,7 @@
 																"description": "The player's faction tag chip; null or absent when in no faction",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 															},
-															"flair": {
-																"anyOf": [
-																	{
-																		"type": "object",
-																		"properties": {
-																			"backdrop": {"type":"string"},
-																			"badge": {"type":"string"},
-																			"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																			"banner": {"type":"string"},
-																			"effect": {"type":"string"},
-																			"frame": {"type":"string"},
-																			"hat": {"type":"string"},
-																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"},
-																			"theme": {"type":"string"},
-																			"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																		},
-																		"additionalProperties": false
-																	},
-																	{"type":"null"}
-																]
-															},
+															"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 															"guild": {
 																"description": "The player's guild tag chip; null or absent when in no guild",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -85754,28 +85738,7 @@
 																"description": "The player's faction tag chip; null or absent when in no faction",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 															},
-															"flair": {
-																"anyOf": [
-																	{
-																		"type": "object",
-																		"properties": {
-																			"backdrop": {"type":"string"},
-																			"badge": {"type":"string"},
-																			"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																			"banner": {"type":"string"},
-																			"effect": {"type":"string"},
-																			"frame": {"type":"string"},
-																			"hat": {"type":"string"},
-																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"},
-																			"theme": {"type":"string"},
-																			"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																		},
-																		"additionalProperties": false
-																	},
-																	{"type":"null"}
-																]
-															},
+															"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 															"guild": {
 																"description": "The player's guild tag chip; null or absent when in no guild",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -85847,28 +85810,7 @@
 																		"description": "The player's faction tag chip; null or absent when in no faction",
 																		"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 																	},
-																	"flair": {
-																		"anyOf": [
-																			{
-																				"type": "object",
-																				"properties": {
-																					"backdrop": {"type":"string"},
-																					"badge": {"type":"string"},
-																					"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																					"banner": {"type":"string"},
-																					"effect": {"type":"string"},
-																					"frame": {"type":"string"},
-																					"hat": {"type":"string"},
-																					"nameStyle": {"type":"string"},
-																					"nameplate": {"type":"string"},
-																					"theme": {"type":"string"},
-																					"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																				},
-																				"additionalProperties": false
-																			},
-																			{"type":"null"}
-																		]
-																	},
+																	"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 																	"guild": {
 																		"description": "The player's guild tag chip; null or absent when in no guild",
 																		"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -85942,28 +85884,7 @@
 																		"description": "The player's faction tag chip; null or absent when in no faction",
 																		"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 																	},
-																	"flair": {
-																		"anyOf": [
-																			{
-																				"type": "object",
-																				"properties": {
-																					"backdrop": {"type":"string"},
-																					"badge": {"type":"string"},
-																					"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																					"banner": {"type":"string"},
-																					"effect": {"type":"string"},
-																					"frame": {"type":"string"},
-																					"hat": {"type":"string"},
-																					"nameStyle": {"type":"string"},
-																					"nameplate": {"type":"string"},
-																					"theme": {"type":"string"},
-																					"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																				},
-																				"additionalProperties": false
-																			},
-																			{"type":"null"}
-																		]
-																	},
+																	"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 																	"guild": {
 																		"description": "The player's guild tag chip; null or absent when in no guild",
 																		"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -86048,28 +85969,7 @@
 																				"description": "The player's faction tag chip; null or absent when in no faction",
 																				"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 																			},
-																			"flair": {
-																				"anyOf": [
-																					{
-																						"type": "object",
-																						"properties": {
-																							"backdrop": {"type":"string"},
-																							"badge": {"type":"string"},
-																							"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																							"banner": {"type":"string"},
-																							"effect": {"type":"string"},
-																							"frame": {"type":"string"},
-																							"hat": {"type":"string"},
-																							"nameStyle": {"type":"string"},
-																							"nameplate": {"type":"string"},
-																							"theme": {"type":"string"},
-																							"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																						},
-																						"additionalProperties": false
-																					},
-																					{"type":"null"}
-																				]
-																			},
+																			"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 																			"guild": {
 																				"description": "The player's guild tag chip; null or absent when in no guild",
 																				"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -86138,28 +86038,7 @@
 																"description": "The player's faction tag chip; null or absent when in no faction",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
 															},
-															"flair": {
-																"anyOf": [
-																	{
-																		"type": "object",
-																		"properties": {
-																			"backdrop": {"type":"string"},
-																			"badge": {"type":"string"},
-																			"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																			"banner": {"type":"string"},
-																			"effect": {"type":"string"},
-																			"frame": {"type":"string"},
-																			"hat": {"type":"string"},
-																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"},
-																			"theme": {"type":"string"},
-																			"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																		},
-																		"additionalProperties": false
-																	},
-																	{"type":"null"}
-																]
-															},
+															"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 															"guild": {
 																"description": "The player's guild tag chip; null or absent when in no guild",
 																"anyOf": [{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]
@@ -88538,7 +88417,7 @@
 								"properties": {
 									"reason": {"type":"string","maxLength":4000},
 									"targetId": {"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},
-									"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract"]}
+									"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme"]}
 								},
 								"required": ["reason","targetId","type"]
 							}
@@ -88587,7 +88466,7 @@
 								"properties": {
 									"reason": {"type":"string","maxLength":4000},
 									"targetId": {"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},
-									"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract"]}
+									"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme"]}
 								},
 								"required": ["reason","targetId","type"]
 							}
@@ -95508,28 +95387,7 @@
 																				"type": "object",
 																				"properties": {
 																					"avatar": {"type":"string"},
-																					"flair": {
-																						"anyOf": [
-																							{
-																								"type": "object",
-																								"properties": {
-																									"backdrop": {"type":"string"},
-																									"badge": {"type":"string"},
-																									"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																									"banner": {"type":"string"},
-																									"effect": {"type":"string"},
-																									"frame": {"type":"string"},
-																									"hat": {"type":"string"},
-																									"nameStyle": {"type":"string"},
-																									"nameplate": {"type":"string"},
-																									"theme": {"type":"string"},
-																									"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																								},
-																								"additionalProperties": false
-																							},
-																							{"type":"null"}
-																						]
-																					},
+																					"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 																					"name": {"type":"string"},
 																					"nameColor": {"type":"string"},
 																					"steamId": {"type":"string"},
@@ -95618,28 +95476,7 @@
 																				"type": "object",
 																				"properties": {
 																					"avatar": {"type":"string"},
-																					"flair": {
-																						"anyOf": [
-																							{
-																								"type": "object",
-																								"properties": {
-																									"backdrop": {"type":"string"},
-																									"badge": {"type":"string"},
-																									"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																									"banner": {"type":"string"},
-																									"effect": {"type":"string"},
-																									"frame": {"type":"string"},
-																									"hat": {"type":"string"},
-																									"nameStyle": {"type":"string"},
-																									"nameplate": {"type":"string"},
-																									"theme": {"type":"string"},
-																									"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																								},
-																								"additionalProperties": false
-																							},
-																							{"type":"null"}
-																						]
-																					},
+																					"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 																					"name": {"type":"string"},
 																					"nameColor": {"type":"string"},
 																					"steamId": {"type":"string"},
@@ -95712,28 +95549,7 @@
 																			"type": "object",
 																			"properties": {
 																				"avatar": {"type":"string"},
-																				"flair": {
-																					"anyOf": [
-																						{
-																							"type": "object",
-																							"properties": {
-																								"backdrop": {"type":"string"},
-																								"badge": {"type":"string"},
-																								"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																								"banner": {"type":"string"},
-																								"effect": {"type":"string"},
-																								"frame": {"type":"string"},
-																								"hat": {"type":"string"},
-																								"nameStyle": {"type":"string"},
-																								"nameplate": {"type":"string"},
-																								"theme": {"type":"string"},
-																								"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																							},
-																							"additionalProperties": false
-																						},
-																						{"type":"null"}
-																					]
-																				},
+																				"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 																				"name": {"type":"string"},
 																				"nameColor": {"type":"string"},
 																				"steamId": {"type":"string"},
@@ -95822,28 +95638,7 @@
 																				"type": "object",
 																				"properties": {
 																					"avatar": {"type":"string"},
-																					"flair": {
-																						"anyOf": [
-																							{
-																								"type": "object",
-																								"properties": {
-																									"backdrop": {"type":"string"},
-																									"badge": {"type":"string"},
-																									"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																									"banner": {"type":"string"},
-																									"effect": {"type":"string"},
-																									"frame": {"type":"string"},
-																									"hat": {"type":"string"},
-																									"nameStyle": {"type":"string"},
-																									"nameplate": {"type":"string"},
-																									"theme": {"type":"string"},
-																									"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																								},
-																								"additionalProperties": false
-																							},
-																							{"type":"null"}
-																						]
-																					},
+																					"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 																					"name": {"type":"string"},
 																					"nameColor": {"type":"string"},
 																					"steamId": {"type":"string"},
@@ -95932,28 +95727,7 @@
 																				"type": "object",
 																				"properties": {
 																					"avatar": {"type":"string"},
-																					"flair": {
-																						"anyOf": [
-																							{
-																								"type": "object",
-																								"properties": {
-																									"backdrop": {"type":"string"},
-																									"badge": {"type":"string"},
-																									"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																									"banner": {"type":"string"},
-																									"effect": {"type":"string"},
-																									"frame": {"type":"string"},
-																									"hat": {"type":"string"},
-																									"nameStyle": {"type":"string"},
-																									"nameplate": {"type":"string"},
-																									"theme": {"type":"string"},
-																									"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																								},
-																								"additionalProperties": false
-																							},
-																							{"type":"null"}
-																						]
-																					},
+																					"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 																					"name": {"type":"string"},
 																					"nameColor": {"type":"string"},
 																					"steamId": {"type":"string"},
@@ -96026,28 +95800,7 @@
 																			"type": "object",
 																			"properties": {
 																				"avatar": {"type":"string"},
-																				"flair": {
-																					"anyOf": [
-																						{
-																							"type": "object",
-																							"properties": {
-																								"backdrop": {"type":"string"},
-																								"badge": {"type":"string"},
-																								"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																								"banner": {"type":"string"},
-																								"effect": {"type":"string"},
-																								"frame": {"type":"string"},
-																								"hat": {"type":"string"},
-																								"nameStyle": {"type":"string"},
-																								"nameplate": {"type":"string"},
-																								"theme": {"type":"string"},
-																								"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																							},
-																							"additionalProperties": false
-																						},
-																						{"type":"null"}
-																					]
-																				},
+																				"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 																				"name": {"type":"string"},
 																				"nameColor": {"type":"string"},
 																				"steamId": {"type":"string"},
@@ -96127,28 +95880,7 @@
 																	"type": "object",
 																	"properties": {
 																		"avatar": {"type":"string"},
-																		"flair": {
-																			"anyOf": [
-																				{
-																					"type": "object",
-																					"properties": {
-																						"backdrop": {"type":"string"},
-																						"badge": {"type":"string"},
-																						"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																						"banner": {"type":"string"},
-																						"effect": {"type":"string"},
-																						"frame": {"type":"string"},
-																						"hat": {"type":"string"},
-																						"nameStyle": {"type":"string"},
-																						"nameplate": {"type":"string"},
-																						"theme": {"type":"string"},
-																						"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																					},
-																					"additionalProperties": false
-																				},
-																				{"type":"null"}
-																			]
-																		},
+																		"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 																		"name": {"type":"string"},
 																		"nameColor": {"type":"string"},
 																		"steamId": {"type":"string"},
@@ -96348,28 +96080,7 @@
 																	"type": "object",
 																	"properties": {
 																		"avatar": {"type":"string"},
-																		"flair": {
-																			"anyOf": [
-																				{
-																					"type": "object",
-																					"properties": {
-																						"backdrop": {"type":"string"},
-																						"badge": {"type":"string"},
-																						"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
-																						"banner": {"type":"string"},
-																						"effect": {"type":"string"},
-																						"frame": {"type":"string"},
-																						"hat": {"type":"string"},
-																						"nameStyle": {"type":"string"},
-																						"nameplate": {"type":"string"},
-																						"theme": {"type":"string"},
-																						"themeOver": {"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]}}
-																					},
-																					"additionalProperties": false
-																				},
-																				{"type":"null"}
-																			]
-																		},
+																		"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 																		"name": {"type":"string"},
 																		"nameColor": {"type":"string"},
 																		"steamId": {"type":"string"},

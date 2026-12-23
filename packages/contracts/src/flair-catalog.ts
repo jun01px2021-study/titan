@@ -33,8 +33,9 @@ import { AVATAR_FLAIR } from "./flair-items-avatar";
 import { PROFILE_FLAIR } from "./flair-items-profile";
 import { cleanBadgeYear, LEGACY_BADGE_TITAN2 } from "./flair-legacy";
 import type { FlairSourceKind } from "./flair-source";
-import { isThemeCover, THEME_FLAIR } from "./flair-themes";
+import { isThemeCover, THEME_FLAIR, themeOfPiece } from "./flair-themes";
 import { TITAN_BIRTHDAY_FLAIR } from "./flair-titan-birthday";
+import { cleanOwnTheme, OWN_THEME_ID, type OwnTheme } from "./theme-look";
 
 export * from "./flair-item";
 export * from "./flair-legacy";
@@ -61,9 +62,13 @@ export const FLAIR_ITEM_ID_MAX = 64;
  * player wore before. Those stay stored, so they are back when the theme goes.
  * `themeOver` names the kinds the player swapped after putting the theme on:
  * their own piece shows there instead of the theme's.
+ *
+ * A Titan+ member's own theme (#1783) sits in the same slot under
+ * OWN_THEME_ID, with the whole design in `own` (./theme-look).
  */
 export type FlairLoadout = Partial<Record<FlairKind, string>> & {
 	badgeYear?: number;
+	own?: OwnTheme;
 	themeOver?: FlairKind[];
 };
 
@@ -72,6 +77,10 @@ const BY_ID = new Map(FLAIR.map((i) => [i.id, i]));
 /** The catalogue entry for `id`, if any. */
 export const findFlairItem = (id: string): FlairItem | undefined =>
 	BY_ID.get(id);
+
+/** True for a piece of `kind`: an item, or the matching piece of a theme. */
+export const isKnownPiece = (kind: FlairKind, id: string): boolean =>
+	BY_ID.get(id)?.kind === kind || themeOfPiece(id, kind) !== undefined;
 
 /** Items of one kind, in catalogue order. */
 export const flairOfKind = (kind: FlairKind): FlairItem[] =>
@@ -110,12 +119,25 @@ export const flairTradeable = (i: Pick<FlairItem, "source">): boolean =>
 export const flairOfSource = (kind: FlairSourceKind): FlairItem[] =>
 	FLAIR.filter((i) => i.source.kind === kind);
 
+/** The kinds swapped over a worn theme: known, and with a piece of their own. */
+function cleanOver(raw: unknown, worn: FlairLoadout): FlairKind[] | undefined {
+	if (!(worn.theme && Array.isArray(raw))) {
+		return;
+	}
+	const sent: unknown[] = raw;
+	const over = FLAIR_KINDS.filter(
+		(kind) => sent.includes(kind) && isThemeCover(kind) && worn[kind]
+	);
+	return over.length > 0 ? over : undefined;
+}
+
 /**
  * A stored or sent loadout cleaned to known ids of the right kind. Anything
  * else (an id that left the catalogue, a hat id in the frame slot, a non
  * string) is dropped, so the clients only ever draw known art. `badgeYear`
  * stays only next to a worn Titan 2 Legacy medal and only as a real year;
- * `themeOver` only next to a worn theme, for kinds with a piece of their own.
+ * `themeOver` only next to a worn theme, for kinds with a piece of their own;
+ * `own` only with OWN_THEME_ID in the theme slot, and that id only with it.
  */
 export function cleanLoadout(raw: unknown): FlairLoadout {
 	const out: FlairLoadout = {};
@@ -133,14 +155,17 @@ export function cleanLoadout(raw: unknown): FlairLoadout {
 	if (out.badge === LEGACY_BADGE_TITAN2 && year !== undefined) {
 		out.badgeYear = year;
 	}
-	if (out.theme && Array.isArray(record.themeOver)) {
-		const sent: unknown[] = record.themeOver;
-		const over = FLAIR_KINDS.filter(
-			(kind) => sent.includes(kind) && isThemeCover(kind) && out[kind]
-		);
-		if (over.length > 0) {
-			out.themeOver = over;
-		}
+	const own =
+		record.theme === OWN_THEME_ID
+			? cleanOwnTheme(record.own, isKnownPiece)
+			: undefined;
+	if (own) {
+		out.own = own;
+		out.theme = OWN_THEME_ID;
+	}
+	const over = cleanOver(record.themeOver, out);
+	if (over) {
+		out.themeOver = over;
 	}
 	return out;
 }

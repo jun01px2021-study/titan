@@ -1,0 +1,101 @@
+/*
+ * A member's own profile theme (#1783): the same page as a shop theme
+ * (flair-themes.css), with its colours as data. components/flair/own-theme.ts
+ * puts `--day-*` and `--night-*` on the element; the four colours the member
+ * picked and the ones worked out from them always read
+ * (@hype/contracts/theme-readable).
+ */
+html {
+	/* The site's own page colour, also inside a theme. */
+	--site-paper: var(--background);
+}
+[data-profile-theme="own"] {
+	--own-page: var(--day-page);
+	--own-card: var(--day-card);
+	--own-text: var(--day-text);
+	--own-quiet: var(--day-quiet);
+	--own-button: var(--day-button);
+	--own-on-button: var(--day-onbutton);
+	--own-soft: var(--day-soft);
+	--own-strong: var(--day-strong);
+}
+.dark [data-profile-theme="own"] {
+	--own-page: var(--night-page);
+	--own-card: var(--night-card);
+	--own-text: var(--night-text);
+	--own-quiet: var(--night-quiet);
+	--own-button: var(--night-button);
+	--own-on-button: var(--night-onbutton);
+	--own-soft: var(--night-soft);
+	--own-strong: var(--night-strong);
+}
+/* One step more exact than flair-themes.css, whose night rule is for greys. */
+:is(
+	html:not([data-flair-others="off"])
+		[data-profile-theme="own"][data-profile-theme],
+	html [data-profile-theme="own"][data-profile-theme][data-theme-own]
+) {
+	--background: var(--own-page);
+	--foreground: var(--own-text);
+	--card: var(--own-card);
+	--card-foreground: var(--own-text);
+	--tint: color-mix(in srgb, var(--own-text) 5%, transparent);
+	--tint-strong: color-mix(in srgb, var(--own-text) 10%, transparent);
+	--popover: var(--own-card);
+	--popover-foreground: var(--own-text);
+	--primary: var(--own-button);
+	--primary-foreground: var(--own-on-button);
+	--secondary: var(--own-strong);
+	--secondary-foreground: var(--own-text);
+	--muted: var(--own-soft);
+	--muted-foreground: var(--own-quiet);
+	--accent: var(--own-strong);
+	--accent-foreground: var(--own-text);
+	--brand: var(--own-button);
+	--brand-foreground: var(--own-on-button);
+	--brand-text: var(--own-button);
+	--border: color-mix(in srgb, var(--own-text) 14%, transparent);
+	--input: color-mix(in srgb, var(--own-text) 9%, transparent);
+	--ring: var(--own-button);
+}
+/* Nobody checked what lies behind this sheet, so nothing shines through. */
+html [data-profile-theme="own"][data-profile-theme] .theme-sheet {
+	background: var(--background);
+}
+
+/* -------------------------------- scene -------------------------------- */
+/* The rail's icons keep the site's colours, so they fade to the site's page. */
+.theme-scene.theme-scene--own::after {
+	background: linear-gradient(
+		90deg,
+		color-mix(in oklab, var(--site-paper) 82%, transparent) 4.5rem,
+		transparent
+	);
+}
+/* The member's picture: the point they picked stays in view at any size. */
+.theme-picture {
+	position: absolute;
+	inset: 0;
+	background: var(--picture) var(--at) / cover no-repeat;
+	transform: scale(var(--zoom));
+	transform-origin: var(--at);
+}
+.theme-thumb--own {
+	position: relative;
+	overflow: hidden;
+}
+/* The mist of Haunted Hallow without its green. */
+.theme-scene--own .theme-layer--drift {
+	filter: grayscale(1) brightness(1.7);
+}
+@media (max-width: 767px) {
+	.theme-picture {
+		background-position: var(--at-phone);
+		transform: scale(var(--zoom-phone));
+		transform-origin: var(--at-phone);
+	}
+	/* One moving layer on a phone, the nearest thing to the whole effect. */
+	.theme-scene.theme-scene--own .theme-layer.theme-layer--lead {
+		display: block;
+	}
+}

@@ -67,6 +67,7 @@ interface ProfileLike {
 	legacyId?: unknown;
 	name?: string | null;
 	nameColor?: string | null;
+	plusUntil?: Date | null;
 	rebirth?: ShownLevelSource["rebirth"];
 	score?: number | null;
 	settings?: { timezone?: string | null } | null;
@@ -114,6 +115,7 @@ export const USER_HIT_FIELDS = {
 	legacyId: 1,
 	name: 1,
 	nameColor: 1,
+	plusUntil: 1,
 	rebirth: 1,
 	score: 1,
 	steamId: 1,

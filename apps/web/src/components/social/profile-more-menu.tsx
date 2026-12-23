@@ -17,10 +17,13 @@ const ProfileMorePopup = lazy(() =>
 const preloadPopup = preloadChunk(loadPopup);
 
 export function ProfileMoreMenu({
+	designId,
 	name,
 	serverIp,
 	steamId,
 }: {
+	/** The player's own profile theme on show (#1783), which can be reported. */
+	designId?: string;
 	name: string;
 	/** The game the player is in (or was last in); empty when unknown. */
 	serverIp: string;
@@ -29,7 +32,12 @@ export function ProfileMoreMenu({
 	return (
 		<LazyMenu
 			popup={
-				<ProfileMorePopup name={name} serverIp={serverIp} steamId={steamId} />
+				<ProfileMorePopup
+					designId={designId}
+					name={name}
+					serverIp={serverIp}
+					steamId={steamId}
+				/>
 			}
 			preload={preloadPopup}
 			trigger={

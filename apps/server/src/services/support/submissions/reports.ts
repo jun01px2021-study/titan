@@ -22,6 +22,7 @@ import {
 import { type CursorQuery, cursorFilter } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { reportedTheme } from "../../flair/own-theme/reported";
 import { type GuildPostScope, guildPostAccess } from "../../guilds/post-access";
 import { SITE_URL } from "../constants";
 import { alertStaff, DISCORD_COLORS } from "../discord";
@@ -221,6 +222,16 @@ const CONTENT_TARGETS: Record<
 			).lean<TargetDoc>(),
 		subject: (id) => `Profile Comment #${id}`,
 	},
+	profile_theme: {
+		category: "Report Profile Theme",
+		discord: "New Profile Theme Report",
+		label: "Theme",
+		link: (_id, doc) => `${SITE_URL}/u/${String(doc?.steamId ?? "")}`,
+		linkText: "Link to Profile",
+		find: async (f) =>
+			typeof f._id === "string" ? await reportedTheme(f._id) : null,
+		subject: (id) => `Profile Theme #${id}`,
+	},
 	trade_post: {
 		category: "Report Trade Post",
 		discord: "New Trade Post Report",
@@ -309,6 +320,20 @@ async function findTarget(
 	};
 }
 
+/** What staff need next to the reason: the trade, or the theme's picture. */
+async function recordOf(
+	actor: Actor,
+	type: ContentReportType,
+	doc: Record<string, unknown>
+): Promise<string> {
+	if (isTradeReport(type)) {
+		return `${await tradeRecord(actor, type, doc)}\n\n**Report**\n\n`;
+	}
+	return type === "profile_theme" && doc.picture
+		? `[Picture in the theme](${String(doc.picture)})\n\n`
+		: "";
+}
+
 /** report_post / report_comment / report_forum_comment / report_thread (merged). */
 export async function submitContentReport(
 	actor: Actor,
@@ -332,10 +357,7 @@ export async function submitContentReport(
 			"You have already reported this. Staff will review it soon."
 		);
 	}
-	const record =
-		doc && isTradeReport(input.type)
-			? `${await tradeRecord(actor, input.type, doc)}\n\n**Report**\n\n`
-			: "";
+	const record = doc ? await recordOf(actor, input.type, doc) : "";
 	const message = `[${target.linkText}](${target.link(input.targetId, doc)})\n \n${record}${input.reason}`;
 	const ticket = await openTicket({
 		actor,

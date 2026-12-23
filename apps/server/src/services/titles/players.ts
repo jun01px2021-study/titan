@@ -14,13 +14,14 @@ import {
 
 const HEX_COLOR = /^[0-9a-f]{3,8}$/i;
 
-const PLAYER_FIELDS = `userId steamId name avatar nameColor settings.privateProfile ${FLAIR_PROFILE_FIELD}`;
+const PLAYER_FIELDS = `userId steamId name avatar nameColor plusUntil settings.privateProfile ${FLAIR_PROFILE_FIELD}`;
 
 interface HolderProfile {
 	avatar?: string;
 	flair?: unknown;
 	name?: string;
 	nameColor?: string;
+	plusUntil?: Date | null;
 	settings?: { privateProfile?: boolean | null } | null;
 	steamId: string;
 	userId: unknown;

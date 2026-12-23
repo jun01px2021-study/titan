@@ -10,6 +10,7 @@ import {
 	FlagIcon,
 	LibraryIcon,
 	LinkIcon,
+	PaletteIcon,
 	PlugIcon,
 	UsersIcon,
 } from "lucide-react";
@@ -24,6 +25,7 @@ import { ActionsButton } from "@/components/core/actions-button";
 import { useSendInvite } from "@/components/guilds/use-send-invite";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { useViewerSteamId } from "@/components/social/follow-queries";
+import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { useInviteTag } from "@/hooks/use-my-guild";
 import { steamConnectUrl } from "@/lib/steam-connect";
 import { toast } from "@/lib/toast";
@@ -36,16 +38,20 @@ const when = (ok: boolean, action: MenuAction): MenuAction[] =>
 	ok ? [action] : [];
 
 export function ProfileMorePopup({
+	designId,
 	name,
 	serverIp,
 	steamId,
 }: {
+	/** The player's own profile theme on show (#1783), which can be reported. */
+	designId?: string;
 	name: string;
 	/** The game the player is in (or was last in); empty when unknown. */
 	serverIp: string;
 	steamId: string;
 }) {
 	const [confirmBlock, setConfirmBlock] = useState(false);
+	const [reporting, setReporting] = useState(false);
 	const viewer = useViewerSteamId();
 	const tag = useInviteTag();
 	const invite = useSendInvite(tag ?? "");
@@ -114,6 +120,13 @@ export function ProfileMorePopup({
 			onSelect: () => invite.mutate({ name, steamId }),
 		}),
 		...tradeOffer,
+		// Signed-in visitors, about a theme the player made (#1783).
+		...when(Boolean(designId && viewer) && viewer !== steamId, {
+			icon: <PaletteIcon />,
+			id: "report-theme",
+			label: "Report theme",
+			onSelect: () => setReporting(true),
+		}),
 		...(block ? [block] : []),
 	];
 	return (
@@ -136,6 +149,14 @@ export function ProfileMorePopup({
 				open={confirmBlock}
 				steamId={steamId}
 			/>
+			{designId ? (
+				<ReportContentDialog
+					onOpenChange={setReporting}
+					open={reporting}
+					targetId={designId}
+					type="profile_theme"
+				/>
+			) : null}
 		</>
 	);
 }

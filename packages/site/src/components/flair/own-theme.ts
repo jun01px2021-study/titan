@@ -1,0 +1,118 @@
+// How a member's own profile theme (#1783) is drawn: its colours and pictures
+// as custom properties, which flair-themes.css and flair-theme-own.css use the
+// way they use a shop theme's. No React state, no DOM.
+import {
+	READY_SCENES,
+	readyScenePath,
+	type ThemeCrop,
+	type ThemeLook,
+	type ThemeMotion,
+	type ThemePalette,
+	type ThemeScene,
+} from "@hype/contracts/theme-look";
+import { themeColours } from "@hype/contracts/theme-readable";
+import type { CSSProperties } from "react";
+
+import { flairSlug } from "./flair-model";
+
+/** One moving picture over a scene, drawn for one of the shop themes. */
+export interface MotionLayer {
+	layer: string;
+	/** The shop theme whose art it is. */
+	slug: string;
+}
+
+/** The layers of each effect, back to front. A phone draws one of them. */
+export const MOTION_LAYERS: Readonly<
+	Record<ThemeMotion, readonly MotionLayer[]>
+> = {
+	fog: [{ layer: "drift", slug: "halloween" }],
+	none: [],
+	snow: [
+		{ layer: "snow-0", slug: "coldfront" },
+		{ layer: "snow-1", slug: "coldfront" },
+		{ layer: "snow-2", slug: "coldfront" },
+	],
+	sparks: [{ layer: "rise", slug: "mvm" }],
+	stars: [
+		{ layer: "twinkle", slug: "vault" },
+		{ layer: "twinkle-b", slug: "vault" },
+	],
+};
+
+type Vars = Record<`--${string}`, string>;
+
+const url = (path: string): string => `url(${JSON.stringify(path)})`;
+
+const paletteVars = (time: "day" | "night", palette: ThemePalette): Vars =>
+	Object.fromEntries(
+		Object.entries(themeColours(palette)).map(([name, colour]) => [
+			`--${time}-${name.toLowerCase()}`,
+			colour,
+		])
+	);
+
+/** The design's colours by day and by night, on the part of the page it dresses. */
+export const ownThemeColours = ({
+	day,
+	night,
+}: Pick<ThemeLook, "day" | "night">): CSSProperties =>
+	({
+		...paletteVars("day", day),
+		...paletteVars("night", night),
+	}) as CSSProperties;
+
+const cropVars = ({ x, y, zoom }: ThemeCrop, end = ""): Vars => ({
+	[`--at${end}`]: `${x}% ${y}%`,
+	[`--zoom${end}`]: String(zoom),
+});
+
+const still = (wide: string, phone: string): Vars => ({
+	"--day": wide,
+	"--day-phone": phone,
+	"--night": wide,
+	"--night-phone": phone,
+});
+
+/** The pictures of a scene, by day, by night and on a phone. */
+export function sceneVars(scene: ThemeScene): CSSProperties {
+	switch (scene.kind) {
+		case "blend": {
+			const blend = ({ from, to }: { from: string; to: string }) =>
+				`linear-gradient(${scene.angle}deg, ${from}, ${to})`;
+			const [day, night] = [blend(scene.day), blend(scene.night)];
+			return {
+				"--day": day,
+				"--day-phone": day,
+				"--night": night,
+				"--night-phone": night,
+			} as CSSProperties;
+		}
+		case "picture":
+			// Its own box, so it can be moved and brought closer (.theme-picture).
+			return {
+				...still("none", "none"),
+				...cropVars(scene.desktop),
+				...cropVars(scene.phone, "-phone"),
+				"--picture": url(scene.url),
+			} as CSSProperties;
+		case "ready": {
+			const ready = READY_SCENES.find(({ id }) => id === scene.id);
+			return ready
+				? (still(
+						url(readyScenePath(ready)),
+						url(readyScenePath(ready, "phone"))
+					) as CSSProperties)
+				: {};
+		}
+		default: {
+			const path = `/themes/${flairSlug(scene.theme)}/`;
+			return {
+				"--day": url(`${path}day.webp`),
+				"--day-phone": url(`${path}day-phone.webp`),
+				"--night": url(`${path}night.webp`),
+				"--night-phone": url(`${path}night-phone.webp`),
+			} as CSSProperties;
+		}
+	}
+}

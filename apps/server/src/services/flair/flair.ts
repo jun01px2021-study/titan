@@ -11,6 +11,9 @@
 // after it shows on top (`flair.themeOver` names its kind); wearFlair in the
 // catalogue is the same rule for the clients.
 //
+// A Titan+ member's own theme (#1783) goes in the same slot, but not through
+// equipFlair: ./own-theme/designs.ts puts it on. Taking it off is the same.
+//
 // Season items are campaign contract rewards (#1628) and birthday hats
 // (./birthday.ts) are given on the birthday: opening your flair or equipping
 // never gives either. Titan's own birthday hat (./titan-birthday.ts) is given
@@ -21,7 +24,6 @@
 // take `now` so tests can set the date.
 import type { FlairItemDto, FlairMine } from "@hype/contracts/flair";
 import {
-	cleanLoadout,
 	FLAIR,
 	type FlairItem,
 	type FlairKind,
@@ -32,6 +34,7 @@ import {
 	isThemeCover,
 } from "@hype/contracts/flair-catalog";
 import { listFlair } from "@hype/contracts/flair-listing";
+import { OWN_THEME_ID } from "@hype/contracts/theme-look";
 import { ProfileModel } from "@hype/db";
 
 import {
@@ -43,6 +46,7 @@ import {
 import { flairNotFound, flairNotOwned, flairWrongKind } from "./errors";
 import { heldLegacyBadges } from "./legacy";
 import { ownedFlairIds, ownsFlair } from "./ownership";
+import { type FlairRow, wornFlair } from "./ref";
 import { takeOffUpdate } from "./take-off";
 import { giveTitanHatNow } from "./titan-birthday";
 
@@ -67,11 +71,15 @@ export const toFlairItemDto = (item: FlairItem): FlairItemDto => ({
 });
 
 /** What the player wears now (cleaned; `{}` when nothing). */
-export async function equippedFlair(steamId: string): Promise<FlairLoadout> {
-	const profile = await ProfileModel.findOne({ steamId }, { flair: 1 }).lean<{
-		flair?: unknown;
-	}>();
-	return cleanLoadout(profile?.flair);
+export async function equippedFlair(
+	steamId: string,
+	now: Date = new Date()
+): Promise<FlairLoadout> {
+	const profile = await ProfileModel.findOne(
+		{ steamId },
+		{ flair: 1, plusUntil: 1 }
+	).lean<FlairRow>();
+	return wornFlair(profile, now);
 }
 
 /**
@@ -90,8 +98,8 @@ export async function getMyFlair(
 		ownedFlairIds(steamId),
 		ProfileModel.findOne(
 			{ steamId },
-			{ ...FLAIR_PROFILE_FIELDS, credits: 1, flair: 1 }
-		).lean<ProfileNumbers & { credits?: number; flair?: unknown }>(),
+			{ ...FLAIR_PROFILE_FIELDS, credits: 1, flair: 1, plusUntil: 1 }
+		).lean<ProfileNumbers & FlairRow & { credits?: number }>(),
 	]);
 	const [{ given, progress }, titanHat] = await Promise.all([
 		grantEarnedFlair(steamId, before.ids, now, profile),
@@ -101,7 +109,7 @@ export async function getMyFlair(
 	return {
 		badgeYear: before.badge?.year ?? null,
 		credits: profile?.credits ?? 0,
-		equipped: cleanLoadout(profile?.flair),
+		equipped: wornFlair(profile, now),
 		// One listing rule with the web (@hype/contracts/flair-listing): next
 		// year's birthday hat stays hidden until it can be given, and a season
 		// item the player does not own shows only while its season runs.
@@ -120,7 +128,7 @@ async function wearUpdate(steamId: string, item: FlairItem) {
 	if (item.kind === "theme") {
 		return {
 			$set: { "flair.theme": item.id },
-			$unset: { "flair.themeOver": 1 },
+			$unset: { "flair.own": 1, "flair.themeOver": 1 },
 		};
 	}
 	if (item.kind !== "badge") {
@@ -138,18 +146,26 @@ async function wearUpdate(steamId: string, item: FlairItem) {
 		: { $set: { "flair.badge": item.id, "flair.badgeYear": held.year } };
 }
 
-/** Matches the player only while a theme is on. */
-const themed = (steamId: string) => ({
-	"flair.theme": { $exists: true },
+/** Matches the player only while a theme shows (./ref.ts, wornFlair). */
+const themed = (steamId: string, now: Date) => ({
+	$or: [
+		{ "flair.theme": { $exists: true, $ne: OWN_THEME_ID } },
+		{ "flair.theme": OWN_THEME_ID, plusUntil: { $gt: now } },
+	],
 	steamId,
 });
 
 /** Take one kind off. Under a theme, that brings the theme's own piece back. */
-async function takeOff(steamId: string, kind: FlairKind): Promise<void> {
+async function takeOff(
+	steamId: string,
+	kind: FlairKind,
+	now: Date
+): Promise<void> {
 	if (isThemeCover(kind)) {
-		const { matchedCount } = await ProfileModel.updateOne(themed(steamId), {
-			$pull: { "flair.themeOver": kind },
-		});
+		const { matchedCount } = await ProfileModel.updateOne(
+			themed(steamId, now),
+			{ $pull: { "flair.themeOver": kind } }
+		);
 		if (matchedCount > 0) {
 			return;
 		}
@@ -158,13 +174,17 @@ async function takeOff(steamId: string, kind: FlairKind): Promise<void> {
 }
 
 /** Wear an owned item; a single piece goes on top of a worn theme. */
-async function putOn(steamId: string, item: FlairItem): Promise<void> {
+async function putOn(
+	steamId: string,
+	item: FlairItem,
+	now: Date
+): Promise<void> {
 	const update = await wearUpdate(steamId, item);
 	if (isThemeCover(item.kind)) {
-		const { matchedCount } = await ProfileModel.updateOne(themed(steamId), {
-			...update,
-			$addToSet: { "flair.themeOver": item.kind },
-		});
+		const { matchedCount } = await ProfileModel.updateOne(
+			themed(steamId, now),
+			{ ...update, $addToSet: { "flair.themeOver": item.kind } }
+		);
 		if (matchedCount > 0) {
 			return;
 		}
@@ -185,8 +205,8 @@ export async function equipFlair(
 	now: Date = new Date()
 ): Promise<{ equipped: FlairLoadout }> {
 	if (itemId === null) {
-		await takeOff(steamId, kind);
-		return { equipped: await equippedFlair(steamId) };
+		await takeOff(steamId, kind, now);
+		return { equipped: await equippedFlair(steamId, now) };
 	}
 	const item = findFlairItem(itemId);
 	if (!item) {
@@ -205,6 +225,6 @@ export async function equipFlair(
 	) {
 		throw flairNotOwned();
 	}
-	await putOn(steamId, item);
-	return { equipped: await equippedFlair(steamId) };
+	await putOn(steamId, item, now);
+	return { equipped: await equippedFlair(steamId, now) };
 }

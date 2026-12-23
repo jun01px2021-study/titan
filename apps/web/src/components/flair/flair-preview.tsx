@@ -15,13 +15,17 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { BannerArt, EffectArt } from "@/components/flair/art";
-import { ownerAttr, wornTheme } from "@/components/flair/flair-model";
+import {
+	ownerAttr,
+	wornDesign,
+	wornTheme,
+} from "@/components/flair/flair-model";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
 import { ThemeScope } from "@/components/flair/theme-scope";
 import { smallAvatar } from "@/lib/avatar";
 import { ProfileBanner } from "./profile-banner";
-import { ThemeThumb } from "./theme-scene";
+import { DesignThumb, ThemeThumb } from "./theme-scene";
 
 /*
  * The player's flair as others see it (the preview card and the small item
@@ -84,8 +88,9 @@ export function FlairPreview(props: {
 	loadout: FlairLoadout;
 	self: FlairSelf;
 }) {
+	const design = wornDesign(props.loadout);
 	const theme = wornTheme(props.loadout);
-	if (!theme) {
+	if (!(design || theme)) {
 		return <PreviewCard {...props} />;
 	}
 	return (
@@ -94,7 +99,12 @@ export function FlairPreview(props: {
 			flair={props.loadout}
 			own
 		>
-			<ThemeThumb className="absolute inset-0 -z-10" id={theme} />
+			<div className="absolute inset-0 -z-10">
+				{design ? (
+					<DesignThumb className="size-full" scene={design.look.scene} />
+				) : null}
+				{theme ? <ThemeThumb className="size-full" id={theme} /> : null}
+			</div>
 			<PreviewCard {...props} />
 		</ThemeScope>
 	);
