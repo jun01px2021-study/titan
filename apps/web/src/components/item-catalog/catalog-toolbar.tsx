@@ -3,8 +3,10 @@
 import {
 	CATALOG_ORDERS,
 	CATALOG_SOURCES,
+	CATALOG_STATUS_LABEL,
 	type CatalogOrder,
 	type CatalogSource,
+	type CatalogStatusFilter,
 	type CatalogTradable,
 } from "@hype/contracts/item-catalog";
 import type { CatalogFacets } from "@hype/contracts/item-catalog-schemas";
@@ -164,7 +166,7 @@ function FilterSelect({
 	);
 }
 
-/** Type, rarity, source, season and tradable; `stack` lays them out for the phone sheet. */
+/** The filters over the grid; `stack` lays them out for the phone sheet. */
 function CatalogFilters({
 	facets,
 	state,
@@ -220,6 +222,20 @@ function CatalogFilters({
 				stack={stack}
 				value={state.source}
 			/>
+			<FilterSelect
+				anyLabel="Obtainable or not"
+				id={`item-status${suffix}`}
+				label="Availability"
+				onChange={(status) =>
+					navigate({ status: status as CatalogStatusFilter })
+				}
+				options={[
+					{ label: CATALOG_STATUS_LABEL.now, value: "now" },
+					{ label: CATALOG_STATUS_LABEL.gone, value: "gone" },
+				]}
+				stack={stack}
+				value={state.status}
+			/>
 			{facets.seasons.length > 0 || state.season ? (
 				<FilterSelect
 					anyLabel="Any event"
@@ -273,6 +289,7 @@ export function CatalogToolbar({
 			quality: DEFAULT_LIST_STATE.quality,
 			season: DEFAULT_LIST_STATE.season,
 			source: DEFAULT_LIST_STATE.source,
+			status: DEFAULT_LIST_STATE.status,
 			tradable: DEFAULT_LIST_STATE.tradable,
 			type: DEFAULT_LIST_STATE.type,
 		});

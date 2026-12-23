@@ -10,6 +10,7 @@ const ID = "6b17c15cc0fdef37b62cd290";
 const ITEM = { itemId: ID, name: "Party Hat", serial: 12_045 };
 const NOWHERE: ItemPlaces = {
 	book: null,
+	howToGet: null,
 	itemId: ID,
 	market: null,
 	owned: 0,
@@ -17,6 +18,7 @@ const NOWHERE: ItemPlaces = {
 };
 const EVERYWHERE: ItemPlaces = {
 	book: { collected: true, copyId: null, xp: 50 },
+	howToGet: null,
 	itemId: ID,
 	market: { listed: 2, lowest: 450 },
 	owned: 3,

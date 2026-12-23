@@ -50,6 +50,7 @@ const STATE_LABEL: Record<StaffItemState, string> = {
 	giftable: "Giftable",
 	hidden: "Hidden from the shop",
 	marketable: "Marketable",
+	noSource: "No known source",
 	retired: "Retired",
 	shop: "In the shop",
 	tradable: "Tradable",

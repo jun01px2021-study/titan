@@ -24,6 +24,7 @@ import { ItemImg, itemFrame } from "../item-image";
 import { PreviewNumbers } from "../item-numbers";
 import { ItemPlaceLinks } from "../places/item-place-links";
 import { useItemPlaces } from "../places/use-item-places";
+import { HowToGetLine } from "../ways/how-to-get-line";
 import { ItemPreview } from "./item-preview";
 import {
 	type PreviewItem,
@@ -176,6 +177,12 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 			<div className="item-tip-game empty:hidden">
 				<ItemPreview accent={color} compact item={item} />
 			</div>
+			{item.itemId && places?.howToGet ? (
+				<HowToGetLine
+					howToGet={places.howToGet}
+					item={{ id: item.itemId, name: plainText(item.name) }}
+				/>
+			) : null}
 			{item.itemId && !item.tf2 ? (
 				<PreviewNumbers itemId={item.itemId} />
 			) : null}

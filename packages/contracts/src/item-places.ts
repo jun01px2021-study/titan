@@ -5,6 +5,8 @@
  */
 import { z } from "zod";
 
+import { howToGetSchema } from "./item-catalog-schemas";
+
 export const itemPlacesSchema = z.object({
 	/**
 	 * The viewer's collection book. Null when signed out, and for an item the
@@ -23,6 +25,8 @@ export const itemPlacesSchema = z.object({
 			xp: z.number().int(),
 		})
 		.nullable(),
+	/** How to get it (#1622); null for an item the catalog does not list. */
+	howToGet: howToGetSchema.nullable(),
 	itemId: z.string(),
 	/** Null when the item can never be on the Marketplace. */
 	market: z

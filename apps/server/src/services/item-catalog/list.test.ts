@@ -34,6 +34,7 @@ const item = (over: Partial<CatalogItem> & { id: string }): CatalogItem => {
 		set: null,
 		slug: "",
 		sources: [],
+		status: "unknown",
 		tradable: true,
 		type: "Miscellaneous",
 		typeExplanation: null,
@@ -52,6 +53,7 @@ const entries = [
 			quality: "Rare",
 			salePrice: 500,
 			sources: ["shop"],
+			status: "now",
 			type: "Battle Call",
 		}),
 		new Date("2020-01-01"),
@@ -65,6 +67,7 @@ const entries = [
 			quality: "Legendary",
 			season: "Halloween 2017",
 			sources: ["event"],
+			status: "gone",
 			tradable: false,
 		}),
 		new Date("2021-01-01")
@@ -78,6 +81,7 @@ const entries = [
 			salePrice: 100,
 			set: "Series 1: The Nine",
 			sources: ["craft", "drop"],
+			status: "now",
 			type: "Trading Card",
 		}),
 		new Date("2022-01-01"),
@@ -91,6 +95,7 @@ const query = {
 	search: "",
 	season: "",
 	source: "" as const,
+	status: "" as const,
 	tradable: "" as const,
 	type: "",
 };
@@ -129,6 +134,16 @@ describe("filterCatalog", () => {
 		expect(ids(filterCatalog(entries, { ...query, tradable: "yes" }))).toEqual([
 			"c",
 			"a",
+		]);
+	});
+
+	test("obtainable now and no longer obtainable (#1622)", () => {
+		expect(ids(filterCatalog(entries, { ...query, status: "now" }))).toEqual([
+			"c",
+			"a",
+		]);
+		expect(ids(filterCatalog(entries, { ...query, status: "gone" }))).toEqual([
+			"b",
 		]);
 	});
 

@@ -19,6 +19,7 @@ import { mongoose, StoreItemChangeModel, StoreItemModel } from "@hype/db";
 import { escapeRegex, isObjectIdString } from "@hype/db/lib/text";
 import { CONSUMABLE_FUNCTIONS } from "@hype/game-contract";
 
+import { noSourceItemIds } from "../../item-catalog";
 import { LOADOUT_SLOTS, slotsForType } from "../catalog";
 import { type SortDir, sortSpec } from "../sort";
 import {
@@ -50,8 +51,13 @@ const LEGACY_ID = /^\d{1,9}$/;
 const NOT_RETIRED = { retiredAt: null };
 const PRICED = { price: { $gt: 0 } };
 
-/** Mongo filter of a `state=` value (see STAFF_ITEM_STATES). */
-export function stateFilter(state: StaffItemState): Filter {
+/**
+ * Mongo filter of a `state=` value (see STAFF_ITEM_STATES). `noSource` is not
+ * a field of the item: noSourceFilter asks the item catalog.
+ */
+export function stateFilter(
+	state: Exclude<StaffItemState, "noSource">
+): Filter {
 	switch (state) {
 		case "shop":
 			return { ...PRICED, ...NOT_RETIRED };
@@ -112,10 +118,17 @@ function searchFilter(q: string): Filter {
 	return { $or: or };
 }
 
-function filtersOf(query: StaffItemListQuery): {
+/** The items the catalog knows no source of (#1622). */
+async function noSourceFilter(): Promise<Filter> {
+	const ids = await noSourceItemIds();
+	// Cast here: the quality counts run in an aggregate, which does not.
+	return { _id: { $in: ids.map((id) => new mongoose.Types.ObjectId(id)) } };
+}
+
+async function filtersOf(query: StaffItemListQuery): Promise<{
 	all: Filter;
 	withoutQuality: Filter;
-} {
+}> {
 	const and: Filter[] = [];
 	if (query.q) {
 		and.push(searchFilter(query.q));
@@ -127,7 +140,11 @@ function filtersOf(query: StaffItemListQuery): {
 		and.push({ loadoutSlot: query.slot });
 	}
 	if (query.state) {
-		and.push(stateFilter(query.state));
+		and.push(
+			query.state === "noSource"
+				? await noSourceFilter()
+				: stateFilter(query.state)
+		);
 	}
 	if (query.kind) {
 		and.push(kindGroupFilter(query.kind));
@@ -175,7 +192,7 @@ async function statsOf(): Promise<StaffItemStats> {
 
 /** GET /items: one page, the count per quality and the four tiles. */
 export async function listStaffItems(query: StaffItemListQuery) {
-	const { all, withoutQuality } = filtersOf(query);
+	const { all, withoutQuality } = await filtersOf(query);
 	const skip = (query.page - 1) * query.limit;
 	const [docs, total, qualities, stats] = await Promise.all([
 		query.sort === "owned"

@@ -9,15 +9,10 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 
-import {
-	isCheatCode,
-	isExpPack,
-	isGiftCard,
-	isPlusGift,
-	isShopItem,
-	itemRefFilter,
-	type StoreItemLean,
-} from "../commerce/items";
+import { itemRefFilter, type StoreItemLean } from "../commerce/items";
+import { catalogHowToGet } from "../item-catalog";
+import { shopPlace } from "../item-catalog/item-ways";
+import { isCatalogItem } from "../item-catalog/list";
 import { marketBlockReason } from "../market/tradable";
 import { storeCatalog } from "./catalog-cache";
 import { COLLECTION_REWARDS } from "./collection-data";
@@ -26,20 +21,6 @@ import { oid } from "./owned-counts";
 import { listedByItem } from "./staff-items/facts";
 
 type ObjectId = mongoose.Types.ObjectId;
-
-/** The page that sells the item, opened on it; null when nothing does. */
-export function shopPlace(item: StoreItemLean): string | null {
-	const id = String(item._id);
-	if (isShopItem(item)) {
-		return `/shop?item=${id}`;
-	}
-	const gems =
-		isGiftCard(item) ||
-		isPlusGift(item) ||
-		isExpPack(item) ||
-		isCheatCode(item);
-	return gems ? `/gifts?item=${id}` : null;
-}
 
 const SERIAL_RE = /^\d{1,12}$/;
 
@@ -126,6 +107,9 @@ export async function itemPlaces(
 	const market = listed?.get(itemId);
 	return {
 		...own,
+		howToGet: isCatalogItem(item)
+			? await catalogHowToGet(itemId, market)
+			: null,
 		itemId,
 		market: listed
 			? { listed: market?.n ?? 0, lowest: market?.lowest ?? null }

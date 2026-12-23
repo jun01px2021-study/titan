@@ -1,0 +1,345 @@
+// The ways to get an item that its definition tells on its own (#1622): the
+// shops, the random pools it can drop from, crafting, and the earned items
+// the site hands out by key (titles, medals, kept weapons, Site Looks). The
+// rules are the ones those features use. No database: ./reward-ways,
+// ./stock-ways, ./container-ways and ./history-ways read the rest.
+import { BOUNTY_HEAD_LEGACY_ID } from "@hype/contracts/bounty-head-item";
+import {
+	CHEMISTRY_RULES,
+	CHEMISTRY_SET_TYPE,
+} from "@hype/contracts/chemistry-rules";
+import { findFlairItem, seasonOpen } from "@hype/contracts/flair-catalog";
+import type { FlairItem } from "@hype/contracts/flair-item";
+import { flairSourceText } from "@hype/contracts/flair-source";
+import type { CatalogWay } from "@hype/contracts/item-catalog-schemas";
+import { siteItemOfLegacyId } from "@hype/contracts/site-items";
+import { titleKeyLabel } from "@hype/contracts/title-keys";
+import {
+	COMMUNITY_CHALLENGE_REWARD_ITEM_LEGACY_ID,
+	VOTING_TICKET_LEGACY_ITEM_ID,
+} from "@hype/db";
+import { STACK_OF_CHESTS_TABLE } from "@hype/game-contract";
+
+import {
+	isCheatCode,
+	isExpPack,
+	isGiftCard,
+	isPlusGift,
+	isShopItem,
+	type StoreItemLean,
+	salePrice,
+} from "../commerce/items";
+import { isFarmCosmetic } from "../farm/rolls";
+import {
+	DROP_EXCLUDED_FUNCTION_RE,
+	SUPPLY_CRATE_ROLLS,
+	SUPPLY_EXCLUSIVE_RANGE,
+} from "../inventory/catalog";
+import type { StaffItemDoc } from "../inventory/staff-items/dto";
+import { poolRewards } from "../inventory/staff-items/facts";
+import { isCraftedVariant, isNeverDropped } from "../inventory/variants";
+import type { CatalogDoc } from "./view";
+import { makeWay } from "./ways";
+
+/** What a definition tells about itself. */
+export interface ItemWays {
+	/** It will be given out later (a season that has not opened). */
+	planned: boolean;
+	ways: CatalogWay[];
+}
+
+const RANDOM = "Random item";
+
+export const isGemItem = (item: StoreItemLean): boolean =>
+	isPlusGift(item) || isExpPack(item) || isCheatCode(item);
+
+/** The page that sells the item, opened on it; null when nothing does. */
+export function shopPlace(item: StoreItemLean): string | null {
+	const id = String(item._id);
+	if (isShopItem(item)) {
+		return `/shop?item=${id}`;
+	}
+	return isGiftCard(item) || isGemItem(item) ? `/gifts?item=${id}` : null;
+}
+
+function shopWays(doc: CatalogDoc): CatalogWay[] {
+	const href = doc.retiredAt ? null : shopPlace(doc);
+	const price = doc.price ?? 0;
+	if (href) {
+		const gift = isGiftCard(doc);
+		const source = isShopItem(doc) ? "shop" : "giftShop";
+		return [
+			makeWay(source, source === "shop" ? "Shop" : "Gift shop", {
+				href,
+				price: {
+					// A gift card costs what it is worth: a sale does not count.
+					amount: gift ? price : salePrice(price, doc.sale),
+					currency: isGemItem(doc) ? "gems" : "credits",
+				},
+			}),
+		];
+	}
+	const wasSold = (doc.sold ?? 0) > 0 || (doc.retiredAt && price > 0);
+	if (!wasSold) {
+		return [];
+	}
+	// The same rules, had it still been on sale: which shop it was.
+	const inShop = isShopItem({ ...doc, price: price || 1, retiredAt: null });
+	return [
+		makeWay(
+			inShop ? "shop" : "giftShop",
+			inShop ? "Was sold in the Shop" : "Was sold in the Gift shop",
+			{ state: "past" }
+		),
+	];
+}
+
+const isExclusive = (legacyId: unknown): boolean =>
+	typeof legacyId === "number" &&
+	legacyId >= SUPPLY_EXCLUSIVE_RANGE[0] &&
+	legacyId <= SUPPLY_EXCLUSIVE_RANGE[1];
+
+const CRATE_RARITIES = new Set(SUPPLY_CRATE_ROLLS.map(([rarity]) => rarity));
+/** What poolRewards calls the plain chests: ./container-ways names each one. */
+const PLAIN_CHESTS = /^Plain /;
+/** The note a pool's label ends with ("(priced items)"). */
+const POOL_NOTE = / \([^)]*\)$/;
+
+/** Random pools. A card is used up by its set's craft, not given by it. */
+function dropWays(doc: CatalogDoc): CatalogWay[] {
+	if (doc.retiredAt || isNeverDropped(doc)) {
+		return [];
+	}
+	const ways: CatalogWay[] = [];
+	const exclusive = isExclusive(doc.legacyId);
+	const priced =
+		(doc.price ?? 0) > 0 && !DROP_EXCLUDED_FUNCTION_RE.test(doc.function ?? "");
+	if ((priced || exclusive) && CRATE_RARITIES.has(doc.quality ?? "Common")) {
+		ways.push(
+			makeWay("craft", "Supply crate of a full trading card set", {
+				detail: RANDOM,
+				href: "/inventory/cards",
+			})
+		);
+	}
+	if (exclusive) {
+		ways.push(
+			makeWay("drop", "Supply fragments", { detail: RANDOM, href: "/drops" })
+		);
+	}
+	if (isFarmCosmetic(doc)) {
+		ways.push(
+			makeWay("drop", "Farm harvests", { detail: RANDOM, href: "/arcade/farm" })
+		);
+	}
+	for (const pool of poolRewards(doc as unknown as StaffItemDoc)) {
+		if (!PLAIN_CHESTS.test(pool.label)) {
+			ways.push(
+				makeWay("drop", pool.label.replace(POOL_NOTE, ""), {
+					detail: RANDOM,
+					href: "/drops",
+				})
+			);
+		}
+	}
+	return ways;
+}
+
+/** Chemistry Sets, and the items they make. */
+function chemistryWays(doc: CatalogDoc): CatalogWay[] {
+	if (isCraftedVariant(doc)) {
+		return [
+			doc.retiredAt
+				? makeWay("craft", "Was made with a Chemistry Set", { state: "past" })
+				: makeWay("craft", "Chemistry Set", {
+						detail: "Made from copies of the base item",
+						href: "/chemistry",
+					}),
+		];
+	}
+	if (doc.type !== CHEMISTRY_SET_TYPE || doc.retiredAt) {
+		return [];
+	}
+	const { chestDrop, shop } = CHEMISTRY_RULES;
+	const ways: CatalogWay[] = [];
+	if (doc.quality === shop.rarity) {
+		ways.push(
+			makeWay("shop", "Chemistry page", {
+				href: "/chemistry",
+				price: { amount: shop.gems, currency: "gems" },
+			})
+		);
+	}
+	if (Object.hasOwn(chestDrop.perMillion, doc.quality ?? "")) {
+		ways.push(
+			makeWay("chest", `Rare bonus of ${chestDrop.chestQuality} chests`, {
+				detail: "For a random item",
+				href: "/chemistry",
+			})
+		);
+	}
+	return ways;
+}
+
+/** Items one feature of the site gives by their legacy id. */
+function fixedWays(doc: CatalogDoc): CatalogWay[] {
+	const id = doc.legacyId;
+	const ways: CatalogWay[] = [];
+	if (STACK_OF_CHESTS_TABLE.some((row) => row.legacyId === id)) {
+		ways.push(
+			makeWay("reward", "Level-up rewards", {
+				href: "/docs/getting-started/levels",
+			})
+		);
+	}
+	if (id === COMMUNITY_CHALLENGE_REWARD_ITEM_LEGACY_ID) {
+		ways.push(
+			makeWay("contract", "Community goal", {
+				href: "/contracts/community",
+			})
+		);
+	}
+	if (id === VOTING_TICKET_LEGACY_ITEM_ID) {
+		ways.push(makeWay("reward", "Workshop votes", { href: "/votes" }));
+	}
+	if (id === BOUNTY_HEAD_LEGACY_ID) {
+		ways.push(
+			makeWay("contract", "Claimed bounties", { href: "/contracts/bounties" })
+		);
+	}
+	return ways;
+}
+
+/** "…, kept from a giant robot in Mann vs. Machine." (keptWeaponDescription) */
+const KEPT_FROM = /kept from (.+?) in Mann vs\. Machine/i;
+
+/** Items given with something a player earned, by the key they carry. */
+function earnedWays(doc: CatalogDoc): CatalogWay[] {
+	const ways: CatalogWay[] = [];
+	if (doc.titleKey) {
+		ways.push(
+			makeWay("title", "Given with its title", {
+				detail: titleKeyLabel(doc.titleKey) ?? "",
+				href: "/titles",
+			})
+		);
+	}
+	if (doc.medalKey) {
+		ways.push(
+			makeWay("reward", "Earned in the medal collection", {
+				href: "/inventory/medals",
+			})
+		);
+	}
+	if (doc.weaponKey) {
+		const from = KEPT_FROM.exec(doc.description ?? "")?.[1];
+		ways.push(
+			makeWay("drop", "Kept from Mann vs. Machine", {
+				detail: from ? `From ${from}` : "",
+				href: "/drops",
+			})
+		);
+	}
+	return ways;
+}
+
+const NOTHING: ItemWays = { planned: false, ways: [] };
+
+const given = (way: CatalogWay): ItemWays => ({ planned: false, ways: [way] });
+
+function seasonWays(item: FlairItem, now: Date): ItemWays {
+	const { season } = item;
+	if (!season) {
+		return NOTHING;
+	}
+	if (now.getTime() < season.from) {
+		return { planned: true, ways: [] };
+	}
+	return given(
+		seasonOpen(item, now.getTime())
+			? makeWay("campaign", `${season.label} campaign contract`, {
+					detail: flairSourceText(item.source),
+					href: "/contracts/campaign",
+				})
+			: makeWay("campaign", `Was a ${season.label} season reward`, {
+					state: "past",
+				})
+	);
+}
+
+/** A birthday hat: given on birthdays in its own year. */
+function birthdayWays(year: number, now: Date): ItemWays {
+	const thisYear = now.getUTCFullYear();
+	if (year > thisYear) {
+		return { planned: true, ways: [] };
+	}
+	return given(
+		year === thisYear
+			? makeWay("event", `Given on your birthday in ${year}`)
+			: makeWay("event", `Was a birthday gift in ${year}`, { state: "past" })
+	);
+}
+
+/** Site Looks that are earned (a sold one has a price: shopWays). */
+function lookWays(doc: CatalogDoc, now: Date): ItemWays {
+	const ref =
+		typeof doc.legacyId === "number" ? siteItemOfLegacyId(doc.legacyId) : null;
+	const item = ref?.source === "flair" ? findFlairItem(ref.id) : undefined;
+	if (!item) {
+		return NOTHING;
+	}
+	const { source } = item;
+	const detail = flairSourceText(source);
+	switch (source.kind) {
+		case "season":
+			return seasonWays(item, now);
+		case "birthday":
+			return birthdayWays(source.year, now);
+		case "event":
+			// Listed to its owners only (flair-listing): nobody else is told.
+			return { planned: true, ways: [] };
+		case "playtime":
+		case "achievement":
+			return given(
+				makeWay("reward", "Earned by playing", { detail, href: "/wardrobe" })
+			);
+		case "battlepass":
+			return given(
+				makeWay("battlePass", "Battle pass levels", {
+					detail,
+					href: "/battlepass",
+				})
+			);
+		case "contract":
+			return given(
+				makeWay("contract", "Finished contracts", {
+					detail,
+					href: "/contracts",
+				})
+			);
+		default:
+			return NOTHING;
+	}
+}
+
+const retiredWay = (way: CatalogWay): CatalogWay => ({
+	...way,
+	label: `${way.label} (before it was retired)`,
+	state: "past",
+});
+
+/** Every way the definition itself tells. A retired item is given by none. */
+export function itemWays(doc: CatalogDoc, now: Date): ItemWays {
+	const look = lookWays(doc, now);
+	const byKey = [...fixedWays(doc), ...earnedWays(doc)];
+	return {
+		planned: look.planned,
+		ways: [
+			...shopWays(doc),
+			...chemistryWays(doc),
+			...dropWays(doc),
+			...(doc.retiredAt ? byKey.map(retiredWay) : byKey),
+			...look.ways,
+		],
+	};
+}

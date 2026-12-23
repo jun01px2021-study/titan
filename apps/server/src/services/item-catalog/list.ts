@@ -124,6 +124,9 @@ export function filterCatalog(
 		if (query.source && !item.sources.includes(query.source)) {
 			return false;
 		}
+		if (query.status && item.status !== query.status) {
+			return false;
+		}
 		if (query.season && item.season !== query.season) {
 			return false;
 		}

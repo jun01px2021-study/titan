@@ -33,7 +33,8 @@ export type StaffItemSort = (typeof STAFF_ITEM_SORTS)[number];
  * - `hidden`: price 0 and not retired (the shop's own rule: it lists only
  *   items with a price above 0);
  * - `retired`: taken out of the shop and out of new drops;
- * - `featured`, `giftable`, `marketable`, `tradable`: the flag is on.
+ * - `featured`, `giftable`, `marketable`, `tradable`: the flag is on;
+ * - `noSource`: in the public catalog with no known way to get it (#1622).
  */
 export const STAFF_ITEM_STATES = [
 	"shop",
@@ -44,6 +45,7 @@ export const STAFF_ITEM_STATES = [
 	"giftable",
 	"marketable",
 	"tradable",
+	"noSource",
 ] as const;
 export type StaffItemState = (typeof STAFF_ITEM_STATES)[number];
 

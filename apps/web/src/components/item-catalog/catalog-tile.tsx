@@ -1,7 +1,10 @@
 "use client";
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
-import { catalogSourceLabel } from "@hype/contracts/item-catalog";
+import {
+	CATALOG_STATUS_LABEL,
+	catalogSourceLabel,
+} from "@hype/contracts/item-catalog";
 import type { CatalogRow } from "@hype/contracts/item-catalog-schemas";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { tagPaint } from "@hype/contracts/name-tags";
@@ -45,7 +48,7 @@ export function CatalogTile({
 }) {
 	const name = plainText(item.name);
 	const quality = normalizeQuality(item.quality) ?? item.quality;
-	const sources = item.sources.filter((s) => s !== "retired");
+	const { sources } = item;
 	return (
 		<Link
 			className="group flex w-full min-w-0 flex-col overflow-hidden rounded-xl bg-card transition-colors hover:bg-tint-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -66,9 +69,9 @@ export function CatalogTile({
 					size={160}
 					sizes="(min-width: 1280px) 180px, (min-width: 768px) 25vw, 45vw"
 				/>
-				{item.retired ? (
+				{item.status === "gone" ? (
 					<span className="absolute top-2 left-2 rounded-full bg-background/85 px-2 py-0.5 font-medium text-[11px] text-muted-foreground">
-						Retired
+						{CATALOG_STATUS_LABEL.gone}
 					</span>
 				) : null}
 			</span>

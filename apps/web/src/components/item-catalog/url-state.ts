@@ -1,11 +1,12 @@
 // The item catalog's list state (#1078) <-> the URL: `/items?q=&type=&
-// quality=&source=&season=&tradable=&sort=&page=`. Every filter is a
+// quality=&source=&status=&season=&tradable=&sort=&page=`. Every filter is a
 // navigation, so Back and Forward step through them.
 import {
 	CATALOG_ORDER_VALUES,
 	CATALOG_SOURCE_IDS,
 	type CatalogOrder,
 	type CatalogSource,
+	type CatalogStatusFilter,
 	type CatalogTradable,
 	DEFAULT_CATALOG_ORDER,
 } from "@hype/contracts/item-catalog";
@@ -18,6 +19,8 @@ export interface CatalogListState {
 	season: string;
 	sort: CatalogOrder;
 	source: CatalogSource | "";
+	/** Obtainable now, or no longer obtainable (#1622). */
+	status: CatalogStatusFilter;
 	tradable: CatalogTradable;
 	type: string;
 }
@@ -29,6 +32,7 @@ export const DEFAULT_LIST_STATE: CatalogListState = {
 	season: "",
 	sort: DEFAULT_CATALOG_ORDER,
 	source: "",
+	status: "",
 	tradable: "",
 	type: "",
 };
@@ -37,6 +41,8 @@ export const DEFAULT_LIST_STATE: CatalogListState = {
 export const SEARCH_MAX = 100;
 const FACET_MAX = 60;
 const PAGE_MAX = 10_000;
+/** What "no longer obtainable" was before #1622: a source of its own. */
+const OLD_GONE_SOURCE = "retired";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -51,6 +57,9 @@ const isOrder = (value: string): value is CatalogOrder =>
 const isSource = (value: string): value is CatalogSource =>
 	(CATALOG_SOURCE_IDS as readonly string[]).includes(value);
 
+const isStatus = (value: string): value is CatalogStatusFilter =>
+	value === "now" || value === "gone";
+
 const isTradable = (value: string): value is CatalogTradable =>
 	value === "yes" || value === "no";
 
@@ -58,6 +67,8 @@ const isTradable = (value: string): value is CatalogTradable =>
 export function parseCatalogState(params: SearchParams): CatalogListState {
 	const sort = first(params.sort).toLowerCase();
 	const source = first(params.source);
+	const status =
+		source === OLD_GONE_SOURCE ? "gone" : first(params.status).toLowerCase();
 	const tradable = first(params.tradable).toLowerCase();
 	const page = Number.parseInt(first(params.page), 10);
 	return {
@@ -67,6 +78,7 @@ export function parseCatalogState(params: SearchParams): CatalogListState {
 		season: first(params.season).slice(0, FACET_MAX),
 		sort: isOrder(sort) ? sort : DEFAULT_CATALOG_ORDER,
 		source: isSource(source) ? source : "",
+		status: isStatus(status) ? status : "",
 		tradable: isTradable(tradable) ? tradable : "",
 		type: first(params.type).slice(0, FACET_MAX),
 	};
@@ -78,6 +90,7 @@ export function activeFilters(state: CatalogListState): number {
 		state.type,
 		state.quality,
 		state.source,
+		state.status,
 		state.season,
 		state.tradable,
 	].filter(Boolean).length;
@@ -97,6 +110,7 @@ export function catalogQuery(state: CatalogListState): string {
 		"type",
 		"quality",
 		"source",
+		"status",
 		"season",
 		"tradable",
 	] as const) {
@@ -137,6 +151,7 @@ export function catalogApiQuery(
 		search: state.q || undefined,
 		season: state.season || undefined,
 		source: state.source || undefined,
+		status: state.status || undefined,
 		tradable: state.tradable || undefined,
 		type: state.type || undefined,
 	};

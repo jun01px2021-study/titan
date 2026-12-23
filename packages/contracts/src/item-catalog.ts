@@ -2,17 +2,25 @@
 // /items. Zod-free (client bundles import it); the response schemas are in
 // ./item-catalog-schemas.
 
-/** Where an item comes from, as the catalog's Source filter offers it. */
+/**
+ * Where an item comes from, as the catalog's Source filter offers it and in
+ * the order the "How to get it" list shows it (#1622).
+ */
 export const CATALOG_SOURCES = [
 	{ id: "shop", label: "Shop" },
+	{ id: "supply", label: "Supply Store" },
 	{ id: "giftShop", label: "Gift shop" },
+	{ id: "battlePass", label: "Battle pass" },
+	{ id: "campaign", label: "Campaigns" },
+	{ id: "contract", label: "Contracts" },
+	{ id: "craft", label: "Crafting" },
 	{ id: "chest", label: "Chests" },
+	{ id: "event", label: "Events" },
 	{ id: "drop", label: "Drops" },
 	{ id: "reward", label: "Rewards" },
-	{ id: "craft", label: "Crafting" },
-	{ id: "event", label: "Events" },
 	{ id: "title", label: "Titles" },
-	{ id: "retired", label: "Retired" },
+	{ id: "market", label: "Marketplace" },
+	{ id: "workshop", label: "Workshop" },
 ] as const;
 export type CatalogSource = (typeof CATALOG_SOURCES)[number]["id"];
 export const CATALOG_SOURCE_IDS = CATALOG_SOURCES.map(
@@ -21,6 +29,46 @@ export const CATALOG_SOURCE_IDS = CATALOG_SOURCES.map(
 
 export const catalogSourceLabel = (id: string): string =>
 	CATALOG_SOURCES.find((s) => s.id === id)?.label ?? id;
+
+/**
+ * One way to get an item:
+ * - `now`: it gives the item today;
+ * - `past`: it gave the item once and no longer does;
+ * - `info`: worth knowing, but not a way of its own (who made it, and the
+ *   Marketplace, where a copy exists only because somebody got one before).
+ */
+export const CATALOG_WAY_STATES = ["now", "past", "info"] as const;
+export type CatalogWayState = (typeof CATALOG_WAY_STATES)[number];
+
+/**
+ * Whether players can get an item: `now` (some way gives it today), `gone`
+ * (every known way is over) or `unknown` (no source is known).
+ */
+export const CATALOG_ITEM_STATUSES = ["now", "gone", "unknown"] as const;
+export type CatalogItemStatus = (typeof CATALOG_ITEM_STATUSES)[number];
+
+export const CATALOG_STATUS_LABEL: Readonly<Record<CatalogItemStatus, string>> =
+	{
+		gone: "No longer obtainable",
+		now: "Obtainable now",
+		unknown: "No known source",
+	};
+
+/** Status filter: any, only obtainable now, only no longer obtainable. */
+export const CATALOG_STATUS_FILTER = ["", "now", "gone"] as const;
+export type CatalogStatusFilter = (typeof CATALOG_STATUS_FILTER)[number];
+
+/** Smallest chance written as a number, in percent. */
+const CHANCE_MIN = 0.01;
+
+/** A chance in percent, in words: "25%", "1.5%", "0.04%", "under 0.01%". */
+export function catalogChanceText(percent: number): string {
+	if (percent < CHANCE_MIN) {
+		return `under ${CHANCE_MIN}%`;
+	}
+	const digits = percent < 1 ? 2 : 1;
+	return `${Number(percent.toFixed(digits))}%`;
+}
 
 /** Sort orders of the catalog. */
 export const CATALOG_ORDERS = [

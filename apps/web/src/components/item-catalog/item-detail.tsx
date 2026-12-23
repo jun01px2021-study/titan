@@ -1,7 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import { catalogSourceLabel } from "@hype/contracts/item-catalog";
+import { CATALOG_STATUS_LABEL } from "@hype/contracts/item-catalog";
 import type {
 	CatalogBrief,
 	CatalogDetail,
@@ -32,6 +32,7 @@ import {
 import { tagColours } from "@/components/items/preview/tag-colours";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
+import { HowToGetList } from "@/components/items/ways/how-to-get-list";
 import { BackLink } from "@/components/site/back-link";
 import { PageThread } from "@/components/social/page-thread";
 import { formatDayUtc } from "@/lib/format";
@@ -191,49 +192,6 @@ function ItemLinks({ item }: { item: CatalogRow }) {
 	);
 }
 
-/** Every way to get the item, or why there is none. */
-function WaysPanel({
-	item,
-	ways,
-}: {
-	item: CatalogRow;
-	ways: CatalogDetail["ways"];
-}) {
-	return (
-		<section aria-labelledby="item-ways" className={PANEL}>
-			<h2 className={PANEL_TITLE} id="item-ways">
-				How to get it
-			</h2>
-			{ways.length > 0 ? (
-				<ul className="mt-3 divide-y divide-border">
-					{ways.map((way) => (
-						<li
-							className="flex items-baseline justify-between gap-3 py-2 text-sm"
-							key={`${way.source}-${way.label}-${way.detail}`}
-						>
-							<span className="min-w-0">
-								<span className="font-medium">{way.label}</span>
-								{way.detail ? (
-									<span className="text-muted-foreground"> {way.detail}</span>
-								) : null}
-							</span>
-							<span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px]">
-								{catalogSourceLabel(way.source)}
-							</span>
-						</li>
-					))}
-				</ul>
-			) : (
-				<p className="mt-3 text-muted-foreground text-sm">
-					{item.retired
-						? "Retired: no shop, drop or reward gives it any more."
-						: "No shop, drop or reward table gives this item right now."}
-				</p>
-			)}
-		</section>
-	);
-}
-
 /** Shop price, market value, copies in play and what the item allows. */
 function FactsPanel({
 	circulation,
@@ -343,7 +301,9 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 							{item.season ? (
 								<Badge variant="outline">{item.season}</Badge>
 							) : null}
-							{item.retired ? <Badge variant="secondary">Retired</Badge> : null}
+							{item.status === "gone" ? (
+								<Badge variant="secondary">{CATALOG_STATUS_LABEL.gone}</Badge>
+							) : null}
 						</div>
 						<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,7vw,2.5rem)] uppercase leading-[0.95]">
 							{name}
@@ -367,7 +327,12 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 			</div>
 
 			<div className="grid gap-4 md:grid-cols-2">
-				<WaysPanel item={item} ways={ways} />
+				<section aria-labelledby="item-ways" className={PANEL}>
+					<h2 className={PANEL_TITLE} id="item-ways">
+						How to get it
+					</h2>
+					<HowToGetList name={name} status={item.status} ways={ways} />
+				</section>
 
 				<FactsPanel circulation={circulation} item={item} sales={sales} />
 			</div>

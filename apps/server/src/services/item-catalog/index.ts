@@ -10,6 +10,8 @@ import type {
 	CatalogMine,
 	CatalogPage,
 	CatalogQuery,
+	CatalogWay,
+	HowToGet,
 } from "@hype/contracts/item-catalog-schemas";
 import type { ItemNumbers } from "@hype/contracts/item-sales";
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
@@ -19,11 +21,7 @@ import { allItemSales, itemNumbers, itemSales } from "../commerce/item-sales";
 import { itemRefFilter } from "../commerce/items";
 import { legacyIdFilter } from "../inventory/catalog";
 import type { StaffItemDoc } from "../inventory/staff-items/dto";
-import {
-	factsOf,
-	listedByItem,
-	rewardItemIds,
-} from "../inventory/staff-items/facts";
+import { factsOf, listedByItem } from "../inventory/staff-items/facts";
 import { sellableCopyId } from "../market/sellable-copy";
 import type { TradableDef } from "../market/tradable";
 import { cached } from "../stats/cache";
@@ -35,13 +33,14 @@ import {
 	isCatalogItem,
 	shownInCatalog,
 } from "./list";
+import { loadItemSources } from "./sources";
 import {
 	CATALOG_FIELDS,
 	type CatalogDoc,
 	cardSeriesOf,
-	staticWays,
 	toCatalogItem,
 } from "./view";
+import { howToGetOf, marketWay, tidyWays } from "./ways";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -54,6 +53,10 @@ const RELATED_MAX = 24;
 interface Snapshot {
 	entries: CatalogEntry[];
 	facets: ReturnType<typeof catalogFacets>;
+	/** Listed items no part of the site is known to give (the staff list). */
+	noSource: string[];
+	/** The ways to get every definition, by item id (./sources). */
+	ways: ReadonlyMap<string, CatalogWay[]>;
 }
 
 /** The retired definitions somebody still holds a copy of. */
@@ -71,12 +74,14 @@ async function heldRetiredIds(
 }
 
 async function loadSnapshot(): Promise<Snapshot> {
-	const [docs, rewarded, sales] = await Promise.all([
+	const [docs, sales] = await Promise.all([
 		StoreItemModel.find({}, CATALOG_FIELDS).lean<CatalogDoc[]>(),
-		rewardItemIds(),
 		allItemSales(),
 	]);
-	const heldRetired = await heldRetiredIds(docs);
+	const [heldRetired, { planned, ways }] = await Promise.all([
+		heldRetiredIds(docs),
+		loadItemSources(docs, new Date()),
+	]);
 	const entries: CatalogEntry[] = [];
 	for (const doc of docs) {
 		const shown =
@@ -85,16 +90,51 @@ async function loadSnapshot(): Promise<Snapshot> {
 		if (!shown) {
 			continue;
 		}
-		const item = toCatalogItem(doc, rewarded);
+		const item = toCatalogItem(doc, ways.get(String(doc._id)) ?? []);
 		if (item.name) {
 			entries.push(catalogEntry(item, doc.createdAt, sales.get(item.id)));
 		}
 	}
-	return { entries, facets: catalogFacets(entries) };
+	const noSource = entries
+		.filter(({ item }) => item.status === "unknown" && !planned.has(item.id))
+		.map(({ item }) => item.id);
+	return { entries, facets: catalogFacets(entries), noSource, ways };
 }
 
+// Every item popover reads it too: for one more TTL the last snapshot still
+// answers while the next one loads.
 const snapshot = () =>
-	cached(SNAPSHOT_KEY, CATALOG_SNAPSHOT_TTL_MS, loadSnapshot);
+	cached(
+		SNAPSHOT_KEY,
+		CATALOG_SNAPSHOT_TTL_MS,
+		loadSnapshot,
+		CATALOG_SNAPSHOT_TTL_MS
+	);
+
+/** An item's ways with the Marketplace as it is right now. */
+async function liveWays(
+	id: string,
+	listed: { lowest: number | null; n: number } | undefined
+): Promise<CatalogWay[]> {
+	const { ways } = await snapshot();
+	const known = (ways.get(id) ?? []).filter((way) => way.source !== "market");
+	const market = marketWay(id, listed);
+	return market ? tidyWays([...known, market]) : known;
+}
+
+/** How to get an item, in one line (the item popover). */
+export async function catalogHowToGet(
+	id: string,
+	listed?: { lowest: number | null; n: number }
+): Promise<HowToGet> {
+	return howToGetOf(await liveWays(id, listed));
+}
+
+/** The catalog items without a known source: the staff list (#1622). */
+export async function noSourceItemIds(): Promise<string[]> {
+	const { noSource } = await snapshot();
+	return noSource;
+}
 
 /** Every catalog item's name and page, for the site search (#819). */
 export async function catalogNames(): Promise<
@@ -150,8 +190,7 @@ const brief = (item: CatalogItem): CatalogBrief => ({
 
 async function related(
 	filter: Record<string, unknown>,
-	self: ObjectId,
-	rewarded: ReadonlySet<string>
+	self: ObjectId
 ): Promise<CatalogBrief[]> {
 	const docs = await StoreItemModel.find(
 		{ $and: [filter, { _id: { $ne: self } }] },
@@ -160,9 +199,7 @@ async function related(
 		.sort({ legacyId: 1, _id: 1 })
 		.limit(RELATED_MAX)
 		.lean<CatalogDoc[]>();
-	return docs
-		.filter(isCatalogItem)
-		.map((doc) => brief(toCatalogItem(doc, rewarded)));
+	return docs.filter(isCatalogItem).map((doc) => brief(toCatalogItem(doc, [])));
 }
 
 /**
@@ -182,40 +219,28 @@ export async function catalogDetail(
 	const id = doc._id as unknown as ObjectId;
 	const series = cardSeriesOf(doc.legacyId);
 	const family = doc.parentId ?? doc._id;
-	const [rewarded, facts, sales] = await Promise.all([
-		rewardItemIds(),
+	const [facts, sales] = await Promise.all([
 		factsOf(doc as unknown as StaffItemDoc),
 		itemSales(String(doc._id)),
 	]);
-	const [variants, setItems] = await Promise.all([
-		related({ $or: [{ _id: family }, { parentId: family }] }, id, rewarded),
-		series ? related(legacyIdFilter(series.set), id, rewarded) : [],
+	const [variants, setItems, ways] = await Promise.all([
+		related({ $or: [{ _id: family }, { parentId: family }] }, id),
+		series ? related(legacyIdFilter(series.set), id) : [],
+		liveWays(String(doc._id), {
+			lowest: facts.lowestListing,
+			n: facts.listed,
+		}),
 	]);
-	const item = toCatalogItem(doc, rewarded);
-	// The shops first, then the reward tables one by one, then the pools
-	// (factsOf lists the tables first, then the same fixed and random pools
-	// staticWays reads).
-	const ways = staticWays(doc);
-	const shops = ways.filter(
-		(w) => w.source === "shop" || w.source === "giftShop"
-	);
-	const tables = facts.rewards
-		.filter((use) =>
-			["challenge", "challengePack", "contract", "battlePass"].includes(
-				use.source
-			)
-		)
-		.map((use) => ({ ...use, source: "reward" as const }));
 	return {
 		circulation: { copies: facts.ownedCopies, owners: facts.ownedPlayers },
 		item: {
-			...item,
+			...toCatalogItem(doc, ways),
 			market: { listed: facts.listed, lowest: facts.lowestListing },
 		},
 		sales,
 		setItems,
 		variants,
-		ways: [...shops, ...tables, ...ways.filter((w) => !shops.includes(w))],
+		ways,
 	};
 }
 

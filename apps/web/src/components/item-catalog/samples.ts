@@ -33,6 +33,7 @@ const row = (n: number, name: string, type: string): CatalogRow => ({
 	set: null,
 	slug: `${n}-sample`,
 	sources: ["shop", "drop"],
+	status: "now",
 	tradable: true,
 	type,
 	typeExplanation: null,
@@ -79,7 +80,23 @@ export const SAMPLE_CATALOG_DETAIL: CatalogDetail = {
 	setItems: [],
 	variants: ROWS.slice(1, 4).map(brief),
 	ways: [
-		{ detail: "", label: "Shop", source: "shop" },
-		{ detail: "x1", label: "Sample chest name", source: "chest" },
+		{
+			chance: null,
+			detail: "",
+			href: "/shop",
+			label: "Shop",
+			price: { amount: 500, currency: "credits" },
+			source: "shop",
+			state: "now",
+		},
+		{
+			chance: 1.5,
+			detail: "",
+			href: "/items",
+			label: "Sample chest name",
+			price: null,
+			source: "chest",
+			state: "now",
+		},
 	],
 };

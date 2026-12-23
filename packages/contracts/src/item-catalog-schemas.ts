@@ -3,12 +3,15 @@
 import { z } from "zod";
 
 import {
+	CATALOG_ITEM_STATUSES,
 	CATALOG_ORDER_VALUES,
 	CATALOG_OWNERS_PAGE,
 	CATALOG_PAGE_MAX,
 	CATALOG_PAGE_SIZE,
 	CATALOG_SOURCE_IDS,
+	CATALOG_STATUS_FILTER,
 	CATALOG_TRADABLE,
+	CATALOG_WAY_STATES,
 	DEFAULT_CATALOG_ORDER,
 } from "./item-catalog";
 import { historyPlayerSchema } from "./item-history";
@@ -28,6 +31,8 @@ export const catalogQuerySchema = z.object({
 	search: z.string().max(100).default(""),
 	season: z.string().max(60).default(""),
 	source: z.union([z.enum(CATALOG_SOURCE_IDS), z.literal("")]).default(""),
+	/** Obtainable now, or no longer obtainable (#1622). */
+	status: z.enum(CATALOG_STATUS_FILTER).default(""),
 	tradable: z.enum(CATALOG_TRADABLE).default(""),
 	type: z.string().max(60).default(""),
 });
@@ -70,7 +75,10 @@ export const catalogItemSchema = z.object({
 	/** The set the item belongs to (a trading card series), else null. */
 	set: z.string().nullable(),
 	slug: z.string(),
+	/** Every source of the item, past ones too. */
 	sources: z.array(z.enum(CATALOG_SOURCE_IDS)),
+	/** Whether players can get it now, in the past, or no source is known. */
+	status: z.enum(CATALOG_ITEM_STATUSES),
 	tradable: z.boolean(),
 	type: z.string(),
 	typeExplanation: z.string().nullable(),
@@ -101,13 +109,36 @@ export const catalogPageSchema = z.object({
 });
 export type CatalogPage = z.infer<typeof catalogPageSchema>;
 
-/** One way to get an item, in plain words ("Challenge "Gold rush"", "x2"). */
+/**
+ * One way to get an item, or one it once had (#1622): "Tier 12 of the Killing
+ * Camp Battle Pass", or "Was tier 12 of the Killing Camp Battle Pass".
+ */
 export const catalogWaySchema = z.object({
+	/** Chance of the item in percent (an opened chest), else null. */
+	chance: z.number().nullable(),
+	/** What else to know ("x2", "Random item"), or "". */
 	detail: z.string(),
+	/** The page of this way on the site, null when it has none. */
+	href: z.string().nullable(),
 	label: z.string(),
+	/** What it costs there: credits in cents, or gems. Null when not sold. */
+	price: z
+		.object({ amount: z.number(), currency: z.enum(["credits", "gems"]) })
+		.nullable(),
 	source: z.enum(CATALOG_SOURCE_IDS),
+	state: z.enum(CATALOG_WAY_STATES),
 });
 export type CatalogWay = z.infer<typeof catalogWaySchema>;
+
+/** How to get an item in one line, for the item popover. */
+export const howToGetSchema = z.object({
+	/** Further ways the item's catalog page lists. */
+	more: z.number().int(),
+	status: z.enum(CATALOG_ITEM_STATUSES),
+	/** The best way now, or how it was given out; null when none is known. */
+	way: catalogWaySchema.nullable(),
+});
+export type HowToGet = z.infer<typeof howToGetSchema>;
 
 /** A related item (same rarity family or the same set). */
 export const catalogBriefSchema = z.object({
@@ -129,6 +160,7 @@ export const catalogDetailSchema = z.object({
 	setItems: z.array(catalogBriefSchema),
 	/** The other rarities of the same base item. */
 	variants: z.array(catalogBriefSchema),
+	/** How to get it: ways that work now, then past ones, then the rest. */
 	ways: z.array(catalogWaySchema),
 });
 export type CatalogDetail = z.infer<typeof catalogDetailSchema>;

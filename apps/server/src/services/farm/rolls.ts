@@ -40,6 +40,19 @@ const EXP_PACK = /exppack/i;
 const NOT_DROPPED = /gift|exppack|fragment|plus|chest/i;
 /** The cosmetic pool: cheap, ordinary hats and misc items. */
 const COSMETIC_QUALITIES = ["Common", "Uncommon"];
+const COSMETIC_TYPE = "Cosmetic";
+
+/** Whether a harvest can drop the item: the cosmetic pool of rollDropItem. */
+export const isFarmCosmetic = (item: {
+	function?: string | null;
+	price?: number | null;
+	quality?: string | null;
+	type?: string | null;
+}): boolean =>
+	item.type === COSMETIC_TYPE &&
+	(item.price ?? 0) > 0 &&
+	COSMETIC_QUALITIES.includes(item.quality ?? "") &&
+	!NOT_DROPPED.test(item.function ?? "");
 
 /**
  * The item of a drop: half the time the cheapest EXP pack, otherwise a
@@ -63,7 +76,7 @@ export async function rollDropItem(
 			function: { $not: NOT_DROPPED },
 			price: { $gt: 0 },
 			quality: { $in: COSMETIC_QUALITIES },
-			type: "Cosmetic",
+			type: COSMETIC_TYPE,
 		};
 		const count = await StoreItemModel.countDocuments(filter, { session });
 		if (count === 0) {
