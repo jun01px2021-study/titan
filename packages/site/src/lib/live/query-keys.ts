@@ -69,6 +69,10 @@ export const postCountsKey = (id: string) => [...POST_COUNTS_KEY, id] as const;
 export const REPLY_COUNTS_KEY = ["social", "reply-counts"] as const;
 export const replyCountsKey = (id: string) =>
 	[...REPLY_COUNTS_KEY, id] as const;
+/** The comments of a page that is no post, by its thread (#1636). */
+export const PAGE_COMMENTS_KEY = ["social", "page-comments"] as const;
+export const pageCommentsKey = (thread: string) =>
+	[...PAGE_COMMENTS_KEY, thread] as const;
 export const FORUM_NEW_THREADS_KEY = ["forum", "threads", "new"] as const;
 export const forumNewThreadsKey = (
 	feed: string,

@@ -118,6 +118,11 @@ export interface FeedPost {
 	message: string;
 	/** A news bot's item (kind "news"), else null. */
 	news: NewsItem | null;
+	/**
+	 * The page whose comments it holds (#1636): an event, a map, a coinflip.
+	 * Null or absent for a post.
+	 */
+	page?: { href: string; title: string } | null;
 	/** Who may reply to and quote it (#788). */
 	replyAudience?: ReplyAudience;
 	subscribed: boolean;

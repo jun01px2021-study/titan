@@ -12,6 +12,7 @@ import { CursorList, useCursorList } from "@/components/casino/cursor-list";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
+import { PageThread } from "@/components/social/page-thread";
 
 import { ItemTile, Mono, PlayerChip } from "./bits";
 import type { CursorPage, JackpotRound } from "./types";
@@ -94,6 +95,9 @@ export function JackpotHistory({
 										</li>
 									))}
 								</ul>
+								<div className="border-t bg-muted/20 px-6 py-3">
+									<PageThread id={r.round} layout="inline" type="jackpot" />
+								</div>
 							</CollapsibleContent>
 						</Collapsible>
 					))}

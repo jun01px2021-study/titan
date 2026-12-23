@@ -1,7 +1,12 @@
 import type { Route } from "next";
+import type { FeedPost } from "./types";
 
 /** The page of one activity post. */
 export const postHref = (id: string) => `/activity/${id}` as Route;
+
+/** Where the comments of `post` are: its page, or the one it stands for. */
+export const threadHref = ({ id, page }: Pick<FeedPost, "id" | "page">) =>
+	page ? (page.href as Route) : postHref(id);
 
 /**
  * The page of one comment or reply (#1416): it is the main post there. The

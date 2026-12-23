@@ -3,6 +3,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CommentItem } from "@/components/social/comment-item";
@@ -22,13 +23,23 @@ import { PostCard } from "@/components/social/post-card";
 import {
 	commentHref,
 	POST_COMMENTS_ID,
-	postHref,
+	threadHref,
 } from "@/components/social/post-href";
 import { POST_BLEED } from "@/components/social/post-inset";
 import { replyGate } from "@/components/social/reply-gate";
 import type { FeedComment, ReplyThread } from "@/components/social/types";
 import { useMe } from "@/hooks/use-me";
 import { useStartAt } from "./use-start-at";
+
+/** What the comment is about when that is no post: a link to its page (#1636). */
+const PageSubject = ({ href, title }: { href: Route; title: string }) => (
+	<p className="px-4 pb-2 text-muted-foreground text-sm">
+		Comment on{" "}
+		<Link className="font-semibold text-foreground hover:underline" href={href}>
+			{title}
+		</Link>
+	</p>
+);
 
 /**
  * A comment or reply on its own page (#1416): it is the main post, what it
@@ -65,16 +76,20 @@ export function ReplyDetail({ data }: { data: ReplyThread }) {
 	return (
 		<div className={cn(POST_BLEED, "space-y-4")}>
 			<div>
-				<PostCard
-					className="hover:bg-transparent"
-					pageComments={{
-						count: postCount,
-						onOpen: () =>
-							router.push(`${postHref(post.id)}#${POST_COMMENTS_ID}` as Route),
-					}}
-					post={post}
-					threaded
-				/>
+				{post.page ? (
+					<PageSubject href={threadHref(post)} title={post.page.title} />
+				) : (
+					<PostCard
+						className="hover:bg-transparent"
+						pageComments={{
+							count: postCount,
+							onOpen: () =>
+								router.push(`${threadHref(post)}#${POST_COMMENTS_ID}` as Route),
+						}}
+						post={post}
+						threaded
+					/>
+				)}
 				<ul>
 					{above.map(({ comment: c, id }) =>
 						c ? (
@@ -104,7 +119,7 @@ export function ReplyDetail({ data }: { data: ReplyThread }) {
 							commentCount: countReplies(below.data.items).get(comment.id) ?? 0,
 						}}
 						main
-						onDeleted={() => router.replace(postHref(post.id))}
+						onDeleted={() => router.replace(threadHref(post))}
 						onEdited={(edited) => setComment((c) => ({ ...c, ...edited }))}
 						onReply={goToPageComments}
 					/>

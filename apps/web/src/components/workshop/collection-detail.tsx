@@ -19,6 +19,7 @@ import {
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { Prose } from "@/components/site/prose";
 import { RelativeTime } from "@/components/site/relative-time";
+import { PageThread } from "@/components/social/page-thread";
 import { COLLECTIONS_PAGES } from "@/config/workshop-pages";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
@@ -246,6 +247,7 @@ export function CollectionDetailView({
 					</p>
 				) : null}
 			</section>
+			<PageThread id={id} type="collection" />
 		</div>
 	);
 }

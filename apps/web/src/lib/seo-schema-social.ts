@@ -130,6 +130,9 @@ export function profileNode(
 
 /** The title of a feed post: whose post it is, or the headline it carries. */
 export function postTitle(post: FeedPost): string {
+	if (post.page) {
+		return post.page.title;
+	}
 	if (post.news) {
 		return post.news.title;
 	}

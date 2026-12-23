@@ -33,6 +33,7 @@ import { tagColours } from "@/components/items/preview/tag-colours";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { BackLink } from "@/components/site/back-link";
+import { PageThread } from "@/components/social/page-thread";
 import { formatDayUtc } from "@/lib/format";
 import { normalizeQuality } from "@/lib/items";
 
@@ -396,6 +397,8 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 					</div>
 				</section>
 			) : null}
+
+			<PageThread id={item.id} key={`comments-${item.id}`} type="item" />
 		</article>
 	);
 }

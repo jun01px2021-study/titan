@@ -46,6 +46,7 @@ import {
 	MY_GUILD_KEY,
 	NEWS_KEY,
 	NOTIFICATIONS_KEY,
+	PAGE_COMMENTS_KEY,
 	POST_COUNTS_KEY,
 	postCountsKey,
 	REPLY_COUNTS_KEY,
@@ -134,7 +135,8 @@ export const LIVE_TOPIC_KEYS: Readonly<
 	news: [{ key: NEWS_KEY }],
 	orders: [{ key: EXCHANGE_ORDERS_KEY }],
 	"post-counts": [{ byId: postCountsKey, key: POST_COUNTS_KEY }],
-	"reply-counts": [{ key: REPLY_COUNTS_KEY }],
+	// Also a new comment on a page that is no post: its list is read again.
+	"reply-counts": [{ key: REPLY_COUNTS_KEY }, { key: PAGE_COMMENTS_KEY }],
 	safe: [{ key: SAFE_KEY }],
 	servers: [
 		{ key: SERVER_BROWSER_KEY },

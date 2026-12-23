@@ -28,6 +28,7 @@ import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { SfxToggle } from "@/components/core/micro/sfx-toggle";
 import { Credits } from "@/components/core/num";
 import { QueryError } from "@/components/site/query-state";
+import { PageThread } from "@/components/social/page-thread";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { formatCredits, formatCreditsFull } from "@/lib/format";
@@ -381,6 +382,8 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 				deposit value divided by the pot.{" "}
 				<Badge variant="outline">10% house cut item → lottery</Badge>
 			</p>
+
+			<PageThread id={round.round} type="jackpot" />
 
 			<StakeItemDialog
 				actions={({ ids }, reset) => (

@@ -5,6 +5,7 @@ import { CoinflipView } from "@/components/coinflip/coinflip-view";
 import type { CoinflipDetail } from "@/components/coinflip/types";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { PageThread } from "@/components/social/page-thread";
 import { apiGetForPage } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
 
@@ -34,6 +35,11 @@ export default async function CoinflipPage({ params }: Props) {
 			<BackLink href="/arcade/coinflips">Coinflips</BackLink>
 			<PageHeader title={`Coinflip #${number}`} />
 			<CoinflipView initial={cf} number={number} />
+			{cf ? (
+				<div className="mt-4">
+					<PageThread id={number} type="coinflip" />
+				</div>
+			) : null}
 		</PageContainer>
 	);
 }

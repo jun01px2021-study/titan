@@ -6,7 +6,7 @@ import { ComposerRoot } from "@/components/composer/composer-root";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
-import { postHref } from "@/components/social/post-href";
+import { threadHref } from "@/components/social/post-href";
 import { ReplyDetail } from "@/components/social/reply-detail";
 import { loadReply } from "@/lib/reply-page";
 import { describe, pageMetadata } from "@/lib/seo";
@@ -47,7 +47,7 @@ export default async function ReplyPage({ params }: Props) {
 				data={[
 					breadcrumbList([
 						{ name: "Activity", path: "/activity" },
-						{ name: postTitle(post), path: `/activity/${post.id}` },
+						{ name: postTitle(post), path: threadHref(post) },
 						{
 							name: `Reply by ${name}`,
 							path: `/activity/reply/${comment.id}`,
@@ -61,7 +61,9 @@ export default async function ReplyPage({ params }: Props) {
 				replyable={post.deleted === 0 && post.kind !== "patch"}
 				replyTo={comment.author.name}
 			>
-				<BackLink href={postHref(post.id)}>Post</BackLink>
+				<BackLink href={threadHref(post)}>
+					{post.page?.title ?? "Post"}
+				</BackLink>
 				{/* Its own state per comment: a reply opens another one here. */}
 				<ReplyDetail data={data} key={comment.id} />
 			</ComposerRoot>

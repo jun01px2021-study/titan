@@ -2,11 +2,12 @@ import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { htmlToPlainText } from "@hype/contracts/html-text";
 import { cn } from "@hype/ui/lib/utils";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { PostDetail } from "@/components/social/post-detail";
+import { threadHref } from "@/components/social/post-href";
 import { hasInsights } from "@/components/social/post-view";
 import type { FeedPost, PostDetailResponse } from "@/components/social/types";
 import { apiGetOrNull } from "@/lib/api";
@@ -62,6 +63,10 @@ export default async function PostPage({ params, searchParams }: Props) {
 	if (!data) {
 		await redirectReply(id);
 		notFound();
+	}
+	// The comments of an event, a map or a coinflip are on that page (#1636).
+	if (data.post.page) {
+		redirect(threadHref(data.post));
 	}
 	let mode: "view" | "edit" | "source" = "view";
 	if (edit && data.post.canEdit) {

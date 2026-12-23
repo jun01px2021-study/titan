@@ -14,6 +14,7 @@ import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon, UsersIcon } from "lucide-react";
 import { Num } from "@/components/core/num";
+import { PageThread } from "@/components/social/page-thread";
 import { api } from "@/lib/api-client";
 import { LOTTERY_KEY } from "@/lib/live/query-keys";
 import { countLabel } from "./format";
@@ -36,6 +37,25 @@ function useCountLine(lotteryId: string): string | null {
 		: null;
 }
 
+/** The open round, from the lottery panel's query (and its polling): a draw moves to the new one. */
+const useOpenRound = (initial: LotteryView | null) =>
+	useQuery({
+		initialData: initial ?? undefined,
+		queryFn: () => api.get<LotteryView>("/api/casino/lottery"),
+		queryKey: LOTTERY_KEY,
+		retry: false,
+	}).data?.lottery;
+
+/** The comments of the open round (#1636). */
+export function CurrentLotteryComments({
+	initial,
+}: {
+	initial: LotteryView | null;
+}) {
+	const lottery = useOpenRound(initial);
+	return lottery ? <PageThread id={lottery.number} type="lottery" /> : null;
+}
+
 /**
  * The players of the open round under the lottery panel: a card on desktop,
  * a button that opens a bottom sheet on phones.
@@ -45,14 +65,7 @@ export function CurrentLotteryPlayers({
 }: {
 	initial: LotteryView | null;
 }) {
-	// Shares the lottery panel's query (and its polling): a draw moves to the new round.
-	const { data } = useQuery({
-		initialData: initial ?? undefined,
-		queryFn: () => api.get<LotteryView>("/api/casino/lottery"),
-		queryKey: LOTTERY_KEY,
-		retry: false,
-	});
-	const lottery = data?.lottery;
+	const lottery = useOpenRound(initial);
 	if (!lottery) {
 		return null;
 	}

@@ -18,6 +18,7 @@ import {
 } from "./history-controls";
 import { ItemStrip } from "./item-tile";
 import { RoundPlayersToggle } from "./lottery-players";
+import { RoundComments } from "./round-comments";
 import type { LotteryHistoryItem } from "./types";
 import { UserChip } from "./user-chip";
 
@@ -104,6 +105,7 @@ export function LotteryHistory() {
 											<ItemStrip items={l.items} max={24} />
 										) : null}
 										<RoundPlayersToggle lotteryId={l.id} number={l.number} />
+										<RoundComments number={l.number} type="lottery" />
 										{l.serverSeed ? (
 											<Link
 												className="block break-all text-muted-foreground text-xs tabular-nums hover:underline"

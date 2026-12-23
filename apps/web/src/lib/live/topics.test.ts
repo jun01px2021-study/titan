@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { LIVE_TOPICS } from "@hype/contracts/live";
 import { partialMatchKey } from "@tanstack/react-query";
 
+import { commentsKey } from "@/components/social/comment-query";
 // biome-ignore lint/performance/noNamespaceImport: the test walks every exported key
 import * as queryKeys from "@/lib/live/query-keys";
 import {
@@ -49,6 +50,7 @@ const CONVERTED = [
 	"components/servers/admin/rcon/rcon-queries.ts",
 	"components/servers/server-browser.tsx",
 	"components/servers/server-detail.tsx",
+	"components/social/comment-query.ts",
 	"components/social/feed.tsx",
 	"components/social/use-live-counts.ts",
 	"components/tradebot/admin/orders-tab.tsx",
@@ -196,6 +198,7 @@ describe("live topic table", () => {
 		]);
 		expect(keysForHint({ topic: "reply-counts" })).toEqual([
 			queryKeys.REPLY_COUNTS_KEY,
+			queryKeys.PAGE_COMMENTS_KEY,
 		]);
 	});
 
@@ -209,6 +212,11 @@ describe("live topic table", () => {
 		]);
 		expect(liveScopesOfKey(queryKeys.postCountsKey("p1"))).toEqual(["public"]);
 		expect(liveScopesOfKey(queryKeys.replyCountsKey("c1"))).toEqual(["own"]);
+		// A post's comments are not: only those of a page that is no post.
+		expect(liveTopicsOfKey(commentsKey("map/koth_harvest"))).toEqual([
+			"reply-counts",
+		]);
+		expect(isLiveKey(commentsKey("p1"))).toBe(false);
 		expect(liveTopicsOfKey(queryKeys.safeAttemptsKey("s", "c"))).toEqual([
 			"safe",
 		]);

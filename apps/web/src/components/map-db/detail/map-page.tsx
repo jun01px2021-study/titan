@@ -4,6 +4,7 @@ import type { ServerView } from "@/components/servers/types";
 import { serverName } from "@/components/servers/utils";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
+import { PageThread } from "@/components/social/page-thread";
 
 import { modePainting } from "../mode-meta";
 import { buildHeatLayers } from "./heat";
@@ -128,6 +129,7 @@ export function MapPage({
 			)}
 			<MapServers servers={servers} />
 			<MapRotation servers={rotating} />
+			<PageThread id={detail.name} type="map" />
 			<MapFeedback name={detail.name} />
 		</PageContainer>
 	);

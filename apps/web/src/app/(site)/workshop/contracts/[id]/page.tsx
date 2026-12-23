@@ -30,6 +30,7 @@ import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { PageThread } from "@/components/social/page-thread";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { apiGetOrNull } from "@/lib/api";
 import { describe, pageMetadata } from "@/lib/seo";
@@ -306,6 +307,9 @@ export default async function PlayerJobPage({ params }: Props) {
 						</Panel>
 					) : null}
 				</div>
+			</div>
+			<div className="mt-4">
+				<PageThread id={job.id} type="contract" />
 			</div>
 		</PageContainer>
 	);

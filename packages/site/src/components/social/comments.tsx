@@ -27,7 +27,11 @@ import { CommentItem } from "./comment-item";
 import type { CommentsLayout } from "./comment-layout";
 import { CommentThreads } from "./comment-list";
 import { keepPlace } from "./comment-place";
-import { type CommentsData, commentsQuery } from "./comment-query";
+import {
+	type CommentsData,
+	commentsPath,
+	commentsQuery,
+} from "./comment-query";
 import { COMMENT_MAX_LENGTH, SOCIAL_COMMENTS } from "./comment-source";
 import {
 	type CommentThread,
@@ -91,6 +95,7 @@ export function Comments({
 	count?: number;
 	/** The comment whose page this is: only what is below it. */
 	focus?: FeedComment;
+	/** The post, or the thread of a page that is no post (`pageThread`). */
 	postId: string;
 	/** Who wrote the post: their comments get a badge, their likes a mark. */
 	postAuthor?: AuthorSummary | null;
@@ -140,7 +145,7 @@ export function Comments({
 		SentComment | undefined
 	>({
 		mutationFn: (body) =>
-			api.post<PostedComment>(`/api/social/posts/${postId}/comments`, body, {
+			api.post<PostedComment>(commentsPath(postId), body, {
 				idempotencyKey: attempt.keyFor(body),
 			}),
 		onError: (error, _body, sent) => {
