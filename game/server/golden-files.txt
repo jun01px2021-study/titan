@@ -2,7 +2,8 @@
 # and an ice statue material, and the Civilian and the Yeti fitted to each class (#1591), made by scripts/game/golden-models.py (.github/workflows/golden-models.yml puts them on
 # the FastDL). setup-golden.sh fetches them from the FastDL into tf/custom/titan-golden, each checked against its git
 # blob hash, and titan-cosmetics adds them to the downloads table. One per line, tab separated:
-# <git blob SHA-1>\t<bytes>\t<path below tf/>. Made from the TF2 class models of 23 Dec 2026.
+# <git blob SHA-1>\t<bytes>\t<path below tf/>. The cosmetics and weapons in the same materials: golden-files-cast.txt.
+# Made from the TF2 class models of 23 Dec 2026.
 9a991310011b400570ca95018ed6c566e055eb24	383	materials/models/titan/gold/gold.vmt
 5d262b6d6982863d7b9127ed7471224d30838b0d	506	materials/models/titan/ice2/ice2.vmt
 94f62cf4de75cbe2b89afe34f83cfd31b536ffba	155813	models/player/civilian/civilian_demo.dx90.vtx

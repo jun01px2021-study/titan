@@ -9,7 +9,7 @@ A gold weapon is drawn over the real one (skin_weapons.sp), so its surface is mo
 with both at the same place the real one shows through in patches.
 
 golden-models.py calls build(). Made from Valve's files, so only the hashes go into git
-(golden-files.txt). Needs numpy.
+(golden-files-cast.txt). Needs numpy.
 """
 
 import os

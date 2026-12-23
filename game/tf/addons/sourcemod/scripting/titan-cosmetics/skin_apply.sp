@@ -29,7 +29,7 @@
 #define SKIN_RENDERFX_HIDDEN 6
 #define SKIN_WEARABLE_ITEM 30601
 /** The item level Rafmod (the sigsegv extension of the MvM servers) gives its own helper wearables. */
-#define SKIN_HELPER_LEVEL 414918
+#define SKIN_HELPER_LEVEL TITAN_SKIN_HELPER_LEVEL
 
 enum SkinMode
 {

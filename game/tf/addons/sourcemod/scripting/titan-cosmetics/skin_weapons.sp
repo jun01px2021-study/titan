@@ -3,12 +3,16 @@
 //
 // Golden: every weapon gets the gold tint, and the one in the hands is drawn in
 // real gold: a copy (skin_copy.sp) over it that others see, and one on the
-// player's hands in first person. The weapon itself is never hidden: it draws
-// the muzzle flash, the beam and the whole first person view. A weapon switch
-// points the same copies at the next weapon, so a player costs 2 entities, a bot
-// 1. The copies are not drawn while there is nothing to cover: a weapon that
-// cannot be covered cleanly (SkinWeapons_Fits), a weapon the game hides (a stun),
-// an item taunt. Those keep the tint alone, so two shapes never show at once.
+// player's hands in first person. The most used weapons have a gold model of
+// our own (skin_cast.sp), a hair larger, so nothing of the weapon shows through;
+// the rest get the Golden Wrench's metal. A copy cannot turn from one into the
+// other, so there is one of each once both are needed. The weapon itself is
+// never hidden: it draws the muzzle flash, the beam and the whole first person
+// view. A weapon switch points the same copies at the next weapon, so a player
+// costs 4 entities at most, a bot 2. The copies are not drawn while there is
+// nothing to cover: a weapon that cannot be covered cleanly (SkinWeapons_Fits),
+// a weapon the game hides (a stun), an item taunt. Those keep the tint alone, so
+// two shapes never show at once.
 // A look a few times a second keeps up with a bottle that breaks, a bitten
 // sandvich and a stun; no event tells of those.
 //
@@ -21,14 +25,18 @@
 #define SKIN_WEAPON_SLOTS 6
 #define SKIN_WEAPON_ENDS (SKIN_END_ALWAYS | SKIN_END_SWITCH)
 #define SKIN_WEAPON_LOOK_SECONDS 0.2
+/** A weapon's two copies: in gold metal, and with our own gold model. */
+#define SKIN_WEAPON_METAL 0
+#define SKIN_WEAPON_CAST 1
+#define SKIN_WEAPON_COPIES 2
 /** Loch-n-Load: the one grenade launcher without a drum that turns. */
 #define SKIN_ITEM_LOCH_N_LOAD 308
 
 /** The player turned "Skin Covers Weapons" off. */
 static bool s_bOff[MAXPLAYERS + 1];
-/** The copy others see, and the one the player sees in first person. */
-static int s_iWorld[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
-static int s_iView[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
+/** The copies others see, and the ones the player sees in first person: 0 is world, which no copy is. */
+static int s_iWorld[MAXPLAYERS + 1][SKIN_WEAPON_COPIES];
+static int s_iView[MAXPLAYERS + 1][SKIN_WEAPON_COPIES];
 
 void SkinWeapons_Init()
 {
@@ -63,8 +71,11 @@ void SkinWeapons_OnClient(int client)
 void SkinWeapons_Reset(int client)
 {
 	s_bOff[client] = false;
-	s_iWorld[client] = INVALID_ENT_REFERENCE;
-	s_iView[client] = INVALID_ENT_REFERENCE;
+	for (int i = 0; i < SKIN_WEAPON_COPIES; i++)
+	{
+		s_iWorld[client][i] = INVALID_ENT_REFERENCE;
+		s_iView[client][i] = INVALID_ENT_REFERENCE;
+	}
 }
 
 bool SkinWeapons_On(int client)
@@ -228,18 +239,26 @@ static bool SkinWeapons_HasHands(int client)
 	return StrContains(model, "_arms", false) != -1 || StrContains(model, "c_engineer_gunslinger", false) != -1;
 }
 
-/** The weapon in the hands in gold metal, for others and in first person; no copy shows when it cannot be covered now. */
+/** The weapon in the hands in gold, for others and in first person; no copy shows when it cannot be covered now. */
 static void SkinWeapons_Cover(int client)
 {
 	int weapon = SkinWeapons_Active(client);
 	int model = weapon == -1 ? 0 : SkinWeapons_Model(weapon);
 	bool cover = model > 0 && !SkinWeapons_Stowed(client) && SkinWeapons_Fits(weapon)
 		&& (GetEntProp(weapon, Prop_Send, "m_fEffects") & SKIN_EF_NODRAW) == 0;
-	s_iWorld[client] = SkinWeapons_Aim(client, s_iWorld[client], cover ? weapon : -1, model, SKIN_COPY_OVER);
+	int cast = cover ? SkinCast_Of(weapon, model) : 0;
+	SkinWeapons_AimBoth(client, s_iWorld[client], cover ? weapon : -1, model, cast, SKIN_COPY_OVER);
 	if (!IsFakeClient(client))
 	{
-		s_iView[client] = SkinWeapons_Aim(client, s_iView[client], cover && SkinWeapons_HasHands(client) ? weapon : -1, model, SKIN_COPY_VIEW);
+		SkinWeapons_AimBoth(client, s_iView[client], cover && SkinWeapons_HasHands(client) ? weapon : -1, model, cast, SKIN_COPY_VIEW);
 	}
+}
+
+/** The copy that suits `weapon` shows it, with `cast` (our own model) if there is one, else in metal; the other is not drawn. */
+static void SkinWeapons_AimBoth(int client, int refs[SKIN_WEAPON_COPIES], int weapon, int model, int cast, int flags)
+{
+	refs[SKIN_WEAPON_METAL] = SkinWeapons_Aim(client, refs[SKIN_WEAPON_METAL], cast == 0 ? weapon : -1, model, flags);
+	refs[SKIN_WEAPON_CAST] = SkinWeapons_Aim(client, refs[SKIN_WEAPON_CAST], cast != 0 ? weapon : -1, cast, flags | SKIN_COPY_CAST);
 }
 
 /** The copy `ref`, or a new one when it is gone, shows `weapon`; with -1 it is not drawn. Its reference. */
@@ -313,12 +332,22 @@ public void Frame_SkinWeaponsTaunt(int userid)
 	}
 }
 
-/** The copy `ref` draws `weapon` in gold metal. */
-static bool SkinWeapons_IsCovered(int client, int ref, int weapon)
+/** Exactly one of the copies `refs` is drawn, and it draws `weapon` in gold. */
+static bool SkinWeapons_IsCovered(int client, const int refs[SKIN_WEAPON_COPIES], int weapon)
 {
-	int copy = EntRefToEntIndex(ref);
-	return SkinCopy_Owns(client, copy) && SkinCopy_IsShown(copy) && GetEntPropEnt(copy, Prop_Send, "m_hWeaponAssociatedWith") == weapon
-		&& SkinCopy_IsGold(copy, SkinWeapons_Model(weapon));
+	int shown = 0, right = 0;
+	for (int i = 0; i < SKIN_WEAPON_COPIES; i++)
+	{
+		int copy = EntRefToEntIndex(refs[i]);
+		if (!SkinCopy_Owns(client, copy) || !SkinCopy_IsShown(copy))
+		{
+			continue;
+		}
+		shown++;
+		right += GetEntPropEnt(copy, Prop_Send, "m_hWeaponAssociatedWith") == weapon
+			&& SkinCopy_Draws(copy, weapon, SkinWeapons_Model(weapon), STATUE_GOLD) ? 1 : 0;
+	}
+	return shown == 1 && right == 1;
 }
 
 /** The weapon in the hands looks like the statue `kind`, as the switch asks. `text` says how, for the log. */
@@ -343,8 +372,16 @@ bool SkinWeapons_Shows(int client, int kind, char[] text, int size)
 	bool gold = kind == STATUE_GOLD && SkinWeapons_IsCovered(client, s_iWorld[client], weapon);
 	bool first = kind == STATUE_GOLD && SkinWeapons_IsCovered(client, s_iView[client], weapon);
 	bool tintOnly = kind != STATUE_GOLD || !SkinWeapons_Fits(weapon);
-	FormatEx(text, size, "%s %s%s%s", name, tinted ? "tinted" : "NOT tinted",
-		gold ? ", in gold metal" : kind == STATUE_GOLD && tintOnly ? ", no metal on moving parts" : "", first ? ", in first person too" : "");
+	char over[32];
+	if (gold)
+	{
+		strcopy(over, sizeof(over), SkinCast_Of(weapon, SkinWeapons_Model(weapon)) != 0 ? ", our gold model over it" : ", in gold metal");
+	}
+	else if (kind == STATUE_GOLD && tintOnly)
+	{
+		strcopy(over, sizeof(over), ", no metal on moving parts");
+	}
+	FormatEx(text, size, "%s %s%s%s", name, tinted ? "tinted" : "NOT tinted", over, first ? ", in first person too" : "");
 	return tinted && color[3] == 255 && gold == !tintOnly;
 }
 

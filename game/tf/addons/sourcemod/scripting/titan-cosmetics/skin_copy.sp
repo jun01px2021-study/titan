@@ -6,7 +6,9 @@
 // client reads when an item first arrives, so an entity cannot turn gold in
 // place. A copy is a wearable on the player's bones with the same model whose
 // item is the stock Golden Wrench (169), so it draws in that wrench's metal.
-// No stock item carries the ice material: ice is a tint (g_iStatueTint).
+// Better, when we have it: our own model of the same thing (skin_cast.sp), which
+// brings the body's gold or ice itself; its item is a plain hat, as item 169
+// would put its metal over our model too.
 //
 // Use:
 //   SkinCopy_Make      a copy of an entity, or (source -1) of a model alone. The
@@ -22,7 +24,7 @@
 
 /** Golden Wrench: its item definition carries the gold metal and hides no body part. */
 #define SKIN_COPY_GOLD_ITEM TITAN_SKIN_COPY_ITEM
-/** Copies of one player: 8 hats, the held weapon in third and first person, 2 to spare. */
+/** Copies of one player: 8 hats, the held weapon in third and first person, each in metal and in our own model. */
 #define SKIN_COPIES_MAX 12
 
 /** EF_NODRAW: the entity is not drawn. */
@@ -34,6 +36,8 @@
 #define SKIN_COPY_OVER (1 << 1)
 /** On the player's view model instead of the body: only the player sees it, in first person. */
 #define SKIN_COPY_VIEW (1 << 2)
+/** The model is one of ours (skin_cast.sp): it has the material itself. */
+#define SKIN_COPY_CAST (1 << 3)
 
 enum struct SkinCopy
 {
@@ -108,12 +112,27 @@ int SkinCopy_Of(int client, int source)
 	return -1;
 }
 
-/** `copy` draws `model` in gold metal. */
-bool SkinCopy_IsGold(int copy, int model)
+/** `copy` draws the model of index `model` that `source` shows in gold or ice: with our own model, else in gold metal. */
+bool SkinCopy_Draws(int copy, int source, int model, int kind)
 {
 	int shown = GetEntProp(copy, Prop_Send, "m_nModelIndexOverrides", _, 0);
-	return (shown != 0 ? shown : GetEntProp(copy, Prop_Send, "m_nModelIndex")) == model
-		&& GetEntProp(copy, Prop_Send, "m_iItemDefinitionIndex") == SKIN_COPY_GOLD_ITEM;
+	if (shown == 0)
+	{
+		shown = GetEntProp(copy, Prop_Send, "m_nModelIndex");
+	}
+	int item = GetEntProp(copy, Prop_Send, "m_iItemDefinitionIndex");
+	int cast = SkinCast_Of(source, model);
+	if (cast != 0 && shown == cast)
+	{
+		return item != SKIN_COPY_GOLD_ITEM && GetEntProp(copy, Prop_Send, "m_iTeamNum") == SkinCopy_CastTeam(kind);
+	}
+	return kind == STATUE_GOLD && shown == model && item == SKIN_COPY_GOLD_ITEM;
+}
+
+/** The game draws a worn item's first skin on red and its second on blue: our models have gold and ice there. */
+static int SkinCopy_CastTeam(int kind)
+{
+	return view_as<int>(kind == STATUE_ICE ? TFTeam_Blue : TFTeam_Red);
 }
 
 /** Tints an entity gold or ice blue; the paintable part only on a paintable hat. */
@@ -152,7 +171,8 @@ static void SkinCopy_Clear(int client, int slot)
 /**
  * Puts a copy that shows the model of index `model` in the look of `kind` on the player.
  * `item` is the item it is made as: a hat's own, so the game picks that hat's model for the
- * class; 0 when `model` says it all. Returns the copy, or -1.
+ * class; 0 when `model` says it all. Ice needs SKIN_COPY_CAST: no stock item has it.
+ * Returns the copy, or -1.
  */
 int SkinCopy_Make(int client, int source, int model, int kind, int ends, int flags, int item = 0)
 {
@@ -161,9 +181,10 @@ int SkinCopy_Make(int client, int source, int model, int kind, int ends, int fla
 	{
 		return -1;
 	}
+	bool cast = (flags & SKIN_COPY_CAST) != 0;
 	if (item == 0)
 	{
-		item = kind == STATUE_GOLD ? SKIN_COPY_GOLD_ITEM : SKIN_WEARABLE_ITEM;
+		item = cast ? SKIN_WEARABLE_ITEM : SKIN_COPY_GOLD_ITEM;
 	}
 	int copy = SkinApply_GiveItem(client, item, (flags & SKIN_COPY_VIEW) != 0 ? "tf_wearable_vm" : "tf_wearable");
 	if (copy == -1)
@@ -171,7 +192,11 @@ int SkinCopy_Make(int client, int source, int model, int kind, int ends, int fla
 		return -1;
 	}
 	// Before any client has seen it. Without the item's own effects: a kill must not turn the victim gold.
-	if (kind == STATUE_GOLD)
+	if (cast)
+	{
+		SetEntProp(copy, Prop_Send, "m_iTeamNum", SkinCopy_CastTeam(kind));
+	}
+	else
 	{
 		SetEntProp(copy, Prop_Send, "m_iItemDefinitionIndex", SKIN_COPY_GOLD_ITEM);
 	}

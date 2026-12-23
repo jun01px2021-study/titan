@@ -8,7 +8,8 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const HELPER_LEVEL = /^#define SKIN_HELPER_LEVEL 414918$/mu;
+const HELPER_LEVEL = /^#define SKIN_HELPER_LEVEL TITAN_SKIN_HELPER_LEVEL$/mu;
+const LEVEL = /^#define TITAN_SKIN_HELPER_LEVEL 414918$/mu;
 const COPY_ITEM = /^#define TITAN_SKIN_COPY_ITEM 169$/mu;
 const GOLD_ITEM = /^#define SKIN_COPY_GOLD_ITEM TITAN_SKIN_COPY_ITEM$/mu;
 
@@ -59,8 +60,16 @@ describe("the gold copies of the Golden skin are never gear (#1594)", () => {
 		expect(hidden).toBeGreaterThan(gold);
 	});
 
-	test("the plugins know a copy by the item it is made as", () => {
-		expect(read("include/titan/skin-copy.inc")).toMatch(COPY_ITEM);
+	test("the plugins know a copy by the item it is made as, or by its item level", () => {
+		const include = read("include/titan/skin-copy.inc");
+		expect(include).toMatch(COPY_ITEM);
+		expect(include).toMatch(LEVEL);
+		const is = body(include, "stock bool TitanSkinCopy_Is(");
+		expect(is).toContain("== TITAN_SKIN_COPY_ITEM");
+		// All 4 bytes: our own gold models are made as a plain hat.
+		expect(is).toContain(
+			"GetEntData(wearable, offset, 4) == TITAN_SKIN_HELPER_LEVEL"
+		);
 		expect(COPY).toMatch(GOLD_ITEM);
 	});
 

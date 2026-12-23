@@ -5,14 +5,15 @@
 // stock model below models/, without the extension; ours is the same path below
 // models/titan/cast/. Lower case, one row per line. Every row is three files that every player
 // downloads: keep to what is worn most. After a change run .github/workflows/golden-models.yml and
-// put its lines in game/server/golden-files.txt.
+// put its lines in game/server/golden-files-cast.txt.
 //
 // Chosen from the looks on player pages of 23 Dec 2026 (1873 worn cosmetics): the ones seen three
 // times or more, those that cost the least to download first, and the weapons players kill with
 // most. Left out: models with a face that moves (over 100 KB for that alone), and weapons whose
 // parts move (SkinWeapons_Fits).
 
-static const char g_sSkinCast[][] = {
+char g_sSkinCast[][] =
+{
 	"player/items/all_class/all_winter_scarf_spy",
 	"player/items/all_class/bdayhat_demo",
 	"player/items/all_class/bombonomicon",

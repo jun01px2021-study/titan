@@ -69,6 +69,12 @@ void SkinStatue_OnMapStart()
 	}
 }
 
+/** The gold and the ice material are on this server. */
+bool SkinStatue_HasMaterials()
+{
+	return FileExists(s_sVmt[STATUE_GOLD], true) && FileExists(s_sVmt[STATUE_ICE], true);
+}
+
 static void SkinStatue_Precache(int kind)
 {
 	static const char parts[][] = { ".mdl", ".vvd", ".dx90.vtx", ".phy" };
@@ -305,9 +311,9 @@ public Action Timer_SkinStatueWatch(Handle timer, int data)
 	bool armed = SkinWeapons_Shows(client, kind, weapon, sizeof(weapon));
 	if (shows)
 	{
-		LogMessage("%s skin: living %s, %s on %s, shows %s (%s, colour %d %d %d), %d of %d hats %s, weapon %s: %s.", g_sStatueSkin[kind],
+		LogMessage("%s skin: living %s, %s on %s, shows %s (%s, colour %d %d %d), %d of %d hats %s (%d with our own model), weapon %s: %s.", g_sStatueSkin[kind],
 			IsFakeClient(client) ? "bot" : "player", g_sClassNames[cls], map, model, worn ? "merged on the hidden class model" : "custom model",
-			r, g, b, done, hats, kind == STATUE_GOLD ? "in gold metal" : "tinted",
+			r, g, b, done, hats, kind == STATUE_GOLD ? "in gold" : "in ice or tinted", SkinCovers_CountCast(client),
 			armed ? "as chosen" : "NOT as chosen", weapon);
 	}
 	else
