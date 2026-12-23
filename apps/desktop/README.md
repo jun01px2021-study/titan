@@ -155,7 +155,9 @@ The updater (tauri-plugin-updater) verifies every update with a minisign key.
    endpoint in `tauri.conf.json`, written by `scripts/release/desktop-assets.ts`;
    optional `TITAN_UPDATER_ENDPOINT` overrides it, empty = unset). Mac builds
    from 0.2.25 on read `latest-mac.json` beside it: a feed has one version for
-   every system, and only a release with a Mac build writes that file.
+   every system, and only a release with a Mac build writes that file. Older
+   Macs read `latest.json`; a release without a Mac build keeps the last Mac
+   files in it, so they get that version once and are up to date from then on.
 4. `tauri.conf.json` turns `bundle.createUpdaterArtifacts` on; the release
    builds turn it off and the `sign` job signs the finished installers with the
    pinned signer in `scripts/release/signer` (own lockfile), then checks each

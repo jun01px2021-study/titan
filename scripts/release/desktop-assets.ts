@@ -58,7 +58,7 @@ import {
 	sha256sumLine,
 	signedBundles,
 } from "./launcher-feed";
-import { keepMacDownload } from "./mac-feed";
+import { keepMacFiles } from "./mac-feed";
 import { PORTABLE_FEED, writePortableFeed } from "./portable-feed";
 
 /** Updater platform keys built by desktop.yml's matrix. */
@@ -383,7 +383,7 @@ function digests(
 export function manifest(input: {
 	baseUrl?: string;
 	dir: string;
-	/** The live latest.json, whose Mac disk image a Windows-only release keeps. */
+	/** The live latest.json, whose Mac files a Windows-only release keeps. */
 	liveFeed?: unknown;
 	notes: string;
 	now: Date;
@@ -431,7 +431,7 @@ export function manifest(input: {
 		]);
 		const latest = buildLatestJson({ ...input, entries });
 		if (input.liveFeed !== undefined) {
-			keepMacDownload(latest.platforms, input.liveFeed, input.baseUrl);
+			keepMacFiles(latest.platforms, input.liveFeed, input.baseUrl);
 		}
 		writeFileSync(
 			join(release, "latest.json"),

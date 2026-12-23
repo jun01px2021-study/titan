@@ -26,7 +26,7 @@ mkdir -p "$RUNNER_TEMP/publish"
 cp -R "$RUNNER_TEMP/assets/release" "$RUNNER_TEMP/publish/release"
 cp "$RUNNER_TEMP/meta/notes.md" "$RUNNER_TEMP/publish/notes.md"
 # The Macs' own feed, only with a Mac build: without one the live file
-# stays as it is and keeps pointing at the last good Mac version.
+# stays as it is, so a Mac on the last Mac version is up to date.
 if [ "$MAC" = true ]; then
   jq '.platforms |= with_entries(select(.key | startswith("darwin-")))' \
     "$RUNNER_TEMP/publish/release/latest.json" > "$RUNNER_TEMP/publish/latest-mac.json"
