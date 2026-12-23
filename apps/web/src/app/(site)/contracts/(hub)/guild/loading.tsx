@@ -53,8 +53,8 @@ export default function GuildContractsLoading() {
 	return (
 		<PageContainer>
 			<SampleSkeleton id="guild-contracts-tab" label="Loading guild contracts">
+				<ContractsHeader tab="guild" />
 				<div className="space-y-6">
-					<ContractsHeader tab="guild" />
 					<BoardTabs tab="guild" />
 					<GuildWeekTotals week={WEEK} />
 					<PickedContracts members={12} nowMs={Date.parse(START)} week={WEEK} />

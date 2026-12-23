@@ -48,11 +48,13 @@ export default async function CommunityContractPage() {
 		getLegendsHunt(),
 	]);
 	return (
-		<PageContainer className="space-y-6">
+		<PageContainer>
 			<ContractsHeader tab="community" />
-			<HuntBanner hunt={hunt} />
-			<CommunityCard data={data} />
-			<HandlerFact fact={communityFact(data)} topic="community" />
+			<div className="space-y-6">
+				<HuntBanner hunt={hunt} />
+				<CommunityCard data={data} />
+				<HandlerFact fact={communityFact(data)} topic="community" />
+			</div>
 		</PageContainer>
 	);
 }

@@ -38,17 +38,19 @@ export default async function CampaignPage({
 		: null;
 
 	return (
-		<PageContainer className="space-y-6">
+		<PageContainer>
 			<ContractsHeader tab="campaign" />
-			{hub ? (
-				<ChallengesHub initial={hub} initialCode={code} />
-			) : (
-				<SignInRequired
-					callbackURL={back}
-					description="Follow your campaign progress across our servers and redeem event codes."
-					title="Sign in to track campaigns"
-				/>
-			)}
+			<div className="space-y-6">
+				{hub ? (
+					<ChallengesHub initial={hub} initialCode={code} />
+				) : (
+					<SignInRequired
+						callbackURL={back}
+						description="Follow your campaign progress across our servers and redeem event codes."
+						title="Sign in to track campaigns"
+					/>
+				)}
+			</div>
 		</PageContainer>
 	);
 }

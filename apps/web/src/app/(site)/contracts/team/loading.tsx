@@ -25,8 +25,8 @@ export default function TeamContractsLoading() {
 	return (
 		<PageContainer>
 			<SampleSkeleton id="team-contracts" label="Loading the Team Contracts">
+				<ContractsHeader tab="team" />
 				<div className="space-y-6">
-					<ContractsHeader tab="team" />
 					<section>
 						<ZoneHeading id="team-now-loading" title="Running now" />
 						<TeamContractsBoard

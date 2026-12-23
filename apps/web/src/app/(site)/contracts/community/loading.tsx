@@ -15,8 +15,8 @@ export default function CommunityContractLoading() {
 				id="community-contract"
 				label="Loading the community contract"
 			>
+				<ContractsHeader tab="community" />
 				<div className="space-y-6">
-					<ContractsHeader tab="community" />
 					<CommunityCard data={SAMPLE_COMMUNITY} />
 				</div>
 			</SampleSkeleton>

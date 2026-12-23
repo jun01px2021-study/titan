@@ -65,7 +65,7 @@ export function BoardBanner({
 		>
 			<div className="flex min-w-0 flex-1 flex-col justify-center gap-2 py-4">
 				<div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-					<p className="min-w-0 max-w-xl text-pretty font-semibold text-base leading-snug sm:flex-1 sm:text-xl">
+					<p className="min-w-0 max-w-xl text-pretty font-semibold text-base leading-snug sm:grow sm:basis-72 sm:text-xl">
 						{lines(tab, limit).join(" ")}
 					</p>
 					{tab === "side" ? <SidesToday side={hub.side} /> : null}

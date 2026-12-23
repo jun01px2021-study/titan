@@ -12,8 +12,8 @@ export default function CampaignLoading() {
 	return (
 		<PageContainer>
 			<SampleSkeleton id="campaign" label="Loading the campaigns">
+				<ContractsHeader tab="campaign" />
 				<div className="space-y-6">
-					<ContractsHeader tab="campaign" />
 					<ChallengesHub initial={SAMPLE_CHALLENGES_HUB} />
 				</div>
 			</SampleSkeleton>

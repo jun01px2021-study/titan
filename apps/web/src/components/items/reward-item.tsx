@@ -21,6 +21,7 @@ export function RewardItem({
 	item,
 	label,
 	size = 20,
+	wrap = false,
 }: {
 	className?: string;
 	item: ShownItem;
@@ -28,6 +29,8 @@ export function RewardItem({
 	label?: string;
 	/** The picture's side in CSS pixels. */
 	size?: number;
+	/** A long name takes a second line instead of being cut. */
+	wrap?: boolean;
 }) {
 	const text = label ?? shownName(item);
 	return (
@@ -49,7 +52,7 @@ export function RewardItem({
 							size={size}
 						/>
 					</span>
-					<span className="min-w-0 truncate">
+					<span className={cn("min-w-0", wrap ? "break-words" : "truncate")}>
 						<ColouredText text={text} />
 					</span>
 				</span>

@@ -34,20 +34,22 @@ async function running(): Promise<RunningTeamContracts | null> {
 export default async function TeamContractsPage() {
 	const initial = await running();
 	return (
-		<PageContainer className="space-y-6">
+		<PageContainer>
 			<ContractsHeader tab="team" />
-			<section aria-labelledby="team-now">
-				<ZoneHeading id="team-now" title="Running now" />
-				<TeamContractsNow initial={initial} />
-			</section>
-			<section aria-labelledby="team-pool">
-				<ZoneHeading
-					id="team-pool"
-					note="Everyone who helped the winning team is paid. XP is before boosts."
-					title="What can start"
-				/>
-				<TeamContractsPool />
-			</section>
+			<div className="space-y-6">
+				<section aria-labelledby="team-now">
+					<ZoneHeading id="team-now" title="Running now" />
+					<TeamContractsNow initial={initial} />
+				</section>
+				<section aria-labelledby="team-pool">
+					<ZoneHeading
+						id="team-pool"
+						note="Everyone who helped the winning team is paid. XP is before boosts."
+						title="What can start"
+					/>
+					<TeamContractsPool />
+				</section>
+			</div>
 		</PageContainer>
 	);
 }

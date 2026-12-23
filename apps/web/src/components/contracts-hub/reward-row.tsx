@@ -19,7 +19,7 @@ const ICONS: Partial<Record<HubReward["kind"], Currency>> = {
 };
 
 const CHIP =
-	"inline-flex h-7 items-center gap-1.5 rounded-md bg-tint pr-2 pl-1.5 font-semibold text-xs tabular-nums";
+	"inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-md bg-tint py-1 pr-2 pl-1.5 font-semibold text-xs tabular-nums";
 
 function RewardChip({ reward }: { reward: HubReward }) {
 	const currency = ICONS[reward.kind];
@@ -40,6 +40,7 @@ function RewardChip({ reward }: { reward: HubReward }) {
 				<RewardItem
 					item={{ ...fromBasic(reward.item), count: reward.amount }}
 					label={rewardText(reward)}
+					wrap
 				/>
 			</li>
 		);
