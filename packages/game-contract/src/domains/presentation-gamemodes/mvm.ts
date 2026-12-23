@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { SteamId64 } from "../../common";
 import { defineEvent } from "../../registry";
+import { MvmLoad, MvmMods } from "./mvm-estimate";
 import { MVM_CREDIT_GRADES } from "./mvm-rating";
 
 const INT32_MAX = 2_147_483_647;
@@ -103,18 +104,26 @@ const TimeResult = {
 
 /**
  * The slowest seconds that still get 5, 4, 3 and 2 stars, in that order (#1483).
- * Empty while a mission's star times are not known: too few clears so far.
+ * Empty while they are not known: the mission file can't be read and there are
+ * too few clears.
  */
 export const MvmStarTimesSchema = z.array(z.number().int()).max(4);
+
+/** What the star times are worked out from (mvm-estimate.ts), sent by plugins since #1483. */
+const Estimate = {
+	load: MvmLoad.optional(),
+	mods: MvmMods.optional(),
+};
 
 export const mvmWave = defineEvent({
 	class: "progress",
 	description:
-		"An MvM wave ended (won or lost): per-player wave stats ingested as `NovusWave` rows of the game's `NovusSession`. Server-scoped; every listed player must be present.",
+		"An MvM wave ended (won or lost): per-player wave stats ingested as `NovusWave` rows of the game's `NovusSession`, with the stars of a won wave (#1483). Server-scoped; every listed player must be present.",
 	domain: "presentation-gamemodes",
 	emitters: ["titan-mvm"],
 	limits: { perServerPerMinute: 10 },
 	payload: z.object({
+		...Estimate,
 		durationSec: Clamped(0, 10_800),
 		endTick: z.number().int().min(0).default(0),
 		map: MvmMapName,
@@ -133,6 +142,10 @@ export const mvmWave = defineEvent({
 		missionId: z.string().nullable(),
 		rows: z.number().int(),
 		sessionId: z.string(),
+		/** 1 to 5; null for a lost wave, or without star times for it. */
+		stars: z.number().int().min(1).max(5).nullable(),
+		/** The star times of this wave, empty when there were none. */
+		times: MvmStarTimesSchema,
 	}),
 	serverScoped: true,
 	type: "mvm.wave",
@@ -146,6 +159,7 @@ export const mvmMissionComplete = defineEvent({
 	emitters: ["titan-mvm"],
 	limits: { perServerPerMinute: 2 },
 	payload: z.object({
+		...Estimate,
 		creditsAcquired: Clamped(0, INT32_MAX).optional(),
 		creditsDropped: Clamped(0, INT32_MAX).optional(),
 		durationSec: Clamped(1, 43_200),

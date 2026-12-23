@@ -2,7 +2,11 @@
 // the credits the team picked up, and the bonus XP both pay on top of the
 // mission's normal XP (`xp:missionCompleted`, which this never touches). The
 // numbers are MVM_RATING in @hype/game-contract.
-import { NovusMissionCompletionModel, ProfileModel } from "@hype/db";
+import {
+	type mongoose,
+	NovusMissionCompletionModel,
+	ProfileModel,
+} from "@hype/db";
 import {
 	ECONOMY_XP_BASE,
 	MVM_RATING,
@@ -19,7 +23,7 @@ import type { z } from "zod";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { utcDay } from "./common";
-import { starTimesOf } from "./mvm-star-times";
+import { starPlanOf } from "./mvm-star-times";
 import type { TimeField } from "./mvm-times";
 
 type MissionPayload = z.infer<(typeof mvmMissionComplete)["payload"]>;
@@ -29,6 +33,22 @@ const DAY_MS = 86_400_000;
 
 /** Runs whose time is not that of the whole mission: they get the one star of any clear. */
 const PARTIAL_RUNS: readonly string[] = ["late", "skipped"];
+
+/** The stars of a finished run. */
+export const runStars = (
+	run: { seconds: number; unranked: string },
+	times: MvmStarTimes
+): MvmStars =>
+	PARTIAL_RUNS.includes(run.unranked) ? 1 : mvmStars(run.seconds, times);
+
+/** The XP a rating pays before boosts, in thousandths. */
+export const ratingMilliXp = (
+	stars: MvmStars | null,
+	grade: MvmCreditGrade | null
+) =>
+	Math.round(
+		ECONOMY_XP_BASE.missionCompleted * MILLI * mvmBonusShare(stars, grade)
+	);
 
 export interface Rating {
 	grade: MvmCreditGrade | null;
@@ -47,20 +67,39 @@ export async function rateMission(
 		// A plugin from before the ranked rules: nothing says what the time covers.
 		return { grade, stars: null, times: null };
 	}
-	const times = await starTimesOf(ctx, field);
-	if (!times) {
-		return { grade, stars: null, times };
+	const plan = await starPlanOf(field, p, ctx.session);
+	if (!plan) {
+		return { grade, stars: null, times: null };
 	}
 	return {
 		grade,
-		stars: PARTIAL_RUNS.includes(p.unranked)
-			? 1
-			: mvmStars(p.durationSec, times),
-		times,
+		stars: runStars(
+			{ seconds: p.durationSec, unranked: p.unranked },
+			plan.times
+		),
+		times: plan.times,
 	};
 }
 
-/** False when the player was paid for this run, or got the day's last bonus (UTC day of the event). */
+/** Whether the player got the last bonus of the UTC day `at` is in. */
+export async function dayIsPaid(
+	steamId: string,
+	at: Date,
+	session: mongoose.ClientSession
+): Promise<boolean> {
+	const from = new Date(utcDay(at));
+	const paid = await NovusMissionCompletionModel.countDocuments(
+		{
+			bonusXp: { $gt: 0 },
+			completedAt: { $gte: from, $lt: new Date(from.getTime() + DAY_MS) },
+			steamId,
+		},
+		{ session }
+	);
+	return paid >= MVM_RATING.paidPerDay;
+}
+
+/** False when the player was paid for this run, or got the day's last bonus. */
 async function mayBePaid(
 	ctx: EventCtx,
 	sessionId: ObjectId,
@@ -70,19 +109,7 @@ async function mayBePaid(
 		sessionId,
 		steamId,
 	}).session(ctx.session);
-	if (inRun) {
-		return false;
-	}
-	const from = new Date(utcDay(ctx.occurredAt));
-	const paid = await NovusMissionCompletionModel.countDocuments(
-		{
-			bonusXp: { $gt: 0 },
-			completedAt: { $gte: from, $lt: new Date(from.getTime() + DAY_MS) },
-			steamId,
-		},
-		{ session: ctx.session }
-	);
-	return paid < MVM_RATING.paidPerDay;
+	return !(inRun || (await dayIsPaid(steamId, ctx.occurredAt, ctx.session)));
 }
 
 /**
@@ -108,11 +135,7 @@ export async function payRating(
 	if (p.unranked !== "" || ctx.server.trust === "dev") {
 		return paid;
 	}
-	const baseMilliXp = Math.round(
-		ECONOMY_XP_BASE.missionCompleted *
-			MILLI *
-			mvmBonusShare(rating.stars, rating.grade)
-	);
+	const baseMilliXp = ratingMilliXp(rating.stars, rating.grade);
 	if (baseMilliXp <= 0) {
 		return paid;
 	}

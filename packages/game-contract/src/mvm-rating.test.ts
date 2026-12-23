@@ -6,7 +6,7 @@ import {
 	clearedStarTimes,
 	MVM_RATING,
 	type MvmStarTimes,
-	MvmStarTimesQuery,
+	MvmStarTimesBody,
 	mvmBonusShare,
 	mvmCreditGrade,
 	mvmStars,
@@ -35,9 +35,9 @@ describe("star times from recorded clears", () => {
 		);
 	});
 
-	it("need enough clears", () => {
+	it("need a clear", () => {
 		expect(clearedStarTimes([])).toBeNull();
-		expect(clearedStarTimes(clears(MVM_RATING.clearsNeeded - 1))).toBeNull();
+		expect(clearedStarTimes([700])).toEqual([700, 700, 700, 700]);
 		expect(clearedStarTimes(clears(MVM_RATING.clearsNeeded))).toEqual([
 			400, 600, 800, 1000,
 		]);
@@ -113,21 +113,21 @@ describe("XP bonus", () => {
 	});
 });
 
-describe("GET /mvm/star-times query", () => {
+describe("POST /mvm/star-times body", () => {
 	it("names the mission as the events do", () => {
 		expect(
-			MvmStarTimesQuery.parse({
+			MvmStarTimesBody.parse({
 				map: "workshop/mvm_test.ugc123",
 				popfile: "population/mvm_test_expert.pop",
-				teamSize: "6",
-				waves: "7",
+				teamSize: 6,
 			})
 		).toEqual({
 			map: "mvm_test",
+			mods: [],
+			players: [],
 			popfile: "mvm_test_expert",
 			teamSize: 6,
-			waves: 7,
-			x1000: "0",
+			x1000: false,
 		});
 	});
 });

@@ -1,0 +1,175 @@
+// The MvM star time estimate (#1483): star times from the robots of a mission,
+// and how the recorded clears take over.
+import { describe, expect, it } from "bun:test";
+
+import {
+	expectedWaveTimes,
+	MVM_ESTIMATE,
+	MvmLoad,
+	type MvmStarTimes,
+	type MvmWaveLoad,
+	mvmStarPlan,
+} from "./index";
+
+const wave = (extra: Partial<MvmWaveLoad> = {}): MvmWaveLoad => ({
+	giantHealth: 0,
+	giants: 0,
+	health: 20_000,
+	robots: 100,
+	spawnSec: 90,
+	tankHealth: 0,
+	tanks: 0,
+	...extra,
+});
+
+const load = (
+	waves: MvmWaveLoad[],
+	extra: Partial<Omit<MvmLoad, "waves">> = {}
+): MvmLoad => ({
+	healthPercent: 100,
+	keepPercent: 100,
+	tankPercent: 100,
+	waves,
+	...extra,
+});
+
+const solo = { teamSize: 1, x1000: false };
+const full = { teamSize: 10, x1000: false };
+const NONE = { cleared: null, clears: 0 };
+
+const estimate = (l: MvmLoad, team: typeof solo & { mods?: string[] }) => {
+	const plan = mvmStarPlan({ ...NONE, load: l, team });
+	if (!plan) {
+		throw new Error("no star times");
+	}
+	return plan;
+};
+
+/** Ghost Town: one wave with every robot of a mission. */
+const oneWave = load([
+	wave({
+		giantHealth: 100_000,
+		giants: 30,
+		health: 200_000,
+		robots: 900,
+		spawnSec: 700,
+		tankHealth: 60_000,
+		tanks: 2,
+	}),
+]);
+
+describe("star times from the mission", () => {
+	it("a mission of one huge wave gets the time its robots need", () => {
+		const { times, waves } = estimate(oneWave, solo);
+		// 360,000 health at 400 a second, 20 s to walk: 920 s, and 10% on top.
+		expect(times).toEqual([1015, 1290, 1660, 2300]);
+		expect(waves).toEqual([times]);
+	});
+
+	it("a full team is faster, but never faster than the robots spawn", () => {
+		const { times } = estimate(oneWave, full);
+		expect(times[0]).toBeLessThan(estimate(oneWave, solo).times[0]);
+		expect(times[0]).toBeGreaterThanOrEqual(700);
+	});
+
+	it("tanks count with their own health scale", () => {
+		const tanks = [wave({ tankHealth: 80_000, tanks: 1 })];
+		const [stock] = expectedWaveTimes(load(tanks), solo);
+		const [tough] = expectedWaveTimes(load(tanks, { tankPercent: 200 }), solo);
+		expect(stock).toBe(20 + 100_000 / 400);
+		expect(tough).toBe(20 + 180_000 / 400);
+	});
+
+	it("scaled health and fewer robots for a small team count", () => {
+		const [half] = expectedWaveTimes(
+			load([wave({ giantHealth: 40_000, health: 200_000 })], {
+				healthPercent: 200,
+				keepPercent: 50,
+			}),
+			solo
+		);
+		expect(half).toBe(20 + (140_000 * 2) / 400);
+	});
+
+	it("x1000 has its own damage", () => {
+		const scaled = load(oneWave.waves, { healthPercent: 2000 });
+		const [seconds] = expectedWaveTimes(scaled, { teamSize: 1, x1000: true });
+		expect(seconds).toBe(20 + (360_000 * 20) / MVM_ESTIMATE.playerDamageX1000);
+	});
+
+	it("a modifier changes the damage of the team, an unknown one nothing", () => {
+		const [base] = estimate(oneWave, solo).times;
+		const withMods = (mods: string[]) =>
+			estimate(oneWave, { ...solo, mods }).times[0];
+		expect(withMods(["glass"])).toBeLessThan(base);
+		expect(withMods(["hardcore"])).toBeGreaterThan(base);
+		expect(withMods(["unheard_of", "constructor"])).toBe(base);
+	});
+
+	it("the mission is its waves plus the breaks between them", () => {
+		const { times, waves } = estimate(
+			load([wave(), wave({ health: 100_000 }), wave({ spawnSec: 200 })]),
+			solo
+		);
+		expect(waves).toHaveLength(3);
+		for (const i of [0, 1, 2, 3] as const) {
+			const fights = waves.reduce((sum, one) => sum + one[i], 0);
+			expect(times[i]).toBe(fights + 2 * MVM_ESTIMATE.breakSec);
+		}
+	});
+
+	it("each star takes longer than the one above it", () => {
+		for (const times of estimate(oneWave, solo).waves) {
+			expect([...times].sort((a, b) => a - b)).toEqual(times);
+			expect(new Set(times).size).toBe(4);
+		}
+	});
+});
+
+describe("recorded clears", () => {
+	const cleared: MvmStarTimes = [2000, 2200, 2400, 2600];
+	const plan = (clears: number, l: MvmLoad | null = oneWave) =>
+		mvmStarPlan({ cleared, clears, load: l, team: solo });
+
+	it("take over step by step until there are enough", () => {
+		const [alone] = estimate(oneWave, solo).times;
+		const some = plan(4)?.times[0] ?? 0;
+		const more = plan(8)?.times[0] ?? 0;
+		expect(some).toBeGreaterThan(alone);
+		expect(more).toBeGreaterThan(some);
+		expect(plan(10)?.times).toEqual(cleared);
+		expect(plan(50)?.times).toEqual(cleared);
+	});
+
+	it("never ask for less than the robots need to spawn", () => {
+		const fast = mvmStarPlan({
+			cleared: [100, 100, 100, 100],
+			clears: 20,
+			load: oneWave,
+			team: solo,
+		});
+		expect(fast?.times).toEqual([700, 700, 700, 700]);
+	});
+
+	it("without a readable mission only enough of them count", () => {
+		expect(plan(10, null)).toEqual({ times: cleared, waves: [] });
+		expect(plan(9, null)).toBeNull();
+		expect(mvmStarPlan({ ...NONE, load: null, team: solo })).toBeNull();
+	});
+});
+
+describe("the load a game server sends", () => {
+	it("is clamped, never refused for a strange number", () => {
+		const parsed = MvmLoad.parse(
+			load([wave({ health: 9e12, robots: -4, spawnSec: 1e9 })], {
+				healthPercent: 0,
+			})
+		);
+		expect(parsed.healthPercent).toBe(1);
+		expect(parsed.waves[0]).toMatchObject({ robots: 0, spawnSec: 10_800 });
+	});
+
+	it("needs a wave", () => {
+		expect(MvmLoad.safeParse(load([])).success).toBe(false);
+	});
+});

@@ -1,0 +1,303 @@
+// MvM star times (#1483) end to end: the times of a mission and its waves, and the
+// runs that are rated again.
+import {
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	setDefaultTimeout,
+	test,
+} from "bun:test";
+
+import {
+	NovusMissionCompletionModel,
+	NovusStarTimesModel,
+	NovusWaveModel,
+} from "@hype/db";
+import type { MvmStarTimesResponse } from "@hype/game-contract";
+
+import type { App } from "../../../app";
+import {
+	A,
+	B,
+	clears,
+	complete,
+	FIELD,
+	known,
+	LOAD,
+	LOAD_TIMES,
+	mvmServer,
+	playWaves,
+	RUN,
+	run,
+	tenClears,
+	WAVES,
+	xpOf,
+} from "../testing/mvm";
+import { clearGameDb, setupGameTests } from "../testing/setup";
+import type { SimServer } from "../testing/sim";
+import { rateAgain } from "./mvm-rate-again";
+import { updateStarTimes } from "./mvm-star-times";
+
+let app: App;
+
+setDefaultTimeout(30_000);
+
+beforeAll(async () => {
+	app = await setupGameTests([
+		"NovusMap",
+		"NovusMission",
+		"NovusMissionCompletion",
+		"NovusSession",
+		"NovusStarTimes",
+		"NovusWave",
+	]);
+}, 120_000);
+
+beforeEach(async () => {
+	await clearGameDb();
+});
+
+const server = () => mvmServer(app);
+
+describe("mvm star times", () => {
+	const read = async (sim: SimServer, extra: Record<string, unknown> = {}) => {
+		const res = await sim.request("POST", "/mvm/star-times", {
+			...FIELD,
+			...extra,
+		});
+		expect(res.status).toBe(200);
+		return (await res.json()) as MvmStarTimesResponse;
+	};
+	const none = { best: [], players: [], waves: [] };
+
+	test("too few clears and an unreadable mission give no star times", async () => {
+		const sim = await server();
+		await clears(tenClears.slice(1));
+		expect(await updateStarTimes()).toEqual({ missions: 1, updated: 1 });
+		expect(await updateStarTimes()).toEqual({ missions: 1, updated: 0 });
+		expect(await read(sim)).toEqual({ ...none, clears: 9, times: [] });
+	});
+
+	test("the first ones are those of the clears", async () => {
+		const sim = await server();
+		await clears(tenClears);
+		expect(await updateStarTimes()).toEqual({ missions: 1, updated: 1 });
+		expect(await read(sim)).toEqual({
+			...none,
+			clears: 10,
+			times: [400, 600, 800, 1000],
+		});
+	});
+
+	test("with faster clears they get stricter by one small step a day", async () => {
+		const sim = await server();
+		await known();
+		await clears(tenClears); // asks for 400, 600, 800, 1000
+		const day = (n: number) => new Date(Date.UTC(2027, 0, n, 4, 40));
+		expect(await updateStarTimes(day(1))).toEqual({ missions: 1, updated: 1 });
+		const first = { ...none, clears: 10, times: [1368, 1710, 2052, 2736] };
+		expect(await read(sim)).toEqual(first);
+		// Again on the same day: nothing.
+		expect(await updateStarTimes(day(1))).toEqual({ missions: 1, updated: 0 });
+		expect(await read(sim)).toEqual(first);
+		await updateStarTimes(day(2));
+		expect((await read(sim)).times).toEqual([1299, 1624, 1949, 2599]);
+	});
+
+	test("easier times count at once, and the stars already given stay", async () => {
+		await clears(tenClears.map((s) => s * 10)); // asks for 4000, 6000, 8000, 10000
+		await NovusMissionCompletionModel.updateMany({}, { $set: { stars: 2 } });
+		await updateStarTimes();
+		expect(await NovusStarTimesModel.findOne(FIELD).lean()).toMatchObject({
+			clears: 10,
+			times: [4000, 6000, 8000, 10_000],
+		});
+		expect(await NovusMissionCompletionModel.countDocuments({ stars: 2 })).toBe(
+			10
+		);
+	});
+
+	test("a run counts once however many players it had; unranked runs never", async () => {
+		await clears(tenClears.slice(0, 9));
+		const [one] = await NovusMissionCompletionModel.find({}).lean();
+		const row = {
+			...FIELD,
+			completedAt: new Date(),
+			steamId: B,
+			time: 50,
+			waves: WAVES,
+		};
+		await NovusMissionCompletionModel.insertMany([
+			{ ...row, sessionId: one?.sessionId, unranked: "" },
+			{ ...row, sessionId: "c".repeat(24), unranked: "cheats" },
+		]);
+		await updateStarTimes();
+		expect(await NovusStarTimesModel.findOne(FIELD).lean()).toMatchObject({
+			clears: 9,
+			times: [400, 600, 800, 900],
+		});
+	});
+
+	test("a mission is rated with its stored star times", async () => {
+		const sim = await server();
+		await NovusStarTimesModel.create({
+			...FIELD,
+			clears: 50,
+			day: "2026-01-01",
+			times: [600, 900, 1300, 1500],
+		});
+		await playWaves(sim, "session-one");
+		expect(
+			await run(sim, "mvm.mission.complete", complete("session-one"))
+		).toMatchObject({ stars: 3, times: [600, 900, 1300, 1500] });
+	});
+
+	test("the robots of the mission give star times for it and its waves", async () => {
+		const sim = await server();
+		const answer = await read(sim, { load: LOAD });
+		expect(answer).toMatchObject({ clears: 0, times: LOAD_TIMES });
+		expect(answer.waves).toEqual(
+			Array.from({ length: WAVES }, () => [135, 170, 220, 300])
+		);
+		// Kept for the next one who asks, and for a run's rating.
+		expect((await read(sim)).times).toEqual(LOAD_TIMES);
+		await playWaves(sim, "session-one");
+		expect(
+			await run(sim, "mvm.mission.complete", complete("session-one"))
+		).toMatchObject({ stars: 2, times: LOAD_TIMES });
+		const [row] = await NovusMissionCompletionModel.find({}).lean();
+		expect(row?.starTimes).toEqual(LOAD_TIMES);
+	});
+
+	test("a run with a modifier is rated with that modifier, and changes nothing for others", async () => {
+		const sim = await server();
+		const glass = await read(sim, { load: LOAD, mods: ["glass"] });
+		expect(glass.times[0]).toBeLessThan(LOAD_TIMES[0]);
+		expect(await NovusStarTimesModel.countDocuments({})).toBe(0);
+		const mods = { load: LOAD, mods: ["glass"], unranked: "settings" };
+		expect(
+			await run(
+				sim,
+				"mvm.mission.complete",
+				complete("session-one", { ...mods, durationSec: glass.times[0] })
+			)
+		).toMatchObject({ bonus: [], stars: 5, times: glass.times });
+		const [row] = await NovusMissionCompletionModel.find({}).lean();
+		expect(row?.mods).toEqual(["glass"]);
+	});
+
+	test("a won wave gets stars and counts for the best times, a lost one neither", async () => {
+		const sim = await server();
+		await read(sim, { load: LOAD });
+		const wave = (extra: Record<string, unknown>) =>
+			run(sim, "mvm.wave", {
+				...RUN,
+				durationSec: 150,
+				players: [A, B].map((steamId) => ({ class: 1, steamId })),
+				sessionKey: "session-one",
+				success: true,
+				wave: 2,
+				...extra,
+			});
+		const times = [135, 170, 220, 300];
+		expect(await wave({ durationSec: 60, success: false })).toMatchObject({
+			stars: null,
+			times,
+		});
+		expect(await wave({})).toMatchObject({ stars: 4, times });
+		expect(await wave({ durationSec: 135 })).toMatchObject({ stars: 5 });
+		const { best, players } = await read(sim, {
+			players: [A, "76561198000007777"],
+		});
+		expect(best).toEqual([0, 135]);
+		expect(players).toEqual([{ best: [0, 135], steamId: A }]);
+	});
+});
+
+describe("runs from before their mission had star times", () => {
+	/** One finished run, and the profile that got `bonusXp` for it. */
+	async function oldRun(extra: Record<string, unknown> = {}) {
+		const sim = await server();
+		await NovusMissionCompletionModel.create({
+			...FIELD,
+			bonusXp: 500,
+			completedAt: new Date("2026-12-01T12:00:00Z"),
+			creditGrade: "A+",
+			sessionId: "d".repeat(24),
+			steamId: A,
+			time: 600,
+			unranked: "",
+			waves: WAVES,
+			wavesPlayed: WAVES,
+			...extra,
+		});
+		await NovusStarTimesModel.create({ ...FIELD, load: LOAD });
+		return { before: await xpOf(A), sim };
+	}
+	const row = () => NovusMissionCompletionModel.findOne({ steamId: A }).lean();
+
+	test("get their stars, and the missing XP once", async () => {
+		const { before } = await oldRun();
+		expect(await rateAgain()).toEqual({ runs: 1, waves: 0 });
+		// 2000 XP is a mission's normal XP: +50% for the 5 stars.
+		expect((await xpOf(A)) - before).toBe(1000);
+		expect(await row()).toMatchObject({
+			bonusXp: 1500,
+			stars: 5,
+			starTimes: LOAD_TIMES,
+		});
+		expect(await rateAgain()).toEqual({ runs: 0, waves: 0 });
+		expect((await xpOf(A)) - before).toBe(1000);
+	});
+
+	test("never lose a star", async () => {
+		const { before } = await oldRun({ stars: 4, time: 5000 });
+		await rateAgain();
+		expect(await row()).toMatchObject({ bonusXp: 500, stars: 4 });
+		expect(await xpOf(A)).toBe(before);
+	});
+
+	test("get no XP when they never could: unranked, few waves, a dev server", async () => {
+		const { before } = await oldRun({ bonusXp: 0, unranked: "settings" });
+		await NovusMissionCompletionModel.insertMany(
+			[
+				{ bonusXp: 0, sessionId: "e".repeat(24), wavesPlayed: 1 },
+				{ bonusXp: undefined, sessionId: "f".repeat(24) },
+			].map((extra) => ({
+				...FIELD,
+				completedAt: new Date("2026-12-01T12:00:00Z"),
+				creditGrade: "A+",
+				steamId: A,
+				time: 600,
+				unranked: "",
+				waves: WAVES,
+				wavesPlayed: WAVES,
+				...extra,
+			}))
+		);
+		expect((await rateAgain()).runs).toBe(3);
+		expect(await NovusMissionCompletionModel.countDocuments({ stars: 5 })).toBe(
+			3
+		);
+		expect(await xpOf(A)).toBe(before);
+	});
+
+	test("their won waves get stars too", async () => {
+		await oldRun();
+		await NovusWaveModel.insertMany(
+			[135, 170, 200, 300, 301].map((time, i) => ({
+				...FIELD,
+				playedAt: new Date(),
+				steamId: B,
+				success: i < 4 || undefined,
+				time,
+				unranked: "",
+				wave: (i % WAVES) + 1,
+			}))
+		);
+		expect((await rateAgain()).waves).toBe(4);
+		const waves = await NovusWaveModel.find({}).sort({ time: 1 }).lean();
+		expect(waves.map((w) => w.stars)).toEqual([5, 4, 3, 2, undefined]);
+	});
+});

@@ -9,7 +9,7 @@ export const MVM_CREDIT_GRADES = ["A+", "A", "B", "C", "D", "F"] as const;
 export type MvmCreditGrade = (typeof MVM_CREDIT_GRADES)[number];
 
 export const MVM_RATING = {
-	/** Recorded ranked clears a mission needs before its star times come from them. */
+	/** Recorded ranked clears after which only they count, not the estimate (mvm-estimate.ts). */
 	clearsNeeded: 10,
 	/** XP bonus of the credit grade, a share of the mission's normal XP. */
 	creditBonus: { A: 0.15, "A+": 0.25, B: 0.05, C: 0, D: 0, F: 0 },
@@ -41,7 +41,7 @@ export type MvmStars = keyof typeof MVM_RATING.starBonus;
 /** The slowest seconds that still get 5, 4, 3 and 2 stars, in that order. */
 export type MvmStarTimes = [number, number, number, number];
 
-const perStar = (of: (index: 0 | 1 | 2 | 3) => number): MvmStarTimes => [
+export const perStar = (of: (index: 0 | 1 | 2 | 3) => number): MvmStarTimes => [
 	of(0),
 	of(1),
 	of(2),
@@ -49,13 +49,13 @@ const perStar = (of: (index: 0 | 1 | 2 | 3) => number): MvmStarTimes => [
 ];
 
 /**
- * The star times the recorded clears (seconds) ask for, or null when there are
- * too few: the time of the last clear inside each share, fastest first.
+ * The star times the recorded clears (seconds) ask for, or null without any:
+ * the time of the last clear inside each share, fastest first.
  */
 export function clearedStarTimes(
 	clears: readonly number[]
 ): MvmStarTimes | null {
-	if (clears.length < MVM_RATING.clearsNeeded) {
+	if (clears.length === 0) {
 		return null;
 	}
 	const sorted = [...clears].sort((a, b) => a - b);

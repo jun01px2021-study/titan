@@ -63129,8 +63129,8 @@
 			}
 		},
 		"/api/game/v1/mvm/star-times": {
-			"get": {
-				"operationId": "get_api_game_v1_mvm_star_times",
+			"post": {
+				"operationId": "post_api_game_v1_mvm_star_times",
 				"responses": {
 					"200": {
 						"content": {
@@ -63138,14 +63138,41 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"best": {
+											"type": "array",
+											"items": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+										},
 										"clears": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"players": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"best": {
+														"type": "array",
+														"items": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"steamId": {"type":"string"}
+												},
+												"required": ["best","steamId"],
+												"additionalProperties": false
+											}
+										},
 										"times": {
 											"maxItems": 4,
 											"type": "array",
 											"items": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+										},
+										"waves": {
+											"type": "array",
+											"items": {
+												"maxItems": 4,
+												"type": "array",
+												"items": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											}
 										}
 									},
-									"required": ["clears","times"],
+									"required": ["best","clears","players","times","waves"],
 									"additionalProperties": false
 								}
 							}
@@ -63172,29 +63199,53 @@
 					}
 				},
 				"tags": ["game"],
-				"summary": "The slowest seconds that still get 5, 4, 3 and 2 stars in an MvM mission, for a team size",
-				"parameters": [
-					{"in":"query","name":"map","required":true,"schema":{"type":"string","maxLength":1024}},
-					{"in":"query","name":"popfile","required":false,"schema":{"type":"string","maxLength":1024}},
-					{
-						"in": "query",
-						"name": "teamSize",
-						"required": true,
-						"schema": {"type":"integer","minimum":1,"maximum":100}
+				"summary": "The slowest seconds that still get 5, 4, 3 and 2 stars in an MvM mission and in each wave, and the best times",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"load": {
+										"type": "object",
+										"properties": {
+											"healthPercent": {"type":"number"},
+											"keepPercent": {"type":"number"},
+											"tankPercent": {"type":"number"},
+											"waves": {
+												"minItems": 1,
+												"maxItems": 100,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"giantHealth": {"type":"number"},
+														"giants": {"type":"number"},
+														"health": {"type":"number"},
+														"robots": {"type":"number"},
+														"spawnSec": {"type":"number"},
+														"tankHealth": {"type":"number"},
+														"tanks": {"type":"number"}
+													},
+													"required": ["giantHealth","giants","health","robots","spawnSec","tankHealth","tanks"]
+												}
+											}
+										},
+										"required": ["healthPercent","keepPercent","tankPercent","waves"]
+									},
+									"map": {"type":"string","maxLength":1024},
+									"mods": {"default":[],"maxItems":16,"type":"array","items":{"type":"string","maxLength":32}},
+									"players": {"default":[],"maxItems":100,"type":"array","items":{"type":"string"}},
+									"popfile": {"type":"string","maxLength":1024},
+									"teamSize": {"type":"integer","minimum":1,"maximum":100},
+									"x1000": {"default":false,"type":"boolean"}
+								},
+								"required": ["map","teamSize"]
+							}
+						}
 					},
-					{
-						"in": "query",
-						"name": "waves",
-						"required": true,
-						"schema": {"type":"integer","minimum":1,"maximum":100}
-					},
-					{
-						"in": "query",
-						"name": "x1000",
-						"required": false,
-						"schema": {"default":"0","type":"string","enum":["0","1"]}
-					}
-				],
+					"required": true
+				},
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}
