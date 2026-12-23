@@ -9,12 +9,14 @@ import { useCallback } from "react";
 import { nodeOf, nodesOf, textOf, withText } from "@/lib/mvm/key-nodes";
 import type { NameEntry } from "@/lib/mvm/names/entry";
 import { classOfTarget } from "@/lib/mvm/names/own";
+import { numberOf } from "@/lib/mvm/numbers";
 
 import { TextField } from "../fields";
 import { useMissionScene } from "../mission-scene";
 import { NumberField } from "../number-field";
 import { FieldLabel } from "./field-label";
 import type { KeyControlProps } from "./key-look";
+import { timeSays } from "./key-units";
 import { NameField } from "./name-field";
 
 export function OutputControl({ look, node, onChange }: KeyControlProps) {
@@ -64,6 +66,7 @@ export function OutputControl({ look, node, onChange }: KeyControlProps) {
 					hint="Seconds before the order is sent."
 					label="Wait"
 					range={{ min: 0, step: 0.5 }}
+					says={(value) => timeSays(numberOf(value) ?? -1)}
 				/>
 			</div>
 		</fieldset>

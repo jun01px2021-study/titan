@@ -11,6 +11,7 @@ import { type ComponentType, useId, useState } from "react";
 import { hexOfRgb, rgbOfHex } from "@/lib/mvm/colors";
 import { textOf } from "@/lib/mvm/key-nodes";
 import { BOT_CLASSES } from "@/lib/mvm/mission";
+import { FLAG_GROUPS } from "@/lib/mvm/robot-flags";
 import { classLabel } from "@/lib/mvm/robots";
 
 import { ChoiceField, PickField, TextField, ToggleField } from "../fields";
@@ -27,6 +28,7 @@ import {
 	RawControl,
 } from "./key-block-controls";
 import type { KeyControlProps } from "./key-look";
+import { fieldSays } from "./key-units";
 import { NameField, PickButton } from "./name-field";
 import { nameKindOf } from "./name-kinds";
 import { OutputControl } from "./output-control";
@@ -86,6 +88,7 @@ function NumberControl({ info, look, node, onChange }: KeyControlProps) {
 			blank={fallback || undefined}
 			onChange={onChange}
 			range={{ max, min, step: by }}
+			says={(value) => fieldSays(info, value)}
 			slider={
 				max === undefined || min === undefined
 					? undefined
@@ -143,16 +146,49 @@ function ClassControl({ look, node, onChange }: KeyControlProps) {
 }
 
 const AXES = ["X", "Y", "Z"] as const;
-const TURNS = ["Pitch", "Yaw", "Roll"] as const;
+/** Pitch, yaw and roll. */
+const TURNS = ["Up or down", "Left or right", "Sideways"] as const;
 const GAP = /\s+/;
+
+/** One of three numbers; it keeps what is typed until it loses focus. */
+function OneNumber({
+	name,
+	onChange,
+	value,
+}: {
+	name: string;
+	onChange: (text: string) => void;
+	value: string;
+}) {
+	const id = useId();
+	const [typed, setTyped] = useState<string | null>(null);
+	return (
+		<div className="grid min-w-0 gap-1">
+			<Label className="text-muted-foreground text-xs" htmlFor={id}>
+				{name}
+			</Label>
+			{/* No number pad: on an iPhone it has no minus. */}
+			<Input
+				className={TOUCH_ROW}
+				id={id}
+				onBlur={() => setTyped(null)}
+				onChange={(event) => {
+					setTyped(event.target.value);
+					onChange(event.target.value);
+				}}
+				value={typed ?? value}
+			/>
+		</div>
+	);
+}
 
 function ThreeNumbers({
 	look,
 	names,
 	node,
 	onChange,
-}: KeyControlProps & { names: readonly string[] }) {
-	const id = useId();
+	unit,
+}: KeyControlProps & { names: readonly string[]; unit: string }) {
 	const parts = textOf(node).trim().split(GAP);
 	const set = (at: number, text: string) =>
 		onChange(
@@ -163,25 +199,18 @@ function ThreeNumbers({
 	return (
 		<fieldset className="grid min-w-0 gap-1.5">
 			<legend className="mb-1.5">
-				<FieldLabel {...look} />
+				<FieldLabel {...look}>
+					<span className="text-muted-foreground text-xs">{unit}</span>
+				</FieldLabel>
 			</legend>
 			<div className="grid grid-cols-3 gap-1.5">
 				{names.map((name, at) => (
-					<div className="grid min-w-0 gap-1" key={name}>
-						<Label
-							className="text-muted-foreground text-xs"
-							htmlFor={`${id}-${name}`}
-						>
-							{name}
-						</Label>
-						<Input
-							className={TOUCH_ROW}
-							id={`${id}-${name}`}
-							inputMode="decimal"
-							onChange={(event) => set(at, event.target.value)}
-							value={parts[at] ?? ""}
-						/>
-					</div>
+					<OneNumber
+						key={name}
+						name={name}
+						onChange={(text) => set(at, text)}
+						value={parts[at] ?? ""}
+					/>
 				))}
 			</div>
 		</fieldset>
@@ -189,10 +218,10 @@ function ThreeNumbers({
 }
 
 const VectorControl = (props: KeyControlProps) => (
-	<ThreeNumbers {...props} names={AXES} />
+	<ThreeNumbers {...props} names={AXES} unit="Units" />
 );
 const AnglesControl = (props: KeyControlProps) => (
-	<ThreeNumbers {...props} names={TURNS} />
+	<ThreeNumbers {...props} names={TURNS} unit="Degrees" />
 );
 
 function ColorControl({ look, node, onChange }: KeyControlProps) {
@@ -268,11 +297,31 @@ function NameControl({ info, look, node, onChange }: KeyControlProps) {
 	);
 }
 
+const TRAIT_OPTIONS = FLAG_GROUPS.flatMap(({ flags }) =>
+	flags.map(({ flag, label }) => ({ label, value: flag as string }))
+);
+
+/** A robot's trait, under the names the robot's own settings give it. */
+function TraitControl({ look, node, onChange }: KeyControlProps) {
+	const value = textOf(node);
+	return (
+		<PickField
+			{...look}
+			onChange={onChange}
+			options={optionsFor(TRAIT_OPTIONS, value)}
+			value={value}
+		/>
+	);
+}
+
 /** Plain text, or a name when the key says it holds one. */
 function TextControl(props: KeyControlProps) {
 	const { info, look, node, onChange } = props;
 	if (nameKindOf(info)) {
 		return <NameControl {...props} />;
+	}
+	if (info.key === "Attributes") {
+		return <TraitControl {...props} />;
 	}
 	if (info.key.toLowerCase() === "item") {
 		return <ItemControl {...props} />;

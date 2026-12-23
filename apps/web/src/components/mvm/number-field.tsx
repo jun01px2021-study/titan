@@ -71,7 +71,8 @@ export function Stepper({
 					TOUCH_ROW
 				)}
 				id={id}
-				inputMode="decimal"
+				// The number pad of an iPhone has no minus.
+				inputMode={(range.min ?? -1) < 0 ? undefined : "decimal"}
 				onBlur={() => setTyped(null)}
 				onChange={(event) => {
 					setTyped(event.target.value);
