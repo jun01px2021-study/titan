@@ -288,6 +288,12 @@ static bool Ragdolls_Shows(int body, TitanRagdoll look)
 	return true;
 }
 
+/** A kill as in play: the last argument lets the damage hooks run, which are skipped by default (#1654). */
+static void Ragdolls_CheckKill(int victim, int killer)
+{
+	SDKHooks_TakeDamage(victim, killer, killer, RAGDOLL_CHECK_DAMAGE, DMG_BULLET, -1, NULL_VECTOR, NULL_VECTOR, false);
+}
+
 /**
  * Every living bot and robot dies once. Each model goes through all looks by
  * itself with a look of its own, then by an enemy with a look for its kills,
@@ -326,11 +332,12 @@ public Action Command_RagdollCheck(int args)
 			killer = GetClientTeam(bots[j]) != GetClientTeam(victim) ? bots[j] : killer;
 		}
 		// Blown to pieces without damage, a giant has no body to swap: that death stays normal.
-		bool fits = Ragdolls_Fits(victim, look) && (way != 2 || !Titan_IsGiant(victim));
+		bool giant = Titan_IsGiant(victim) || GetEntProp(victim, Prop_Send, "m_bIsMiniBoss") != 0; // a Sentry Buster too
+		bool fits = Ragdolls_Fits(victim, look) && (way != 2 || !giant);
 		if (killer != 0)
 		{
 			s_iTestKills[killer] = look;
-			SDKHooks_TakeDamage(victim, killer, killer, RAGDOLL_CHECK_DAMAGE, DMG_BULLET);
+			Ragdolls_CheckKill(victim, killer);
 			s_iTestKills[killer] = RAGDOLL_NONE;
 		}
 		else
@@ -342,7 +349,7 @@ public Action Command_RagdollCheck(int args)
 			}
 			else
 			{
-				SDKHooks_TakeDamage(victim, victim, victim, RAGDOLL_CHECK_DAMAGE, DMG_BULLET);
+				Ragdolls_CheckKill(victim, victim);
 			}
 			s_iTestOwn[victim] = RAGDOLL_NONE;
 		}
