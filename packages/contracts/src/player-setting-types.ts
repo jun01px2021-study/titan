@@ -15,6 +15,7 @@ export type SettingSectionId =
 	| "badges"
 	| "center"
 	| "chat"
+	| "feed"
 	| "general"
 	| "hud"
 	| "items"
@@ -110,6 +111,7 @@ export const PLAYER_SETTING_SECTIONS: readonly {
 	{ id: "plus", title: "Titan+" },
 	{ id: "look", title: "Look and Feel" },
 	{ id: "privacy", title: "Privacy" },
+	{ id: "feed", title: "Activity Feed" },
 	{ id: "badges", title: "Badges" },
 	{ id: "launcher", title: "Launcher" },
 ];

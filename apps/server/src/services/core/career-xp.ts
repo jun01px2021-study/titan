@@ -10,6 +10,7 @@ import { rebirthBoost } from "@hype/contracts/rebirth";
 import { type mongoose, ProfileModel } from "@hype/db";
 
 import { syncMedalsSoon } from "../medals/sync-soon";
+import { shareLevelUp } from "../social/moment-events";
 import { calculateLevel } from "./level";
 import { SHOWN_LEVEL_FIELDS, shownLevel } from "./shown-level";
 import { recordXpEntry, type XpLedgerLine } from "./xp-ledger";
@@ -97,8 +98,14 @@ export async function raiseCareerXp(
 		syncMedalsSoon(userId, session);
 	}
 	const before = shownLevel({ ...after, score: after.score - xp });
+	const now = shownLevel(after);
+	await shareLevelUp(
+		userId,
+		{ from: before.level, rebirths, to: now.level },
+		{ session }
+	);
 	return {
-		...shownLevel(after),
+		...now,
 		from: before.level,
 		restMilli,
 		score: after.score,

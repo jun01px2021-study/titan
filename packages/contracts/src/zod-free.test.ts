@@ -37,6 +37,7 @@ describe("zod-free contract entry points", () => {
 		"contributor-levels.ts",
 		"creator-limits.ts",
 		"donor-levels.ts",
+		"feed-settings.ts",
 		"maps-limits.ts",
 		"item-text-rules.ts",
 		"link-cards.ts",
@@ -69,13 +70,13 @@ describe("zod-free contract entry points", () => {
 		]);
 	});
 
-	test("player-settings.ts imports only ./player-setting-types (itself import free)", () => {
+	test("player-settings.ts imports only ./feed-settings and ./player-setting-types (both import free)", () => {
 		const source = readFileSync(
 			new URL("player-settings.ts", import.meta.url),
 			"utf8"
 		);
 		const sources = new Set([...source.matchAll(IMPORT_RE)].map((m) => m[1]));
-		expect([...sources]).toEqual(["./player-setting-types"]);
+		expect([...sources]).toEqual(["./feed-settings", "./player-setting-types"]);
 	});
 
 	test("role-levels.ts imports only the contributor and donor levels (both import free)", () => {

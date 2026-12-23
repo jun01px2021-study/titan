@@ -44,6 +44,17 @@ export const POST_KINDS = [
 	"guild_founded", // (new) a player founded a guild: refId = the guild, name and tag in `payload`
 	"season_top", // (new) a season was paid: refId = the season number, its top 3 in `payload`
 	"secret_santa", // (new) Secret Santa opened: refId = the year, `payload.year`
+	// (new, #755) a player's big moments (services/social/moment-events):
+	"rebirth", // from, to, chests, boost
+	"level_up", // a level milestone and the rebirths before it
+	"battlepass_done", // the last level of a battle pass: its name and slug
+	"achievement", // lifetime goals reached and the flair they unlock
+	"title_won", // titles of the day and regions won
+	"rare_drop", // rare items found or unboxed
+	"guild_joined", // refId = the guild, name and tag in `payload`
+	"guild_owner", // the guild was handed over: same payload
+	"coinflip_win", // big coinflips won: the last number, value and count
+	"jackpot_win", // big jackpots won: the last round, value and count
 ] as const;
 export type PostKind = (typeof POST_KINDS)[number];
 

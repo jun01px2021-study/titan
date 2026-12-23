@@ -69,6 +69,18 @@ export const siteSettingsSchema = new Schema(
 		featuredItems: { default: undefined, type: [String] },
 		/** (new) Featured stat keys in hero order (#963, @hype/contracts/featured-stats); absent is the default set. */
 		featuredStats: { default: undefined, type: [String] },
+		// (new) what the activity feed may post about the player (#755); absent is on
+		feedAchievements: { default: undefined, type: Boolean },
+		feedBattlepass: { default: undefined, type: Boolean },
+		feedCoinflips: { default: undefined, type: Boolean },
+		feedDrops: { default: undefined, type: Boolean },
+		feedGuildFounded: { default: undefined, type: Boolean },
+		feedGuildJoins: { default: undefined, type: Boolean },
+		feedGuildOwner: { default: undefined, type: Boolean },
+		feedJackpots: { default: undefined, type: Boolean },
+		feedLevels: { default: undefined, type: Boolean },
+		feedRebirths: { default: undefined, type: Boolean },
+		feedTitles: { default: undefined, type: Boolean },
 		fullWidth: { default: false, type: Boolean }, // (new) "Full width" look; replaced boxed (9 Dec 2026)
 		hideAdminLevel: { default: false, type: Boolean }, // (new) hide the admin rank and level from other players (#1242)
 		hideContributorLevel: { default: false, type: Boolean }, // (new) hide the contributor level from other players (#1242)

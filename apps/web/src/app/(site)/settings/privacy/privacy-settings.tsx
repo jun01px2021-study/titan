@@ -41,6 +41,7 @@ import { toast } from "@/lib/toast";
 import { BadgesCard } from "./badge-settings";
 
 import { BlockedPlayersList } from "./blocked-players";
+import { FeedCard } from "./feed-settings";
 
 const PRIVACY_SETTINGS = settingsIn("privacy");
 const PRIVACY_KEYS = PRIVACY_SETTINGS.map(({ key }) => key);
@@ -78,6 +79,7 @@ function TradingSettings() {
 		<>
 			<TradingCard data={data} />
 			<WebsiteCard />
+			<FeedCard />
 			<BadgesCard steamId={data.identity.steamId} />
 		</>
 	);

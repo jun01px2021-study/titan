@@ -36231,6 +36231,47 @@
 												"walletLeather": {"type":"number","enum":[0,1,2,3],"description":"Wallet Leather. Used by: site."},
 												"privateProfile": {"type":"boolean","description":"Private Profile. Used by: site."},
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
+												"feedRebirths": {"type":"boolean","description":"Rebirths. Post when you are reborn. Used by: site."},
+												"feedLevels": {
+													"type": "boolean",
+													"description": "Level Milestones. Post when you reach level 10, level 25 or any 25 levels after that. Used by: site."
+												},
+												"feedBattlepass": {
+													"type": "boolean",
+													"description": "Finished Battle Passes. Post when you reach the last level of a battle pass. Used by: site."
+												},
+												"feedAchievements": {
+													"type": "boolean",
+													"description": "Achievements. Post when you reach a goal that unlocks something, like 1,000 kills. Used by: site."
+												},
+												"feedTitles": {
+													"type": "boolean",
+													"description": "Titles Won. Post when you win a title of the day or become a region owner. Used by: site."
+												},
+												"feedDrops": {
+													"type": "boolean",
+													"description": "Rare Finds. Post when you find or unbox an item of Legendary quality or better. A private inventory never posts these. Used by: site."
+												},
+												"feedGuildFounded": {
+													"type": "boolean",
+													"description": "Founding a Guild. Post when you found a guild. Used by: site."
+												},
+												"feedGuildJoins": {
+													"type": "boolean",
+													"description": "Joining a Guild. Post when you join a guild. Used by: site."
+												},
+												"feedGuildOwner": {
+													"type": "boolean",
+													"description": "Taking Over a Guild. Post when a guild is handed over to you. Used by: site."
+												},
+												"feedCoinflips": {
+													"type": "boolean",
+													"description": "Big Coinflip Wins. Post when you win a coinflip worth $50 or more. Used by: site."
+												},
+												"feedJackpots": {
+													"type": "boolean",
+													"description": "Big Jackpot Wins. Post when you win a jackpot worth $50 or more. Used by: site."
+												},
 												"hideRoleIcons": {
 													"type": "boolean",
 													"description": "Role Icons. Show your role icons before your name in game chat: the staff star, the Titan+ heart and the Contributor diamond. Hidden, your name shows without them. True is off. Used by: site."
@@ -36339,6 +36380,17 @@
 												"walletLeather",
 												"privateProfile",
 												"privateInventory",
+												"feedRebirths",
+												"feedLevels",
+												"feedBattlepass",
+												"feedAchievements",
+												"feedTitles",
+												"feedDrops",
+												"feedGuildFounded",
+												"feedGuildJoins",
+												"feedGuildOwner",
+												"feedCoinflips",
+												"feedJackpots",
 												"hideRoleIcons",
 												"hideContributorLevel",
 												"hideAdminLevel",
@@ -36700,6 +36752,47 @@
 												"walletLeather": {"type":"number","enum":[0,1,2,3],"description":"Wallet Leather. Used by: site."},
 												"privateProfile": {"type":"boolean","description":"Private Profile. Used by: site."},
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
+												"feedRebirths": {"type":"boolean","description":"Rebirths. Post when you are reborn. Used by: site."},
+												"feedLevels": {
+													"type": "boolean",
+													"description": "Level Milestones. Post when you reach level 10, level 25 or any 25 levels after that. Used by: site."
+												},
+												"feedBattlepass": {
+													"type": "boolean",
+													"description": "Finished Battle Passes. Post when you reach the last level of a battle pass. Used by: site."
+												},
+												"feedAchievements": {
+													"type": "boolean",
+													"description": "Achievements. Post when you reach a goal that unlocks something, like 1,000 kills. Used by: site."
+												},
+												"feedTitles": {
+													"type": "boolean",
+													"description": "Titles Won. Post when you win a title of the day or become a region owner. Used by: site."
+												},
+												"feedDrops": {
+													"type": "boolean",
+													"description": "Rare Finds. Post when you find or unbox an item of Legendary quality or better. A private inventory never posts these. Used by: site."
+												},
+												"feedGuildFounded": {
+													"type": "boolean",
+													"description": "Founding a Guild. Post when you found a guild. Used by: site."
+												},
+												"feedGuildJoins": {
+													"type": "boolean",
+													"description": "Joining a Guild. Post when you join a guild. Used by: site."
+												},
+												"feedGuildOwner": {
+													"type": "boolean",
+													"description": "Taking Over a Guild. Post when a guild is handed over to you. Used by: site."
+												},
+												"feedCoinflips": {
+													"type": "boolean",
+													"description": "Big Coinflip Wins. Post when you win a coinflip worth $50 or more. Used by: site."
+												},
+												"feedJackpots": {
+													"type": "boolean",
+													"description": "Big Jackpot Wins. Post when you win a jackpot worth $50 or more. Used by: site."
+												},
 												"hideRoleIcons": {
 													"type": "boolean",
 													"description": "Role Icons. Show your role icons before your name in game chat: the staff star, the Titan+ heart and the Contributor diamond. Hidden, your name shows without them. True is off. Used by: site."
@@ -36808,6 +36901,17 @@
 												"walletLeather",
 												"privateProfile",
 												"privateInventory",
+												"feedRebirths",
+												"feedLevels",
+												"feedBattlepass",
+												"feedAchievements",
+												"feedTitles",
+												"feedDrops",
+												"feedGuildFounded",
+												"feedGuildJoins",
+												"feedGuildOwner",
+												"feedCoinflips",
+												"feedJackpots",
 												"hideRoleIcons",
 												"hideContributorLevel",
 												"hideAdminLevel",
@@ -37145,6 +37249,47 @@
 									"walletLeather": {"type":"number","enum":[0,1,2,3],"description":"Wallet Leather. Used by: site."},
 									"privateProfile": {"type":"boolean","description":"Private Profile. Used by: site."},
 									"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
+									"feedRebirths": {"type":"boolean","description":"Rebirths. Post when you are reborn. Used by: site."},
+									"feedLevels": {
+										"type": "boolean",
+										"description": "Level Milestones. Post when you reach level 10, level 25 or any 25 levels after that. Used by: site."
+									},
+									"feedBattlepass": {
+										"type": "boolean",
+										"description": "Finished Battle Passes. Post when you reach the last level of a battle pass. Used by: site."
+									},
+									"feedAchievements": {
+										"type": "boolean",
+										"description": "Achievements. Post when you reach a goal that unlocks something, like 1,000 kills. Used by: site."
+									},
+									"feedTitles": {
+										"type": "boolean",
+										"description": "Titles Won. Post when you win a title of the day or become a region owner. Used by: site."
+									},
+									"feedDrops": {
+										"type": "boolean",
+										"description": "Rare Finds. Post when you find or unbox an item of Legendary quality or better. A private inventory never posts these. Used by: site."
+									},
+									"feedGuildFounded": {
+										"type": "boolean",
+										"description": "Founding a Guild. Post when you found a guild. Used by: site."
+									},
+									"feedGuildJoins": {
+										"type": "boolean",
+										"description": "Joining a Guild. Post when you join a guild. Used by: site."
+									},
+									"feedGuildOwner": {
+										"type": "boolean",
+										"description": "Taking Over a Guild. Post when a guild is handed over to you. Used by: site."
+									},
+									"feedCoinflips": {
+										"type": "boolean",
+										"description": "Big Coinflip Wins. Post when you win a coinflip worth $50 or more. Used by: site."
+									},
+									"feedJackpots": {
+										"type": "boolean",
+										"description": "Big Jackpot Wins. Post when you win a jackpot worth $50 or more. Used by: site."
+									},
 									"hideRoleIcons": {
 										"type": "boolean",
 										"description": "Role Icons. Show your role icons before your name in game chat: the staff star, the Titan+ heart and the Contributor diamond. Hidden, your name shows without them. True is off. Used by: site."

@@ -7,7 +7,9 @@
 // no "0th" safe, no "$0" pot, no blank game mode and no "#" without a number.
 import type { PostKind } from "@hype/db";
 
+import { DESCRIBE_MOMENT } from "./moment-describe";
 import type { PostItems } from "./post-items";
+import { count, fmt, money } from "./post-words";
 
 /** Ordinal suffix (legacy `ordinal()`): 1st, 2nd, 3rd, 11th... */
 export function ordinal(n: number): string {
@@ -19,8 +21,6 @@ export function ordinal(n: number): string {
 	return `${n}${ends[n % 10]}`;
 }
 
-const money = (cents: number) =>
-	`$${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 const sgd = (amount: number) =>
 	`S$${amount.toLocaleString("en-US", {
 		maximumFractionDigits: 2,
@@ -32,10 +32,6 @@ const realMoney = (cents: number, currency: string) =>
 		maximumFractionDigits: 2,
 		minimumFractionDigits: 2,
 	})}`;
-const fmt = (n: number) => n.toLocaleString("en-US");
-/** "1 item", "3 items". */
-const count = (n: number, noun: string) =>
-	`${fmt(n)} ${noun}${n === 1 ? "" : "s"}`;
 
 /** Legacy random quips for an exploded safe (cosmetic only). */
 export const SAFE_EXPLODED_QUIPS = [
@@ -102,7 +98,7 @@ function reader(payloadRaw: unknown) {
 	return { lottery, n, p, s, safe };
 }
 
-type Reader = ReturnType<typeof reader>;
+export type Reader = ReturnType<typeof reader>;
 
 /** "Season 1 has ended" with its top 3 ("#1 Ana, #2 Bo and #3 Cy"). */
 function seasonTop({ n, p, s }: Reader): SystemDescription {
@@ -126,7 +122,7 @@ function seasonTop({ n, p, s }: Reader): SystemDescription {
 		title: `${name} has ended`,
 	};
 }
-type Describe = (r: Reader, ctx: DescribeContext) => SystemDescription;
+export type Describe = (r: Reader, ctx: DescribeContext) => SystemDescription;
 
 const casino = (
 	href: string,
@@ -229,6 +225,7 @@ const challengeLine = ({ n, s }: Reader) =>
 		: s("name");
 
 const DESCRIBE: Partial<Record<PostKind, Describe>> = {
+	...DESCRIBE_MOMENT,
 	blog: (_r, ctx) => ({
 		banner: ctx.blog?.banner || undefined,
 		href: ctx.blog ? `/blog/${ctx.blog.id}` : "/updates?type=blog",

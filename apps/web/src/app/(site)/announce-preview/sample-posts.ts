@@ -201,6 +201,116 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		},
 		"Minicrit"
 	),
+	post(
+		19,
+		"rebirth",
+		{
+			href: "/rebirth",
+			icon: "trophy",
+			subtitle: "Now Rebirth 2, earning 2x career XP.",
+			title: "Ember was reborn",
+		},
+		"Ember"
+	),
+	post(
+		20,
+		"level_up",
+		{
+			href: "/leaderboards",
+			icon: "trophy",
+			subtitle: "On the way up again after Rebirth 1.",
+			title: "Wrenchley reached level 75",
+		},
+		"Wrenchley"
+	),
+	post(
+		21,
+		"battlepass_done",
+		{
+			href: "/battlepass",
+			icon: "ticket",
+			subtitle: "All 50 levels done.",
+			title: "Sticky Sue finished the Smissmas battle pass",
+		},
+		"Sticky Sue"
+	),
+	post(
+		22,
+		"achievement",
+		{
+			href: "/settings/customization",
+			icon: "check",
+			subtitle: "Unlocks Caution tape.",
+			title: "Pocket Medic reached 1,000 kills",
+		},
+		"Pocket Medic"
+	),
+	post(
+		23,
+		"title_won",
+		{
+			href: "/titles",
+			icon: "trophy",
+			subtitle: "Gifted 14 players.",
+			title: "Noel won the title Gift Giver",
+		},
+		"Noel"
+	),
+	post(
+		24,
+		"rare_drop",
+		{
+			href: "/drops",
+			icon: "box",
+			subtitle: "Legendary quality.",
+			title: "Market Gardener unboxed Golden Frying Pan",
+		},
+		"Market Gardener"
+	),
+	post(
+		25,
+		"guild_joined",
+		{
+			href: "/guilds",
+			icon: "users",
+			subtitle: "[TANK] Tank Busters",
+			title: "Rookie joined a guild",
+		},
+		"Rookie"
+	),
+	post(
+		26,
+		"guild_owner",
+		{
+			href: "/guilds",
+			icon: "users",
+			subtitle: "[TANK] Tank Busters",
+			title: "Captain Crit now leads a guild",
+		},
+		"Captain Crit"
+	),
+	post(
+		27,
+		"coinflip_win",
+		{
+			href: "/casino/coinflips",
+			icon: "donate",
+			subtitle: "Coinflip #4,812.",
+			title: "Lucky Lou won a $182.40 coinflip",
+		},
+		"Lucky Lou"
+	),
+	post(
+		28,
+		"jackpot_win",
+		{
+			href: "/casino/jackpot/history",
+			icon: "donate",
+			subtitle: "Round #1,207. The chance to win was 8.31%.",
+			title: "High Roller won the $640 jackpot",
+		},
+		"High Roller"
+	),
 ];
 
 /** A player's own post, to see an announcement next to an ordinary one. */

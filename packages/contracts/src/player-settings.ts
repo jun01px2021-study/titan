@@ -9,13 +9,12 @@
  *
  * Not in the list: favourite servers (`/api/servers/favorites`), notification
  * and email choices (`/api/core/settings/notifications`, `/email`), profile
- * text, and what belongs to one PC (TF2 folder, downloads at once, close to
- * tray and the like), which the launcher keeps to itself.
+ * text, and what belongs to one PC (TF2 folder, tray), which the launcher keeps.
  *
- * Its types and sections are in `player-setting-types.ts`, the one import:
- * client code loads this file, so neither may import more (zod-free.test.ts).
+ * Client code loads this file: import only import-free ones (zod-free.test.ts).
  */
 
+import { FEED_SETTINGS } from "./feed-settings";
 import {
 	CHAT_PREFIXES,
 	colourNames,
@@ -407,6 +406,7 @@ export const PLAYER_SETTINGS = [
 		flag("privateProfile", "Private Profile", false),
 		flag("privateInventory", "Private Inventory", false),
 	]),
+	...rows("feed", SITE, FEED_SETTINGS),
 	// What other players see of a staff or contributor role (#1242): profiles,
 	// hover cards and names on the site, and the admin rank on the game's target
 	// panel. Game chat never shows a level (#1308); Role Icons takes the role

@@ -51,6 +51,10 @@ import {
 } from "../../services/core/settings";
 import { levelTag } from "../../services/core/shown-level";
 import { cleanPersonaName, fetchSteamSummary } from "../../services/core/steam";
+import {
+	switchedOff,
+	withdrawMoments,
+} from "../../services/social/moment-posts";
 
 /** `{ a: 1 }` under prefix "settings" → `{ "settings.a": 1 }` (partial nested update). */
 const prefixed = (prefix: string, values: Record<string, unknown>) =>
@@ -352,6 +356,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 				{ _id: profile._id },
 				{ $set: { ...$set, ...stampsForPaths(Object.keys($set)) } }
 			);
+			await withdrawMoments(profile.userId, switchedOff(body));
 			return c.json({ ok: true });
 		}
 	)

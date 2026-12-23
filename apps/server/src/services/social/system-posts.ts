@@ -25,7 +25,12 @@ export {
  * `PostItemsPayload` is the items the activity bridge adds (#840).
  */
 export interface SystemPayloads {
+	/** Lifetime goals (kills, ...) and the name of the flair each unlocks. */
+	achievement: { goals: { goal: number; item: string; stat: string }[] };
+	battlepass_done: { level: number; name: string; slug: string };
 	blog: { blogId?: string; legacyBlogId?: number };
+	/** `valueCents` is the whole pot, summed over `wins`; `number` the last one. */
+	coinflip_win: { number: number; valueCents: number; wins: number };
 	community_challenge_completed: {
 		/** The week pays by place when it ends (#1406). */
 		byPlace?: boolean;
@@ -54,6 +59,17 @@ export interface SystemPayloads {
 	} & Partial<PostItemsPayload>;
 	/** One per guild (services/guilds/founding-post): its name and tag now. */
 	guild_founded: { name: string; tag: string };
+	guild_joined: { name: string; tag: string };
+	guild_owner: { name: string; tag: string };
+	/** As `coinflip_win`, with the winner's chance in the last round. */
+	jackpot_win: {
+		chance: number;
+		round: number;
+		valueCents: number;
+		wins: number;
+	};
+	/** A milestone of the level people see; `rebirths` so far. */
+	level_up: { level: number; rebirths: number };
 	lfg: {
 		description?: string;
 		/** Imported rows: legacy lfg party id. */
@@ -100,6 +116,14 @@ export interface SystemPayloads {
 		currency?: string;
 		months: number;
 	};
+	/** The newest finds; `total` counts them all. `how` is a DropHow. */
+	rare_drop: {
+		how: string;
+		items: { name: string; quality: string }[];
+		total: number;
+	};
+	/** From rebirth `from` to `to`, now with this career XP boost. */
+	rebirth: { boost: number; chests: number; from: number; to: number };
 	safe_exploded: { safeNumber: number };
 	safe_new: { safeNumber?: number };
 	safe_status: { attempts: number; potCents: number; safeNumber: number };
@@ -118,6 +142,7 @@ export interface SystemPayloads {
 	};
 	/** Secret Santa of `year` opened (services/secret-santa/announce.ts). */
 	secret_santa: { year: number };
+	title_won: { titles: { id: string; name: string; value: number }[] };
 	user: Record<string, never>;
 }
 
