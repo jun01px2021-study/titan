@@ -38,6 +38,8 @@ export const ServerMapPayload = z
 		/** MvM popfile mission ("" elsewhere). */
 		mission: optionalText(128),
 		pluginVersion: optionalText(32),
+		/** Last free slots kept for Titan+ and staff (#1479); older plugins omit it. */
+		reserved: z.number().int().min(0).max(1000).optional(),
 		slots: count,
 		smVersion: optionalText(32),
 		totalWaves: count,

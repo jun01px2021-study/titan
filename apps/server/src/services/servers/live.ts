@@ -136,6 +136,8 @@ export interface ServerView {
 		pingId: string;
 		players: number;
 		pluginVersion: string;
+		/** Last free slots kept for Titan+ and staff (#1479). */
+		reserved?: number;
 		seeding: boolean;
 		slots: number;
 		smVersion: string;
@@ -270,6 +272,7 @@ function toView(
 					pingId: String(ping._id),
 					players: ping.players,
 					pluginVersion: ping.pluginVersion,
+					reserved: ping.reserved,
 					seeding: isSeeding(ping.map, ping.players),
 					slots: ping.slots,
 					smVersion: ping.smVersion,

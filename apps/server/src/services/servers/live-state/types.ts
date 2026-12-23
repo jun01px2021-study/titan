@@ -93,6 +93,8 @@ export interface LiveState {
 		type: string;
 	};
 	pluginVersion: string;
+	/** Last free slots kept for Titan+ and staff (#1479); absent in old documents. */
+	reserved?: number;
 	revision: number;
 	serverId: ObjectId;
 	since: Date | null;
@@ -129,6 +131,8 @@ export interface SnapshotInput {
 	}[];
 	players: number;
 	pluginVersion: string;
+	/** Last free slots kept for Titan+ and staff (#1479); older plugins omit it. */
+	reserved?: number;
 	slots: number;
 	smVersion: string;
 	status: string;
@@ -147,6 +151,7 @@ export type PluginChange =
 			map: string;
 			mission: string;
 			pluginVersion: string;
+			reserved?: number;
 			slots: number;
 			smVersion: string;
 			totalWaves: number;

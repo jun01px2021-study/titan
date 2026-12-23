@@ -19,6 +19,7 @@ import {
 import { bestPing, places } from "./browser-places";
 
 import { ids, ok, point, readings, server } from "./server-fixtures";
+import { plusSeats, statusOf } from "./server-status";
 
 const all: Filters = { ...NO_FILTERS };
 
@@ -243,6 +244,24 @@ describe("order", () => {
 		expect(bestRow(rows)?.server.id).toBe("3");
 		const closed = rows.filter((r) => ["4", "6", "7"].includes(r.server.id));
 		expect(bestRow(closed)).toBeNull();
+	});
+
+	test("only Titan+ seats left: after a server with room, before a full one (#1479)", () => {
+		const kept = toRows(
+			[
+				server(1, { people: 24 }),
+				server(2, { people: 22, reserved: 2 }),
+				server(3, { people: 0, reserved: 2 }),
+				server(4, { people: 21, reserved: 2 }),
+			],
+			new Map()
+		);
+		expect(kept.map(plusSeats)).toEqual([0, 2, 0, 0]);
+		expect(ids(visibleRows(kept, all))).toEqual(["4", "3", "2", "1"]);
+		expect(kept[1] && statusOf(kept[1])).toMatchObject({
+			label: "Titan+ seats left",
+			open: 2,
+		});
 	});
 });
 

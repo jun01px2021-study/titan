@@ -24,7 +24,8 @@ free, keyless and works whatever plugin a server runs.
 
 One document per server (unique `serverId`), updated in place. Fields: `online`, `since` (last
 online/offline transition), `downSince` (when the last outage began), `lastSeenAt`, `map`, `mission`, `status`, `currentWave`,
-`totalWaves`, `players`, `connecting`, `bots`, `slots`, `locked`, `hostname`, the three
+`totalWaves`, `players`, `connecting`, `bots`, `slots`, `reserved` (last free slots kept for Titan+ and staff,
+from the plugin), `locked`, `hostname`, the three
 versions, `playerList` (steamId, name, team, class, score, joinedAt), `left` (recent departures),
 `a2s` and `plugin` telemetry, and `stamps`: which source last set each part (`info`, `counts`,
 `list`, `round`, `versions`) with its order key.

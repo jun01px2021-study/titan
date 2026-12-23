@@ -922,6 +922,11 @@ Payload:
       "type": "string",
       "maxLength": 128
     },
+    "reserved": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
     "slots": {
       "default": 0,
       "type": "integer",
@@ -1024,6 +1029,11 @@ Payload:
     "pluginVersion": {
       "type": "string",
       "maxLength": 128
+    },
+    "reserved": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
     },
     "slots": {
       "default": 0,

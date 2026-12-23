@@ -31,6 +31,7 @@ import {
 	TimeOnMap,
 	useRotations,
 } from "./server-rotation";
+import { plusSeats } from "./server-status";
 import { SponsorChip } from "./sponsor-chip";
 import type { LivePlayer } from "./types";
 import type { ListFavorites } from "./use-favorites";
@@ -120,9 +121,12 @@ function Faces({ bots, players }: { bots: number; players: LivePlayer[] }) {
 function Seats({ row }: { row: Row }) {
 	const { humans, connecting, bots, slots, occupancy } = row;
 	const full = occupancy === "full";
+	const kept = plusSeats(row);
 	let note: string | null = null;
 	if (full) {
 		note = "Full";
+	} else if (kept > 0) {
+		note = `Last ${kept} for Titan+`;
 	} else if (connecting > 0) {
 		note = `${connecting} joining`;
 	} else if (bots > 0) {

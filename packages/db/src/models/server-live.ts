@@ -157,6 +157,8 @@ const serverLiveSchema = new Schema(
 		playerList: { default: [], type: [livePlayerSchema] },
 		players: { default: 0, min: 0, type: Number },
 		pluginVersion: { default: "", type: String },
+		/** Last free slots kept for Titan+ and staff (#1479; plugin only). */
+		reserved: { default: 0, min: 0, type: Number },
 		/** Bumped on every change readers can see; the browser push keys on it. */
 		revision: { default: 0, min: 0, type: Number },
 		serverId: { ref: "GameServer", required: true, type: ObjectId },

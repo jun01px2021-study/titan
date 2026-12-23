@@ -66,6 +66,8 @@ export interface HeartbeatInput {
 	}[];
 	players: number;
 	pluginVersion: string;
+	/** Last free slots kept for Titan+ and staff (#1479); older plugins omit it. */
+	reserved?: number;
 	slots: number;
 	smVersion: string;
 	status: string;

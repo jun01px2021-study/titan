@@ -293,6 +293,54 @@ describe("plugin events", () => {
 	});
 });
 
+describe("reserved slots (#1479)", () => {
+	const snapshot = (reserved?: number): PluginChange => ({
+		kind: "snapshot",
+		...heartbeatInput(reserved === undefined ? {} : { reserved }),
+	});
+
+	test("a snapshot sets them while A2S is fresh, and readers see the change", () => {
+		const doc = applyA2sAnswer(fresh(), answer(), at(0));
+		const before = visibleDigest(doc);
+		apply(doc, snapshot(2), mark(1, 5), 5);
+		expect(doc.reserved).toBe(2);
+		expect(visibleDigest(doc)).not.toBe(before);
+	});
+
+	test("an older snapshot changes nothing; a plugin without them means none", () => {
+		const doc = fresh();
+		apply(doc, snapshot(2), mark(5), 5);
+		apply(doc, snapshot(1), mark(4), 5);
+		expect(doc.reserved).toBe(2);
+		apply(doc, snapshot(), mark(6), 6);
+		expect(doc.reserved).toBe(0);
+	});
+
+	test("a map start brings the number of the new map", () => {
+		const doc = fresh();
+		apply(doc, snapshot(2), mark(1), 1);
+		apply(
+			doc,
+			{
+				gameVersion: "",
+				hostname: "",
+				kind: "map",
+				locked: false,
+				map: "mvm_decoy",
+				mission: "",
+				pluginVersion: "",
+				reserved: 1,
+				slots: 10,
+				smVersion: "",
+				totalWaves: 6,
+			},
+			mark(2),
+			2
+		);
+		expect(doc).toMatchObject({ map: "mvm_decoy", reserved: 1 });
+	});
+});
+
 describe("reconcile snapshot", () => {
 	const snapshot = (steamIds: string[]): PluginChange => ({
 		kind: "snapshot",
