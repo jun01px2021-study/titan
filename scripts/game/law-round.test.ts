@@ -9,10 +9,13 @@ import {
 	OTHER_SIDE_CODES,
 	ROUND_END_CODES,
 } from "../../apps/server/src/services/game/core/round-codes";
-import { GAME_MODES } from "../../packages/contracts/src/game-modes";
+import {
+	GAME_MODE_OBJECTIVES,
+	GAME_MODES,
+} from "../../packages/contracts/src/game-modes";
 import { codes, source } from "./sent-law-codes";
 
-const QUOTED = /"([a-z_*]+)"/gu;
+const QUOTED = /"([a-z0-9_*]+)"/gu;
 
 /** The strings of `stock char <name>[][] = { ... };` in round.inc. */
 function listOf(name: string): string[] {
@@ -31,7 +34,8 @@ describe("one rule for who is in the round", () => {
 	});
 
 	test("every listed code is one the plugins know", () => {
-		const known = [...codes.values()];
+		// titan-law's own codes, and the objectives in the game modes' ini files.
+		const known = [...codes.values(), ...Object.keys(GAME_MODE_OBJECTIVES)];
 		for (const code of [...ROUND_END_CODES, ...OTHER_SIDE_CODES]) {
 			const start = code.replace("*", "");
 			expect(known.some((c) => c?.startsWith(start))).toBe(true);
