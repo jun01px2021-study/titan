@@ -6,6 +6,7 @@ import { SearchIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { useSectionVisit } from "@/hooks/use-news";
 
 import { type InitialShelves, ShopShelves } from "./front/shop-shelves";
 import { ShopBrowse } from "./shop-browse";
@@ -66,6 +67,7 @@ export function ShopView({
 	);
 	useSettledSearch(text, view, change);
 	useShopUrl(view, look);
+	const newIds = useSectionVisit("shop");
 
 	const isInitialView =
 		view.kind === initialKind && sameFilters(initialFilters, view);
@@ -90,9 +92,12 @@ export function ShopView({
 						value={text}
 					/>
 				</div>
-				{front ? <ShopShelves initial={front} onInspect={setInspect} /> : null}
+				{front ? (
+					<ShopShelves initial={front} newIds={newIds} onInspect={setInspect} />
+				) : null}
 				<ShopBrowse
 					initialData={isInitialView ? initialData : undefined}
+					newIds={newIds}
 					onChange={change}
 					onInspect={setInspect}
 					onLook={setLook}

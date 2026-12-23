@@ -3,7 +3,13 @@
 // the account. titan.tf and the launcher draw the same counters from it.
 
 /** The parts of the site that count what is new. */
-export const NEWS_SECTIONS = ["daily", "campaign", "contract-market"] as const;
+export const NEWS_SECTIONS = [
+	"daily",
+	"campaign",
+	"contract-market",
+	"shop",
+	"supply",
+] as const;
 export type NewsSection = (typeof NEWS_SECTIONS)[number];
 
 export const NEWS_PATH = "/api/me/news";
@@ -13,6 +19,8 @@ export const NEWS_HREF: Record<NewsSection, string> = {
 	campaign: "/contracts/campaign",
 	"contract-market": "/contracts/bounties",
 	daily: "/contracts/daily",
+	shop: "/shop",
+	supply: "/supply",
 };
 
 /** What a section is called where a player turns its counter on or off. */
@@ -31,6 +39,14 @@ export const NEWS_LABEL: Record<
 	daily: {
 		description: "New daily and side contracts.",
 		title: "Daily contracts",
+	},
+	shop: {
+		description: "Items added to the shop.",
+		title: "Shop",
+	},
+	supply: {
+		description: "Offers that opened or were restocked.",
+		title: "Supply Store",
 	},
 };
 

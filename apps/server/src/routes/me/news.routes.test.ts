@@ -31,11 +31,19 @@ const {
 	ProfileModel,
 	SectionSeenModel,
 	SessionModel,
+	SupplyOfferModel,
 	UserModel,
 } = await import("@hype/db");
 const { createApp } = await import("../../app");
 const { auth } = await import("../../services");
 const { ENV } = await import("../../env.server");
+const { makeItem } = await import("../../services/commerce/test-helpers");
+const { restockOffer } = await import(
+	"../../services/commerce/supply/offer-admin"
+);
+const { makeOffer } = await import(
+	"../../services/commerce/supply/supply-fixtures"
+);
 const { newSince } = await import("../../services/whats-new/news");
 const { clearCache } = await import("../../services/stats/cache");
 const { questOf, seedContract } = await import(
@@ -228,6 +236,39 @@ describe("what counts as new", () => {
 		);
 		const daily = await section(await login(user.id), "daily");
 		expect(daily?.ids).toEqual([playerQuestId]);
+	});
+
+	test("an item added to the shop is counted, one it does not sell is not", async () => {
+		await makeItem({ name: "Old hat" });
+		const user = await makeUser();
+		const hat = await makeItem({ name: "New hat" });
+		await makeItem({ name: "Not for sale", price: 0 });
+		await makeItem({ name: "Retired", retiredAt: new Date() });
+		expect((await section(user, "shop"))?.ids).toEqual([hat]);
+	});
+
+	test("a supply offer is news when it opens, not before and not once over", async () => {
+		const user = await makeUser();
+		const now = Date.now();
+		const open = await makeOffer({ startsAt: new Date(now) });
+		await makeOffer({ startsAt: new Date(now + HOUR) });
+		await makeOffer({ endsAt: new Date(now), startsAt: new Date(now) });
+		const soldOut = await makeOffer({ startsAt: new Date(now), stock: 1 });
+		await SupplyOfferModel.updateOne({ _id: soldOut }, { stockRemaining: 0 });
+		const deal = await makeOffer({ startsAt: new Date(now) });
+		await SupplyOfferModel.updateOne({ _id: deal }, { rotation: "deal" });
+		expect((await section(user, "supply"))?.ids).toEqual([open]);
+	});
+
+	test("a restocked offer is news again to who saw it", async () => {
+		const user = await makeUser();
+		const offer = await makeOffer({ startsAt: new Date(), stock: 1 });
+		const at = (await section(user, "supply"))?.at ?? "";
+		await see(user, "supply", at);
+		expect(await section(user, "supply")).toBeUndefined();
+		const actor = { id: new mongoose.Types.ObjectId(), name: "Staff" };
+		await restockOffer({ actor, isRoot: true }, offer, 5, "more arrived");
+		expect((await section(user, "supply"))?.ids).toEqual([offer]);
 	});
 
 	test("what is dated after the list was read waits for the next list", () => {

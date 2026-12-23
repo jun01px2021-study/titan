@@ -66,9 +66,12 @@ function useShopFront(initial: ShopFront | undefined) {
  */
 export function ShopShelves({
 	initial,
+	newIds,
 	onInspect,
 }: {
 	initial: InitialShelves;
+	/** Items that came since the player's last visit (#1559): shown first. */
+	newIds: ReadonlySet<string>;
 	onInspect: (itemId: string) => void;
 }) {
 	const { query, setEnded } = useShopFront(initial.front);
@@ -83,9 +86,17 @@ export function ShopShelves({
 		supply.refetch();
 	};
 	const deals = front?.deals ?? null;
+	const newItems = front?.newItems ?? [];
+	const newShelf =
+		newItems.length > 0 ? (
+			<NewShelf items={newItems} newIds={newIds} onInspect={onInspect} />
+		) : null;
+	// Something came since the last visit: the New shelf goes on top.
+	const newOnTop = newItems.some((item) => newIds.has(item.id));
 	return (
 		<>
 			{front || query.isError ? null : <ShelvesSkeleton />}
+			{newOnTop ? newShelf : null}
 			{front && deals && deals.items.length > 0 ? (
 				<DealsShelf
 					deals={deals}
@@ -107,9 +118,7 @@ export function ShopShelves({
 					page={page}
 				/>
 			) : null}
-			{front && front.newItems.length > 0 ? (
-				<NewShelf items={front.newItems} onInspect={onInspect} />
-			) : null}
+			{newOnTop === false ? newShelf : null}
 			{front && front.popular.length > 0 ? (
 				<PopularShelf items={front.popular} onInspect={onInspect} />
 			) : null}

@@ -101,6 +101,7 @@ export function ShopGrid({
 	siteMatches,
 	faded,
 	below,
+	newIds,
 	onInspect,
 }: {
 	state: {
@@ -116,6 +117,8 @@ export function ShopGrid({
 	faded: boolean;
 	/** Under the front page's shelves: no picture loads ahead of theirs. */
 	below: boolean;
+	/** Items that came since the player's last visit (#1559). */
+	newIds: ReadonlySet<string>;
 	onInspect: (itemId: string) => void;
 }) {
 	const equipDialog = useEquipDialog();
@@ -154,6 +157,7 @@ export function ShopGrid({
 								/>
 							}
 							footer={<TileFooter item={item} onEquip={equipDialog.equip} />}
+							isNew={newIds.has(item.id)}
 							item={item}
 							key={item.id}
 							onInspect={() => onInspect(item.id)}

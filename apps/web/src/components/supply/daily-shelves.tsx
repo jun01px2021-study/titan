@@ -34,11 +34,13 @@ function NextRotation({
 }
 
 function DailyShelf({
+	newIds,
 	picks,
 	page,
 	onOrder,
 	onExpire,
 }: {
+	newIds: ReadonlySet<string>;
 	picks: Picks;
 	page: SupplyPage;
 	onOrder: (offer: SupplyOffer) => void;
@@ -62,6 +64,7 @@ function DailyShelf({
 			/>
 			{picks.current.length > 0 ? (
 				<OfferGrid
+					newIds={newIds}
 					offers={picks.current}
 					onExpire={onExpire}
 					onOrder={onOrder}
@@ -74,6 +77,7 @@ function DailyShelf({
 					<h3 className="font-semibold text-muted-foreground text-sm">Ended</h3>
 					<OfferGrid
 						compact
+						newIds={newIds}
 						offers={picks.ended}
 						onExpire={onExpire}
 						onOrder={onOrder}
@@ -92,11 +96,14 @@ function DailyShelf({
  * picks. The daily deals are on the shop's front page.
  */
 export function DailyShelves({
+	newIds,
 	split,
 	page,
 	onOrder,
 	onExpire,
 }: {
+	/** Offers that came since the player's last visit (#1559). */
+	newIds: ReadonlySet<string>;
 	split: DailySplit;
 	page: SupplyPage;
 	onOrder: (offer: SupplyOffer) => void;
@@ -104,6 +111,7 @@ export function DailyShelves({
 }) {
 	return split.drop ? (
 		<DailyShelf
+			newIds={newIds}
 			onExpire={onExpire}
 			onOrder={onOrder}
 			page={page}

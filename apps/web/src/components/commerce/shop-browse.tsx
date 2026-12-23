@@ -66,6 +66,7 @@ function BrowseSection({
 export function ShopBrowse({
 	view,
 	initialData,
+	newIds,
 	titled,
 	onChange,
 	onInspect,
@@ -74,6 +75,8 @@ export function ShopBrowse({
 	view: ShopGridView;
 	/** Catalogue page for `view`, when the server page fetched it. */
 	initialData: Paged<ShopItem> | undefined;
+	/** Items that came since the player's last visit (#1559). */
+	newIds: ReadonlySet<string>;
 	/** Under the front page's shelves: with a title of its own. */
 	titled: boolean;
 	onChange: (patch: Partial<ShopGridView>) => void;
@@ -193,6 +196,7 @@ export function ShopBrowse({
 					below={titled}
 					faded={list.isPlaceholderData && !favouritesOnly}
 					favouritesOnly={favouritesOnly}
+					newIds={newIds}
 					onInspect={onInspect}
 					siteMatches={perks.length > 0}
 					state={shownState}

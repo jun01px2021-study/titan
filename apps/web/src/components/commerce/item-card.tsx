@@ -9,6 +9,7 @@ import { ItemSoundChip } from "@/components/items/preview/item-sound";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { canLookOf } from "@/components/paint/paint-look";
 import { PaintSwatch } from "@/components/paint/paint-swatch";
+import { NewMark } from "@/components/site/new-mark";
 import { isSoundItemType } from "@/lib/item-sounds";
 
 import { ItemImage, QualityTag } from "./item-visuals";
@@ -22,6 +23,7 @@ export function ItemCard({
 	footer,
 	className,
 	corner,
+	isNew = false,
 	priority,
 }: {
 	item: ShopItem;
@@ -32,6 +34,8 @@ export function ItemCard({
 	className?: string;
 	/** Top-left control over the image (e.g. the favourite heart). */
 	corner?: ReactNode;
+	/** It came since the player's last visit (#1559). */
+	isNew?: boolean;
 }) {
 	// A Paint Can's paint, beside its quality (#1357).
 	const paint = canLookOf(item);
@@ -74,7 +78,8 @@ export function ItemCard({
 						lines={2}
 						name={item.name}
 					/>
-					<div className="flex items-center gap-1.5">
+					<div className="flex flex-wrap items-center gap-1.5">
+						{isNew ? <NewMark /> : null}
 						<QualityTag quality={item.quality} />
 						{paint ? (
 							<PaintSwatch className="size-3.5" spec={paint.spec} />

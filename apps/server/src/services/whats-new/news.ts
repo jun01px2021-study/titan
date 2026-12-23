@@ -18,6 +18,8 @@ import {
 import {
 	type NewList,
 	newCampaigns,
+	newInShop,
+	newInSupplyStore,
 	newOnContractMarket,
 	oldestNews,
 } from "./lists";
@@ -71,6 +73,8 @@ const LISTS: Record<
 	campaign: newCampaigns,
 	"contract-market": newOnContractMarket,
 	daily: newDailies,
+	shop: newInShop,
+	supply: newInSupplyStore,
 };
 
 /**

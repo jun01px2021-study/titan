@@ -10,6 +10,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { NAME_WRAP } from "@/components/items/item-name";
 import { fromBasic } from "@/components/items/preview/preview-from";
+import { NewMark } from "@/components/site/new-mark";
 import { RelativeTime } from "@/components/site/relative-time";
 import { formatNumber } from "@/lib/format";
 
@@ -199,10 +200,12 @@ const STATE_CHIP: Partial<Record<SupplyOffer["state"], string>> = {
 function OfferHeading({
 	offer,
 	compact,
+	isNew,
 	quiet,
 }: {
 	offer: SupplyOffer;
 	compact: boolean;
+	isNew: boolean;
 	quiet: boolean;
 }) {
 	const chip = STATE_CHIP[offer.state];
@@ -210,6 +213,7 @@ function OfferHeading({
 	return (
 		<div className="space-y-1.5">
 			<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+				{isNew ? <NewMark /> : null}
 				{offer.exclusive ? (
 					<span className="rounded-full bg-brand px-2 py-0.5 font-semibold text-brand-foreground text-xs">
 						Only here
@@ -362,6 +366,7 @@ export function OfferCard({
 	onOrder,
 	onExpire,
 	compact = false,
+	isNew = false,
 	priority = false,
 }: {
 	offer: SupplyOffer;
@@ -371,6 +376,8 @@ export function OfferCard({
 	/** A countdown on the card reached zero: refetch. */
 	onExpire?: () => void;
 	compact?: boolean;
+	/** It opened or was restocked since the player's last visit (#1559). */
+	isNew?: boolean;
 	/** First-row card: load its art eagerly. */
 	priority?: boolean;
 }) {
@@ -394,7 +401,12 @@ export function OfferCard({
 				priority={priority}
 				quiet={quiet}
 			/>
-			<OfferHeading compact={compact} offer={offer} quiet={quiet} />
+			<OfferHeading
+				compact={compact}
+				isNew={isNew}
+				offer={offer}
+				quiet={quiet}
+			/>
 			{offer.stock ? <StockBar stock={offer.stock} /> : null}
 			<div className="space-y-1">
 				<WindowLine offer={offer} onExpire={onExpire} serverNow={serverNow} />

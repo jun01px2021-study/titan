@@ -9,8 +9,12 @@ import {
 	type mongoose,
 	PlayerContractModel,
 	STAFF_CONTRACT_FILTER,
+	StoreItemModel,
+	SupplyOfferModel,
 } from "@hype/db";
 
+import { shopCatalogFilter } from "../commerce/items";
+import { stateFilter } from "../commerce/supply/offer-list";
 import { liveOfferGroups } from "../game/challenges-contracts/contract-offers";
 import { cached } from "../stats/cache";
 
@@ -113,4 +117,33 @@ export const newCampaigns = list("campaign", async (now) => {
 		{ unlockAt: 1 }
 	).lean<{ _id: Id; unlockAt: Date }[]>();
 	return rows.map((row) => ({ at: row.unlockAt, id: String(row._id) }));
+});
+
+/** Items that joined the shop's catalogue. */
+export const newInShop = list("shop", async (now) => {
+	const rows = await StoreItemModel.find(
+		{ ...shopCatalogFilter, createdAt: { $gt: oldestNews(now), $lte: now } },
+		{ createdAt: 1 }
+	).lean<{ _id: Id; createdAt: Date }[]>();
+	return rows.map((row) => ({ at: row.createdAt, id: String(row._id) }));
+});
+
+/**
+ * Offers on sale now that opened, or got more stock from staff. The daily
+ * deals are on the shop's page and new every day: they are not counted.
+ */
+export const newInSupplyStore = list("supply", async (now) => {
+	const recent = { $gt: oldestNews(now), $lte: now };
+	const rows = await SupplyOfferModel.find(
+		{
+			...stateFilter("live", now),
+			$or: [{ startsAt: recent }, { restockedAt: recent }],
+			rotation: { $ne: "deal" },
+		},
+		{ restockedAt: 1, startsAt: 1 }
+	).lean<{ _id: Id; restockedAt?: Date | null; startsAt: Date }[]>();
+	return rows.map(({ _id, restockedAt, startsAt }) => ({
+		at: restockedAt && restockedAt > startsAt ? restockedAt : startsAt,
+		id: String(_id),
+	}));
 });

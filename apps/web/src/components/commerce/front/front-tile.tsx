@@ -7,6 +7,7 @@ import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { ItemName } from "@/components/items/item-name";
 import { ItemSoundChip } from "@/components/items/preview/item-sound";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { NewMark } from "@/components/site/new-mark";
 import { isSoundItemType } from "@/lib/item-sounds";
 
 import type { ShopItem } from "../types";
@@ -27,6 +28,7 @@ export function FrontTile({
 	artClassName,
 	priceClassName,
 	creator,
+	isNew = false,
 }: {
 	item: ShopItem;
 	onInspect: (itemId: string) => void;
@@ -35,6 +37,8 @@ export function FrontTile({
 	priceClassName?: string;
 	/** Workshop items: who made it, in place of the quality. */
 	creator?: string | null;
+	/** It came since the player's last visit (#1559). */
+	isNew?: boolean;
 }) {
 	const name = plainText(item.name);
 	const open = () => onInspect(item.id);
@@ -81,6 +85,7 @@ export function FrontTile({
 				onClick={open}
 				type="button"
 			>
+				{isNew ? <NewMark /> : null}
 				<ItemName className="font-medium text-sm" lines={2} name={item.name} />
 				{creator ? (
 					<span className="line-clamp-1 text-muted-foreground text-xs">

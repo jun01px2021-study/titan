@@ -6,6 +6,7 @@ import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 
 import { SectionTitle } from "@/components/supply/section-title";
+import { newFirst } from "@/hooks/use-news";
 
 import { SWIPE_ROW } from "./deals-shelf";
 import { FrontTile } from "./front-tile";
@@ -21,9 +22,12 @@ function shownAt(index: number) {
 /** The newest items. */
 export function NewShelf({
 	items,
+	newIds,
 	onInspect,
 }: {
 	items: ShopFront["newItems"];
+	/** Items that came since the player's last visit (#1559): marked, and first. */
+	newIds: ReadonlySet<string>;
 	onInspect: (itemId: string) => void;
 }) {
 	return (
@@ -40,13 +44,14 @@ export function NewShelf({
 			</div>
 			<div className="md:grid md:grid-cols-4 md:gap-3 lg:grid-cols-6">
 				<div className={SWIPE_ROW}>
-					{items.map((item, index) => (
+					{newFirst(items, (item) => newIds.has(item.id)).map((item, index) => (
 						<FrontTile
 							className={cn(
 								"w-39 shrink-0 snap-start md:w-auto",
 								shownAt(index)
 							)}
 							creator={item.creator}
+							isNew={newIds.has(item.id)}
 							item={item}
 							key={item.id}
 							onInspect={onInspect}
