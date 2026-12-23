@@ -40931,6 +40931,64 @@
 				"tags": ["inventory"]
 			}
 		},
+		"/api/inventory/places/{itemId}": {
+			"get": {
+				"operationId": "get_api_inventory_places_itemId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"book": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"collected":{"type":"boolean"},"copyId":{"type":["string","null"]},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+													"required": ["collected","copyId","xp"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"itemId": {"type":"string"},
+										"market": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {"listed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"lowest":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}},
+													"required": ["listed","lowest"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"owned": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"shop": {"type":["string","null"]}
+									},
+									"required": ["book","itemId","market","owned","shop"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": ["NOT_FOUND"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["inventory"],
+				"summary": "Where an item is on the site",
+				"parameters": [{"in":"path","name":"itemId","required":true,"schema":{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,9})$"}},{"in":"query","name":"copy","required":false,"schema":{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,12})$"}}]
+			}
+		},
 		"/api/inventory/red-packet": {
 			"get": {
 				"operationId": "get_api_inventory_red_packet",
@@ -41018,7 +41076,9 @@
 				"tags": ["inventory"],
 				"parameters": [
 					{"in":"path","name":"user","required":true,"schema":{"type":"string"}},
+					{"in":"query","name":"book","required":false,"schema":{"type":"string","enum":["in","missing"]}},
 					{"in":"query","name":"category","required":false,"schema":{"type":"string","maxLength":64}},
+					{"in":"query","name":"item","required":false,"schema":{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,9})$"}},
 					{"in":"query","name":"limit","required":false,"schema":{"default":200,"type":"integer","minimum":1,"maximum":500}},
 					{"in":"query","name":"mode","required":false,"schema":{"default":"inspect","type":"string","enum":["inspect","sell","favourite","group","delete"]}},
 					{"in":"query","name":"order","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":8}},

@@ -18,8 +18,10 @@ import { grantItems } from "./testing";
 setupInventoryDatabase();
 
 let owner: Owner;
+let me: mongoose.Types.ObjectId;
 beforeEach(async () => {
 	owner = currentOwner();
+	me = new mongoose.Types.ObjectId(String(owner.userId));
 	await MarketListingModel.deleteMany({});
 });
 
@@ -53,7 +55,7 @@ describe("what everyone sees", () => {
 			[700, 500].map((price) => ({
 				itemId: item._id,
 				price,
-				sellerId: owner.userId,
+				sellerId: me,
 				status: "active",
 			}))
 		);
@@ -89,14 +91,10 @@ describe("the collection book", () => {
 			owned: 2,
 		};
 		const ref = String(item._id);
-		expect(await itemPlaces(ref, owner.userId, String(id))).toMatchObject(
-			ready
-		);
-		expect(
-			await itemPlaces(ref, owner.userId, String(row?.serial))
-		).toMatchObject(ready);
+		expect(await itemPlaces(ref, me, String(id))).toMatchObject(ready);
+		expect(await itemPlaces(ref, me, String(row?.serial))).toMatchObject(ready);
 		// Without a copy there is nothing to use up, only the place in the book.
-		expect((await itemPlaces(ref, owner.userId))?.book?.copyId).toBeNull();
+		expect((await itemPlaces(ref, me))?.book?.copyId).toBeNull();
 	});
 
 	test("an item in the book is marked, and no second copy goes in", async () => {
@@ -104,7 +102,7 @@ describe("the collection book", () => {
 		const [first, second] = await grantItems(owner, item._id, 2);
 		await slotIntoCollection(owner, String(first));
 		expect(
-			await itemPlaces(String(item._id), owner.userId, String(second))
+			await itemPlaces(String(item._id), me, String(second))
 		).toMatchObject({
 			book: { collected: true, copyId: null },
 			owned: 1,
@@ -119,7 +117,7 @@ describe("the collection book", () => {
 			userId: new mongoose.Types.ObjectId(),
 		};
 		const [theirs] = await grantItems(other, item._id);
-		expect(await itemPlaces(ref, owner.userId, String(theirs))).toMatchObject({
+		expect(await itemPlaces(ref, me, String(theirs))).toMatchObject({
 			book: { copyId: null },
 			owned: 0,
 		});
@@ -128,7 +126,7 @@ describe("the collection book", () => {
 			{ _id: present },
 			{ $set: { wrap: { at: new Date(), by: other.userId } } }
 		);
-		expect(await itemPlaces(ref, owner.userId, String(present))).toMatchObject({
+		expect(await itemPlaces(ref, me, String(present))).toMatchObject({
 			book: { copyId: null },
 			owned: 0,
 		});
@@ -138,7 +136,7 @@ describe("the collection book", () => {
 		const free = await trail({ price: 0 });
 		const [id] = await grantItems(owner, free._id);
 		expect(
-			(await itemPlaces(String(free._id), owner.userId, String(id)))?.book
+			(await itemPlaces(String(free._id), me, String(id)))?.book
 		).toBeNull();
 	});
 
