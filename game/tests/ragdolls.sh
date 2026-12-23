@@ -66,9 +66,13 @@ pass() { # name, passes done before
 	send ragdoll_test
 	wait_for 120 'Ragdoll test: done' "$2" || die "$1: the rounds did not end"
 	sleep 2
-	smlog | tail -n +$((before + 1)) | sed -n 's/^.*\(Death Ragdoll check: .* on .*\)$/\1/p' >"$OUT/$1.txt"
+	smlog | tail -n +$((before + 1)) | sed -n 's/^.*\(Death Ragdoll check: .* on .*\)$/\1/p' | grep -vE ' on player (scout|soldier|pyro|demo|engineer|medic|sniper|spy) ' >"$OUT/$1.txt" # other bots of the game
 	sed 's/.* on //; s/ (.*): / | /' "$OUT/$1.txt" | sort | uniq -c
 }
+send ragdoll_parts
+wait_for 20 'Ragdoll parts: end' 1 || die "the parts of the models were not read"
+smlog | grep -oE 'Ragdoll (parts|file): .*' | tee "$OUT/parts.txt"
+! grep -q ': 0 solids' "$OUT/parts.txt" || die "a robot's model has no parts"
 pass fault 1
 TWICE=$(grep -c ': 2 bodies' "$OUT/fault.txt" || true)
 ((TWICE > 0)) || die "with the old fault the check still counts one body"

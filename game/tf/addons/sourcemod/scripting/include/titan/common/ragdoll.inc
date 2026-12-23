@@ -80,6 +80,22 @@ enum struct TitanRagdollParts
 	bool head;
 }
 
+/** Read past `count` bytes. Forward only: the version with Seek found no parts on a real server (#1654). */
+static stock bool Titan_SkipBytes(File file, int count)
+{
+	int bytes[512];
+	while (count > 0)
+	{
+		int chunk = count < sizeof(bytes) ? count : sizeof(bytes);
+		if (file.Read(bytes, chunk, 1) != chunk)
+		{
+			return false;
+		}
+		count -= chunk;
+	}
+	return count == 0;
+}
+
 /** Read the parts of `model` (.mdl). A model without a .phy has none. */
 stock void Titan_ReadRagdollParts(const char[] model, TitanRagdollParts parts)
 {
@@ -96,10 +112,10 @@ stock void Titan_ReadRagdollParts(const char[] model, TitanRagdollParts parts)
 	}
 	// The header (its own size, an id, the number of solids, a checksum), each solid with its size, then text.
 	int header, id, solids, size;
-	bool read = file.ReadInt32(header) && file.ReadInt32(id) && file.ReadInt32(solids) && file.Seek(header, SEEK_SET);
+	bool read = file.ReadInt32(header) && file.ReadInt32(id) && file.ReadInt32(solids) && Titan_SkipBytes(file, header - 12);
 	for (int i = 0; read && i < solids; i++)
 	{
-		read = file.ReadInt32(size) && size >= 0 && file.Seek(size, SEEK_CUR);
+		read = file.ReadInt32(size) && Titan_SkipBytes(file, size);
 	}
 	while (read && file.ReadLine(line, sizeof(line)))
 	{

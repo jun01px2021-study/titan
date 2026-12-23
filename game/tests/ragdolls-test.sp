@@ -50,6 +50,7 @@ public void OnPluginStart()
 	Ragdolls_Init();
 	HookEvent("player_death", Event_Death);
 	RegServerCmd("ragdoll_test", Command_Test);
+	RegServerCmd("ragdoll_parts", Command_Parts);
 }
 
 public void OnMapStart()
@@ -74,6 +75,28 @@ void Model(int robot, char path[PLATFORM_MAX_PATH])
 public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 {
 	Ragdolls_OnDeath(GetClientOfUserId(event.GetInt("userid")), GetClientOfUserId(event.GetInt("attacker")), (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER) != 0);
+}
+
+/** What the plugin reads of every robot's model, and whether Seek works on a packed file. */
+public Action Command_Parts(int args)
+{
+	char path[PLATFORM_MAX_PATH];
+	for (int i = 0; i < sizeof(s_Robots); i++)
+	{
+		Model(i, path);
+		TitanRagdollParts parts;
+		Titan_ReadRagdollParts(path, parts);
+		LogMessage("Ragdoll parts: %s: %d solids, pieces %d, head %d.", s_Robots[i], parts.solids, parts.pieces, parts.head);
+	}
+	ReplaceString(path, sizeof(path), ".mdl", ".phy", false);
+	File file = OpenFile(path, "rb", true);
+	int header = -1, id = -1, solids = -1;
+	bool read = file != null && file.ReadInt32(header) && file.ReadInt32(id) && file.ReadInt32(solids);
+	LogMessage("Ragdoll file: %s, open %d, read %d (%d %d %d), seek %d.", path, file != null, read, header, id, solids,
+		file != null && file.Seek(16, SEEK_SET));
+	delete file;
+	LogMessage("Ragdoll parts: end.");
+	return Plugin_Handled;
 }
 
 public Action Command_Test(int args)
@@ -104,7 +127,17 @@ public Action Timer_Round(Handle timer)
 
 public Action Timer_Check(Handle timer)
 {
+	// A robot in its own spawn room cannot be hurt, and the game puts that back all the time.
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && IsPlayerAlive(client))
+		{
+			TF2_RemoveCondition(client, TFCond_UberchargedHidden);
+			TF2_RemoveCondition(client, TFCond_Ubercharged);
+		}
+	}
 	ServerCommand("sm_ragdoll_check");
+	ServerExecute();
 	return Plugin_Stop;
 }
 
@@ -130,6 +163,4 @@ void Dress(int client, int robot)
 	SetEntProp(client, Prop_Send, "m_bUseBossHealthBar", robot == BOSS);
 	SetVariantString(robot == BOSS ? "1.9" : robot >= FIRST_GIANT ? "1.75" : "1");
 	AcceptEntityInput(client, "SetModelScale");
-	TF2_RemoveCondition(client, TFCond_UberchargedHidden);
-	TF2_RemoveCondition(client, TFCond_Ubercharged);
 }
