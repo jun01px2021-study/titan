@@ -25,6 +25,9 @@ import { type ShopGridView, shownPerks, useShopList } from "./shop-list-hooks";
 import { pickSiteShopGroup, SITE_SHOP_ITEMS } from "./site-shop";
 import type { Paged, ShopItem } from "./types";
 
+/** What the Site Look category holds: themes have a category of their own. */
+const SITE_LOOKS = SITE_SHOP_ITEMS.filter((item) => item.group !== "theme");
+
 // The Site Look category's kind chips, and the Titan+ perks listed with it:
 // chunks of their own, loaded there or by a search that finds a perk.
 const SiteKindChips = dynamic(() =>
@@ -93,11 +96,7 @@ export function ShopBrowse({
 	// The kind chips (#933), in the Site Look category only.
 	const siteLooks = category === SITE_LOOK_CATEGORY && !favouritesOnly;
 	const shownKind = category === SITE_LOOK_CATEGORY ? kind : null;
-	const { group, groups } = pickSiteShopGroup(
-		SITE_SHOP_ITEMS,
-		shownKind,
-		siteLooks
-	);
+	const { group, groups } = pickSiteShopGroup(SITE_LOOKS, shownKind, siteLooks);
 	const { data, lastPage, list } = useShopList({
 		category,
 		initialData,

@@ -5,6 +5,8 @@ import {
 	type FlairKind,
 	type FlairLoadout,
 	findFlairItem,
+	shownFlair,
+	themeHides,
 } from "@hype/contracts/flair-catalog";
 import {
 	findWardrobeItem,
@@ -29,8 +31,8 @@ import { WardrobePicture } from "./wardrobe-picture";
 
 /**
  * The profile look in the Loadout's Site part: Flair (hats, frames,
- * backdrops, names, banners, effects) and the Wardrobe kinds (unusual effect,
- * stance, animated avatar, taunt) as loadout slots. One look for the whole
+ * backdrops, names, banners, effects, themes) and the Wardrobe kinds (unusual
+ * effect, stance, animated avatar, taunt) as loadout slots. One look for the whole
  * site, the same whatever in-game preset is current. The item picker is a
  * dialog, loaded as a chunk of its own when a slot is first pressed.
  * The inventory's Cosmetics show it as one panel beside the items (#1525).
@@ -109,8 +111,11 @@ function LookSlotTile({
 			/>
 		);
 	}
-	const id = equipped[slot.kind];
+	const id = shownFlair(equipped)[slot.kind];
 	const item = id ? findFlairItem(id) : undefined;
+	const tip = themeHides(equipped, slot.kind)
+		? "Your profile theme brings its own. Press to wear yours on top."
+		: item?.blurb;
 	return (
 		<SlotTile
 			ariaLabel={
@@ -119,7 +124,7 @@ function LookSlotTile({
 			label={label}
 			onClick={() => onPick(slot)}
 			quality={item?.quality}
-			tip={item?.blurb}
+			tip={tip}
 		>
 			{item ? (
 				<FlairPicture item={item} kind={item.kind} owner={owner} />

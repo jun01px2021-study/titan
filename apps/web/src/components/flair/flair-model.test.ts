@@ -13,6 +13,7 @@ import {
 	tryOn,
 	wornFlair,
 	wornId,
+	wornTheme,
 } from "@/components/flair/flair-model";
 
 const ME = "76561198000000001";
@@ -32,6 +33,26 @@ describe("flair model", () => {
 		expect(wornId({ hat: "hat-crown" }, "hat")).toBe("hat-crown");
 		expect(wornId({ frame: "hat-crown" }, "frame")).toBeUndefined();
 		expect(wornId(undefined, "hat")).toBeUndefined();
+	});
+
+	test("a theme draws its own pieces, and what is worn on top of it", () => {
+		const themed = {
+			banner: "banner-dots",
+			frame: "frame-ring",
+			hat: "hat-crown",
+			theme: "theme-titan",
+		};
+		expect(wornTheme(themed)).toBe("theme-titan");
+		expect(wornId(themed, "frame")).toBe("frame-theme-titan");
+		expect(wornId(themed, "banner")).toBe("banner-theme-titan");
+		expect(wornId(themed, "nameStyle")).toBe("name-theme-titan");
+		expect(wornId(themed, "hat")).toBe("hat-crown");
+		// Its effect is the moving part of its own scene.
+		expect(wornId(themed, "effect")).toBeUndefined();
+		const swapped = { ...themed, themeOver: ["frame" as const] };
+		expect(wornId(swapped, "frame")).toBe("frame-ring");
+		expect(wornId(swapped, "banner")).toBe("banner-theme-titan");
+		expect(wornTheme({ theme: "hat-crown" })).toBeUndefined();
 	});
 
 	test("class names come from the id without its prefix", () => {
@@ -82,6 +103,18 @@ describe("flair model", () => {
 		});
 		expect(tryOn(worn, { id: null, kind: "frame" })).toEqual({
 			hat: "hat-party",
+		});
+	});
+
+	test("trying a theme on, off, or a piece on top of it", () => {
+		const worn = { frame: "frame-ring" };
+		const themed = { frame: "frame-ring", theme: "theme-mvm" };
+		expect(tryOn(worn, { id: "theme-mvm", kind: "theme" })).toEqual(themed);
+		expect(tryOn(themed, { id: null, kind: "theme" })).toEqual(worn);
+		expect(tryOn(themed, { id: "frame-ember", kind: "frame" })).toEqual({
+			frame: "frame-ember",
+			theme: "theme-mvm",
+			themeOver: ["frame"],
 		});
 	});
 });

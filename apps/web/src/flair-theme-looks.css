@@ -1,0 +1,315 @@
+/*
+ * The look of every profile theme (#1616): its colours and where its art is.
+ * What the numbers are for is in flair-themes.css: `--pt-h`/`--pt-c` tint every
+ * grey of the profile, `--pt-primary` is its buttons and links, `--pt-brand`
+ * its accent, `--pt-name-1`/`-2` the name style. Text pairs are checked for
+ * 4.5:1 in components/flair/flair-themes.test.ts.
+ */
+/* badlands */
+[data-profile-theme="badlands"] {
+	--pt-h: 50;
+	--pt-c: 0.018;
+	--pt-primary: oklch(0.47 0.13 40);
+	--pt-brand: oklch(0.65 0.15 45);
+}
+.flair-name--theme-badlands {
+	--pt-name-1: oklch(0.42 0.13 35);
+	--pt-name-2: oklch(0.42 0.1 60);
+}
+.flair-plate--theme-badlands {
+	--pt-paper: oklch(0.975 0.018 50);
+	--day: url("/themes/badlands/plate-day.webp");
+	--night: url("/themes/badlands/plate-night.webp");
+}
+.dark [data-profile-theme="badlands"] {
+	--pt-h: 330;
+	--pt-c: 0.028;
+	--pt-primary: oklch(0.8 0.12 60);
+	--pt-brand: oklch(0.7 0.15 45);
+}
+.dark .flair-name--theme-badlands {
+	--pt-name-1: oklch(0.84 0.12 55);
+	--pt-name-2: oklch(0.88 0.1 85);
+}
+.dark .flair-plate--theme-badlands {
+	--pt-paper: oklch(0.17 0.028 330);
+}
+.flair-frame--theme-badlands {
+	--day: url("/themes/badlands/frame.webp");
+}
+.flair-backdrop--theme-badlands {
+	--day: url("/themes/badlands/backdrop-day.webp");
+	--night: url("/themes/badlands/backdrop-night.webp");
+}
+.flair-banner--theme-badlands {
+	--day: url("/themes/badlands/banner-day.webp");
+	--night: url("/themes/badlands/banner-night.webp");
+}
+.theme-thumb--badlands {
+	--day: url("/themes/badlands/thumb-day.webp");
+	--night: url("/themes/badlands/thumb-night.webp");
+}
+/* blueprint */
+[data-profile-theme="blueprint"] {
+	--pt-h: 255;
+	--pt-c: 0.02;
+	--pt-primary: oklch(0.42 0.13 258);
+	--pt-brand: oklch(0.83 0.14 90);
+}
+.flair-name--theme-blueprint {
+	--pt-name-1: oklch(0.42 0.15 260);
+	--pt-name-2: oklch(0.42 0.1 235);
+}
+.flair-plate--theme-blueprint {
+	--pt-paper: oklch(0.975 0.02 255);
+	--day: url("/themes/blueprint/plate-day.webp");
+	--night: url("/themes/blueprint/plate-night.webp");
+}
+.dark [data-profile-theme="blueprint"] {
+	--pt-h: 260;
+	--pt-c: 0.05;
+	--pt-primary: oklch(0.86 0.07 240);
+	--pt-brand: oklch(0.83 0.14 90);
+}
+.dark .flair-name--theme-blueprint {
+	--pt-name-1: oklch(0.95 0.03 240);
+	--pt-name-2: oklch(0.88 0.12 92);
+}
+.dark .flair-plate--theme-blueprint {
+	--pt-paper: oklch(0.17 0.05 260);
+}
+.flair-frame--theme-blueprint {
+	--day: url("/themes/blueprint/frame.webp");
+}
+.flair-backdrop--theme-blueprint {
+	--day: url("/themes/blueprint/backdrop-day.webp");
+	--night: url("/themes/blueprint/backdrop-night.webp");
+}
+.flair-banner--theme-blueprint {
+	--day: url("/themes/blueprint/banner-day.webp");
+	--night: url("/themes/blueprint/banner-night.webp");
+}
+.theme-thumb--blueprint {
+	--day: url("/themes/blueprint/thumb-day.webp");
+	--night: url("/themes/blueprint/thumb-night.webp");
+}
+/* coldfront */
+[data-profile-theme="coldfront"] {
+	--pt-h: 230;
+	--pt-c: 0.014;
+	--pt-primary: oklch(0.45 0.15 27);
+	--pt-brand: oklch(0.63 0.17 27);
+}
+.flair-name--theme-coldfront {
+	--pt-name-1: oklch(0.42 0.1 235);
+	--pt-name-2: oklch(0.43 0.16 25);
+}
+.flair-plate--theme-coldfront {
+	--pt-paper: oklch(0.975 0.014 230);
+	--day: url("/themes/coldfront/plate-day.webp");
+	--night: url("/themes/coldfront/plate-night.webp");
+}
+.dark [data-profile-theme="coldfront"] {
+	--pt-h: 240;
+	--pt-c: 0.03;
+	--pt-primary: oklch(0.86 0.12 170);
+	--pt-brand: oklch(0.86 0.12 170);
+}
+.dark .flair-name--theme-coldfront {
+	--pt-name-1: oklch(0.9 0.07 215);
+	--pt-name-2: oklch(0.88 0.13 165);
+}
+.dark .flair-plate--theme-coldfront {
+	--pt-paper: oklch(0.17 0.03 240);
+}
+.flair-frame--theme-coldfront {
+	--day: url("/themes/coldfront/frame.webp");
+}
+.flair-backdrop--theme-coldfront {
+	--day: url("/themes/coldfront/backdrop-day.webp");
+	--night: url("/themes/coldfront/backdrop-night.webp");
+}
+.flair-banner--theme-coldfront {
+	--day: url("/themes/coldfront/banner-day.webp");
+	--night: url("/themes/coldfront/banner-night.webp");
+}
+.theme-thumb--coldfront {
+	--day: url("/themes/coldfront/thumb-day.webp");
+	--night: url("/themes/coldfront/thumb-night.webp");
+}
+/* mvm */
+[data-profile-theme="mvm"] {
+	--pt-h: 90;
+	--pt-c: 0.01;
+	--pt-primary: oklch(0.45 0.08 225);
+	--pt-brand: oklch(0.72 0.16 50);
+}
+.flair-name--theme-mvm {
+	--pt-name-1: oklch(0.42 0.08 225);
+	--pt-name-2: oklch(0.44 0.11 45);
+}
+.flair-plate--theme-mvm {
+	--pt-paper: oklch(0.975 0.01 90);
+	--day: url("/themes/mvm/plate-day.webp");
+	--night: url("/themes/mvm/plate-night.webp");
+}
+.dark [data-profile-theme="mvm"] {
+	--pt-h: 230;
+	--pt-c: 0.014;
+	--pt-primary: oklch(0.85 0.12 205);
+	--pt-brand: oklch(0.75 0.16 52);
+}
+.dark .flair-name--theme-mvm {
+	--pt-name-1: oklch(0.88 0.11 205);
+	--pt-name-2: oklch(0.84 0.13 65);
+}
+.dark .flair-plate--theme-mvm {
+	--pt-paper: oklch(0.17 0.014 230);
+}
+.flair-frame--theme-mvm {
+	--day: url("/themes/mvm/frame.webp");
+}
+.flair-backdrop--theme-mvm {
+	--day: url("/themes/mvm/backdrop-day.webp");
+	--night: url("/themes/mvm/backdrop-night.webp");
+}
+.flair-banner--theme-mvm {
+	--day: url("/themes/mvm/banner-day.webp");
+	--night: url("/themes/mvm/banner-night.webp");
+}
+.theme-thumb--mvm {
+	--day: url("/themes/mvm/thumb-day.webp");
+	--night: url("/themes/mvm/thumb-night.webp");
+}
+/* halloween */
+[data-profile-theme="halloween"] {
+	--pt-h: 300;
+	--pt-c: 0.022;
+	--pt-primary: oklch(0.43 0.16 300);
+	--pt-brand: oklch(0.72 0.17 50);
+}
+.flair-name--theme-halloween {
+	--pt-name-1: oklch(0.42 0.18 300);
+	--pt-name-2: oklch(0.43 0.13 340);
+}
+.flair-plate--theme-halloween {
+	--pt-paper: oklch(0.975 0.022 300);
+	--day: url("/themes/halloween/plate-day.webp");
+	--night: url("/themes/halloween/plate-night.webp");
+}
+.dark [data-profile-theme="halloween"] {
+	--pt-h: 298;
+	--pt-c: 0.04;
+	--pt-primary: oklch(0.84 0.19 135);
+	--pt-brand: oklch(0.74 0.17 50);
+}
+.dark .flair-name--theme-halloween {
+	--pt-name-1: oklch(0.88 0.17 130);
+	--pt-name-2: oklch(0.84 0.14 65);
+}
+.dark .flair-plate--theme-halloween {
+	--pt-paper: oklch(0.17 0.04 298);
+}
+.flair-frame--theme-halloween {
+	--day: url("/themes/halloween/frame.webp");
+}
+.flair-backdrop--theme-halloween {
+	--day: url("/themes/halloween/backdrop-day.webp");
+	--night: url("/themes/halloween/backdrop-night.webp");
+}
+.flair-banner--theme-halloween {
+	--day: url("/themes/halloween/banner-day.webp");
+	--night: url("/themes/halloween/banner-night.webp");
+}
+.theme-thumb--halloween {
+	--day: url("/themes/halloween/thumb-day.webp");
+	--night: url("/themes/halloween/thumb-night.webp");
+}
+/* vault */
+[data-profile-theme="vault"] {
+	--pt-h: 88;
+	--pt-c: 0.03;
+	--pt-primary: oklch(0.44 0.085 75);
+	--pt-brand: oklch(0.82 0.15 88);
+}
+.flair-name--theme-vault {
+	--pt-name-1: oklch(0.43 0.09 80);
+	--pt-name-2: oklch(0.4 0.08 55);
+}
+.flair-plate--theme-vault {
+	--pt-paper: oklch(0.975 0.03 88);
+	--day: url("/themes/vault/plate-day.webp");
+	--night: url("/themes/vault/plate-night.webp");
+}
+.dark [data-profile-theme="vault"] {
+	--pt-h: 80;
+	--pt-c: 0.016;
+	--pt-primary: oklch(0.86 0.14 90);
+	--pt-brand: oklch(0.84 0.15 88);
+}
+.dark .flair-name--theme-vault {
+	--pt-name-1: oklch(0.92 0.12 98);
+	--pt-name-2: oklch(0.82 0.14 78);
+}
+.dark .flair-plate--theme-vault {
+	--pt-paper: oklch(0.17 0.016 80);
+}
+.flair-frame--theme-vault {
+	--day: url("/themes/vault/frame.webp");
+}
+.flair-backdrop--theme-vault {
+	--day: url("/themes/vault/backdrop-day.webp");
+	--night: url("/themes/vault/backdrop-night.webp");
+}
+.flair-banner--theme-vault {
+	--day: url("/themes/vault/banner-day.webp");
+	--night: url("/themes/vault/banner-night.webp");
+}
+.theme-thumb--vault {
+	--day: url("/themes/vault/thumb-day.webp");
+	--night: url("/themes/vault/thumb-night.webp");
+}
+/* titan */
+[data-profile-theme="titan"] {
+	--pt-h: 60;
+	--pt-c: 0.024;
+	--pt-primary: oklch(0.42 0.13 345);
+	--pt-brand: oklch(0.75 0.15 62);
+}
+.flair-name--theme-titan {
+	--pt-name-1: oklch(0.42 0.14 350);
+	--pt-name-2: oklch(0.44 0.12 40);
+}
+.flair-plate--theme-titan {
+	--pt-paper: oklch(0.975 0.024 60);
+	--day: url("/themes/titan/plate-day.webp");
+	--night: url("/themes/titan/plate-night.webp");
+}
+.dark [data-profile-theme="titan"] {
+	--pt-h: 320;
+	--pt-c: 0.032;
+	--pt-primary: oklch(0.84 0.12 70);
+	--pt-brand: oklch(0.78 0.15 62);
+}
+.dark .flair-name--theme-titan {
+	--pt-name-1: oklch(0.88 0.11 80);
+	--pt-name-2: oklch(0.82 0.12 25);
+}
+.dark .flair-plate--theme-titan {
+	--pt-paper: oklch(0.17 0.032 320);
+}
+.flair-frame--theme-titan {
+	--day: url("/themes/titan/frame.webp");
+}
+.flair-backdrop--theme-titan {
+	--day: url("/themes/titan/backdrop-day.webp");
+	--night: url("/themes/titan/backdrop-night.webp");
+}
+.flair-banner--theme-titan {
+	--day: url("/themes/titan/banner-day.webp");
+	--night: url("/themes/titan/banner-night.webp");
+}
+.theme-thumb--titan {
+	--day: url("/themes/titan/thumb-day.webp");
+	--night: url("/themes/titan/thumb-night.webp");
+}

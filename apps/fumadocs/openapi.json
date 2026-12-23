@@ -36318,7 +36318,8 @@
 								"Building Title",
 								"Death Ragdoll",
 								"Paint Can",
-								"Site Look"
+								"Site Look",
+								"Profile Theme"
 							]
 						}
 					},
@@ -36336,6 +36337,7 @@
 								"effect",
 								"banner",
 								"nameStyle",
+								"theme",
 								"stance",
 								"taunt",
 								"avatar",
@@ -39686,7 +39688,15 @@
 														"frame": {"type":"string"},
 														"hat": {"type":"string"},
 														"nameStyle": {"type":"string"},
-														"nameplate": {"type":"string"}
+														"nameplate": {"type":"string"},
+														"theme": {"type":"string"},
+														"themeOver": {
+															"type": "array",
+															"items": {
+																"type": "string",
+																"enum": ["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]
+															}
+														}
 													},
 													"additionalProperties": false
 												},
@@ -45835,7 +45845,25 @@
 																"frame": {"type":"string"},
 																"hat": {"type":"string"},
 																"nameStyle": {"type":"string"},
-																"nameplate": {"type":"string"}
+																"nameplate": {"type":"string"},
+																"theme": {"type":"string"},
+																"themeOver": {
+																	"type": "array",
+																	"items": {
+																		"type": "string",
+																		"enum": [
+																			"hat",
+																			"frame",
+																			"backdrop",
+																			"nameplate",
+																			"effect",
+																			"banner",
+																			"nameStyle",
+																			"theme",
+																			"badge"
+																		]
+																	}
+																}
 															},
 															"additionalProperties": false
 														},
@@ -54381,7 +54409,15 @@
 												"frame": {"type":"string"},
 												"hat": {"type":"string"},
 												"nameStyle": {"type":"string"},
-												"nameplate": {"type":"string"}
+												"nameplate": {"type":"string"},
+												"theme": {"type":"string"},
+												"themeOver": {
+													"type": "array",
+													"items": {
+														"type": "string",
+														"enum": ["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]
+													}
+												}
 											},
 											"additionalProperties": false
 										}
@@ -54480,7 +54516,7 @@
 									"itemId": {"anyOf":[{"type":"string","minLength":1,"maxLength":64},{"type":"null"}]},
 									"kind": {
 										"type": "string",
-										"enum": ["hat","frame","backdrop","nameplate","effect","banner","nameStyle","badge"]
+										"enum": ["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]
 									}
 								},
 								"required": ["itemId","kind"]
@@ -54516,7 +54552,15 @@
 												"frame": {"type":"string"},
 												"hat": {"type":"string"},
 												"nameStyle": {"type":"string"},
-												"nameplate": {"type":"string"}
+												"nameplate": {"type":"string"},
+												"theme": {"type":"string"},
+												"themeOver": {
+													"type": "array",
+													"items": {
+														"type": "string",
+														"enum": ["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]
+													}
+												}
 											},
 											"additionalProperties": false
 										},
@@ -54531,7 +54575,7 @@
 													"id": {"type":"string"},
 													"kind": {
 														"type": "string",
-														"enum": ["hat","frame","backdrop","nameplate","effect","banner","nameStyle","badge"]
+														"enum": ["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","badge"]
 													},
 													"name": {"type":"string"},
 													"priceCents": {"type":["number","null"]},
@@ -87990,7 +88034,25 @@
 																			"frame": {"type":"string"},
 																			"hat": {"type":"string"},
 																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"}
+																			"nameplate": {"type":"string"},
+																			"theme": {"type":"string"},
+																			"themeOver": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": [
+																						"hat",
+																						"frame",
+																						"backdrop",
+																						"nameplate",
+																						"effect",
+																						"banner",
+																						"nameStyle",
+																						"theme",
+																						"badge"
+																					]
+																				}
+																			}
 																		},
 																		"additionalProperties": false
 																	},
@@ -88262,7 +88324,25 @@
 																"frame": {"type":"string"},
 																"hat": {"type":"string"},
 																"nameStyle": {"type":"string"},
-																"nameplate": {"type":"string"}
+																"nameplate": {"type":"string"},
+																"theme": {"type":"string"},
+																"themeOver": {
+																	"type": "array",
+																	"items": {
+																		"type": "string",
+																		"enum": [
+																			"hat",
+																			"frame",
+																			"backdrop",
+																			"nameplate",
+																			"effect",
+																			"banner",
+																			"nameStyle",
+																			"theme",
+																			"badge"
+																		]
+																	}
+																}
 															},
 															"additionalProperties": false
 														},
@@ -88560,7 +88640,25 @@
 																"frame": {"type":"string"},
 																"hat": {"type":"string"},
 																"nameStyle": {"type":"string"},
-																"nameplate": {"type":"string"}
+																"nameplate": {"type":"string"},
+																"theme": {"type":"string"},
+																"themeOver": {
+																	"type": "array",
+																	"items": {
+																		"type": "string",
+																		"enum": [
+																			"hat",
+																			"frame",
+																			"backdrop",
+																			"nameplate",
+																			"effect",
+																			"banner",
+																			"nameStyle",
+																			"theme",
+																			"badge"
+																		]
+																	}
+																}
 															},
 															"additionalProperties": false
 														},
@@ -88859,7 +88957,25 @@
 																"frame": {"type":"string"},
 																"hat": {"type":"string"},
 																"nameStyle": {"type":"string"},
-																"nameplate": {"type":"string"}
+																"nameplate": {"type":"string"},
+																"theme": {"type":"string"},
+																"themeOver": {
+																	"type": "array",
+																	"items": {
+																		"type": "string",
+																		"enum": [
+																			"hat",
+																			"frame",
+																			"backdrop",
+																			"nameplate",
+																			"effect",
+																			"banner",
+																			"nameStyle",
+																			"theme",
+																			"badge"
+																		]
+																	}
+																}
 															},
 															"additionalProperties": false
 														},
@@ -89116,7 +89232,25 @@
 																"frame": {"type":"string"},
 																"hat": {"type":"string"},
 																"nameStyle": {"type":"string"},
-																"nameplate": {"type":"string"}
+																"nameplate": {"type":"string"},
+																"theme": {"type":"string"},
+																"themeOver": {
+																	"type": "array",
+																	"items": {
+																		"type": "string",
+																		"enum": [
+																			"hat",
+																			"frame",
+																			"backdrop",
+																			"nameplate",
+																			"effect",
+																			"banner",
+																			"nameStyle",
+																			"theme",
+																			"badge"
+																		]
+																	}
+																}
 															},
 															"additionalProperties": false
 														},
@@ -89617,7 +89751,25 @@
 																		"frame": {"type":"string"},
 																		"hat": {"type":"string"},
 																		"nameStyle": {"type":"string"},
-																		"nameplate": {"type":"string"}
+																		"nameplate": {"type":"string"},
+																		"theme": {"type":"string"},
+																		"themeOver": {
+																			"type": "array",
+																			"items": {
+																				"type": "string",
+																				"enum": [
+																					"hat",
+																					"frame",
+																					"backdrop",
+																					"nameplate",
+																					"effect",
+																					"banner",
+																					"nameStyle",
+																					"theme",
+																					"badge"
+																				]
+																			}
+																		}
 																	},
 																	"additionalProperties": false
 																},
@@ -89856,7 +90008,25 @@
 																"frame": {"type":"string"},
 																"hat": {"type":"string"},
 																"nameStyle": {"type":"string"},
-																"nameplate": {"type":"string"}
+																"nameplate": {"type":"string"},
+																"theme": {"type":"string"},
+																"themeOver": {
+																	"type": "array",
+																	"items": {
+																		"type": "string",
+																		"enum": [
+																			"hat",
+																			"frame",
+																			"backdrop",
+																			"nameplate",
+																			"effect",
+																			"banner",
+																			"nameStyle",
+																			"theme",
+																			"badge"
+																		]
+																	}
+																}
 															},
 															"additionalProperties": false
 														},
@@ -90224,7 +90394,25 @@
 																			"frame": {"type":"string"},
 																			"hat": {"type":"string"},
 																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"}
+																			"nameplate": {"type":"string"},
+																			"theme": {"type":"string"},
+																			"themeOver": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": [
+																						"hat",
+																						"frame",
+																						"backdrop",
+																						"nameplate",
+																						"effect",
+																						"banner",
+																						"nameStyle",
+																						"theme",
+																						"badge"
+																					]
+																				}
+																			}
 																		},
 																		"additionalProperties": false
 																	},
@@ -122877,7 +123065,25 @@
 															"frame": {"type":"string"},
 															"hat": {"type":"string"},
 															"nameStyle": {"type":"string"},
-															"nameplate": {"type":"string"}
+															"nameplate": {"type":"string"},
+															"theme": {"type":"string"},
+															"themeOver": {
+																"type": "array",
+																"items": {
+																	"type": "string",
+																	"enum": [
+																		"hat",
+																		"frame",
+																		"backdrop",
+																		"nameplate",
+																		"effect",
+																		"banner",
+																		"nameStyle",
+																		"theme",
+																		"badge"
+																	]
+																}
+															}
 														},
 														"additionalProperties": false
 													},
@@ -127358,7 +127564,25 @@
 																			"frame": {"type":"string"},
 																			"hat": {"type":"string"},
 																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"}
+																			"nameplate": {"type":"string"},
+																			"theme": {"type":"string"},
+																			"themeOver": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": [
+																						"hat",
+																						"frame",
+																						"backdrop",
+																						"nameplate",
+																						"effect",
+																						"banner",
+																						"nameStyle",
+																						"theme",
+																						"badge"
+																					]
+																				}
+																			}
 																		},
 																		"additionalProperties": false
 																	},
@@ -127457,7 +127681,25 @@
 																			"frame": {"type":"string"},
 																			"hat": {"type":"string"},
 																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"}
+																			"nameplate": {"type":"string"},
+																			"theme": {"type":"string"},
+																			"themeOver": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": [
+																						"hat",
+																						"frame",
+																						"backdrop",
+																						"nameplate",
+																						"effect",
+																						"banner",
+																						"nameStyle",
+																						"theme",
+																						"badge"
+																					]
+																				}
+																			}
 																		},
 																		"additionalProperties": false
 																	},
@@ -127683,7 +127925,25 @@
 																			"frame": {"type":"string"},
 																			"hat": {"type":"string"},
 																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"}
+																			"nameplate": {"type":"string"},
+																			"theme": {"type":"string"},
+																			"themeOver": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": [
+																						"hat",
+																						"frame",
+																						"backdrop",
+																						"nameplate",
+																						"effect",
+																						"banner",
+																						"nameStyle",
+																						"theme",
+																						"badge"
+																					]
+																				}
+																			}
 																		},
 																		"additionalProperties": false
 																	},
@@ -127806,7 +128066,25 @@
 																			"frame": {"type":"string"},
 																			"hat": {"type":"string"},
 																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"}
+																			"nameplate": {"type":"string"},
+																			"theme": {"type":"string"},
+																			"themeOver": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": [
+																						"hat",
+																						"frame",
+																						"backdrop",
+																						"nameplate",
+																						"effect",
+																						"banner",
+																						"nameStyle",
+																						"theme",
+																						"badge"
+																					]
+																				}
+																			}
 																		},
 																		"additionalProperties": false
 																	},
@@ -127861,7 +128139,25 @@
 																			"frame": {"type":"string"},
 																			"hat": {"type":"string"},
 																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"}
+																			"nameplate": {"type":"string"},
+																			"theme": {"type":"string"},
+																			"themeOver": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": [
+																						"hat",
+																						"frame",
+																						"backdrop",
+																						"nameplate",
+																						"effect",
+																						"banner",
+																						"nameStyle",
+																						"theme",
+																						"badge"
+																					]
+																				}
+																			}
 																		},
 																		"additionalProperties": false
 																	},
@@ -127995,7 +128291,25 @@
 																			"frame": {"type":"string"},
 																			"hat": {"type":"string"},
 																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"}
+																			"nameplate": {"type":"string"},
+																			"theme": {"type":"string"},
+																			"themeOver": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": [
+																						"hat",
+																						"frame",
+																						"backdrop",
+																						"nameplate",
+																						"effect",
+																						"banner",
+																						"nameStyle",
+																						"theme",
+																						"badge"
+																					]
+																				}
+																			}
 																		},
 																		"additionalProperties": false
 																	},
@@ -128108,7 +128422,25 @@
 																			"frame": {"type":"string"},
 																			"hat": {"type":"string"},
 																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"}
+																			"nameplate": {"type":"string"},
+																			"theme": {"type":"string"},
+																			"themeOver": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": [
+																						"hat",
+																						"frame",
+																						"backdrop",
+																						"nameplate",
+																						"effect",
+																						"banner",
+																						"nameStyle",
+																						"theme",
+																						"badge"
+																					]
+																				}
+																			}
 																		},
 																		"additionalProperties": false
 																	},
@@ -128187,7 +128519,25 @@
 																			"frame": {"type":"string"},
 																			"hat": {"type":"string"},
 																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"}
+																			"nameplate": {"type":"string"},
+																			"theme": {"type":"string"},
+																			"themeOver": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": [
+																						"hat",
+																						"frame",
+																						"backdrop",
+																						"nameplate",
+																						"effect",
+																						"banner",
+																						"nameStyle",
+																						"theme",
+																						"badge"
+																					]
+																				}
+																			}
 																		},
 																		"additionalProperties": false
 																	},
@@ -128423,7 +128773,25 @@
 																							"frame": {"type":"string"},
 																							"hat": {"type":"string"},
 																							"nameStyle": {"type":"string"},
-																							"nameplate": {"type":"string"}
+																							"nameplate": {"type":"string"},
+																							"theme": {"type":"string"},
+																							"themeOver": {
+																								"type": "array",
+																								"items": {
+																									"type": "string",
+																									"enum": [
+																										"hat",
+																										"frame",
+																										"backdrop",
+																										"nameplate",
+																										"effect",
+																										"banner",
+																										"nameStyle",
+																										"theme",
+																										"badge"
+																									]
+																								}
+																							}
 																						},
 																						"additionalProperties": false
 																					},
@@ -128541,7 +128909,25 @@
 																							"frame": {"type":"string"},
 																							"hat": {"type":"string"},
 																							"nameStyle": {"type":"string"},
-																							"nameplate": {"type":"string"}
+																							"nameplate": {"type":"string"},
+																							"theme": {"type":"string"},
+																							"themeOver": {
+																								"type": "array",
+																								"items": {
+																									"type": "string",
+																									"enum": [
+																										"hat",
+																										"frame",
+																										"backdrop",
+																										"nameplate",
+																										"effect",
+																										"banner",
+																										"nameStyle",
+																										"theme",
+																										"badge"
+																									]
+																								}
+																							}
 																						},
 																						"additionalProperties": false
 																					},
@@ -128676,7 +129062,25 @@
 																			"frame": {"type":"string"},
 																			"hat": {"type":"string"},
 																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"}
+																			"nameplate": {"type":"string"},
+																			"theme": {"type":"string"},
+																			"themeOver": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": [
+																						"hat",
+																						"frame",
+																						"backdrop",
+																						"nameplate",
+																						"effect",
+																						"banner",
+																						"nameStyle",
+																						"theme",
+																						"badge"
+																					]
+																				}
+																			}
 																		},
 																		"additionalProperties": false
 																	},
@@ -128758,7 +129162,25 @@
 																			"frame": {"type":"string"},
 																			"hat": {"type":"string"},
 																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"}
+																			"nameplate": {"type":"string"},
+																			"theme": {"type":"string"},
+																			"themeOver": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": [
+																						"hat",
+																						"frame",
+																						"backdrop",
+																						"nameplate",
+																						"effect",
+																						"banner",
+																						"nameStyle",
+																						"theme",
+																						"badge"
+																					]
+																				}
+																			}
 																		},
 																		"additionalProperties": false
 																	},
@@ -129091,7 +129513,25 @@
 																								"frame": {"type":"string"},
 																								"hat": {"type":"string"},
 																								"nameStyle": {"type":"string"},
-																								"nameplate": {"type":"string"}
+																								"nameplate": {"type":"string"},
+																								"theme": {"type":"string"},
+																								"themeOver": {
+																									"type": "array",
+																									"items": {
+																										"type": "string",
+																										"enum": [
+																											"hat",
+																											"frame",
+																											"backdrop",
+																											"nameplate",
+																											"effect",
+																											"banner",
+																											"nameStyle",
+																											"theme",
+																											"badge"
+																										]
+																									}
+																								}
 																							},
 																							"additionalProperties": false
 																						},
@@ -129335,7 +129775,25 @@
 																			"frame": {"type":"string"},
 																			"hat": {"type":"string"},
 																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"}
+																			"nameplate": {"type":"string"},
+																			"theme": {"type":"string"},
+																			"themeOver": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": [
+																						"hat",
+																						"frame",
+																						"backdrop",
+																						"nameplate",
+																						"effect",
+																						"banner",
+																						"nameStyle",
+																						"theme",
+																						"badge"
+																					]
+																				}
+																			}
 																		},
 																		"additionalProperties": false
 																	},
@@ -129447,7 +129905,25 @@
 																			"frame": {"type":"string"},
 																			"hat": {"type":"string"},
 																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"}
+																			"nameplate": {"type":"string"},
+																			"theme": {"type":"string"},
+																			"themeOver": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": [
+																						"hat",
+																						"frame",
+																						"backdrop",
+																						"nameplate",
+																						"effect",
+																						"banner",
+																						"nameStyle",
+																						"theme",
+																						"badge"
+																					]
+																				}
+																			}
 																		},
 																		"additionalProperties": false
 																	},
@@ -129702,7 +130178,25 @@
 																			"frame": {"type":"string"},
 																			"hat": {"type":"string"},
 																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"}
+																			"nameplate": {"type":"string"},
+																			"theme": {"type":"string"},
+																			"themeOver": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": [
+																						"hat",
+																						"frame",
+																						"backdrop",
+																						"nameplate",
+																						"effect",
+																						"banner",
+																						"nameStyle",
+																						"theme",
+																						"badge"
+																					]
+																				}
+																			}
 																		},
 																		"additionalProperties": false
 																	},
@@ -129873,7 +130367,25 @@
 																					"frame": {"type":"string"},
 																					"hat": {"type":"string"},
 																					"nameStyle": {"type":"string"},
-																					"nameplate": {"type":"string"}
+																					"nameplate": {"type":"string"},
+																					"theme": {"type":"string"},
+																					"themeOver": {
+																						"type": "array",
+																						"items": {
+																							"type": "string",
+																							"enum": [
+																								"hat",
+																								"frame",
+																								"backdrop",
+																								"nameplate",
+																								"effect",
+																								"banner",
+																								"nameStyle",
+																								"theme",
+																								"badge"
+																							]
+																						}
+																					}
 																				},
 																				"additionalProperties": false
 																			},
@@ -130022,7 +130534,25 @@
 																					"frame": {"type":"string"},
 																					"hat": {"type":"string"},
 																					"nameStyle": {"type":"string"},
-																					"nameplate": {"type":"string"}
+																					"nameplate": {"type":"string"},
+																					"theme": {"type":"string"},
+																					"themeOver": {
+																						"type": "array",
+																						"items": {
+																							"type": "string",
+																							"enum": [
+																								"hat",
+																								"frame",
+																								"backdrop",
+																								"nameplate",
+																								"effect",
+																								"banner",
+																								"nameStyle",
+																								"theme",
+																								"badge"
+																							]
+																						}
+																					}
 																				},
 																				"additionalProperties": false
 																			},
@@ -130182,7 +130712,25 @@
 																							"frame": {"type":"string"},
 																							"hat": {"type":"string"},
 																							"nameStyle": {"type":"string"},
-																							"nameplate": {"type":"string"}
+																							"nameplate": {"type":"string"},
+																							"theme": {"type":"string"},
+																							"themeOver": {
+																								"type": "array",
+																								"items": {
+																									"type": "string",
+																									"enum": [
+																										"hat",
+																										"frame",
+																										"backdrop",
+																										"nameplate",
+																										"effect",
+																										"banner",
+																										"nameStyle",
+																										"theme",
+																										"badge"
+																									]
+																								}
+																							}
 																						},
 																						"additionalProperties": false
 																					},
@@ -130300,7 +130848,25 @@
 																			"frame": {"type":"string"},
 																			"hat": {"type":"string"},
 																			"nameStyle": {"type":"string"},
-																			"nameplate": {"type":"string"}
+																			"nameplate": {"type":"string"},
+																			"theme": {"type":"string"},
+																			"themeOver": {
+																				"type": "array",
+																				"items": {
+																					"type": "string",
+																					"enum": [
+																						"hat",
+																						"frame",
+																						"backdrop",
+																						"nameplate",
+																						"effect",
+																						"banner",
+																						"nameStyle",
+																						"theme",
+																						"badge"
+																					]
+																				}
+																			}
 																		},
 																		"additionalProperties": false
 																	},
@@ -148576,7 +149142,25 @@
 																									"frame": {"type":"string"},
 																									"hat": {"type":"string"},
 																									"nameStyle": {"type":"string"},
-																									"nameplate": {"type":"string"}
+																									"nameplate": {"type":"string"},
+																									"theme": {"type":"string"},
+																									"themeOver": {
+																										"type": "array",
+																										"items": {
+																											"type": "string",
+																											"enum": [
+																												"hat",
+																												"frame",
+																												"backdrop",
+																												"nameplate",
+																												"effect",
+																												"banner",
+																												"nameStyle",
+																												"theme",
+																												"badge"
+																											]
+																										}
+																									}
 																								},
 																								"additionalProperties": false
 																							},
@@ -148731,7 +149315,25 @@
 																									"frame": {"type":"string"},
 																									"hat": {"type":"string"},
 																									"nameStyle": {"type":"string"},
-																									"nameplate": {"type":"string"}
+																									"nameplate": {"type":"string"},
+																									"theme": {"type":"string"},
+																									"themeOver": {
+																										"type": "array",
+																										"items": {
+																											"type": "string",
+																											"enum": [
+																												"hat",
+																												"frame",
+																												"backdrop",
+																												"nameplate",
+																												"effect",
+																												"banner",
+																												"nameStyle",
+																												"theme",
+																												"badge"
+																											]
+																										}
+																									}
 																								},
 																								"additionalProperties": false
 																							},
@@ -148839,7 +149441,25 @@
 																								"frame": {"type":"string"},
 																								"hat": {"type":"string"},
 																								"nameStyle": {"type":"string"},
-																								"nameplate": {"type":"string"}
+																								"nameplate": {"type":"string"},
+																								"theme": {"type":"string"},
+																								"themeOver": {
+																									"type": "array",
+																									"items": {
+																										"type": "string",
+																										"enum": [
+																											"hat",
+																											"frame",
+																											"backdrop",
+																											"nameplate",
+																											"effect",
+																											"banner",
+																											"nameStyle",
+																											"theme",
+																											"badge"
+																										]
+																									}
+																								}
 																							},
 																							"additionalProperties": false
 																						},
@@ -148982,7 +149602,25 @@
 																									"frame": {"type":"string"},
 																									"hat": {"type":"string"},
 																									"nameStyle": {"type":"string"},
-																									"nameplate": {"type":"string"}
+																									"nameplate": {"type":"string"},
+																									"theme": {"type":"string"},
+																									"themeOver": {
+																										"type": "array",
+																										"items": {
+																											"type": "string",
+																											"enum": [
+																												"hat",
+																												"frame",
+																												"backdrop",
+																												"nameplate",
+																												"effect",
+																												"banner",
+																												"nameStyle",
+																												"theme",
+																												"badge"
+																											]
+																										}
+																									}
 																								},
 																								"additionalProperties": false
 																							},
@@ -149137,7 +149775,25 @@
 																									"frame": {"type":"string"},
 																									"hat": {"type":"string"},
 																									"nameStyle": {"type":"string"},
-																									"nameplate": {"type":"string"}
+																									"nameplate": {"type":"string"},
+																									"theme": {"type":"string"},
+																									"themeOver": {
+																										"type": "array",
+																										"items": {
+																											"type": "string",
+																											"enum": [
+																												"hat",
+																												"frame",
+																												"backdrop",
+																												"nameplate",
+																												"effect",
+																												"banner",
+																												"nameStyle",
+																												"theme",
+																												"badge"
+																											]
+																										}
+																									}
 																								},
 																								"additionalProperties": false
 																							},
@@ -149245,7 +149901,25 @@
 																								"frame": {"type":"string"},
 																								"hat": {"type":"string"},
 																								"nameStyle": {"type":"string"},
-																								"nameplate": {"type":"string"}
+																								"nameplate": {"type":"string"},
+																								"theme": {"type":"string"},
+																								"themeOver": {
+																									"type": "array",
+																									"items": {
+																										"type": "string",
+																										"enum": [
+																											"hat",
+																											"frame",
+																											"backdrop",
+																											"nameplate",
+																											"effect",
+																											"banner",
+																											"nameStyle",
+																											"theme",
+																											"badge"
+																										]
+																									}
+																								}
 																							},
 																							"additionalProperties": false
 																						},
@@ -149379,7 +150053,25 @@
 																						"frame": {"type":"string"},
 																						"hat": {"type":"string"},
 																						"nameStyle": {"type":"string"},
-																						"nameplate": {"type":"string"}
+																						"nameplate": {"type":"string"},
+																						"theme": {"type":"string"},
+																						"themeOver": {
+																							"type": "array",
+																							"items": {
+																								"type": "string",
+																								"enum": [
+																									"hat",
+																									"frame",
+																									"backdrop",
+																									"nameplate",
+																									"effect",
+																									"banner",
+																									"nameStyle",
+																									"theme",
+																									"badge"
+																								]
+																							}
+																						}
 																					},
 																					"additionalProperties": false
 																				},
@@ -149738,7 +150430,25 @@
 																						"frame": {"type":"string"},
 																						"hat": {"type":"string"},
 																						"nameStyle": {"type":"string"},
-																						"nameplate": {"type":"string"}
+																						"nameplate": {"type":"string"},
+																						"theme": {"type":"string"},
+																						"themeOver": {
+																							"type": "array",
+																							"items": {
+																								"type": "string",
+																								"enum": [
+																									"hat",
+																									"frame",
+																									"backdrop",
+																									"nameplate",
+																									"effect",
+																									"banner",
+																									"nameStyle",
+																									"theme",
+																									"badge"
+																								]
+																							}
+																						}
 																					},
 																					"additionalProperties": false
 																				},

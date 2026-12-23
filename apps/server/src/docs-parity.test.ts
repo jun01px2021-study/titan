@@ -23,6 +23,7 @@ import {
 	formatFlairCredits,
 	isEarnedFlairSource,
 	SEASON_FLAIR,
+	THEME_FLAIR,
 } from "@hype/contracts/flair-catalog";
 import {
 	GUILD_DESCRIPTION_MAX,
@@ -418,6 +419,20 @@ describe("flair docs quote how every item is got", () => {
 	test("every shop quality is listed with its price in credits", () => {
 		for (const [quality, cents] of Object.entries(FLAIR_SHOP_CENTS)) {
 			expect(page).toContain(`| ${quality} | ${formatFlairCredits(cents)} |`);
+		}
+	});
+
+	test("every profile theme is listed with its quality and price", () => {
+		for (const { animated, name, quality, source } of THEME_FLAIR) {
+			expect(page).toContain(
+				`| **${name}** | ${quality} | ${animated ? "Yes" : "No"} |`
+			);
+			expect(source.kind).toBe("shop");
+			if (source.kind === "shop") {
+				expect(page).toContain(
+					`| ${quality} | ${formatFlairCredits(source.cents)} |`
+				);
+			}
 		}
 	});
 

@@ -47,6 +47,7 @@ describe("the list of item types", () => {
 			"Death Ragdoll",
 			"Emote",
 			"Paint Can",
+			"Profile Theme",
 			"Site Look",
 			"Trail",
 		]);

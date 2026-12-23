@@ -10,7 +10,7 @@ import { itemFilterType, itemTypeName } from "./item-type-names";
 import { MEDAL_ITEM_TYPE } from "./medal-items";
 import { TITLE_ITEM_TYPE } from "./player-titles";
 import { SHOP_ITEM_CATEGORIES } from "./shop-categories";
-import { SITE_ITEM_TYPE } from "./site-items";
+import { SITE_ITEM_TYPE, SITE_THEME_TYPE } from "./site-items";
 
 /** The types of the live catalogue on 23 Dec 2026 (`GET /api/items/catalog`). */
 const LIVE_TYPES = [
@@ -84,6 +84,7 @@ describe("every item type has an inventory filter (#1547)", () => {
 				DEATH_RAGDOLL_ITEM_TYPE,
 				MEDAL_ITEM_TYPE,
 				SITE_ITEM_TYPE,
+				SITE_THEME_TYPE,
 				TITLE_ITEM_TYPE,
 			])
 		).toEqual([]);

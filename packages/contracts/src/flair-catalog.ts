@@ -4,6 +4,8 @@
 // Flair is the profile cosmetics a player wears on the site: an avatar hat,
 // an avatar frame, an avatar backdrop, a nameplate behind the name in lists, a
 // profile effect, a profile banner, a name style and a medal next to the name.
+// A profile theme (./flair-themes) is all of those but the hat and the medal in
+// one item, with a page scene and colours of its own.
 // All art is drawn in CSS and inline SVG by the web app
 // (apps/web/src/components/flair); this list holds ids, names and how to get
 // each one (`source`). Some items are sold for credits in the shop; the rest
@@ -30,17 +32,20 @@ import { AVATAR_FLAIR } from "./flair-items-avatar";
 import { PROFILE_FLAIR } from "./flair-items-profile";
 import { cleanBadgeYear, LEGACY_BADGE_TITAN2 } from "./flair-legacy";
 import type { FlairSourceKind } from "./flair-source";
+import { isThemeCover, THEME_FLAIR } from "./flair-themes";
 import { TITAN_BIRTHDAY_FLAIR } from "./flair-titan-birthday";
 
 export * from "./flair-item";
 export * from "./flair-legacy";
 export * from "./flair-source";
+export * from "./flair-themes";
 
 export const FLAIR: readonly FlairItem[] = [
 	...AVATAR_FLAIR,
 	...PROFILE_FLAIR,
 	...BIRTHDAY_FLAIR,
 	...TITAN_BIRTHDAY_FLAIR,
+	...THEME_FLAIR,
 ];
 
 /** Longest item id (request validation). */
@@ -50,9 +55,15 @@ export const FLAIR_ITEM_ID_MAX = 64;
  * What a player wears: one item id per kind, or none. `badgeYear` is the
  * year on a worn Titan 2 Legacy medal; only the server writes it, from the
  * legacy roster, and it is dropped with any other badge.
+ *
+ * A worn `theme` shows its own piece for every kind it covers, over what the
+ * player wore before. Those stay stored, so they are back when the theme goes.
+ * `themeOver` names the kinds the player swapped after putting the theme on:
+ * their own piece shows there instead of the theme's.
  */
 export type FlairLoadout = Partial<Record<FlairKind, string>> & {
 	badgeYear?: number;
+	themeOver?: FlairKind[];
 };
 
 const BY_ID = new Map(FLAIR.map((i) => [i.id, i]));
@@ -107,7 +118,8 @@ export const flairOfSource = (kind: FlairSourceKind): FlairItem[] =>
  * A stored or sent loadout cleaned to known ids of the right kind. Anything
  * else (an id that left the catalogue, a hat id in the frame slot, a non
  * string) is dropped, so the clients only ever draw known art. `badgeYear`
- * stays only next to a worn Titan 2 Legacy medal and only as a real year.
+ * stays only next to a worn Titan 2 Legacy medal and only as a real year;
+ * `themeOver` only next to a worn theme, for kinds with a piece of their own.
  */
 export function cleanLoadout(raw: unknown): FlairLoadout {
 	const out: FlairLoadout = {};
@@ -125,7 +137,70 @@ export function cleanLoadout(raw: unknown): FlairLoadout {
 	if (out.badge === LEGACY_BADGE_TITAN2 && year !== undefined) {
 		out.badgeYear = year;
 	}
+	if (out.theme && Array.isArray(record.themeOver)) {
+		const sent: unknown[] = record.themeOver;
+		const over = FLAIR_KINDS.filter(
+			(kind) => sent.includes(kind) && isThemeCover(kind) && out[kind]
+		);
+		if (over.length > 0) {
+			out.themeOver = over;
+		}
+	}
 	return out;
+}
+
+/** True when a worn theme shows its own piece in place of the player's. */
+export const themeHides = (
+	loadout: FlairLoadout | null | undefined,
+	kind: FlairKind
+): boolean =>
+	loadout?.theme !== undefined &&
+	isThemeCover(kind) &&
+	!loadout.themeOver?.includes(kind);
+
+/**
+ * The loadout after wearing `itemId` in `kind`, or taking that kind off
+ * (null). The server stores the same change (services/flair/flair.ts).
+ *
+ * - A theme goes on over everything and comes off to what was there before.
+ * - A piece worn while a theme is on goes on top of it.
+ * - Taking such a piece off brings the theme's own back.
+ */
+export function wearFlair(
+	equipped: FlairLoadout,
+	kind: FlairKind,
+	itemId: string | null
+): FlairLoadout {
+	if (kind === "theme") {
+		return cleanLoadout({
+			...equipped,
+			theme: itemId ?? undefined,
+			themeOver: undefined,
+		});
+	}
+	if (equipped.theme === undefined || !isThemeCover(kind)) {
+		return cleanLoadout({ ...equipped, [kind]: itemId ?? undefined });
+	}
+	const others = (equipped.themeOver ?? []).filter((k) => k !== kind);
+	return cleanLoadout(
+		itemId === null
+			? { ...equipped, themeOver: others }
+			: { ...equipped, [kind]: itemId, themeOver: [...others, kind] }
+	);
+}
+
+/**
+ * The player's own items that show now: what they wear without the pieces a
+ * theme covers. A picker marks these as worn.
+ */
+export function shownFlair(equipped: FlairLoadout): FlairLoadout {
+	const shown = { ...equipped };
+	for (const kind of FLAIR_KINDS) {
+		if (themeHides(equipped, kind)) {
+			delete shown[kind];
+		}
+	}
+	return shown;
 }
 
 /** True when nothing is equipped. */

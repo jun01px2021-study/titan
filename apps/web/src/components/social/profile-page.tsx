@@ -30,10 +30,10 @@ import { ProfileBanHistory } from "@/components/bans/profile-ban-history";
 import { BirthdayBanner } from "@/components/birthday/birthday-banner";
 import { ReceivedPresentsSlot } from "@/components/birthday/gifts/received-presents-slot";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
-import { PageContainer } from "@/components/site/page-header";
 import { ActivityGraph } from "@/components/social/activity-graph/activity-graph";
 import { buildGraph } from "@/components/social/activity-graph/graph-model";
 import { CollectorWindowHost } from "@/components/social/collector-window-host";
+import { inTheme, ProfileFrame } from "@/components/social/profile-frame";
 import { ProfileHeader } from "@/components/social/profile-header";
 import { ProfileLegends } from "@/components/social/profile-legends";
 import { ProfileSidebar } from "@/components/social/profile-sidebar";
@@ -317,14 +317,17 @@ export async function ProfilePage({
 	place,
 	present,
 	steamId,
+	trying,
 }: {
 	place: ProfilePlace;
 	/** The present a notification asks to open. */
 	present?: string;
 	steamId: string;
+	/** The profile theme the owner tries on. */
+	trying?: string;
 }) {
 	const [
-		data,
+		read,
 		follows,
 		feed,
 		activity,
@@ -340,16 +343,17 @@ export async function ProfilePage({
 		blocked,
 		trophies,
 	] = await loadProfilePage(steamId, place);
-	if (!data) {
+	if (!read) {
 		notFound();
 	}
+	const data = inTheme(read, trying);
 	// The Ban Board is public, so a private profile shows its bans too.
 	const banHistory = (
 		<ProfileBanHistory history={bans} now={Date.now()} steamId={steamId} />
 	);
 	if (!("stats" in data)) {
 		return (
-			<PageContainer className="space-y-4">
+			<ProfileFrame data={data} trying={trying}>
 				<ProfileJsonLd data={data} follows={follows} />
 				<ProfileHeader card={card} data={data} follows={follows} />
 				<div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-6 py-14 text-center">
@@ -363,7 +367,7 @@ export async function ProfilePage({
 					</p>
 				</div>
 				{banHistory}
-			</PageContainer>
+			</ProfileFrame>
 		);
 	}
 	// Days played in a row, from the year of play the graph below draws.
@@ -395,11 +399,11 @@ export async function ProfilePage({
 	if (place === "staff") {
 		// Only the body changes: the header stays, the player sections give way.
 		return (
-			<PageContainer className="space-y-4">
+			<ProfileFrame data={data} trying={trying}>
 				<ProfileJsonLd data={data} follows={follows} />
 				{header}
 				<StaffViewLazy userId={data.user.id} />
-			</PageContainer>
+			</ProfileFrame>
 		);
 	}
 	const birthday = Boolean(data.user.birthday || data.birthdayToday);
@@ -414,7 +418,7 @@ export async function ProfilePage({
 		/>
 	) : null;
 	return (
-		<PageContainer className="space-y-4">
+		<ProfileFrame data={data} trying={trying}>
 			<ProfileJsonLd data={data} follows={follows} />
 			{header}
 			{birthday ? (
@@ -473,6 +477,6 @@ export async function ProfilePage({
 					/>
 				</div>
 			</div>
-		</PageContainer>
+		</ProfileFrame>
 	);
 }

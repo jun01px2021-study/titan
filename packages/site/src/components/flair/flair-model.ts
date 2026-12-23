@@ -7,6 +7,9 @@ import {
 	type FlairKind,
 	type FlairLoadout,
 	findFlairItem,
+	themeHides,
+	themePieceId,
+	wearFlair,
 } from "@hype/contracts/flair-catalog";
 
 import { safeSteamId } from "./flair-owner";
@@ -29,12 +32,32 @@ export function wornFlair(
 }
 
 /** The id worn in `kind`, if it is a known item of that kind. */
-export function wornId(
+function knownId(
 	loadout: FlairLoadout | null | undefined,
 	kind: FlairKind
 ): string | undefined {
 	const id = loadout?.[kind];
 	return id && findFlairItem(id)?.kind === kind ? id : undefined;
+}
+
+/** The profile theme worn (#1616), if it is a known one. */
+export const wornTheme = (
+	loadout: FlairLoadout | null | undefined
+): string | undefined => knownId(loadout, "theme");
+
+/**
+ * The id drawn for `kind`: the item worn there, or the matching piece of the
+ * theme that covers it ("frame-theme-titan"). A theme has no piece for the
+ * effect: the moving part of its own scene is (theme-scene.tsx).
+ */
+export function wornId(
+	loadout: FlairLoadout | null | undefined,
+	kind: FlairKind
+): string | undefined {
+	const theme = wornTheme(loadout);
+	return theme && themeHides(loadout, kind)
+		? themePieceId(theme, kind)
+		: knownId(loadout, kind);
 }
 
 /** True when the item in that slot animates. */
@@ -89,7 +112,7 @@ export function drawsFlair(
 
 /**
  * The loadout the Settings preview shows while a tile is hovered or focused:
- * the worn loadout with that one kind swapped (null takes it off).
+ * the worn loadout after that one change (null takes it off).
  */
 export function tryOn(
 	equipped: FlairLoadout,
@@ -98,5 +121,5 @@ export function tryOn(
 	if (!trying) {
 		return equipped;
 	}
-	return cleanLoadout({ ...equipped, [trying.kind]: trying.id ?? undefined });
+	return wearFlair(equipped, trying.kind, trying.id);
 }

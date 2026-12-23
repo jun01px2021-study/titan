@@ -5,7 +5,11 @@
 // dialog on a computer, a sheet of half the screen on a phone. The backdrops
 // are Flair items: owned, worn and earned as in the Loadout.
 
-import { type FlairItem, flairPriceCents } from "@hype/contracts/flair-catalog";
+import {
+	type FlairItem,
+	flairPriceCents,
+	shownFlair,
+} from "@hype/contracts/flair-catalog";
 import { qualityColor } from "@hype/contracts/items";
 import type { MercSpec } from "@hype/tf-stage";
 import {
@@ -27,7 +31,6 @@ import { useEffect, useState } from "react";
 import { lookItemId } from "@/components/commerce/shop-filters";
 import { siteShopRef } from "@/components/commerce/site-shop";
 import { useItemDialog } from "@/components/commerce/use-item-dialog";
-import { wornId } from "@/components/flair/flair-model";
 import {
 	listedFlairOfKind,
 	lockedLabel,
@@ -200,7 +203,7 @@ export function BackdropPicker({
 		onOpenChange(next);
 	};
 
-	const wearing = wornId(mine.data?.equipped, "backdrop") ?? null;
+	const wearing = shownFlair(mine.data?.equipped ?? {}).backdrop ?? null;
 	const picked = trying === undefined ? wearing : trying;
 	const owned = new Set(mine.data?.owned);
 	const listed = mine.data ? listedFlairOfKind("backdrop", owned) : [];

@@ -1,0 +1,109 @@
+/*
+ * Titan Desktop reads the profile themes' art from the website: it has no copy
+ * of its own. The selectors are those of apps/web/src/flair-theme-looks.css.
+ */
+.flair-frame--theme-badlands {
+	--day: url("https://titan.tf/themes/badlands/frame.webp");
+}
+.flair-plate--theme-badlands {
+	--day: url("https://titan.tf/themes/badlands/plate-day.webp");
+	--night: url("https://titan.tf/themes/badlands/plate-night.webp");
+}
+.flair-backdrop--theme-badlands {
+	--day: url("https://titan.tf/themes/badlands/backdrop-day.webp");
+	--night: url("https://titan.tf/themes/badlands/backdrop-night.webp");
+}
+.flair-banner--theme-badlands {
+	--day: url("https://titan.tf/themes/badlands/banner-day.webp");
+	--night: url("https://titan.tf/themes/badlands/banner-night.webp");
+}
+.flair-frame--theme-blueprint {
+	--day: url("https://titan.tf/themes/blueprint/frame.webp");
+}
+.flair-plate--theme-blueprint {
+	--day: url("https://titan.tf/themes/blueprint/plate-day.webp");
+	--night: url("https://titan.tf/themes/blueprint/plate-night.webp");
+}
+.flair-backdrop--theme-blueprint {
+	--day: url("https://titan.tf/themes/blueprint/backdrop-day.webp");
+	--night: url("https://titan.tf/themes/blueprint/backdrop-night.webp");
+}
+.flair-banner--theme-blueprint {
+	--day: url("https://titan.tf/themes/blueprint/banner-day.webp");
+	--night: url("https://titan.tf/themes/blueprint/banner-night.webp");
+}
+.flair-frame--theme-coldfront {
+	--day: url("https://titan.tf/themes/coldfront/frame.webp");
+}
+.flair-plate--theme-coldfront {
+	--day: url("https://titan.tf/themes/coldfront/plate-day.webp");
+	--night: url("https://titan.tf/themes/coldfront/plate-night.webp");
+}
+.flair-backdrop--theme-coldfront {
+	--day: url("https://titan.tf/themes/coldfront/backdrop-day.webp");
+	--night: url("https://titan.tf/themes/coldfront/backdrop-night.webp");
+}
+.flair-banner--theme-coldfront {
+	--day: url("https://titan.tf/themes/coldfront/banner-day.webp");
+	--night: url("https://titan.tf/themes/coldfront/banner-night.webp");
+}
+.flair-frame--theme-mvm {
+	--day: url("https://titan.tf/themes/mvm/frame.webp");
+}
+.flair-plate--theme-mvm {
+	--day: url("https://titan.tf/themes/mvm/plate-day.webp");
+	--night: url("https://titan.tf/themes/mvm/plate-night.webp");
+}
+.flair-backdrop--theme-mvm {
+	--day: url("https://titan.tf/themes/mvm/backdrop-day.webp");
+	--night: url("https://titan.tf/themes/mvm/backdrop-night.webp");
+}
+.flair-banner--theme-mvm {
+	--day: url("https://titan.tf/themes/mvm/banner-day.webp");
+	--night: url("https://titan.tf/themes/mvm/banner-night.webp");
+}
+.flair-frame--theme-halloween {
+	--day: url("https://titan.tf/themes/halloween/frame.webp");
+}
+.flair-plate--theme-halloween {
+	--day: url("https://titan.tf/themes/halloween/plate-day.webp");
+	--night: url("https://titan.tf/themes/halloween/plate-night.webp");
+}
+.flair-backdrop--theme-halloween {
+	--day: url("https://titan.tf/themes/halloween/backdrop-day.webp");
+	--night: url("https://titan.tf/themes/halloween/backdrop-night.webp");
+}
+.flair-banner--theme-halloween {
+	--day: url("https://titan.tf/themes/halloween/banner-day.webp");
+	--night: url("https://titan.tf/themes/halloween/banner-night.webp");
+}
+.flair-frame--theme-vault {
+	--day: url("https://titan.tf/themes/vault/frame.webp");
+}
+.flair-plate--theme-vault {
+	--day: url("https://titan.tf/themes/vault/plate-day.webp");
+	--night: url("https://titan.tf/themes/vault/plate-night.webp");
+}
+.flair-backdrop--theme-vault {
+	--day: url("https://titan.tf/themes/vault/backdrop-day.webp");
+	--night: url("https://titan.tf/themes/vault/backdrop-night.webp");
+}
+.flair-banner--theme-vault {
+	--day: url("https://titan.tf/themes/vault/banner-day.webp");
+	--night: url("https://titan.tf/themes/vault/banner-night.webp");
+}
+.flair-frame--theme-titan {
+	--day: url("https://titan.tf/themes/titan/frame.webp");
+}
+.flair-plate--theme-titan {
+	--day: url("https://titan.tf/themes/titan/plate-day.webp");
+	--night: url("https://titan.tf/themes/titan/plate-night.webp");
+}
+.flair-backdrop--theme-titan {
+	--day: url("https://titan.tf/themes/titan/backdrop-day.webp");
+	--night: url("https://titan.tf/themes/titan/backdrop-night.webp");
+}
+.flair-banner--theme-titan {
+	--day: url("https://titan.tf/themes/titan/banner-day.webp");
+	--night: url("https://titan.tf/themes/titan/banner-night.webp");
+}

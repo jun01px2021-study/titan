@@ -1,10 +1,11 @@
-import type { FlairLoadout } from "@hype/contracts/flair-catalog";
+import { type FlairLoadout, themeHides } from "@hype/contracts/flair-catalog";
 import { cn } from "@hype/ui/lib/utils";
 import { preload as preloadImage } from "react-dom";
 
 import { BannerArt } from "@/components/flair/art";
-import { ownerAttr, wornId } from "@/components/flair/flair-model";
+import { ownerAttr, wornId, wornTheme } from "@/components/flair/flair-model";
 import { ProfileEffect } from "./profile-effect";
+import { ThemeBannerMotion } from "./theme-scene";
 
 /**
  * The banner when a player has no profile background: the bar of the Titan
@@ -18,7 +19,9 @@ export const DEFAULT_BANNER = "/art/banners/titan-hq.webp";
  * profile background, else the headquarters scene above. An equipped
  * banner is drawn as a layer over that background (so it wins), and an
  * equipped effect plays over both. The background stays underneath, so it
- * comes back when "Show other players' flair" hides the banner.
+ * comes back when "Show other players' flair" hides the banner. A profile
+ * theme brings its own banner, moving unless the player put their own banner
+ * or effect on top of it.
  */
 export function ProfileBanner({
 	background,
@@ -39,8 +42,14 @@ export function ProfileBanner({
 }) {
 	const banner = wornId(flair, "banner");
 	const effect = wornId(flair, "effect");
+	const theme = wornTheme(flair);
+	const moving =
+		theme && themeHides(flair, "banner") && themeHides(flair, "effect")
+			? theme
+			: undefined;
 	const src = background || DEFAULT_BANNER;
-	if (preload) {
+	// A theme's own banner covers it, so it need not come first.
+	if (preload && !(theme && themeHides(flair, "banner"))) {
 		preloadImage(src, { as: "image", fetchPriority: "high" });
 	}
 	return (
@@ -56,6 +65,7 @@ export function ProfileBanner({
 			}}
 		>
 			{banner ? <BannerArt id={banner} /> : null}
+			{moving ? <ThemeBannerMotion theme={moving} /> : null}
 			{effect ? <ProfileEffect id={effect} /> : null}
 		</div>
 	);

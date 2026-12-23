@@ -61,6 +61,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	Passive: "Works while it is in your backpack. There is nothing to equip.",
 	"Prefix Divider":
 		"Equip it to put its symbols between your name and your message in game chat.",
+	"Profile Theme":
+		"Equip it to give your whole profile page its look: scene, colours, banner, avatar frame and name. Take it off and your own look is back.",
 	REM: "Equip it to a REM slot: when your team wins a round, it can play as the round end music for everyone.",
 	"Robot Head":
 		"A trophy from a robot you met in Mann vs. Machine. It stays with you: it cannot be sold, traded or given.",

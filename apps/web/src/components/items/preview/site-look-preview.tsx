@@ -12,6 +12,7 @@ import dynamic from "next/dynamic";
 
 import { tryOn } from "@/components/flair/flair-model";
 import { FlairPicture, FlairPreview } from "@/components/flair/flair-preview";
+import { ThemeThumb } from "@/components/flair/theme-scene";
 import { FLAIR_QUERY_KEY } from "@/components/flair/use-my-flair";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
@@ -44,6 +45,11 @@ function FlairTryOn({ item }: { item: FlairItem }) {
 					steamId: profile.steamId,
 				}}
 			/>
+		);
+	}
+	if (item.kind === "theme") {
+		return (
+			<ThemeThumb className="aspect-[8/5] w-full rounded-lg" id={item.id} />
 		);
 	}
 	return (

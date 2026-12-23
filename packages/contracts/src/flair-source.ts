@@ -26,6 +26,23 @@ export const flairShopCents = (quality: ItemQuality): number =>
 	(FLAIR_SHOP_CENTS as Partial<Record<ItemQuality, number>>)[quality] ??
 	FLAIR_SHOP_CENTS.Legendary;
 
+/**
+ * Prices of a profile theme (#1616), by quality. A theme replaces a whole set
+ * of single pieces and brings a page scene with it, so it costs more than one
+ * piece of its quality and less than the set.
+ */
+export const THEME_SHOP_CENTS = {
+	Epic: 48_000,
+	Legendary: 90_000,
+	Rare: 24_000,
+	Uncommon: 12_000,
+} as const satisfies Partial<Record<ItemQuality, number>>;
+
+/** Shop price of a theme (a quality without one costs as a Legendary). */
+export const themeShopCents = (quality: ItemQuality): number =>
+	(THEME_SHOP_CENTS as Partial<Record<ItemQuality, number>>)[quality] ??
+	THEME_SHOP_CENTS.Legendary;
+
 /** Lifetime numbers an achievement item can ask for. */
 export const FLAIR_STATS = [
 	"kills",

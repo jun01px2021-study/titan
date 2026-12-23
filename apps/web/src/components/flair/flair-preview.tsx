@@ -15,11 +15,13 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { BannerArt, EffectArt } from "@/components/flair/art";
-import { ownerAttr } from "@/components/flair/flair-model";
+import { ownerAttr, wornTheme } from "@/components/flair/flair-model";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
+import { ThemeScope } from "@/components/flair/theme-scope";
 import { smallAvatar } from "@/lib/avatar";
 import { ProfileBanner } from "./profile-banner";
+import { ThemeThumb } from "./theme-scene";
 
 /*
  * The player's flair as others see it (the preview card and the small item
@@ -74,8 +76,31 @@ function SelfAvatar({
 	);
 }
 
-/** The player's own card as others see it: header, then a list row. */
-export function FlairPreview({
+/**
+ * The player's own card as others see it: header, then a list row. In a
+ * profile theme it lies on the theme's scene, in the theme's colours.
+ */
+export function FlairPreview(props: {
+	loadout: FlairLoadout;
+	self: FlairSelf;
+}) {
+	const theme = wornTheme(props.loadout);
+	if (!theme) {
+		return <PreviewCard {...props} />;
+	}
+	return (
+		<ThemeScope
+			className="relative isolate overflow-hidden rounded-2xl p-3 pt-8 md:p-5 md:pt-12"
+			flair={props.loadout}
+			own
+		>
+			<ThemeThumb className="absolute inset-0 -z-10" id={theme} />
+			<PreviewCard {...props} />
+		</ThemeScope>
+	);
+}
+
+function PreviewCard({
 	loadout,
 	self,
 }: {
@@ -219,6 +244,12 @@ export function Swatch({
 						</>
 					) : null}
 				</span>
+			);
+		case "theme":
+			return item ? (
+				<ThemeThumb className="h-12 rounded-md" id={item.id} />
+			) : (
+				<span className="block h-12 rounded-md bg-gradient-to-br from-muted to-background" />
 			);
 		default:
 			return null;

@@ -28,6 +28,8 @@ import {
 	SEASON_FLAIR,
 	SOLD_FLAIR_KINDS,
 	seasonOpen,
+	THEME_SHOP_CENTS,
+	themeShopCents,
 } from "./flair-catalog";
 import {
 	LEGEND_BANNER_IDS,
@@ -50,6 +52,9 @@ const regular = (i: FlairItem) =>
 	i.source.kind !== "birthday" &&
 	i.source.kind !== "event";
 
+/** The sold kinds a player wears one by one: all but a whole theme. */
+const SINGLE_KINDS = SOLD_FLAIR_KINDS.filter((kind) => kind !== "theme");
+
 describe("flair catalogue", () => {
 	test("ids are unique, short and found by id", () => {
 		expect(new Set(FLAIR.map((i) => i.id)).size).toBe(FLAIR.length);
@@ -60,7 +65,7 @@ describe("flair catalogue", () => {
 		expect(findFlairItem("nope")).toBeUndefined();
 	});
 
-	test("counts per kind (97 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 3 medals, 5 birthday hats)", () => {
+	test("counts per kind (104 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 3 medals, 5 birthday hats)", () => {
 		const counts = Object.fromEntries(
 			FLAIR_KINDS.map((kind) => [kind, flairOfKind(kind).length])
 		);
@@ -73,9 +78,10 @@ describe("flair catalogue", () => {
 			hat: 42,
 			nameStyle: 6,
 			nameplate: 6,
+			theme: 7,
 		});
-		expect(FLAIR).toHaveLength(118);
-		expect(FLAIR.filter(regular)).toHaveLength(97);
+		expect(FLAIR).toHaveLength(125);
+		expect(FLAIR.filter(regular)).toHaveLength(104);
 	});
 
 	test("items are spread over every source", () => {
@@ -91,10 +97,10 @@ describe("flair catalogue", () => {
 			legacy: 3,
 			playtime: 9,
 			season: 1,
-			shop: 56,
+			shop: 63,
 		});
-		// Every sold kind can be earned somewhere, not only bought.
-		for (const kind of SOLD_FLAIR_KINDS) {
+		// Every single piece can be earned somewhere, not only bought.
+		for (const kind of SINGLE_KINDS) {
 			expect(flairOfKind(kind).some((i) => i.source.kind !== "shop")).toBe(
 				true
 			);
@@ -122,8 +128,19 @@ describe("flair catalogue", () => {
 			Uncommon: 6000,
 		});
 		expect(flairShopCents("Mythic")).toBe(60_000);
+		// A theme brings five pieces and a page: dearer than one, not than five.
+		for (const [quality, cents] of Object.entries(THEME_SHOP_CENTS)) {
+			const one = FLAIR_SHOP_CENTS[quality as keyof typeof THEME_SHOP_CENTS];
+			expect(cents).toBeGreaterThan(one);
+			expect(cents).toBeLessThan(5 * one);
+		}
+		expect(themeShopCents("Mythic")).toBe(THEME_SHOP_CENTS.Legendary);
 		for (const i of flairOfSource("shop")) {
-			expect(flairPriceCents(i)).toBe(flairShopCents(i.quality));
+			expect(flairPriceCents(i)).toBe(
+				i.kind === "theme"
+					? themeShopCents(i.quality)
+					: flairShopCents(i.quality)
+			);
 		}
 	});
 
@@ -255,11 +272,11 @@ describe("flair catalogue", () => {
 		expect(seasonOpen(party, CHRISTMAS_2026.from)).toBe(false);
 	});
 
-	test("qualities come from the item scale; every kind has commons and a rare", () => {
+	test("qualities come from the item scale; every single kind has commons and a rare", () => {
 		for (const i of FLAIR) {
 			expect(ITEM_QUALITIES).toContain(i.quality);
 		}
-		for (const kind of SOLD_FLAIR_KINDS) {
+		for (const kind of SINGLE_KINDS) {
 			const items = flairOfKind(kind).filter(regular);
 			expect(
 				items.filter((i) => i.quality === "Rare").length
@@ -366,6 +383,7 @@ describe("flair catalogue", () => {
 			"./flair-legacy.ts",
 			"./flair-legends.ts",
 			"./flair-source.ts",
+			"./flair-themes.ts",
 			"./flair-titan-birthday.ts",
 			"flair-catalog.ts",
 		]);

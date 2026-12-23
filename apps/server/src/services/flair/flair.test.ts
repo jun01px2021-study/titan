@@ -100,6 +100,53 @@ describe("equip", () => {
 		expect(await storedFlair(steamId)).toBeUndefined();
 	});
 
+	test("a theme goes over the player's pieces and comes off to them", async () => {
+		const { steamId } = await player([
+			"banner-dots",
+			"frame-ring",
+			"frame-laurel",
+			"theme-mvm",
+			"theme-vault",
+		]);
+		await equipFlair(steamId, "banner", "banner-dots");
+		await equipFlair(steamId, "frame", "frame-ring");
+		const own = { banner: "banner-dots", frame: "frame-ring" };
+		expect(await equipFlair(steamId, "theme", "theme-mvm")).toEqual({
+			equipped: { ...own, theme: "theme-mvm" },
+		});
+		// A piece worn now shows on top; off again, the theme's own is back.
+		expect(await equipFlair(steamId, "frame", "frame-laurel")).toEqual({
+			equipped: {
+				banner: "banner-dots",
+				frame: "frame-laurel",
+				theme: "theme-mvm",
+				themeOver: ["frame"],
+			},
+		});
+		expect(await equipFlair(steamId, "frame", null)).toEqual({
+			equipped: {
+				banner: "banner-dots",
+				frame: "frame-laurel",
+				theme: "theme-mvm",
+			},
+		});
+		// Another theme starts whole.
+		await equipFlair(steamId, "banner", "banner-dots");
+		expect(await equipFlair(steamId, "theme", "theme-vault")).toEqual({
+			equipped: {
+				banner: "banner-dots",
+				frame: "frame-laurel",
+				theme: "theme-vault",
+			},
+		});
+		await equipFlair(steamId, "banner", "banner-dots");
+		await equipFlair(steamId, "theme", null);
+		expect(await storedFlair(steamId)).toEqual({
+			banner: "banner-dots",
+			frame: "frame-laurel",
+		});
+	});
+
 	test("unequip takes one kind off and needs no ownership", async () => {
 		const { steamId } = await player(["banner-dots", "name-mono"]);
 		await equipFlair(steamId, "banner", "banner-dots");

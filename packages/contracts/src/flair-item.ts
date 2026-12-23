@@ -6,6 +6,7 @@ import {
 	EARNED_SOURCES,
 	type FlairSource,
 	flairShopCents,
+	themeShopCents,
 } from "./flair-source";
 import type { ItemQuality } from "./items";
 
@@ -17,6 +18,8 @@ export const FLAIR_KINDS = [
 	"effect",
 	"banner",
 	"nameStyle",
+	// A whole profile look: ./flair-themes.
+	"theme",
 	"badge",
 ] as const;
 export type FlairKind = (typeof FLAIR_KINDS)[number];
@@ -44,6 +47,7 @@ export const FLAIR_KIND_LABEL: Record<FlairKind, string> = {
 	hat: "Avatar hat",
 	nameStyle: "Name style",
 	nameplate: "Nameplate",
+	theme: "Profile theme",
 };
 
 /** A whole kind, for filters and section titles. */
@@ -56,6 +60,7 @@ export const FLAIR_KIND_PLURAL: Record<FlairKind, string> = {
 	hat: "Hats",
 	nameStyle: "Name styles",
 	nameplate: "Nameplates",
+	theme: "Themes",
 };
 
 /**
@@ -115,7 +120,9 @@ const sourceOf = (
 	if (!isSoldFlairKind(kind)) {
 		return { kind: "legacy" };
 	}
-	return EARNED_SOURCES[id] ?? { cents: flairShopCents(quality), kind: "shop" };
+	const cents =
+		kind === "theme" ? themeShopCents(quality) : flairShopCents(quality);
+	return EARNED_SOURCES[id] ?? { cents, kind: "shop" };
 };
 
 /** Build one catalogue entry (used by the item lists only). */

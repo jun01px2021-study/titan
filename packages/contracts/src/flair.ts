@@ -47,6 +47,7 @@ export {
 	isEmptyLoadout,
 	isSeasonFlair,
 	isSoldFlairKind,
+	isThemeCover,
 	LEGACY_BADGE_LAST_YEAR,
 	LEGACY_BADGE_TITAN1,
 	LEGACY_BADGE_TITAN2,
@@ -57,7 +58,14 @@ export {
 	SOLD_FLAIR_KINDS,
 	type SoldFlairKind,
 	seasonOpen,
+	shownFlair,
+	THEME_COVERS,
+	THEME_FLAIR,
+	THEME_SHOP_CENTS,
 	TITAN2_FIRST_YEAR,
+	themeHides,
+	themeShopCents,
+	wearFlair,
 } from "./flair-catalog";
 
 export const flairKindSchema = z.enum(FLAIR_KINDS);
@@ -75,6 +83,8 @@ const badgeYearSchema = z
  * What a player wears: one item id per kind, kinds with nothing are absent.
  * `badgeYear` is the year on a worn Titan 2 Legacy medal, written by the
  * server from the legacy roster (never taken from a request).
+ * `theme` is a whole profile look; `themeOver` names the kinds whose own
+ * piece shows on top of it.
  */
 export const flairLoadoutSchema = z.object({
 	backdrop: z.string().optional(),
@@ -86,6 +96,8 @@ export const flairLoadoutSchema = z.object({
 	hat: z.string().optional(),
 	nameStyle: z.string().optional(),
 	nameplate: z.string().optional(),
+	theme: z.string().optional(),
+	themeOver: z.array(flairKindSchema).optional(),
 });
 
 /** How an item is got: bought in the shop, or earned (see the catalogue). */

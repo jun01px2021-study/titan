@@ -125,8 +125,9 @@ export function FrameArt({ id }: { id: string }) {
 		`flair-frame--${slug}`,
 		isAnimated(id) && "flair-anim"
 	);
-	if (slug === "spectrum") {
-		// A conic gradient cut to a ring by a mask (flair.css).
+	if (slug === "spectrum" || slug.startsWith("theme-")) {
+		// A conic gradient cut to a ring by a mask (flair.css), or a theme's
+		// drawn frame (flair-theme-looks.css).
 		return <span {...ART} className={className} />;
 	}
 	const shape = FRAME_SHAPES[slug];

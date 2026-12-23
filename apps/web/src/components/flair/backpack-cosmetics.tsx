@@ -6,6 +6,7 @@ import {
 	FLAIR_KIND_LABEL,
 	type FlairKind,
 	type FlairLoadout,
+	shownFlair,
 } from "@hype/contracts/flair-catalog";
 import { qualityColor } from "@hype/contracts/items";
 import { Button } from "@hype/ui/components/button";
@@ -56,16 +57,17 @@ function CosmeticItems({
 	const items = FLAIR.filter(
 		(i) => owned.has(i.id) && (!needle || i.name.toLowerCase().includes(needle))
 	);
-	const worn = items.filter((i) => equipped[i.kind] === i.id).length;
+	const shown = shownFlair(equipped);
+	const worn = items.filter((i) => shown[i.kind] === i.id).length;
 	if (owned.size === 0) {
 		return (
 			<Empty className="border border-dashed">
 				<EmptyHeader>
 					<EmptyTitle>No cosmetics yet</EmptyTitle>
 					<EmptyDescription>
-						Hats, frames, backdrops, name styles, banners and effects land here
-						when you get them from a season, a contract, the battle pass or the
-						Shop.
+						Profile themes, hats, frames, backdrops, name styles, banners and
+						effects land here when you get them from a season, a contract, the
+						battle pass or the Shop.
 					</EmptyDescription>
 				</EmptyHeader>
 				<Button
@@ -99,7 +101,7 @@ function CosmeticItems({
 			) : (
 				<div className="flex flex-wrap gap-2">
 					{items.map((item) => {
-						const on = equipped[item.kind] === item.id;
+						const on = shown[item.kind] === item.id;
 						const color = qualityColor(item.quality);
 						return (
 							<div

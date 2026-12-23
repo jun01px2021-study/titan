@@ -75,6 +75,7 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	Passive: staff("What it does while worn is built into the game."),
 	"Player Title": made("titles", "title"),
 	"Prefix Divider": made("chat", "prefix-divider"),
+	"Profile Theme": made("looks", null),
 	REM: made("sounds", "rem"),
 	"Signature Name Tag": staff("A Name Tag signed by a member of the team."),
 	"Site Look": made("looks", null),

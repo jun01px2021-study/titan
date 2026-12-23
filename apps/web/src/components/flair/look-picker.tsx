@@ -7,6 +7,8 @@ import {
 	type FlairLoadout,
 	flairPriceCents,
 	formatFlairCredits,
+	shownFlair,
+	themeHides,
 } from "@hype/contracts/flair-catalog";
 import { siteItemOfLegacyId } from "@hype/contracts/site-items";
 import {
@@ -185,6 +187,7 @@ export function FlairChoices({
 	onTry: (itemId: string | null | undefined) => void;
 }) {
 	const items = listedFlairOfKind(kind, owned);
+	const worn = shownFlair(equipped)[kind];
 	const sorted = [
 		...items.filter((i) => owned.has(i.id)),
 		...items.filter((i) => !owned.has(i.id)),
@@ -196,7 +199,7 @@ export function FlairChoices({
 				name="Empty slot"
 				onClick={() => onPick(null)}
 				onTry={(on) => onTry(on ? null : undefined)}
-				selected={equipped[kind] === undefined}
+				selected={worn === undefined}
 			>
 				<CircleSlashIcon className="size-6 text-muted-foreground" />
 			</ChoiceTile>
@@ -214,7 +217,7 @@ export function FlairChoices({
 						}
 						onTry={(on) => onTry(on ? item.id : undefined)}
 						quality={item.quality}
-						selected={equipped[kind] === item.id}
+						selected={worn === item.id}
 					>
 						<FlairPicture item={item} kind={kind} owner={owner} />
 					</ChoiceTile>
@@ -337,7 +340,11 @@ export function LookPicker({
 					pending={pending}
 				/>
 				<NoteBar
-					hint="Point at an item to try it on. Locked items say how to get them."
+					hint={
+						themeHides(equipped, kind)
+							? "Your profile theme brings its own. Pick an item to wear it on top."
+							: "Point at an item to try it on. Locked items say how to get them."
+					}
 					note={openNote(note, owned)}
 					onBuy={shopItem.open}
 				/>

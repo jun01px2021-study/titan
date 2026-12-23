@@ -48,6 +48,7 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Site Look", "Site_Flair:hat-party", "Party Hat", "site"],
 	["Site Look", "Site_Wardrobe:stance-1", "Stance", "site"],
 	["Site Look", "Site_Flair:no-such-look", "Nothing", "none"],
+	["Profile Theme", "Site_Flair:theme-titan", "Saturnrise", "site"],
 	// No preview yet: the normal picture.
 	["Weapon", "rocket", "Rocket", "none"],
 	["Badge", "", "Badge", "none"],

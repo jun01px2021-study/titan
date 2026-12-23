@@ -15,9 +15,11 @@ import { BadgeTrigger } from "@/components/badges/badge-trigger";
 import { Num } from "@/components/core/num";
 import { isAway, presenceLabel } from "@/components/core/presence-dot";
 import { PlayerName } from "@/components/flair/player-name";
+import { ThemedCard } from "@/components/flair/theme-scope";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLevels } from "@/components/progression/player-levels";
 import { SeasonRankBadgesLazy } from "@/components/seasons/season-rank-badges-lazy";
+import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { ContributorBadge } from "./contributor-badge";
 import {
@@ -149,6 +151,7 @@ function Loading() {
 
 export function ProfileHoverBody({ steamId }: { steamId: string }) {
 	const query = useProfileView(steamId);
+	const me = useMe().data;
 	const href = `/u/${steamId}` as Route;
 	if (query.isError) {
 		return (
@@ -171,7 +174,12 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 	const donorLevel = donorLevelOf(view);
 	const roleLevels = roleLevelsOf(view);
 	return (
-		<div className="text-sm">
+		<ThemedCard
+			className="text-sm"
+			flair={user.flair}
+			own={me?.user.steamId === steamId}
+			steamId={steamId}
+		>
 			<div className="flex items-start justify-between gap-3">
 				<Link aria-label={user.name} href={href} prefetch={false}>
 					<PlayerPicture
@@ -246,6 +254,6 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 			>
 				View profile
 			</Button>
-		</div>
+		</ThemedCard>
 	);
 }

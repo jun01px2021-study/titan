@@ -1,7 +1,7 @@
 "use client";
 
 import type { FlairEquipResult, FlairMine } from "@hype/contracts/flair";
-import type { FlairKind } from "@hype/contracts/flair-catalog";
+import { type FlairKind, wearFlair } from "@hype/contracts/flair-catalog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
@@ -19,11 +19,7 @@ interface FlairPick {
 }
 
 function showEquipped(data: FlairMine, { itemId, kind }: FlairPick): FlairMine {
-	const { [kind]: _removed, ...rest } = data.equipped;
-	return {
-		...data,
-		equipped: itemId === null ? rest : { ...rest, [kind]: itemId },
-	};
+	return { ...data, equipped: wearFlair(data.equipped, kind, itemId) };
 }
 
 const FLAIR_VIEWS = [

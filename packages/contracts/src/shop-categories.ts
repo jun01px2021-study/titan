@@ -56,6 +56,8 @@ export const SHOP_CATEGORIES = [
 	"Paint Can",
 	// Looks worn on the website: Flair and Wardrobe items (./site-items, #933).
 	"Site Look",
+	// A whole profile look in one item (./flair-themes, #1616).
+	"Profile Theme",
 ] as const;
 
 export type ShopCategory = (typeof SHOP_CATEGORIES)[number];

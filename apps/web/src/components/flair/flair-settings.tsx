@@ -6,6 +6,7 @@ import {
 	type FlairItem,
 	type FlairKind,
 	type FlairLoadout,
+	shownFlair,
 } from "@hype/contracts/flair-catalog";
 import { qualityColor } from "@hype/contracts/items";
 import { Switch } from "@hype/ui/components/switch";
@@ -28,6 +29,8 @@ import {
 const KIND_NOTE: Partial<Record<FlairKind, string>> = {
 	backdrop:
 		"Shows behind your in-game look when that is your avatar. A Steam picture covers it.",
+	theme:
+		"One item for your whole profile: scene, colors, banner, frame and name. What you wear on top of it stays on.",
 };
 
 function Tile({
@@ -127,7 +130,7 @@ export function ShowOthersRow({
 }) {
 	return (
 		<SettingRow
-			description="Off: other players' hats, frames, backdrops, nameplates, name styles, banners and effects are not drawn. Yours still show to you. Saved on this device."
+			description="Off: other players' hats, frames, backdrops, nameplates, name styles, banners, effects and profile themes are not drawn. Yours still show to you. Saved on this device."
 			id="setting-show-flair"
 			label="Show other players' flair"
 		>
@@ -168,9 +171,10 @@ export function FlairSettingsView({
 		id: string | null;
 	}>();
 	const shown = tryOn(equipped, trying);
+	const worn = shownFlair(equipped);
 	return (
 		<SettingsCard
-			description="Hats, frames, backdrops, nameplates, name styles, banners and effects other players see on your profile and next to your name. Point at an item to try it on."
+			description="Hats, frames, backdrops, nameplates, name styles, banners, effects and profile themes other players see on your profile and next to your name. Point at an item to try it on."
 			id="flair"
 			title="Profile flair"
 		>
@@ -195,7 +199,7 @@ export function FlairSettingsView({
 							onTry={(on) => setTrying(on ? { id: null, kind } : undefined)}
 							owned
 							owner={self.steamId}
-							selected={equipped[kind] === undefined}
+							selected={worn[kind] === undefined}
 						/>
 						{listedFlairOfKind(kind, owned).map((item) => (
 							<Tile
@@ -210,7 +214,7 @@ export function FlairSettingsView({
 								}
 								owned={owned.has(item.id)}
 								owner={self.steamId}
-								selected={equipped[kind] === item.id}
+								selected={worn[kind] === item.id}
 							/>
 						))}
 					</div>

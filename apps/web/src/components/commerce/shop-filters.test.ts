@@ -12,6 +12,7 @@ import {
 	parseShopFilters,
 	SITE_LOOK_CATEGORY,
 	SITE_SHELF_HREF,
+	SITE_THEME_CATEGORY,
 	shopFiltersQuery,
 	shopItemsQuery,
 	siteShopHref,
@@ -134,6 +135,20 @@ describe("the Site Look category (#1140, #1335)", () => {
 		);
 		expect(lookParam({})).toBeNull();
 		expect(lookParam({ look: "" })).toBeNull();
+	});
+	test("profile themes have a category of their own (#1616)", () => {
+		const href = siteShopHref("flair:theme-titan");
+		const params = Object.fromEntries(
+			new URL(href, "https://titan.tf").searchParams
+		);
+		expect(parseShopFilters(params).category).toBe(SITE_THEME_CATEGORY);
+		expect(parseShopFilters({ category: "profile theme" }).category).toBe(
+			SITE_THEME_CATEGORY
+		);
+		expect(parseShopFilters({ look: "flair:theme-titan" }).category).toBe(
+			SITE_THEME_CATEGORY
+		);
+		expect(lookItemId("flair:theme-titan")).not.toBeNull();
 	});
 	test("the category link opens it", () => {
 		const params = Object.fromEntries(

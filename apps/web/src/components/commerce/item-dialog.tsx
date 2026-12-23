@@ -2,6 +2,7 @@
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { tagPaint } from "@hype/contracts/name-tags";
+import { SITE_THEME_TYPE } from "@hype/contracts/site-items";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -24,6 +25,7 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
+import { TryThemeButton } from "@/components/flair/try-theme-button";
 import {
 	EquipButton,
 	useEquipDialog,
@@ -268,6 +270,9 @@ function ItemBody({
 					/>
 				</PictureOrBlock>
 			)}
+			{item.type === SITE_THEME_TYPE ? (
+				<TryThemeButton className="w-full" fn={item.function} />
+			) : null}
 			{equip}
 			<Variants onSelect={onSelect} variants={item.variants} />
 			{item.description ? (

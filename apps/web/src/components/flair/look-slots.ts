@@ -26,7 +26,10 @@ export const LOOK_GROUPS: { slots: LookSlot[]; title: string }[] = [
 		title: "Avatar",
 	},
 	{ slots: [flair("nameStyle"), flair("nameplate")], title: "Site name" },
-	{ slots: [flair("banner"), flair("effect")], title: "Profile page" },
+	{
+		slots: [flair("theme"), flair("banner"), flair("effect")],
+		title: "Profile page",
+	},
 ];
 
 const SLOT_LABEL: Record<FlairKind | WardrobeKind, string> = {
@@ -41,6 +44,7 @@ const SLOT_LABEL: Record<FlairKind | WardrobeKind, string> = {
 	nameplate: "Nameplate",
 	stance: "Stance",
 	taunt: "Taunt",
+	theme: "Profile theme",
 	unusual: "Unusual effect",
 };
 
