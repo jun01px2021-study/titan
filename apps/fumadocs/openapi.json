@@ -1550,6 +1550,7 @@
 													"decidedAt": {"type":["string","null"]},
 													"dueAt": {"type":"string"},
 													"eligible": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"falseBan": {"type":["boolean","null"]},
 													"id": {"type":"string"},
 													"kind": {"type":"string","enum":["ban","appeal","unban"]},
 													"lift": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -1578,6 +1579,7 @@
 													"decidedAt",
 													"dueAt",
 													"eligible",
+													"falseBan",
 													"id",
 													"kind",
 													"lift",
@@ -1687,6 +1689,7 @@
 										"decidedAt": {"type":["string","null"]},
 										"dueAt": {"type":"string"},
 										"eligible": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"falseBan": {"type":["boolean","null"]},
 										"id": {"type":"string"},
 										"kind": {"type":"string","enum":["ban","appeal","unban"]},
 										"lift": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -1754,6 +1757,7 @@
 												"properties": {
 													"choice": {"type":"string","enum":["uphold","lift"]},
 													"createdAt": {"type":"string"},
+													"falseBan": {"type":["boolean","null"]},
 													"reason": {"type":"string"},
 													"voter": {
 														"type": "object",
@@ -1767,7 +1771,7 @@
 														"additionalProperties": false
 													}
 												},
-												"required": ["choice","createdAt","reason","voter"],
+												"required": ["choice","createdAt","falseBan","reason","voter"],
 												"additionalProperties": false
 											}
 										},
@@ -1793,6 +1797,7 @@
 										"decidedAt",
 										"dueAt",
 										"eligible",
+										"falseBan",
 										"id",
 										"kind",
 										"lift",
@@ -1905,6 +1910,7 @@
 										"decidedAt": {"type":["string","null"]},
 										"dueAt": {"type":"string"},
 										"eligible": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"falseBan": {"type":["boolean","null"]},
 										"id": {"type":"string"},
 										"kind": {"type":"string","enum":["ban","appeal","unban"]},
 										"lift": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -1972,6 +1978,7 @@
 												"properties": {
 													"choice": {"type":"string","enum":["uphold","lift"]},
 													"createdAt": {"type":"string"},
+													"falseBan": {"type":["boolean","null"]},
 													"reason": {"type":"string"},
 													"voter": {
 														"type": "object",
@@ -1985,7 +1992,7 @@
 														"additionalProperties": false
 													}
 												},
-												"required": ["choice","createdAt","reason","voter"],
+												"required": ["choice","createdAt","falseBan","reason","voter"],
 												"additionalProperties": false
 											}
 										},
@@ -2011,6 +2018,7 @@
 										"decidedAt",
 										"dueAt",
 										"eligible",
+										"falseBan",
 										"id",
 										"kind",
 										"lift",
@@ -2110,6 +2118,7 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"falseBan": {"type":"boolean"},
 									"outcome": {"type":"string","enum":["upheld","lifted"]},
 									"reason": {"type":"string","minLength":10,"maxLength":1000}
 								},
@@ -2164,6 +2173,7 @@
 										"decidedAt": {"type":["string","null"]},
 										"dueAt": {"type":"string"},
 										"eligible": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"falseBan": {"type":["boolean","null"]},
 										"id": {"type":"string"},
 										"kind": {"type":"string","enum":["ban","appeal","unban"]},
 										"lift": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -2231,6 +2241,7 @@
 												"properties": {
 													"choice": {"type":"string","enum":["uphold","lift"]},
 													"createdAt": {"type":"string"},
+													"falseBan": {"type":["boolean","null"]},
 													"reason": {"type":"string"},
 													"voter": {
 														"type": "object",
@@ -2244,7 +2255,7 @@
 														"additionalProperties": false
 													}
 												},
-												"required": ["choice","createdAt","reason","voter"],
+												"required": ["choice","createdAt","falseBan","reason","voter"],
 												"additionalProperties": false
 											}
 										},
@@ -2270,6 +2281,7 @@
 										"decidedAt",
 										"dueAt",
 										"eligible",
+										"falseBan",
 										"id",
 										"kind",
 										"lift",
@@ -2389,6 +2401,7 @@
 								"type": "object",
 								"properties": {
 									"choice": {"type":"string","enum":["uphold","lift"]},
+									"falseBan": {"type":"boolean"},
 									"reason": {"type":"string","minLength":10,"maxLength":1000}
 								},
 								"required": ["choice","reason"]
@@ -11229,6 +11242,368 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/admin/strikes/{id}/confirm": {
+			"post": {
+				"operationId": "post_api_admin_strikes_id_confirm",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"banned":{"type":"boolean"},"ok":{"type":"boolean","const":true}},
+									"required": ["banned","ok"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`FORBIDDEN`; `OUTSIDE_STAFF_SCOPE`",
+						"x-error-codes": ["FORBIDDEN","OUTSIDE_STAFF_SCOPE"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`STRIKE_NOT_FOUND`",
+						"x-error-codes": ["STRIKE_NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`STRIKE_NOT_WAITING`",
+						"x-error-codes": ["STRIKE_NOT_WAITING"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Confirm or decline a permanent ban that waits",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"ban":{"type":"boolean"},"reason":{"type":"string","minLength":3,"maxLength":500}},
+								"required": ["ban","reason"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/strikes/{id}/remove": {
+			"post": {
+				"operationId": "post_api_admin_strikes_id_remove",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"active": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"limit": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"ok": {"type":"boolean","const":true},
+										"unbanned": {"type":"boolean"}
+									},
+									"required": ["active","limit","ok","unbanned"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`FORBIDDEN`; `OUTSIDE_STAFF_SCOPE`; `STRIKE_BAN_NEEDS_ADMIN`",
+						"x-error-codes": ["FORBIDDEN","OUTSIDE_STAFF_SCOPE","STRIKE_BAN_NEEDS_ADMIN"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`STRIKE_NOT_FOUND`",
+						"x-error-codes": ["STRIKE_NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`STRIKE_REMOVED`",
+						"x-error-codes": ["STRIKE_REMOVED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Take a strike back (lifts the automatic ban it caused)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"reason":{"type":"string","minLength":3,"maxLength":500}},
+								"required": ["reason"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/strikes/settings": {
+			"get": {
+				"operationId": "get_api_admin_strikes_settings",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"autoBan": {"type":"boolean"},
+										"limit": {"type":"integer","minimum":2,"maximum":10},
+										"updatedAt": {"type":["string","null"]}
+									},
+									"required": ["autoBan","limit","updatedAt"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Strikes that make a permanent ban, and its off switch",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"put": {
+				"operationId": "put_api_admin_strikes_settings",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"autoBan": {"type":"boolean"},
+										"limit": {"type":"integer","minimum":2,"maximum":10},
+										"updatedAt": {"type":["string","null"]}
+									},
+									"required": ["autoBan","limit","updatedAt"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Change the strike settings (root, logged)",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"autoBan": {"type":"boolean"},
+									"limit": {"type":"integer","minimum":2,"maximum":10},
+									"reason": {"type":"string","minLength":3,"maxLength":500}
+								},
+								"required": ["autoBan","limit","reason"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			}
+		},
 		"/api/admin/tickets/settings": {
 			"get": {
 				"operationId": "get_api_admin_tickets_settings",
@@ -12642,6 +13017,258 @@
 				},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/users/{id}/strikes": {
+			"get": {
+				"operationId": "get_api_admin_users_id_strikes",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"active": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"autoBan": {"type":"boolean"},
+										"canGive": {"type":"boolean"},
+										"hidden": {"type":"boolean"},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"id": {"type":"string"},
+													"reason": {"type":"string"},
+													"removedAt": {"type":["string","null"]},
+													"serverName": {"type":["string","null"]},
+													"source": {"type":"string","enum":["website","game","false-ban"]},
+													"autoBanned": {"type":"boolean"},
+													"canConfirm": {"type":"boolean"},
+													"canRemove": {"type":"boolean"},
+													"confirm": {"anyOf":[{"type":"string","enum":["waiting","confirmed","declined"]},{"type":"null"}]},
+													"confirmedBy": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"avatar": {"type":["string","null"]},
+																	"id": {"type":"string"},
+																	"name": {"type":"string"},
+																	"steamId": {"type":["string","null"]}
+																},
+																"required": ["avatar","id","name","steamId"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"confirmReason": {"type":["string","null"]},
+													"evidence": {"type":["string","null"]},
+													"givenBy": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"avatar": {"type":["string","null"]},
+																	"id": {"type":"string"},
+																	"name": {"type":"string"},
+																	"steamId": {"type":["string","null"]}
+																},
+																"required": ["avatar","id","name","steamId"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"removedBy": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"avatar": {"type":["string","null"]},
+																	"id": {"type":"string"},
+																	"name": {"type":"string"},
+																	"steamId": {"type":["string","null"]}
+																},
+																"required": ["avatar","id","name","steamId"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"removeReason": {"type":["string","null"]},
+													"reviewId": {"type":["string","null"]}
+												},
+												"required": [
+													"createdAt",
+													"id",
+													"reason",
+													"removedAt",
+													"serverName",
+													"source",
+													"autoBanned",
+													"canConfirm",
+													"canRemove",
+													"confirm",
+													"confirmedBy",
+													"confirmReason",
+													"evidence",
+													"givenBy",
+													"removedBy",
+													"removeReason",
+													"reviewId"
+												],
+												"additionalProperties": false
+											}
+										},
+										"limit": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["active","autoBan","canGive","hidden","items","limit"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "A player's strikes, newest first",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"post": {
+				"operationId": "post_api_admin_users_id_strikes",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"active": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"banned": {"type":"boolean"},
+										"id": {"type":"string"},
+										"limit": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"ok": {"type":"boolean","const":true},
+										"waiting": {"type":"boolean"}
+									},
+									"required": ["active","banned","id","limit","ok","waiting"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`CANNOT_MODIFY_SELF`; `NO_STEAM_ID`",
+						"x-error-codes": ["CANNOT_MODIFY_SELF","NO_STEAM_ID"]
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`FORBIDDEN`; `TARGET_IMMUNE`",
+						"x-error-codes": ["FORBIDDEN","TARGET_IMMUNE"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Give a player a strike (the limit bans for good)",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {"format":"uuid","type":"string"}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"banMinutes": {"type":"integer","minimum":1,"maximum":43200},
+									"evidence": {"type":"string","maxLength":1000},
+									"reason": {"type":"string","minLength":3,"maxLength":300}
+								},
+								"required": ["reason"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
 			}
 		},
 		"/api/admin/users/{id}/unban": {
@@ -86894,6 +87521,87 @@
 					},
 					"required": true
 				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/me/strikes": {
+			"get": {
+				"operationId": "get_api_me_strikes",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"active": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string"},
+													"id": {"type":"string"},
+													"reason": {"type":"string"},
+													"removedAt": {"type":["string","null"]},
+													"serverName": {"type":["string","null"]},
+													"source": {"type":"string","enum":["website","game","false-ban"]}
+												},
+												"required": ["createdAt","id","reason","removedAt","serverName","source"],
+												"additionalProperties": false
+											}
+										},
+										"limit": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["active","items","limit"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": ["VALIDATION_ERROR"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["me"],
+				"summary": "Your strikes",
+				"description": "Every strike on the account, newest first, with the count that is active and the number that makes a permanent ban.",
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
