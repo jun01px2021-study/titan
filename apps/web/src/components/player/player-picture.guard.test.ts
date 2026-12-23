@@ -85,6 +85,8 @@ const NO_LEVEL_ALLOWED: Record<string, string> = {
 		"a stack of tiny faces: the level is in each face's title",
 	"apps/web/src/components/site/phone-account-picture.tsx":
 		"the phone bar's own account button: the level is inside the drawer it opens",
+	"apps/web/src/components/stats/bounty-tables.tsx":
+		"stands in for a wanted player's head; the name beside it has the level",
 	"packages/site/src/components/social/author-marks.tsx":
 		"the tiny face on a like: the author's level is in the same post",
 };

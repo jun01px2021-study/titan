@@ -40,7 +40,11 @@ async function makeUser(name: string) {
 		steamId,
 		userId: user._id,
 	});
-	return { id: String(user._id), objectId: user._id, steamId };
+	return {
+		id: String(user._id),
+		objectId: user._id as mongoose.Types.ObjectId,
+		steamId,
+	};
 }
 
 const makeItem = async (name: string, quality: string, type = "Cosmetic") =>

@@ -33,7 +33,7 @@ export function mapFileName(map: string): string {
 }
 
 /**
- * A map's picture from the maps database (`GET /api/maps/covers`, keyed by
+ * A map's picture from the maps database (use-map-thumbnails.ts, keyed by
  * lower-case name), by the name a server or rotation gives it. Null when it
  * has none.
  */

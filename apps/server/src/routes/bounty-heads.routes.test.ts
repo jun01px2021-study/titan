@@ -168,7 +168,7 @@ describe("where a head is drawn", () => {
 		const look = (day: number) => ({
 			at: new Date(Date.UTC(2026, 11, day)),
 			items: [HAT],
-			team: "red",
+			team: "red" as const,
 		});
 		const [open, shy, unseen] = [
 			"76561198200009101",
