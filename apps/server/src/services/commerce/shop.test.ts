@@ -358,6 +358,26 @@ describe("catalogue", () => {
 		expect(page.items[0]?.name).toContain("Catalog Probe");
 	});
 
+	test("a search finds a name with a colour code before every letter", async () => {
+		await makeItem({
+			name: "#FB8C38Um#f88759a#f58170m#f27b84u#f07496s",
+			quality: "Epic",
+		});
+		const find = async (search: string) =>
+			(
+				await listCatalog({
+					category: "Any",
+					limit: 5,
+					order: 1,
+					page: 1,
+					search,
+				})
+			).total;
+		expect(await find("umamus")).toBe(1);
+		expect(await find("epic umamus")).toBe(1);
+		expect(await find("f88759")).toBe(0);
+	});
+
 	test("pages without a search are cached per category, order, page and limit; a search reads fresh", async () => {
 		clearCache(CATALOG_CACHE_PREFIX);
 		const q = { category: "Any", limit: 100, order: 3, page: 1, search: "" };

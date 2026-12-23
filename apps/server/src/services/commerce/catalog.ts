@@ -145,13 +145,12 @@ async function loadCatalog(q: CatalogQuery, search: string) {
 	if (search) {
 		pipeline.push({
 			$match: {
-				$expr: {
-					$regexMatch: {
-						input: { $concat: ["$quality", " ", "$name"] },
-						options: "i",
-						// A new type name also finds the stored one (#846).
-						regex: itemTypeSearchTexts(search).map(escapeRegex).join("|"),
-					},
+				// "QUALITY NAME" without colour codes (#1534): a name tag has one
+				// before each letter. A new type name also finds the stored one (#846).
+				searchName: {
+					$regex: itemTypeSearchTexts(search)
+						.map((text) => escapeRegex(text.toUpperCase()))
+						.join("|"),
 				},
 			},
 		});
