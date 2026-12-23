@@ -27,7 +27,7 @@ export const outpostGameRoutes = new Hono<GameEnv>()
 		describe({
 			errors: [{ code: "INVALID_CURSOR", status: 400 }],
 			response: OutpostListResponse,
-			summary: "Open Outpost listings, titan and TF2 items (for !outpost)",
+			summary: "Open Outpost listings, Titan and TF2 items (for !outpost)",
 			tags: ["game"],
 		}),
 		perServerLimit("game.outpost", 240),

@@ -63182,7 +63182,7 @@
 					}
 				},
 				"tags": ["game"],
-				"summary": "Open Outpost listings, titan and TF2 items (for !outpost)",
+				"summary": "Open Outpost listings, Titan and TF2 items (for !outpost)",
 				"parameters": [
 					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":200}},
 					{"in":"query","name":"here","required":false,"schema":{"type":"string","enum":["0","1"]}},

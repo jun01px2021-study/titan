@@ -73,14 +73,19 @@ async function profileOf(steamId: string) {
 	return profile;
 }
 
-/** A server with three players who joined; AWAY left again. */
+/**
+ * A server with two players; AWAY was there before them and left. Never three
+ * at once: a server that reported no player count may open two sessions, and
+ * the third start would only be retried (../core/presence-admission.ts).
+ */
 async function serverWithPlayers(): Promise<SimServer> {
 	const sim = await createSimServer(app);
-	sim.connect(SELLER, "Seller");
-	sim.connect(BUYER, "Buyer");
 	sim.connect(AWAY, "Away");
 	await sim.flush();
 	sim.disconnect(AWAY);
+	await sim.flush();
+	sim.connect(SELLER, "Seller");
+	sim.connect(BUYER, "Buyer");
 	await sim.flush();
 	return sim;
 }
