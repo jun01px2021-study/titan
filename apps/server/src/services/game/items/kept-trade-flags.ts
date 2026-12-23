@@ -2,7 +2,7 @@
 // that cannot be traded, listed or given; new ones are made with these flags
 // on (./heads.ts, ./weapons.ts). Run once by
 // scripts/backfill-kept-trade-flags.ts; safe to run again.
-import { InventoryItemModel, StoreItemModel } from "@hype/db";
+import { InventoryItemModel, type mongoose, StoreItemModel } from "@hype/db";
 import {
 	KEPT_WEAPON_ITEM_TYPE,
 	ROBOT_HEAD_ITEM_TYPE,
@@ -39,7 +39,10 @@ export async function openKeptItems(write: boolean): Promise<KeptTradeFlags[]> {
 			type,
 		};
 		// biome-ignore lint/performance/noAwaitInLoops: two types, one at a time
-		const itemIds = await StoreItemModel.distinct("_id", closed);
+		const itemIds = (await StoreItemModel.distinct(
+			"_id",
+			closed
+		)) as mongoose.Types.ObjectId[];
 		const held = { itemId: { $in: itemIds } };
 		const [copies, broken] = await Promise.all([
 			InventoryItemModel.countDocuments(held),
