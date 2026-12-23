@@ -115,5 +115,8 @@ jobs:
         with:
           name: polar-sandbox
           # No traces or reports: they can hold sign-in links of the sandbox.
-          path: apps/web/e2e/__screenshots__/polar
+          path: |
+            apps/web/e2e/__screenshots__/polar
+            apps/web/e2e/.output/**/test-failed-*.png
+          include-hidden-files: true # .output
           retention-days: 5

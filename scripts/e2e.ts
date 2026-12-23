@@ -83,6 +83,12 @@ const resultsOut =
 /** Demo trade-bot credentials (the heartbeat loop signs bot heartbeats). */
 const botToken = "e2e-trade-bot-token-0123456789abcdef";
 
+/**
+ * Not a real key. Long on purpose: the API refuses an answer that contains a
+ * secret, and a short one turns up by chance in a random link.
+ */
+const mailKey = "e2e-only-mail-key-0123456789abcdefghijklmnop";
+
 /** One environment for every process (seed, API, web, Playwright, sessions). */
 const env: Record<string, string> = {
 	...(process.env as Record<string, string>),
@@ -126,7 +132,7 @@ const env: Record<string, string> = {
 	...(process.env.E2E_TWO_STEP === "1"
 		? {
 				EMAIL_FROM: "Titan <no-reply@mail.example>",
-				USESEND_API_KEY: "e2e",
+				USESEND_API_KEY: mailKey,
 				USESEND_URL: "http://127.0.0.1:9",
 			}
 		: {}),
@@ -134,7 +140,7 @@ const env: Record<string, string> = {
 	...(process.env.E2E_POLAR === "1"
 		? {
 				EMAIL_FROM: "Titan <no-reply@mail.example>",
-				USESEND_API_KEY: "e2e",
+				USESEND_API_KEY: mailKey,
 				USESEND_URL: "http://127.0.0.1:3199",
 			}
 		: {}),

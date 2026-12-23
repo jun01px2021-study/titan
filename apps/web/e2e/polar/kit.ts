@@ -70,6 +70,8 @@ const FRESH_PLAYER = `
 	const userId = user._id;
 	await db.DonationModel.deleteMany({ userId });
 	await db.PromotionClaimModel.deleteMany({ userId });
+	// Else "You earned a reward!" opens over the Subscribe button.
+	await db.FoundEntryModel.deleteMany({ userId });
 	await db.UserModel.updateOne(
 		{ _id: userId },
 		{ $set: { ageBracket: process.env.AGE } }
