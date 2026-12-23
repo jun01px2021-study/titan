@@ -1,4 +1,4 @@
-// Repository hygiene gate (`bun run check:hygiene`, CI job "Lint & types").
+// Repository hygiene gate (`bun run check:hygiene`, CI job "Lint & audit").
 // Each test pins a fix from the hygiene review: no committed credentials or
 // vendored binaries, checksummed game vendor pins, plugin provenance,
 // SHA-pinned actions behind one aggregated required check, Dependabot

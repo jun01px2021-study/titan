@@ -1,5 +1,5 @@
 # High/critical advisories accepted by the dependency audit gate
-# (`bun run audit:deps` = scripts/supply/audit-gate.ts, CI job "Dependency audit").
+# (`bun run audit:deps` = scripts/supply/audit-gate.ts, CI job "Lint & audit").
 # Format, one GHSA id per line:
 #   GHSA-xxxx-xxxx-xxxx  owner=<area>  expires=YYYY-MM-DD  # why it is accepted
 # owner = the workspace/area that re-reviews it; expires = at most a year out.
