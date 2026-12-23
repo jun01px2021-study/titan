@@ -54,7 +54,7 @@ export async function fundContract(
 			throw new PlayerContractError(
 				402,
 				"INSUFFICIENT_FUNDS",
-				`This job costs ${usd(amounts.poolCents + amounts.feeCents)} and you do not have enough credits.`,
+				`This contract costs ${usd(amounts.poolCents + amounts.feeCents)} and you do not have enough credits.`,
 				undefined,
 				{ cause: error }
 			);
@@ -152,7 +152,7 @@ export async function settleContract(
 		throw new PlayerContractError(
 			409,
 			"PLAYER_CONTRACT_WRONG_STATE",
-			"This job changed while it was being settled. Try again."
+			"This contract changed while it was being settled. Try again."
 		);
 	}
 	const total = escrow + fee;

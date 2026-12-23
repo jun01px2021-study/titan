@@ -67,7 +67,7 @@ export async function approveContract(
 	await withTransaction(async (session) => {
 		if (!(await goLive(pc._id, now, session))) {
 			throw contractWrongState(
-				"Only a job waiting for review can be approved."
+				"Only a contract waiting for review can be approved."
 			);
 		}
 		await PlayerContractModel.updateOne(
@@ -112,7 +112,7 @@ export async function rejectContract(
 		);
 		if (!before) {
 			throw contractWrongState(
-				"Only a job waiting for review can be rejected."
+				"Only a contract waiting for review can be rejected."
 			);
 		}
 		const cents = await settleContract(
@@ -166,7 +166,7 @@ export async function takeDownContract(
 			: null;
 		if (!closed) {
 			throw contractWrongState(
-				"Only a live or unsettled job can be taken down."
+				"Only a live or unsettled contract can be taken down."
 			);
 		}
 		const runs = await ContractRunModel.find(
@@ -223,7 +223,7 @@ export async function cancelContract(
 		throw new PlayerContractError(
 			403,
 			"PLAYER_CONTRACT_NOT_AUTHOR",
-			"Only the author can cancel this job."
+			"Only the author can cancel this contract."
 		);
 	}
 	const refunded = await withTransaction(async (session) => {
@@ -236,7 +236,9 @@ export async function cancelContract(
 			session
 		);
 		if (!before) {
-			throw contractWrongState("Only a pending or live job can be cancelled.");
+			throw contractWrongState(
+				"Only a pending or live contract can be cancelled."
+			);
 		}
 		const held = await ContractRunModel.countDocuments(
 			{ contractId: before.contractId, status: { $in: [...OPEN_RUNS] } },
@@ -246,7 +248,7 @@ export async function cancelContract(
 			throw new PlayerContractError(
 				409,
 				"PLAYER_CONTRACT_RUNS_ACTIVE",
-				"A player is working on this job. You can cancel it once nobody holds a run."
+				"A player is working on this contract. You can cancel it once nobody holds a run."
 			);
 		}
 		return await settleContract(pc._id, now, { refundFee: false }, session);

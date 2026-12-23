@@ -85,14 +85,14 @@ const STYLES: Record<string, AnnouncementStyle> = {
 	blog: banner("news", "Blog", "Read it", NAMED),
 	community_challenge_completed: banner(
 		"challenge-done",
-		"Challenge complete",
-		"See the challenge",
+		"Community goal reached",
+		"See the goal",
 		NAMED_WITH_LEAD
 	),
 	community_challenge_started: banner(
 		"challenge",
-		"Community challenge",
-		"Join the challenge",
+		"Community goal",
+		"Join in",
 		NAMED_WITH_LEAD
 	),
 	daily_raid: banner("raid", "Daily raid", "See the raid"),

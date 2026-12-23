@@ -98,8 +98,8 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 					// Told at once (#1516); the rewards are named when the server gave them (notices.sp).
 					slot.completing = true;
 					TitanAPI_FlushCounters(client, true);
-					Titan_GoalReached(client, slot.id, slot.name, SND_CHALLENGE_COMPLETE, "Challenge complete: '%s'. Your rewards are on the way.", slot.name);
-					Format(challengeHint, sizeof(challengeHint), "Challenge complete: %s\nRewards on the way", slot.name);
+					Titan_GoalReached(client, slot.id, slot.name, SND_CHALLENGE_COMPLETE, "Campaign contract complete: '%s'. Your rewards are on the way.", slot.name);
+					Format(challengeHint, sizeof(challengeHint), "Campaign contract complete: %s\nRewards on the way", slot.name);
 					completed = true;
 				}
 				else if (Progress_HintDue(client, slot.id, current - amount, current, slot.goal))
@@ -108,7 +108,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 					Objective_Number(amount, points, sizeof(points));
 					Objective_Number(current, progress, sizeof(progress));
 					Objective_Number(slot.goal, goal, sizeof(goal));
-					Format(challengeHint, sizeof(challengeHint), "Challenge: %s +%s [%s/%s]", slot.name, points, progress, goal);
+					Format(challengeHint, sizeof(challengeHint), "Campaign contract: %s +%s [%s/%s]", slot.name, points, progress, goal);
 					ticked = true;
 				}
 			}

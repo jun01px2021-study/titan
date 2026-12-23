@@ -102,10 +102,10 @@ export function fromHubSet(set: HubSet): UnifiedContract {
 	} else if (counted.length === 0) {
 		objective = set.description || set.name;
 	} else {
-		objective = set.description || `Finish ${counted.length} challenges`;
+		objective = set.description || `Finish ${counted.length} goals`;
 		goal = counted.length;
 		progress = mine ? counted.filter(challengeDone).length : 0;
-		unit = "challenges";
+		unit = "goals";
 	}
 
 	return contract({

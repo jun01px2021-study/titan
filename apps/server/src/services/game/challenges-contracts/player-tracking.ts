@@ -30,7 +30,7 @@ type Session = mongoose.ClientSession | null | undefined;
 
 export const TRACK_LIMIT_MESSAGE = `You can track up to ${TRACK_MAX} at once. Untrack one first: untracked ones still count.`;
 
-const NOT_OPEN_MESSAGE = "Not one of your open contracts, quests or challenges";
+const NOT_OPEN_MESSAGE = "Not one of your open contracts";
 
 /** `PlayerQuest.status` is a number, unlike runs and challenges: 0 = active. */
 const QUEST_ACTIVE = 0;

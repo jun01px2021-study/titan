@@ -20,8 +20,8 @@ describe("/contracts", () => {
 		expect(tiles).toEqual({
 			items: [
 				{ label: "Running", value: "4" },
-				{ label: "Quests", value: "1 / 5" },
-				{ label: "Side jobs today", value: "1 / 3" },
+				{ label: "Daily contracts", value: "1 / 5" },
+				{ label: "Side contracts today", value: "1 / 3" },
 			],
 			type: "tiles",
 		});
@@ -30,15 +30,20 @@ describe("/contracts", () => {
 		}
 		expect(list.head).toBeUndefined();
 		expect(list.rows.map((r) => [r.text, r.values, r.note, r.share])).toEqual([
-			["Kill a player: 25", ["9 / 25"], "Quest · 3 days left", 9 / 25],
-			["Fixture Payload Shift", ["11 / 15"], "Job · 3 hours left", 11 / 15],
+			["Kill a player: 25", ["9 / 25"], "Daily contract · 3 days left", 9 / 25],
+			[
+				"Fixture Payload Shift",
+				["11 / 15"],
+				"Market contract · 3 hours left",
+				11 / 15,
+			],
 			[
 				"Fixture [x](https://e.x) @everyone",
 				["600 / 600"],
 				"Done: claim it on the website",
 				1,
 			],
-			["Фикстура pack", ["0 / 3"], "Challenge", 0],
+			["Фикстура pack", ["0 / 3"], "Campaign contract", 0],
 		]);
 		// The fallback text escapes names, so a name cannot ping or link.
 		expect(res.embed?.description).toContain("\\[x\\]");
@@ -172,7 +177,7 @@ describe("/challenge", () => {
 		});
 		const res = await run("challenge");
 		expect(res.card).toBeUndefined();
-		expect(res.content).toBe("No community challenge is running right now.");
+		expect(res.content).toBe("No community goal is running right now.");
 		expect(res.buttons.map(({ label, url }) => ({ label, url }))).toEqual([
 			{ label: "Community contract", url: `${SITE}/contracts/community` },
 		]);

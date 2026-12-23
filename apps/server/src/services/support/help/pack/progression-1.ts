@@ -4,52 +4,52 @@ import type { HelpPackArticle } from "./types";
 export const progression1Articles: HelpPackArticle[] = [
 	{
 		category: "progression",
-		content: `Challenges are goals you complete while you play on a Titan server. They come in sets, and each challenge pays its own rewards when you finish it. Follow them on the [Challenges](/challenges) page.
+		content: `Campaign contracts are sets of goals you complete while you play on a Titan server. Each goal pays its own rewards when you finish it. Follow them on the [Campaign](/challenges) page.
 
-## Sets start on their own
+## Campaign contracts start on their own
 
-There is nothing to accept. Every live set counts while you play, from the moment it opens until it ends. Event sets start once you redeem their event code. Your progress is kept with the set.
+There is nothing to accept. Every live contract counts while you play, from the moment it opens until it ends. Event contracts start once you redeem their event code. Your progress is kept with the contract.
 
-## Steps and rules
+## Goals and rules
 
-- **Steps:** a set's challenges show in order, each done, counting or locked. Steps that unlock later show when they unlock.
-- **Rules:** the pack card under Challenges on [Contracts](/contracts?kind=challenge) lists the rules of each step, such as maps, MvM waves, game modes and the class you play.
-- **Prerequisites:** some sets stay locked until you finish every challenge in one or more other sets.
-- **Expiry:** time-limited sets show when they end. If one ends while you still have challenges in it, it moves to **Expired**.
-- **Bonus rewards:** some sets pay extra when you finish all of their challenges, or a set number of them.
+- **Order:** a contract's goals show in order, each done, counting or locked. Goals that unlock later show when they unlock.
+- **Rules:** the pack card under Campaign on [Contracts](/contracts?kind=challenge) lists the rules of each goal, such as maps, MvM waves, game modes and the class you play.
+- **Prerequisites:** some contracts stay locked until you finish every goal in one or more other contracts.
+- **Expiry:** time-limited contracts show when they end. If one ends while you still have goals in it, it moves to **Expired**.
+- **Bonus rewards:** some contracts pay extra when you finish all of their goals, or a set number of them.
 
 ## Event codes
 
-Moderators hand out event codes at events. Enter one in the **Events** tab: that event's set starts at once. A code can need other sets done first, and can have a start time, an end time and a limited number of uses.
+Moderators hand out event codes at events. Enter one in the **Events** tab: that event's contract starts at once. A code can need other contracts done first, and can have a start time, an end time and a limited number of uses.
 
-## Community challenge
+## Community goal
 
-When a community challenge is running, everyone works together towards one shared goal until **Wednesday 00:00 UTC**. If the goal is reached, every player who helped gets a **Legendary chest** right away. When the week ends, places 1 to 100 get more by their points, up to 3 Legendary chests and 1,000 gems (for weeks that start from 23 December 2026). Tied players share a place. The [Community tab](/contracts/community) of Contracts shows the goal, the progress, your place and what each place earns.
+When a community goal is running, everyone works together towards one shared goal until **Wednesday 00:00 UTC**. If the goal is reached, every player who helped gets a **Legendary chest** right away. When the week ends, places 1 to 100 get more by their points, up to 3 Legendary chests and 1,000 gems (for weeks that start from 23 December 2026). Tied players share a place. The [Community tab](/contracts/community) of Contracts shows the goal, the progress, your place and what each place earns.
 
 ## In game
 
-Type \`!challenges\` (or \`!challenge\`, \`!cha\`) to see your challenges and the community challenge, and to track them on the side panel. Progress updates on its own. If a challenge does not track, check that it is under On this map.
+Type \`!challenges\` (or \`!challenge\`, \`!cha\`) to see your Campaign contracts and the community goal, and to track goals on the side panel. Progress updates on its own. If a goal does not track, check that it is under On this map.
 
-Related: [Challenges docs](https://titan.tf/docs/progression/challenges). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Campaign contracts docs](https://titan.tf/docs/progression/challenges). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 121,
 		revised: "2026-12-23T00:00:00.000Z",
 		slug: "progression-how-do-challenges-work",
-		title: "How do challenges work?",
+		title: "How do Campaign contracts work?",
 	},
 	{
 		category: "progression",
-		content: `Contracts (also called jobs) are timed sets of tasks you take in game: finish every task before the time runs out, then claim the rewards. Rewards can be credits, XP, gems, battle pass XP, lucky coins or items.
+		content: `Contracts are timed sets of tasks you take in game: finish every task before the time runs out, then claim the rewards. Rewards can be credits, XP, gems, battle pass XP, lucky coins or items.
 
 ## Kinds of contracts
 
 | Kind | What it is |
 | --- | --- |
-| **Job** | The shared board. It restocks every day at 00:00 UTC, first come, first served. |
+| **Market** | The shared Contract market. It restocks every day at 00:00 UTC, first come, first served. |
 | **Side** | Small contracts with no fees. There is a daily limit (6 per UTC day by default). |
-| **Class** | Ranked contracts, from S Class up to the 100 Year Quest. |
+| **Class** | Ranked contracts, from S Class up to the 100 Year Contract. |
 
 You can hold **one open contract at a time**, across all kinds. A contract has up to 10 tasks and its own time limit (3 days if staff did not set one).
 
@@ -75,12 +75,12 @@ A contract with every task done is never charged, even if you have not claimed i
 
 | Rank | Player level | Finished first | Time limit |
 | --- | --- | --- | --- |
-| S Class | 25 | 10 job contracts | 7 days |
+| S Class | 25 | 10 market contracts | 7 days |
 | SS Class | 35 | 3 S Class | 10 days |
 | SSS Class | 50 | 3 SS Class | 14 days |
-| Grand Quest | 65 | 2 SSS Class | 30 days |
-| 10 Year Quest | 80 | 1 Grand Quest | 60 days |
-| 100 Year Quest | 100 | 1 10 Year Quest | 120 days |
+| Grand Contract | 65 | 2 SSS Class | 30 days |
+| 10 Year Contract | 80 | 1 Grand Contract | 60 days |
+| 100 Year Contract | 100 | 1 10 Year Contract | 120 days |
 
 These are the default values; staff can change them.
 
@@ -111,7 +111,7 @@ Related: [Contracts docs](https://titan.tf/docs/progression/contracts). Still st
 | Mission completed | 2,000 |
 | Time played | 85 every 5 minutes |
 
-Quests, contracts, challenges and level chests pay extra XP on top.
+Daily contracts, other contracts, Campaign contracts and level chests pay extra XP on top.
 
 ## Boosts
 
@@ -199,49 +199,49 @@ Related: [Leaderboards docs](https://titan.tf/docs/progression/leaderboards), [T
 	},
 	{
 		category: "progression",
-		content: `Quests are small goals you receive while you play on a Titan server. You can hold up to 5 at a time, and each one pays XP and gems when you finish it.
+		content: `Daily contracts are small goals you receive while you play on a Titan server. You can hold up to 5 at a time, and each one pays XP and gems when you finish it.
 
-## Getting quests
+## Getting Daily contracts
 
-- You can have up to **5** quests at once.
-- While you have fewer than 5, a new quest arrives every **3 hours**, with a **NEW QUEST!** message in game.
-- The server completes a quest for you as soon as you reach its goal, and announces it in chat.
+- You can have up to **5** Daily contracts at once.
+- While you have fewer than 5, a new one arrives every **3 hours**, with a **NEW DAILY CONTRACT!** message in game.
+- The server completes a contract for you as soon as you reach its goal, and announces it in chat.
 
 ## Rewards
 
-| Quest | Reward |
+| Daily contract | Reward |
 | --- | --- |
 | Normal | 2,000 XP and 100 gems |
 | Marked **(HARD)** | 4,000 XP and 200 gems |
 
-While a [battle pass](/battlepass) campaign is running, a quest pays 250 XP plus battle pass XP instead. XP boosts apply to the XP part.
+While a [battle pass](/battlepass) campaign is running, a Daily contract pays 250 XP plus battle pass XP instead. XP boosts apply to the XP part.
 
-## The quests menu
+## The Daily contracts menu
 
-Type \`!quests\` (or \`!q\`, \`!quest\`) in game to see your quests, their progress and when the next one arrives. Pick a quest to:
+Type \`!quests\` (or \`!q\`, \`!quest\`) in game to see your Daily contracts, their progress and when the next one arrives. Pick one to:
 
-- **Pin** or unpin it. Pinned quests are listed first.
-- **Replace** it with a new quest. You can replace one quest every **6 hours**. A **Quest Alter** resets that wait.
+- **Pin** or unpin it. Pinned contracts are listed first.
+- **Replace** it with a new one. You can replace one Daily contract every **6 hours**. A **Quest Alter** resets that wait.
 - **Report** it if it is broken, too hard or too easy.
 
-## Reporting a quest
+## Reporting a Daily contract
 
-1. Open \`!quests\`, pick the quest and choose **Report Quest**.
+1. Open \`!quests\`, pick the contract and choose **Report a problem**.
 2. Type \`!rq <message>\` to describe the problem, or \`!cqr\` to cancel.
 
 ## On the website
 
-- Your current quests are on the [Contracts](/contracts) page, where you can also pin them.
-- The [Quest pool](/contracts?view=pool) page lists every quest in the game, the disabled ones, and the most reported ones.
+- Your current Daily contracts are on the [Contracts](/contracts) page, where you can also pin them.
+- The [Daily pool](/contracts?view=pool) page lists every Daily contract in the game, the disabled ones, and the most reported ones.
 
-Related: [Quests docs](https://titan.tf/docs/progression/quests), [Battle pass](/battlepass). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Daily contracts docs](https://titan.tf/docs/progression/quests), [Battle pass](/battlepass). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 125,
 		revised: "2026-12-12T15:30:00.000Z",
 		slug: "progression-how-do-quests-work",
-		title: "How do quests work?",
+		title: "How do Daily contracts work?",
 	},
 	{
 		category: "progression",
@@ -249,7 +249,7 @@ Related: [Quests docs](https://titan.tf/docs/progression/quests), [Battle pass](
 
 ## Season XP
 
-Every bit of XP you earn also counts as **season XP**, after boosts. That includes kills, rounds, time played, quests, missions, contracts and challenges. Battle pass XP does not count.
+Every bit of XP you earn also counts as **season XP**, after boosts. That includes kills, rounds, time played, missions, contracts and Campaign contracts. Battle pass XP does not count.
 
 Season XP is only a score. It never pays credits or gems, and it starts again at 0 each season. Your account level is not affected.
 
@@ -298,7 +298,7 @@ Related: [Seasons docs](https://titan.tf/docs/progression/seasons), [Leaderboard
 
 ## How you level up
 
-1. Complete quests and contracts. Their rewards can include **battle pass XP**.
+1. Complete Daily contracts and other contracts. Their rewards can include **battle pass XP**.
 2. Every **100 battle pass XP** completes one level.
 3. When you reach a level with rewards, its items go straight to your [inventory](/inventory), and the server announces it in chat.
 
@@ -308,7 +308,7 @@ Only a campaign that is running right now gains progress. The last level is the 
 
 The [Battle pass](/battlepass) page lists every campaign, newest first, with its dates and whether it is **Active** or **Ended**. Pick a campaign to see its full reward track level by level. When you are signed in, the levels you have reached are highlighted.
 
-If every campaign on the page shows **Ended**, no battle pass is running at the moment. While none is running, quests pay their full normal XP.
+If every campaign on the page shows **Ended**, no battle pass is running at the moment. While none is running, Daily contracts pay their full normal XP.
 
 ## In game
 
@@ -317,9 +317,9 @@ Type \`!battlepass\` to see the running campaign, the time left, your level, you
 ## Good to know
 
 - Battle pass XP is its own track. It does not raise your account level or your season level.
-- While a campaign is running, a quest pays less normal XP and adds battle pass XP instead.
+- While a campaign is running, a Daily contract pays less normal XP and adds battle pass XP instead.
 
-Related: [Battle pass docs](https://titan.tf/docs/progression/battle-pass), [Contracts and quests](/contracts). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Battle pass docs](https://titan.tf/docs/progression/battle-pass), [Contracts](/contracts). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,

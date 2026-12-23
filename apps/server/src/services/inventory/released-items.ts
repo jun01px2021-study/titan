@@ -183,7 +183,7 @@ export const PARTY_PACK: ReleasedItemDef = {
 /** Contract Booster (#1066): the boost lives on the API (challenges-contracts). */
 export const CONTRACT_BOOSTER: ReleasedItemDef = {
 	description:
-		"Doubles progress on your active contract for 45 minutes, never past the goal. Needs an active contract; does not work on player-made jobs. Refused and not spent while a booster is already running. Not usable in MvM, Attack on Teufort or Dodgeball.",
+		"Doubles progress on your active contract for 45 minutes, never past the goal. Needs an active contract; does not work on workshop contracts. Refused and not spent while a booster is already running. Not usable in MvM, Attack on Teufort or Dodgeball.",
 	function: "Item_ContractBooster",
 	image: "art/items/contract-booster.webp",
 	legacyId: CONTRACT_BOOSTER_ID,

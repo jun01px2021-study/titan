@@ -157,7 +157,7 @@ async function readRecent(): Promise<RecentCommunityWeek[]> {
 	return weeks.map((w) => {
 		const id = String(w._id);
 		return {
-			challengeName: names.get(String(w.challengeId)) ?? "Community Challenge",
+			challengeName: names.get(String(w.challengeId)) ?? "Community goal",
 			completedAt: w.completedAt ? w.completedAt.toISOString() : null,
 			goal: w.goal,
 			id,

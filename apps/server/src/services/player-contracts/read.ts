@@ -267,7 +267,7 @@ export async function playerContractOptions(
 		]);
 		const reasons = standing ? authorReasons(standing) : ["Profile not found."];
 		if (open >= L.maxOpenPerAuthor) {
-			reasons.push(`You already have ${L.maxOpenPerAuthor} open jobs.`);
+			reasons.push(`You already have ${L.maxOpenPerAuthor} open contracts.`);
 		}
 		personal = {
 			balanceCents: balances?.credits ?? 0,

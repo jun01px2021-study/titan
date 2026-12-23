@@ -252,11 +252,11 @@
       "id": "handler",
       "lines": {
         "greeting": [
-          "G'day. You lookin' for work? Good. I've got jobs, and they don't do themselves.",
-          "Oi, over here. The contracts board's open. Pick a job, do it clean, get paid.",
+          "G'day. You lookin' for work? Good. I've got contracts, and they don't do themselves.",
+          "Oi, over here. The contracts board's open. Pick a contract, do it clean, get paid.",
           "Welcome back, mate. Same deal as always. You do the job, I sign the cheque.",
           "Righto, another one for the board. Professionals only, but I'll make an exception.",
-          "Pull up a crate. Every job on this board's been scouted. Mostly."
+          "Pull up a crate. Every contract on this board's been scouted. Mostly."
         ],
         "interaction": {
           "click": [
@@ -279,7 +279,7 @@
         "onScreen": {
           "claimReady": [
             "You finished {name} and haven't come to collect? Rewards don't keep forever, mate.",
-            "Jobs done and waitin' on you: {count}. Payday's sittin' right there. Go on, claim it."
+            "Contracts done and waitin' on you: {count}. Payday's sittin' right there. Go on, claim it."
           ],
           "deadline": [
             "{name} runs out in {time}. Clock's tickin', mate. Stop readin' and start shootin'.",
@@ -287,16 +287,16 @@
           ],
           "emptyBoard": [
             "Board's bare right now. Even a hunter's got to wait for the game to show up.",
-            "Nothin' on offer this minute. Sit tight, the jobs always come back."
+            "Nothin' on offer this minute. Sit tight, the contracts always come back."
           ],
           "freebie": [
             "{player}, take {item}. Professional courtesy.",
             "{item} for {player}, free. Don't tell the others."
           ],
           "newContract": [
-            "New job on the board: {name}. Pays {reward}. Clean work, if you're quick about it.",
+            "New contract on the board: {name}. Pays {reward}. Clean work, if you're quick about it.",
             "Fresh contract just in. {name}, worth {reward}. I'd take it before someone else does.",
-            "{name}. Pays {reward}. I've seen worse jobs. I've done worse jobs."
+            "{name}. Pays {reward}. I've seen worse contracts. I've done worse contracts."
           ],
           "noFunds": [
             "Can't cover it, {player}. Finish a contract and come back.",
@@ -312,7 +312,7 @@
           ],
           "restock": [
             "The board restocks in {time}. Good time to finish what you've already got.",
-            "Fresh jobs land in {time}. I'll have 'em pinned up before you're back."
+            "Fresh contracts land in {time}. I'll have 'em pinned up before you're back."
           ],
           "roundLose": [
             "We lost. Pack it up, we'll do better next time.",
@@ -331,7 +331,7 @@
             "{player}, I've got a scope too. Remember that."
           ],
           "signedOut": [
-            "Can't hand you a job if I don't know who you are, mate. Sign in, then we'll talk.",
+            "Can't hand you a contract if I don't know who you are, mate. Sign in, then we'll talk.",
             "No name, no contract. That's not personal, that's paperwork."
           ],
           "supplyDrop": [

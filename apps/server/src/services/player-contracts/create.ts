@@ -65,7 +65,7 @@ export async function createPlayerContract(
 		throw new PlayerContractError(
 			403,
 			"PLAYER_CONTRACT_NOT_ELIGIBLE",
-			gates[0] ?? "You cannot post a job.",
+			gates[0] ?? "You cannot post a workshop contract.",
 			{ reasons: gates }
 		);
 	}
@@ -74,7 +74,7 @@ export async function createPlayerContract(
 	const cost = playerContractCost(input.rewardCents, input.slots);
 	if (cost.poolCents > L.poolMaxCents) {
 		throw contractInvalid(
-			`The pool is over the ${usd(L.poolMaxCents)} limit per job.`,
+			`The pool is over the ${usd(L.poolMaxCents)} limit per contract.`,
 			"slots"
 		);
 	}
@@ -94,7 +94,7 @@ export async function createPlayerContract(
 			throw new PlayerContractError(
 				409,
 				"PLAYER_CONTRACT_OPEN_LIMIT",
-				`You already have ${L.maxOpenPerAuthor} open jobs. Wait for one to end or cancel one.`
+				`You already have ${L.maxOpenPerAuthor} open contracts. Wait for one to end or cancel one.`
 			);
 		}
 		const today = await fundedToday(authorId, now, session);
@@ -102,7 +102,7 @@ export async function createPlayerContract(
 			throw new PlayerContractError(
 				409,
 				"PLAYER_CONTRACT_DAILY_LIMIT",
-				`You can fund at most ${usd(L.dailyFundedMaxCents)} of jobs per day (UTC). ${usd(Math.max(0, L.dailyFundedMaxCents - today))} is left today.`
+				`You can fund at most ${usd(L.dailyFundedMaxCents)} of contracts per day (UTC). ${usd(Math.max(0, L.dailyFundedMaxCents - today))} is left today.`
 			);
 		}
 		const [contract] = await ContractModel.create(

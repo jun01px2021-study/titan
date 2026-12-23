@@ -149,9 +149,9 @@ async function challengeSetRows(now: Date): Promise<EventDate[]> {
 		href: "/admin/challenges",
 		key: `challenge-set:${s._id.toString()}`,
 		kind: "challengeSet",
-		label: `${s.name} (challenge pack)`,
+		label: `${s.name} (campaign contract)`,
 		locked: null,
-		note: "Its challenges close at the end.",
+		note: "Its goals close at the end.",
 		startsAt: s.unlockAt.toISOString(),
 	}));
 }

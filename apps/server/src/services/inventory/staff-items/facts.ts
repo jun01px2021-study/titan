@@ -209,12 +209,12 @@ async function tableRewards(itemId: ObjectId): Promise<StaffItemRewardUse[]> {
 	return [
 		...challenge.map((row) => ({
 			detail: `x${row.quantity ?? 1}`,
-			label: `Challenge ${quoted(challenges.get(String(row.challengeId)), row.challengeId)}`,
+			label: `Campaign goal ${quoted(challenges.get(String(row.challengeId)), row.challengeId)}`,
 			source: "challenge" as const,
 		})),
 		...pack.map((row) => ({
 			detail: `x${row.quantity ?? 1}`,
-			label: `Challenge pack ${quoted(packs.get(String(row.setId)), row.setId)}`,
+			label: `Campaign contract ${quoted(packs.get(String(row.setId)), row.setId)}`,
 			source: "challengePack" as const,
 		})),
 		...contract.map((row) => ({
@@ -267,7 +267,7 @@ export function fixedRewards(doc: StaffItemDoc): StaffItemRewardUse[] {
 		}
 	}
 	if (id === COMMUNITY_CHALLENGE_REWARD_ITEM_LEGACY_ID) {
-		out.push(use("fixed", "Community challenge reward"));
+		out.push(use("fixed", "Community goal reward"));
 	}
 	if (id === VOTING_TICKET_LEGACY_ITEM_ID) {
 		out.push(use("fixed", "Voting ticket of the workshop votes"));

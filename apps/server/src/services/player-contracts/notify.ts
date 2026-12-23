@@ -46,41 +46,41 @@ export function playerContractCopy(
 	switch (event.kind) {
 		case "approved":
 			return {
-				message: `Your job ${job} is live on the Workshop contracts board.`,
-				title: "Job approved",
+				message: `Your contract ${job} is live on the Workshop contracts board.`,
+				title: "Contract approved",
 			};
 		case "rejected":
 			return {
-				message: `Your job ${job} was not approved: ${sentence(event.reason)} You got ${usd(event.refundCents)} back, the listing fee included.`,
-				title: "Job not approved",
+				message: `Your contract ${job} was not approved: ${sentence(event.reason)} You got ${usd(event.refundCents)} back, the listing fee included.`,
+				title: "Contract not approved",
 			};
 		case "expired":
 			return {
-				message: `Your job ${job} was not reviewed within 72 hours, so it was withdrawn. You got ${usd(event.refundCents)} back, the listing fee included.`,
-				title: "Job withdrawn",
+				message: `Your contract ${job} was not reviewed within 72 hours, so it was withdrawn. You got ${usd(event.refundCents)} back, the listing fee included.`,
+				title: "Contract withdrawn",
 			};
 		case "takenDown":
 			return {
-				message: `Staff took down your job ${job}: ${sentence(event.reason)} The unpaid ${usd(event.refundCents)} went back to you. The listing fee is kept.`,
-				title: "Job taken down",
+				message: `Staff took down your contract ${job}: ${sentence(event.reason)} The unpaid ${usd(event.refundCents)} went back to you. The listing fee is kept.`,
+				title: "Contract taken down",
 			};
 		case "completed":
 			return {
-				message: `${event.completer} completed your job ${job} and was paid ${usd(event.cents)} from its escrow.`,
-				title: "Job completed",
+				message: `${event.completer} completed your contract ${job} and was paid ${usd(event.cents)} from its escrow.`,
+				title: "Contract completed",
 			};
 		case "settled":
 			return {
 				message:
 					event.refundCents > 0
-						? `Your job ${job} has ended. The unpaid ${usd(event.refundCents)} went back to you.`
-						: `Your job ${job} has ended. Every slot was paid out.`,
-				title: "Job ended",
+						? `Your contract ${job} has ended. The unpaid ${usd(event.refundCents)} went back to you.`
+						: `Your contract ${job} has ended. Every slot was paid out.`,
+				title: "Contract ended",
 			};
 		default:
 			return {
-				message: `The job ${job} was taken down, so your run was closed without a fee.`,
-				title: "Job closed",
+				message: `The contract ${job} was taken down, so your run was closed without a fee.`,
+				title: "Contract closed",
 			};
 	}
 }

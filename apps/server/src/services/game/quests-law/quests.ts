@@ -423,7 +423,7 @@ export async function replaceQuest(
 		{ session }
 	).lean<{ _id: ObjectId; questId: ObjectId }>();
 	if (!current) {
-		return ctx.reject("NOT_FOUND", "Not one of your active quests");
+		return ctx.reject("NOT_FOUND", "Not one of your active daily contracts");
 	}
 	const state = await GameQuestStateModel.findOne(
 		{ userId: owner.userId },
@@ -436,7 +436,10 @@ export async function replaceQuest(
 		ctx.occurredAt.getTime() - last.getTime() <
 			QUESTS.replaceCooldownSeconds * MS
 	) {
-		return ctx.reject("COOLDOWN", "You can replace one quest every 6 hours");
+		return ctx.reject(
+			"COOLDOWN",
+			"You can replace one daily contract every 6 hours"
+		);
 	}
 	const def = await GameQuestDefModel.findOne(
 		{ questId: current.questId },
@@ -455,7 +458,10 @@ export async function replaceQuest(
 		session
 	);
 	if (!next) {
-		return ctx.reject("NO_QUEST_AVAILABLE", "No quest fits this replacement");
+		return ctx.reject(
+			"NO_QUEST_AVAILABLE",
+			"No daily contract fits this replacement"
+		);
 	}
 	// A quest at its goal completes and pays; only an unfinished one is dropped.
 	const settled = await settleFull(ctx, owner);
@@ -501,7 +507,7 @@ export async function reportQuest(
 		ctx.session
 	);
 	if (!quest) {
-		return ctx.reject("NOT_FOUND", "Unknown quest");
+		return ctx.reject("NOT_FOUND", "Unknown daily contract");
 	}
 	const [report] = await QuestReportModel.create(
 		[

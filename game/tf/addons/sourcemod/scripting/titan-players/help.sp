@@ -303,7 +303,7 @@ public Action Command_Exchange(int client, int args)
 	menu.AddItem("Sell", "Buy Gems or Credits");
 	menu.AddItem("Web", "Convert Gems to Credits");
 	menu.AddItem("Contracts", "Contracts");
-	menu.AddItem("Challenges", "Challenges");
+	menu.AddItem("Challenges", "Campaign contracts");
 	menu.AddItem("Orders", "My Orders");
 	menu.AddItem("ExpPacks", "Buy EXP Packs");
 	menu.ExitBackButton = true;

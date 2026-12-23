@@ -108,7 +108,7 @@ static bool Notices_LateText(const char[] kind, JSONObject data, char[] out, int
 			Notices_AddRewards(pack, got, sizeof(got));
 			delete pack;
 		}
-		FormatEx(out, maxlen, "Your challenge '%s' is complete.", name);
+		FormatEx(out, maxlen, "Your campaign contract '%s' is complete.", name);
 	}
 	else if (StrEqual(kind, "contracts.completed"))
 	{

@@ -240,13 +240,13 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 		href: "/contracts/community",
 		icon: "check",
 		subtitle: `${r.s("name") ? `${challengeLine(r)}. ` : ""}Everyone who contributed has been rewarded.${r.p.byPlace === true ? " Places 1 to 100 get more when the week ends." : ""}`,
-		title: "The community challenge has been completed.",
+		title: "The community goal has been completed.",
 	}),
 	community_challenge_started: (r) => ({
 		href: "/contracts/community",
 		icon: "fist",
 		subtitle: r.s("name") ? challengeLine(r) : "",
-		title: "A new community challenge has started.",
+		title: "A new community goal has started.",
 	}),
 	// The raid's own page, which is always there; it links on to the server
 	// list while that is open.

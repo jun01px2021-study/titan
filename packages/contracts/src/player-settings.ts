@@ -206,7 +206,7 @@ export const PLAYER_SETTINGS = [
 		pick("dropGems", "Gems", 1, DROPS),
 		pick("dropLucky", "Lucky Coins", 1, DROPS),
 		flag("questNotifications", "Contract Progress", true),
-		flag("challengeNotifications", "Challenge Progress", true),
+		flag("challengeNotifications", "Campaign Contract Progress", true),
 		flag("missionProgress", "Team Contract Progress", true),
 		flag("jobProgress", "ConTracker Progress", true),
 	]),
@@ -217,7 +217,7 @@ export const PLAYER_SETTINGS = [
 		}),
 		pick("panelMode", "Side Panel Pages", 0, ["Rotate", "Show All at Once"], {
 			description:
-				"When contracts, jobs and tracked items don't all fit: one page at a time, or as many as fit.",
+				"When contracts and tracked items don't all fit: one page at a time, or as many as fit.",
 		}),
 		{
 			default: 8,

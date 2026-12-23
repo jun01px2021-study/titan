@@ -75,11 +75,11 @@ void Rewards_Flush(int client)
 	for (int i = 0; i < lines.Length && IsClientInGame(client); i++)
 	{
 		lines.GetArray(i, line);
-		strcopy(method, sizeof(method), line.setBonus ? "earned from a challenge set bonus" : "earned from a challenge");
+		strcopy(method, sizeof(method), line.setBonus ? "earned from a campaign contract set bonus" : "earned from a campaign contract");
 		strcopy(text, sizeof(text), line.label);
 		if (line.payouts > 1)
 		{
-			Format(method, sizeof(method), "earned from %d %s", line.payouts, line.setBonus ? "challenge set bonuses" : "challenges");
+			Format(method, sizeof(method), "earned from %d %s", line.payouts, line.setBonus ? "campaign contract set bonuses" : "campaign contracts");
 			Objective_Number(line.quantity, number, sizeof(number));
 			Format(text, sizeof(text), "%s %s", number, line.many);
 		}

@@ -317,7 +317,7 @@ export async function applyUse(
 			return emptyResult(
 				item,
 				kind,
-				"Your quest replace timer has been reset."
+				"Your daily contract replace timer has been reset."
 			);
 		case "cheatCode": {
 			const def = cheatDefOf(ctx, item);

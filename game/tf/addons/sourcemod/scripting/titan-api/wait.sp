@@ -71,7 +71,7 @@ static const char s_WaitTypes[][] = {
 	"social.decline|Declining the proposal|||0",
 	"social.cancelProposal|Cancelling your proposal|||0",
 	"social.divorce|Divorcing|You are divorced.|Your divorce did not go through.|0",
-	"quests.replace|Replacing your quest|Your quest was replaced.|Your quest was not replaced.|0",
+	"quests.replace|Replacing your daily contract|Your daily contract was replaced.|Your daily contract was not replaced.|0",
 	"maps.rate|Saving your vote|||5",
 	"maps.feedback|Sending your feedback|||5",
 	"support.report|Sending your report|Your report was sent.|Your report was not sent. Please send it again.|5"

@@ -80,7 +80,7 @@ export const playerContractsRoutes = new Hono<AppEnv>()
 		"/mine",
 		describe({
 			response: playerContractMineSchema,
-			summary: "Jobs I posted, their money and my stats",
+			summary: "Contracts I posted, their money and my stats",
 			tags: TAGS,
 		}),
 		requireUser,
@@ -135,7 +135,8 @@ export const playerContractsRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [E.notFound, E.notAuthor, E.wrongState, E.runsActive],
 			response: playerContractActionResultSchema,
-			summary: "Cancel my job (refunds the unpaid escrow, the fee is kept)",
+			summary:
+				"Cancel my contract (refunds the unpaid escrow, the fee is kept)",
 			tags: TAGS,
 		}),
 		requireUser,

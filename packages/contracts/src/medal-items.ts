@@ -162,12 +162,12 @@ const SANTA: readonly [keyof MedalProgress["santa"], string][] = [
 ];
 const CHALLENGE_SETS = [1, 5, 10, 25, 50] as const;
 const CONTRACT_NAMES: Record<(typeof CLASS_TIERS)[number], string> = {
-	grand: "Grand Quest",
+	grand: "Grand Contract",
 	s: "S Class",
 	ss: "SS Class",
 	sss: "SSS Class",
-	year10: "10 Year Quest",
-	year100: "100 Year Quest",
+	year10: "10 Year Contract",
+	year100: "100 Year Contract",
 };
 
 const def = (

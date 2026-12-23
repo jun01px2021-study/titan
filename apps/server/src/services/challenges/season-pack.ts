@@ -109,7 +109,7 @@ export const SMISSMAS_2026: SeasonPack = {
 		},
 	],
 	description:
-		"Finish all five challenges before the Smissmas season ends to get 1 year of Titan+.",
+		"Finish all five goals before the Smissmas season ends to get 1 year of Titan+.",
 	expiresAt: new Date(CHRISTMAS_2026.until),
 	key: "smissmas-2026",
 	name: "Smissmas 2026",

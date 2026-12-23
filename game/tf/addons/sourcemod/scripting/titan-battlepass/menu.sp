@@ -38,7 +38,7 @@ void Menu_ShowBattlePass(int client)
 		QL_Number(g_iXp[client], xp, sizeof(xp));
 		QL_Number(g_iXpPerLevel[client], perLevel, sizeof(perLevel));
 		bool maxed = g_iMaxLevel[client] > 0 && g_iLevel[client] >= g_iMaxLevel[client];
-		Titan_MenuTitle(menu, "Battle Pass: %s\nEnds in %s\n \nLevel %d / %d%s\n%s / %s XP\n \nEarn Battle Pass XP by completing contracts\nand challenges.\n \n",
+		Titan_MenuTitle(menu, "Battle Pass: %s\nEnds in %s\n \nLevel %d / %d%s\n%s / %s XP\n \nEarn Battle Pass XP by completing contracts.\n \n",
 			g_sCampaign[client], endsIn, g_iLevel[client], g_iMaxLevel[client], maxed ? " (MAX)" : "", xp, perLevel);
 		menu.AddItem("web", "[Web UI: Battle Pass]");
 		menu.AddItem("track", "Reward Track");

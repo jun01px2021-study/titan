@@ -199,7 +199,7 @@ function rewardMessage(week: number, rank: number, owed: CommunityReward) {
 	const full = communityRewardTier(rank);
 	const count = (r: CommunityReward | null) =>
 		(r?.chests ?? []).reduce((sum, c) => sum + c.count, 0);
-	const base = `You finished ${placeText(rank)} in the community challenge of week ${week}. Your reward: ${communityRewardText(owed)}.`;
+	const base = `You finished ${placeText(rank)} in the community goal of week ${week}. Your reward: ${communityRewardText(owed)}.`;
 	return count(full) > count(owed)
 		? `${base} The Legendary chest for the goal came earlier.`
 		: base;
@@ -261,7 +261,7 @@ async function payRow(
 					href: "/contracts/community",
 					message: rewardMessage(week.week, rank, row),
 					payload: { rank, week: week.week, weekId: String(week._id) },
-					title: `Community Challenge — Week ${week.week}`,
+					title: `Community goal: week ${week.week}`,
 					type: "challenges.community.reward",
 				}),
 				recipients: [{ refs, steamId, userId }],

@@ -16,7 +16,7 @@ Each daily title goes to the player who did the most of something the day before
 | Tryhard Hat | Earn the most XP in game (XP packs and the collection book do not count) | 5,000 XP |
 | Lives in Spawn | Play the longest on a team (AFK counts, spectating does not) | 2 hours |
 | Mann for Hire | Complete the most contracts | 3 contracts |
-| Cart Pusher | Complete the most challenges | 3 challenges |
+| Cart Pusher | Complete the most Campaign contract goals | 3 goals |
 | Hat Dealer | Sell on the market to the most different buyers | 3 buyers |
 | Random Crit | Win coinflips against the most different players | 3 players |
 | Conga Leader | Get likes on your posts from the most different players | 5 players |
@@ -94,9 +94,9 @@ Related: [Levels and XP table](/help/article/31), [What is the progression syste
 
 | Feature | What it is | Where |
 | --- | --- | --- |
-| Quests | Up to 5 in-game tasks at a time | [Contracts](/contracts), \`!quests\` |
-| Contracts | Job, side and ranked class contracts | [Contracts](/contracts), \`!contracts\` |
-| Challenges | Goal sets, plus a weekly community challenge | [Campaign](/contracts/campaign), [Community](/contracts/community) |
+| Daily contracts | Up to 5 in-game tasks at a time | [Contracts](/contracts), \`!quests\` |
+| Contracts | Market, side and ranked class contracts | [Contracts](/contracts), \`!contracts\` |
+| Campaign contracts | Goal sets, plus a weekly community goal | [Campaign](/contracts/campaign), [Community](/contracts/community) |
 | Dailies | Small website tasks that pay gems | [Dailies](/dailies) |
 | Missions | Team goals during a match | In game |
 | Battle pass | A free reward track for each campaign | [Battle pass](/battlepass) |

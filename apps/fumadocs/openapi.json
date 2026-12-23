@@ -16700,7 +16700,7 @@
 					}
 				},
 				"tags": ["challenges"],
-				"summary": "Create a challenge",
+				"summary": "Create a campaign goal",
 				"parameters": [
 					{
 						"description": "UUID identifying one logical attempt; replays return the stored response.",
@@ -16820,7 +16820,7 @@
 					}
 				},
 				"tags": ["challenges"],
-				"summary": "Create a challenge pack",
+				"summary": "Create a campaign contract",
 				"parameters": [
 					{
 						"description": "UUID identifying one logical attempt; replays return the stored response.",
@@ -16919,7 +16919,7 @@
 					}
 				},
 				"tags": ["challenges"],
-				"summary": "Enable or disable a challenge pack",
+				"summary": "Enable or disable a campaign contract",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{
@@ -16967,7 +16967,7 @@
 					}
 				},
 				"tags": ["challenges"],
-				"summary": "Challenges hub",
+				"summary": "Campaign contracts hub",
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -17024,7 +17024,7 @@
 					}
 				},
 				"tags": ["challenges"],
-				"summary": "Per-challenge progress of every player (top 500)",
+				"summary": "Per-goal progress of every player (top 500)",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
 				]
@@ -17133,7 +17133,7 @@
 					}
 				},
 				"tags": ["challenges"],
-				"summary": "Accept or re-enable a challenge set",
+				"summary": "Accept or re-enable a campaign contract",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{
@@ -17173,7 +17173,7 @@
 					}
 				},
 				"tags": ["challenges"],
-				"summary": "Disable a challenge set (progress kept)",
+				"summary": "Disable a campaign contract (progress kept)",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{
@@ -35134,7 +35134,7 @@
 												"dropGems": {"type":"number","enum":[0,1,2,3],"description":"Gems. Used by: game."},
 												"dropLucky": {"type":"number","enum":[0,1,2,3],"description":"Lucky Coins. Used by: game."},
 												"questNotifications": {"type":"boolean","description":"Contract Progress. Used by: game."},
-												"challengeNotifications": {"type":"boolean","description":"Challenge Progress. Used by: game."},
+												"challengeNotifications": {"type":"boolean","description":"Campaign Contract Progress. Used by: game."},
 												"missionProgress": {"type":"boolean","description":"Team Contract Progress. Used by: game."},
 												"jobProgress": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
 												"sidePanel": {
@@ -35145,7 +35145,7 @@
 												"panelMode": {
 													"type": "number",
 													"enum": [0,1],
-													"description": "Side Panel Pages. When contracts, jobs and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."
+													"description": "Side Panel Pages. When contracts and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."
 												},
 												"panelInterval": {"type":"number","enum":[5,8,10,15,30],"description":"Rotate Every. Used by: game."},
 												"spectators": {"type":"number","enum":[0,1,2],"description":"Spectators. Used by: game."},
@@ -35603,7 +35603,7 @@
 												"dropGems": {"type":"number","enum":[0,1,2,3],"description":"Gems. Used by: game."},
 												"dropLucky": {"type":"number","enum":[0,1,2,3],"description":"Lucky Coins. Used by: game."},
 												"questNotifications": {"type":"boolean","description":"Contract Progress. Used by: game."},
-												"challengeNotifications": {"type":"boolean","description":"Challenge Progress. Used by: game."},
+												"challengeNotifications": {"type":"boolean","description":"Campaign Contract Progress. Used by: game."},
 												"missionProgress": {"type":"boolean","description":"Team Contract Progress. Used by: game."},
 												"jobProgress": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
 												"sidePanel": {
@@ -35614,7 +35614,7 @@
 												"panelMode": {
 													"type": "number",
 													"enum": [0,1],
-													"description": "Side Panel Pages. When contracts, jobs and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."
+													"description": "Side Panel Pages. When contracts and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."
 												},
 												"panelInterval": {"type":"number","enum":[5,8,10,15,30],"description":"Rotate Every. Used by: game."},
 												"spectators": {"type":"number","enum":[0,1,2],"description":"Spectators. Used by: game."},
@@ -36056,7 +36056,7 @@
 									"dropGems": {"type":"number","enum":[0,1,2,3],"description":"Gems. Used by: game."},
 									"dropLucky": {"type":"number","enum":[0,1,2,3],"description":"Lucky Coins. Used by: game."},
 									"questNotifications": {"type":"boolean","description":"Contract Progress. Used by: game."},
-									"challengeNotifications": {"type":"boolean","description":"Challenge Progress. Used by: game."},
+									"challengeNotifications": {"type":"boolean","description":"Campaign Contract Progress. Used by: game."},
 									"missionProgress": {"type":"boolean","description":"Team Contract Progress. Used by: game."},
 									"jobProgress": {"type":"boolean","description":"ConTracker Progress. Used by: game."},
 									"sidePanel": {
@@ -36067,7 +36067,7 @@
 									"panelMode": {
 										"type": "number",
 										"enum": [0,1],
-										"description": "Side Panel Pages. When contracts, jobs and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."
+										"description": "Side Panel Pages. When contracts and tracked items don't all fit: one page at a time, or as many as fit. Used by: game."
 									},
 									"panelInterval": {"type":"number","enum":[5,8,10,15,30],"description":"Rotate Every. Used by: game."},
 									"spectators": {"type":"number","enum":[0,1,2],"description":"Spectators. Used by: game."},
@@ -40007,8 +40007,8 @@
 					}
 				},
 				"tags": ["discord"],
-				"summary": "The community challenge for the Discord bot",
-				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. The Discord account is named by the X-Discord-User-Id header, so it never appears in a URL or a request log. This week's community challenge (GET /api/challenges/community): progress, players, the top 5 contributors and, when the header names a linked Discord account, that player's points and place. week null: no challenge runs.",
+				"summary": "The community goal for the Discord bot",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. The Discord account is named by the X-Discord-User-Id header, so it never appears in a URL or a request log. This week's community goal (GET /api/challenges/community): progress, players, the top 5 contributors and, when the header names a linked Discord account, that player's points and place. week null: no goal runs.",
 				"parameters": [
 					{
 						"in": "header",
@@ -40121,7 +40121,7 @@
 				},
 				"tags": ["discord"],
 				"summary": "The asker's contracts for the Discord bot",
-				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. The Discord account is named by the X-Discord-User-Id header, so it never appears in a URL or a request log. The running contracts, quests and challenge packs of the player linked to the Discord account in the header (the contracts hub of GET /api/progression/hub), at most 10 with progress and time limit, and the quest and side contract slots. status \"not_linked\": no linked account. private true means the profile is private: the bot answers the asker only.",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. The Discord account is named by the X-Discord-User-Id header, so it never appears in a URL or a request log. The running daily, market and campaign contracts of the player linked to the Discord account in the header (the contracts hub of GET /api/progression/hub), at most 10 with progress and time limit, and the daily contract and side contract slots. status \"not_linked\": no linked account. private true means the profile is private: the bot answers the asker only.",
 				"parameters": [
 					{
 						"in": "header",
@@ -88821,7 +88821,7 @@
 					}
 				},
 				"tags": ["player-contracts"],
-				"summary": "Cancel my job (refunds the unpaid escrow, the fee is kept)",
+				"summary": "Cancel my contract (refunds the unpaid escrow, the fee is kept)",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
 					{
@@ -88996,7 +88996,7 @@
 					}
 				},
 				"tags": ["player-contracts"],
-				"summary": "Approve a pending player job (it goes live)",
+				"summary": "Approve a pending workshop contract (it goes live)",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
 					{
@@ -89183,7 +89183,7 @@
 					}
 				},
 				"tags": ["player-contracts"],
-				"summary": "Reject a pending player job (full refund, fee included)",
+				"summary": "Reject a pending workshop contract (full refund, fee included)",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
 					{
@@ -89370,7 +89370,7 @@
 					}
 				},
 				"tags": ["player-contracts"],
-				"summary": "Take down a live player job (unpaid escrow refunded, fee kept)",
+				"summary": "Take down a live workshop contract (unpaid escrow refunded, fee kept)",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
 					{
@@ -89561,7 +89561,7 @@
 					}
 				},
 				"tags": ["player-contracts"],
-				"summary": "Staff queue of player jobs (pending, live, reported, ended)",
+				"summary": "Staff queue of workshop contracts (pending, live, reported, ended)",
 				"parameters": [
 					{
 						"in": "query",
@@ -89756,7 +89756,7 @@
 					}
 				},
 				"tags": ["player-contracts"],
-				"summary": "Jobs I posted, their money and my stats",
+				"summary": "Contracts I posted, their money and my stats",
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -92096,7 +92096,7 @@
 				},
 				"tags": ["progression"],
 				"summary": "Contracts hub",
-				"description": "Every contract run (open and the 20 most recent) and active quest of the signed-in player, the live job board (offered, or locked with the reason), the server clock, the side contract count and the quest drop timer. Visitors get the board only. Filters are comma lists in the query (track, status, kind, cls, mode, map, reward, level, tier, time; OR inside one, AND across them), `q` searches the text and `sort` is one of board, progress, newest, ending, reward, difficulty, az. `status` defaults to new,active,ready (`any` for all). `use=saved` applies the view saved with PUT /view instead. `view` in the answer holds the matching ids in order and the count of every filter value; `contracts` always holds them all."
+				"description": "Every contract run (open and the 20 most recent) and active daily contract of the signed-in player, the live Contract market (offered, or locked with the reason), the server clock, the side contract count and the daily contract drop timer. Visitors get the market only. Filters are comma lists in the query (track, status, kind, cls, mode, map, reward, level, tier, time; OR inside one, AND across them), `q` searches the text and `sort` is one of board, progress, newest, ending, reward, difficulty, az. `status` defaults to new,active,ready (`any` for all). `use=saved` applies the view saved with PUT /view instead. `view` in the answer holds the matching ids in order and the count of every filter value; `contracts` always holds them all."
 			}
 		},
 		"/api/progression/hub/challenges/{id}/drop": {
@@ -92542,7 +92542,7 @@
 								}
 							}
 						},
-						"description": "`NOT_ACCEPTED`: The pack is not running; `ALREADY_DISABLED`: The pack is already dropped; `ALREADY_COMPLETED`: The pack is finished",
+						"description": "`NOT_ACCEPTED`: The campaign contract is not running; `ALREADY_DISABLED`: The campaign contract is already dropped; `ALREADY_COMPLETED`: The campaign contract is finished",
 						"x-error-codes": ["NOT_ACCEPTED","ALREADY_DISABLED","ALREADY_COMPLETED"]
 					},
 					"default": {
@@ -92565,7 +92565,7 @@
 					}
 				},
 				"tags": ["progression"],
-				"summary": "Drop a challenge pack (progress is kept)",
+				"summary": "Drop a campaign contract (progress is kept)",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{
@@ -93023,7 +93023,7 @@
 								}
 							}
 						},
-						"description": "`REQUIREMENTS_UNMET`: Another pack must be finished first",
+						"description": "`REQUIREMENTS_UNMET`: Another campaign contract must be finished first",
 						"x-error-codes": ["REQUIREMENTS_UNMET"]
 					},
 					"404": {
@@ -93042,7 +93042,7 @@
 								}
 							}
 						},
-						"description": "`SET_UNAVAILABLE`: No live pack with this id; `PROFILE_NOT_FOUND`: No game profile",
+						"description": "`SET_UNAVAILABLE`: No live campaign contract with this id; `PROFILE_NOT_FOUND`: No game profile",
 						"x-error-codes": ["SET_UNAVAILABLE","PROFILE_NOT_FOUND"]
 					},
 					"409": {
@@ -93061,7 +93061,7 @@
 								}
 							}
 						},
-						"description": "`ALREADY_ACCEPTED`: The pack is already running; `LIMIT_EXCEEDED`: Over the 60 active challenges",
+						"description": "`ALREADY_ACCEPTED`: The campaign contract is already running; `LIMIT_EXCEEDED`: Over the 60 active goals",
 						"x-error-codes": ["ALREADY_ACCEPTED","LIMIT_EXCEEDED"]
 					},
 					"default": {
@@ -93084,7 +93084,7 @@
 					}
 				},
 				"tags": ["progression"],
-				"summary": "Start a challenge pack, or resume a dropped one",
+				"summary": "Start a campaign contract, or resume a dropped one",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{
@@ -94584,7 +94584,7 @@
 				},
 				"tags": ["progression"],
 				"summary": "Pin or unpin an open contract",
-				"description": "Track (pin) or untrack an open job, side contract or class contract the player holds (`:id` is the run id of a running or finished, unclaimed card). Tracked cards come first and show in the tracked list.",
+				"description": "Track (pin) or untrack an open market contract, side contract or class contract the player holds (`:id` is the run id of a running or finished, unclaimed card). Tracked cards come first and show in the tracked list.",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{
@@ -95099,8 +95099,8 @@
 					}
 				},
 				"tags": ["progression"],
-				"summary": "Take a contract from the job board",
-				"description": "Take a job, side contract or class contract off the board (`:id` is the contract id of an offered card), with the gates of the in-game accept: one open contract at a time, level, rank and the side contract cap. First come, first served: each copy on the board goes to one player.",
+				"summary": "Take a contract from the Contract market",
+				"description": "Take a market contract, side contract or class contract off the market (`:id` is the contract id of an offered card), with the gates of the in-game accept: one open contract at a time, level, rank and the side contract cap. First come, first served: each copy on the market goes to one player.",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{
@@ -95556,7 +95556,7 @@
 								}
 							}
 						},
-						"description": "`NOT_FOUND`: Not one of your active quests",
+						"description": "`NOT_FOUND`: Not one of your active daily contracts",
 						"x-error-codes": ["NOT_FOUND"]
 					},
 					"default": {
@@ -95579,7 +95579,7 @@
 					}
 				},
 				"tags": ["progression"],
-				"summary": "Pin or unpin an active quest",
+				"summary": "Pin or unpin an active daily contract",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{
@@ -96041,7 +96041,7 @@
 								}
 							}
 						},
-						"description": "`NOT_FOUND`: Not one of your active quests",
+						"description": "`NOT_FOUND`: Not one of your active daily contracts",
 						"x-error-codes": ["NOT_FOUND"]
 					},
 					"409": {
@@ -96060,7 +96060,7 @@
 								}
 							}
 						},
-						"description": "`ALREADY_REPORTED`: You already reported this quest",
+						"description": "`ALREADY_REPORTED`: You already reported this daily contract",
 						"x-error-codes": ["ALREADY_REPORTED"]
 					},
 					"default": {
@@ -96083,7 +96083,7 @@
 					}
 				},
 				"tags": ["progression"],
-				"summary": "Report a problem with an active quest",
+				"summary": "Report a problem with an active daily contract",
 				"parameters": [
 					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
 					{
@@ -97472,8 +97472,8 @@
 					}
 				},
 				"tags": ["progression"],
-				"summary": "Your tracked contracts, quests and challenges",
-				"description": "What the signed-in player tracks on the in-game side panel, in their order: open contracts, quests, challenges and the Team Contract (`team`), each with its name, progress, goal, rewards and page. Finished or dropped items drop off on their own. `max` is the most that can be tracked (the side panel holds 4).",
+				"summary": "Your tracked contracts",
+				"description": "What the signed-in player tracks on the in-game side panel, in their order: open contracts, daily contracts, campaign goals and the Team Contract (`team`), each with its name, progress, goal, rewards and page. Finished or dropped items drop off on their own. `max` is the most that can be tracked (the side panel holds 4).",
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			},
@@ -97652,7 +97652,7 @@
 								}
 							}
 						},
-						"description": "`NOT_FOUND`: Not one of your open contracts, quests or challenges",
+						"description": "`NOT_FOUND`: Not one of your open contracts",
 						"x-error-codes": ["NOT_FOUND"]
 					},
 					"409": {
@@ -97695,7 +97695,7 @@
 				},
 				"tags": ["progression"],
 				"summary": "Track or untrack an item",
-				"description": "Track or untrack one open contract (run id), quest (player quest id), challenge (user challenge id) or the Team Contract (`team/team`). Untracked items still count progress, they are only hidden from the side panel. The game shows the change at once.",
+				"description": "Track or untrack one open contract (run id), daily contract (player quest id), campaign goal (user challenge id) or the Team Contract (`team/team`). Untracked items still count progress, they are only hidden from the side panel. The game shows the change at once.",
 				"parameters": [
 					{
 						"in": "path",

@@ -168,7 +168,11 @@ export async function payPlayerTurnIn(
 	);
 	if (balance === null) {
 		// Escrow already settled (a run completed in time but reported very late).
-		return await unpaid(ctx, pc._id, "This job has no escrow left: not paid.");
+		return await unpaid(
+			ctx,
+			pc._id,
+			"This contract has no escrow left: not paid."
+		);
 	}
 	try {
 		// Unique per run and per (job, player): a second payout aborts the transaction.
@@ -188,7 +192,10 @@ export async function payPlayerTurnIn(
 		);
 	} catch (error) {
 		if (isDuplicateKeyError(error)) {
-			return ctx.reject("ALREADY_PAID", "You were already paid for this job.");
+			return ctx.reject(
+				"ALREADY_PAID",
+				"You were already paid for this contract."
+			);
 		}
 		throw error;
 	}

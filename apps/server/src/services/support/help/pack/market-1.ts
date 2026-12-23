@@ -153,7 +153,7 @@ The main way is to level up by earning XP. Each new level gives you a chest:
 | Any other even level | Uncommon |
 | Any other odd level | Common |
 
-When a community challenge is completed, every player who contributed gets a **Legendary** chest, and the top 100 get more when the week ends.
+When a community goal is completed, every player who contributed gets a **Legendary** chest, and the top 100 get more when the week ends.
 
 ## How to open them
 
@@ -219,7 +219,7 @@ Items of other rarities give no XP.
 The book is split into sections, each with a completion percentage, plus an overall total:
 
 - **Categories**, such as Name Tags, Trails, Emotes and Battle Cries. Only items with a shop price count here.
-- **Exclusive items** from supply drops and supply crates, and from quests, challenges, jobs and missions.
+- **Exclusive items** from supply drops and supply crates, and from Daily contracts, Campaign contracts, market contracts and missions.
 - **Trading cards** (Series 1: The Nine, Series 2: Titan Maps, Series 3: The Legends, Series 4: Titan EX, Series 5: Return of the Legends and Series 6: Machine Attacks).
 - **Special events** from past years.
 

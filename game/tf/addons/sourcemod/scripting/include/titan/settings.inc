@@ -222,7 +222,7 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "dropGems", "Gems", 2, TitanSetting_Choice, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 14, 4, "", 0 },
 	{ "dropLucky", "Lucky Coins", 2, TitanSetting_Choice, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 18, 4, "", 0 },
 	{ "questNotifications", "Contract Progress", 2, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
-	{ "challengeNotifications", "Challenge Progress", 2, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
+	{ "challengeNotifications", "Campaign Contract Progress", 2, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "missionProgress", "Team Contract Progress", 2, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "jobProgress", "ConTracker Progress", 2, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "sidePanel", "Side Panel", 3, TitanSetting_Choice, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 22, 2, "", 0 },

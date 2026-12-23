@@ -148,7 +148,7 @@ describe("POST /api/player-contracts", () => {
 		};
 		expect(err.error.code).toBe("PLAYER_CONTRACT_NOT_ELIGIBLE");
 		expect(err.error.message).toBe(
-			"You need level 10 to post a job. You are level 9."
+			"You need level 10 to post a workshop contract. You are level 9."
 		);
 		const young = await makeProfile({ credits: 10_000, days: 13 });
 		expect(await codeOf(await send("POST", "/", young.userId, design()))).toBe(

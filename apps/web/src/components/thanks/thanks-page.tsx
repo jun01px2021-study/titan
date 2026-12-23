@@ -100,7 +100,7 @@ export function ThanksPage({
 				<p className="thx-lead">
 					We got together one last time this year: on the titan.tf HK x1000
 					server, in the Discord's Plaza Lounge and over a small Christmas
-					challenge pack. Here is everyone who came, in one photo.
+					campaign contract. Here is everyone who came, in one photo.
 				</p>
 				<ul className="thx-facts">
 					<li>
@@ -165,7 +165,7 @@ export function ThanksPage({
 					})}
 				</ul>
 				<p className="thx-small">
-					From the gathering's challenge pack on our servers and the Discord
+					From the gathering's campaign contract on our servers and the Discord
 					event's guest list. Missing from the photo?{" "}
 					<a
 						className="thx-link"

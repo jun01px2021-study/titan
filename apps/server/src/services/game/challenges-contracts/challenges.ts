@@ -258,7 +258,7 @@ async function payPlusBonus(
 	await notifyPlusGift(
 		userId,
 		until,
-		`Completing the ${set.name} challenge pack gave you ${label}.`,
+		`Completing the ${set.name} campaign contract gave you ${label}.`,
 		ctx.session
 	);
 	return { label, quality: "Unique" };

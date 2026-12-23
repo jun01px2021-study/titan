@@ -69,7 +69,7 @@ export const challengeCommand =
 		if (!week) {
 			return reply({
 				components: [linkButton("Community contract", ctx.site(PATH))],
-				content: "No community challenge is running right now.",
+				content: "No community goal is running right now.",
 			});
 		}
 		return panelReply(ctx, {
