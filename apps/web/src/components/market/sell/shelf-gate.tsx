@@ -34,7 +34,7 @@ export function ShelfGate({
 			{...expander}
 			onManage={() => {
 				onClose();
-				router.push("/market?tab=mine#my-listings" as Route);
+				router.push("/market/mine#my-listings" as Route);
 			}}
 			usage={usage}
 		/>

@@ -85,6 +85,7 @@ export const SECTION_EXTRAS: Readonly<Record<string, readonly string[]>> = {
 	"/arcade/jackpot": ["/arcade/jackpot/fair"],
 	"/arcade/lottery": ["/arcade/lottery/fair"],
 	"/leaderboards": ["/leaderboards/bounties"],
+	"/market": ["/market/mystery-boxes"],
 	"/updates": [
 		UPDATE_TYPE_PATHS.blog,
 		UPDATE_TYPE_PATHS.patch,

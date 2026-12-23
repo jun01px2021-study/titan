@@ -13,6 +13,7 @@ import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { PageContainer } from "@/components/site/page-header";
 import { ItemCounter } from "@/components/stats/item-counter";
 import { useLimitedOffers } from "@/components/supply/hooks";
+import type { MarketSection } from "@/config/market-sections";
 import { useMe } from "@/hooks/use-me";
 import { livePoll } from "@/lib/query-policy";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
@@ -21,7 +22,6 @@ import {
 	clearedFilters,
 	isFiltered,
 	type MarketFilters,
-	type MarketTab,
 	type MarketView,
 } from "./browse/filters";
 import { fetchPulse } from "./browse/market-api";
@@ -98,8 +98,8 @@ function MarketDialogs({
 /**
  * The market page: the tape of recent sales, the header with search and live
  * facts, the sections (Listings, Mystery boxes, My market), and on Listings
- * the shelves and the grid. Tab, filters, sort and page live in the page link
- * (`useMarketView`). The Outpost is a page of its own (/outpost, #1637).
+ * the shelves and the grid. The section is the path, filters, sort and page
+ * its query (`useMarketView`). The Outpost is a page of its own (/outpost, #1637).
  *
  * Nothing here moves credits or items: the grid and the shelves only read,
  * and every buy, sell and trade goes through the market's and the Supply
@@ -141,7 +141,7 @@ export function MarketBrowser({
 		? { credits: me.balances.credits, userId: me.user.id }
 		: null;
 	const { filters, tab } = view;
-	const setTab = (next: MarketTab) => update((v) => ({ ...v, tab: next }));
+	const setTab = (next: MarketSection) => update((v) => ({ ...v, tab: next }));
 	const setFilters = (
 		patch: Partial<MarketFilters>,
 		mode: "push" | "replace" = "push"

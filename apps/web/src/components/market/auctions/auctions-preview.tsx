@@ -128,9 +128,7 @@ export function AuctionsPreview({
 					onValueChange={(value) => {
 						if (value !== "auctions") {
 							router.push(
-								value === "mysteryboxes"
-									? "/market?tab=mysteryboxes"
-									: "/market"
+								value === "mysteryboxes" ? "/market/mystery-boxes" : "/market"
 							);
 						}
 					}}

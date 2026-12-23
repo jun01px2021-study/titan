@@ -7,6 +7,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { ConfirmButton } from "@/components/core/confirm-button";
@@ -33,7 +34,7 @@ import { newFirst, useSectionVisit } from "@/hooks/use-news";
 import { api } from "@/lib/api-client";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 
-import { ORDER_VIEWS, type OrdersView } from "./views";
+import { ORDER_VIEW_LIST, ORDER_VIEWS, type OrdersView } from "./views";
 
 const KEY = [...MARKET_KEY, "my-orders"] as const;
 
@@ -335,42 +336,53 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 	);
 }
 
-/** /market/orders: held credits, buy orders by state, purchases and sales. */
-export function MyMarketOrders({ view }: { view: OrdersView }) {
+/** Above every list of `/market/orders`: held credits and the lists' buttons. */
+export function MyOrdersHead() {
+	const pathname = usePathname();
 	return (
-		<div className="space-y-4">
+		<>
 			<HeldBand />
 			<nav aria-label="Lists" className="flex flex-wrap gap-2">
-				{ORDER_VIEWS.map((v) => (
-					<Link
-						aria-current={v.value === view ? "page" : undefined}
-						className={cn(
-							buttonVariants({
-								size: "sm",
-								variant: v.value === view ? "default" : "outline",
-							})
-						)}
-						href={`/market/orders?view=${v.value}` as Route}
-						key={v.value}
-						scroll={false}
-					>
-						{v.label}
-						{v.value === "bought" || v.value === "sold" ? (
-							<SectionCount sections={[v.value]} />
-						) : null}
-					</Link>
-				))}
+				{ORDER_VIEW_LIST.map((view) => {
+					const { label, path } = ORDER_VIEWS[view];
+					const here = pathname === path;
+					return (
+						<Link
+							aria-current={here ? "page" : undefined}
+							className={cn(
+								buttonVariants({
+									size: "sm",
+									variant: here ? "default" : "outline",
+								})
+							)}
+							href={path}
+							key={view}
+							scroll={false}
+						>
+							{label}
+							{view === "bought" || view === "sold" ? (
+								<SectionCount sections={[view]} />
+							) : null}
+						</Link>
+					);
+				})}
 			</nav>
-			<section
-				aria-label={ORDER_VIEWS.find((v) => v.value === view)?.label}
-				className="overflow-hidden rounded-2xl bg-card"
-			>
-				{view === "open" || view === "closed" ? (
-					<OrderRows box={view} key={view} />
-				) : (
-					<SaleRows key={view} side={view} />
-				)}
-			</section>
-		</div>
+		</>
+	);
+}
+
+/** One list: buy orders by state, purchases or sales. */
+export function MyOrdersList({ view }: { view: OrdersView }) {
+	return (
+		<section
+			aria-label={ORDER_VIEWS[view].label}
+			className="overflow-hidden rounded-2xl bg-card"
+		>
+			{view === "open" || view === "closed" ? (
+				<OrderRows box={view} />
+			) : (
+				<SaleRows side={view} />
+			)}
+		</section>
 	);
 }

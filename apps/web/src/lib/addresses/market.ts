@@ -1,4 +1,28 @@
-import type { AddressRule } from "./rule";
+import { ORDER_VIEWS } from "@/components/market/orders/views";
+import { MARKET_SECTIONS, type MarketSection } from "@/config/market-sections";
+
+import { type AddressRule, pageByKey } from "./rule";
+
+/**
+ * `/market?tab=mine`, and the old site's `/market?mysterybox`. A tab the
+ * Market never had opens the Market itself, as it did before.
+ */
+function marketOf(query: URLSearchParams): string | null {
+	const tab = query.get("tab");
+	if (tab === null) {
+		return query.has("mysterybox") ? MARKET_SECTIONS.mysteryboxes.path : null;
+	}
+	return Object.hasOwn(MARKET_SECTIONS, tab)
+		? MARKET_SECTIONS[tab as MarketSection].path
+		: MARKET_SECTIONS.listings.path;
+}
 
 /** Old addresses (#1637) of the market, its orders, the trading page and the Supply. */
-export const MARKET_ADDRESSES: readonly AddressRule[] = [];
+export const MARKET_ADDRESSES: readonly AddressRule[] = [
+	{ from: "/market", keys: ["tab", "mysterybox"], to: marketOf },
+	pageByKey(ORDER_VIEWS.open.path, "view", {
+		bought: ORDER_VIEWS.bought.path,
+		closed: ORDER_VIEWS.closed.path,
+		sold: ORDER_VIEWS.sold.path,
+	}),
+];

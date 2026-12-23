@@ -11,6 +11,7 @@ import {
 	isPersonal,
 	type MarketFilters,
 	marketFiltersQuery,
+	marketViewHref,
 	marketViewQuery,
 	parseMarketFilters,
 	parseMarketView,
@@ -128,14 +129,17 @@ describe("the whole view in the link", () => {
 			tab: "listings",
 		});
 		expect(marketViewQuery(view)).toBe("");
+		expect(marketViewHref(view)).toBe("/market");
 	});
 
-	test("tabs, the old mystery box link and unknown tabs", () => {
-		expect(parseMarketView({ tab: "mine" }).tab).toBe("mine");
-		expect(parseMarketView({ tab: "mysteryboxes" }).tab).toBe("mysteryboxes");
-		expect(parseMarketView({ tab: "tf2" }).tab).toBe("tf2");
-		expect(parseMarketView({ mysterybox: "" }).tab).toBe("mysteryboxes");
-		expect(parseMarketView({ tab: "posts" }).tab).toBe("listings");
+	test("the section is the path of the link, the rest is its query", () => {
+		const mine = parseMarketView({ q: "hat", sell: SELL }, "mine");
+		expect(mine.tab).toBe("mine");
+		expect(marketViewHref(mine)).toBe(`/market/mine?sell=${SELL}`);
+		expect(marketViewHref(parseMarketView({}, "mysteryboxes"))).toBe(
+			"/market/mystery-boxes"
+		);
+		expect(marketViewHref(parseMarketView({ q: "hat" }))).toBe("/market?q=hat");
 	});
 
 	test("sell is only kept when it is an inventory item id", () => {
@@ -149,9 +153,7 @@ describe("the whole view in the link", () => {
 		expect(marketViewQuery({ filters, sell: "", tab: "listings" })).toBe(
 			"q=hat&type=Trail"
 		);
-		expect(marketViewQuery({ filters, sell: "", tab: "mine" })).toBe(
-			"tab=mine"
-		);
+		expect(marketViewQuery({ filters, sell: "", tab: "mine" })).toBe("");
 		expect(marketViewQuery({ filters, sell: SELL, tab: "listings" })).toBe(
 			`sell=${SELL}&q=hat&type=Trail`
 		);
@@ -166,9 +168,9 @@ describe("the whole view in the link", () => {
 		const search = `?${marketViewQuery(view)}`;
 		expect(parseMarketView(searchToParams(search))).toEqual(view);
 		// A repeated parameter keeps its first value, like the server page.
-		expect(searchToParams("?q=a&q=b&tab=mine")).toEqual({
+		expect(searchToParams("?q=a&q=b&sort=name")).toEqual({
 			q: "a",
-			tab: "mine",
+			sort: "name",
 		});
 	});
 });

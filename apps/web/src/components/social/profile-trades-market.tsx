@@ -156,7 +156,7 @@ export function ForSale({
 				own ? (
 					<Link
 						className="font-medium text-sm underline underline-offset-2"
-						href={"/market?tab=mine" as Route}
+						href={"/market/mine"}
 						prefetch={false}
 					>
 						Manage your listings

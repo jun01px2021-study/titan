@@ -127,7 +127,7 @@ describe("internal links", () => {
 
 	test("the checker tells a page from a dead address", () => {
 		expect(resolves("/forum")).toBe(true);
-		expect(resolves("/market?tab=mine")).toBe(true);
+		expect(resolves("/market/mine")).toBe(true);
 		expect(resolves("/docs/help/downloads#titan-content")).toBe(true);
 		expect(resolves("/lfg")).toBe(true);
 		expect(resolves("/blog/plus")).toBe(false);

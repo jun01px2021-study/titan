@@ -21,6 +21,7 @@ import { shelfLabel } from "../auctions/shelves";
 import { Panel } from "../item-market/panel";
 import { ItemImage } from "../item-tile";
 import { ListingRow, type ListingViewer } from "../listing-row";
+import { ORDER_VIEWS } from "../orders/views";
 import type { Listing, MarketItem, RemoveListingResult } from "../types";
 import { LoadMore, useCursorList } from "../use-cursor-list";
 import { MARKET_KEY, useMarketAction } from "../use-market-action";
@@ -298,9 +299,7 @@ function MySales() {
 			action={
 				<Button
 					nativeButton={false}
-					render={
-						<Link href={`${ORDERS_HREF}?view=sold` as Route} prefetch={false} />
-					}
+					render={<Link href={ORDER_VIEWS.sold.path} prefetch={false} />}
 					size="sm"
 					variant="outline"
 				>
@@ -374,7 +373,7 @@ export function MyMarket({
 				action={
 					<Button
 						nativeButton={false}
-						render={<a href={steamSignInUrl("/market?tab=mine")} />}
+						render={<a href={steamSignInUrl("/market/mine")} />}
 					>
 						Sign in with Steam
 					</Button>
