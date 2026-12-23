@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use super::staged::is_staged;
 use super::*;
 
 #[tokio::test]

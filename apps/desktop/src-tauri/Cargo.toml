@@ -38,6 +38,7 @@ log = "0.4"
 url = "2"
 dirs = "7"
 walkdir = "2"
+same-file = "1"
 # 9.x: RUSTSEC-2026-0367/0368/0369 (extract() symlinks and Unix modes) are fixed
 # from 9.0.0; restore never calls extract() but keeps the patched crate.
 zip = { version = "9.0.1", default-features = false, features = ["deflate"] }

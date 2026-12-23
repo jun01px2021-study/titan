@@ -1,6 +1,5 @@
-// Mirrors of the Rust command payloads (src-tauri/src/**). camelCase on the
-// wire via `#[serde(rename_all = "camelCase")]`. Chat and session payloads
-// are passed through from the site API unchanged, so they use its contracts.
+// Mirrors of the Rust command payloads (src-tauri/src/**), camelCase on the wire.
+// Chat and session payloads come from the site API as they are: its contracts.
 import type { AgeStatus } from "@hype/contracts/age";
 import type {
 	ChannelList,
@@ -11,6 +10,7 @@ import type {
 } from "@hype/contracts/chat";
 import type { MeBan, SessionItem } from "@hype/contracts/core";
 
+import type { ContentCollection } from "./collection-types";
 import type { ConnectionCommands, ConnectionEvents } from "./connection";
 import type { PackFile } from "./files-tree";
 import type { GameCommands } from "./game-run";
@@ -143,6 +143,7 @@ export interface PackView {
 }
 
 export interface ContentOverview {
+	collections: ContentCollection[];
 	freeSpace: number | null;
 	offlineReason: string | null;
 	packs: PackView[];

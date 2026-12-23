@@ -4,6 +4,7 @@
 
 import { createAccountMock } from "./mock-account";
 import { createBanMock } from "./mock-ban";
+import { mockCollections } from "./mock-collections";
 import { createConnectionMock } from "./mock-connection";
 import { createCustomMock, seedCustomEntries } from "./mock-custom";
 import { createFavoritesMock } from "./mock-favorites";
@@ -402,6 +403,7 @@ const impl: Impl = {
 	live_events: () =>
 		scenarios.has("live-none") ? noLiveEvents : mockLiveEvents,
 	list_content_packs: () => ({
+		collections: mockCollections(scenarios),
 		freeSpace: 84 * 1024 * MB,
 		offlineReason: connection.reason(),
 		packs: scenarios.has("no-packs") ? [] : packs,

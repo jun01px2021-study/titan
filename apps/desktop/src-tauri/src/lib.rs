@@ -155,6 +155,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     tauri::async_runtime::spawn(async move { custom::huds::recover(&handle.state::<AppState>()).await });
     updater::spawn_background_checks(app.handle());
     content::queue::spawn_auto_update(app.handle());
+    content::shared::spawn_join(app.handle());
     unload::spawn_watch(app.handle());
     offline::spawn_watch(app.handle());
     let mode = if portable::is_portable() { ", portable" } else { "" };
