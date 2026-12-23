@@ -123,7 +123,9 @@ function BestCard({ row, lead }: { row: DropRow; lead: boolean }) {
 				>
 					<ColouredText text={item.name} />
 				</p>
-				<p className="text-muted-foreground text-sm leading-relaxed [&_.truncate]:whitespace-normal">
+				{/* A player with many badges: they go to a line of their own when the
+				    card is narrow, and the name stays whole beside the picture. */}
+				<p className="text-muted-foreground text-sm leading-relaxed [&_.truncate]:max-w-[calc(100%-1.625rem)] [&_.truncate]:whitespace-normal [&_a>:last-child]:shrink [&_a>:last-child]:flex-wrap [&_a]:flex-wrap [&_a]:gap-y-0">
 					<DropStory row={row} />
 				</p>
 				<p className="flex flex-wrap items-baseline gap-x-2 text-xs">
