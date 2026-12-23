@@ -21,8 +21,9 @@
 /** The sample playing and the volume it was started at; "" = silent. */
 char g_sUpgradeMusicPlaying[MAXPLAYERS + 1][PLATFORM_MAX_PATH];
 float g_fUpgradeMusicVolume[MAXPLAYERS + 1];
-/** The track last announced this map, so the next visit does not repeat it. */
+/** The track announced on this visit, and when they were last in the station. */
 char g_sUpgradeMusicShown[MAXPLAYERS + 1][PLATFORM_MAX_PATH];
+float g_fUpgradeMusicInside[MAXPLAYERS + 1];
 /** The wave started while they were in the station: quiet until they leave it. */
 bool g_bUpgradeMusicHeld[MAXPLAYERS + 1];
 Handle g_hUpgradeMusicTimer[MAXPLAYERS + 1];
@@ -52,6 +53,7 @@ void UpgradeMusic_Reset(int client)
 	g_hUpgradeMusicTimer[client] = null;
 	g_sUpgradeMusicPlaying[client][0] = '\0';
 	g_sUpgradeMusicShown[client][0] = '\0';
+	g_fUpgradeMusicInside[client] = 0.0;
 	g_bUpgradeMusicHeld[client] = false;
 }
 
@@ -156,7 +158,11 @@ void UpgradeMusic_Update(int client)
 		return;
 	}
 	bool inStation = UpgradeMusic_InStation(client);
-	if (!inStation)
+	if (inStation)
+	{
+		Music_Visit(g_fUpgradeMusicInside[client], g_sUpgradeMusicShown[client]);
+	}
+	else
 	{
 		g_bUpgradeMusicHeld[client] = false;
 	}

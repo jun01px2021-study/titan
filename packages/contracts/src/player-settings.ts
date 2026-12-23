@@ -13,13 +13,16 @@
 import { FEED_SETTINGS } from "./feed-settings";
 import {
 	CHAT_PREFIXES,
+	colour,
 	colourNames,
 	FOOTPRINTS,
+	flag,
 	KILLSTREAK_EFFECTS,
 	KILLSTREAK_SHEENS,
 	type PlayerSetting,
-	type SettingAccess,
-	type SettingSectionId,
+	percent,
+	pick,
+	rows,
 	type SettingSurface,
 } from "./player-setting-types";
 
@@ -31,67 +34,6 @@ export {
 	type SettingSectionId,
 	type SettingSurface,
 } from "./player-setting-types";
-
-/* --------------------------------- builders -------------------------------- */
-
-const flag = <K extends string>(
-	key: K,
-	label: string,
-	fallback: boolean,
-	extra: {
-		description?: string;
-		inverted?: boolean;
-		needsStamp?: boolean;
-		seasonal?: boolean;
-	} = {}
-) => ({ ...extra, default: fallback, key, label, type: "boolean" as const });
-
-const percent = <K extends string>(key: K, label: string, min: number) => ({
-	default: 100,
-	key,
-	label,
-	max: 100,
-	min,
-	step: 10,
-	type: "integer" as const,
-	unit: "%" as const,
-});
-
-/** A choice stored as a number: the options count up from 0. */
-const pick = <K extends string>(
-	key: K,
-	label: string,
-	fallback: number,
-	labels: readonly string[],
-	extra: { description?: string } = {}
-) => ({
-	...extra,
-	default: fallback,
-	key,
-	label,
-	options: labels.map((text, value) => ({ label: text, value })),
-	type: "choice" as const,
-});
-
-const colour = <K extends string>(
-	key: K,
-	label: string,
-	description?: string
-) => ({
-	default: "",
-	...(description ? { description } : {}),
-	key,
-	label,
-	type: "colour" as const,
-});
-
-/** Gives a section's rows what they share. */
-const rows = <T extends { key: string }>(
-	section: SettingSectionId,
-	usedBy: readonly SettingSurface[],
-	items: readonly T[],
-	access: SettingAccess = "everyone"
-) => items.map((item) => ({ access, section, usedBy, ...item }));
 
 /* ---------------------------------- options --------------------------------- */
 
@@ -316,6 +258,11 @@ export const PLAYER_SETTINGS = [
 			description: "Hear the sounds players start from chat.",
 		}),
 		flag("saySoundsChat", "Say Sound Messages", true),
+		flag("seasonalMusic", "Seasonal Spawn Music", true, {
+			description:
+				"TF2's own holiday music in your spawn room. Only during seasonal events.",
+			seasonal: true,
+		}),
 	]),
 	...rows(
 		"plus",

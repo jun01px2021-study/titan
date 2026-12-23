@@ -28,6 +28,20 @@ native bool TitanSeasonal_CanStartWeather(const char[] look);
  */
 native bool TitanSeasonal_StartWeather(const char[] look);
 
+/**
+ * The TF2 music for spawn rooms today (#162): a track that ships with the game,
+ * the same one for the whole map. titan-effects plays it to players without
+ * Spawn Music. False when no holiday with music is on, and on Slender Fortress.
+ *
+ * @param sound     path of the track, for the sound functions
+ * @param soundLen  size of `sound`
+ * @param title     name of the track
+ * @param titleLen  size of `title`
+ * @param intro     path of a short sound to play once with the start, or empty
+ * @param introLen  size of `intro`
+ */
+native bool TitanSeasonal_SpawnMusic(char[] sound, int soundLen, char[] title, int titleLen, char[] intro, int introLen);
+
 public SharedPlugin __pl_titan_seasonal =
 {
 	name = TITAN_SEASONAL_LIBRARY,
@@ -44,5 +58,6 @@ public void __pl_titan_seasonal_SetNTVOptional()
 {
 	MarkNativeAsOptional("TitanSeasonal_CanStartWeather");
 	MarkNativeAsOptional("TitanSeasonal_StartWeather");
+	MarkNativeAsOptional("TitanSeasonal_SpawnMusic");
 }
 #endif

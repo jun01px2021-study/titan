@@ -65,6 +65,7 @@ export const gameSettingsSchema = new Schema(
 		roundNotifications: { default: true, type: Boolean }, // roundnotifications
 		saySounds: { type: Boolean }, // (new) say sounds heard, on unless turned off
 		saySoundsChat: { type: Boolean }, // (new) say sound messages in chat, on unless turned off
+		seasonalMusic: { type: Boolean }, // (new) TF2's holiday music in spawn rooms, on unless turned off (#162)
 		shortChatPrefix: { default: false, type: Boolean }, // shortchatprefix
 		sidePanel: { type: Number }, // (new) side panel: 0 manual, 1 auto; no default here, so only a choice is stored (#1419)
 		skinWeapons: { type: Boolean }, // (new) Golden and Ice skins cover weapons, on unless turned off (#1549)

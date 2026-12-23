@@ -1,6 +1,7 @@
 /**
  * The shape of a player setting and the sections they are shown in, for the
- * list in `player-settings.ts` (which re-exports them), and its long option lists.
+ * list in `player-settings.ts` (which re-exports them), its long option lists,
+ * and the builders its rows are written with.
  *
  * No imports: client code loads this file (zod-free.test.ts).
  */
@@ -215,3 +216,68 @@ export const KILLSTREAK_EFFECTS = [
 	"Incinerator",
 	"Hypno-Beam",
 ];
+
+/* --------------------------------- builders -------------------------------- */
+
+export const flag = <K extends string>(
+	key: K,
+	label: string,
+	fallback: boolean,
+	extra: {
+		description?: string;
+		inverted?: boolean;
+		needsStamp?: boolean;
+		seasonal?: boolean;
+	} = {}
+) => ({ ...extra, default: fallback, key, label, type: "boolean" as const });
+
+export const percent = <K extends string>(
+	key: K,
+	label: string,
+	min: number
+) => ({
+	default: 100,
+	key,
+	label,
+	max: 100,
+	min,
+	step: 10,
+	type: "integer" as const,
+	unit: "%" as const,
+});
+
+/** A choice stored as a number: the options count up from 0. */
+export const pick = <K extends string>(
+	key: K,
+	label: string,
+	fallback: number,
+	labels: readonly string[],
+	extra: { description?: string } = {}
+) => ({
+	...extra,
+	default: fallback,
+	key,
+	label,
+	options: labels.map((text, value) => ({ label: text, value })),
+	type: "choice" as const,
+});
+
+export const colour = <K extends string>(
+	key: K,
+	label: string,
+	description?: string
+) => ({
+	default: "",
+	...(description ? { description } : {}),
+	key,
+	label,
+	type: "colour" as const,
+});
+
+/** Gives a section's rows what they share. */
+export const rows = <T extends { key: string }>(
+	section: SettingSectionId,
+	usedBy: readonly SettingSurface[],
+	items: readonly T[],
+	access: SettingAccess = "everyone"
+) => items.map((item) => ({ access, section, usedBy, ...item }));

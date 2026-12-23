@@ -37676,6 +37676,10 @@
 													"description": "Say Sounds. Hear the sounds players start from chat. Used by: game."
 												},
 												"saySoundsChat": {"type":"boolean","description":"Say Sound Messages. Used by: game."},
+												"seasonalMusic": {
+													"type": "boolean",
+													"description": "Seasonal Spawn Music. TF2's own holiday music in your spawn room. Only during seasonal events. Used by: game."
+												},
 												"customTitle": {
 													"type": "string",
 													"maxLength": 32,
@@ -37896,6 +37900,7 @@
 												"lootSounds",
 												"saySounds",
 												"saySoundsChat",
+												"seasonalMusic",
 												"customTitle",
 												"customTitleColor",
 												"nameColor",
@@ -38207,6 +38212,10 @@
 													"description": "Say Sounds. Hear the sounds players start from chat. Used by: game."
 												},
 												"saySoundsChat": {"type":"boolean","description":"Say Sound Messages. Used by: game."},
+												"seasonalMusic": {
+													"type": "boolean",
+													"description": "Seasonal Spawn Music. TF2's own holiday music in your spawn room. Only during seasonal events. Used by: game."
+												},
 												"customTitle": {
 													"type": "string",
 													"maxLength": 32,
@@ -38427,6 +38436,7 @@
 												"lootSounds",
 												"saySounds",
 												"saySoundsChat",
+												"seasonalMusic",
 												"customTitle",
 												"customTitleColor",
 												"nameColor",
@@ -38714,6 +38724,10 @@
 										"description": "Say Sounds. Hear the sounds players start from chat. Used by: game."
 									},
 									"saySoundsChat": {"type":"boolean","description":"Say Sound Messages. Used by: game."},
+									"seasonalMusic": {
+										"type": "boolean",
+										"description": "Seasonal Spawn Music. TF2's own holiday music in your spawn room. Only during seasonal events. Used by: game."
+									},
 									"customTitle": {
 										"type": "string",
 										"maxLength": 32,
@@ -40423,6 +40437,7 @@
 									"roundNotifications": {"type":"boolean"},
 									"saySounds": {"type":"boolean"},
 									"saySoundsChat": {"type":"boolean"},
+									"seasonalMusic": {"type":"boolean"},
 									"shortChatPrefix": {"type":"boolean"},
 									"sidePanel": {"type":"integer","minimum":0,"maximum":1},
 									"skinWeapons": {"type":"boolean"},

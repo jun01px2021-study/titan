@@ -3,7 +3,8 @@
 // on; and the New Year midnights round the world (titan-seasonal/newyear_pure.sp,
 // #1243) and what their show may do (#1540); and Christmas Day (titan-seasonal/christmas_pure.sp, #1611);
 // and the MvM victory fireworks (titan-seasonal/fireworks_pure.sp,
-// #1524). Run by `bun run game:test:sm`.
+// #1524); and the season's spawn room music (titan-seasonal/spawntrack_pure.sp,
+// #162). Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -14,6 +15,7 @@
 #include "../titan-seasonal/newyear_pure.sp"
 #include "../titan-seasonal/christmas_pure.sp"
 #include "../titan-seasonal/fireworks_pure.sp"
+#include "../titan-seasonal/spawntrack_pure.sp"
 
 public Plugin myinfo =
 {
@@ -46,6 +48,7 @@ public void OnPluginStart()
 	Tests_Run("Victory fireworks steps", Test_VictorySteps);
 	Tests_Run("Victory fireworks one at a time", Test_VictoryOneAtATime);
 	Tests_Run("Victory fireworks end", Test_VictoryEnd);
+	Tests_Run("Spawn room music", Test_SpawnTrack);
 	Tests_End();
 }
 
@@ -416,4 +419,33 @@ void Test_VictoryEnd()
 	AssertTrue("another mission ends it", Fw_MissionChanged("scripts/population/mvm_decoy.pop", "scripts/population/mvm_decoy_advanced.pop"));
 	AssertFalse("the same mission", Fw_MissionChanged("scripts/population/mvm_decoy.pop", "scripts/population/MVM_decoy.pop"));
 	AssertFalse("no name yet", Fw_MissionChanged("scripts/population/mvm_decoy.pop", ""));
+}
+
+void Test_SpawnTrack()
+{
+	bool holidays[Holiday_Count];
+	AssertEq("no holiday, no music", SpawnTrack_Pick(holidays, 7), -1);
+	holidays[Holiday_Lunar] = true;
+	AssertEq("Lunar New Year has none", SpawnTrack_Pick(holidays, 7), -1);
+	Holiday_ApplyForced(9, holidays);
+	char text[PLATFORM_MAX_PATH];
+	SpawnTrack_Title(SpawnTrack_Pick(holidays, 0), text, sizeof(text));
+	AssertStrEq("Christmas, first map", text, "Rocket Jump Waltz");
+	SpawnTrack_Title(SpawnTrack_Pick(holidays, 1), text, sizeof(text));
+	AssertStrEq("Christmas, another map", text, "Petite Chou-Fleur");
+	SpawnTrack_Sound(SpawnTrack_Pick(holidays, 1), text, sizeof(text));
+	AssertStrEq("the file of that title", text, "#ui/gamestartup6.mp3");
+	SpawnTrack_Intro(SpawnTrack_Pick(holidays, 1), 4, text, sizeof(text));
+	AssertStrEq("starts with the last bells", text, "misc/jingle_bells/jingle_bells_nm_05.wav");
+	SpawnTrack_Intro(SpawnTrack_Pick(holidays, 1), 5, text, sizeof(text));
+	AssertStrEq("and round to the first", text, "misc/jingle_bells/jingle_bells_nm_01.wav");
+	Holiday_ApplyForced(7, holidays);
+	int track = SpawnTrack_Pick(holidays, 1);
+	SpawnTrack_Title(track, text, sizeof(text));
+	AssertStrEq("Halloween", text, "Misfortune Teller");
+	SpawnTrack_Intro(track, 1, text, sizeof(text));
+	AssertStrEq("no bells at Halloween", text, "");
+	Holiday_ApplyForced(5, holidays);
+	SpawnTrack_Title(SpawnTrack_Pick(holidays, 9999), text, sizeof(text));
+	AssertStrEq("Rick May", text, "Saluting the Fallen");
 }

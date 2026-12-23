@@ -171,6 +171,8 @@ export const gameSettingsSchema = z
 		// Say sounds heard, and their messages in chat (#1494)
 		saySounds: z.boolean(),
 		saySoundsChat: z.boolean(),
+		// TF2's own holiday music in spawn rooms (#162)
+		seasonalMusic: z.boolean(),
 		shortChatPrefix: z.boolean(),
 		// Side panel lines: the tracked list, 0 = own order, 1 = closest to complete first (#1419)
 		sidePanel: zeroTo(1),

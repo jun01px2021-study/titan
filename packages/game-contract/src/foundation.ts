@@ -85,6 +85,7 @@ export const GAME_SETTINGS_SHAPE = {
 	roundNotifications: flag,
 	saySounds: flag,
 	saySoundsChat: flag,
+	seasonalMusic: flag,
 	shortChatPrefix: flag,
 	sidePanel: small,
 	skinWeapons: flag,

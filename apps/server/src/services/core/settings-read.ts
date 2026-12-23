@@ -54,6 +54,7 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 		petType: stored?.petType ?? 0,
 		saySounds: stored?.saySounds ?? true,
 		saySoundsChat: stored?.saySoundsChat ?? true,
+		seasonalMusic: stored?.seasonalMusic ?? true,
 		sidePanel: stored?.sidePanel ?? 1,
 		skinWeapons: stored?.skinWeapons ?? true,
 		sprayRulesSeen: stored?.sprayRulesSeen ?? false,

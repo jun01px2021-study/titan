@@ -931,6 +931,21 @@ Payload:
             }
           ]
         },
+        "seasonalMusic": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "shortChatPrefix": {
           "anyOf": [
             {
@@ -1854,6 +1869,9 @@ Hot paths: none
     "saySoundsChat": {
       "type": "boolean"
     },
+    "seasonalMusic": {
+      "type": "boolean"
+    },
     "shortChatPrefix": {
       "type": "boolean"
     },
@@ -1974,6 +1992,7 @@ Hot paths: none
     "roundNotifications",
     "saySounds",
     "saySoundsChat",
+    "seasonalMusic",
     "shortChatPrefix",
     "sidePanel",
     "skinWeapons",

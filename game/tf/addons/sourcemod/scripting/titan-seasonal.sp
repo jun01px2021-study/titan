@@ -25,7 +25,9 @@
 // fireworks_victory, victory: #1328, #1524). Natives
 // (include <titan/seasonal>): TitanSeasonal_CanStartWeather /
 // TitanSeasonal_StartWeather, the Weather Machine consumable of
-// titan-consumables (weather.sp, #1064, #1299).
+// titan-consumables (weather.sp, #1064, #1299), and TitanSeasonal_SpawnMusic, the
+// season's TF2 track in spawn rooms (spawntrack_pure, spawntrack: #162), which
+// titan-effects plays.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -60,6 +62,7 @@
 #include "titan-seasonal/newyear_pure.sp"
 #include "titan-seasonal/christmas_pure.sp"
 #include "titan-seasonal/fireworks_pure.sp"
+#include "titan-seasonal/spawntrack_pure.sp"
 #include "titan-seasonal/globals.sp"
 #include "titan-seasonal/calendar.sp"
 #include "titan-seasonal/halloween.sp"
@@ -84,6 +87,7 @@
 #include "titan-seasonal/newyear.sp"
 #include "titan-seasonal/christmas.sp"
 #include "titan-seasonal/victory.sp"
+#include "titan-seasonal/spawntrack.sp"
 
 public Plugin myinfo =
 {
@@ -99,6 +103,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Gamemodes_MarkOptional();
 	CreateNative("TitanSeasonal_CanStartWeather", Native_CanStartWeather); // the Weather Machine of titan-consumables (weather.sp)
 	CreateNative("TitanSeasonal_StartWeather", Native_StartWeather);
+	CreateNative("TitanSeasonal_SpawnMusic", Native_SpawnMusic); // spawnmusic.sp of titan-effects
 	RegPluginLibrary(TITAN_SEASONAL_LIBRARY);
 	return APLRes_Success;
 }
@@ -197,6 +202,7 @@ public void OnMapStart()
 	NewYear_OnMapStart();
 	Christmas_OnMapStart(); // after the New Year: it resets the sky spot
 	Victory_OnMapStart();
+	SpawnTrack_OnMapStart();
 }
 
 public void OnMapEnd()
@@ -210,6 +216,7 @@ public void OnConfigsExecuted()
 {
 	Calendar_ApplyCvars();
 	Weather_Refresh(); // the map's weather (also on a late load)
+	SpawnTrack_Log();
 }
 
 public void OnPluginEnd()
@@ -235,6 +242,7 @@ public void TitanAPI_OnBootstrap()
 	Calendar_Refresh();
 	Calendar_ApplyCvars();
 	Weather_Refresh();
+	SpawnTrack_Log();
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
