@@ -17,6 +17,7 @@ import {
 	holdItems,
 	InventoryError,
 	releaseHeldItems,
+	searchedStakeableRows,
 	stakeableRows,
 } from "../inventory";
 import { inventoryCopies, withCopy } from "../inventory/item-copies";
@@ -123,7 +124,7 @@ export async function listStakeItems(
 	userId: Id | string,
 	{ search, minPrice = 0 }: { search?: string; minPrice?: number } = {}
 ): Promise<StakeItemOption[]> {
-	const rows = await stakeableRows(userId);
+	const rows = await searchedStakeableRows(userId, search);
 	const [stakes, copies] = await Promise.all([
 		joinStore(rows),
 		inventoryCopies(

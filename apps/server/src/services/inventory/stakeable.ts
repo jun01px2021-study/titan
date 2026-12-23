@@ -4,7 +4,12 @@
 // for the three pickers
 // (casino, coinflip, mystery box), so they always offer the same rows that
 // `holdItems` (./holds.ts) accepts.
-import { InventoryItemModel, type mongoose } from "@hype/db";
+import {
+	InventoryItemModel,
+	itemSearchFilter,
+	type mongoose,
+	StoreItemModel,
+} from "@hype/db";
 
 import { type ItemMove, refusedItemIds } from "../market/tradable";
 import { medalItemIds } from "../medals/locked";
@@ -62,7 +67,8 @@ export const stakeableFilter = (
 export async function stakeableRows(
 	userId: Id,
 	ids?: readonly Id[],
-	move: ItemMove = "trade"
+	move: ItemMove = "trade",
+	max = STAKE_LIST_MAX
 ): Promise<StakeableRow[]> {
 	const locked = await unstakeableItemIds(move);
 	return await InventoryItemModel.find(
@@ -73,10 +79,46 @@ export async function stakeableRows(
 		{ itemId: 1, steamId: 1, userId: 1 }
 	)
 		.sort({ _id: -1 })
-		.limit(STAKE_LIST_MAX)
+		.limit(max)
 		.lean<StakeableRow[]>();
 }
 
+/**
+ * The stakeable rows a picker searches: the newest ones and, when the player
+ * has more than one list holds, the older copies of the items `search` finds,
+ * so a search looks through the whole inventory (#1744).
+ */
+export async function searchedStakeableRows(
+	userId: Id,
+	search: string | undefined,
+	move: ItemMove = "trade",
+	max = STAKE_LIST_MAX
+): Promise<StakeableRow[]> {
+	const newest = await stakeableRows(userId, undefined, move, max);
+	const oldest = newest.at(-1);
+	if (!(search?.trim() && oldest) || newest.length < max) {
+		return newest;
+	}
+	const [locked, found] = await Promise.all([
+		unstakeableItemIds(move),
+		StoreItemModel.distinct("_id", itemSearchFilter(search)),
+	]);
+	const older = await InventoryItemModel.find(
+		{
+			...stakeableFilter(userId),
+			_id: { $lt: oldest._id },
+			itemId: { $in: found, $nin: locked },
+		},
+		{ itemId: 1, steamId: 1, userId: 1 }
+	)
+		.sort({ _id: -1 })
+		.limit(max)
+		.lean<StakeableRow[]>();
+	return [...newest, ...older];
+}
+
 /** The rows a new mystery box can hold. */
-export const boxableRows = (userId: Id): Promise<StakeableRow[]> =>
-	stakeableRows(userId, undefined, "market");
+export const boxableRows = (
+	userId: Id,
+	search?: string
+): Promise<StakeableRow[]> => searchedStakeableRows(userId, search, "market");

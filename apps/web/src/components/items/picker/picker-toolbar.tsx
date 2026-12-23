@@ -7,7 +7,6 @@ import {
 	SheetFooter,
 } from "@hype/ui/components/bottom-sheet";
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
 import {
 	Select,
 	SelectContent,
@@ -17,13 +16,14 @@ import {
 } from "@hype/ui/components/select";
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
-import { SearchIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
+import { SlidersHorizontalIcon } from "lucide-react";
 import { useState } from "react";
 
 import { formatNumber } from "@/lib/format";
 
 import { FacetSelect, FilterField } from "./facet-select";
 import { type PickerItem, SORT_LABELS } from "./model";
+import { PickerSearch } from "./picker-search";
 import type { ItemPickerState } from "./use-item-picker";
 
 /** Sort, rarity, and type and class when the data has them. */
@@ -119,38 +119,11 @@ export function PickerToolbar<T extends PickerItem>({
 	return (
 		<div className={cn("flex flex-col gap-2", className)}>
 			<div className="flex gap-2">
-				<div className="relative min-w-0 flex-1">
-					<SearchIcon
-						aria-hidden="true"
-						className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-					/>
-					<Input
-						aria-label="Search items"
-						className="pr-8 pl-8 [&::-webkit-search-cancel-button]:hidden"
-						enterKeyHint="search"
-						onChange={(e) => set({ search: e.target.value })}
-						onKeyDown={(e) => {
-							// It filters as you type; Enter must not send a form the
-							// picker sits in (a trade post, a mystery box).
-							if (e.key === "Enter") {
-								e.preventDefault();
-							}
-						}}
-						placeholder="Search name or type"
-						type="search"
-						value={query.search}
-					/>
-					{query.search ? (
-						<button
-							aria-label="Clear the search"
-							className="absolute top-1/2 right-1.5 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-tint hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-							onClick={() => set({ search: "" })}
-							type="button"
-						>
-							<XIcon aria-hidden="true" className="size-4" />
-						</button>
-					) : null}
-				</div>
+				<PickerSearch
+					onChange={(search) => set({ search })}
+					placeholder="Search name or type"
+					value={query.search}
+				/>
 				{phone ? (
 					<Button
 						aria-label={

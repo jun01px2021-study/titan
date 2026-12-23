@@ -180,7 +180,8 @@ export const listMysteryboxes = (
  */
 export const stakeItemsForBoxEffect = Effect.fn("market.stakeItemsForBox")(
 	function* (userId: Id, search?: string) {
-		const rows = yield* fromPromise(() => boxableRows(toObjectId(userId)));
+		const owner = toObjectId(userId);
+		const rows = yield* fromPromise(() => boxableRows(owner, search));
 		const [items, copies] = yield* Effect.all(
 			[
 				loadItemViewsEffect(rows.map((r) => r.itemId)),

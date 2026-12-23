@@ -11,6 +11,7 @@ import {
 	setupTestDb,
 	type TestUser,
 } from "../casino/test-helpers";
+import { searchedStakeableRows } from "../inventory";
 import { getCoinflip, getLobby } from "./coinflip-queries";
 import { createCoinflip } from "./coinflips";
 import { listStakeItems } from "./escrow";
@@ -73,6 +74,17 @@ describe("staked copies", () => {
 		expectCopies(current.round.participants[0]?.items);
 		const updates = await getRoundUpdates(round, undefined, null);
 		expectCopies(updates?.items.toSorted((a, b) => b.price - a.price));
+	});
+
+	test("picker: a search also finds copies older than the newest ones it lists", async () => {
+		const player = await makeUser();
+		const [old = "", newest = ""] = await makeStakeItems(player, [700, 300]);
+		const idsFor = async (search?: string) =>
+			(await searchedStakeableRows(player.userId, search, "trade", 1)).map(
+				(row) => String(row._id)
+			);
+		expect(await idsFor()).toEqual([newest]);
+		expect(await idsFor("item 0")).toEqual([newest, old]);
 	});
 
 	test("picker: a search finds a present by what it shows, not by what is inside", async () => {

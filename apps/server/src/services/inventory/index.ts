@@ -122,6 +122,7 @@ export {
 	boxableRows,
 	STAKE_LIST_MAX,
 	type StakeableRow,
+	searchedStakeableRows,
 	stakeableRows,
 } from "./stakeable";
 export { grantTitanium } from "./titanium";

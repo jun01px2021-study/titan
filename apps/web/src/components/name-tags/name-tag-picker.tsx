@@ -17,6 +17,8 @@ import { type ReactNode, useState } from "react";
 import { useItemDialog } from "@/components/commerce/use-item-dialog";
 import { ChoiceTile } from "@/components/flair/look-tiles";
 import { PRESETS } from "@/components/inventory/constants";
+import { itemSearch } from "@/components/items/picker/model";
+import { PickerSearch } from "@/components/items/picker/picker-search";
 import {
 	equipTag,
 	isBackMade,
@@ -91,6 +93,7 @@ function PickerBody({
 	// Not picked yet: what is saved, also when a tag bought here was put on.
 	const [picked, setPicked] = useState<SlotValue>();
 	const choice = picked === undefined ? slots[slot] : picked;
+	const [search, setSearch] = useState("");
 	const shopItem = useItemDialog();
 	const [trying, setTrying] = useState<SlotValue>();
 	const other = otherSlot(slot);
@@ -103,6 +106,7 @@ function PickerBody({
 		selected: sameValue(choice, value),
 	});
 	const moving = next.moved && isTagItem(choice);
+	const found = owned && sortFor(slot, owned.filter(itemSearch(search)));
 	return (
 		<>
 			<NamePreview
@@ -112,6 +116,14 @@ function PickerBody({
 				self={self}
 				tags={tagsOfSlots(shown.slots, hasBackSlot)}
 			/>
+			{owned?.length ? (
+				<PickerSearch
+					label="Search name tags"
+					onChange={setSearch}
+					placeholder="Search your name tags"
+					value={search}
+				/>
+			) : null}
 			<div className="flex max-h-[30vh] flex-wrap gap-2 overflow-y-auto p-1 sm:max-h-[36vh]">
 				<ChoiceTile name="Empty slot" {...option(null)}>
 					<CircleSlashIcon className="size-6 text-muted-foreground" />
@@ -119,8 +131,8 @@ function PickerBody({
 				<ChoiceTile name="Random" note="A favourite tag" {...option("random")}>
 					<TagPicture value="random" />
 				</ChoiceTile>
-				{owned
-					? sortFor(slot, owned).map((row) => {
+				{found
+					? found.map((row) => {
 							const tag = toTag(row);
 							let note: string | undefined;
 							if (sameTag(slots[other], tag)) {
@@ -149,6 +161,11 @@ function PickerBody({
 						))}
 			</div>
 			{loadError}
+			{search.trim() && found?.length === 0 ? (
+				<p className="text-muted-foreground text-sm">
+					None of your name tags matches.
+				</p>
+			) : null}
 			{owned?.length === 0 ? (
 				<NameTagShelf
 					note="Press one to see it and buy it here, or look for one from another player on the Market."
