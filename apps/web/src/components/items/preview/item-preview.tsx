@@ -3,9 +3,13 @@
 // The one in-game preview of an item, the same in the hover card, the shop
 // dialog, the inventory inspect window and the market item page: the sound
 // player, the chat box, the text item in its game spot, a merc running with
-// the trail or wearing the emote or AFK sprite, or a title above your
-// character, as itemPreviewKind decides. Kinds with no preview render nothing,
-// and their places show the normal picture and no Preview button.
+// the trail or wearing the emote or AFK sprite, a title above your character,
+// or an Unusual copy's effect, as itemPreviewKind decides. Kinds with no preview
+// render nothing, and their places show the normal picture and no Preview button.
+import {
+	buildingTitleText,
+	isBuildingTitleItemType,
+} from "@hype/contracts/building-titles";
 import { shownColourSpec } from "@hype/contracts/item-paint";
 import { TITLE_SIZE_NORMAL } from "@hype/contracts/title-size";
 import { cn } from "@hype/ui/lib/utils";
@@ -15,7 +19,7 @@ import { plainText } from "@/components/name-tags/coloured-text";
 import { itemSound } from "@/lib/item-sounds";
 import { itemImageUrl } from "@/lib/items";
 
-import { shownWords } from "../../paint/paint-look";
+import { paintFirstColour, shownWords } from "../../paint/paint-look";
 import { EffectPreview } from "../effect-preview";
 import { ChatPreview } from "./chat-preview";
 import { itemPreviewKind, soundWhen } from "./item-preview-kind";
@@ -32,8 +36,24 @@ const SizedTitle = dynamic(() =>
 	import("../../title-size/sized-title").then((m) => m.SizedTitle)
 );
 
+const TitleOverBuilding = dynamic(() =>
+	import("../../workshop/designer/game-scenes").then((m) => m.TitleOverBuilding)
+);
+
+const UnusualBackdrop = dynamic(() =>
+	import("./unusual-backdrop").then((m) => m.UnusualBackdrop)
+);
+
+const UnusualPicture = dynamic(() =>
+	import("./unusual-picture").then((m) => m.UnusualPicture)
+);
+
 /** The game's dark panel the full previews sit on, in both site themes. */
 const PANEL = "rounded-lg bg-[#2a241e] p-3 text-[#fbeccb]";
+
+/** The effect of an Unusual copy, to go behind a title's words. */
+const effectOf = ({ unusual }: PreviewItem) =>
+	unusual ? <UnusualBackdrop effectId={unusual.id} /> : null;
 
 /** A title above your character, in its colour and at its size (#1676). */
 function TitlePreview({
@@ -45,12 +65,58 @@ function TitlePreview({
 }) {
 	const title = (
 		<SizedTitle
+			effect={effectOf(item)}
 			percent={item.titleSize?.percent ?? TITLE_SIZE_NORMAL}
 			spec={shownColourSpec(item)}
 			words={shownWords(item.name)}
 		/>
 	);
 	return className ? <div className={className}>{title}</div> : title;
+}
+
+/** An Unusual copy of a kind without a preview of its own (#1727). */
+function UnusualPreview({
+	item,
+	className,
+}: {
+	item: PreviewItem;
+	className?: string;
+}) {
+	if (isBuildingTitleItemType(item.type)) {
+		const title = (
+			<TitleOverBuilding
+				color={paintFirstColour(shownColourSpec(item))}
+				effect={effectOf(item)}
+				words={buildingTitleText(plainText(item.name))}
+			/>
+		);
+		return className ? <div className={className}>{title}</div> : title;
+	}
+	return item.unusual ? (
+		<UnusualPicture
+			className={className}
+			effect={item.unusual}
+			image={item.image}
+			name={plainText(item.name)}
+		/>
+	) : null;
+}
+
+/** A 3D effect item, such as a custom taunt, with an Unusual copy's effect. */
+function EffectItemPreview({
+	item,
+	className,
+}: {
+	item: PreviewItem;
+	className?: string;
+}) {
+	const effect = (
+		<EffectPreview
+			item={{ fn: item.function, type: item.type }}
+			unusual={item.unusual?.id}
+		/>
+	);
+	return className ? <div className={className}>{effect}</div> : effect;
 }
 
 /**
@@ -111,6 +177,7 @@ export function ItemPreview({
 				kind={kind}
 				name={plainText(item.name)}
 				sprite={itemImageUrl(item.image)}
+				unusual={item.unusual}
 			/>
 		);
 	}
@@ -126,14 +193,11 @@ export function ItemPreview({
 	if (kind === "title") {
 		return <TitlePreview className={className} item={item} />;
 	}
+	if (kind === "unusual") {
+		return <UnusualPreview className={className} item={item} />;
+	}
 	if (kind === "effect") {
-		const effect = (
-			<EffectPreview
-				item={{ fn: item.function, type: item.type }}
-				unusual={item.unusual?.id}
-			/>
-		);
-		return className ? <div className={className}>{effect}</div> : effect;
+		return <EffectItemPreview className={className} item={item} />;
 	}
 	return null;
 }

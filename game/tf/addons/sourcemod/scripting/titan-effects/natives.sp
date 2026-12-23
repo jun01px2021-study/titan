@@ -6,6 +6,7 @@ void Natives_Register()
 	CreateNative("TitanEffects_DrawWeapon", Native_DrawWeapon);
 	CreateNative("TitanEffects_ShowSprayMenu", Native_ShowSprayMenu);
 	CreateNative("TitanEffects_HasRem", Native_HasRem);
+	CreateNative("TitanEffects_HeadSprite", Native_HeadSprite);
 }
 
 static int Native_Client(int param)
@@ -43,4 +44,12 @@ public any Native_ShowSprayMenu(Handle plugin, int numParams)
 public any Native_HasRem(Handle plugin, int numParams)
 {
 	return Rem_HasPlayable(Native_Client(1));
+}
+
+public any Native_HeadSprite(Handle plugin, int numParams)
+{
+	int client = Native_Client(1);
+	int anchor = EntRefToEntIndex(g_iEmoteAnchor[client]);
+	SetNativeString(2, anchor > MaxClients ? g_sEmoteUnusual[client] : "", GetNativeCell(3));
+	return anchor > MaxClients ? anchor : -1;
 }

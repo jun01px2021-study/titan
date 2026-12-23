@@ -3,7 +3,10 @@
 // its chance, and every opened item is on the list.
 import { describe, expect, test } from "bun:test";
 
-import { UNUSUAL_ROLL_EFFECTS } from "@hype/contracts/unusual-effect-list";
+import {
+	UNUSUAL_ROLL_EFFECTS,
+	unusualRollEffects,
+} from "@hype/contracts/unusual-effect-list";
 import { UNUSUAL_TITLE_CHANCE_PCT } from "@hype/contracts/unusual-effects";
 import { StoreItemModel } from "@hype/db";
 import { chestContents } from "./chest-contents";
@@ -90,7 +93,7 @@ describe("chest contents (#125)", () => {
 		expect(pools[0]?.items.map((i) => i.name)).toEqual(["Y", "Z"]);
 	});
 
-	test("shows the Unusual odds only when a title or gravestone can drop (#1449)", async () => {
+	test("shows the Unusual odds only when an item that can have one can drop (#1449)", async () => {
 		const chest = await makeItem({
 			function: "Chest",
 			price: 100,
@@ -120,8 +123,28 @@ describe("chest contents (#125)", () => {
 		expect((await chestContents(String(chest._id))).unusual).toEqual(odds);
 		// A Gravestone Message alone shows them as well (#1722).
 		await StoreItemModel.deleteOne({ _id: title._id });
-		await makeItem({ price: 10, quality: "Rare", type: "Gravestone Message" });
+		const grave = await makeItem({
+			price: 10,
+			quality: "Rare",
+			type: "Gravestone Message",
+		});
 		expect((await chestContents(String(chest._id))).unusual).toEqual(odds);
+
+		// Emotes and AFK sprites count their hat effects, a custom taunt adds
+		// its own (#1727).
+		await StoreItemModel.deleteOne({ _id: grave._id });
+		const hats = unusualRollEffects("Emote").length;
+		await makeItem({ price: 10, quality: "Rare", type: "Emote" });
+		await makeItem({ price: 10, quality: "Epic", type: "AFK Sprite" });
+		expect((await chestContents(String(chest._id))).unusual).toEqual({
+			...odds,
+			effects: hats,
+		});
+		await makeItem({ price: 10, quality: "Rare", type: "Taunt" });
+		expect((await chestContents(String(chest._id))).unusual).toEqual({
+			...odds,
+			effects: hats + unusualRollEffects("Taunt").length,
+		});
 	});
 
 	test("not a chest, or no such item", async () => {

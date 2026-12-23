@@ -148,18 +148,41 @@ function TitleWords({
 	);
 }
 
+/** A title's words with its Unusual effect (UnusualBackdrop) around them. */
+function WithEffect({
+	children,
+	effect,
+}: {
+	children: ReactNode;
+	effect?: ReactNode;
+}) {
+	if (!effect) {
+		return children;
+	}
+	return (
+		<div className="relative isolate mt-8 max-w-full">
+			<div className="pointer-events-none absolute -inset-x-10 -inset-y-8 -z-10">
+				{effect}
+			</div>
+			{children}
+		</div>
+	);
+}
+
 /**
  * A Title over its owner's head. `size` is a resized title's percent of the
  * normal size (#1676); the title grows upwards from the same line, as in game.
  */
 export function TitleOverHead({
 	color,
+	effect,
 	figure,
 	gradient,
 	size = TITLE_SIZE_NORMAL,
 	words,
 }: {
 	color: string;
+	effect?: ReactNode;
 	/** Who stands under it, a plain head and shoulders by default. */
 	figure?: ReactNode;
 	gradient: string;
@@ -177,15 +200,17 @@ export function TitleOverHead({
 					GAME_TEXT
 				)}
 			>
-				<div
-					className="flex min-h-9 max-w-full flex-col justify-end"
-					style={{
-						fontSize: `${shownTitleSize(size) / 100}em`,
-						lineHeight: 1.3,
-					}}
-				>
-					<TitleWords color={color} gradient={gradient} words={words} />
-				</div>
+				<WithEffect effect={effect}>
+					<div
+						className="flex min-h-9 max-w-full flex-col justify-end"
+						style={{
+							fontSize: `${shownTitleSize(size) / 100}em`,
+							lineHeight: 1.3,
+						}}
+					>
+						<TitleWords color={color} gradient={gradient} words={words} />
+					</div>
+				</WithEffect>
 				{figure ?? <Bust team="red" />}
 			</div>
 		</figure>
@@ -195,14 +220,18 @@ export function TitleOverHead({
 /** A Building Title over a sentry gun. */
 export function TitleOverBuilding({
 	color,
+	effect,
 	words,
 }: {
 	color: string;
+	effect?: ReactNode;
 	words: string;
 }) {
 	return (
 		<Scene caption="Above your sentry gun, dispenser and teleporters">
-			<TitleWords color={color} gradient="" words={words} />
+			<WithEffect effect={effect}>
+				<TitleWords color={color} gradient="" words={words} />
+			</WithEffect>
 			<span
 				aria-hidden
 				className="mt-2 block size-24 bg-[url(/hud/tf2/sentry-3.webp)] bg-center bg-contain bg-no-repeat"

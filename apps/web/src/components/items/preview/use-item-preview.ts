@@ -33,8 +33,11 @@ export function useItemPreview(given: PreviewItem): {
 	item: PreviewItem;
 	kind: ItemPreviewKind;
 } {
-	// Only a type that can preview needs its function from the catalog.
-	const item = useCatalogFill(given, typeMayPreview(given.type));
+	// Only an item that can preview needs its function from the catalog.
+	const item = useCatalogFill(
+		given,
+		Boolean(given.unusual) || typeMayPreview(given.type)
+	);
 	const missing = useMissingSound(itemSound(item.type, item.function));
 	return { item, kind: item.tf2 || missing ? "none" : itemPreviewKind(item) };
 }

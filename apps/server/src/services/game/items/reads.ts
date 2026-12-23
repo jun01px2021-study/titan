@@ -87,10 +87,10 @@ const PRESENT_FIELDS = {
 	type: "Present",
 } as const;
 
-/** The Unusual effect of a taunt's copies as the game wants it: TF2's id (#1727). */
-function tauntEffectOf(id: unknown): { tauntEffect?: number } {
+/** The Unusual effect of a taunt's copies as the game plays it: the particle system (#1727). */
+function tauntSystemOf(id: unknown): { tauntSystem?: string } {
 	const effect = unusualEffect(id);
-	return effect?.kind === "taunt" ? { tauntEffect: effect.id } : {};
+	return effect?.kind === "taunt" ? { tauntSystem: effect.system } : {};
 }
 
 /** Copies whose item `userId` may see: plain, or wrapped by themselves. */
@@ -214,7 +214,7 @@ export async function inventoryPage(
 			favourite: Boolean(r.favourite),
 			inventoryId: String(r.firstId),
 			...(r.item
-				? { ...itemFields(r.item), ...tauntEffectOf(r.unusual) }
+				? { ...itemFields(r.item), ...tauntSystemOf(r.unusual) }
 				: PRESENT_FIELDS),
 		})),
 		page: q.page,

@@ -255,7 +255,7 @@ export const LoadoutSlotSchema = z.object({
 	/** Gradient paint of a name tag or title (#1357); one colour: `function`. */
 	gradient: z.string().optional(),
 	random: z.boolean(),
-	/** Effect of an Unusual title or building title (#1449): "<hat|taunt|weapon> <particle system>". */
+	/** Effect of an Unusual copy (#1449, #1727): "<hat|taunt|weapon> <particle system>". */
 	unusual: z.string().optional(),
 });
 export type LoadoutSlotView = z.infer<typeof LoadoutSlotSchema>;
@@ -312,8 +312,8 @@ export const InventoryRowSchema = z.object({
 	favourite: z.boolean(),
 	/** First copy (grouped per item like the legacy backpack). */
 	inventoryId: ObjectIdString,
-	/** TF2's id of the Unusual taunt effect on one of the copies (#1727); absent without one. */
-	tauntEffect: z.number().int().positive().optional(),
+	/** The particle system of the Unusual taunt effect on one of the copies (#1727); absent without one. */
+	tauntSystem: z.string().optional(),
 	...ItemDefFields,
 });
 

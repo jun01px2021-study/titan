@@ -9,12 +9,15 @@
 #include <sdkhooks>
 #include <tf2>
 #include <tf2_stocks>
+#include <titan/common/entity>
 #undef REQUIRE_PLUGIN
 #include <titan/store>
+#include <titan/tf2loadout>
 #define REQUIRE_PLUGIN
 
 #define CT_ITEM_TYPE "Taunt"
 #define CT_MAX_TAUNTS 16
+#define CT_EFFECT_LEN 64
 
 enum SkinMode { SkinMode_None = 0, SkinMode_BoneMerge, SkinMode_CustomModel, SkinMode_Golden, SkinMode_Ice }
 SkinMode g_eSkinMode[MAXPLAYERS + 1];
@@ -30,9 +33,9 @@ int g_iLooks;
 /** The test says so: the bots own every taunt. */
 bool g_bOwned;
 
-/** The Unusual effect of the bots' copies, and the effects the game sent out while a bot danced. */
-int g_iEffect;
-int g_iEffectsSent;
+/** The Unusual effect of the bots' copies, "" for none. */
+char g_sEffect[CT_EFFECT_LEN];
+bool g_bHideEffects[MAXPLAYERS + 1];
 
 bool Cosmetics_IsHuman(int client) { return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsClientSourceTV(client); }
 void Cosmetics_Reply(int client, const char[] format, any ...)
@@ -70,21 +73,14 @@ void TF2Attrib_SetByName(int client, const char[] name, float value) { LogMessag
 void TauntOwned_Reset(int client) { g_eSkinMode[client] = SkinMode_None; }
 bool TauntOwned_Known(int client) { return Cosmetics_IsHuman(client); }
 bool TauntOwned_Has(int client, int taunt) { return g_bOwned && client > 0 && taunt >= 0; }
-int TauntOwned_Effect(int client, int taunt) { return TauntOwned_Has(client, taunt) ? g_iEffect : 0; }
+void TauntOwned_Effect(int client, int taunt, char[] effect, int maxlen) { strcopy(effect, maxlen, TauntOwned_Has(client, taunt) ? g_sEffect : ""); }
+void Effects_SetFlags(int entity) { SetEdictFlags(entity, GetEdictFlags(entity) & ~FL_EDICT_ALWAYS); }
 void TauntOwned_Refresh(int client) { LogMessage("Taunt test: reads the taunts of %N again", client); }
-
-// No bot has a TF2 loadout from titan.tf, so its taunt (taunt_loadout.sp) is never there.
-Action TauntLoadout_Command(int client, const char[] command, int slot)
-{
-	LogMessage("Taunt test: %N types %s %d", client, command, slot);
-	return Plugin_Continue;
-}
-bool TauntLoadout_Play(int client) { return client < 0; }
-void TauntLoadout_AddToMenu(Menu menu, int client) { LogMessage("Taunt test: a menu of %d rows for %N", menu.ItemCount, client); }
 
 #include "titan-cosmetics/taunt_data.sp"
 #include "titan-cosmetics/custom_taunts_rows.sp"
 #include "titan-cosmetics/taunt.sp"
+#include "titan-cosmetics/taunt_loadout.sp" // no bot has a TF2 loadout; its effect is also that of an Unusual custom taunt
 #include "titan-cosmetics/custom_taunts_dance.sp"
 #include "titan-cosmetics/custom_taunts.sp"
 
@@ -111,17 +107,16 @@ public void OnPluginStart()
 	RegServerCmd("taunt_own", Command_Own);
 	RegServerCmd("taunt_effect", Command_Effect);
 	RegServerCmd("taunt_state", Command_State);
-	AddTempEntHook("EffectDispatch", Effect_Sent);
-	AddTempEntHook("TFParticleEffect", Particle_Sent);
+	RegServerCmd("taunt_effects", Command_Effects);
 	RegServerCmd("taunt_end", Command_End);
 	RegServerCmd("taunt_kill", Command_Kill);
 	RegServerCmd("taunt_look", Command_Look);
 }
 
-public void OnMapStart() { CustomTaunts_OnMapStart(); }
+public void OnMapStart() { CustomTaunts_OnMapStart(); TauntLoadout_OnMapStart(); }
 public void OnMapEnd() { Taunt_OnMapEnd(); }
 public void OnPluginEnd() { CustomTaunts_StopAll(); }
-public void OnClientDisconnect(int client) { CustomTaunts_OnDisconnect(client); }
+public void OnClientDisconnect(int client) { CustomTaunts_OnDisconnect(client); TauntLoadout_Remove(client); }
 public void TF2_OnConditionRemoved(int client, TFCond condition)
 {
 	if (condition == TFCond_Taunting)
@@ -184,35 +179,28 @@ public Action Command_Own(int args)
 	return Plugin_Handled;
 }
 
-/** taunt_effect 3252: the bots' copies are Unusual with this effect; 0: they are not. */
+/** taunt_effect utaunt_...: the bots' copies are Unusual with this effect; none: they are not. */
 public Action Command_Effect(int args)
 {
-	g_iEffect = GetCmdArgInt(1);
+	GetCmdArg(1, g_sEffect, sizeof(g_sEffect));
 	return Plugin_Handled;
 }
 
-public Action Effect_Sent(const char[] name, const int[] players, int count, float delay)
+/** taunt_effects scout: the particle entities on the bot, as a client gets them. */
+public Action Command_Effects(int args)
 {
-	Effect_Log(TE_ReadNum("m_nHitBox"), TE_ReadNum("entindex"));
-	return Plugin_Continue;
-}
-
-public Action Particle_Sent(const char[] name, const int[] players, int count, float delay)
-{
-	Effect_Log(TE_ReadNum("m_iParticleSystemIndex"), TE_ReadNum("entindex"));
-	return Plugin_Continue;
-}
-
-/** One line for an effect the game puts on a dancing bot. */
-void Effect_Log(int particle, int entity)
-{
-	if (entity < 1 || entity > MaxClients || !TauntDance_Active(entity))
+	int client = Bot(), entity = -1, count = 0;
+	char system[CT_EFFECT_LEN];
+	while (client && (entity = FindEntityByClassname(entity, "info_particle_system")) != -1)
 	{
-		return;
+		if (GetEntPropEnt(entity, Prop_Data, "m_pParent") == client && GetEntProp(entity, Prop_Send, "m_bActive"))
+		{
+			count++;
+			ReadStringTable(FindStringTable("ParticleEffectNames"), GetEntProp(entity, Prop_Send, "m_iEffectIndex"), system, sizeof(system));
+		}
 	}
-	char system[128];
-	ReadStringTable(FindStringTable("ParticleEffectNames"), particle, system, sizeof(system));
-	LogMessage("Taunt test: effect %d on a dancer: %s", ++g_iEffectsSent, system);
+	LogMessage("Taunt test: effects: %d %s.", count, system);
+	return Plugin_Handled;
 }
 
 public Action Command_End(int args)

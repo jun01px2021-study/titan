@@ -190,10 +190,8 @@ public int Menu_Taunts(Menu menu, MenuAction action, int client, int item)
  * TF2Items: that extension is not in the pinned runtime, and with it missing
  * every !taunt entry silently did nothing (found by the live tests).
  * True when the taunt started.
- * `effect` is the game's id of an Unusual taunt effect: the game itself shows
- * it for as long as the taunt runs, as with a bought Unusual taunt.
  */
-bool Taunt_Execute(int client, int itemIndex, int effect = 0)
+bool Taunt_Execute(int client, int itemIndex)
 {
 	if (g_hSDKPlayTauntSceneFromItem == null || !IsPlayerAlive(client))
 	{
@@ -209,14 +207,6 @@ bool Taunt_Execute(int client, int itemIndex, int effect = 0)
 	SetEntProp(entity, Prop_Send, "m_iEntityQuality", 6);
 	SetEntProp(entity, Prop_Send, "m_iEntityLevel", 1);
 	DispatchSpawn(entity);
-	if (effect > 0)
-	{
-		// VScript, as tf2attributes is only on the x1000 servers. The attribute holds a whole number: casti2f keeps its bits.
-		char code[96];
-		FormatEx(code, sizeof(code), "self.AddAttribute(\"on taunt attach particle index\", casti2f(%d), -1)", effect);
-		SetVariantString(code);
-		AcceptEntityInput(entity, "RunScriptCode");
-	}
 	Address econItemView = GetEntityAddress(entity) + view_as<Address>(FindSendPropInfo("CTFWearable", "m_Item"));
 	bool played = SDKCall(g_hSDKPlayTauntSceneFromItem, client, econItemView);
 	if (played)

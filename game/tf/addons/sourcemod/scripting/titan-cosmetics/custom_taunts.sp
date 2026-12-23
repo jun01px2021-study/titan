@@ -149,18 +149,24 @@ static void CustomTaunts_Try(int client, int taunt)
 		CustomTaunts_LogRefused(client, taunt, "hidden or another model");
 		return;
 	}
-	int effect = TauntOwned_Effect(client, taunt);
-	if (!TauntDance_Start(client, g_sCtModel[taunt], effect))
+	if (!TauntDance_Start(client, g_sCtModel[taunt]))
 	{
 		CustomTaunts_LogRefused(client, taunt, "the game said no");
 		return;
 	}
-	char unusual[24];
-	if (effect > 0)
+	char effect[CT_EFFECT_LEN], unusual[CT_EFFECT_LEN + 24];
+	TauntOwned_Effect(client, taunt, effect, sizeof(effect));
+	if (effect[0] != '\0')
 	{
-		FormatEx(unusual, sizeof(unusual), ", Unusual effect %d", effect);
+		TauntLoadout_Effect(client, effect);
+		FormatEx(unusual, sizeof(unusual), ", Unusual effect %s", effect);
 	}
 	LogMessage("custom taunts: played: \"%L\" %s (%s%s)", client, g_sCtSlug[taunt], free ? "not in the shop yet" : "owned", unusual);
+	if (!free)
+	{
+		// A trade of one copy for another keeps the number of taunts: the next dance has the new copy's effect.
+		TauntOwned_Refresh(client);
+	}
 }
 
 /** Owns it, or the shop does not sell it yet (`free`). Tells the player what it costs. */

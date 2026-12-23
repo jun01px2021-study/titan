@@ -50,12 +50,12 @@ static void TauntDance_Mark(int client, bool dancing)
 	}
 }
 
-/** Starts the dance, with an Unusual taunt effect or 0; false when the game does not let the player taunt now. */
-bool TauntDance_Start(int client, const char[] model, int effect)
+/** Starts the dance; false when the game does not let the player taunt now. */
+bool TauntDance_Start(int client, const char[] model)
 {
 	// Before the taunt: its music message goes out while it starts.
 	TauntDance_Mark(client, true);
-	Taunt_Execute(client, CT_BASE_TAUNT, effect);
+	Taunt_Execute(client, CT_BASE_TAUNT);
 	if (!TF2_IsPlayerInCondition(client, TFCond_Taunting))
 	{
 		TauntDance_Mark(client, false);
@@ -131,6 +131,7 @@ void TauntDance_Stop(int client, bool skin)
 		return;
 	}
 	TauntDance_Mark(client, false);
+	TauntLoadout_Remove(client);
 	SetVariantString("");
 	AcceptEntityInput(client, "SetCustomModel");
 	SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 0);

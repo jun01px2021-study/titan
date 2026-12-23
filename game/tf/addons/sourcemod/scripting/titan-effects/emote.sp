@@ -418,6 +418,7 @@ void Emote_Create(int client, const char[] sprite)
 	Titan_SetParent(client, anchor);
 	g_iEmoteAnchor[client] = EntIndexToEntRef(anchor);
 	g_bEmoteAfkDrawn[client] = Emote_IsAfkSprite(sprite);
+	EmoteUnusual_Load(client, sprite);
 	EmoteLayout_Start(client, anchor, spriteEnt);
 
 	Emote_Particle(client, origin, "ExplosionCore_sapperdestroyed");

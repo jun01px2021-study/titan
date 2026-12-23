@@ -1,5 +1,5 @@
 // The Unusual effect of a custom taunt's copy in the backpack list the game
-// reads (#1727): titan-cosmetics gives its id to the game when the taunt starts.
+// reads (#1727): titan-cosmetics plays it around the player while the taunt runs.
 //   cd apps/server && bun src/scripts/test-run.ts bun test --isolate src/services/game/items/taunt-effect.test.ts
 import { expect, test } from "bun:test";
 
@@ -38,19 +38,19 @@ test("an Unusual copy of a taunt says its effect; another kind of effect does no
 		return InventoryPageSchema.parse(await res.json()).items;
 	};
 	const effect = (kind: string) =>
-		UNUSUAL_EFFECTS.find((row) => row.kind === kind)?.id;
+		UNUSUAL_EFFECTS.find((row) => row.kind === kind);
 
 	await give();
-	expect((await list())[0]).not.toHaveProperty("tauntEffect");
-	const hat = await give(effect("hat"));
-	expect((await list())[0]).not.toHaveProperty("tauntEffect");
+	expect((await list())[0]).not.toHaveProperty("tauntSystem");
+	const hat = await give(effect("hat")?.id);
+	expect((await list())[0]).not.toHaveProperty("tauntSystem");
 	await InventoryItemModel.deleteOne({ _id: hat._id });
-	await give(effect("taunt"));
+	await give(effect("taunt")?.id);
 	const items = await list();
 	expect(items).toHaveLength(1);
 	expect(items[0]).toMatchObject({
 		count: 2,
 		function: "floss",
-		tauntEffect: effect("taunt"),
+		tauntSystem: effect("taunt")?.system,
 	});
 }, 120_000);

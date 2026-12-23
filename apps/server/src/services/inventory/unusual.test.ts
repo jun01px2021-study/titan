@@ -1,14 +1,18 @@
-// Unusual titles (#1449) and gravestones (#1722): the roll (their types only,
-// listed effects only, about the shown chance), the copy a chest gives, and
-// that the effect stays with the copy.
+// Unusual items (#1449, #1722, #1727): the roll (their types only, the effects
+// of each type only, about the shown chance), the copy a chest gives, and that
+// the effect stays with the copy.
 import { describe, expect, test } from "bun:test";
 
+import { AFK_SPRITE_SLOT_KEY } from "@hype/contracts/afk-sprites";
 import {
 	BUILDING_TITLE_SLOT_ID,
 	BUILDING_TITLE_SLOT_KEY,
 } from "@hype/contracts/building-titles";
-import { unusualEffect } from "@hype/contracts/unusual-effect-list";
-import { UNUSUAL_TITLE_CHANCE_PCT } from "@hype/contracts/unusual-effects";
+import { unusualRollEffects } from "@hype/contracts/unusual-effect-list";
+import {
+	UNUSUAL_ITEM_TYPES,
+	UNUSUAL_TITLE_CHANCE_PCT,
+} from "@hype/contracts/unusual-effects";
 import {
 	BANK_COPY_FIELDS,
 	InventoryItemModel,
@@ -16,6 +20,7 @@ import {
 	LoadoutSlotModel,
 	ProfileModel,
 } from "@hype/db";
+import { LOADOUT_SLOTS } from "@hype/game-contract";
 import { loadLoadoutSection } from "../game/items/sections";
 import { openChest } from "./chests";
 import {
@@ -31,26 +36,24 @@ setupInventoryDatabase();
 
 describe("rollUnusual", () => {
 	test("never for another kind of item", () => {
-		for (const type of ["Hud Title", "Name Tag", "Miscellaneous", null]) {
+		for (const type of ["Hud Title", "Name Tag", "Taunt Reaction", null]) {
 			for (let i = 0; i < 500; i += 1) {
 				expect(rollUnusual({ type })).toBeUndefined();
 			}
 		}
 	});
 
-	test("titles, building titles and gravestones, at the shown chance, from the list", () => {
+	test("each type at the shown chance, from its own effects", () => {
 		const rolls = 20_000;
-		for (const type of [
-			"Player Title",
-			"Building Title",
-			"Gravestone Message",
-		]) {
+		expect(UNUSUAL_ITEM_TYPES).toHaveLength(6);
+		for (const { type } of UNUSUAL_ITEM_TYPES) {
+			const effects = new Set(unusualRollEffects(type).map(({ id }) => id));
 			let hits = 0;
 			for (let i = 0; i < rolls; i += 1) {
 				const id = rollUnusual({ type });
 				if (id !== undefined) {
 					hits += 1;
-					expect(unusualEffect(id)).not.toBeNull();
+					expect(effects.has(id)).toBe(true);
 				}
 			}
 			// About 6.5 standard deviations either side.
@@ -95,6 +98,41 @@ describe("an Unusual copy", () => {
 		const copies = await inventoryCopies([plain, unusual], null);
 		expect(copies.get(String(plain))?.unusual).toBeUndefined();
 		expect(copies.get(String(unusual))?.unusual?.id).toBe(13);
+	});
+
+	test("an emote and an AFK sprite give the game their effect (#1727)", async () => {
+		const owner = currentOwner();
+		const slots = [
+			{ key: "emote1", type: "Emote" },
+			{ key: AFK_SPRITE_SLOT_KEY, type: "AFK Sprite" },
+		];
+		await Promise.all(
+			slots.map(async ({ key, type }) => {
+				const item = await makeItem({ function: "Sandvich", type });
+				const [copy] = await grantItems(owner, item._id, 1);
+				await InventoryItemModel.updateOne(
+					{ _id: copy },
+					{ $set: { unusual: 13 } }
+				);
+				await LoadoutSlotModel.create({
+					itemId: item._id,
+					preset: 0,
+					slot: LOADOUT_SLOTS[key]?.id,
+					userId: owner.userId,
+				});
+			})
+		);
+		const section = await loadLoadoutSection({
+			profile: await ProfileModel.findOne({ userId: owner.userId }).lean(),
+			steamId: owner.steamId,
+			userId: owner.userId,
+		} as unknown as Parameters<typeof loadLoadoutSection>[0]);
+		for (const { key } of slots) {
+			expect(section.slots[key]).toMatchObject({
+				function: "Sandvich",
+				unusual: "hat superrare_burning1",
+			});
+		}
 	});
 
 	test("gives the game its effect while worn", async () => {

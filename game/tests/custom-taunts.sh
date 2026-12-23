@@ -116,15 +116,22 @@ send "store_sells 1"; send "taunt_own 1"; sleep 1
 expect "owned: yes" "taunt_try scout sm_floss" 'custom taunts: played: .* floss \(owned\)'
 sleep 1
 state "during, owned" "$DURING"
-! smlog | grep -q "on a dancer: utaunt_" || die "a normal copy shows an Unusual effect"
+expect "a normal copy has no effect" "taunt_effects scout" 'Taunt test: effects: 0 '
 send "taunt_end scout"; sleep 3
-send "taunt_effect 3252"; sleep 1
-expect "an Unusual copy: the game sends its effect with the dancer" "taunt_try scout sm_floss" 'effect [0-9]+ on a dancer: utaunt_winterwisp_purple_parent'
-smlog | grep -q 'custom taunts: played: .* floss (owned, Unusual effect 3252)' || die "the log line does not name the effect"
+EFFECT=utaunt_winterwisp_purple_parent
+send "taunt_effect $EFFECT"; sleep 1
+expect "an Unusual copy: the log line names its effect" "taunt_try scout sm_floss" "custom taunts: played: .* floss \(owned, Unusual effect $EFFECT\)"
+sleep 1
+expect "its effect plays on the dancer" "taunt_effects scout" "Taunt test: effects: 1 $EFFECT\."
 state "during, with the effect" "$DURING"
-send "taunt_effect 0"
+send "taunt_end scout"; sleep 1
+expect "the effect ends with the dance" "taunt_effects scout" 'Taunt test: effects: 0 '
+sleep 3
+expect "an Unusual copy again" "taunt_try scout sm_floss" "custom taunts: played: .* floss \(owned, Unusual effect $EFFECT\)"
+send "taunt_effect"
 send "taunt_kill scout"; sleep 2
 state "a death ends it, and the next life looks as always" "$BEFORE"
+expect "no effect stays behind after a death" "taunt_effects scout" 'Taunt test: effects: 0 '
 sleep 3
 expect "again after the death" "taunt_try scout sm_floss" 'custom taunts: played: .* floss \(owned\)'
 sleep 1

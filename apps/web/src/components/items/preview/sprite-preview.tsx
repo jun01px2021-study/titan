@@ -5,12 +5,19 @@
 // the way titan-effects draws it. The item's picture is the sprite's base texture
 // (spritePicture). The hover card gets the trail as a flat strip only, so
 // hovering items never loads a map; the dialogs and the market page get
-// the 3D scene, which loads when it comes on screen.
+// the 3D scene, which loads when it comes on screen. An Unusual emote or AFK
+// sprite (#1727) also shows its picture with the effect behind it.
+import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
+import dynamic from "next/dynamic";
 
 import { LazyMercScene } from "@/components/tf2-scene/merc/lazy-merc-scene";
 import { MercFlat } from "@/components/tf2-scene/merc/merc-flat";
 import type { TrailLook } from "@/components/tf2-scene/merc/trail";
+
+const UnusualPicture = dynamic(() =>
+	import("./unusual-picture").then((m) => m.UnusualPicture)
+);
 
 const CAPTION = "text-muted-foreground text-xs";
 
@@ -36,6 +43,7 @@ export function SpritePreview({
 	kind,
 	sprite,
 	name,
+	unusual,
 	compact = false,
 	className,
 }: {
@@ -43,13 +51,19 @@ export function SpritePreview({
 	/** URL of the item's picture, its sprite. */
 	sprite: string;
 	name: string;
+	/** The effect of an Unusual copy, for what floats over the head. */
+	unusual?: UnusualEffectView | null;
 	compact?: boolean;
 	className?: string;
 }) {
+	const picture =
+		unusual && kind !== "trail" ? (
+			<UnusualPicture effect={unusual} image={sprite} name={name} />
+		) : null;
 	if (compact) {
 		// The picture on the card is already an emote's or AFK item's sprite.
 		if (kind !== "trail") {
-			return null;
+			return picture;
 		}
 		return (
 			<div
@@ -64,6 +78,7 @@ export function SpritePreview({
 	const trail = kind === "trail";
 	return (
 		<figure className={cn("grid gap-2", className)}>
+			{picture}
 			<LazyMercScene
 				emote={trail ? null : sprite}
 				label={

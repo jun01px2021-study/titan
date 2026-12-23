@@ -21,9 +21,9 @@ export interface ChestContentsPool {
 	total: number;
 }
 
-/** The odds of an Unusual title, building title (#1449) or gravestone (#1722). */
+/** The odds of an Unusual item (./unusual-effects.ts UNUSUAL_ITEM_TYPES). */
 export interface ChestUnusualOdds {
-	/** Chance in percent that a title from the chest comes out Unusual. */
+	/** Chance in percent that one of those types from the chest comes out Unusual. */
 	chancePct: number;
 	/** How many effects it can come with, each equally likely. */
 	effects: number;

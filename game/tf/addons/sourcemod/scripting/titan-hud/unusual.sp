@@ -1,9 +1,10 @@
-// titan-hud: the effect of an Unusual title (#1449) or gravestone (#1722). A
-// title, building title or Gravestone Message from a chest can come out Unusual;
+// titan-hud: the effect of an Unusual title (#1449), gravestone (#1722), emote or
+// AFK sprite (#1727). Each of them from a chest can come out Unusual;
 // the snapshot then has its TF2 effect in `profile.title.unusual`,
 // `loadout.slots.buildingtitle.unusual` and `loadout.slots.gravestone.unusual`,
 // and it plays around the title over the head (overhead.sp) or over the building
-// (building-titles.sp), or at the gravestone (gravestones.sp).
+// (building-titles.sp), or at the gravestone (gravestones.sp). titan-effects
+// draws the emotes and AFK sprites and knows theirs (TitanEffects_HeadSprite).
 // The effects are the game's own particle systems, which
 // every player has: nothing is downloaded.
 // - One info_particle_system per title, parented like the text, at the middle
@@ -13,6 +14,8 @@
 //   wearer, gone on death, not on a blueprint or a carried building.
 // - A gravestone has two: one at the stone, one around its message, which only
 //   a player who reads the message sees. Both go with the stone.
+// - An emote or AFK sprite has its own, next to the title's: a child of the
+//   sprite's own entity, so it moves with the sprite and is gone with it.
 // - A player who hides particle effects (`hideEffects`: !effects, or the site's
 //   settings) sees none. The others see at most UNUSUAL_NEAR of them, the
 //   nearest within UNUSUAL_RANGE, so a full server stays smooth.
@@ -21,7 +24,8 @@
 #define UNUSUAL_NEAR      6
 #define UNUSUAL_BUILDINGS 64
 #define UNUSUAL_STONES    (MAXPLAYERS + 1 + UNUSUAL_BUILDINGS)   // the first gravestone's slot
-#define UNUSUAL_SLOTS     (UNUSUAL_STONES + 2 * TITAN_FX_GRAVESTONE_CAP)   // a player's own index, buildings, then a stone and its message
+#define UNUSUAL_SPRITES   (UNUSUAL_STONES + 2 * TITAN_FX_GRAVESTONE_CAP)   // a stone and its message each; then a player's emote or AFK sprite
+#define UNUSUAL_SLOTS     (UNUSUAL_SPRITES + MAXPLAYERS + 1)   // a player's own index, buildings, stones, emotes
 
 static int s_iTitleKind[MAXPLAYERS + 1];
 static char s_sTitleSystem[MAXPLAYERS + 1][UNUSUAL_SYSTEM_LEN];
@@ -31,12 +35,25 @@ static char s_sBuildingSystem[MAXPLAYERS + 1][UNUSUAL_SYSTEM_LEN];
 static int s_iGraveKind[MAXPLAYERS + 1];
 static char s_sGraveSystem[MAXPLAYERS + 1][UNUSUAL_SYSTEM_LEN];
 
+static int s_iSprite[MAXPLAYERS + 1] = {INVALID_ENT_REFERENCE, ...};   // what the effect of the emote or AFK sprite is on
+static char s_sSpriteSystem[MAXPLAYERS + 1][UNUSUAL_SYSTEM_LEN];
+
 static int s_iEffect[UNUSUAL_SLOTS] = {INVALID_ENT_REFERENCE, ...};
 static int s_iBuilding[UNUSUAL_SLOTS] = {INVALID_ENT_REFERENCE, ...};
 static float s_flHeight[UNUSUAL_SLOTS];
 static float s_vBuildingAt[UNUSUAL_SLOTS][3];         // a building or a gravestone: where it stands
 static bool s_bSeen[UNUSUAL_SLOTS][MAXPLAYERS + 1];   // [slot][viewer], each tick
 static int s_iSlotOf[TITAN_ENTITY_SLOTS];             // effect entity → its slot, 0 = none
+
+void Unusual_OnMapStart()
+{
+	LogMessage("Unusual effects: titles and gravestones on, emotes and AFK sprites %s", Unusual_HasSprites() ? "on" : "off (no titan-effects)");
+}
+
+static bool Unusual_HasSprites()
+{
+	return GetFeatureStatus(FeatureType_Native, "TitanEffects_HeadSprite") == FeatureStatus_Available;
+}
 
 /** The effect at `path` of `client`'s snapshot; true when it is not the one in `kind` and `system`. */
 static bool Unusual_Read(int client, const char[] path, int &kind, char[] system, int maxlen)
@@ -83,6 +100,7 @@ void Unusual_LoadGrave(int client)
 void Unusual_ResetClient(int client)
 {
 	Unusual_Remove(client);
+	Unusual_Remove(UNUSUAL_SPRITES + client);
 	s_iTitleKind[client] = UNUSUAL_NONE;
 	s_sTitleSystem[client][0] = '\0';
 	s_iBuildingKind[client] = UNUSUAL_NONE;
@@ -165,6 +183,28 @@ static void Unusual_Follow(int client)
 		TeleportEntity(effect, pos, NULL_VECTOR, NULL_VECTOR);
 		s_flHeight[client] = height;
 	}
+}
+
+/** The effect of `client`'s Unusual emote or AFK sprite, while one is over their head. */
+static void Unusual_FollowSprite(int client)
+{
+	int slot = UNUSUAL_SPRITES + client;
+	char spec[96], system[UNUSUAL_SYSTEM_LEN];
+	int sprite = TitanEffects_HeadSprite(client, spec, sizeof(spec));
+	int kind = sprite == -1 ? UNUSUAL_NONE : Unusual_Parse(spec, system, sizeof(system));
+	if (kind == UNUSUAL_NONE)
+	{
+		Unusual_Remove(slot);
+		return;
+	}
+	if (EntRefToEntIndex(s_iEffect[slot]) > MaxClients && EntRefToEntIndex(s_iSprite[client]) == sprite
+		&& StrEqual(system, s_sSpriteSystem[client]))
+	{
+		return;
+	}
+	s_iSprite[client] = EntIndexToEntRef(sprite);
+	strcopy(s_sSpriteSystem[client], sizeof(s_sSpriteSystem[]), system);
+	Unusual_Create(slot, sprite, system, Unusual_Height(Unusual_Offset(kind, system), 0.0, 0.0));
 }
 
 /** The slot of `building`, or 0. */
@@ -269,11 +309,16 @@ void Unusual_RemoveStone(int stone)
  */
 void Unusual_Tick(const float origin[MAXPLAYERS + 1][3], const bool viewer[MAXPLAYERS + 1])
 {
+	bool sprites = Unusual_HasSprites();
 	for (int owner = 1; owner <= MaxClients; owner++)
 	{
 		if (g_bOverheadShown[owner])
 		{
 			Unusual_Follow(owner);
+		}
+		if (sprites && viewer[owner])
+		{
+			Unusual_FollowSprite(owner);
 		}
 	}
 	int slots[UNUSUAL_SLOTS];
@@ -311,6 +356,15 @@ void Unusual_Tick(const float origin[MAXPLAYERS + 1][3], const bool viewer[MAXPL
 					continue;
 				}
 				d = GetVectorDistance(origin[slot], origin[v], true);
+			}
+			else if (slot >= UNUSUAL_SPRITES)
+			{
+				int owner = slot - UNUSUAL_SPRITES;
+				d = GetVectorDistance(origin[owner], origin[v], true);
+				if (!OverheadView_Sees(owner, v, d))
+				{
+					continue;
+				}
 			}
 			else
 			{
@@ -352,7 +406,7 @@ public Action Unusual_Transmit(int entity, int viewer)
 /** Once a minute with the title lines: how many effects play. */
 void Unusual_Log()
 {
-	int players = 0, buildings = 0, stones = 0;
+	int players = 0, buildings = 0, stones = 0, sprites = 0;
 	for (int slot = 1; slot < UNUSUAL_SLOTS; slot++)
 	{
 		if (EntRefToEntIndex(s_iEffect[slot]) <= MaxClients)
@@ -367,14 +421,19 @@ void Unusual_Log()
 		{
 			buildings++;
 		}
+		else if (slot >= UNUSUAL_SPRITES)
+		{
+			sprites++;
+		}
 		else if (!Unusual_IsMessage(UNUSUAL_STONES, slot))
 		{
 			stones++;
 		}
 	}
-	if (players + buildings + stones > 0)
+	if (players + buildings + stones + sprites > 0)
 	{
-		LogMessage("Unusual titles: effects over %d players and %d buildings, at %d gravestones", players, buildings, stones);
+		LogMessage("Unusual titles: effects over %d players and %d buildings, at %d gravestones, around %d emotes and AFK sprites",
+			players, buildings, stones, sprites);
 	}
 }
 

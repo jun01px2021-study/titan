@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { ClassPortrait } from "@/components/servers/lobby/class-portrait";
 import { useLobbyLook } from "@/components/servers/lobby/use-lobby-look";
 import { TitleOverHead } from "@/components/workshop/designer/game-scenes";
@@ -14,10 +16,13 @@ import { specGradient, specSolid } from "../paint/paint-look";
  * game's 7.5 units: what is seen here is the size it has in game.
  */
 export function SizedTitle({
+	effect,
 	words,
 	spec,
 	percent,
 }: {
+	/** Its Unusual effect (UnusualBackdrop), behind the words. */
+	effect?: ReactNode;
 	words: string;
 	/** Its colour or gradient: its paint, else its own. */
 	spec: string;
@@ -33,6 +38,7 @@ export function SizedTitle({
 	return (
 		<TitleOverHead
 			color={specSolid(spec) ?? "#FFFFFF"}
+			effect={effect}
 			figure={
 				<ClassPortrait
 					className="h-44 w-auto"

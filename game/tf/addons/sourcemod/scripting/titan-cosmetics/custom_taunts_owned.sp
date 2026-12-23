@@ -10,10 +10,12 @@
 #define CT_RETRY 5.0
 /** A read without an answer after this long is given up (titan-api was reloaded). */
 #define CT_TIMEOUT 40.0
+/** Longest name of a particle system. */
+#define CT_EFFECT_LEN 64
 
 static bool s_bOwns[MAXPLAYERS + 1][CT_MAX];
-/** The Unusual effect of the player's copy (#1727), the game's id of it; 0 without one. */
-static int s_iEffect[MAXPLAYERS + 1][CT_MAX];
+/** The Unusual effect of the player's copy (#1727), its particle system; "" without one. */
+static char s_sEffect[MAXPLAYERS + 1][CT_MAX][CT_EFFECT_LEN];
 static bool s_bKnown[MAXPLAYERS + 1];
 static bool s_bReading[MAXPLAYERS + 1];
 /** The number changed during a read: read once more after it. */
@@ -36,7 +38,7 @@ static void TauntOwned_Clear(int client)
 	for (int i = 0; i < CT_MAX; i++)
 	{
 		s_bOwns[client][i] = false;
-		s_iEffect[client][i] = 0;
+		s_sEffect[client][i][0] = '\0';
 	}
 }
 
@@ -51,10 +53,10 @@ bool TauntOwned_Has(int client, int taunt)
 	return s_bOwns[client][taunt];
 }
 
-/** The effect id of the player's Unusual copy of the taunt, or 0. */
-int TauntOwned_Effect(int client, int taunt)
+/** The effect of the player's Unusual copy of the taunt, or "". */
+void TauntOwned_Effect(int client, int taunt, char[] effect, int maxlen)
 {
-	return s_iEffect[client][taunt];
+	strcopy(effect, maxlen, s_sEffect[client][taunt]);
 }
 
 /** The account was loaded or changed: read the list when the number of taunts is new. */
@@ -146,7 +148,10 @@ public void TauntOwned_OnList(int httpStatus, JSON body, const char[] error, any
 			{
 				s_bOwns[client][taunt] = true;
 				// Only an Unusual copy has the field.
-				s_iEffect[client][taunt] = item.HasKey("tauntEffect") ? item.GetInt("tauntEffect") : 0;
+				if (item.HasKey("tauntSystem"))
+				{
+					item.GetString("tauntSystem", s_sEffect[client][taunt], sizeof(s_sEffect[][]));
+				}
 			}
 		}
 		delete item;

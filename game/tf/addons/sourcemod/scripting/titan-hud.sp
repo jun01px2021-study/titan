@@ -26,7 +26,8 @@
 // the host's head while their event runs on this server, #836), building-titles
 // (the worn Building Title above the owner's Engineer buildings, #1346),
 // gravestones (a gravestone with the owner's message where they die, #255),
-// unusual (the TF2 effect of an Unusual title or gravestone, #1449, #1722).
+// unusual (the TF2 effect of an Unusual title, gravestone, emote or AFK sprite,
+// #1449, #1722, #1727; titan-effects draws the emote and says where it is).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -54,6 +55,7 @@
 #undef REQUIRE_PLUGIN
 #include <titan/afk>
 #include <titan/chat>
+#include <titan/effects>
 #define REQUIRE_PLUGIN
 
 #include "titan-hud/pure.sp"
@@ -144,6 +146,7 @@ public void OnMapStart()
 	CreateTimer(EVENT_HOST_TICK, Timer_EventHost, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(BTITLE_TICK, Timer_BuildingTitles, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	Grave_OnMapStart();
+	Unusual_OnMapStart();
 	OverheadSize_OnMapStart();
 	Target_OnMapStart();
 	EventHost_Load();

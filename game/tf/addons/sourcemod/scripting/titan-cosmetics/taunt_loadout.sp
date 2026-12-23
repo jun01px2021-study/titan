@@ -1,7 +1,8 @@
 // titan-cosmetics: the taunt of a player's TF2 loadout from titan.tf (titantf/titan#1726).
 // It is the first taunt of TF2's taunt menu (command `taunt 1`) and the first row of !taunt.
 // titan-tf2loadout says which one. Its unusual effect is made here and lasts as long as the
-// taunt: TF2 only shows the effect of a taunt in the player's own backpack. Hidden for those
+// taunt: TF2 only shows the effect of a taunt in the player's own backpack. An Unusual custom
+// taunt (custom_taunts.sp, #1727) has the same effect. Hidden for those
 // who switched effects off, and gone while the player is hidden (a Spy's cloak).
 
 static int s_iTauntEffect[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
@@ -44,7 +45,8 @@ void TauntLoadout_AddToMenu(Menu menu, int client)
 	}
 }
 
-static void TauntLoadout_Effect(int client, const char[] effect)
+/** Plays the particle system `effect` around the player until the taunt ends; "" is none. */
+void TauntLoadout_Effect(int client, const char[] effect)
 {
 	TauntLoadout_Remove(client);
 	if (effect[0] == '\0' || Titan_IsHidden(client) || !Titan_CanSpawnEntity())

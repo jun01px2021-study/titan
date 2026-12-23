@@ -1,7 +1,11 @@
-// Every effect an Unusual title can have (#1449), read from the generated rows
+// Every effect an Unusual item can have (#1449), read from the generated rows
 // (./unusual-hat-rows.ts, ./unusual-taunt-weapon-rows.ts). The server names effects from this list; clients
 // get the name with the item, so they never load it.
-import type { UnusualEffectView } from "./unusual-effects";
+import {
+	type UnusualDraw,
+	type UnusualEffectView,
+	unusualDraw,
+} from "./unusual-effects";
 import { UNUSUAL_HAT_ROWS } from "./unusual-hat-rows";
 import { UNUSUAL_TAUNT_WEAPON_ROWS } from "./unusual-taunt-weapon-rows";
 
@@ -30,9 +34,27 @@ export const UNUSUAL_EFFECTS: readonly UnusualEffect[] = [
 	return { id: Number(id), kind, name, out: mark === "out", system };
 });
 
-/** The effects a chest can give: the roll and its odds take these. */
+/** The effects a chest can give a title, building title or gravestone. */
 export const UNUSUAL_ROLL_EFFECTS: readonly UnusualEffect[] =
 	UNUSUAL_EFFECTS.filter((effect) => !effect.out);
+
+/**
+ * The effects of each draw. A dancing player is where TF2 plays a taunt effect
+ * itself, so a custom taunt also gets those too wide for a title (`out`).
+ */
+const DRAWS: Readonly<Record<UnusualDraw, readonly UnusualEffect[]>> = {
+	any: UNUSUAL_ROLL_EFFECTS,
+	hat: UNUSUAL_ROLL_EFFECTS.filter((effect) => effect.kind === "hat"),
+	taunt: UNUSUAL_EFFECTS.filter((effect) => effect.kind === "taunt"),
+};
+
+/** The effects a chest can give an item of `type` (#1727): the roll and its odds take these. */
+export function unusualRollEffects(
+	type: string | null | undefined
+): readonly UnusualEffect[] {
+	const draw = unusualDraw(type);
+	return draw ? DRAWS[draw] : [];
+}
 
 const BY_ID = new Map(UNUSUAL_EFFECTS.map((effect) => [effect.id, effect]));
 

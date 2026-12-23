@@ -139,6 +139,34 @@ describe("itemPreviewKind", () => {
 	});
 });
 
+describe("an Unusual copy (#1727)", () => {
+	const unusual = { id: 13 };
+
+	test("always has a preview, with its effect", () => {
+		for (const [type, fn] of [
+			["Building Title", "E7B53B"],
+			["Taunt", "floss"],
+			["Emote", "smile"],
+		] as const) {
+			const item = { function: fn, name: "x", type };
+			expect(itemPreviewKind(item)).toBe("none");
+			expect(itemPreviewKind({ ...item, unusual })).toBe("unusual");
+		}
+	});
+
+	test("keeps the preview its kind has", () => {
+		for (const [type, fn, kind] of [
+			["Player Title", "E7B53B", "title"],
+			["Gravestone Message", "#FFFFFF|Told you so", "effect"],
+			["AFK Sprite", "Sandvich", "afk"],
+		] as const) {
+			expect(itemPreviewKind({ function: fn, name: "x", type, unusual })).toBe(
+				kind
+			);
+		}
+	});
+});
+
 describe("typeMayPreview", () => {
 	test("is true for every type that gets a preview", () => {
 		for (const [type, , , kind] of cases) {

@@ -1,5 +1,5 @@
 // The effects of Unusual titles (#1449): every kind is on the list, each id
-// once, and only titles, building titles and Gravestone Messages can be Unusual.
+// once, which item types can be Unusual, and which effects each of them takes.
 import { describe, expect, test } from "bun:test";
 
 import {
@@ -7,11 +7,13 @@ import {
 	UNUSUAL_ROLL_EFFECTS,
 	unusualByName,
 	unusualGameSpec,
+	unusualRollEffects,
 	unusualView,
 } from "./unusual-effect-list";
 
 import {
 	canBeUnusual,
+	UNUSUAL_ITEM_TYPES,
 	unusualLine,
 	unusualName,
 	unusualTypeWords,
@@ -70,6 +72,29 @@ describe("the chest roll (#1725)", () => {
 		expect(ids).toEqual(expect.arrayContaining([3227, 3134, 13]));
 	});
 
+	test("each type takes the effects made for its place (#1727)", () => {
+		for (const { type } of UNUSUAL_ITEM_TYPES) {
+			expect(unusualRollEffects(type).length).toBeGreaterThan(100);
+		}
+		for (const type of [
+			"Player Title",
+			"Building Title",
+			"Limited Gravestone Message",
+		]) {
+			expect(unusualRollEffects(type)).toBe(UNUSUAL_ROLL_EFFECTS);
+		}
+		const kinds = (type: string) => [
+			...new Set(unusualRollEffects(type).map((effect) => effect.kind)),
+		];
+		expect(kinds("Emote")).toEqual(["hat"]);
+		expect(kinds("AFK Sprite")).toEqual(["hat"]);
+		expect(kinds("Taunt")).toEqual(["taunt"]);
+		// Summer Wave plays at the feet: right for a dancer, not for a title.
+		expect(unusualRollEffects("Taunt").map(({ id }) => id)).toContain(3201);
+		expect(unusualRollEffects("Hud Title")).toEqual([]);
+		expect(unusualRollEffects(null)).toEqual([]);
+	});
+
 	test("a copy with one it leaves out keeps its name and effect", () => {
 		expect(unusualView(3201)).toEqual({ id: 3201, name: "Summer Wave" });
 		expect(unusualGameSpec(3201)).toBe("taunt utaunt_waterwave_parent");
@@ -110,15 +135,22 @@ describe("unusualByName", () => {
 	});
 });
 
-describe("Unusual titles", () => {
-	test("titles, building titles and gravestones only (#1722)", () => {
+describe("Unusual items", () => {
+	test("the six types only (#1727)", () => {
 		expect(canBeUnusual("Player Title")).toBe(true);
 		expect(canBeUnusual("Building Title")).toBe(true);
 		expect(canBeUnusual("Gravestone Message")).toBe(true);
 		expect(canBeUnusual("Limited Building Title")).toBe(true);
-		expect(unusualTypeWords()).toBe("title, building title or gravestone");
+		expect(canBeUnusual("Emote")).toBe(true);
+		expect(canBeUnusual("Limited AFK Sprite")).toBe(true);
+		expect(canBeUnusual("Taunt")).toBe(true);
+		expect(unusualTypeWords()).toBe(
+			"title, building title, gravestone, emote, AFK sprite or custom taunt"
+		);
 		for (const type of [
 			"Hud Title",
+			"Taunt Reaction",
+			"Emoticon",
 			"Name Tag",
 			"Death Card",
 			"",

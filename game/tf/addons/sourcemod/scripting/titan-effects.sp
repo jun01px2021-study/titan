@@ -53,6 +53,7 @@
 #include "titan-effects/afk_sprite.sp"
 #include "titan-effects/emote.sp"
 #include "titan-effects/emote_layout.sp"
+#include "titan-effects/emote_unusual.sp"
 #include "titan-effects/spray.sp"
 #include "titan-effects/battlecall.sp"
 #include "titan-effects/mediccry.sp"

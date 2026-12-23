@@ -1,7 +1,8 @@
 // Natives of titan-effects (items domain, docs/game/ARCHITECTURE.md §10.1, §15.2).
 // Item effects that other plugins trigger: the inventory's "Use"/"Draw"
 // buttons (titan-items), the spray consumable and the Encore Ticket's REM
-// check (titan-consumables).
+// check (titan-consumables). titan-hud plays the effect of an Unusual emote or
+// AFK sprite around it.
 // Optional dependency: include with REQUIRE_PLUGIN undefined and guard calls
 // with LibraryExists(TITAN_EFFECTS_LIBRARY).
 #if defined _titan_effects_included
@@ -34,6 +35,13 @@ native void TitanEffects_ShowSprayMenu(int client);
  */
 native bool TitanEffects_HasRem(int client);
 
+/**
+ * The emote or AFK sprite over the client's head: the entity at its middle, which
+ * moves with it and is gone with it, or -1 when there is none. `unusual` gets the
+ * effect of an Unusual one, "<hat|taunt|weapon> <particle system>", or "".
+ */
+native int TitanEffects_HeadSprite(int client, char[] unusual, int maxlen);
+
 public SharedPlugin __pl_titan_effects =
 {
 	name = TITAN_EFFECTS_LIBRARY,
@@ -52,5 +60,6 @@ public void __pl_titan_effects_SetNTVOptional()
 	MarkNativeAsOptional("TitanEffects_DrawWeapon");
 	MarkNativeAsOptional("TitanEffects_ShowSprayMenu");
 	MarkNativeAsOptional("TitanEffects_HasRem");
+	MarkNativeAsOptional("TitanEffects_HeadSprite");
 }
 #endif

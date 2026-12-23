@@ -37,6 +37,9 @@ import { isChatItem } from "./chat-lines";
  *   (#1676), as titan-hud/overhead.sp draws it.
  * - `site`: a site look or a profile theme on the viewer's own player card,
  *   or the Wardrobe piece's clip.
+ * - `unusual`: a copy with an effect (#1727) whose kind has none of the
+ *   previews above: a building title over its building, else the item's picture,
+ *   with the effect around it.
  * - `none`: the normal picture only.
  */
 export type ItemPreviewKind =
@@ -48,6 +51,7 @@ export type ItemPreviewKind =
 	| "afk"
 	| "title"
 	| "site"
+	| "unusual"
 	| "none";
 
 export interface PreviewSubject {
@@ -58,6 +62,8 @@ export interface PreviewSubject {
 	image?: string | null;
 	name: string;
 	type?: string | null;
+	/** The copy's Unusual effect. */
+	unusual?: { id: number } | null;
 }
 
 const FILE_NAME = /([^/\\]+?)(?:\.[a-z0-9]+)?$/i;
@@ -103,6 +109,12 @@ const NO_PREVIEW_KINDS = new Set([
 ]);
 
 export function itemPreviewKind(item: PreviewSubject): ItemPreviewKind {
+	const kind = plainPreviewKind(item);
+	return kind === "none" && item.unusual ? "unusual" : kind;
+}
+
+/** The preview of any copy of the item, with or without an effect. */
+function plainPreviewKind(item: PreviewSubject): ItemPreviewKind {
 	const type = (item.type ?? "").trim();
 	const fn = (item.function ?? "").trim();
 	if (type === SITE_ITEM_TYPE || type === SITE_THEME_TYPE) {
