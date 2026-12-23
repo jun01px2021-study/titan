@@ -87,7 +87,9 @@ describe("displayable posts in the feeds", () => {
 					: { kind, [field]: "x" };
 			})
 		);
-		expect(ids((await everything()).items).sort()).toEqual(kept.sort());
+		// Room for every kind, and for one more that should not be there.
+		const page = await everything(kept.length + 1);
+		expect(ids(page.items).sort()).toEqual(kept.sort());
 	});
 
 	test("pages stay full when hidden posts sit between the shown ones", async () => {
