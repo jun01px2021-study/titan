@@ -11,6 +11,8 @@
 # part and then the rest, with pictures (scripts/ci/launcher-collections.mjs).
 # `mods` installs a real GameBanana mod, turns it off and on and removes it, and
 # shoots Home and Downloads in Low performance mode (scripts/ci/launcher-mods.mjs).
+# `core` gets Titan Core on this clean machine and compares every file on disk
+# with the live list (scripts/ci/launcher-core.mjs).
 # `player` adds the account button, its menu, the account page and the chat of a
 # made-up signed-in player (scripts/ci/launcher-player.mjs).
 # `customise` arranges the sidebar with a real mouse: drag, Move menu, Hide,
@@ -50,6 +52,10 @@ on:
         description: "Also install a real GameBanana mod, and Low performance mode"
         type: boolean
         default: false
+      core:
+        description: "Also install Titan Core and compare every file with the live list (1.2 GB)"
+        type: boolean
+        default: false
       player:
         description: "Also a made-up signed-in player: account button, menu, page and chat"
         type: boolean
@@ -85,6 +91,7 @@ jobs:
             scripts/ci/launcher-cut-proxy.mjs
             scripts/ci/launcher-collections.mjs
             scripts/ci/launcher-mods.mjs
+            scripts/ci/launcher-core.mjs
             scripts/ci/launcher-desktop-shots.ps1
           sparse-checkout-cone-mode: false
       - name: Released launcher and an empty game folder
@@ -223,6 +230,16 @@ jobs:
           Set-Location "$env:RUNNER_TEMP\shots-run"
           Copy-Item "$env:GITHUB_WORKSPACE\scripts\ci\launcher-mods.mjs" .
           node launcher-mods.mjs
+      - name: Titan Core on a clean machine
+        if: inputs.core
+        shell: pwsh
+        env:
+          SHOT_OUT: ${{ github.workspace }}\shots
+          TF_CUSTOM: C:\Steam\steamapps\common\Team Fortress 2\tf\custom
+        run: |
+          Set-Location "$env:RUNNER_TEMP\shots-run"
+          Copy-Item "$env:GITHUB_WORKSPACE\scripts\ci\launcher-core.mjs" .
+          node launcher-core.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
