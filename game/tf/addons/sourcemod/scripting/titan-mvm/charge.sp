@@ -28,6 +28,8 @@ ConVar g_cvChargeXpCap;
 int g_iChargeTier[MAXPLAYERS + 1];
 int g_iChargeMaxHealth[MAXPLAYERS + 1];
 bool g_bChargeGiant[MAXPLAYERS + 1];
+// A guest on a normal server (charge-guest.sp): set after Charge_Apply, cleared in Charge_Forget.
+bool g_bChargeGuest[MAXPLAYERS + 1];
 static bool g_bChargeRolled[MAXPLAYERS + 1];
 static float g_fChargeBaseScale[MAXPLAYERS + 1];
 static int g_iChargePaid[MAXPLAYERS + 1];

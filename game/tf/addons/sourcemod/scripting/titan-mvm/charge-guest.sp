@@ -17,9 +17,6 @@
 #define VISITOR_BURST_TAG 10     // the guest's tag: its tier, plus this in a burst
 #define VISITOR_FREE_SLOTS 2     // player slots a robot leaves free
 
-/** The charged robot is a guest on a normal server (set after Charge_Apply, cleared in Charge_Forget). */
-bool g_bChargeGuest[MAXPLAYERS + 1];
-
 static ConVar g_cvVisitor;
 static ConVar g_cvVisitorInterval;
 static ConVar g_cvVisitorHumans;
