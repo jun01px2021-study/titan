@@ -200,6 +200,8 @@ test("the menu works with the keyboard", async ({ page }) => {
 
 	await page.keyboard.press("Enter");
 	await expect(menu.getByRole("button", { name: /^Play/u })).toBeFocused();
+	// Tab only finds the servers once they have loaded.
+	await expect(menu.getByRole("radio", { name: /#1/u })).toBeVisible();
 	await page.keyboard.press("Tab");
 	await expect(menu.getByRole("button", { name: /^Servers/u })).toBeFocused();
 	await page.keyboard.press("Tab");

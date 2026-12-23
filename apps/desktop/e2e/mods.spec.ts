@@ -76,9 +76,11 @@ test("the list says who made a mod, loads more and has an empty state", async ({
 	const smiley = page.locator(".dl-card").filter({ hasText: SMILEY });
 	await expect(smiley).toContainText("therealdeal594 · GUIs");
 	await expect(smiley).toContainText("753 downloads · CC BY-NC-ND 4.0");
-	await expect(page.locator(".dl-card")).toHaveCount(24);
+	// Downloads and its own cards stay mounted behind the list.
+	const cards = page.locator(".dl-card:visible");
+	await expect(cards).toHaveCount(24);
 	await button(page, "Load more").click();
-	await expect(page.locator(".dl-card")).toHaveCount(26);
+	await expect(cards).toHaveCount(26);
 	await expect(button(page, "Load more")).toHaveCount(0);
 	await search(page).fill("zzz");
 	await expect(
@@ -109,7 +111,10 @@ test("mod 25900 installs with one click, then turns off and is removed", async (
 	await button(page, "Remove").click();
 	const question = page.getByRole("alertdialog");
 	await expect(question).toContainText(`Remove ${SMILEY}`);
-	expect(await seriousViolations(page, "[role=alertdialog]")).toEqual([]);
+	// Polled: the window is see-through while it fades in.
+	await expect
+		.poll(() => seriousViolations(page, "[role=alertdialog]"))
+		.toEqual([]);
 	await question.getByRole("button", { name: "Remove" }).click();
 	await expect(button(page, "Install")).toBeVisible();
 });
