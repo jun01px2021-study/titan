@@ -36,7 +36,7 @@
 //   fort       from setup: keep the fort standing (sidequest-fort.sp, #1290)
 // The giant, money and buster kinds live on in sidequest-mvm.sp (robots,
 // packs, waves). The tick, markers and kill counting of each kind are in
-// sidequest-kinds-tick.sp.
+// sidequest-kinds-tick.sp. The modes each kind fits are in sidequest-modes.sp (#1663).
 
 /** Free player slots for `count` more fake clients (one is kept for a joining human). */
 static bool SideQuestKinds_HasSlots(int count)
@@ -120,6 +120,11 @@ void SideQuestKinds_Feasible(bool set[SQ_KIND_COUNT])
 	}
 	SideQuestRace_Feasible(set);
 	SideQuestKills_Feasible(set);
+	int mode = SideQuest_ModeNow();
+	for (int kind = 0; kind < SQ_KIND_COUNT; kind++)
+	{
+		set[kind] = set[kind] && SideQuest_FitsMode(kind, mode);
+	}
 }
 
 /** The enemy team's most played class (robots and bots count), 0 without enemies. */
@@ -146,9 +151,10 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 {
 	float spot[3];
 	g_flSqProgress = 0.0;
-	if (SideQuest_MvMOnly(g_iSqKind) && !QL_IsMvM())
+	int mode = SideQuest_ModeNow();
+	if (!SideQuest_FitsMode(g_iSqKind, mode))
 	{
-		strcopy(why, maxlen, "MvM only: this kind needs the robots and waves of Mann vs. Machine");
+		SideQuest_MisfitWhy(g_iSqKind, mode, why, maxlen);
 		return false;
 	}
 	if (SideQuestDuel_Active())

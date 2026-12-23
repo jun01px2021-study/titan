@@ -134,7 +134,7 @@ static void SideQuestLastStand_Mark(int client)
 	SideQuestLastStand_Glow(client, true);
 	char player[MAX_NAME_LENGTH];
 	Titan_CleanClientName(client, player, sizeof(player));
-	if (QL_IsMvM())
+	if (Titan_IsMvM())
 	{
 		FormatEx(g_sSqGoal, sizeof(g_sSqGoal), "Keep %s alive through the wave", player);
 	}

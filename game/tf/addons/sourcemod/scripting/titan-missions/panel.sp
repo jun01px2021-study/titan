@@ -12,7 +12,21 @@ void TeamPanel_Build(char[] out, int maxlen, const char[] when, const char[] id,
 	char reward[48] = "";
 	char status[160] = "";
 	Contract_RewardText(id, reward, sizeof(reward));
-	Titan_Wrap(progress, status, sizeof(status), TEAM_PANEL_WRAP, 4);
+	// "Pick your answer in the menu" and "2 of 5 right" (#1663) are two parts: an empty line stays between them.
+	int gap = StrContains(progress, "\n \n");
+	if (gap == -1)
+	{
+		Titan_Wrap(progress, status, sizeof(status), TEAM_PANEL_WRAP, 4);
+	}
+	else
+	{
+		char part[160];
+		strcopy(part, gap + 1 < sizeof(part) ? gap + 1 : sizeof(part), progress);
+		Titan_Wrap(part, status, sizeof(status), TEAM_PANEL_WRAP, 4);
+		StrCat(status, sizeof(status), "\n \n");
+		Titan_Wrap(progress[gap + 3], part, sizeof(part), TEAM_PANEL_WRAP, 1);
+		StrCat(status, sizeof(status), part);
+	}
 	TeamPanel_Layout(out, maxlen, when, reward, both, objective, goal, status);
 	Titan_HintSafe(out, maxlen);
 }

@@ -14,13 +14,19 @@
 
 #define SQ_DRAW_CHECK 10.0
 
-/** The team that owns the next side quest: the only team in one-team modes, else RED and BLU by turns. */
+/** The team that owns the next side quest: the only team in one-team modes or with humans, else RED and BLU by turns. */
 static int SideQuest_NextTeam()
 {
 	int single = QL_SingleTeam();
 	if (single != -1)
 	{
 		return single;
+	}
+	bool red = SideQuest_CountTeam(view_as<int>(TFTeam_Red)) > 0;
+	bool blu = SideQuest_CountTeam(view_as<int>(TFTeam_Blue)) > 0;
+	if (red != blu)
+	{
+		return red ? view_as<int>(TFTeam_Red) : view_as<int>(TFTeam_Blue);
 	}
 	if (g_iSqLastTeam == view_as<int>(TFTeam_Red))
 	{
@@ -79,7 +85,7 @@ static void SideQuest_Weights(int weights[SQ_KIND_COUNT])
 }
 
 /** `kind` may start by itself: its weight is not 0. */
-static bool SideQuest_KindOn(int kind)
+bool SideQuest_KindOn(int kind)
 {
 	int weights[SQ_KIND_COUNT];
 	SideQuest_Weights(weights);

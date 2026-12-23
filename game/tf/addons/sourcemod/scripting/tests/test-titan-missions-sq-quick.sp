@@ -99,7 +99,7 @@ void Test_GoalLine()
 	SideQuest_GoalLine(SQ_KIND_CART, 0.0, true, "2 players", line, sizeof(line));
 	AssertStrEq("percent, no key bind sign", line, "Goal 100％ (2 players)");
 	SideQuest_GoalLine(SQ_KIND_QUIZ, 1.0, false, "1 player", line, sizeof(line));
-	AssertStrEq("the quiz", line, "Goal: be first (1 player)");
+	AssertStrEq("the quiz with one team", line, "Goal: in time (1 player)");
 	SideQuest_GoalLine(SQ_KIND_TARGET, 1.0, true, "6 players", line, sizeof(line));
 	AssertStrEq("target elimination", line, "Goal: be first (6 players)");
 	SideQuest_GoalLine(SQ_KIND_LASTSTAND, 0.0, false, "6 players", line, sizeof(line));

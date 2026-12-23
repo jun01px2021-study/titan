@@ -137,6 +137,7 @@
 #include "titan-missions/sidequest-duel-tick.sp"
 #include "titan-missions/sidequest-hotzone.sp"
 #include "titan-missions/sidequest-crate.sp"
+#include "titan-missions/sidequest-coop.sp"
 #include "titan-missions/sidequest-kills.sp"
 #include "titan-missions/sidequest-wanted.sp"
 #include "titan-missions/sidequest-king.sp"

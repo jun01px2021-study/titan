@@ -82,6 +82,32 @@ stock void SideQuest_Reverse(const char[] text, char[] out, int maxlen)
 	out[length] = '\0';
 }
 
+/** A kind answered in the menu (sidequest-ask.sp): the quiz and the memory kinds. */
+stock bool SideQuest_IsMenuKind(int kind)
+{
+	return kind == SQ_KIND_QUIZ || (kind >= SQ_KIND_MEMORY && kind <= SQ_KIND_SENTENCE);
+}
+
+/** The objective of the quiz or a quick kind; `what` as in "answer the sum in chat". With one team nobody has to be first (#1663). */
+stock void SideQuest_AskGoal(bool race, const char[] what, char[] out, int maxlen)
+{
+	FormatEx(out, maxlen, race ? "Be the first to %s" : "%s before time runs out", what);
+	out[0] = CharToUpper(out[0]);
+}
+
+/**
+ * With one team playing (#1663): 1 won, once all `players` did it or, when it
+ * is `over`, at least one did; -1 over and nobody did; 0 still running.
+ */
+stock int SideQuest_CoopResult(int done, int players, bool over)
+{
+	if (done > 0 && (over || done >= players))
+	{
+		return 1;
+	}
+	return over ? -1 : 0;
+}
+
 /** A chat line that is the answer: quotes and spaces around it and capitals do not matter. */
 stock bool SideQuest_SameAnswer(const char[] typed, const char[] answer)
 {
@@ -193,7 +219,7 @@ stock void SideQuest_GoalLine(int kind, float goal, bool race, const char[] play
 		}
 		default:
 		{
-			FormatEx(out, maxlen, "Goal: %s (%s)", race || SideQuest_IsAskKind(kind) ? "be first" : "in time", players);
+			FormatEx(out, maxlen, "Goal: %s (%s)", race ? "be first" : "in time", players);
 		}
 	}
 }

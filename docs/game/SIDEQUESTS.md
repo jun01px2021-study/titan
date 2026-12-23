@@ -45,8 +45,8 @@ the match.
 | `laststand` | Keep the marked teammate alive (#1187) | the clock runs out (60 s), or on MvM the wave is won, with them alive | they die, or no teammate is left to mark |
 | `fort` | Defend the Fort (#1290): keep your fort, a power core, standing. Starts at the start of setup (a round's, or between MvM waves); no damage and no clock until setup ends | the clock runs out (300 s after setup) or the round is won, or on MvM the wave is won, with it standing | it falls, or on MvM the wave is lost |
 | `target` | Kill the other team's target (#1588; 180 s clock) | an enemy kills it: that team wins | the clock runs out, or a team has nobody left to be the target |
-| `quiz` | Answer a question from OpenTDB in the menu (#1588; 45 s clock) | the first right answer wins it for that player's team | the clock runs out, or everybody answered and nobody was right |
-| `typeword` | Type the five words in chat (#1370; every quick kind has a 60 s clock) | the first player to do it wins it for their team | the clock runs out |
+| `quiz` | Answer a question from OpenTDB in the menu (#1588; 45 s clock) | the first right answer wins it for that player's team; with one team, everyone who is right in time is paid (#1663) | the clock runs out, or everybody answered and nobody was right |
+| `typeword` | Type the five words in chat (#1370; every quick kind has a 60 s clock) | the first player to do it wins it for their team; with one team, everyone who does it in time is paid (#1663) | the clock runs out |
 | `math`, `mathlong` | Answer a sum of two or three numbers in chat | the same | the same |
 | `reverse` | Type the word backwards in chat (#180) | the same | the same |
 | `class` | Switch to the named class | the same | the same |
@@ -245,7 +245,11 @@ These were events of their own (`titan-minigames`, now retired, and the quick ch
 - Quick tasks (`sidequest-quick.sp`): 5 s to get ready, for the memory kinds 10 s to remember, then
   the task. The words are in `sidequest-quick-words.sp`, the draw of a task in
   `sidequest-quick-types.sp`.
-- The quiz and the quick tasks also run with humans on one team only.
+- The quiz and the quick tasks also run with one team, on MvM or when only RED or BLU has humans
+  (`sidequest-coop.sp`, #1663). Nobody has to be first: the panel reads "Answer the quiz question
+  right before time runs out" and "2 of 5 right". It ends when the whole team did it, the clock
+  runs out or the round or wave ends; everyone who did it is paid, and it fails only when nobody did.
+  A trick kill is then any kill or a melee kill, so every class can do it.
 - The old events `minigames.target.win` and `challenges.quick.win` are sent by no plugin any more,
   so nothing is paid twice. The API still takes them from a server with an older plugin.
 
@@ -340,7 +344,7 @@ API gets it as failed without contributors, the log says `won as a staff test, p
 an MvM run with one is not ranked. `menu` (also `sm_admin` > Test > Team Contracts) lists the kinds
 that can start on this map now, the goal contracts and the stop.
 Without arguments it prints the usage and the running quest. It answers why a kind cannot
-start ("no free spot on this map", "MvM only: ...", ...), and the server log records it.
+start ("no free spot on this map", "it needs two player teams, MvM has one", "MvM only: ...", ...), and the server log records it.
 
 `sm_forcecontract goto [player]` is a staff test helper: it moves you (or the named living players)
 onto a ring around the running quest's spot (the zone, the Civilian or first Engineer, the
@@ -445,7 +449,9 @@ spots and routes avoid the robots' spawn and the bomb's path only as far as `spo
 escort are skipped on a full server. Extract works as on PvP. Hold the line sits on the robots'
 path to the hatch and fails on the first robot or tank over it (`titan_sidequests_line_crossings`).
 The nest (#1181) runs only on MvM during a wave; its Engineer needs one free player slot. The
-races never run on MvM.
+races, target elimination, `class` and `build` never run on MvM: every kind's modes are in
+`sidequest-modes.sp`, as a table in [SIDEQUESTS-KINDS.md](SIDEQUESTS-KINDS.md) (#1663). 10 s after the server's config the log
+says what can be drawn: `Team contract pool (MvM): 31 of 45 kinds: escort, ... Left out: hotzone, ...`.
 
 The MvM kinds `giant`, `money` and `buster` (#1086, #1087, #1088) use only TF2's own robots,
 credit packs and events; off MvM they answer "MvM only" and the draws leave them out.

@@ -13,6 +13,10 @@
 //   Goal: be first (2 players)
 //
 //   Pick your answer in the menu
+//
+// With one team playing (MvM, #1663) "Both teams" is not there, the objective
+// reads "Answer the quiz question right before time runs out" and "2 of 5
+// right" is one more part at the end.
 
 /**
  * Heading of the side panel's Team contracts group (#1251): the goal contract

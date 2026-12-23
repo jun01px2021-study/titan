@@ -2,6 +2,21 @@
 
 The rules and what players see are in [SIDEQUESTS.md](SIDEQUESTS.md).
 
+## Modes (#1663)
+
+The one place that says where a kind runs is the table in `sidequest-modes.sp`. The random draw, the
+staff menu, `sm_forcecontract` and the server log's `Team contract pool` line read it.
+
+| Kinds | Normal | MvM, x10, x1000 | Attack on Teufort | Why |
+| --- | --- | --- | --- | --- |
+| `escort`, `protect`, `defend`, `destroy`, `capture`, `extract`, `line`, `crits`, `medic`, `laststand`, `fort`, `quiz`, `typeword`, `math`, `mathlong`, `taunt`, `killtype`, `pack`, `memory`, `seen`, `unseen`, `sentence`, `reverse` | yes | yes | yes | the quiz and the quick tasks as co-op |
+| `noupgrades`, `giant`, `money`, `buster`, `nest`, `tank`, `sniper` | no | yes | no | needs robots and waves |
+| `hotzone`, `crate`, `wanted`, `king`, `wager`, `pumpkin`, `goldrush`, `ducks`, `heist`, `cart`, `target`, `class`, `build` | yes | no | no | needs two player teams; `class` and `build` a class change, which costs upgrades |
+| `defuse`, `supply` | yes | yes | no | with robots only during a wave |
+
+"Attack on Teufort" stands for every mode with one player team and no waves. With two teams a
+kind of the first row is a RED and BLU race (#1274).
+
 ## Adding a kind (#941)
 
 Batch 2 so far: `crits` (#1089, `sidequest-crits.sp`), `noupgrades` (#1090,
@@ -47,7 +62,9 @@ defenders on x1000 get 88000 HP; one hit takes at most 2 percent (1760) and one 
 percent. It grows when defenders join. On MvM the robots near it wear it down and a Sentry Buster
 blowing up next to it takes a fifth. Markers go to the fort's team only (#1275) and say "percent".
 
-1. `sidequest-rules.sp`: a new `SQ_KIND_*` (before `SQ_KIND_COUNT`), its id and title.
+1. `sidequest-rules.sp`: a new `SQ_KIND_*` (before `SQ_KIND_COUNT`), its id and title, and its
+   modes in `sidequest-modes.sp`: without them it never runs and `tests/test-titan-missions-sq-modes.sp`
+   fails. A kind that needs an opposing player team is `SQ_FIT_NORMAL` only.
 2. `sidequest-kinds.sp`: a `case` in `Feasible` and `Setup`; `sidequest-kinds-tick.sp`: one in
    `Tick`, `Markers` (and `OnDeath` if kills count); and literal
    `titan_sidequests_<kind>_seconds` convar in `sidequest-state.sp` (the docs

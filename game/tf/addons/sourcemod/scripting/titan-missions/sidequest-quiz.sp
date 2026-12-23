@@ -1,7 +1,8 @@
 // titan-missions: the quiz (#1588), from titan-minigames' trivia. A question
 // from OpenTDB (opentdb.com, ten at a time, asked for at map start and when
 // they run out) in a menu for everyone on RED and BLU; the first right answer
-// wins it for the team. It starts only when a question is ready.
+// wins it for the team. With one team playing everyone who is right is paid
+// (sidequest-coop.sp, #1663). It starts only when a question is ready.
 
 #define SQ_QUIZ_URL "https://opentdb.com/api.php"
 #define SQ_QUIZ_AMOUNT 10
@@ -96,7 +97,7 @@ bool SideQuestQuiz_Setup(char[] why, int maxlen)
 	delete question;
 	s_bSqQuizOpen = false;
 	s_flSqQuizAt = GetGameTime() + SQ_QUIZ_LEAD;
-	strcopy(g_sSqGoal, SQ_GOAL_LEN, "Be the first to answer the quiz question right");
+	SideQuest_AskGoal(g_bSqRace, "answer the quiz question right", g_sSqGoal, SQ_GOAL_LEN);
 	return true;
 }
 
@@ -113,7 +114,19 @@ int SideQuestQuiz_Tick(bool timeUp, char[] status, int maxlen, char[] why, int w
 		SideQuestAsk_Open(s_sSqQuiz, SideQuest_Left());
 	}
 	strcopy(status, maxlen, s_bSqQuizOpen ? "Pick your answer in the menu or type it in chat" : "Get ready");
-	if (timeUp || (s_bSqQuizOpen && SideQuestAsk_Tick()))
+	bool over = timeUp || (s_bSqQuizOpen && SideQuestAsk_Tick());
+	if (!g_bSqRace)
+	{
+		if (SideQuestCoop_Decide(over, why, whyLen) > 0)
+		{
+			return 1;
+		}
+		if (s_bSqQuizOpen)
+		{
+			SideQuestCoop_Progress(status, maxlen);
+		}
+	}
+	if (over)
 	{
 		strcopy(why, whyLen, "nobody got the question right");
 		return -1;

@@ -39,10 +39,6 @@ void SideQuestKills_Feasible(bool set[SQ_KIND_COUNT])
 			set[kind] = true;
 		}
 		set[SQ_KIND_QUIZ] = SideQuestQuiz_Ready();
-		if (QL_IsMvM())
-		{
-			set[SQ_KIND_CLASS] = false; // a class change costs the upgrades there
-		}
 	}
 	char why[8];
 	if (!SideQuestRace_Allowed(why, sizeof(why)))
@@ -252,16 +248,21 @@ void SideQuestKills_Win(int team, const char[] result)
 }
 
 /**
- * `client` was the first to answer or do it (the quiz and the quick kinds):
- * their team wins and they are paid. A teammate who is right before the next
- * tick is paid too. The task goes to everyone, so a player of either team
- * counts, also when one team was drawn (#1588). Bots do not count.
+ * `client` answered or did it (the quiz and the quick kinds). As a race the
+ * first one wins it for their team and is paid, and so is a teammate who is
+ * right before the next tick. With humans on one team everyone who does it is
+ * paid when it ends (sidequest-coop.sp). Bots do not count.
  */
 void SideQuestKills_First(int client)
 {
 	int team = SideQuestKills_Team(client);
 	if (team == 0 || !QL_IsHuman(client))
 	{
+		return;
+	}
+	if (!g_bSqRace)
+	{
+		SideQuestCoop_Credit(client);
 		return;
 	}
 	if (g_iSqKillsWinner != 0)

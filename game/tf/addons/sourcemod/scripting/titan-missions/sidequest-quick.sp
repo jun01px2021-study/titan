@@ -1,6 +1,7 @@
 // titan-missions: the quick kinds (#1370), the retired quick challenges as
 // team contracts: a few seconds to get ready, then one small task for both
-// teams, and the first player to do it wins it for their team.
+// teams, and the first player to do it wins it for their team. With one team
+// playing everyone who does it in time is paid (sidequest-coop.sp, #1663).
 //   typeword  type the five words in chat
 //   reverse   type the word backwards in chat (#180)
 //   math      a sum of two numbers in chat
@@ -70,16 +71,10 @@ static void SideQuestQuick_Open()
 {
 	s_iSqQuickPhase = SQ_QUICK_OPEN;
 	Titan_PrintPlainAll("%sGo\x01: %s", QL_COLOR_MYTHIC, g_sSqQuickTask);
-	if (SideQuestQuick_IsMenu())
+	if (SideQuest_IsMenuKind(g_iSqKind))
 	{
 		SideQuestAsk_Open(g_sSqQuickTask, SideQuest_Left());
 	}
-}
-
-/** A kind answered in the menu. */
-static bool SideQuestQuick_IsMenu()
-{
-	return g_iSqKind >= SQ_KIND_MEMORY && g_iSqKind <= SQ_KIND_SENTENCE;
 }
 
 int SideQuestQuick_Tick(bool timeUp, char[] status, int maxlen, char[] why, int whyLen)
@@ -117,7 +112,20 @@ int SideQuestQuick_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 			strcopy(status, maxlen, "Get ready");
 		}
 	}
-	if (timeUp || (s_iSqQuickPhase == SQ_QUICK_OPEN && SideQuestQuick_IsMenu() && SideQuestAsk_Tick()))
+	bool open = s_iSqQuickPhase == SQ_QUICK_OPEN;
+	bool over = timeUp || (open && SideQuest_IsMenuKind(g_iSqKind) && SideQuestAsk_Tick());
+	if (!g_bSqRace)
+	{
+		if (SideQuestCoop_Decide(over, why, whyLen) > 0)
+		{
+			return 1;
+		}
+		if (open)
+		{
+			SideQuestCoop_Progress(status, maxlen);
+		}
+	}
+	if (over)
 	{
 		strcopy(why, whyLen, timeUp ? "nobody did it in time" : "nobody got it right");
 		return -1;

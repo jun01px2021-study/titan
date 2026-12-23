@@ -73,6 +73,9 @@ stock char g_sSqKindTitles[SQ_KIND_COUNT][] = { "ESCORT THE CIVILIAN", "PROTECT 
 	"DEFEND THE FORT",
 	"TARGET ELIMINATION", "QUIZ", "TYPE THE WORD", "QUICK MATHS", "LONG SUM", "CLASS CHANGE", "TAUNT RACE", "BUILD RACE", "TRICK KILL", "GRAB A PACK", "REMEMBER THE ORDER", "SPOT THE WORD", "ODD WORD OUT", "FIND THE SENTENCE", "REVERSE WORD" };
 
+// The modes each kind fits (#1663).
+#include "sidequest-modes.sp"
+
 // Classes by TFClassType, for "Destroy 1 Heavy" and "Destroy 6 Heavies".
 stock char g_sSqClassNames[10][] = { "Enemy", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
 stock char g_sSqClassPlurals[10][] = { "Enemies", "Scouts", "Snipers", "Soldiers", "Demomen", "Medics", "Heavies", "Pyros", "Spies", "Engineers" };
@@ -309,13 +312,6 @@ stock bool SideQuest_BarFree(int current, int written, bool valveBoss)
 stock bool SideQuest_IsPurchase(int creditsBefore, int creditsAfter)
 {
 	return creditsAfter < creditsBefore;
-}
-
-/** Kinds that need MvM's robots and waves (#1086, #1087, #1088, #1090, #1181, #1182, #1183): elsewhere they are not offered. */
-stock bool SideQuest_MvMOnly(int kind)
-{
-	return kind == SQ_KIND_GIANT || kind == SQ_KIND_MONEY || kind == SQ_KIND_BUSTER || kind == SQ_KIND_NOUPGRADES
-		|| kind == SQ_KIND_NEST || kind == SQ_KIND_TANK || kind == SQ_KIND_SNIPER;
 }
 
 /**

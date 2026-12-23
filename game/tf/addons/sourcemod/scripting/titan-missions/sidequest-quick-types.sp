@@ -51,7 +51,7 @@ static void SideQuestQuick_DrawMenu()
 			SideQuestAsk_Add(g_sSqQuickStudy);
 			SideQuestQuick_Fill();
 			strcopy(g_sSqQuickTask, sizeof(g_sSqQuickTask), "Which order was it?");
-			strcopy(g_sSqGoal, SQ_GOAL_LEN, "Remember the order of the classes, then pick it first");
+			strcopy(g_sSqGoal, SQ_GOAL_LEN, g_bSqRace ? "Remember the order of the classes, then pick it first" : "Remember the order of the classes, then pick it");
 		}
 		case SQ_KIND_SEEN:
 		{
@@ -60,7 +60,7 @@ static void SideQuestQuick_DrawMenu()
 			SideQuestAsk_Add(words[GetRandomInt(0, sizeof(words) - 1)]);
 			SideQuestQuick_Fill();
 			strcopy(g_sSqQuickTask, sizeof(g_sSqQuickTask), "Which word was there?");
-			strcopy(g_sSqGoal, SQ_GOAL_LEN, "Remember the words, then be first to pick the one that was there");
+			strcopy(g_sSqGoal, SQ_GOAL_LEN, g_bSqRace ? "Remember the words, then be first to pick the one that was there" : "Remember the words, then pick the one that was there");
 		}
 		case SQ_KIND_UNSEEN:
 		{
@@ -77,7 +77,7 @@ static void SideQuestQuick_DrawMenu()
 				SideQuestAsk_Add(words[i]);
 			}
 			strcopy(g_sSqQuickTask, sizeof(g_sSqQuickTask), "Which word was NOT there?");
-			strcopy(g_sSqGoal, SQ_GOAL_LEN, "Remember the words, then be first to pick the one that was not there");
+			strcopy(g_sSqGoal, SQ_GOAL_LEN, g_bSqRace ? "Remember the words, then be first to pick the one that was not there" : "Remember the words, then pick the one that was not there");
 		}
 		case SQ_KIND_SENTENCE:
 		{
@@ -98,7 +98,7 @@ static void SideQuestQuick_DrawMenu()
 				}
 			}
 			FormatEx(g_sSqQuickTask, sizeof(g_sSqQuickTask), "Pick the line with the word '%s'", word);
-			strcopy(g_sSqGoal, SQ_GOAL_LEN, "Be the first to find the line with the word in it");
+			SideQuest_AskGoal(g_bSqRace, "find the line with the word in it", g_sSqGoal, SQ_GOAL_LEN);
 		}
 	}
 }
@@ -155,14 +155,14 @@ bool SideQuestQuick_Draw(char[] why, int maxlen)
 		{
 			SideQuestWords_Some(5, g_sSqQuickAnswer, sizeof(g_sSqQuickAnswer));
 			FormatEx(g_sSqQuickTask, sizeof(g_sSqQuickTask), "Type in chat: %s", g_sSqQuickAnswer);
-			strcopy(g_sSqGoal, SQ_GOAL_LEN, "Be the first to type the words in chat");
+			SideQuest_AskGoal(g_bSqRace, "type the words in chat", g_sSqGoal, SQ_GOAL_LEN);
 		}
 		case SQ_KIND_REVERSE:
 		{
 			SideQuestWords_Some(1, text, sizeof(text));
 			SideQuest_Reverse(text, g_sSqQuickAnswer, sizeof(g_sSqQuickAnswer));
 			FormatEx(g_sSqQuickTask, sizeof(g_sSqQuickTask), "Type backwards in chat: %s", text);
-			strcopy(g_sSqGoal, SQ_GOAL_LEN, "Be the first to type the word backwards in chat");
+			SideQuest_AskGoal(g_bSqRace, "type the word backwards in chat", g_sSqGoal, SQ_GOAL_LEN);
 		}
 		case SQ_KIND_MATH, SQ_KIND_MATHLONG:
 		{
@@ -171,30 +171,34 @@ bool SideQuestQuick_Draw(char[] why, int maxlen)
 				: SideQuest_MathLong(GetRandomInt(0, 3), GetRandomInt(0, 9999), GetRandomInt(0, 9999), GetRandomInt(0, 9999), text, sizeof(text));
 			IntToString(answer, g_sSqQuickAnswer, sizeof(g_sSqQuickAnswer));
 			FormatEx(g_sSqQuickTask, sizeof(g_sSqQuickTask), "Answer in chat: %s", text);
-			strcopy(g_sSqGoal, SQ_GOAL_LEN, "Be the first to answer the sum in chat");
+			SideQuest_AskGoal(g_bSqRace, "answer the sum in chat", g_sSqGoal, SQ_GOAL_LEN);
 		}
 		case SQ_KIND_CLASS:
 		{
 			g_iSqQuickWhat = SideQuestWords_RareClass(text, sizeof(text));
 			FormatEx(g_sSqQuickTask, sizeof(g_sSqQuickTask), "Switch your class to %s", text);
-			strcopy(g_sSqGoal, SQ_GOAL_LEN, "Be the first to switch to the class asked for");
+			SideQuest_AskGoal(g_bSqRace, "switch to the class asked for", g_sSqGoal, SQ_GOAL_LEN);
 		}
 		case SQ_KIND_TAUNT:
 		{
 			strcopy(g_sSqQuickTask, sizeof(g_sSqQuickTask), "Taunt now");
-			strcopy(g_sSqGoal, SQ_GOAL_LEN, "Be the first to taunt");
+			SideQuest_AskGoal(g_bSqRace, "taunt", g_sSqGoal, SQ_GOAL_LEN);
 		}
 		case SQ_KIND_BUILD:
 		{
 			g_iSqQuickWhat = GetRandomInt(SQ_BUILD_ANY, SQ_BUILD_TELEPORTER);
 			strcopy(g_sSqQuickTask, sizeof(g_sSqQuickTask), s_sSqBuildTasks[g_iSqQuickWhat]);
-			strcopy(g_sSqGoal, SQ_GOAL_LEN, "Be the first to build what is asked for");
+			SideQuest_AskGoal(g_bSqRace, "build what is asked for", g_sSqGoal, SQ_GOAL_LEN);
 		}
 		case SQ_KIND_KILLTYPE:
 		{
 			g_iSqQuickWhat = GetRandomInt(SQ_KILL_ANY, SQ_KILL_TAUNT);
+			if (!g_bSqRace && g_iSqQuickWhat != SQ_KILL_MELEE)
+			{
+				g_iSqQuickWhat = SQ_KILL_ANY; // the whole team does it: a kill every class can get
+			}
 			strcopy(g_sSqQuickTask, sizeof(g_sSqQuickTask), s_sSqKillTasks[g_iSqQuickWhat]);
-			strcopy(g_sSqGoal, SQ_GOAL_LEN, "Be the first to get the kill asked for");
+			SideQuest_AskGoal(g_bSqRace, "get the kill asked for", g_sSqGoal, SQ_GOAL_LEN);
 		}
 		case SQ_KIND_PACK:
 		{
@@ -209,7 +213,7 @@ bool SideQuestQuick_Draw(char[] why, int maxlen)
 				return false;
 			}
 			strcopy(g_sSqQuickTask, sizeof(g_sSqQuickTask), s_sSqPackTasks[g_iSqQuickWhat]);
-			strcopy(g_sSqGoal, SQ_GOAL_LEN, "Be the first to pick up the pack asked for");
+			SideQuest_AskGoal(g_bSqRace, "pick up the pack asked for", g_sSqGoal, SQ_GOAL_LEN);
 		}
 		default:
 		{

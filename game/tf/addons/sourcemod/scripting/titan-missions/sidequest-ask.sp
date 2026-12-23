@@ -3,7 +3,8 @@
 // answers in a random order, for every human on RED or BLU, whichever team was
 // drawn. One chance each, in the menu or by typing the answer in chat; the
 // first right answer wins it for that player's team, and teammates who were
-// right before the contract ends are paid too. Only an answer or closing the
+// right before the contract ends are paid too; with one team playing everyone
+// who is right is paid (sidequest-coop.sp, #1663). Only an answer or closing the
 // menu uses up the chance: when another menu took its place, it comes back.
 
 #define SQ_ASK_MOST 7
@@ -117,7 +118,7 @@ static void SideQuestAsk_Answer(int client, bool right)
 		SideQuestKills_First(client);
 		return;
 	}
-	Titan_PrintPlain(client, "Not right. Your team can still win it.");
+	Titan_PrintPlain(client, g_bSqRace ? "Not right. Your team can still win it." : "Not right. Everyone who gets it right still earns the reward.");
 }
 
 /** A chat line while the question is open: one of its answers counts as picked. */
