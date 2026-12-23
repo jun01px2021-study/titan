@@ -105,7 +105,8 @@ jobs:
       # asks for it comes from tauri-build, for the test program too.
       - name: Idle mode's tests, also those for this machine only
         working-directory: apps/desktop/src-tauri
-        run: cargo test --locked --lib idle:: -- --include-ignored
+        run: |
+          cargo test --locked --lib idle:: -- --include-ignored
 
   # RustSec advisories (vulnerable, unmaintained, yanked), licenses, banned
   # sources and wildcard requirements for the locked Rust tree, against
