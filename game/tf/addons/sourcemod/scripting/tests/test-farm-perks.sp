@@ -1,0 +1,102 @@
+// Tests of the farm perks of the Idle server: which perks work, which time runs down, the prices, the line
+// (game/server/plugins/achievement_strange/farm_pure.sp, titantf/titan#1754). Run by `bun run game:test:sm`.
+#pragma semicolon 1
+#pragma newdecls required
+
+#include <sourcemod>
+
+#include "harness.sp"
+#include "../../../../../server/plugins/achievement_strange/farm_pure.sp"
+
+public Plugin myinfo =
+{
+	name = "Titan tests: farm perks",
+	author = "Titan",
+	description = "SourceMod tests of achievement_strange/farm_pure.sp",
+	version = "1.0.0",
+	url = "https://titan.tf"
+};
+
+#define RATE (1 << FarmPerk_Rate)
+#define GOD  (1 << FarmPerk_God)
+
+public void OnPluginStart()
+{
+	Tests_Begin("farm-perks");
+	Tests_Run("Farm_Cost", Test_Cost);
+	Tests_Run("Farm_NextRate", Test_Rate);
+	Tests_Run("Farm_Active", Test_Active);
+	Tests_Run("Farm_Running", Test_Running);
+	Tests_Run("Farm_Line", Test_Line);
+	Tests_Run("Farm_MinutesText", Test_Minutes);
+	Tests_End();
+}
+
+void Test_Cost()
+{
+	AssertEq("a minute of one perk", Farm_Cost(FarmPerk_God + 1, 1), 100);
+	AssertEq("10 hours of one perk", Farm_Cost(FarmPerk_God + 1, 600), 60000);
+	AssertEq("all perks cost double", Farm_Cost(FARM_POOL_ALL, 600), 120000);
+}
+
+void Test_Rate()
+{
+	AssertEq("the next one", Farm_NextRate(5), 7);
+	AssertEq("a rate that is not in the list", Farm_NextRate(4), 5);
+	AssertEq("from the last to the first", Farm_NextRate(10), 2);
+}
+
+void Test_Active()
+{
+	int left[FARM_POOLS];
+	AssertEq("nothing without time", Farm_Active(FARM_ALL_PERKS, false, left), 0);
+	AssertEq("Titan+ needs no time", Farm_Active(FARM_ALL_PERKS, true, left), FARM_ALL_PERKS);
+	AssertEq("Titan+ keeps what is off, off", Farm_Active(GOD, true, left), GOD);
+	left[FarmPerk_God + 1] = 60;
+	AssertEq("only the perk with time", Farm_Active(FARM_ALL_PERKS, false, left), GOD);
+	AssertEq("not a perk that is off", Farm_Active(RATE, false, left), 0);
+	left[FARM_POOL_ALL] = 60;
+	AssertEq("time for all works for each perk", Farm_Active(RATE | GOD, false, left), RATE | GOD);
+}
+
+void Test_Running()
+{
+	int left[FARM_POOLS];
+	left[FarmPerk_God + 1] = 60;
+	left[FarmPerk_Rate + 1] = 30;
+	AssertEq("nothing works, nothing runs", Farm_Running(0, false, left), 0);
+	AssertEq("Titan+ uses no time", Farm_Running(GOD, true, left), 0);
+	int running = Farm_Running(RATE | GOD, false, left);
+	AssertEq("each perk has its own time", running, (1 << (FarmPerk_Rate + 1)) | (1 << (FarmPerk_God + 1)));
+	AssertEq("the one that ends first", Farm_FirstToEnd(running, left), FarmPerk_Rate + 1);
+	left[FARM_POOL_ALL] = 600;
+	AssertEq("time for all goes first", Farm_Running(RATE | GOD, false, left), 1 << FARM_POOL_ALL);
+	AssertEq("nothing ends when nothing runs", Farm_FirstToEnd(0, left), -1);
+}
+
+void Test_Line()
+{
+	int left[FARM_POOLS];
+	char text[64];
+	left[FarmPerk_God + 1] = 3725;
+	Farm_Line(GOD, false, left, text, sizeof(text));
+	AssertStrEq("one perk", text, "God mode: 1:02:05 left");
+	left[FARM_POOL_ALL] = 545;
+	Farm_Line(GOD, false, left, text, sizeof(text));
+	AssertStrEq("all perks", text, "All perks: 9:05 left");
+	Farm_Line(GOD, true, left, text, sizeof(text));
+	AssertStrEq("Titan+", text, "Farm perks on (Titan+)");
+	Farm_Line(0, true, left, text, sizeof(text));
+	AssertStrEq("no perk works", text, "");
+}
+
+void Test_Minutes()
+{
+	char text[24];
+	Farm_MinutesText(30, text, sizeof(text));
+	AssertStrEq("minutes", text, "30 minutes");
+	Farm_MinutesText(60, text, sizeof(text));
+	AssertStrEq("one hour", text, "1 hour");
+	Farm_MinutesText(600, text, sizeof(text));
+	AssertStrEq("hours", text, "10 hours");
+}

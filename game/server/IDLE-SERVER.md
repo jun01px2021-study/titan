@@ -37,6 +37,22 @@ update never adds a plugin that a server does not have.
   The names and ranks are in `strange_data.sp`; run `bun run game:strange <tf folder>` after a TF2 update that adds
   weapons. The log shows `Strange display: on, tf2attributes is loaded` on every map start.
 
+### Farm perks
+
+`!farmshop` sells time for perks that help to farm strange kills (titantf/titan#1754): rate of fire, infinite
+ammo, god mode, crits, speed and the teleport `!farmspot` to the AFK targets. The prices and rules are in
+`packages/game-contract/src/domains/farm-perks.ts`; the website charges and keeps the time, the plugin
+(`farm_perks.sp`, `farm_shop.sp`, `farm_menu.sp`, `farm_spot.sp`) shows it and makes the perks work. Titan+ has all of them free.
+
+- Time runs down only while the player is not AFK and has the perk on. The plugin reports the seconds with the
+  counter `farmtime:<perk>`, so a restart loses a few seconds at most, in the player's favour.
+- An AFK player never has god mode. On the target spot they earn 1 minute of all perks for every 10, up to 60 a
+  UTC day.
+- It needs `tf2attributes`, like the strange display. Kills still pay nothing.
+- `include/titan/idle_farm.inc` tells other plugins who stands on the target spot.
+- The log shows `Farm perks: on, 6 perks` on every map start, `Farm perks: first use` once a map, and a line for
+  each purchase.
+
 `sm_mod_enabled 0` turns it off, `sm_mod_flag` limits the two commands to an admin flag, and
 `configs/strange_config.txt` has the rest. The log shows `Achievements and strange farming: on` on every map start.
 

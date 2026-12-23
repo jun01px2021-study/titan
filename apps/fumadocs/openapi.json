@@ -38902,6 +38902,53 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/players/{steamId64}/farm/perks": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_farm_perks",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"earnedToday": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"mask": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"plus": {"type":"boolean"},
+										"pools": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"seconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["id","seconds"],"additionalProperties":false}},
+										"rate": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"targetSeconds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["earnedToday","gems","mask","plus","pools","rate","targetSeconds"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`NOT_PRESENT`; `FORBIDDEN_CAPABILITY`",
+						"x-error-codes": ["NOT_PRESENT","FORBIDDEN_CAPABILITY"]
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`PLAYER_NOT_FOUND`",
+						"x-error-codes": ["PLAYER_NOT_FOUND"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "A player's farm perk time on the Idle server (for !farmshop)",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/players/{steamId64}/favorite-servers": {
 			"get": {
 				"operationId": "get_api_game_v1_players_steamId64_favorite_servers",

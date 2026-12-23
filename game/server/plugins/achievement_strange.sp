@@ -10,6 +10,8 @@
  *   sm_giveitems  Unlocks the item achievements for the player who runs it.
  *   Both must be typed twice within 15 seconds: unlocked achievements cannot be locked again.
  *   sm_strangehud Shows or hides the rank and kills of the strange weapon in hand (strange_hud.sp).
+ *   sm_farmshop   Farm perks for gems, free with Titan+ (farm_shop.sp, farm_menu.sp, farm_perks.sp).
+ *   sm_farmspot   The perk Teleport: to the AFK targets (farm_spot.sp).
  *
  * Cvars (the only two):
  *   sm_mod_enabled  1 = on, 0 = off (both the commands and the idle teleport).
@@ -49,8 +51,11 @@
 #define TITAN_AFK_WATCH // TitanAfk_OnChanged in achievement_strange/idle.sp
 #include <titan/afk>
 #include <titan/autoplay>
+#include <titan/common/chat>
+#include <titan/events/farm>
+#include <titan/idle_farm>
 
-#define PLUGIN_VERSION "1.1.0"
+#define PLUGIN_VERSION "1.2.0"
 #define CONFIG_PATH    "configs/strange_config.txt"
 #define PREFIX         TITAN_TAG
 
@@ -144,13 +149,14 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 		strcopy(error, err_max, "This plugin works only in Team Fortress 2.");
 		return APLRes_Failure;
 	}
+	FarmPerks_Natives();
 	return APLRes_Success;
 }
 
 public Plugin myinfo = {
 	name = "Instant Achievement + Strange Farming",
 	author = "Kuroiwa, WOLFA22, Mitchell",
-	description = "Idle server: !giveall and !giveitems unlock achievements for the player who runs them; AFK players are sent to the opposing spawn. A display shows the rank and kills of a strange weapon.",
+	description = "Idle server: !giveall and !giveitems unlock achievements for the player who runs them; AFK players are sent to the opposing spawn. A display shows the rank and kills of a strange weapon. !farmshop has farm perks.",
 	version = PLUGIN_VERSION,
 	url = ""
 };
@@ -168,11 +174,17 @@ public void OnPluginStart()
 	HookEvent("player_death", Event_DeathPre, EventHookMode_Pre);
 
 	g_HudSync = CreateHudSynchronizer();
-	StrangeHud_Init();
-
 	for (int i = 1; i <= MaxClients; i++) {
 		ResetClient(i);
 	}
+	StrangeHud_Init();
+	FarmShop_Init();
+	FarmPerks_Init();
+}
+
+public void OnPluginEnd()
+{
+	FarmPerks_End();
 }
 
 public void OnMapStart()
@@ -199,6 +211,7 @@ public void OnConfigsExecuted()
 	LogMessage("Achievements and strange farming: %s (idle server, %d passes, idle settings %d)",
 		g_cvEnabled.BoolValue ? "on" : "off (sm_mod_enabled)", REPEAT_COUNT, g_IdleConfig);
 	StrangeHud_Start();
+	FarmPerks_Start();
 	// Loaded in the middle of a map: the players who are AFK already.
 	for (int i = 1; i <= MaxClients; i++) {
 		StartIdle(i);
@@ -224,6 +237,7 @@ public void OnClientPutInServer(int client)
 {
 	ResetClient(client);
 	StrangeHud_Join(client);
+	FarmPerks_Join(client);
 }
 
 void ResetClient(int client)
@@ -256,3 +270,7 @@ bool IsUnlocking(int client)
 #include "achievement_strange/achievements.sp"
 #include "achievement_strange/idle.sp"
 #include "achievement_strange/strange_hud.sp"
+#include "achievement_strange/farm_perks.sp"
+#include "achievement_strange/farm_shop.sp"
+#include "achievement_strange/farm_menu.sp"
+#include "achievement_strange/farm_spot.sp"

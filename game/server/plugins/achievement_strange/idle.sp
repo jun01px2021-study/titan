@@ -67,6 +67,10 @@ void ReturnFromIdle(int client)
 	if (!IsPlayerAlive(client)) {
 		return; // titan-server respawns them
 	}
+	if (FarmPerks_IsHired(client)) {
+		SetEntityMoveType(client, MOVETYPE_WALK); // paid to stand here (#1758): stays in place, and can walk away
+		return;
+	}
 	if (g_IdleConfig & IDLE_RespawnPlayerOnReturn) {
 		TF2_RespawnPlayer(client);
 	} else {

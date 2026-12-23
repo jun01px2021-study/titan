@@ -1824,7 +1824,7 @@ is in brackets where it is not obvious.
 - **farm** (Titan Farm, `titan-farm`)
   - events: `farm.plant`, `farm.water`, `farm.harvest` (all imm) [value]: the same rules as
     `/api/farm`; the crop leaves the plot in one conditional update, so it pays once
-  - endpoints: `GET /players/:steamId64/farm` (the `!farm` menu; private read: the player must be present on the calling server)
+  - endpoints: `GET /players/:steamId64/farm` (the `!farm` menu; private read: the player must be present on the calling server); farm perks of the Idle server (`achievement_strange`, #1754): `farm.perks.buy` (imm) [value], `farm.perks.set` [settings], the counter `farmtime:<perk>` (seconds used, or stood as a target) and `GET /players/:steamId64/farm/perks` (private read)
 - **maps** (map database, `titan-maps`)
   - events: `maps.loaded`, `maps.playtime`, `maps.round.end`, `maps.kills`, `maps.objective`
     [progress; only official servers' reports are counted], `maps.rate` (imm) [social],

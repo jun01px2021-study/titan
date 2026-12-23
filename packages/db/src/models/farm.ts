@@ -112,3 +112,38 @@ export const FarmFriendWaterModel = defineModel(
 	"FarmFriendWater",
 	farmFriendWaterSchema
 );
+
+/**
+ * Farm perks of the Idle server (`!farmshop`, #1754): the time left per perk
+ * and what the player switched on. Every write locks the row first, inside
+ * the event's transaction.
+ */
+const farmPerkTimeSchema = new Schema(
+	{
+		earnDay: { default: "", type: String },
+		/** Seconds of farm time earned as a target on `earnDay`. */
+		earnedSeconds: { default: 0, type: Number },
+		/** Bit mask of the perks switched on (`FARM_PERKS` order). */
+		mask: { default: 0, type: Number },
+		rate: { default: 5, type: Number },
+		/** Seconds left, by perk id; `all` is time of every perk together. */
+		seconds: { default: () => ({}), type: Map, of: Number },
+		/** When `mask` and `rate` were last chosen. */
+		setAt: { default: null, type: Date },
+		steamId: { required: true, type: String },
+		/** Seconds as a target not yet paid. */
+		targetSeconds: { default: 0, type: Number },
+		userId: { required: true, type: Schema.Types.ObjectId },
+		/** Bumped by every write: the row's lock. */
+		v: { default: 0, type: Number },
+	},
+	{ collection: "farm_perk_times", timestamps: true, versionKey: false }
+);
+farmPerkTimeSchema.index({ userId: 1 }, { unique: true });
+farmPerkTimeSchema.index({ steamId: 1 }, { unique: true });
+
+export const FarmPerkTimeModel = defineModel(
+	"FarmPerkTime",
+	farmPerkTimeSchema
+);
+export type FarmPerkTime = InferSchemaType<typeof farmPerkTimeSchema>;

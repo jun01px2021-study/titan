@@ -44,6 +44,8 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `economy.loot` | [economy](./api/economy.md) | `value` | no |
 | `economy.rebirth` | [economy](./api/economy.md) | `value` | yes |
 | `farm.harvest` | [farm](./api/farm.md) | `value` | yes |
+| `farm.perks.buy` | [farm](./api/farm.md) | `value` | yes |
+| `farm.perks.set` | [farm](./api/farm.md) | `settings` | no |
 | `farm.plant` | [farm](./api/farm.md) | `value` | yes |
 | `farm.water` | [farm](./api/farm.md) | `value` | yes |
 | `items.delete` | [items](./api/items.md) | `value` | no |

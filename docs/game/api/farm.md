@@ -189,6 +189,167 @@ Result:
 }
 ```
 
+### `farm.perks.buy`
+
+Buy minutes of a farm perk with gems (100 a minute, 200 for all perks together; ledger reason farm.perks) and switch it on. Only from an idle server: NOT_IDLE_SERVER. PLUS_INCLUDED while Titan+ is active, INSUFFICIENT_FUNDS without the gems.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | yes | 20 s | player | 1 | 30/min per player, 600/min per server | 400 d | achievement_strange |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "perk": {
+      "type": "string",
+      "enum": [
+        "all",
+        "fire_rate",
+        "ammo",
+        "god",
+        "crit",
+        "speed",
+        "teleport"
+      ]
+    }
+  },
+  "required": [
+    "minutes",
+    "perk"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "costGems": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "state": {
+      "type": "object",
+      "properties": {
+        "earnedToday": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "gems": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "mask": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "plus": {
+          "type": "boolean"
+        },
+        "pools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "seconds": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "seconds"
+            ]
+          }
+        },
+        "rate": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "targetSeconds": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "earnedToday",
+        "gems",
+        "mask",
+        "plus",
+        "pools",
+        "rate",
+        "targetSeconds"
+      ]
+    }
+  },
+  "required": [
+    "costGems",
+    "state"
+  ]
+}
+```
+
+### `farm.perks.set`
+
+Keep which farm perks the player has switched on (bit mask) and the rate of fire. The newest choice wins; an older one that arrives late changes nothing.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `settings` | no | – | player | 1 | 30/min per player, 600/min per server | 30 d, payload 24 h | achievement_strange |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "mask": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 63
+    },
+    "rate": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 10
+    }
+  },
+  "required": [
+    "mask",
+    "rate"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
 ### `farm.plant`
 
 Plant a seed from the player's bag in their empty field (same rules as POST /api/farm/plant). FIELD_IN_USE while a crop grows, NO_SEED without a seed of that crop, UNKNOWN_CROP for an id outside the catalogue.
@@ -521,7 +682,9 @@ Result:
 
 ## Counter prefixes
 
-_None declared yet._
+| prefix | examples | owned id | cap | description |
+|---|---|---|---|---|
+| `farmtime` | `farmtime:all`, `farmtime:fire_rate`, `farmtime:target` | no | 60/min + 30, 86400/day | Seconds of farm perks used on an idle server: `farmtime:all` or `farmtime:<perk>` comes off the time left (never below 0; nothing with active Titan+). `farmtime:target` is time an AFK player stood on the target spot: every 10 minutes give 1 minute of all perks, at most 60 a UTC day (notice `farm.perkTime`). Ignored on every other server. |
 
 ## XP reasons
 

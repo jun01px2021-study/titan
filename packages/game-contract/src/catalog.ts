@@ -143,6 +143,8 @@ export const COUNTER_PREFIXES = {
 	legend: "presentation-gamemodes",
 	/** Foundation self-test counters (`sm_titanapi_selftest`); applied on `dev` servers only. */
 	debug: "foundation",
+	/** Farm perk time used, and time stood as a target, on the Idle server (#1754). */
+	farmtime: "farm",
 	mission: "quests-law",
 	playtime: "players-chat",
 	quest: "quests-law",

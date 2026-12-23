@@ -15,6 +15,16 @@
 #define TITAN_EV_FARM_HARVEST_CLASS "value"
 #define TITAN_EV_FARM_HARVEST_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
 
+// farm.perks.buy [value] immediate, v1
+#define TITAN_EV_FARM_PERKS_BUY "farm.perks.buy"
+#define TITAN_EV_FARM_PERKS_BUY_CLASS "value"
+#define TITAN_EV_FARM_PERKS_BUY_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
+// farm.perks.set [settings], v1
+#define TITAN_EV_FARM_PERKS_SET "farm.perks.set"
+#define TITAN_EV_FARM_PERKS_SET_CLASS "settings"
+#define TITAN_EV_FARM_PERKS_SET_FLAGS TitanEmit_Default
+
 // farm.plant [value] immediate, v1
 #define TITAN_EV_FARM_PLANT "farm.plant"
 #define TITAN_EV_FARM_PLANT_CLASS "value"
@@ -24,3 +34,6 @@
 #define TITAN_EV_FARM_WATER "farm.water"
 #define TITAN_EV_FARM_WATER_CLASS "value"
 #define TITAN_EV_FARM_WATER_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
+// ---- counter prefixes (TitanAPI_AddCounter keys) ----
+#define TITAN_COUNTER_FARMTIME "farmtime"

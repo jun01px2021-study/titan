@@ -6,6 +6,7 @@
 // - found seeds from play time: a listener on players-chat's `onPlaytime`
 //   (the clamped seconds of each counters flush, AFK included, #799), with a
 //   `farm.seedFound` notice per find.
+// The farm perks of the Idle server (`!farmshop`, #1754) are in ./perks.ts.
 // Time is the server's (`receivedAt`), never the plugin's clock. The read
 // endpoint lives in routes/game/domains/farm.ts.
 import type { ArcadePlayAction } from "@hype/contracts/arcade-play";
@@ -27,6 +28,7 @@ import { actor } from "../casino/common";
 import { type EventCtx, registerEvent } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { onPlaytime } from "../players-chat";
+import { registerFarmPerks } from "./perks";
 import { gameFarmState } from "./state";
 
 const WATER_AMOUNT = { all: "all", one: 1, ten: 10 } as const;
@@ -70,6 +72,7 @@ export function register(): void {
 		return;
 	}
 	registered = true;
+	registerFarmPerks();
 
 	registerEvent(farmPlant, async (ctx, p) => {
 		const player = actor(ctx);

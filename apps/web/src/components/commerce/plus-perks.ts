@@ -55,6 +55,14 @@ export const GAME_PERKS: Perk[] = [
 		title: "Custom tag",
 	},
 	{
+		art: "/art/tf2/wrench.webp",
+		command: "!farmshop, !farmspot",
+		description:
+			"Level strange weapons faster on the Idle server: up to 10 times the rate of fire, infinite ammo, god mode, crits, speed and a teleport to the targets. Free while your Titan+ is active.",
+		rarity: "epic",
+		title: "Farm perks",
+	},
+	{
 		art: "/art/tf2/paint-team-spirit.webp",
 		command: "!hudcolor",
 		description:

@@ -119,6 +119,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		text: "Withdrew gems",
 	},
 	"farm.harvest": { group: "rewards", text: "Farm harvest" },
+	"farm.perks": { group: "shop", text: "Bought farm perks" },
 	"farm.seed_buy": { group: "shop", text: "Bought farm seeds" },
 	"fortune.map_reward": { group: "rewards", text: "Arcade map reward" },
 	"game:battlepass.levelUp": { group: "rewards", text: "Battle pass level" },

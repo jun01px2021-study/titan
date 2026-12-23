@@ -42,6 +42,8 @@ const EXTERNAL_COMMANDS: Record<string, string> = {
 	call: "old name of /calladmin, mentioned as such",
 	calladmin: "CallAdmin (game/vendor/plugins.json)",
 	dp: "old Novus HUD command, documented as gone",
+	farmshop: "Idle server (game/server/plugins/achievement_strange.sp)",
+	farmspot: "Idle server (game/server/plugins/achievement_strange.sp)",
 	freerun: "deathrun gamemode plugin, not vendored (attributed on the page)",
 	glow: "old outline command, documented as gone",
 	hudpos: "old Novus HUD command, documented as gone",
