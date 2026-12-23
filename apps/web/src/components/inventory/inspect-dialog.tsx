@@ -46,6 +46,7 @@ import {
 } from "@/components/items/brand-cards/brand-card-reveal";
 import { ItemDetailsBlock, WeaponStats } from "@/components/items/item-details";
 import { TypeExplanation } from "@/components/items/item-type-info";
+import { OwnershipLine } from "@/components/items/ownership-line";
 import { ItemPlaceLinks } from "@/components/items/places/item-place-links";
 import { asPresent } from "@/components/items/present";
 import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
@@ -165,6 +166,7 @@ export function InspectDialog({
 							onDone={close}
 							onRedeemed={brandReveal.reveal}
 							owner={data.owner}
+							ownership={data.ownership}
 						/>
 					) : (
 						<div className="space-y-3">
@@ -189,6 +191,7 @@ export function InspectBody({
 	onDone,
 	onRedeemed,
 	owner,
+	ownership,
 }: {
 	item: InventoryRow;
 	actions: InspectResult["actions"];
@@ -200,6 +203,8 @@ export function InspectBody({
 	onRedeemed?: (reveal: RevealOptions) => void;
 	/** Whose item it is: a medal opens with their levels. */
 	owner?: InspectResult["owner"];
+	/** How many of the item they have and ever had (#1666). */
+	ownership?: InspectResult["ownership"];
 }) {
 	const [equipping, setEquipping] = useState(false);
 	// No opening for a player under 18.
@@ -235,6 +240,7 @@ export function InspectBody({
 			) : (
 				<InspectPicture item={item} />
 			)}
+			<OwnershipLine ownership={ownership} />
 			<ItemDetailsBlock details={details} place="window" wear={item.wear} />
 			{item.head ? <HeadFacts head={item.head} /> : null}
 			{item.description ? (

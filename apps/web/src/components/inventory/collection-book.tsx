@@ -4,11 +4,6 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@hype/ui/components/collapsible";
-import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
@@ -23,20 +18,13 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
 	BookOpenIcon,
 	CheckIcon,
-	ChevronDownIcon,
 	LibraryBigIcon,
 	LockIcon,
-	StarIcon,
 	TriangleAlertIcon,
 } from "lucide-react";
 import type { Route } from "next";
@@ -51,21 +39,25 @@ import { type CollectionView, collectionHref } from "@/config/collection-views";
 import { ApiError, api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
-import {
-	completionPercent,
-	formatPercent,
-	percentTone,
-	visibleSections,
-} from "./constants";
+import { SectionPanel, WeaponsPanel } from "./collection-panels";
+import { formatPercent, percentTone, visibleSections } from "./constants";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 
 import { ItemGrid, ItemGridSkeleton, ItemTile } from "./item-tile";
-import type {
-	CollectionItem,
-	CollectionResponse,
-	CollectionSection,
-	InventoryRow,
-} from "./types";
+import type { CollectionItem, CollectionResponse, InventoryRow } from "./types";
+
+/** Slotted of all, and why another player's copies are not told (#1666). */
+function BookTotal({ data }: { data: CollectionResponse }) {
+	const { name, isOwner, privateInventory } = data.owner;
+	return (
+		<p className="text-muted-foreground text-xs">
+			<Num value={data.count} /> / <Num value={data.total} /> items
+			{privateInventory && !isOwner
+				? `. ${name}'s inventory is private, so how many they have is hidden.`
+				: null}
+		</p>
+	);
+}
 
 /** collection.php + load_collection.php */
 export function CollectionBook({
@@ -188,9 +180,7 @@ export function CollectionBook({
 				kind="items"
 				sets={sections.map((s) => ({ owned: s.count, total: s.total }))}
 			/>
-			<p className="text-muted-foreground text-xs">
-				<Num value={data.count} /> / <Num value={data.total} /> items
-			</p>
+			<BookTotal data={data} />
 			{sections.map((section) => (
 				<SectionPanel
 					canSlot={canSlot}
@@ -200,104 +190,9 @@ export function CollectionBook({
 					wanted={section === opened ? wanted : null}
 				/>
 			))}
+			<WeaponsPanel weapons={data.weapons ?? []} />
 			<SlotDialog item={slotting} onClose={() => setSlotting(null)} />
 		</div>
-	);
-}
-
-/** Brings the tile a link asked for into view, once. */
-const showTile = (node: HTMLElement | null) =>
-	node?.scrollIntoView({ block: "center" });
-
-function SectionPanel({
-	section,
-	canSlot,
-	onSlot,
-	wanted,
-}: {
-	section: CollectionSection;
-	canSlot: boolean;
-	onSlot: (item: CollectionItem) => void;
-	/** The item a link opens this section at. */
-	wanted: string | null;
-}) {
-	const percent = completionPercent(section.count, section.total);
-	return (
-		<Collapsible className="rounded-lg bg-tint" defaultOpen={wanted !== null}>
-			<CollapsibleTrigger className="group flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50">
-				<div className="min-w-0 flex-1">
-					<div className="flex items-center gap-2 font-medium text-sm">
-						{section.title}
-						{section.note ? (
-							<Tooltip>
-								<TooltipTrigger
-									render={<span className="inline-flex text-warning" />}
-								>
-									<StarIcon className="size-3.5 fill-current" />
-								</TooltipTrigger>
-								<TooltipContent className="max-w-64">
-									{section.note}
-								</TooltipContent>
-							</Tooltip>
-						) : null}
-					</div>
-					{section.subtitle ? (
-						<div className="text-muted-foreground text-xs">
-							{section.subtitle}
-						</div>
-					) : null}
-				</div>
-				<span className="font-mono text-muted-foreground text-xs tabular-nums">
-					{section.count}/{section.total}
-				</span>
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<span
-								className={cn(
-									"w-16 text-right font-mono text-xs tabular-nums",
-									percentTone(percent)
-								)}
-							/>
-						}
-					>
-						{formatPercent(percent)}
-					</TooltipTrigger>
-					<TooltipContent>
-						{section.total - section.count} Remaining
-					</TooltipContent>
-				</Tooltip>
-				<ChevronDownIcon className="size-4 text-muted-foreground transition group-data-panel-open:rotate-180" />
-			</CollapsibleTrigger>
-			<CollapsibleContent className="border-t p-3">
-				<ItemGrid>
-					{section.items.map((item) => (
-						<span
-							className="inline-flex"
-							key={item.itemId}
-							ref={item.itemId === wanted ? showTile : undefined}
-						>
-							<ItemTile
-								badge={
-									item.available ? (
-										<span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-warning font-bold text-[10px] text-black">
-											!
-										</span>
-									) : null
-								}
-								item={item}
-								missing={!item.owned}
-								onClick={
-									canSlot && !item.owned ? () => onSlot(item) : undefined
-								}
-								selected={item.itemId === wanted}
-								size="sm"
-							/>
-						</span>
-					))}
-				</ItemGrid>
-			</CollapsibleContent>
-		</Collapsible>
 	);
 }
 

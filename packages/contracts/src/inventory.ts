@@ -131,6 +131,18 @@ export interface LoadoutSlotDef {
 	slot: number;
 }
 
+/**
+ * How many copies of one item a player has and has ever had (#1666). `total`
+ * counts every copy once, the first time it was theirs, and never goes down.
+ */
+export interface ItemOwnership {
+	/** Weapons kept from MvM that broke while they were theirs. */
+	broken: number;
+	/** Copies in the inventory. */
+	now: number;
+	total: number;
+}
+
 export interface InspectResult {
 	actions: {
 		equipSlots: LoadoutSlotDef[];
@@ -145,6 +157,8 @@ export interface InspectResult {
 	details?: ItemDetails | null;
 	item: InventoryRow;
 	owner: InventoryOwner;
+	/** How many of the item its owner has and had (#1666); null for a wrapped present. */
+	ownership?: ItemOwnership | null;
 	/** The same as `item.serial`. */
 	serial?: number | null;
 }
@@ -204,6 +218,8 @@ export interface CollectionItem {
 	itemId: string;
 	name: string;
 	owned: boolean;
+	/** Left out when it was never theirs, and on a private inventory. */
+	ownership?: ItemOwnership;
 	quality: string;
 }
 
@@ -224,6 +240,8 @@ export interface CollectionResponse {
 	sections: CollectionSection[];
 	total: number;
 	view: "book" | "checklist";
+	/** Weapons kept from MvM the player has or had (#1666); not in `total`. */
+	weapons?: CollectionItem[];
 }
 
 /** The card a Series 5 SFM edition is made from (#904). */

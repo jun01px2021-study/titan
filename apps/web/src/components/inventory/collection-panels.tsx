@@ -1,0 +1,211 @@
+"use client";
+
+// The panels of the collection book: one per section, and the weapons kept
+// from MvM. Every tile says how many the player has and has ever had (#1666).
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@hype/ui/components/collapsible";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@hype/ui/components/tooltip";
+import { cn } from "@hype/ui/lib/utils";
+import { ChevronDownIcon, StarIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import {
+	ownershipParts,
+	ownershipText,
+} from "@/components/items/ownership-line";
+import { formatNumber } from "@/lib/format";
+
+import { completionPercent, formatPercent, percentTone } from "./constants";
+import { ItemGrid, ItemTile } from "./item-tile";
+import type { CollectionItem, CollectionSection } from "./types";
+
+/** Brings the tile a link asked for into view, once. */
+const showTile = (node: HTMLElement | null) =>
+	node?.scrollIntoView({ block: "center" });
+
+/**
+ * One item of the book. In colour: slotted (owned, on the checklist). Dimmed
+ * in its frame: had, but not slotted. Dashed and grey: never had.
+ */
+export function BookTile({
+	item,
+	onSlot,
+	wanted = false,
+}: {
+	item: CollectionItem;
+	/** Set when the tile can be slotted. */
+	onSlot?: (item: CollectionItem) => void;
+	/** A link opens the book at this item (#1619). */
+	wanted?: boolean;
+}) {
+	const { ownership } = item;
+	const past = !item.owned && Boolean(ownership);
+	return (
+		<div className="w-20" ref={wanted ? showTile : undefined}>
+			<ItemTile
+				badge={
+					item.available ? (
+						<span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-warning font-bold text-[10px] text-black">
+							!
+						</span>
+					) : null
+				}
+				item={item}
+				missing={!(item.owned || past)}
+				note={ownership ? ownershipText(ownership) : undefined}
+				onClick={onSlot && !item.owned ? () => onSlot(item) : undefined}
+				past={past}
+				selected={wanted}
+			/>
+			{ownership ? (
+				// The tile's own label says the same to a screen reader.
+				<p
+					aria-hidden="true"
+					className="mt-1 text-center text-muted-foreground text-xs tabular-nums leading-tight"
+				>
+					{ownershipParts(ownership).map((part) => (
+						<span className="block" key={part}>
+							{part}
+						</span>
+					))}
+				</p>
+			) : null}
+		</div>
+	);
+}
+
+function BookPanel({
+	aside,
+	children,
+	note,
+	open = false,
+	subtitle,
+	title,
+}: {
+	/** The counts at the end of the heading. */
+	aside: ReactNode;
+	children: ReactNode;
+	note?: string;
+	/** Starts open, for a link to an item in it. */
+	open?: boolean;
+	subtitle?: string;
+	title: string;
+}) {
+	return (
+		<Collapsible className="rounded-lg bg-tint" defaultOpen={open}>
+			<CollapsibleTrigger className="group flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50">
+				<div className="min-w-0 flex-1">
+					<div className="flex items-center gap-2 font-medium text-sm">
+						{title}
+						{note ? (
+							<Tooltip>
+								<TooltipTrigger
+									render={<span className="inline-flex text-warning" />}
+								>
+									<StarIcon className="size-3.5 fill-current" />
+								</TooltipTrigger>
+								<TooltipContent className="max-w-64">{note}</TooltipContent>
+							</Tooltip>
+						) : null}
+					</div>
+					{subtitle ? (
+						<div className="text-muted-foreground text-xs">{subtitle}</div>
+					) : null}
+				</div>
+				{aside}
+				<ChevronDownIcon className="size-4 text-muted-foreground transition group-data-panel-open:rotate-180" />
+			</CollapsibleTrigger>
+			<CollapsibleContent className="border-t p-3">
+				<ItemGrid>{children}</ItemGrid>
+			</CollapsibleContent>
+		</Collapsible>
+	);
+}
+
+export function SectionPanel({
+	section,
+	canSlot,
+	onSlot,
+	wanted,
+}: {
+	section: CollectionSection;
+	canSlot: boolean;
+	onSlot: (item: CollectionItem) => void;
+	/** The item a link opens this section at. */
+	wanted: string | null;
+}) {
+	const percent = completionPercent(section.count, section.total);
+	return (
+		<BookPanel
+			aside={
+				<>
+					<span className="font-mono text-muted-foreground text-xs tabular-nums">
+						{section.count}/{section.total}
+					</span>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<span
+									className={cn(
+										"w-16 text-right font-mono text-xs tabular-nums",
+										percentTone(percent)
+									)}
+								/>
+							}
+						>
+							{formatPercent(percent)}
+						</TooltipTrigger>
+						<TooltipContent>
+							{section.total - section.count} Remaining
+						</TooltipContent>
+					</Tooltip>
+				</>
+			}
+			note={section.note}
+			open={wanted !== null}
+			subtitle={section.subtitle}
+			title={section.title}
+		>
+			{section.items.map((item) => (
+				<BookTile
+					item={item}
+					key={item.itemId}
+					onSlot={canSlot ? onSlot : undefined}
+					wanted={item.itemId === wanted}
+				/>
+			))}
+		</BookPanel>
+	);
+}
+
+/** The weapons kept from MvM the player has or had, broken ones counted. */
+export function WeaponsPanel({ weapons }: { weapons: CollectionItem[] }) {
+	if (weapons.length === 0) {
+		return null;
+	}
+	const sum = (key: "broken" | "total") =>
+		weapons.reduce((n, item) => n + (item.ownership?.[key] ?? 0), 0);
+	const broken = sum("broken");
+	return (
+		<BookPanel
+			aside={
+				<span className="font-mono text-muted-foreground text-xs tabular-nums">
+					{formatNumber(sum("total"))} total
+					{broken > 0 ? `, ${formatNumber(broken)} broke` : null}
+				</span>
+			}
+			subtitle="Kept from Mann vs. Machine. They don't count toward the percentage."
+			title="MvM Weapons"
+		>
+			{weapons.map((item) => (
+				<BookTile item={item} key={item.itemId} />
+			))}
+		</BookPanel>
+	);
+}

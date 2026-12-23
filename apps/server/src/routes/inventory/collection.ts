@@ -53,7 +53,11 @@ export const collectionRoutes = new Hono<AppEnv>()
 			if (view === "checklist" && owner.privateInventory && !owner.isOwner) {
 				throw privateInventory(profile.name);
 			}
-			const book = await collectionBook(profile.userId, view, owner.isOwner);
+			// The book is public; how many they own is part of the inventory.
+			const book = await collectionBook(profile.userId, view, owner.isOwner, {
+				counts: !owner.privateInventory,
+				viewerId: c.get("user")?.id ?? null,
+			});
 			return c.json({ ...book, owner, view });
 		}
 	);

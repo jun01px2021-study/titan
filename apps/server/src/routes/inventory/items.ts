@@ -54,6 +54,7 @@ import {
 	toItemDefView,
 } from "../../services/inventory";
 import { craftBatch } from "../../services/inventory/craft-batch";
+import { itemOwnership } from "../../services/inventory/ownership-counts";
 import { refreshMedalItems } from "../../services/medals/items";
 import { updatedResponse } from "../core/schemas";
 import {
@@ -181,11 +182,16 @@ export const itemRoutes = new Hono<AppEnv>()
 		if (owner.privateInventory && !owner.isOwner) {
 			throw notFound("This item does not exist.");
 		}
+		// No item id: a present, and its counts would name what is inside.
+		const { itemId } = result.item;
 		return c.json({
 			actions: owner.isOwner ? result.actions : null,
 			details: result.details,
 			item: result.item,
 			owner,
+			ownership: itemId
+				? await itemOwnership(result.ownerId, itemId, viewerOf(c)?.id ?? null)
+				: null,
 			serial: result.item.serial,
 		});
 	})

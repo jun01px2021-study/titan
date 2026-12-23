@@ -1,20 +1,23 @@
 // load_collection.php / load_available_items_for_collection.php: the
 // collection book (slotted items) and checklist (owned items) views.
+import type { ItemOwnership } from "@hype/contracts/inventory";
 import {
 	CollectionSlotModel,
 	InventoryItemModel,
 	type mongoose,
 	StoreItemModel,
 } from "@hype/db";
+import { KEPT_WEAPON_ITEM_TYPE } from "@hype/game-contract";
 
 import { type StoreItemLike, toItemDefView } from "./catalog";
-import { storeCatalog } from "./catalog-cache";
+import { type CatalogItem, storeCatalog } from "./catalog-cache";
 import {
 	type BookDef,
 	COLLECTION_SECTIONS,
 	inCollectionBook,
 	sectionMembers,
 } from "./collection-sections";
+import { ownershipCounts } from "./ownership-counts";
 import { ownedCounts } from "./queries";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -26,6 +29,8 @@ export interface CollectionItemView {
 	itemId: string;
 	name: string;
 	owned: boolean;
+	/** Left out when it was never theirs and when the counts are private. */
+	ownership?: ItemOwnership;
 	quality: string;
 }
 
@@ -39,35 +44,57 @@ export interface CollectionSection {
 	total: number;
 }
 
+interface BookOptions {
+	/** Off on a private inventory: how many they own is part of it (#1666). */
+	counts?: boolean;
+	/** Who looks, when it is not the owner. */
+	viewerId?: Id | null;
+}
+
+/** The weapons kept from MvM the player has or had (#1666), by name. */
+const keptWeapons = (
+	catalog: Map<string, CatalogItem>,
+	ownership: Map<string, ItemOwnership>
+): BookDef[] =>
+	[...ownership.keys()]
+		.map((id) => catalog.get(id))
+		.filter((item) => item?.type === KEPT_WEAPON_ITEM_TYPE)
+		.map((item) => toItemDefView(item as CatalogItem))
+		.sort((a, b) => a.name.localeCompare(b.name));
+
 /**
  * load_collection.php. `view` = "book" counts slotted items (collection),
  * "checklist" counts owned items (store_inventory). `available` (owner only)
  * flags missing items the owner has in their inventory. The definitions come
- * from the in-process catalogue, sectioned once per copy of it.
+ * from the in-process catalogue, sectioned once per copy of it. Each item the
+ * player has or had says how many (#1666); kept weapons are a list of their
+ * own that counts for nothing in the percentage.
  */
 export async function collectionBook(
 	userId: Id,
 	view: "book" | "checklist",
-	isOwner: boolean
+	isOwner: boolean,
+	{ counts = true, viewerId = null }: BookOptions = {}
 ) {
-	const [catalog, owned, available] = await Promise.all([
+	const [catalog, slotted, ownership] = await Promise.all([
 		storeCatalog(),
-		ownedCounts(
-			view === "book" ? CollectionSlotModel : InventoryItemModel,
-			userId
-		),
-		isOwner && view === "book"
-			? ownedCounts(InventoryItemModel, userId)
-			: Promise.resolve(new Map<string, number>()),
+		ownedCounts(CollectionSlotModel, userId),
+		counts || isOwner
+			? ownershipCounts(userId, { viewerId: isOwner ? userId : viewerId })
+			: Promise.resolve(new Map<string, ItemOwnership>()),
 	]);
+	const hasNow = (itemId: string) => (ownership.get(itemId)?.now ?? 0) > 0;
 	const toView = (d: BookDef): CollectionItemView => {
-		const isOwned = (owned.get(d.itemId) ?? 0) > 0;
+		const isOwned =
+			view === "book" ? (slotted.get(d.itemId) ?? 0) > 0 : hasNow(d.itemId);
+		const had = ownership.get(d.itemId);
 		return {
-			available: !isOwned && (available.get(d.itemId) ?? 0) > 0,
+			available: isOwner && view === "book" && !isOwned && hasNow(d.itemId),
 			image: d.image,
 			itemId: d.itemId,
 			name: d.name,
 			owned: isOwned,
+			...(had ? { ownership: had } : {}),
 			quality: d.quality,
 		};
 	};
@@ -90,6 +117,11 @@ export async function collectionBook(
 		percent: total === 0 ? 100 : (count / total) * 100,
 		sections,
 		total,
+		weapons: keptWeapons(catalog, ownership).map((d) => ({
+			...toView(d),
+			available: false,
+			owned: hasNow(d.itemId),
+		})),
 	};
 }
 
@@ -109,7 +141,11 @@ export async function availableForCollection(userId: Id, itemId: Id) {
 		.sort({ _id: 1 })
 		.lean();
 	const def = toItemDefView(item as StoreItemLike);
-	return rows.map((row) => ({
+	// A present someone else wrapped stays closed here too (#1351).
+	const open = rows.filter(
+		(row) => !row.wrap || String(row.wrap.by) === String(userId)
+	);
+	return open.map((row) => ({
 		...def,
 		count: 1,
 		favourite: row.favourite,

@@ -139,7 +139,7 @@ export const tilePreview = (item: TileItem, count?: number): ShownItem => ({
 });
 
 /** What a screen reader says for a tile. */
-const tileLabel = (item: TileItem, unseen: boolean): string =>
+const tileLabel = (item: TileItem, unseen: boolean, note?: string): string =>
 	[
 		`${item.quality} ${plainText(item.name)}`,
 		item.head ? headLabel(item.head) : null,
@@ -148,6 +148,7 @@ const tileLabel = (item: TileItem, unseen: boolean): string =>
 		item.gift ? giftLabel(item.gift) : null,
 		item.inBook ? "in your book" : null,
 		unseen ? "new" : null,
+		note,
 	]
 		.filter(Boolean)
 		.join(", ");
@@ -182,6 +183,14 @@ function CornerWords({
 	);
 }
 
+/** Never had: dashed and grey. Had before (#1666): dimmed in its own frame. */
+const unownedLook = (missing = false, past = false): string => {
+	if (missing) {
+		return "border-dashed opacity-40 grayscale";
+	}
+	return past ? "opacity-60" : "";
+};
+
 /** Top right, below the count: the item is in your collection book. */
 function InBookMark({ count, inBook }: { count?: number; inBook?: boolean }) {
 	return inBook ? (
@@ -208,6 +217,8 @@ export function ItemTile({
 	favourite,
 	count,
 	missing,
+	past,
+	note,
 	badge,
 	selected,
 	size = "md",
@@ -221,6 +232,10 @@ export function ItemTile({
 	favourite?: boolean;
 	count?: number;
 	missing?: boolean;
+	/** Had before, not now (#1666): dimmed in its own frame, unlike `missing`. */
+	past?: boolean;
+	/** A line for the screen reader and the preview card. */
+	note?: string;
 	badge?: ReactNode;
 	selected?: boolean;
 	size?: "sm" | "md" | "lg";
@@ -243,13 +258,13 @@ export function ItemTile({
 	const unseen = Boolean(copy.unseen);
 	return (
 		<Tag
-			aria-label={tileLabel(item, unseen)}
+			aria-label={tileLabel(item, unseen, note)}
 			className={cn(
 				"item-frame group relative flex aspect-square items-center justify-center overflow-hidden p-1.5 disabled:cursor-not-allowed disabled:opacity-50",
 				size === "sm" && "size-14",
 				size === "md" && "size-20",
 				size === "lg" && "size-28",
-				missing && "border-dashed opacity-40 grayscale",
+				unownedLook(missing, past),
 				selected &&
 					"ring-2 ring-foreground ring-offset-2 ring-offset-background",
 				!onClick && "cursor-default"
@@ -262,7 +277,11 @@ export function ItemTile({
 			<ItemImage
 				alt={plainText(item.name)}
 				item={item}
-				preview={preview && !hidden ? tilePreview(item, count) : false}
+				preview={
+					preview && !hidden
+						? { ...tilePreview(item, count), extra: note }
+						: false
+				}
 				priority={priority}
 				src={item.image}
 			/>
