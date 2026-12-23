@@ -1,0 +1,71 @@
+/// <reference types="bun" />
+// One details block in three places (#1651): the stats in TF2's blue and red,
+// and what can be done with the copy.
+import { describe, expect, test } from "bun:test";
+import type { ItemDetails } from "@hype/contracts/item-details";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { ItemDetailsBlock, WeaponStats } from "./item-details";
+
+const DETAILS: ItemDetails = {
+	collection: "Weapons",
+	level: 12,
+	paint: null,
+	season: null,
+	unusual: null,
+	uses: [
+		{ allowed: false, kind: "trade", note: "Equipped: unequip it first." },
+		{ allowed: false, kind: "gift", note: "Equipped: unequip it first." },
+		{ allowed: true, kind: "market", note: null },
+	],
+	weapon: {
+		fits: "Heavy primary",
+		source: "giant",
+		stats: [
+			{ text: "+50% damage bonus", tone: "good" },
+			{ text: "20% slower firing speed", tone: "bad" },
+		],
+	},
+	wear: { left: 212, max: 400, name: "Field-Tested", percent: 53 },
+};
+
+for (const place of ["page", "popover", "window"] as const) {
+	describe(`item details on the ${place}`, () => {
+		test("shows every stat with its tone and where the weapon is from", () => {
+			const html = renderToStaticMarkup(
+				<WeaponStats place={place} weapon={DETAILS.weapon} />
+			);
+			expect(html).toContain('data-tone="good">+50% damage bonus');
+			expect(html).toContain('data-tone="bad">20% slower firing speed');
+			expect(html).toContain("Heavy primary. From a giant robot.");
+		});
+
+		test("says what can be done with the copy", () => {
+			const html = renderToStaticMarkup(
+				<ItemDetailsBlock details={DETAILS} place={place} />
+			);
+			expect(html.split('data-allowed="false"')).toHaveLength(3);
+			expect(html).toContain("Field-Tested, 212 of 400");
+		});
+	});
+}
+
+test("gives each reason once, and none in the small hover card", () => {
+	const times = (place: "popover" | "window") =>
+		renderToStaticMarkup(
+			<ItemDetailsBlock details={DETAILS} place={place} />
+		).split("unequip it first").length - 1;
+	expect(times("window")).toBe(1);
+	expect(times("popover")).toBe(0);
+});
+
+test("shows nothing without details", () => {
+	expect(
+		renderToStaticMarkup(
+			<>
+				<WeaponStats place="page" weapon={null} />
+				<ItemDetailsBlock details={null} place="page" />
+			</>
+		)
+	).toBe("");
+});

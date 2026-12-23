@@ -15,9 +15,14 @@ import type { CSSProperties } from "react";
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
 import { GiftGlyph } from "../gift-badge";
 import { ItemHistoryLink } from "../history/history-link";
+import {
+	ItemDetailsBlock,
+	useItemDetails,
+	WeaponStats,
+	WeaponStatsLoading,
+} from "../item-details";
 import { ItemImg } from "../item-image";
 import { PreviewNumbers } from "../item-numbers";
-import { WeaponWearLine } from "../weapon-wear";
 import { ItemPreview } from "./item-preview";
 import {
 	type PreviewItem,
@@ -98,6 +103,8 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 	const kind = previewKindLine(item);
 	const lines = previewLines(item);
 	const description = previewDescription(item);
+	// This copy's stats and what can be done with it (#1651).
+	const { details, loading } = useItemDetails(item.tf2 ? null : item.serial);
 	return (
 		<div className="item-tip" style={{ "--q": color } as CSSProperties}>
 			<div aria-hidden className="item-tip-art">
@@ -107,6 +114,11 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 				<ColouredText text={previewTitle(item)} />
 			</p>
 			{kind ? <p className="item-tip-kind">{kind}</p> : null}
+			{loading && item.type === "Custom Weapon" ? (
+				<WeaponStatsLoading />
+			) : (
+				<WeaponStats place="popover" weapon={details?.weapon} />
+			)}
 			{lines.length > 0 ? (
 				<ul className="item-tip-lines">
 					{lines.map((line) => (
@@ -126,10 +138,7 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 					))}
 				</ul>
 			) : null}
-			<WeaponWearLine
-				className="mx-auto mt-2.5 w-48 text-[13px] leading-tight"
-				wear={item.wear}
-			/>
+			<ItemDetailsBlock details={details} place="popover" wear={item.wear} />
 			{description ? <p className="item-tip-desc">{description}</p> : null}
 			{item.extra ? <div className="item-tip-extra">{item.extra}</div> : null}
 			<div className="item-tip-game empty:hidden">

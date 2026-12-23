@@ -3,12 +3,12 @@
 import {
 	type WeaponClass,
 	type WeaponCopy,
-	weaponAttrLines,
 	weaponSlotLabel,
 } from "@hype/contracts/weapon-loadout";
 import { Button } from "@hype/ui/components/button";
 import { SwordsIcon } from "lucide-react";
 
+import { STAT_TONES, WEAPON_SOURCES } from "@/components/items/item-details";
 import {
 	ItemPickerDialog,
 	type PickerItem,
@@ -22,39 +22,26 @@ interface WeaponItem extends PickerItem {
 	copy: WeaponCopy;
 }
 
-const SOURCES: Record<string, string> = {
-	giant: "From a giant robot",
-	legend: "From a Legend",
-	robot: "From a robot",
-};
-
-/** Attribute lines under a weapon; the rest is a count. */
+/** Stat lines under a weapon; the rest is a count (all are in its hover card). */
 const LINES = 3;
 
 /** Wear, where it came from and what it does, in TF2's blue and red. */
 export function WeaponFacts({ copy }: { copy: WeaponCopy }) {
-	const { lines, more } = weaponAttrLines(copy.attrs);
-	const shown = lines.slice(0, LINES);
-	const rest = more + lines.length - shown.length;
+	const stats = copy.stats ?? [];
+	const shown = stats.slice(0, LINES);
+	const rest = stats.length - shown.length;
 	return (
 		<span className="flex flex-col gap-1 text-[11px] leading-tight">
 			<WeaponWearLine className="text-foreground" wear={copy.wear} />
-			<span>{SOURCES[copy.source] ?? "From MvM"}</span>
+			<span>{WEAPON_SOURCES[copy.source] ?? "From MvM"}</span>
 			{shown.map((line) => (
-				<span
-					className={
-						line.good
-							? "text-sky-700 dark:text-sky-300"
-							: "text-red-700 dark:text-red-400"
-					}
-					key={line.text}
-				>
+				<span className={STAT_TONES[line.tone]} key={line.text}>
 					{line.text}
 				</span>
 			))}
 			{rest > 0 ? (
 				<span>
-					+{rest} more {rest === 1 ? "attribute" : "attributes"}
+					+{rest} more {rest === 1 ? "stat" : "stats"}
 				</span>
 			) : null}
 		</span>
@@ -92,6 +79,8 @@ export function WeaponPicker({
 		itemId: copy.itemId,
 		name: copy.name,
 		quality: copy.quality,
+		serial: copy.serial,
+		type: "Custom Weapon",
 		wear: copy.wear,
 	}));
 	return (

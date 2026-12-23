@@ -4,6 +4,7 @@
 import { z } from "zod";
 
 import { bountyHeadSchema } from "./bounty-head";
+import { itemDetailsSchema } from "./item-details";
 import {
 	DROP_HOWS,
 	type DropHow,
@@ -236,6 +237,8 @@ export const itemGiftSchema = z.object({
 }) satisfies z.ZodType<ItemGiftView>;
 
 export const itemHistorySchema = z.object({
+	/** What can be done with this copy and what it is (#1651); null for a wrapped present. */
+	details: itemDetailsSchema.nullable().optional(),
 	events: z.array(historyEventSchema),
 	/** Set when the copy came as a gift, a giveaway prize or a staff grant. */
 	gift: itemGiftSchema.nullable().optional(),

@@ -25,6 +25,8 @@ export interface PickerItem {
 	itemId?: string | null;
 	name: string;
 	quality: string;
+	/** Serial of the copy: its stats and history in the hover card. */
+	serial?: number | null;
 	/** False for a copy that cannot be traded; null or absent when unknown. */
 	tradable?: boolean | null;
 	type?: string | null;

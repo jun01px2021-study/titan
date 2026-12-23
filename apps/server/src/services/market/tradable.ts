@@ -107,18 +107,25 @@ export function copyBlockReason(copy: CopyState): string | null {
 		: "Equipped items cannot be given. Unequip it first.";
 }
 
-/** Refuse Flair, medals and bounty heads on any Marketplace path (listing, swap, buy order, sell). */
-export function assertMarketable(def: TradableDef): void {
+/**
+ * Why the Marketplace never takes a catalogue item (no listing, swap, buy
+ * order or sale), or null when it does: Flair, medals and bounty heads.
+ */
+export function marketBlockReason(def: TradableDef): string | null {
 	const locked = trophyLockedMessage(def.type);
 	if (locked) {
-		throw new MarketError(409, "NOT_TRADABLE", locked);
+		return locked;
 	}
-	if (isFlairLocked(def)) {
-		throw new MarketError(
-			409,
-			"NOT_TRADABLE",
-			"Flair you earned or got in a season cannot be listed, traded or sold."
-		);
+	return isFlairLocked(def)
+		? "Flair you earned or got in a season cannot be listed, traded or sold."
+		: null;
+}
+
+/** Refuse what `marketBlockReason` names, on any Marketplace path. */
+export function assertMarketable(def: TradableDef): void {
+	const reason = marketBlockReason(def);
+	if (reason) {
+		throw new MarketError(409, "NOT_TRADABLE", reason);
 	}
 }
 

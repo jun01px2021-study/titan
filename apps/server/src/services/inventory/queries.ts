@@ -4,10 +4,9 @@
 import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import {
 	BankItemModel,
-	type CollectionSlotModel,
 	InventoryItemModel,
 	ITEM_QUALITIES,
-	mongoose,
+	type mongoose,
 	StoreItemModel,
 } from "@hype/db";
 import { headsOnCopies } from "../bounty-heads/view";
@@ -31,7 +30,9 @@ import {
 	shownMarks,
 } from "./copy-marks";
 import type { HistoryViewer } from "./history-players";
+import { type DetailsCopy, itemDetails } from "./item-details";
 import { keptLevel } from "./levels";
+import { oid } from "./owned-counts";
 import { type PageFilters, pageDefs, pageFacets } from "./page-filters";
 import { hidesItem, presentFilter, presentView } from "./present-view";
 import type { SortDir } from "./sort";
@@ -39,8 +40,7 @@ import type { SortDir } from "./sort";
 type ObjectId = mongoose.Types.ObjectId;
 type Id = string | ObjectId;
 
-export const oid = (id: Id) =>
-	typeof id === "string" ? new mongoose.Types.ObjectId(id) : id;
+export { oid, ownedCounts } from "./owned-counts";
 
 /* ----------------------------- inventory grid ----------------------------- */
 
@@ -450,6 +450,7 @@ export async function inspectItem(
 			sellable: !hidden && isSellable(item),
 			sellPrice: hidden ? 0 : sellPrice(item, row.paidPrice),
 		},
+		details: itemDetails(item as StoreItemLike, row as DetailsCopy, viewer),
 		item: {
 			...view,
 			count: 1,
@@ -467,24 +468,4 @@ export async function inspectItem(
 		} satisfies InventoryRow,
 		ownerId: String(row.userId),
 	};
-}
-
-/* ------------------------------ owned counts ------------------------------ */
-
-export async function ownedCounts(
-	model: typeof InventoryItemModel | typeof CollectionSlotModel,
-	userId: Id,
-	itemIds?: ObjectId[],
-	/** Counts only the copies that also match this. */
-	only: Record<string, unknown> = {}
-): Promise<Map<string, number>> {
-	const match: Record<string, unknown> = { ...only, userId: oid(userId) };
-	if (itemIds) {
-		match.itemId = { $in: itemIds };
-	}
-	const rows = await (model as typeof InventoryItemModel).aggregate<{
-		_id: ObjectId;
-		n: number;
-	}>([{ $match: match }, { $group: { _id: "$itemId", n: { $sum: 1 } } }]);
-	return new Map(rows.map((r) => [String(r._id), r.n]));
 }

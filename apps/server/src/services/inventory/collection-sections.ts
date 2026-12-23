@@ -19,7 +19,7 @@ import {
 	COLLECTION_CATEGORY_EXCLUDE,
 	COLLECTION_EVENTS,
 } from "./collection-data";
-import { ownedCounts } from "./queries";
+import { ownedCounts } from "./owned-counts";
 import { isManagedTitle } from "./staff-items/title-guard";
 
 type Id = string | mongoose.Types.ObjectId;

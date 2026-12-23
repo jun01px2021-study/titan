@@ -9,6 +9,7 @@ import {
 	catalogPageSchema,
 	catalogQuerySchema,
 } from "@hype/contracts/item-catalog-schemas";
+import { itemDetailsResponseSchema } from "@hype/contracts/item-details";
 import {
 	dropsPageSchema,
 	dropsQuerySchema,
@@ -21,7 +22,7 @@ import {
 } from "@hype/contracts/item-history";
 import { itemNumbersSchema } from "@hype/contracts/item-sales";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 
 import {
@@ -39,6 +40,7 @@ import {
 	getItemHistory,
 	recentHistory,
 } from "../services/inventory/history-views";
+import { detailsOfSerial } from "../services/inventory/item-details";
 import {
 	catalogDetail,
 	catalogNumbers,
@@ -81,6 +83,21 @@ const readLimit = rateLimit({
 	store: "memory",
 	windowMs: 60_000,
 });
+
+/** The serial in the path; 404 for a number no copy can have. */
+function serialOf(value: string): number {
+	const serial = Number(value);
+	if (!(serial >= 1 && serial <= SERIAL_MAX)) {
+		throw notFound("No item has this serial.");
+	}
+	return serial;
+}
+
+/** Who is looking: private players are masked, owners see their own state. */
+const viewerOf = (c: Context<AppEnv>) => {
+	const user = c.get("user");
+	return user ? { id: user.id, role: user.role } : null;
+};
 
 export const itemsRoutes = new Hono<AppEnv>()
 	/** The drops feed, newest first (notable rows unless `quality` is given). */
@@ -231,20 +248,40 @@ export const itemsRoutes = new Hono<AppEnv>()
 		validate("param", serialParam),
 		validate("query", historyQuery),
 		async (c) => {
-			const serial = Number(c.req.valid("param").serial);
-			if (!(serial >= 1 && serial <= SERIAL_MAX)) {
-				throw notFound("No item has this serial.");
-			}
-			const user = c.get("user");
 			const history = await getItemHistory(
-				serial,
-				user ? { id: user.id, role: user.role } : null,
+				serialOf(c.req.valid("param").serial),
+				viewerOf(c),
 				c.req.valid("query")
 			);
 			if (!history) {
 				throw notFound("No item has this serial.");
 			}
 			return c.json(history);
+		}
+	)
+
+	/**
+	 * One copy's details for the hover card: what can be done with it, a kept
+	 * weapon's stats and wear. The history above carries the same block.
+	 */
+	.get(
+		"/history/:serial/details",
+		describe({
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: itemDetailsResponseSchema,
+			summary: "What one item copy is and what can be done with it",
+		}),
+		readLimit,
+		validate("param", serialParam),
+		async (c) => {
+			const details = await detailsOfSerial(
+				serialOf(c.req.valid("param").serial),
+				viewerOf(c)
+			);
+			if (details === undefined) {
+				throw notFound("No item has this serial.");
+			}
+			return c.json({ details });
 		}
 	)
 

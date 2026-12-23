@@ -1,0 +1,68 @@
+// What a player can do with one copy of an item, and what this copy is
+// (#1651): the one details block the item page, the item window and the hover
+// card show. The server works it out with the same rules the actions follow
+// (apps/server services/inventory/item-details.ts), so a "yes" here is never
+// refused by the button.
+import { z } from "zod";
+
+import { weaponWearSchema } from "./weapon-wear";
+
+/** The things a player may want to do with a copy, in the order shown. */
+export const ITEM_USES = [
+	"trade",
+	"gift",
+	"market",
+	"shop",
+	"craft",
+	"delete",
+] as const;
+export type ItemUseKind = (typeof ITEM_USES)[number];
+
+export const itemUseSchema = z.object({
+	allowed: z.boolean(),
+	kind: z.enum(ITEM_USES),
+	/** Why not, or how. Only the owner is told about the copy's own state. */
+	note: z.string().nullable(),
+});
+export type ItemUse = z.infer<typeof itemUseSchema>;
+
+/** One stat line as TF2 writes it: good is blue, bad is red. */
+export const itemStatSchema = z.object({
+	text: z.string(),
+	tone: z.enum(["good", "bad", "plain"]),
+});
+export type ItemStat = z.infer<typeof itemStatSchema>;
+
+/** A weapon kept in MvM (#1348). */
+export const itemWeaponSchema = z.object({
+	/** "Heavy primary". */
+	fits: z.string(),
+	/** Where it was kept from: robot, giant or legend. */
+	source: z.string(),
+	/** This copy's own stats, good ones first. */
+	stats: z.array(itemStatSchema),
+});
+export type ItemWeapon = z.infer<typeof itemWeaponSchema>;
+
+export const itemDetailsSchema = z.object({
+	/** The collection book section it belongs to. */
+	collection: z.string().nullable(),
+	level: z.number().nullable(),
+	/** Name of the paint on it. */
+	paint: z.string().nullable(),
+	/** The event season it comes from. */
+	season: z.string().nullable(),
+	/** Name of an Unusual title's effect. */
+	unusual: z.string().nullable(),
+	/** Empty for a copy that no longer exists. */
+	uses: z.array(itemUseSchema),
+	weapon: itemWeaponSchema.nullable(),
+	wear: weaponWearSchema.nullable(),
+});
+export type ItemDetails = z.infer<typeof itemDetailsSchema>;
+
+/** GET /api/items/history/:serial/details. Null for a wrapped present. */
+export const itemDetailsResponseSchema = z.object({
+	details: itemDetailsSchema.nullable(),
+});
+export type ItemDetailsResponse = z.infer<typeof itemDetailsResponseSchema>;

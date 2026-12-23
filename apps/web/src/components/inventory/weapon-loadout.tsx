@@ -66,6 +66,7 @@ function WeaponPicture({
 						itemId: copy.itemId,
 						name: copy.name,
 						quality: copy.quality,
+						serial: copy.serial,
 						wear: copy.wear,
 					}}
 					quality={copy.quality}

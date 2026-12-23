@@ -176,6 +176,7 @@ export const itemRoutes = new Hono<AppEnv>()
 		}
 		return c.json({
 			actions: owner.isOwner ? result.actions : null,
+			details: result.details,
 			item: result.item,
 			owner,
 			serial: result.item.serial,

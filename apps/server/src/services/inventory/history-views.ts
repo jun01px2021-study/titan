@@ -33,6 +33,7 @@ import {
 	isHistoryStaff,
 	loadHistoryPlayers,
 } from "./history-players";
+import { detailsOfCopy } from "./item-details";
 import { giftViews, originOfSerial } from "./item-gifts";
 import { sortSpec } from "./sort";
 
@@ -192,7 +193,7 @@ export async function getItemHistory(
 		ownerDocs,
 		current.location === "gone" ? current.at : null
 	).slice(0, OWNERS_LIMIT);
-	const [players, items, gift, [head = null]] = await Promise.all([
+	const [players, items, gift, [head = null], details] = await Promise.all([
 		loadHistoryPlayers(
 			[
 				current.holderId,
@@ -210,12 +211,14 @@ export async function getItemHistory(
 		InventoryItemModel.findOne({ serial }, { bountyHead: 1 })
 			.lean<{ bountyHead?: StoredBountyHead | null }>()
 			.then((row) => bountyHeadViews([row?.bountyHead])),
+		detailsOfCopy(serial, current, viewer),
 	]);
 	const events = paged.items.map((d) =>
 		historyEventOf(d, players, items, staff)
 	);
 	const item = items.get(String(first.itemId));
 	return {
+		details,
 		events,
 		gift,
 		head,

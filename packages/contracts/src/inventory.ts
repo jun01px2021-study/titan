@@ -3,6 +3,7 @@
 // the types from here (never from apps/server).
 import type { BountyHead } from "./bounty-head";
 import type { ItemWrapView } from "./gift-wrap";
+import type { ItemDetails } from "./item-details";
 import type { ItemGiftView } from "./item-origin";
 import type { ItemPaintView } from "./item-paint";
 import type { ItemLevelRange } from "./item-schema";
@@ -136,6 +137,8 @@ export interface InspectResult {
 		sellable: boolean;
 		sellPrice: number;
 	} | null;
+	/** What can be done with this copy and what it is (#1651); null for a wrapped present. */
+	details?: ItemDetails | null;
 	item: InventoryRow;
 	owner: InventoryOwner;
 	/** The same as `item.serial`. */

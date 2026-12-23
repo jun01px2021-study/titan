@@ -1,0 +1,222 @@
+// What a player can do with one copy and what this copy is (#1651): the
+// details block of the item page, the item window and the hover card. Every
+// yes and no asks the rule the action itself asks, so the two never differ.
+import { CHEMISTRY_RULES } from "@hype/contracts/chemistry-rules";
+import type {
+	ItemDetails,
+	ItemUse,
+	ItemUseKind,
+	ItemWeapon,
+} from "@hype/contracts/item-details";
+import { paintName } from "@hype/contracts/item-paint";
+import { isKeepsakeItemType } from "@hype/contracts/item-schema";
+import { unusualView } from "@hype/contracts/unusual-effect-list";
+import { weaponClassOf, weaponSlotLabel } from "@hype/contracts/weapon-loadout";
+import { weaponWear } from "@hype/contracts/weapon-wear";
+import {
+	BankItemModel,
+	InventoryItemModel,
+	ItemHistoryModel,
+	MarketListingModel,
+	StoreItemModel,
+} from "@hype/db";
+
+import { isAllowedTarget } from "../chemistry/targets";
+import { cardSeriesOf, seasonOf } from "../item-catalog/view";
+import { giftBlockReason, marketBlockReason } from "../market/tradable";
+import { isSellable, type StoreItemLike, toItemDefView } from "./catalog";
+import { COLLECTION_SECTIONS, inCollectionBook } from "./collection-sections";
+import { type PaintRead, paintView, type WeaponRead } from "./copy-marks";
+import type { HistoryViewer } from "./history-players";
+import { itemStats } from "./item-stats";
+import { keptLevel } from "./levels";
+
+/** The fields of a copy the details are read from, wherever the copy is. */
+export interface DetailsCopy {
+	favourite?: boolean | null;
+	level?: unknown;
+	loadoutSlot?: number | null;
+	paint?: PaintRead | null;
+	unusual?: number | null;
+	userId?: unknown;
+	weapon?:
+		| (WeaponRead & {
+				attrs?: readonly { id: number; value: number }[] | null;
+				classType: number;
+				slot: number;
+		  })
+		| null;
+	wrap?: unknown;
+}
+
+const COPY_FIELDS = [
+	"favourite",
+	"level",
+	"loadoutSlot",
+	"paint",
+	"unusual",
+	"userId",
+	"weapon",
+	"wrap",
+] as const;
+
+const FAVOURITE = "Favourite: unfavourite it first.";
+const EQUIPPED = "Equipped: unequip it first.";
+
+/** What a favourite or an equipped copy is kept from. */
+const FAVOURITE_BLOCKS: readonly ItemUseKind[] = [
+	"trade",
+	"gift",
+	"market",
+	"shop",
+	"delete",
+];
+const EQUIPPED_BLOCKS: readonly ItemUseKind[] = ["trade", "gift"];
+
+/** How the item is crafted with, or null when nothing takes it. */
+function craftNote(def: StoreItemLike): string | null {
+	const series = cardSeriesOf(def.legacyId);
+	if (series) {
+		return `One of every card in ${series.title} makes a Supply Crate.`;
+	}
+	return isAllowedTarget(def)
+		? `${CHEMISTRY_RULES.copiesNeeded.Holy} copies in a Chemistry Set make a crafted one.`
+		: null;
+}
+
+/** The rules of the item itself, the same for every copy and every viewer. */
+function defUses(def: StoreItemLike): ItemUse[] {
+	const refusable = (kind: ItemUseKind, note: string | null): ItemUse => ({
+		allowed: note === null,
+		kind,
+		note,
+	});
+	const craft = craftNote(def);
+	return [
+		refusable("trade", marketBlockReason(def)),
+		refusable("gift", giftBlockReason(def)),
+		refusable("market", marketBlockReason(def)),
+		refusable("shop", isSellable(def) ? null : "The shop does not buy it."),
+		{ allowed: craft !== null, kind: "craft", note: craft },
+		refusable(
+			"delete",
+			isKeepsakeItemType(def.type)
+				? "Badges, medals and bounty heads can't be deleted."
+				: null
+		),
+	];
+}
+
+/** Why the copy itself is kept from this now, or null. */
+function copyNote(copy: DetailsCopy, kind: ItemUseKind): string | null {
+	if (copy.favourite && FAVOURITE_BLOCKS.includes(kind)) {
+		return FAVOURITE;
+	}
+	const equipped = copy.loadoutSlot !== null && copy.loadoutSlot !== undefined;
+	return equipped && EQUIPPED_BLOCKS.includes(kind) ? EQUIPPED : null;
+}
+
+function weaponDetails(weapon: DetailsCopy["weapon"]): ItemWeapon | null {
+	if (!weapon) {
+		return null;
+	}
+	const cls = weaponClassOf(weapon.classType)?.name;
+	const slot = weaponSlotLabel(weapon.slot);
+	return {
+		fits: cls ? `${cls} ${slot.toLowerCase()}` : slot,
+		source: weapon.source,
+		stats: itemStats(weapon.attrs),
+	};
+}
+
+/**
+ * The details of one copy for one viewer. Null for a wrapped present: they
+ * would tell what is inside. `copy` is null once it is used up or destroyed.
+ * Only its owner is told that a copy is their favourite or equipped.
+ */
+export function itemDetails(
+	def: StoreItemLike,
+	copy: DetailsCopy | null,
+	viewer: HistoryViewer | null
+): ItemDetails | null {
+	if (copy?.wrap) {
+		return null;
+	}
+	const view = toItemDefView(def);
+	const mine =
+		copy !== null &&
+		viewer !== null &&
+		String(viewer.id) === String(copy.userId);
+	const uses = copy === null ? [] : defUses(def);
+	const paint = paintView(copy?.paint);
+	return {
+		collection: inCollectionBook(def)
+			? (COLLECTION_SECTIONS.find((section) => section.pick(view))?.title ??
+				null)
+			: null,
+		level: keptLevel(copy?.level) ?? null,
+		paint: paint ? paintName(paint) : null,
+		season: seasonOf(def.legacyId),
+		unusual: unusualView(copy?.unusual)?.name ?? null,
+		uses: uses.map((use) => {
+			const note = mine && use.allowed ? copyNote(copy, use.kind) : null;
+			return note === null ? use : { ...use, allowed: false, note };
+		}),
+		weapon: weaponDetails(copy?.weapon),
+		wear: copy?.weapon ? weaponWear(copy.weapon) : null,
+	};
+}
+
+/** The copy of a serial where its history says it is now, or null. */
+async function copyOfSerial(
+	serial: number,
+	location: string
+): Promise<DetailsCopy | null> {
+	if (location === "inventory") {
+		return await InventoryItemModel.findOne(
+			{ serial },
+			Object.fromEntries(COPY_FIELDS.map((field) => [field, 1]))
+		).lean<DetailsCopy | null>();
+	}
+	if (location === "bank") {
+		return await BankItemModel.findOne({ deleted: false, serial })
+			.select({ level: 1, paint: 1, unusual: 1, weapon: 1, wrap: 1 })
+			.lean<DetailsCopy | null>();
+	}
+	if (location === "market") {
+		const listing = await MarketListingModel.findOne(
+			{ "snapshot.serial": serial, status: "active" },
+			{ snapshot: 1 }
+		).lean<{ snapshot?: DetailsCopy | null } | null>();
+		const { level, paint, unusual, weapon, wrap } = listing?.snapshot ?? {};
+		return listing ? { level, paint, unusual, weapon, wrap } : null;
+	}
+	return null;
+}
+
+/** The details of the copy with this serial, given where its history has it. */
+export async function detailsOfCopy(
+	serial: number,
+	at: { itemId: unknown; location: string },
+	viewer: HistoryViewer | null
+): Promise<ItemDetails | null> {
+	const [def, copy] = await Promise.all([
+		StoreItemModel.findById(at.itemId).lean<StoreItemLike | null>(),
+		copyOfSerial(serial, at.location),
+	]);
+	return def ? itemDetails(def, copy, viewer) : null;
+}
+
+/** The hover card's read: the details alone. Undefined for an unknown serial. */
+export async function detailsOfSerial(
+	serial: number,
+	viewer: HistoryViewer | null
+): Promise<ItemDetails | null | undefined> {
+	const last = await ItemHistoryModel.findOne(
+		{ serial },
+		{ itemId: 1, location: 1 }
+	)
+		.sort({ seq: -1 })
+		.lean<{ itemId: unknown; location: string } | null>();
+	return last ? await detailsOfCopy(serial, last, viewer) : undefined;
+}

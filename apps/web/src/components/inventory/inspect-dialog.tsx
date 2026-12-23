@@ -45,6 +45,7 @@ import {
 	useBrandReveal,
 } from "@/components/items/brand-cards/brand-card-reveal";
 import { ItemHistoryLink } from "@/components/items/history/history-link";
+import { ItemDetailsBlock, WeaponStats } from "@/components/items/item-details";
 import { TypeExplanation } from "@/components/items/item-type-info";
 import { asPresent } from "@/components/items/present";
 import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
@@ -56,7 +57,6 @@ import { fromItemDef } from "@/components/items/preview/preview-from";
 import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareInventoryButton } from "@/components/items/share/share-inventory";
-import { WeaponWearLine } from "@/components/items/weapon-wear";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { isPaintCanType } from "@/components/paint/paint-look";
 import { PaintPanel } from "@/components/paint/paint-panel";
@@ -160,6 +160,7 @@ export function InspectDialog({
 						<InspectBody
 							actions={data.actions}
 							chests={chests}
+							details={data.details}
 							item={asPresent(data.item)}
 							onDone={close}
 							onRedeemed={brandReveal.reveal}
@@ -184,6 +185,7 @@ export function InspectBody({
 	item,
 	actions,
 	chests,
+	details,
 	onDone,
 	onRedeemed,
 	owner,
@@ -192,6 +194,8 @@ export function InspectBody({
 	actions: InspectResult["actions"];
 	/** Opens the chest, or several of its kind. */
 	chests?: ChestActions;
+	/** What the copy is and what can be done with it (#1651). */
+	details?: InspectResult["details"];
 	onDone: () => void;
 	onRedeemed?: (reveal: RevealOptions) => void;
 	/** Whose item it is: a medal opens with their levels. */
@@ -225,15 +229,13 @@ export function InspectBody({
 					<InspectBadges item={item} />
 				</DialogDescription>
 			</DialogHeader>
+			<WeaponStats place="window" weapon={details?.weapon} />
 			{shown ? (
 				<LazyItemPreview item={preview.item} />
 			) : (
 				<InspectPicture item={item} />
 			)}
-			<WeaponWearLine
-				className="mx-auto w-48 text-center text-sm"
-				wear={item.wear}
-			/>
+			<ItemDetailsBlock details={details} place="window" wear={item.wear} />
 			{item.head ? <HeadFacts head={item.head} /> : null}
 			{item.description ? (
 				<p className="whitespace-pre-line text-muted-foreground text-sm">

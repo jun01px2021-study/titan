@@ -1,0 +1,97 @@
+// The details of one copy (#1651): what each viewer is told, a kept weapon's
+// stats and wear, and that a wrapped present says nothing.
+import { describe, expect, test } from "bun:test";
+import type { ItemDetails, ItemUseKind } from "@hype/contracts/item-details";
+import { InventoryItemModel } from "@hype/db";
+
+import {
+	giveCopy,
+	makePlayer,
+	makeStoreItem,
+	setupHistoryDb,
+} from "./history-test-helpers";
+import { getItemHistory } from "./history-views";
+import { detailsOfSerial } from "./item-details";
+
+setupHistoryDb();
+
+const UNKNOWN_SERIAL = 999_999_999;
+
+const use = (details: ItemDetails | null | undefined, kind: ItemUseKind) =>
+	details?.uses.find((entry) => entry.kind === kind);
+
+async function setUp(type = "Hat") {
+	const owner = await makePlayer("Owner");
+	const item = await makeStoreItem({ type });
+	const { id, serial } = await giveCopy(owner, item._id);
+	const set = (fields: Record<string, unknown>) =>
+		InventoryItemModel.updateOne({ _id: id }, { $set: fields });
+	return { serial, set, viewer: { id: String(owner.userId), role: "user" } };
+}
+
+describe("details of a copy", () => {
+	test("tells only the owner that a copy is their favourite", async () => {
+		const { serial, set, viewer } = await setUp();
+		await set({ favourite: true });
+		const mine = await detailsOfSerial(serial, viewer);
+		expect(use(mine, "trade")).toMatchObject({ allowed: false });
+		expect(use(mine, "trade")?.note).toContain("Favourite");
+		const visitor = await detailsOfSerial(serial, null);
+		expect(use(visitor, "trade")).toEqual({
+			allowed: true,
+			kind: "trade",
+			note: null,
+		});
+	});
+
+	test("has a kept weapon's stats, class and wear", async () => {
+		const { serial, set } = await setUp("Custom Weapon");
+		await set({
+			weapon: {
+				attrs: [
+					{ id: 411, value: 3 },
+					{ id: 2, value: 1.5 },
+				],
+				classType: 6,
+				defindex: 15,
+				entityClass: "tf_weapon_minigun",
+				slot: 0,
+				source: "giant",
+				title: "Giant Heavy's Minigun",
+			},
+		});
+		const details = await detailsOfSerial(serial, null);
+		expect(details?.weapon).toEqual({
+			fits: "Heavy primary",
+			source: "giant",
+			stats: [
+				{ text: "+50% damage bonus", tone: "good" },
+				{ text: "+3 degrees random projectile deviation", tone: "bad" },
+			],
+		});
+	});
+
+	test("says nothing about a wrapped present", async () => {
+		const { serial, set, viewer } = await setUp();
+		await set({ wrap: { at: new Date(), by: null, self: false } });
+		expect(await detailsOfSerial(serial, viewer)).toBeNull();
+	});
+
+	test("has no uses once the copy is gone", async () => {
+		const { serial } = await setUp();
+		await InventoryItemModel.deleteOne({ serial });
+		expect((await detailsOfSerial(serial, null))?.uses).toEqual([]);
+	});
+
+	test("is undefined for a serial that does not exist", async () => {
+		expect(await detailsOfSerial(UNKNOWN_SERIAL, null)).toBeUndefined();
+	});
+
+	test("comes with the item page's history too", async () => {
+		const { serial, viewer } = await setUp();
+		const history = await getItemHistory(serial, viewer);
+		expect(history.details).toEqual(
+			(await detailsOfSerial(serial, viewer)) ?? null
+		);
+	});
+});

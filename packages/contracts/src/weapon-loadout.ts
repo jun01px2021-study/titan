@@ -17,6 +17,7 @@
 // Pure data and functions: web and the server import this file.
 import { z } from "zod";
 
+import { itemStatSchema } from "./item-details";
 import { weaponWearSchema } from "./weapon-wear";
 
 /** TF2's classes as TFClassType numbers, in the loadout screen's order. */
@@ -94,9 +95,13 @@ export const weaponCopySchema = z.object({
 	itemId: z.string(),
 	name: z.string(),
 	quality: z.string(),
+	/** Its history page and details (`/item/<serial>`). */
+	serial: z.number().nullable().optional(),
 	slot: weaponSlotSchema,
 	/** Where it was kept from: robot, giant or legend. */
 	source: z.string(),
+	/** `attrs` in TF2's words (#1651), good ones first. */
+	stats: z.array(itemStatSchema).optional(),
 	/** How worn it is, or null for a weapon that never wears. */
 	wear: weaponWearSchema.nullable(),
 });
@@ -164,115 +169,3 @@ export const gameWeaponsSchema = z.object({
 	weapons: z.array(gameWeaponSchema),
 });
 export type GameWeapons = z.infer<typeof gameWeaponsSchema>;
-
-/* ------------------------------ attribute text ----------------------------- */
-
-type AttrKind =
-	/** Multiplier: 1.25 is "+25% <label>". */
-	| { kind: "percent"; label: string }
-	/** Multiplier of a time: 0.8 is "20% <faster>". */
-	| { faster: string; kind: "time"; slower: string }
-	/** Added amount: 15 is "+15 <label>". */
-	| { kind: "add"; label: string }
-	/** On when not 0. */
-	| { kind: "flag"; label: string };
-
-/** The attributes kept MvM weapons carry most, by TF2 attribute index. */
-const ATTRS: Record<number, AttrKind> = {
-	1: { kind: "percent", label: "damage" },
-	2: { kind: "percent", label: "damage" },
-	3: { kind: "percent", label: "clip size" },
-	4: { kind: "percent", label: "clip size" },
-	5: { faster: "faster firing", kind: "time", slower: "slower firing" },
-	6: { faster: "faster firing", kind: "time", slower: "slower firing" },
-	8: { kind: "percent", label: "heal rate" },
-	10: { kind: "percent", label: "ÜberCharge rate" },
-	16: { kind: "add", label: "health on hit" },
-	26: { kind: "add", label: "max health" },
-	37: { kind: "percent", label: "max primary ammo" },
-	45: { kind: "percent", label: "bullets per shot" },
-	54: { kind: "percent", label: "move speed" },
-	57: { kind: "add", label: "health regenerated per second" },
-	76: { kind: "percent", label: "max primary ammo" },
-	96: { faster: "faster reload", kind: "time", slower: "slower reload" },
-	97: { faster: "faster reload", kind: "time", slower: "slower reload" },
-	99: { kind: "percent", label: "blast radius" },
-	103: { kind: "percent", label: "projectile speed" },
-	107: { kind: "percent", label: "move speed" },
-	178: {
-		faster: "faster weapon switch",
-		kind: "time",
-		slower: "slower weapon switch",
-	},
-	266: { kind: "flag", label: "Projectiles penetrate enemies" },
-};
-
-export interface WeaponAttrLine {
-	/** True when it helps the holder (TF2 shows those blue, the rest red). */
-	good: boolean;
-	text: string;
-}
-
-const pct = (n: number) => Math.round(Math.abs(n) * 100);
-
-/** One attribute as TF2 describes it, or null for one this list does not know. */
-export function weaponAttrLine(attr: WeaponAttr): WeaponAttrLine | null {
-	const known = ATTRS[attr.id];
-	if (!known) {
-		return null;
-	}
-	const v = attr.value;
-	switch (known.kind) {
-		case "percent": {
-			const p = pct(v - 1);
-			if (p === 0) {
-				return null;
-			}
-			return {
-				good: v > 1,
-				text: `${v > 1 ? "+" : "-"}${p}% ${known.label}`,
-			};
-		}
-		case "time": {
-			const p = pct(v - 1);
-			if (p === 0) {
-				return null;
-			}
-			return v < 1
-				? { good: true, text: `${p}% ${known.faster}` }
-				: { good: false, text: `${p}% ${known.slower}` };
-		}
-		case "add": {
-			const n = Math.round(v);
-			if (n === 0) {
-				return null;
-			}
-			return {
-				good: n > 0,
-				text: `${n > 0 ? "+" : ""}${n} ${known.label}`,
-			};
-		}
-		case "flag":
-			return v === 0 ? null : { good: true, text: known.label };
-		default:
-			return null;
-	}
-}
-
-/** The attributes a screen shows, and how many others the weapon has. */
-export function weaponAttrLines(attrs: readonly WeaponAttr[]): {
-	lines: WeaponAttrLine[];
-	more: number;
-} {
-	const lines: WeaponAttrLine[] = [];
-	let more = 0;
-	for (const attr of attrs) {
-		const line = weaponAttrLine(attr);
-		if (line) {
-			lines.push(line);
-		} else if (!ATTRS[attr.id]) {
-			more += 1;
-		}
-	}
-	return { lines, more };
-}

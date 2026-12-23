@@ -35,6 +35,7 @@ import { type ClassItems, createClassItems } from "../tf2/catalog/class-items";
 import { tf2JsonSource } from "../tf2/catalog/source";
 import { LOADOUT_PRESETS } from "./catalog";
 import { InventoryError, itemNotFound } from "./errors";
+import { itemStats } from "./item-stats";
 import type { Owner } from "./items";
 import { RARITY_HIGH_FIRST } from "./queries";
 import { assertNotWrapped, NOT_WRAPPED } from "./wrapped";
@@ -52,6 +53,7 @@ interface OwnedWeapon {
 	itemId: string;
 	quality: string;
 	scale: number;
+	serial: number | null;
 	slot: number;
 	source: string;
 	title: string;
@@ -64,7 +66,7 @@ const WEAPON_ROWS = { $gte: WEAPON_SLOT_BASE, $lte: WEAPON_SLOT_ID_MAX };
 async function ownedWeapons(userId: Id): Promise<OwnedWeapon[]> {
 	const rows = await InventoryItemModel.find(
 		{ userId, "weapon.classType": { $exists: true }, ...NOT_WRAPPED },
-		{ itemId: 1, weapon: 1 }
+		{ itemId: 1, serial: 1, weapon: 1 }
 	)
 		.sort({ _id: -1 })
 		.lean();
@@ -95,6 +97,7 @@ async function ownedWeapons(userId: Id): Promise<OwnedWeapon[]> {
 			itemId: String(row.itemId),
 			quality: quality.get(String(row.itemId)) ?? "",
 			scale: w.scale ?? 1,
+			serial: row.serial ?? null,
 			slot: w.slot,
 			source: w.source,
 			title: w.title,
@@ -185,8 +188,10 @@ export async function getWeaponLoadout(userId: Id): Promise<WeaponLoadout> {
 		itemId: w.itemId,
 		name: w.title,
 		quality: w.quality,
+		serial: w.serial,
 		slot: w.slot,
 		source: w.source,
+		stats: itemStats(w.attrs),
 		wear: w.wear,
 	}));
 	const presets = Array.from({ length: LOADOUT_PRESETS }, (_, preset) => ({

@@ -4,28 +4,15 @@
 import { InventoryItemModel } from "@hype/db";
 
 import { NOT_WRAPPED } from "../inventory/wrapped";
-import { MarketError, type ObjectId } from "./common";
-import { assertMarketable, type TradableDef } from "./tradable";
-
-/** Whether the Marketplace takes this item at all. */
-function isMarketable(def: TradableDef): boolean {
-	try {
-		assertMarketable(def);
-		return true;
-	} catch (error) {
-		if (error instanceof MarketError) {
-			return false;
-		}
-		throw error;
-	}
-}
+import type { ObjectId } from "./common";
+import { marketBlockReason, type TradableDef } from "./tradable";
 
 /** The newest copy of `def` that `userId` can list, or null. */
 export async function sellableCopyId(
 	def: TradableDef & { _id: ObjectId },
 	userId: ObjectId
 ): Promise<string | null> {
-	if (!isMarketable(def)) {
+	if (marketBlockReason(def)) {
 		return null;
 	}
 	const copy = await InventoryItemModel.findOne(
