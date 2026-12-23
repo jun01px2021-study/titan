@@ -2365,8 +2365,8 @@
 			"plugin": "titan-mvm"
 		},
 		{
-			"default": "180",
-			"description": "Seconds without progress until both come again with more detail",
+			"default": "135",
+			"description": "Seconds without progress until the way there is shown; a trail and the exact action follow as far apart as this is from the marker",
 			"max": "1800",
 			"min": "5",
 			"name": "titan_mvm_guide_more",
@@ -2405,8 +2405,8 @@
 			"plugin": "titan-mvm"
 		},
 		{
-			"default": "30",
-			"description": "Seconds the marker stays without progress",
+			"default": "60",
+			"description": "Seconds the marker, the way and the trail stay, or until the goal is done",
 			"max": "120",
 			"min": "3",
 			"name": "titan_mvm_guide_seconds",

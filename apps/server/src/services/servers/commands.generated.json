@@ -1347,7 +1347,7 @@
 		"alias": "",
 		"category": "Mann vs. Machine",
 		"command": "!hint",
-		"description": "Show what to do next on a Machine Attacks map (!hint off and !hint on for the automatic hints)"
+		"description": "Show the team what to do next and where on a Machine Attacks map, more each time (!hint off and !hint on for the automatic hints)"
 	},
 	{
 		"alias": "!machallenges",

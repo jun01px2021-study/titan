@@ -1,21 +1,33 @@
 // titan-mvm: the guide of the Machine Attacks maps (#1603). It knows the map's current goal from the
 // map's guide file (guide-file.sp) and stays quiet while the team gets on. Without progress it says
-// what to do in chat (45 s), marks the goal through walls (90 s), then does both with more detail
-// (3 min) and again every 2 min. !hint shows the goal at any time, !hint off turns the help off.
-// Progress is a step done, the goal used, someone closer to it, a tank (or the boss of a boss step)
-// damaged, and for a while a robot killed. The clock stands still in story scenes, between waves,
-// with nobody active, and when the stall watch (stall.sp) says that no robots come.
+// what to do in chat (45 s), marks the goal through walls (90 s), shows the way with the next door or
+// stairs (135 s), draws a trail (3 min), then says exactly what to do (225 s) and again every 2 min.
+// !hint (guide-ask.sp) starts at the marker at any time, !hint off turns the automatic help off.
+// Progress is a step done, the goal used, someone much closer to it, a tank (or the boss of a boss
+// step) damaged, and for a while a robot killed. The clock stands still in story scenes, between
+// waves, with nobody active, and when the stall watch (stall.sp) says that no robots come.
 // After a load in the middle of a round the step is not known: no help until the next round.
 
 #define GUIDE_TICK 1.0
-#define GUIDE_CLOSER 200.0        // units nearer to the goal that count as progress
-#define GUIDE_ASK_WAIT 3.0        // seconds between two !hint of one player
+#define GUIDE_CLOSER 600.0        // units nearer to the goal that count as progress: not a walk around a room
 
-static ConVar s_cvGuide, s_cvGuideChat, s_cvGuideMark, s_cvGuideMore, s_cvGuideRepeat;
-static ConVar s_cvGuideFight, s_cvGuideNew, s_cvGuideNewSteps, s_cvGuideSeconds;
+/** Where the team is in the guide. */
+enum GuideWhere
+{
+	GuideWhere_None = 0, // no guide here
+	GuideWhere_Unknown,  // loaded in the middle of a round
+	GuideWhere_Done,     // past the last step
+	GuideWhere_Soon,     // the step is known, but its story scene runs or it has not begun
+	GuideWhere_Open
+}
+
+ConVar g_cvGuideChat, g_cvGuideRepeat, g_cvGuideSeconds;
+int g_iGuideShown;                // the highest help the team got by itself in this step
+static ConVar s_cvGuide, s_cvGuideMark, s_cvGuideMore;
+static ConVar s_cvGuideFight, s_cvGuideNew, s_cvGuideNewSteps;
 static Cookie s_hGuideOff, s_hGuideDone;
 
-static const char s_sGuideKind[][] = { "", "chat", "marker", "chat and marker" }; // by stage
+#include "guide-ask.sp"
 
 static bool s_bGuideKnown;     // the round's steps were followed from its start
 static bool s_bGuideStarted;   // the current step has begun
@@ -31,25 +43,25 @@ static float s_fGuideLongest;  // longest time stuck in this step
 static bool s_bGuideOff[MAXPLAYERS + 1];
 static int s_iGuideDone[MAXPLAYERS + 1];   // steps this player saw done, on any map
 static int s_iGuideStage[MAXPLAYERS + 1];
-static float s_fGuideAsk[MAXPLAYERS + 1];
 
 void Guide_Init()
 {
 	s_cvGuide = CreateConVar("titan_mvm_guide", "1", "Guide on Machine Attacks maps: help when the team is stuck, and !hint (0 off)", _, true, 0.0, true, 1.0);
-	s_cvGuideChat = CreateConVar("titan_mvm_guide_chat", "45", "Seconds without progress until a chat line says what to do", _, true, 5.0, true, 900.0);
+	g_cvGuideChat = CreateConVar("titan_mvm_guide_chat", "45", "Seconds without progress until a chat line says what to do", _, true, 5.0, true, 900.0);
 	s_cvGuideMark = CreateConVar("titan_mvm_guide_mark", "90", "Seconds without progress until a marker shows the goal", _, true, 5.0, true, 900.0);
-	s_cvGuideMore = CreateConVar("titan_mvm_guide_more", "180", "Seconds without progress until both come again with more detail", _, true, 5.0, true, 1800.0);
-	s_cvGuideRepeat = CreateConVar("titan_mvm_guide_repeat", "120", "Seconds between two hints after that", _, true, 30.0, true, 1800.0);
+	s_cvGuideMore = CreateConVar("titan_mvm_guide_more", "135", "Seconds without progress until the way there is shown; a trail and the exact action follow as far apart as this is from the marker", _, true, 5.0, true, 1800.0);
+	g_cvGuideRepeat = CreateConVar("titan_mvm_guide_repeat", "120", "Seconds between two hints after that", _, true, 30.0, true, 1800.0);
 	s_cvGuideFight = CreateConVar("titan_mvm_guide_fight", "120", "Robots killed count as progress until this many seconds without anything done for the goal", _, true, 0.0, true, 1800.0);
 	s_cvGuideNew = CreateConVar("titan_mvm_guide_new", "0.6", "New players get help after this share of the time", _, true, 0.1, true, 1.0);
 	s_cvGuideNewSteps = CreateConVar("titan_mvm_guide_new_steps", "20", "A player is new until this many steps were done with them", _, true, 0.0, true, 1000.0);
-	s_cvGuideSeconds = CreateConVar("titan_mvm_guide_seconds", "30", "Seconds the marker stays without progress", _, true, 3.0, true, 120.0);
+	g_cvGuideSeconds = CreateConVar("titan_mvm_guide_seconds", "60", "Seconds the marker, the way and the trail stay, or until the goal is done", _, true, 3.0, true, 120.0);
 	if (GetFeatureStatus(FeatureType_Native, "Cookie.Cookie") == FeatureStatus_Available)
 	{
 		s_hGuideOff = new Cookie("titan_mvm_guide_off", "Machine Attacks hints (1 off, 0 on)", CookieAccess_Private);
 		s_hGuideDone = new Cookie("titan_mvm_guide_done", "Machine Attacks steps done", CookieAccess_Private);
 	}
-	RegConsoleCmd("sm_hint", Command_GuideHint, "Show what to do next on a Machine Attacks map (!hint off and !hint on for the automatic hints)");
+	RegConsoleCmd("sm_hint", Command_GuideHint, "Show the team what to do next and where on a Machine Attacks map, more each time (!hint off and !hint on for the automatic hints)");
+	Guide_RouteInit();
 	HookEvent("teamplay_round_start", Guide_OnRound, EventHookMode_PostNoCopy);
 	HookEvent("mvm_begin_wave", Guide_OnWave, EventHookMode_PostNoCopy);
 	HookEvent("mvm_wave_complete", Guide_OnWaveDone, EventHookMode_PostNoCopy);
@@ -71,6 +83,7 @@ void Guide_OnMapStart()
 {
 	s_bGuideKnown = false;
 	Guide_Go(0);
+	Guide_RouteMapStart();
 	GuideFile_Load();
 }
 
@@ -83,6 +96,7 @@ void Guide_OnMapEnd()
 void Guide_OnPluginEnd()
 {
 	Guide_HideAll();
+	Guide_RouteCleanup();
 }
 
 void Guide_OnDisconnect(int client)
@@ -91,7 +105,8 @@ void Guide_OnDisconnect(int client)
 	s_iGuideDone[client] = 0;
 	s_iGuideStage[client] = GUIDE_QUIET;
 	Guide_Unmark(client);
-	s_fGuideAsk[client] = 0.0;
+	Guide_RouteStop(client, false);
+	Guide_AskForget(client);
 }
 
 /** From OnClientCookiesCached, and at a late load. */
@@ -219,7 +234,7 @@ void Guide_Signal(const char[] sig)
 		}
 		return;
 	}
-	if (Guide_Current(step) && Guide_InList(step.use, sig))
+	if (Guide_Current(step) && Guide_InList(step.use, sig) && Guide_SpotUsed(sig))
 	{
 		Guide_Progress();
 	}
@@ -280,11 +295,15 @@ static void Guide_Go(int index)
 	s_fGuideLongest = 0.0;
 	s_fGuideBegan = GetGameTime();
 	s_bGuideStarted = false;
+	g_iGuideShown = GUIDE_QUIET;
+	Guide_AskStep();
+	Guide_HideAll();
 	GuideStep step;
 	if (g_GuideSteps != null && index < g_GuideSteps.Length)
 	{
 		g_GuideSteps.GetArray(index, step);
 		s_bGuideStarted = step.start[0] == '\0';
+		Guide_SpotsLoad(step);
 	}
 	Guide_Progress();
 }
@@ -308,9 +327,11 @@ static int Guide_FirstOf(int wave)
 static void Guide_Progress()
 {
 	s_fGuideGoal = 0.0;
+	Guide_AskProgress();
 	Guide_Reset();
 }
 
+/** The clock starts again. What is on the screen stays: the goal is still to be done. */
 static void Guide_Reset()
 {
 	s_fGuideStuck = 0.0;
@@ -318,29 +339,47 @@ static void Guide_Reset()
 	{
 		s_iGuideStage[client] = GUIDE_QUIET;
 	}
-	Guide_HideAll();
 }
 
 /** The step the team is at, once it has begun and its story scene is over. */
 static bool Guide_Current(GuideStep step)
 {
-	if (g_GuideSteps == null || !s_bGuideKnown || !s_bGuideStarted || s_iGuideStep >= g_GuideSteps.Length)
+	return Guide_Where(step) == GuideWhere_Open;
+}
+
+/** Where the team is, and the step from GuideWhere_Soon on. */
+GuideWhere Guide_Where(GuideStep step)
+{
+	if (g_GuideSteps == null || !s_cvGuide.BoolValue)
 	{
-		return false;
+		return GuideWhere_None;
+	}
+	if (!s_bGuideKnown)
+	{
+		return GuideWhere_Unknown;
+	}
+	if (s_iGuideStep >= g_GuideSteps.Length)
+	{
+		return GuideWhere_Done;
 	}
 	g_GuideSteps.GetArray(s_iGuideStep, step);
-	return GetGameTime() >= s_fGuideBegan + step.wait;
+	return s_bGuideStarted && GetGameTime() >= s_fGuideBegan + step.wait ? GuideWhere_Open : GuideWhere_Soon;
 }
 
 public Action Timer_Guide(Handle timer)
 {
 	GuideStep step;
-	if (!s_cvGuide.BoolValue || !Guide_Current(step) || Mission_BetweenWaves()
+	GuideWhere where = Guide_Where(step);
+	if (where >= GuideWhere_Soon && Guide_SpotsLook(step))
+	{
+		s_fGuideBest = -1.0; // another place is next
+	}
+	if (where != GuideWhere_Open || Mission_BetweenWaves()
 		|| GameRules_GetRoundState() != RoundState_RoundRunning || (step.robots && Stall_NoRobots()))
 	{
 		return Plugin_Continue;
 	}
-	float near = -1.0, pos[3];
+	float near = -1.0, pos[3], place[3];
 	int active = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -352,7 +391,7 @@ public Action Timer_Guide(Handle timer)
 		if (IsPlayerAlive(client))
 		{
 			GetClientAbsOrigin(client, pos);
-			float distance = GetVectorDistance(pos, step.at);
+			float distance = Guide_Nearest(pos, place);
 			if (near < 0.0 || distance < near)
 			{
 				near = distance;
@@ -371,11 +410,18 @@ public Action Timer_Guide(Handle timer)
 	}
 	if (near >= 0.0 && Guide_Closer(s_fGuideBest, near, GUIDE_CLOSER))
 	{
+		bool first = s_fGuideBest < 0.0;
 		s_fGuideBest = near;
-		Guide_Progress();
-		return Plugin_Continue;
+		if (!first)
+		{
+			Guide_Progress();
+			return Plugin_Continue;
+		}
 	}
-	Guide_Help(step);
+	if (!Guide_AskTick(step, GUIDE_TICK))
+	{
+		Guide_Help(step);
+	}
 	return Plugin_Continue;
 }
 
@@ -390,21 +436,14 @@ static void Guide_Help(GuideStep step)
 			continue;
 		}
 		float factor = s_iGuideDone[client] < s_cvGuideNewSteps.IntValue ? s_cvGuideNew.FloatValue : 1.0;
-		int stage = Guide_Stage(s_fGuideStuck, factor, s_cvGuideChat.FloatValue, s_cvGuideMark.FloatValue,
-			s_cvGuideMore.FloatValue, s_cvGuideRepeat.FloatValue);
+		int stage = Guide_Stage(s_fGuideStuck, factor, g_cvGuideChat.FloatValue, s_cvGuideMark.FloatValue,
+			s_cvGuideMore.FloatValue, g_cvGuideRepeat.FloatValue);
 		if (stage <= s_iGuideStage[client])
 		{
 			continue;
 		}
 		s_iGuideStage[client] = stage;
-		if (stage != GUIDE_MARK)
-		{
-			Guide_Say(client, step, stage >= GUIDE_MORE);
-		}
-		if (stage >= GUIDE_MARK)
-		{
-			Guide_Mark(client, step, s_cvGuideSeconds.FloatValue);
-		}
+		Guide_Give(client, step, stage, false, shown == 0);
 		shown++;
 		if (stage > highest)
 		{
@@ -414,62 +453,30 @@ static void Guide_Help(GuideStep step)
 	if (shown > 0)
 	{
 		s_iGuideHints++;
+		g_iGuideShown = highest > g_iGuideShown ? highest : g_iGuideShown;
+		char kind[48];
+		Guide_KindName(highest, kind, sizeof(kind));
 		LogMessage("titan-mvm: guide hint: map %s, step %s, stuck %d s, %s, %d players", g_sGuideMap, step.id,
-			RoundToFloor(s_fGuideStuck), s_sGuideKind[highest > GUIDE_MORE ? GUIDE_MORE : highest], shown);
+			RoundToFloor(s_fGuideStuck), kind, shown);
 	}
 }
 
-/** !hint: the goal and its marker, to this player only. !hint on and !hint off: the automatic hints. */
-public Action Command_GuideHint(int client, int args)
+bool Guide_IsOff(int client)
 {
-	if (!Mvm_IsHuman(client))
-	{
-		return Plugin_Handled;
-	}
-	char arg[8];
-	GetCmdArg(1, arg, sizeof(arg));
-	bool off = StrEqual(arg, "off", false);
-	if (off || StrEqual(arg, "on", false))
-	{
-		s_bGuideOff[client] = off;
-		if (s_hGuideOff != null)
-		{
-			s_hGuideOff.Set(client, off ? "1" : "0");
-		}
-		Titan_PrintToChat(client, "%s", off ? "Hints are off. !hint still shows the goal, !hint on brings them back." : "Hints are on.");
-		return Plugin_Handled;
-	}
-	if (GetGameTime() < s_fGuideAsk[client] && s_fGuideAsk[client] - GetGameTime() <= GUIDE_ASK_WAIT)
-	{
-		return Plugin_Handled;
-	}
-	s_fGuideAsk[client] = GetGameTime() + GUIDE_ASK_WAIT;
-	GuideStep step;
-	if (!s_cvGuide.BoolValue || g_GuideSteps == null)
-	{
-		Titan_PrintToChat(client, "There is no guide for this map.");
-	}
-	else if (Guide_Current(step))
-	{
-		Guide_Say(client, step, true);
-		Guide_Mark(client, step, s_cvGuideSeconds.FloatValue);
-	}
-	else if (!s_bGuideKnown)
-	{
-		Titan_PrintToChat(client, "The guide starts with the next round.");
-	}
-	else if (s_iGuideStep >= g_GuideSteps.Length)
-	{
-		Titan_PrintToChat(client, "Every goal of this map is done.");
-	}
-	else
-	{
-		Titan_PrintToChat(client, "The next goal is not open yet. Try again in a moment.");
-	}
-	return Plugin_Handled;
+	return s_bGuideOff[client];
 }
 
-static bool Guide_Plays(int client)
+/** !hint on and !hint off: the automatic hints. */
+void Guide_SetOff(int client, bool off)
+{
+	s_bGuideOff[client] = off;
+	if (s_hGuideOff != null)
+	{
+		s_hGuideOff.Set(client, off ? "1" : "0");
+	}
+}
+
+bool Guide_Plays(int client)
 {
 	return Mvm_IsHuman(client) && TF2_GetClientTeam(client) == TFTeam_Red;
 }

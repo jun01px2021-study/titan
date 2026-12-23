@@ -14,6 +14,8 @@ const STEP = /^[a-z0-9_]{1,47}$/u;
 const PLACE = /^-?\d+(?:\.\d+)? -?\d+(?:\.\d+)? -?\d+(?:\.\d+)?$/u;
 const OUTPUT =
 	/^(?:wave_start|wave_complete|tank_destroyed|[a-z_]+:(?:[^:#|.]+|[^:#|.]*#\d+)\.On[A-Za-z0-9]+)$/u;
+const SPOT =
+	/^#\d+(?:>(?<after>\d+))? -?\d+(?:\.\d+)? -?\d+(?:\.\d+)? -?\d+(?:\.\d+)?(?: (?<label>[^|]{1,39}))?$/u;
 const KEYS = new Set([
 	"at",
 	"boss",
@@ -21,8 +23,10 @@ const KEYS = new Set([
 	"done",
 	"mark",
 	"more",
+	"once",
 	"robots",
 	"say",
+	"spots",
 	"start",
 	"use",
 	"wait",
@@ -73,6 +77,18 @@ describe("Machine Attacks guide (#1603)", () => {
 						Buffer.byteLength(kvString(step, key) ?? ""),
 						`${where}: ${key}`
 					).toBeLessThanOrEqual(most);
+				}
+				const spots = kvString(step, "spots");
+				const places = spots === undefined ? [] : spots.split("|");
+				expect(places.length, `${where}: spots`).toBeLessThanOrEqual(13);
+				expect(spots?.length ?? 0, `${where}: spots`).toBeLessThan(720);
+				for (const place of places) {
+					expect(place, `${where}: spots`).toMatch(SPOT);
+					const after = SPOT.exec(place)?.groups?.after;
+					expect(
+						after === undefined || spots?.includes(`#${after} `),
+						`${where}: ${place}`
+					).toBe(true);
 				}
 				for (const key of ["start", "use", "done"]) {
 					const list = kvString(step, key);

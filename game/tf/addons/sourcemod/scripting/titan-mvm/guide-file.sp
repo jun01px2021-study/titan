@@ -5,6 +5,7 @@
 
 #define GUIDE_FILE "configs/mvm-challenges/guide_%s.cfg"
 #define GUIDE_TEXT 200  // longest line of a guide
+#define GUIDE_PLACES 720 // longest list of places
 
 enum struct GuideStep
 {
@@ -17,7 +18,9 @@ enum struct GuideStep
 	float wait;             // the story scene after the start, in seconds
 	bool boss;              // damage on giants is progress
 	bool robots;            // robots must be around: with none, the server is at fault, not the team
+	bool once;              // each place of `spots` is done with after its `use` output
 	float at[3];
+	char spots[GUIDE_PLACES]; // the exact places, when there is more than one (GuideSpot)
 }
 
 ArrayList g_GuideSteps;           // GuideStep, null without a guide
@@ -43,7 +46,7 @@ void GuideFile_Load()
 		return;
 	}
 	g_GuideSteps = new ArrayList(sizeof(GuideStep));
-	int left = 0;
+	int left = 0, places = 0;
 	if (s_kvGuide.GotoFirstSubKey())
 	{
 		do
@@ -52,6 +55,7 @@ void GuideFile_Load()
 			if (GuideFile_Step(step))
 			{
 				g_GuideSteps.PushArray(step);
+				places += step.spots[0] != '\0' ? 1 : 0;
 				GuideFile_Hook(step.start);
 				GuideFile_Hook(step.done);
 				GuideFile_Hook(step.use);
@@ -64,7 +68,7 @@ void GuideFile_Load()
 		while (s_kvGuide.GotoNextKey());
 	}
 	s_kvGuide.Rewind();
-	LogMessage("titan-mvm: guide of %s: %d steps, %d left out", g_sGuideMap, g_GuideSteps.Length, left);
+	LogMessage("titan-mvm: guide of %s: %d steps, %d left out, %d with several places", g_sGuideMap, g_GuideSteps.Length, left, places);
 	if (g_GuideSteps.Length == 0)
 	{
 		GuideFile_Clear();
@@ -104,6 +108,8 @@ static bool GuideFile_Step(GuideStep step)
 	step.wait = s_kvGuide.GetFloat("wait", 0.0);
 	step.boss = s_kvGuide.GetNum("boss", 0) != 0;
 	step.robots = s_kvGuide.GetNum("robots", 1) != 0;
+	step.once = s_kvGuide.GetNum("once", 0) != 0;
+	s_kvGuide.GetString("spots", step.spots, sizeof(step.spots));
 	if (text[0] == '\0' || step.done[0] == '\0' || ExplodeString(at, " ", parts, sizeof(parts), sizeof(parts[])) != 3)
 	{
 		return false;

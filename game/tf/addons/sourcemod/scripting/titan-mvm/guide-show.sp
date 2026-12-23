@@ -1,52 +1,237 @@
 // titan-mvm: what the Machine Attacks guide (guide.sp, #1603) puts on a player's screen: its chat
-// lines and the marker at the goal.
+// lines and the markers at the goal, seen through walls. A step with several places (`spots` in the
+// guide file) has a marker at each place that is open now: the control that is next, the parts
+// nobody picked up yet. The markers follow when that changes, and stay until the step is done.
 
-#define GUIDE_ANNOTATION_ID 88420 // one marker per player; !spot has 88400 to 88411
-#define GUIDE_HEIGHT 48.0         // the marker stands this high over the goal
+#include "guide-route.sp"
 
-static bool s_bGuideMarked[MAXPLAYERS + 1];
+#define GUIDE_ANNOTATION_ID 88420   // to 88433: one per place, the last for `at`; !spot has 88400 to 88411
+#define GUIDE_HEIGHT 16.0           // the marker points this high over the place
+#define GUIDE_FIND_WAIT 5.0         // seconds between two looks for a place that is not there yet
+
+static GuideSpot s_Spots[GUIDE_SPOTS];
+static int s_iSpotCount;
+static int s_iSpotRef[GUIDE_SPOTS];     // 0: not found yet
+static bool s_bSpotUsed[GUIDE_SPOTS];
+static int s_iSpotOpen;                 // the places to mark, one bit each; bit GUIDE_SPOTS is `at`
+static float s_fSpotFind;
+static float s_vSpotAt[3];              // `at` of the step
+static char s_sSpotStep[48];
+
+static int s_iGuideMarked[MAXPLAYERS + 1];   // the places this player has a marker at, as above
+static float s_fGuideMarked[MAXPLAYERS + 1]; // until when
 
 void Guide_Unmark(int client)
 {
-	s_bGuideMarked[client] = false;
+	s_iGuideMarked[client] = 0;
+	s_fGuideMarked[client] = 0.0;
 }
 
-/** What to do, or the longer text of it. */
+/** One text of the step (`say`, or `more` with what to do exactly). */
 void Guide_Say(int client, GuideStep step, bool more)
 {
 	char text[GUIDE_TEXT];
-	if (more && GuideFile_Text(client, step.id, "more", text, sizeof(text)))
+	if ((more && GuideFile_Text(client, step.id, "more", text, sizeof(text)))
+		|| GuideFile_Text(client, step.id, "say", text, sizeof(text)))
 	{
 		Titan_PrintToChat(client, "Hint: %s", text);
+	}
+}
+
+/** A new step: forget the places of the last one. */
+void Guide_SpotsLoad(GuideStep step)
+{
+	s_iSpotCount = 0;
+	s_iSpotOpen = 1 << GUIDE_SPOTS;
+	s_fSpotFind = 0.0;
+	s_vSpotAt = step.at;
+	strcopy(s_sSpotStep, sizeof(s_sSpotStep), step.id);
+	if (step.spots[0] == '\0')
+	{
 		return;
 	}
-	if (GuideFile_Text(client, step.id, "say", text, sizeof(text)))
+	char parts[GUIDE_SPOTS][96];
+	int count = ExplodeString(step.spots, "|", parts, sizeof(parts), sizeof(parts[]));
+	for (int i = 0; i < count; i++)
 	{
-		Titan_PrintToChat(client, "Hint: %s", text);
-		if (!more)
+		if (!Guide_SpotParse(parts[i], s_Spots[s_iSpotCount]))
 		{
-			Titan_PrintToChat(client, "!hint shows you where. !hint off stops these hints.");
+			LogError("titan-mvm: guide of %s, step %s: can't read the place \"%s\"", g_sGuideMap, step.id, parts[i]);
+			continue;
+		}
+		s_iSpotRef[s_iSpotCount] = 0;
+		s_bSpotUsed[s_iSpotCount] = false;
+		s_iSpotCount++;
+	}
+}
+
+/** An output of the step's `use` list fired at one of its places. False when that place was done before. */
+bool Guide_SpotUsed(const char[] sig)
+{
+	if (s_iSpotCount == 0 || Guide_CountsAgain(sig))
+	{
+		return true;
+	}
+	char cls[64], name[96], output[64];
+	int id;
+	if (!Guide_Split(sig, cls, sizeof(cls), name, sizeof(name), id, output, sizeof(output)))
+	{
+		return true;
+	}
+	for (int i = 0; i < s_iSpotCount; i++)
+	{
+		if (s_Spots[i].id == id)
+		{
+			bool before = s_bSpotUsed[i];
+			s_bSpotUsed[i] = true;
+			return !before; // it opens again after a wrong try, but that is no progress
+		}
+	}
+	return true;
+}
+
+static void Guide_SpotsFind()
+{
+	bool missing = false;
+	for (int i = 0; i < s_iSpotCount; i++)
+	{
+		missing = missing || s_iSpotRef[i] == 0;
+	}
+	if (!missing || GetGameTime() < s_fSpotFind)
+	{
+		return;
+	}
+	s_fSpotFind = GetGameTime() + GUIDE_FIND_WAIT;
+	int last = GetMaxEntities();
+	for (int entity = MaxClients + 1; entity < last; entity++)
+	{
+		if (!IsValidEntity(entity) || !HasEntProp(entity, Prop_Data, "m_iHammerID"))
+		{
+			continue;
+		}
+		int id = GetEntProp(entity, Prop_Data, "m_iHammerID");
+		for (int i = 0; id > 0 && i < s_iSpotCount; i++)
+		{
+			if (s_iSpotRef[i] == 0 && s_Spots[i].id == id)
+			{
+				s_iSpotRef[i] = EntIndexToEntRef(entity);
+			}
 		}
 	}
 }
 
-/** The goal's marker, seen through walls, for this player only. */
-void Guide_Mark(int client, GuideStep step, float seconds)
+/** Look which places are open now. True when that changed; then every marker on a screen moves. */
+bool Guide_SpotsLook(GuideStep step)
+{
+	if (s_iSpotCount == 0)
+	{
+		return false;
+	}
+	Guide_SpotsFind();
+	int id[GUIDE_SPOTS], after[GUIDE_SPOTS];
+	bool there[GUIDE_SPOTS], used[GUIDE_SPOTS];
+	for (int i = 0; i < s_iSpotCount; i++)
+	{
+		id[i] = s_Spots[i].id;
+		after[i] = s_Spots[i].after;
+		used[i] = step.once && s_bSpotUsed[i];
+		int entity = s_iSpotRef[i] == 0 ? -1 : EntRefToEntIndex(s_iSpotRef[i]);
+		there[i] = entity > 0 && (!HasEntProp(entity, Prop_Data, "m_bDisabled") || GetEntProp(entity, Prop_Data, "m_bDisabled") == 0);
+	}
+	int open = Guide_SpotsOpen(id, after, there, used, s_iSpotCount);
+	if (open == 0 || open == s_iSpotOpen)
+	{
+		return false; // none for a moment, while the map opens the next one
+	}
+	s_iSpotOpen = open;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		float left = s_fGuideMarked[client] - GetGameTime();
+		if (s_iGuideMarked[client] != 0 && left > 1.0 && Mvm_IsHuman(client))
+		{
+			Guide_Mark(client, left);
+		}
+	}
+	return true;
+}
+
+static void Guide_SpotPlace(int spot, float at[3])
+{
+	at = spot < s_iSpotCount ? s_Spots[spot].at : s_vSpotAt;
+}
+
+/** The open place nearest to `from`, and how far it is. */
+float Guide_Nearest(const float from[3], float at[3])
+{
+	float best = -1.0, place[3];
+	for (int i = 0; i <= GUIDE_SPOTS; i++)
+	{
+		if ((s_iSpotOpen & (1 << i)) == 0)
+		{
+			continue;
+		}
+		Guide_SpotPlace(i, place);
+		float distance = GetVectorDistance(from, place);
+		if (best < 0.0 || distance < best)
+		{
+			best = distance;
+			at = place;
+		}
+	}
+	return best;
+}
+
+/** How many places are open now. */
+int Guide_OpenCount()
+{
+	int count = 0;
+	for (int i = 0; i <= GUIDE_SPOTS; i++)
+	{
+		count += (s_iSpotOpen & (1 << i)) != 0 ? 1 : 0;
+	}
+	return count;
+}
+
+/** The markers at every open place, for this player only. */
+void Guide_Mark(int client, float seconds)
 {
 	char text[GUIDE_TEXT];
-	if (!GuideFile_Text(client, step.id, "mark", text, sizeof(text)))
+	float at[3];
+	for (int i = 0; i <= GUIDE_SPOTS; i++)
 	{
-		strcopy(text, sizeof(text), "Go here");
+		if ((s_iSpotOpen & (1 << i)) != 0)
+		{
+			if (i < s_iSpotCount && s_Spots[i].label[0] != '\0')
+			{
+				strcopy(text, sizeof(text), s_Spots[i].label);
+			}
+			else if (!GuideFile_Text(client, s_sSpotStep, "mark", text, sizeof(text)))
+			{
+				strcopy(text, sizeof(text), "Go here");
+			}
+			Guide_SpotPlace(i, at);
+			Guide_Annotate(client, GUIDE_ANNOTATION_ID + i, at, text, seconds);
+		}
+		else if ((s_iGuideMarked[client] & (1 << i)) != 0)
+		{
+			Guide_Hide(client, GUIDE_ANNOTATION_ID + i);
+		}
 	}
+	s_iGuideMarked[client] = s_iSpotOpen;
+	s_fGuideMarked[client] = GetGameTime() + seconds;
+}
+
+void Guide_Annotate(int client, int id, const float at[3], const char[] text, float seconds)
+{
 	Event event = CreateEvent("show_annotation", true);
 	if (event == null)
 	{
 		return;
 	}
-	event.SetFloat("worldPosX", step.at[0]);
-	event.SetFloat("worldPosY", step.at[1]);
-	event.SetFloat("worldPosZ", step.at[2] + GUIDE_HEIGHT);
-	event.SetInt("id", GUIDE_ANNOTATION_ID);
+	event.SetFloat("worldPosX", at[0]);
+	event.SetFloat("worldPosY", at[1]);
+	event.SetFloat("worldPosZ", at[2] + GUIDE_HEIGHT);
+	event.SetInt("id", id);
 	event.SetFloat("lifetime", seconds);
 	event.SetString("text", text);
 	event.SetInt("visibilityBitfield", -1);
@@ -55,28 +240,33 @@ void Guide_Mark(int client, GuideStep step, float seconds)
 	event.SetString("play_sound", "misc/null.wav");
 	event.FireToClient(client);
 	event.Cancel();
-	s_bGuideMarked[client] = true;
 }
 
+void Guide_Hide(int client, int id)
+{
+	Event event = CreateEvent("hide_annotation", true);
+	if (event != null)
+	{
+		event.SetInt("id", id);
+		event.FireToClient(client);
+		event.Cancel();
+	}
+}
+
+/** The step is over, or the guide stops: take every marker and trail away. */
 void Guide_HideAll()
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!s_bGuideMarked[client])
+		bool here = Mvm_IsHuman(client);
+		for (int i = 0; here && i <= GUIDE_SPOTS; i++)
 		{
-			continue;
+			if ((s_iGuideMarked[client] & (1 << i)) != 0)
+			{
+				Guide_Hide(client, GUIDE_ANNOTATION_ID + i);
+			}
 		}
-		s_bGuideMarked[client] = false;
-		if (!Mvm_IsHuman(client))
-		{
-			continue;
-		}
-		Event event = CreateEvent("hide_annotation", true);
-		if (event != null)
-		{
-			event.SetInt("id", GUIDE_ANNOTATION_ID);
-			event.FireToClient(client);
-			event.Cancel();
-		}
+		Guide_RouteStop(client, here);
+		Guide_Unmark(client);
 	}
 }

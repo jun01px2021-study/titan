@@ -13,7 +13,9 @@ Each block of `"guide"` is one step, in the order of the map. Its name shows in 
 | `say` | yes | One plain sentence: what to do. At most 160 bytes. |
 | `at` | yes | Where, `x y z` in the map. The marker stands there. |
 | `done` | yes | The entity output that ends the step, or a list split by `\|`: any of them. |
-| `more` | no | The longer text for a team that is stuck for 3 minutes, and for `!hint`. At most 160 bytes. |
+| `more` | no | Exactly what to do, the last help for a team that is still stuck or typed `!hint` four times. At most 160 bytes. |
+| `spots` | no | The exact places when the step has more than one, see below. At most 13. |
+| `once` | no | `1`: a place of `spots` is done with after its `use` output (else when its entity is gone or disabled). |
 | `mark` | no | The short text on the marker ("Capture this point"). At most 40 bytes. |
 | `start` | no | The output that begins the step. Without it, the step begins when the one before it is done. |
 | `wait` | no | Seconds of story after the start in which no help comes. |
@@ -26,6 +28,12 @@ Each block of `"guide"` is one step, in the order of the map. Its name shows in 
 An output is `class:name#id.Output`, with the entity's hammer id, as in the challenge files. Without an id
 the name decides. `wave_start`, `wave_complete` and `tank_destroyed` also work. A `done` or `start` of a later
 step moves the guide on, so a team that skips a step gets no old help.
+
+`spots` is a list split by `\|`: `#id x y z label`, with the hammer id of the entity to use, and a label for its
+marker (at most 39 bytes, without it the marker says `mark`). Every place whose entity exists and is not
+disabled has a marker. So the marker of a puzzle moves to the next right control by itself, and a part somebody
+picked up loses its marker. `#id>other x y z label` is a place that opens when the entity `other` is gone or
+disabled; while there is one, only such places are marked. Without an open place the marker stands at `at`.
 
 A text in another language is the same key with the language code: `say.de`, `more.de`, `mark.de`.
 

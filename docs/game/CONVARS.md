@@ -418,12 +418,12 @@ No config file: set these in `server.cfg`.
 | `titan_mvm_guide` | `1` | 0 … 1 | Guide on Machine Attacks maps: help when the team is stuck, and !hint (0 off) |
 | `titan_mvm_guide_chat` | `45` | 5 … 900 | Seconds without progress until a chat line says what to do |
 | `titan_mvm_guide_mark` | `90` | 5 … 900 | Seconds without progress until a marker shows the goal |
-| `titan_mvm_guide_more` | `180` | 5 … 1800 | Seconds without progress until both come again with more detail |
+| `titan_mvm_guide_more` | `135` | 5 … 1800 | Seconds without progress until the way there is shown; a trail and the exact action follow as far apart as this is from the marker |
 | `titan_mvm_guide_repeat` | `120` | 30 … 1800 | Seconds between two hints after that |
 | `titan_mvm_guide_fight` | `120` | 0 … 1800 | Robots killed count as progress until this many seconds without anything done for the goal |
 | `titan_mvm_guide_new` | `0.6` | 0.1 … 1 | New players get help after this share of the time |
 | `titan_mvm_guide_new_steps` | `20` | 0 … 1000 | A player is new until this many steps were done with them |
-| `titan_mvm_guide_seconds` | `30` | 3 … 120 | Seconds the marker stays without progress |
+| `titan_mvm_guide_seconds` | `60` | 3 … 120 | Seconds the marker, the way and the trail stay, or until the goal is done |
 
 ## titan-dodgeball
 
