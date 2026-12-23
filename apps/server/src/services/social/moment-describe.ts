@@ -1,9 +1,11 @@
 // Headlines of a player's big moments (issue #755), part of `DESCRIBE` in
 // ./system-post-describe.ts. Plain text, from the payload alone: what the
 // post says is what was true when it happened.
+import { plainText } from "@hype/contracts/colour-codes";
 import type { MomentKind } from "@hype/contracts/feed-settings";
 import { titleValueText } from "@hype/contracts/titles-catalog";
 
+import { countOf, type FoundItem } from "./item-refs";
 import { count, fmt, listed, price } from "./post-words";
 import type {
 	Describe,
@@ -21,10 +23,10 @@ const who = (ctx: DescribeContext) => ctx.actorName ?? "Someone";
 const rowsOf = <T>({ p }: Reader, key: string): Partial<T>[] =>
 	Array.isArray(p[key]) ? (p[key] as Partial<T>[]) : [];
 
-/** "Ana, Bo and Cy", or "Ana, Bo, Cy, Di and 3 more" of `total`. */
-function someOf(names: readonly string[], total = names.length): string {
+/** "Ana, Bo and Cy", or "Ana, Bo, Cy, Di and 3 more". */
+function someOf(names: readonly string[]): string {
 	const shown = names.slice(0, NAMES_MAX);
-	const more = total - shown.length;
+	const more = names.length - shown.length;
 	return listed(more > 0 ? [...shown, `${fmt(more)} more`] : shown);
 }
 
@@ -116,26 +118,43 @@ function titleWon(r: Reader, ctx: DescribeContext): SystemDescription {
 	};
 }
 
-interface FoundItem {
-	name: string;
-	quality: string;
+/** "3x Name Tag, Pan and 2 more" of `total` finds. */
+function findNames(items: readonly Partial<FoundItem>[], total: number) {
+	const counts = new Map<string, number>();
+	for (const item of items) {
+		const name = plainText(item.name);
+		if (name) {
+			counts.set(name, (counts.get(name) ?? 0) + countOf(item));
+		}
+	}
+	const shown = [...counts].slice(0, NAMES_MAX);
+	const more = total - shown.reduce((sum, [, times]) => sum + times, 0);
+	const words = shown.map(([name, times]) =>
+		times > 1 ? `${fmt(times)}x ${name}` : name
+	);
+	return listed(more > 0 ? [...words, `${fmt(more)} more`] : words);
 }
 
 function rareDrop(r: Reader, ctx: DescribeContext): SystemDescription {
 	const items = rowsOf<FoundItem>(r, "items");
-	const names = items.flatMap((item) => item.name || []);
 	const total = Math.max(r.n("total"), items.length);
 	const verb = r.s("how") === "unbox" ? "unboxed" : "found";
-	const one = total === 1 && names[0];
+	const name = total === 1 && plainText(items[0]?.name);
+	if (name) {
+		return {
+			href: "/drops",
+			icon: "box",
+			subtitle: `${items[0]?.quality} quality.`,
+			title: `${who(ctx)} ${verb} ${name}`,
+		};
+	}
+	// The tiles name the finds; a post from before them may show only some.
+	const told = ctx.items && items.every((item) => item.itemId);
 	return {
 		href: "/drops",
 		icon: "box",
-		subtitle: one
-			? `${items[0]?.quality} quality.`
-			: `${someOf(names, total)}.`,
-		title: one
-			? `${who(ctx)} ${verb} ${names[0]}`
-			: `${who(ctx)} ${verb} ${count(total, "rare item")}`,
+		subtitle: told ? "" : `${findNames(items, total)}.`,
+		title: `${who(ctx)} ${verb} ${count(total, "rare item")}`,
 	};
 }
 

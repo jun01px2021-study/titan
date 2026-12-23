@@ -20,11 +20,15 @@ const author = (name: string, n: number): AuthorSummary => ({
 	username: null,
 });
 
-/** A post's items: one of each quality, and past six only counted. */
-const items = (count: number): SystemEvent["items"] => ({
-	list: ["Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"]
-		.slice(0, count)
-		.map((quality) => ({
+/**
+ * A post's items: one of each quality, and past five only counted. `first` is
+ * how many the first tile stands for.
+ */
+const items = (count: number, first = 1): SystemEvent["items"] => ({
+	list: ["Mythic", "Legendary", "Epic", "Rare", "Uncommon"]
+		.slice(0, count - first + 1)
+		.map((quality, index) => ({
+			...(index === 0 && first > 1 && { count: first }),
 			fn: "",
 			href: "/items",
 			id: "",
@@ -33,7 +37,7 @@ const items = (count: number): SystemEvent["items"] => ({
 			quality,
 			type: "Consumable",
 		})),
-	more: Math.max(0, count - 6),
+	more: Math.max(0, count - first - 4),
 });
 
 const MINUTE = 60_000;
@@ -262,8 +266,9 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		{
 			href: "/drops",
 			icon: "box",
-			subtitle: "Legendary quality.",
-			title: "Market Gardener unboxed Golden Frying Pan",
+			items: items(4, 3),
+			subtitle: "",
+			title: "Market Gardener unboxed 4 rare items",
 		},
 		"Market Gardener"
 	),
@@ -295,6 +300,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		{
 			href: "/casino/coinflips",
 			icon: "donate",
+			items: items(4),
 			subtitle: "Coinflip #4,812.",
 			title: "Lucky Lou won a $182.40 coinflip",
 		},
@@ -306,6 +312,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		{
 			href: "/casino/jackpot/history",
 			icon: "donate",
+			items: items(31, 2),
 			subtitle: "Round #1,207. The chance to win was 8.31%.",
 			title: "High Roller won the $640 jackpot",
 		},

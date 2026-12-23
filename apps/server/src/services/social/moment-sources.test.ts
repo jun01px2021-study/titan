@@ -35,6 +35,7 @@ import { xpForLevel } from "../core/level";
 import type { EventCtx } from "../game/core/registry";
 import { grantBattlepassXp } from "../game/quests-law/battlepass";
 import { recordDrops } from "../inventory/item-drops";
+import { loadPostItems } from "./post-items";
 
 setupTestDb("moment_sources");
 beforeEach(async () => {
@@ -127,11 +128,85 @@ describe("item grants", () => {
 				kind: "rare_drop",
 				payload: {
 					how: "unbox",
-					items: [{ name: "Find 1", quality: "Legendary" }],
+					items: [
+						{
+							itemId: expect.any(String),
+							name: "Find 1",
+							quality: "Legendary",
+						},
+					],
 					total: 1,
 				},
 			},
 		]);
+	});
+
+	test("copies of one find are one item with a count, for its tile", async () => {
+		const user = await makeUser();
+		const def = await StoreItemModel.create({
+			name: "#ff0000Red Pan",
+			price: 100,
+			quality: "Legendary",
+		});
+		const find = (serials: number[]) =>
+			withTransaction((session) =>
+				recordDrops(
+					[
+						{
+							itemId: def._id,
+							quantity: serials.length,
+							serials,
+							steamId: user.steamId,
+							userId: user.id,
+						},
+					],
+					{ origin: "chest" },
+					session
+				)
+			);
+		const item = {
+			itemId: String(def._id),
+			name: "Red Pan",
+			quality: "Legendary",
+		};
+		await find([7]);
+		expect((await moments())[0]?.payload).toEqual({
+			how: "unbox",
+			items: [{ ...item, serial: 7 }],
+			total: 1,
+		});
+		await find([8, 9]);
+		const posts = await PostModel.find({}).lean();
+		expect(posts[0]?.payload).toEqual({
+			how: "unbox",
+			items: [{ ...item, count: 3 }],
+			total: 3,
+		});
+		const [tiles] = (await loadPostItems(posts)).values();
+		expect(tiles).toMatchObject({
+			list: [{ count: 3, id: item.itemId, name: "Red Pan" }],
+			more: 0,
+		});
+	});
+
+	test("an older find shows the one item of its name", async () => {
+		const quality = "Legendary";
+		const [pan] = await StoreItemModel.insertMany(
+			["#ff0000Pan", "Twin", "Twin"].map((name) => ({
+				name,
+				price: 1,
+				quality,
+			}))
+		);
+		const items = ["#ff0000Pan", "Twin", "Gone"].map((name) => ({
+			name,
+			quality,
+		}));
+		const payload = { how: "drop", items, total: 3 };
+		const [tiles] = (await loadPostItems([{ _id: "post", payload }])).values();
+		expect(tiles?.list.map(({ id }) => id)).toEqual([String(pan?._id)]);
+		expect(tiles?.list[0]?.name).toBe("Pan");
+		expect(tiles?.more).toBe(2);
 	});
 
 	test("a private inventory posts no finds", async () => {
@@ -146,6 +221,12 @@ describe("item grants", () => {
 });
 
 describe("casino", () => {
+	/** The two stakes, each its own item: no pot here pays the house. */
+	const itemRefs = [
+		expect.objectContaining({ itemId: expect.any(String) }),
+		expect.objectContaining({ itemId: expect.any(String) }),
+	];
+
 	const flip = async (cents: number) => {
 		const host = await makeUser();
 		const joiner = await makeUser();
@@ -170,7 +251,13 @@ describe("casino", () => {
 			{
 				by: winner.id,
 				kind: "coinflip_win",
-				payload: { number, valueCents: 10_000, wins: 1 },
+				payload: {
+					itemRefs,
+					itemTotal: 2,
+					number,
+					valueCents: 10_000,
+					wins: 1,
+				},
 			},
 		]);
 	});
@@ -193,7 +280,14 @@ describe("casino", () => {
 			{
 				by: String(ended?.winnerId),
 				kind: "jackpot_win",
-				payload: { chance: 50, round, valueCents: 8000, wins: 1 },
+				payload: {
+					chance: 50,
+					itemRefs,
+					itemTotal: 2,
+					round,
+					valueCents: 8000,
+					wins: 1,
+				},
 			},
 		]);
 	});

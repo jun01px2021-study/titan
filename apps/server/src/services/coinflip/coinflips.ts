@@ -18,6 +18,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { formatCredits } from "@hype/db/lib/wallet";
 
 import { assertNotBanned } from "../core/bans";
+import type { Pot } from "../social/held-items";
 import { shareCoinflipWin } from "../social/moment-events";
 import { CoinflipError } from "./errors";
 import {
@@ -167,7 +168,7 @@ async function settlePot(
 	joiner: Party,
 	winner: Party,
 	session: mongoose.ClientSession
-): Promise<void> {
+): Promise<Pot> {
 	const potItems = await CoinflipItemModel.find({ coinflipId: cf._id })
 		.select("bankItemId price")
 		.session(session)
@@ -194,6 +195,7 @@ async function settlePot(
 			{ session }
 		);
 	}
+	return { houseCut, rows: potItems };
 }
 
 /** Notifications (legacy wording and amounts) + activity feed entry. */
@@ -201,6 +203,7 @@ async function announceResult(
 	cf: CoinflipSecretRow,
 	joiner: Party & { name: string; total: number },
 	hostWins: boolean,
+	pot: Pot,
 	now: Date,
 	session: mongoose.ClientSession
 ): Promise<void> {
@@ -253,7 +256,7 @@ async function announceResult(
 	);
 	await shareCoinflipWin(
 		winnerId,
-		{ number: cf.number, valueCents: joiner.total + cf.hostSum },
+		{ number: cf.number, pot, valueCents: joiner.total + cf.hostSum },
 		{ now, refId: String(cf._id), refType: "Coinflip", session }
 	);
 }
@@ -350,7 +353,7 @@ export async function joinCoinflip(
 			session,
 		});
 
-		await settlePot(
+		const pot = await settlePot(
 			cf,
 			total,
 			{ steamId: actor.steamId, userId },
@@ -361,6 +364,7 @@ export async function joinCoinflip(
 			cf,
 			{ name: actor.name, steamId: actor.steamId, total, userId },
 			hostWins,
+			pot,
 			now,
 			session
 		);

@@ -45,6 +45,14 @@ describe("PostItems", () => {
 		expect(html).toContain("flex-wrap");
 	});
 
+	test("several of one item show how many", () => {
+		const html = renderToStaticMarkup(
+			<PostItems event={event({ list: [{ ...hat, count: 3 }], more: 0 })} />
+		);
+		expect(html).toContain('aria-label="3x Fancy Hat, Rare"');
+		expect(html).toContain("x3</span>");
+	});
+
 	test("no count when every item is shown", () => {
 		const html = renderToStaticMarkup(
 			<PostItems event={event({ list: [hat], more: 0 })} />

@@ -1,14 +1,20 @@
 "use client";
 
+import { type MouseEvent, type PointerEvent, useRef } from "react";
+
 import type { ItemCardProps } from "@/lib/item-slots";
 
 import { ItemThumb } from "../item-thumb";
+import { itemPreviewHandle } from "../preview/handle";
 
 /**
  * An item under a feed post (#840): the site's item tile, with the item's
- * preview on hover. The link around it names the item.
+ * preview on hover. The link around it names the item. A finger cannot hover,
+ * so a tap opens the preview, which links to the item, and not the item's
+ * page. A present has no preview: its tap opens its page.
  */
 export function PostItemTile({
+	count,
 	fn,
 	head,
 	id,
@@ -17,19 +23,41 @@ export function PostItemTile({
 	quality,
 	type,
 }: ItemCardProps) {
+	const touch = useRef(false);
+
+	const onPointerDown = (event: PointerEvent) => {
+		touch.current = event.pointerType === "touch";
+	};
+
+	const onClickCapture = (event: MouseEvent<HTMLElement>) => {
+		const picture = event.currentTarget.querySelector("[data-item-hover]");
+		if (touch.current && picture?.id) {
+			event.preventDefault();
+			itemPreviewHandle.open(picture.id);
+		}
+		touch.current = false;
+	};
+
 	return (
-		<ItemThumb
-			alt={name}
-			color={fn || null}
-			effect={{ fn, head, type }}
-			image={image}
-			preview={
-				id
-					? { function: fn, head, image, itemId: id, name, quality, type }
-					: false
-			}
-			quality={quality}
-			size={40}
-		/>
+		<span
+			className="block"
+			onClickCapture={onClickCapture}
+			onPointerDownCapture={onPointerDown}
+		>
+			<ItemThumb
+				alt={name}
+				color={fn || null}
+				count={count}
+				effect={{ fn, head, type }}
+				image={image}
+				preview={
+					id
+						? { function: fn, head, image, itemId: id, name, quality, type }
+						: false
+				}
+				quality={quality}
+				size={40}
+			/>
+		</span>
 	);
 }

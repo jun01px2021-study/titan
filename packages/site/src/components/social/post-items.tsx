@@ -11,6 +11,8 @@ import { type ItemCardProps, itemSlots } from "@/lib/item-slots";
 import { platform } from "@/lib/platform";
 import type { SystemEvent } from "./types";
 
+const several = (item: ItemCardProps) => (item.count ?? 1) > 1;
+
 /**
  * The item frame (item-frame.css) without the site's item pictures: around
  * the plain picture in Titan Desktop, and empty while the site's tile loads.
@@ -26,7 +28,7 @@ function PlainTile({
 	const image = picture ? itemImageUrl(item.image) : null;
 	return (
 		<span
-			className="item-frame flex size-10 items-center justify-center overflow-hidden p-0.5"
+			className="item-frame relative flex size-10 items-center justify-center overflow-hidden p-0.5"
 			data-quality={quality.toLowerCase()}
 			style={{ "--q": qualityColor(quality) } as CSSProperties}
 			title={picture ? item.name : undefined}
@@ -48,6 +50,11 @@ function PlainTile({
 					width={40}
 				/>
 			) : null}
+			{several(item) ? (
+				<span className="absolute top-0 right-0 rounded bg-background/90 px-0.5 text-[9px] text-foreground tabular-nums leading-tight">
+					x{item.count}
+				</span>
+			) : null}
 		</span>
 	);
 }
@@ -55,9 +62,10 @@ function PlainTile({
 function ItemLink({ item }: { item: ItemCardProps }) {
 	const Tile = itemSlots()?.Tile;
 	const quality = normalizeQuality(item.quality) ?? item.quality;
+	const name = several(item) ? `${item.count}x ${item.name}` : item.name;
 	return (
 		<Link
-			aria-label={quality ? `${item.name}, ${quality}` : item.name}
+			aria-label={quality ? `${name}, ${quality}` : name}
 			className="block"
 			href={item.href as Route}
 			prefetch={false}
@@ -74,7 +82,7 @@ function ItemLink({ item }: { item: ItemCardProps }) {
 }
 
 /**
- * The items a system post is about (#840), under its banner: up to six tiles
+ * The items a system post is about (#840), under its banner: up to five tiles
  * in their quality colours, each opening its item, and "+N more" to the
  * event's own page. The row wraps, so a phone never scrolls sideways. Nothing
  * for a post without items, such as one from before the items were stored.

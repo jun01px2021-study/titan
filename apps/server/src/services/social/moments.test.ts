@@ -247,6 +247,10 @@ describe("headlines", () => {
 			"A, B, C, D and 3 more.",
 			"/drops",
 		]);
+		const coded = item("U#f88759m#f58170a");
+		expect(
+			read("rare_drop", { how: "unbox", items: [coded, coded], total: 3 })[1]
+		).toBe("2x Uma and 1 more.");
 	});
 
 	test("a damaged payload still reads as a sentence", () => {

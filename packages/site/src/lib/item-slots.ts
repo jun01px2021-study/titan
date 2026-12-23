@@ -12,6 +12,8 @@ import type { ComponentType } from "react";
 
 /** An item in a text, as the server read it with the page. */
 export interface ItemCardProps {
+	/** How many of it, when a post is about several (#840). */
+	count?: number;
 	/** Its colour or text, for the items drawn from it (a name tag); or "". */
 	fn: string;
 	/** Whose head a Bounty Head copy is (#52): drawn as its picture. */

@@ -9,7 +9,7 @@
 import { type mongoose, type PostKind, PostModel } from "@hype/db";
 
 import { queueGlobalLine } from "./global-lines";
-import type { PostItemsPayload } from "./post-items";
+import type { FoundItem, PostItemsPayload } from "./item-refs";
 
 export { parseLegacyPostPayload } from "@hype/db/lib/legacy-post";
 export {
@@ -23,7 +23,7 @@ export {
 
 /**
  * Typed payloads per kind (money in integer credit cents; real money as SGD decimals).
- * `PostItemsPayload` is the items the activity bridge adds (#840).
+ * `PostItemsPayload` is the items the event was about (#840).
  */
 export interface SystemPayloads {
 	/** Lifetime goals (kills, ...) and the name of the flair each unlocks. */
@@ -31,7 +31,11 @@ export interface SystemPayloads {
 	battlepass_done: { level: number; name: string; slug: string };
 	blog: { blogId?: string; legacyBlogId?: number };
 	/** `valueCents` is the whole pot, summed over `wins`; `number` the last one. */
-	coinflip_win: { number: number; valueCents: number; wins: number };
+	coinflip_win: {
+		number: number;
+		valueCents: number;
+		wins: number;
+	} & Partial<PostItemsPayload>;
 	community_challenge_completed: {
 		/** The week pays by place when it ends (#1406). */
 		byPlace?: boolean;
@@ -68,7 +72,7 @@ export interface SystemPayloads {
 		round: number;
 		valueCents: number;
 		wins: number;
-	};
+	} & Partial<PostItemsPayload>;
 	/** A milestone of the level people see; `rebirths` so far. */
 	level_up: { level: number; rebirths: number };
 	lfg: {
@@ -117,10 +121,10 @@ export interface SystemPayloads {
 		currency?: string;
 		months: number;
 	};
-	/** The newest finds; `total` counts them all. `how` is a DropHow. */
+	/** The best finds; `total` counts them all. `how` is a DropHow. */
 	rare_drop: {
 		how: string;
-		items: { name: string; quality: string }[];
+		items: FoundItem[];
 		total: number;
 	};
 	/** From rebirth `from` to `to`, now with this career XP boost. */

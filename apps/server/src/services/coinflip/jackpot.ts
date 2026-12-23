@@ -245,7 +245,12 @@ export async function resolveRound(
 	);
 	await shareJackpotWin(
 		winner.userId,
-		{ chance, round: jp.round, valueCents: jp.sum },
+		{
+			chance,
+			pot: { houseCut, rows: potItems },
+			round: jp.round,
+			valueCents: jp.sum,
+		},
 		{ now, refId: String(jp._id), refType: "Jackpot", session }
 	);
 	return {
