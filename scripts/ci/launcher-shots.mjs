@@ -12,6 +12,8 @@
 // `launcher-shots.mjs cut` waits until that download has failed and shoots what
 // the player reads. `launcher-shots.mjs player` shoots a made-up signed-in
 // player (launcher-player.mjs) wearing a hat, and with a class portrait.
+// `offline` shoots every page while the firewall cuts the launcher off, and
+// `online` waits until it has found titan.tf again by itself.
 import { writeFile } from "node:fs/promises";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script; the repo never does
 import { chromium } from "playwright-core";
@@ -254,7 +256,48 @@ async function player(look, theme) {
 	await take("chat");
 }
 
+/** The banner's words (apps/desktop/src/lib/connection.ts). */
+const LOST = ["You're offline.", "Can't reach titan.tf right now."];
+const seesOffline = () =>
+	main.evaluate(
+		(words) => words.some((word) => document.body.innerText.includes(word)),
+		LOST
+	);
+
+/** Every page of SHOT_PAGES while nothing gets out. */
+async function offline() {
+	const size = { height: HEIGHT, width: WIDTH };
+	for (const theme of ["dark", "light"]) {
+		for (const name of PAGES) {
+			await show(theme, name);
+			// A server that never answers: each page gives up on it by itself.
+			await sleep(SITE_SETTLE_MS);
+			const file = `offline-${name.split("/").join("-")}-${theme}`;
+			const text = await main.evaluate(() => document.body.innerText);
+			console.log(file, text.split("\n").join(" ").slice(0, 600));
+			await shoot(main, file, size);
+		}
+	}
+	await show("dark", "home");
+	await until("the offline banner", seesOffline, UPDATE_MS);
+}
+
+/** The window is left alone: it must come back without a reload. */
+async function online() {
+	const start = Date.now();
+	await until("the connection", async () => !(await seesOffline()), UPDATE_MS);
+	const seconds = Math.round((Date.now() - start) / 1000);
+	console.log(`::notice::back online by itself after ${seconds} s`);
+	await sleep(SETTLE_MS);
+	await shoot(main, "offline-then-back", { height: HEIGHT, width: WIDTH });
+}
+
 const [, , mode, onlyTheme] = process.argv;
+if (mode === "offline" || mode === "online") {
+	await (mode === "offline" ? offline() : online());
+	await browser.close();
+	process.exit(0);
+}
 if (mode === "cut") {
 	await cutUpdate(process.env.UPDATE_FROM);
 	await browser.close();

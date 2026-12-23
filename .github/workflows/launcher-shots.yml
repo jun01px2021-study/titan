@@ -11,6 +11,8 @@
 # part and then the rest, with pictures (scripts/ci/launcher-collections.mjs).
 # `player` adds the account button, its menu, the account page and the chat of a
 # made-up signed-in player (scripts/ci/launcher-player.mjs).
+# `offline` shoots the same pages again after Windows' firewall has cut the
+# launcher off, and home once more when it is back.
 # `cut` with `from` breaks off the update's download on purpose, takes the
 # picture of what the player reads and stops there: the launcher's report is
 # then in the server's log (scripts/ci/launcher-cut-proxy.mjs).
@@ -42,6 +44,10 @@ on:
         default: false
       player:
         description: "Also a made-up signed-in player: account button, menu, page and chat"
+        type: boolean
+        default: false
+      offline:
+        description: "Also every page again without internet, and home once it is back"
         type: boolean
         default: false
       cut:
@@ -102,6 +108,7 @@ jobs:
           UPDATE_FROM: ${{ inputs.from }}
           CUT: ${{ inputs.cut }}
           PLAYER: ${{ inputs.player }}
+          OFFLINE: ${{ inputs.offline }}
         run: |
           if ($env:CUT -eq 'true' -and -not $env:UPDATE_TO) { throw 'cut needs from' }
           $run = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\shots-run"
@@ -141,6 +148,24 @@ jobs:
           if ($code -eq 0 -and $env:PLAYER -eq 'true') {
             node launcher-shots.mjs player
             $code = $LASTEXITCODE
+          }
+          if ($code -eq 0 -and $env:OFFLINE -eq 'true') {
+            # The launcher itself and its web view: neither gets out. The debugging
+            # port is on this machine, which these rules leave alone.
+            $view = (Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Object -First 1).ExecutablePath
+            $names = foreach ($program in $app.FullName, $view) {
+              $name = "titan-cut-$(Split-Path $program -Leaf)"
+              New-NetFirewallRule -DisplayName $name -Direction Outbound -Program $program -Action Block | Out-Null
+              $name
+            }
+            Set-NetFirewallProfile -All -Enabled True
+            node launcher-shots.mjs offline
+            $code = $LASTEXITCODE
+            $names | ForEach-Object { Remove-NetFirewallRule -DisplayName $_ }
+            if ($code -eq 0) {
+              node launcher-shots.mjs online
+              $code = $LASTEXITCODE
+            }
           }
           if ($code -ne 0) {
             Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" |
