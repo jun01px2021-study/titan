@@ -19,6 +19,7 @@ const SETTLE_MS = 6000;
 /** How many pages load at once: the 3D ones share the runner's processor. */
 const AT_ONCE = 3;
 
+const VILLAGE_VANGUARD = /Village Vanguard/;
 const SPACES = /\s+/;
 
 /**
@@ -34,10 +35,8 @@ const SECTIONS = {
 		steps: async (page) => {
 			// The merc, his set and his moves come in after the page itself.
 			await page.waitForTimeout(20_000);
-			// Two steps back: his head clears the camera buttons on the picture.
-			const back = page.getByRole("button", { name: "Zoom out" });
-			await back.click();
-			await back.click();
+			// One step back: his head clears the camera buttons on the picture.
+			await page.getByRole("button", { name: "Zoom out" }).click();
 			await page.waitForTimeout(4000);
 		},
 	},
@@ -49,8 +48,12 @@ const SECTIONS = {
 	"studio-missions": {
 		from: "main .grid.gap-6",
 		path: "/studio/missions",
-		// The mission a new visitor starts with: six waves, nothing to fix.
-		steps: (page) => page.waitForTimeout(6000),
+		// A full mission of the game's own, with many kinds of robots.
+		steps: async (page) => {
+			await page.getByRole("button", { exact: true, name: "New" }).click();
+			await page.getByRole("button", { name: VILLAGE_VANGUARD }).click();
+			await page.waitForTimeout(6000);
+		},
 		// The waves, not the row of files and "Sign in to save" above them.
 		top: 'main button[aria-label="Undo"]',
 	},
