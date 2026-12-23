@@ -159,7 +159,7 @@ export function PlusGrantDialog({
 								</Button>
 							))}
 						</div>
-						<FieldDescription aria-live="polite">
+						<FieldDescription aria-live="polite" role="status">
 							{endPreview(choice, until.iso, currentEnd)}
 						</FieldDescription>
 					</FieldSet>
