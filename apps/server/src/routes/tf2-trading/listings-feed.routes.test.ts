@@ -43,7 +43,8 @@ describe("a new listing in the activity feed (#1369)", () => {
 			await call("PATCH", `/listings/${listing.id}`, owner, {
 				body: { shareToFeed: true },
 			}),
-			400
+			400,
+			"VALIDATION_ERROR"
 		);
 	});
 });

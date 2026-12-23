@@ -1,11 +1,9 @@
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import type { CSSProperties } from "react";
 
+import { Tf2PostTile } from "@/components/items/tf2-post-tile";
 import { formatNumber } from "@/lib/format";
-import { itemSlots } from "@/lib/item-slots";
-import { platform } from "@/lib/platform";
 import { ItemLink } from "./post-items";
 import type { PostTrade, TradeSide, TradeThing } from "./types";
 
@@ -14,39 +12,6 @@ const TILE = 44;
 
 const counted = ({ count = 1, name }: TradeThing): string =>
 	count > 1 ? `${formatNumber(count)}x ${name}` : name;
-
-/** A site path as it is on the site; Titan Desktop is not on its address. */
-const addressOf = (image: string): string =>
-	image.startsWith("/") && !itemSlots()
-		? `${platform().origin()}${image}`
-		: image;
-
-/** A TF2 item: its picture in its quality colour, named for a screen reader. */
-function Tf2Tile({ image, thing }: { image: string; thing: TradeThing }) {
-	return (
-		<span
-			className="item-frame ann-trade-tf2"
-			style={{ "--q": thing.tone } as CSSProperties}
-			title={counted(thing)}
-		>
-			{/* biome-ignore lint/performance/noImgElement: static item art; the launcher has no image loader */}
-			<img
-				alt={counted(thing)}
-				decoding="async"
-				height={TILE}
-				loading="lazy"
-				referrerPolicy="no-referrer"
-				src={addressOf(image)}
-				width={TILE}
-			/>
-			{(thing.count ?? 1) > 1 ? (
-				<span aria-hidden="true" className="ann-trade-count">
-					x{formatNumber(thing.count ?? 1)}
-				</span>
-			) : null}
-		</span>
-	);
-}
 
 function Thing({ thing }: { thing: TradeThing }) {
 	if (thing.item) {
@@ -57,7 +22,13 @@ function Thing({ thing }: { thing: TradeThing }) {
 		);
 	}
 	return thing.image ? (
-		<Tf2Tile image={thing.image} thing={thing} />
+		<Tf2PostTile
+			count={thing.count}
+			image={thing.image}
+			label={counted(thing)}
+			size={TILE}
+			tone={thing.tone}
+		/>
 	) : (
 		<span className="ann-trade-words">{counted(thing)}</span>
 	);
