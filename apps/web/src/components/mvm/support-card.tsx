@@ -28,7 +28,12 @@ import { classBot, templateBot } from "@/lib/mvm/robot-picks";
 import type { RobotFace } from "@/lib/mvm/robots";
 import { facesOf } from "@/lib/mvm/squad";
 
-import { CheckNotes } from "./check-notes";
+import {
+	CheckedField,
+	CheckNotes,
+	CheckPlaceProvider,
+	looseChecks,
+} from "./check-notes";
 import { ChipField } from "./chip-field";
 import { ChoiceField, FIELD_GRID } from "./fields";
 import { Grip, ListActions } from "./list-actions";
@@ -132,11 +137,13 @@ function EntryFields({
 				options={OBJECTIVE_OPTIONS}
 				value={entry.objective}
 			/>
-			<SpawnerFields
-				allowTank={false}
-				onChange={(spawner) => set({ spawner })}
-				spawner={entry.spawner}
-			/>
+			<CheckedField field="spawner">
+				<SpawnerFields
+					allowTank={false}
+					onChange={(spawner) => set({ spawner })}
+					spawner={entry.spawner}
+				/>
+			</CheckedField>
 			<div className={FIELD_GRID}>
 				<NumberField
 					group="wave"
@@ -222,6 +229,7 @@ function EntryCard({
 	const { checks, templates } = useMissionScene();
 	const { look, name } = KINDS[entry.objective];
 	const [face = { giant: false, look }] = facesOf(entry.spawner, templates);
+	const own = checks.filter((check) => check.entryId === entry.id);
 	const actions = (
 		<ListActions
 			count={count}
@@ -267,11 +275,13 @@ function EntryCard({
 				</button>
 				<div className="max-sm:hidden">{actions}</div>
 			</div>
-			<CheckNotes checks={checks.filter((c) => c.entryId === entry.id)} />
+			<CheckNotes checks={open ? looseChecks(own) : own} />
 			{open ? (
 				<>
 					<div className="sm:hidden">{actions}</div>
-					<EntryFields entry={entry} onChange={onChange} />
+					<CheckPlaceProvider value={{ entryId: entry.id }}>
+						<EntryFields entry={entry} onChange={onChange} />
+					</CheckPlaceProvider>
 				</>
 			) : null}
 		</div>

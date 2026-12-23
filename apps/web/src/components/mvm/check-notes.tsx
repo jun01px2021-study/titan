@@ -1,11 +1,27 @@
 "use client";
 
-// The mission's checks on the wave or squad they are about (#1303).
+// The mission's checks beside the setting they are about, or on the wave or
+// squad when they are about all of it, with a one tap fix (#1303, #1618).
 
+import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { CircleAlertIcon, TriangleAlertIcon } from "lucide-react";
+import { createContext, type ReactNode, useContext } from "react";
 
-import type { Check } from "@/lib/mvm/mission-checks";
+import type { Check, Place } from "@/lib/mvm/mission-checks";
+
+import { useMissionScene } from "./mission-scene";
+import { TOUCH_ROW } from "./touch";
+
+const FixContext = createContext<((check: Check) => void) | null>(null);
+
+/** Puts a check's fix into the open mission. */
+export const CheckFixProvider = FixContext.Provider;
+
+const PlaceContext = createContext<Place>({});
+
+/** The wave, squad or support mission the settings inside belong to. */
+export const CheckPlaceProvider = PlaceContext.Provider;
 
 export function CheckIcon({
 	className,
@@ -37,6 +53,28 @@ export function worstOf(checks: readonly Check[]): Check["level"] | null {
 	return checks.some((check) => check.level === "error") ? "error" : "warning";
 }
 
+/** The button that puts a check right; nothing where there is no safe way. */
+export function FixButton({ check }: { check: Check }) {
+	const fix = useContext(FixContext);
+	return check.fix && fix ? (
+		<Button
+			className={cn("shrink-0", TOUCH_ROW)}
+			onClick={() => fix(check)}
+			size="sm"
+			variant="outline"
+		>
+			{check.fix.label}
+		</Button>
+	) : null;
+}
+
+/**
+ * The checks an open card shows by itself: those about all of it, and about
+ * other keys, which are folded away.
+ */
+export const looseChecks = (checks: readonly Check[]) =>
+	checks.filter(({ field }) => !field || field === "extra");
+
 const sentence = (text: string) =>
 	`${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
@@ -52,15 +90,46 @@ export function CheckNotes({ checks }: { checks: readonly Check[] }) {
 			{notes.map((check) => (
 				<li
 					className={cn(
-						"flex items-start gap-2 rounded-lg px-2.5 py-1.5 text-sm",
+						"flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-2.5 py-1.5 text-sm",
 						check.level === "error" ? "bg-destructive/10" : "bg-warning/16"
 					)}
 					key={check.detail}
 				>
-					<CheckIcon className="mt-0.5" level={check.level} />
-					<span className="min-w-0">{sentence(check.detail)}</span>
+					<span className="flex min-w-0 flex-1 basis-40 items-start gap-2">
+						<CheckIcon className="mt-0.5" level={check.level} />
+						<span className="wrap-anywhere min-w-0">
+							{sentence(check.detail)}
+						</span>
+					</span>
+					<FixButton check={check} />
 				</li>
 			))}
 		</ul>
+	);
+}
+
+/** A setting with the checks about it below. */
+export function CheckedField({
+	children,
+	field,
+}: {
+	children: ReactNode;
+	field: NonNullable<Check["field"]>;
+}) {
+	const { checks } = useMissionScene();
+	const { entryId, spawnId, waveId } = useContext(PlaceContext);
+	return (
+		<div className="grid min-w-0 content-start gap-1.5">
+			{children}
+			<CheckNotes
+				checks={checks.filter(
+					(check) =>
+						check.field === field &&
+						check.entryId === entryId &&
+						check.spawnId === spawnId &&
+						check.waveId === waveId
+				)}
+			/>
+		</div>
 	);
 }

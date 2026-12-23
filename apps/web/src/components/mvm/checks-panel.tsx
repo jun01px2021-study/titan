@@ -22,7 +22,7 @@ import { type Mission, popFileName } from "@/lib/mvm/mission";
 import { summarizeWave } from "@/lib/mvm/mission-checks";
 import { exportPop } from "@/lib/mvm/pop-export";
 
-import { CheckIcon } from "./check-notes";
+import { CheckIcon, FixButton } from "./check-notes";
 import { useMissionScene } from "./mission-scene";
 
 const toNumber = (text: string) => {
@@ -85,9 +85,15 @@ function CheckList() {
 	return (
 		<ul className="grid max-h-64 gap-1.5 overflow-y-auto text-sm">
 			{checks.map((check) => (
-				<li className="flex items-start gap-2" key={check.key}>
-					<CheckIcon className="mt-0.5" level={check.level} />
-					<span>{check.message}</span>
+				<li
+					className="flex flex-wrap items-center gap-x-2 gap-y-1"
+					key={check.key}
+				>
+					<span className="flex min-w-0 flex-1 basis-40 items-start gap-2">
+						<CheckIcon className="mt-0.5" level={check.level} />
+						<span className="wrap-anywhere min-w-0">{check.message}</span>
+					</span>
+					<FixButton check={check} />
 				</li>
 			))}
 		</ul>

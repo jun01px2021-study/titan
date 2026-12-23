@@ -3,14 +3,17 @@
 // is likely a mistake. A key the stock game does not know is a warning
 // unless the mission is marked as needing rafmod, whose keys it adds.
 
+import type { CheckField, CheckFix } from "./check-fix";
 import type { KvNode } from "./keyvalues";
-import type {
-	Mission,
-	MissionEntry,
-	Spawner,
-	Wave,
-	WaveSpawn,
+import {
+	type Mission,
+	type MissionEntry,
+	type Spawner,
+	STOCK_BASES,
+	type Wave,
+	type WaveSpawn,
 } from "./mission";
+import { type BlockKind, lowerSet, nonStockKeys } from "./stock-keys";
 
 /** The wave, squad or support mission a check is about, by id. */
 export interface Place {
@@ -22,6 +25,10 @@ export interface Place {
 export interface Check extends Place {
 	/** The message without the place, for the card it is shown on. */
 	detail: string;
+	/** The setting it is about; without one it is about the whole block. */
+	field?: CheckField;
+	/** What one tap can put right, where that is safe. */
+	fix?: CheckFix;
 	level: "error" | "warning";
 	/** The whole message, place first. */
 	message: string;
@@ -35,13 +42,15 @@ export interface Where extends Place {
 function checkAt(
 	{ name, ...place }: Where,
 	level: Check["level"],
-	detail: string
+	detail: string,
+	about: Pick<Check, "field" | "fix"> = {}
 ): Check {
-	return { ...place, detail, level, message: `${name}: ${detail}` };
+	return { ...place, ...about, detail, level, message: `${name}: ${detail}` };
 }
 
-const missionError = (message: string): Check => ({
+const missionError = (message: string, field: CheckField): Check => ({
 	detail: message,
+	field,
 	level: "error",
 	message,
 });
@@ -62,121 +71,58 @@ export const entryWhere = (m: number, entry: MissionEntry): Where => ({
 	name: `Support mission ${m + 1}`,
 });
 
-const lowerSet = (keys: readonly string[]) =>
-	new Set(keys.map((key) => key.toLowerCase()));
-
-/** Keys the stock game reads in each kind of block, besides the editor's own. */
-const STOCK_KEYS = {
-	bot: lowerSet([
-		"Template",
-		"Class",
-		"Name",
-		"ClassIcon",
-		"Skill",
-		"Health",
-		"Scale",
-		"WeaponRestrictions",
-		"BehaviorModifiers",
-		"Attributes",
-		"Item",
-		"ItemAttributes",
-		"CharacterAttributes",
-		"MaxVisionRange",
-		"AutoJumpMin",
-		"AutoJumpMax",
-		"Tag",
-		"TeleportWhere",
-		"EventChangeAttributes",
-	]),
-	mission: lowerSet([
-		"Objective",
-		"InitialCooldown",
-		"Where",
-		"BeginAtWave",
-		"RunForThisManyWaves",
-		"CooldownTime",
-		"DesiredCount",
-	]),
-	schedule: lowerSet([
-		"StartingCurrency",
-		"RespawnWaveTime",
-		"FixedRespawnWaveTime",
-		"CanBotsAttackWhileInSpawnRoom",
-		"AddSentryBusterWhenDamageDealtExceeds",
-		"AddSentryBusterWhenKillCountExceeds",
-		"Advanced",
-		"IsEndless",
-		"EventPopfile",
-		"Templates",
-		"Mission",
-		"Wave",
-		"RandomPlacement",
-		"PeriodicSpawn",
-	]),
-	tank: lowerSet([
-		"Health",
-		"Speed",
-		"Name",
-		"Skin",
-		"StartingPathTrackNode",
-		"OnKilledOutput",
-		"OnBombDroppedOutput",
-	]),
-	wave: lowerSet([
-		"StartWaveOutput",
-		"InitWaveOutput",
-		"DoneOutput",
-		"WaitWhenDone",
-		"Checkpoint",
-		"Sound",
-		"Description",
-		"WaveSpawn",
-	]),
-	waveSpawn: lowerSet([
-		"Name",
-		"Template",
-		"WaitForAllSpawned",
-		"WaitForAllDead",
-		"Where",
-		"TotalCount",
-		"MaxActive",
-		"SpawnCount",
-		"WaitBeforeStarting",
-		"WaitBetweenSpawns",
-		"WaitBetweenSpawnsAfterDeath",
-		"StartWaveWarningSound",
-		"FirstSpawnWarningSound",
-		"LastSpawnWarningSound",
-		"DoneWarningSound",
-		"StartWaveOutput",
-		"FirstSpawnOutput",
-		"LastSpawnOutput",
-		"DoneOutput",
-		"TotalCurrency",
-		"Support",
-		"RandomSpawn",
-		"TFBot",
-		"Tank",
-		"Squad",
-		"RandomChoice",
-		"Mob",
-		"SentryGun",
-	]),
-} as const;
-
-type BlockKind = keyof typeof STOCK_KEYS;
-
-/** Keys of `extra` the stock game does not read in a block of this kind. */
-export function nonStockKeys(kind: BlockKind, extra: readonly KvNode[]) {
-	return extra
-		.map((node) => node.key)
-		.filter((key) => !STOCK_KEYS[kind].has(key.toLowerCase()));
-}
-
 // The game reads a wait of "10s" as 10, as one of Valve's missions has it.
 const NUMBER = /^-?\d+(?:\.\d+)?s?$/;
 const isNumberOrBlank = (value: string) =>
 	value.trim() === "" || NUMBER.test(value.trim());
+
+const SPAWN_NUMBERS = [
+	["How many", "totalCount"],
+	["Alive at once", "maxActive"],
+	["Arrive together", "spawnCount"],
+	["First wait", "waitBeforeStarting"],
+	["Wait between groups", "waitBetweenSpawns"],
+	["Credits", "totalCurrency"],
+] as const;
+
+const NUMBER_START = /^-?\d+(?:\.\d+)?/;
+
+type NumberKey = "health" | "scale" | (typeof SPAWN_NUMBERS)[number][1];
+
+/** Numbers a mission can do without: the game has its own for them. */
+const CAN_BE_BLANK: ReadonlySet<NumberKey> = new Set<NumberKey>([
+	"health",
+	"scale",
+	"totalCurrency",
+	"waitBeforeStarting",
+	"waitBetweenSpawns",
+]);
+
+/** "10abc" is 10, as the game reads it; other text can go if it may. */
+function numberCheck(
+	where: Where,
+	name: string,
+	field: NumberKey,
+	value: string
+): Check[] {
+	if (isNumberOrBlank(value)) {
+		return [];
+	}
+	const start = NUMBER_START.exec(value.trim())?.[0];
+	const patch: Partial<Record<NumberKey, string>> = { [field]: start ?? "" };
+	const label = start ? `Use ${start}` : "Leave it out";
+	const fix: CheckFix =
+		field === "health" || field === "scale"
+			? { label, on: "robot", patch }
+			: { label, on: "squad", patch };
+	const canFix = start !== undefined || CAN_BE_BLANK.has(field);
+	return [
+		checkAt(where, "error", `${name} is not a number`, {
+			field,
+			fix: canFix ? fix : undefined,
+		}),
+	];
+}
 
 /** Every `extra` list in the mission with the kind of block it sits in. */
 function extras(
@@ -222,6 +168,9 @@ function templateNames(mission: Mission): Set<string> {
 	return new Set(mission.templates.map((node) => node.key.toLowerCase()));
 }
 
+/** The names TF2's own robot files give their templates. */
+const STOCK_TEMPLATE = /^T_TFBot_/i;
+
 function botChecks(
 	spawner: Spawner | null,
 	where: Where,
@@ -233,7 +182,11 @@ function botChecks(
 	const checks: Check[] = [];
 	const template = spawner.template.trim();
 	if (!(spawner.botClass || template)) {
-		checks.push(checkAt(where, "error", "pick a class or a template"));
+		checks.push(
+			checkAt(where, "error", "pick a class or a template", {
+				field: "spawner",
+			})
+		);
 	}
 	const known = templateNames(mission);
 	if (
@@ -245,29 +198,95 @@ function botChecks(
 			checkAt(
 				where,
 				"error",
-				`template ${template} is not in this mission's templates`
+				`template ${template} is not in this mission's templates`,
+				{
+					field: "spawner",
+					fix: STOCK_TEMPLATE.test(template)
+						? {
+								label: "Read TF2's robot files",
+								on: "mission",
+								patch: { bases: [...STOCK_BASES] },
+							}
+						: undefined,
+				}
 			)
 		);
 	}
-	for (const [label, value] of [
-		["Health", spawner.health],
-		["Scale", spawner.scale],
-	] as const) {
-		if (!isNumberOrBlank(value)) {
-			checks.push(checkAt(where, "error", `${label} is not a number`));
-		}
+	return [
+		...checks,
+		...numberCheck(where, "Health", "health", spawner.health),
+		...numberCheck(where, "Size", "scale", spawner.scale),
+	];
+}
+
+/** What sends something without a robot or tank of ours: Rafmod's spawners. */
+const OTHER_SPAWNERS = lowerSet([
+	"BotNPC",
+	"HalloweenBoss",
+	"PointTemplate",
+	"SentryGun",
+	"Tank",
+	"Template",
+	"TFBot",
+]);
+
+const sendsOther = (extra: readonly KvNode[]) =>
+	extra.some(({ key }) => OTHER_SPAWNERS.has(key.toLowerCase()));
+
+/** The spawn point nearly every map has. */
+const USUAL_POINT = "spawnbot";
+
+/** The most robots a server has room for. */
+const MAX_ALIVE = 22;
+
+/** How many come, how many of them at once, and in groups of how many. */
+function countChecks(spawn: WaveSpawn, where: Where): Check[] {
+	const checks: Check[] = [];
+	const group = Number(spawn.spawnCount || 1);
+	const maxActive = Number(spawn.maxActive || 999);
+	if (group > maxActive) {
+		checks.push(
+			checkAt(
+				where,
+				"error",
+				"more arrive together than may be alive at once, so nothing spawns",
+				{
+					field: "maxActive",
+					fix:
+						Number.isInteger(group) && group <= MAX_ALIVE
+							? {
+									label: `Allow ${group} at once`,
+									on: "squad",
+									patch: { maxActive: `${group}` },
+								}
+							: undefined,
+				}
+			)
+		);
+	}
+	const total = Number(spawn.totalCount || 0);
+	if (total > 0 && group > 0 && total % group !== 0) {
+		const whole = Math.ceil(total / group) * group;
+		checks.push(
+			checkAt(
+				where,
+				"warning",
+				"the total does not divide by how many arrive together, so the last group is smaller",
+				{
+					field: "totalCount",
+					fix: Number.isInteger(whole)
+						? {
+								label: `Send ${whole}`,
+								on: "squad",
+								patch: { totalCount: `${whole}` },
+							}
+						: undefined,
+				}
+			)
+		);
 	}
 	return checks;
 }
-
-const SPAWN_NUMBERS = [
-	["How many", "totalCount"],
-	["Alive at once", "maxActive"],
-	["Arrive together", "spawnCount"],
-	["First wait", "waitBeforeStarting"],
-	["Wait between groups", "waitBetweenSpawns"],
-	["Credits", "totalCurrency"],
-] as const;
 
 function spawnChecks(
 	spawn: WaveSpawn,
@@ -275,50 +294,53 @@ function spawnChecks(
 	mission: Mission
 ): Check[] {
 	const checks: Check[] = [];
-	const error = (message: string) => {
-		checks.push(checkAt(where, "error", message));
-	};
-	if (!spawn.spawner) {
-		error("add a robot or a tank to spawn");
+	if (!(spawn.spawner || sendsOther(spawn.extra))) {
+		checks.push(
+			checkAt(where, "error", "add a robot or a tank to spawn", {
+				field: "spawner",
+			})
+		);
 	}
 	const needsWhere = spawn.spawner && spawn.spawner.kind !== "tank";
 	if (needsWhere && spawn.where.every((w) => !w.trim())) {
-		error("pick at least one spawn point");
-	}
-	for (const [label, field] of SPAWN_NUMBERS) {
-		if (!isNumberOrBlank(spawn[field])) {
-			error(`${label} is not a number`);
-		}
-	}
-	const spawnCount = Number(spawn.spawnCount || 1);
-	const maxActive = Number(spawn.maxActive || 999);
-	if (spawnCount > maxActive) {
-		error("more arrive together than may be alive at once, so nothing spawns");
-	}
-	const total = Number(spawn.totalCount || 0);
-	if (total > 0 && spawnCount > 0 && total % spawnCount !== 0) {
 		checks.push(
-			checkAt(
-				where,
-				"warning",
-				"the total does not divide by how many arrive together, so the last group is smaller"
-			)
+			checkAt(where, "error", "pick at least one spawn point", {
+				field: "where",
+				fix: {
+					label: `Use ${USUAL_POINT}`,
+					on: "squad",
+					patch: { where: [USUAL_POINT] },
+				},
+			})
 		);
 	}
-	return [...checks, ...botChecks(spawn.spawner, where, mission)];
+	return [
+		...checks,
+		...SPAWN_NUMBERS.flatMap(([label, field]) =>
+			numberCheck(where, label, field, spawn[field])
+		),
+		...countChecks(spawn, where),
+		...botChecks(spawn.spawner, where, mission),
+	];
 }
+
+const NEEDS_RAFMOD: CheckFix = {
+	label: "Needs Rafmod",
+	on: "mission",
+	patch: { needsRafmod: true },
+};
 
 /** Everything that is wrong or doubtful in the mission, errors first. */
 export function checkMission(mission: Mission): Check[] {
 	const checks: Check[] = [];
 	if (!mission.map.trim()) {
-		checks.push(missionError("Pick the map the mission is for"));
+		checks.push(missionError("Pick the map the mission is for", "map"));
 	}
 	if (mission.waves.length === 0) {
-		checks.push(missionError("Add at least one wave"));
+		checks.push(missionError("Add at least one wave", "waves"));
 	}
 	for (const [w, wave] of mission.waves.entries()) {
-		if (wave.spawns.length === 0) {
+		if (wave.spawns.length === 0 && !sendsOther(wave.extra)) {
 			checks.push(checkAt(waveWhere(w, wave), "error", "sends nothing yet"));
 		}
 		for (const spawn of wave.spawns) {
@@ -327,8 +349,10 @@ export function checkMission(mission: Mission): Check[] {
 	}
 	for (const [m, entry] of mission.missions.entries()) {
 		const where = entryWhere(m, entry);
-		if (!entry.spawner) {
-			checks.push(checkAt(where, "error", "add a robot to send"));
+		if (!(entry.spawner || sendsOther(entry.extra))) {
+			checks.push(
+				checkAt(where, "error", "add a robot to send", { field: "spawner" })
+			);
 		}
 		checks.push(...botChecks(entry.spawner, where, mission));
 	}
@@ -339,7 +363,8 @@ export function checkMission(mission: Mission): Check[] {
 					checkAt(
 						where,
 						"warning",
-						`${key} is not a stock key. Turn on Needs rafmod if it is a rafmod key.`
+						`${key} is not one of the game's own settings, so a server without Rafmod may not load the mission`,
+						{ field: "extra", fix: NEEDS_RAFMOD }
 					)
 				);
 			}

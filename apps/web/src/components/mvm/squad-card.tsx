@@ -23,7 +23,7 @@ import { squadTraits } from "@/lib/mvm/robot-traits";
 import { CLASS_IDS, classOf } from "@/lib/mvm/robots";
 import { facesOf, groupLabel } from "@/lib/mvm/squad";
 
-import { CheckNotes } from "./check-notes";
+import { CheckNotes, looseChecks } from "./check-notes";
 import { ItemPicture } from "./item-picture";
 import { Grip, ListActions } from "./list-actions";
 import { useMissionScene } from "./mission-scene";
@@ -205,7 +205,7 @@ export function SquadCard({
 				</button>
 				{beside}
 			</div>
-			<CheckNotes checks={own} />
+			<CheckNotes checks={open ? looseChecks(own) : own} />
 			{below ? <div className="px-2 pt-2 pb-3">{fields}</div> : null}
 			{phone ? (
 				<Dialog onOpenChange={onOpenChange} open={open}>
@@ -217,7 +217,7 @@ export function SquadCard({
 							</DialogDescription>
 						</DialogHeader>
 						{actions}
-						<CheckNotes checks={own} />
+						<CheckNotes checks={looseChecks(own)} />
 						{fields}
 					</DialogContent>
 				</Dialog>

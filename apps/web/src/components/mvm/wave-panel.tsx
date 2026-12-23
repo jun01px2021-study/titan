@@ -18,7 +18,7 @@ import { summarizeWave } from "@/lib/mvm/mission-checks";
 import { squadOf } from "@/lib/mvm/presets/pieces";
 import { insertAfter } from "@/lib/mvm/reorder";
 
-import { CheckNotes } from "./check-notes";
+import { CheckedField, CheckNotes, CheckPlaceProvider } from "./check-notes";
 import { ToggleField } from "./fields";
 import { ListActions } from "./list-actions";
 import { useMissionScene } from "./mission-scene";
@@ -93,7 +93,8 @@ export function WavePanel({
 			<CardContent className="grid min-w-0 gap-5">
 				<CheckNotes
 					checks={checks.filter(
-						(check) => check.waveId === wave.id && !check.spawnId
+						(check) =>
+							check.waveId === wave.id && !(check.spawnId || check.field)
 					)}
 				/>
 				<WaveTimeline onOpen={setOpenId} openId={openId} wave={wave} />
@@ -174,12 +175,16 @@ export function WavePanel({
 						hint="Sounds, messages, map events, bosses and everything else a wave can have."
 						label="More wave settings"
 					/>
-					<KeyFields
-						block="wave"
-						nodes={wave.extra}
-						onChange={(extra) => set({ extra })}
-						own={OWN_KEYS}
-					/>
+					<CheckPlaceProvider value={{ waveId: wave.id }}>
+						<CheckedField field="extra">
+							<KeyFields
+								block="wave"
+								nodes={wave.extra}
+								onChange={(extra) => set({ extra })}
+								own={OWN_KEYS}
+							/>
+						</CheckedField>
+					</CheckPlaceProvider>
 				</section>
 			</CardContent>
 			<RobotGridDialog

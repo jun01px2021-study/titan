@@ -15,6 +15,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { MapPicture } from "@/components/servers/map-picture";
 import { type Mission, STOCK_BASES, STOCK_MVM_MAPS } from "@/lib/mvm/mission";
 
+import { CheckedField } from "./check-notes";
 import { ChipField, TypedName } from "./chip-field";
 import { Fold, KvField, TextField, ToggleField } from "./fields";
 import { NumberField } from "./number-field";
@@ -170,7 +171,9 @@ export function SettingsCard({
 					onChange={(name) => set({ name })}
 					value={mission.name}
 				/>
-				<MapField map={mission.map} onChange={(map) => set({ map })} />
+				<CheckedField field="map">
+					<MapField map={mission.map} onChange={(map) => set({ map })} />
+				</CheckedField>
 				<div className="grid gap-4 sm:grid-cols-2">
 					<NumberField
 						group="money"
@@ -227,12 +230,14 @@ export function SettingsCard({
 						hint="Sentry buster rules, extra spawn points, custom weapons, player rules and everything else a mission can have."
 						label="More mission settings"
 					/>
-					<KeyFields
-						block="schedule"
-						nodes={mission.extra}
-						onChange={(extra) => set({ extra })}
-						own={OWN_KEYS}
-					/>
+					<CheckedField field="extra">
+						<KeyFields
+							block="schedule"
+							nodes={mission.extra}
+							onChange={(extra) => set({ extra })}
+							own={OWN_KEYS}
+						/>
+					</CheckedField>
 				</section>
 				<Fold count={mission.templates.length} title="Templates and files">
 					<BasesField

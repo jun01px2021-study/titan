@@ -18,6 +18,7 @@ import {
 	splitExtra,
 } from "./bot-choices";
 import { FlagsField, HudIconField, type SetBot } from "./bot-traits";
+import { CheckedField } from "./check-notes";
 import { ROBOT_GRID, TextField } from "./fields";
 import { ItemAttributesField } from "./item-attributes";
 import { ItemsField } from "./item-pick";
@@ -84,27 +85,31 @@ export function BotFields({
 						onChange={(name) => set({ name })}
 						value={bot.name}
 					/>
-					<NumberField
-						blank="Class default"
-						group="health"
-						label="Health"
-						onChange={(health) => set({ health })}
-						range={{ min: 1, step: 25 }}
-						slider={{ max: 10_000, min: 100, step: 100 }}
-						start={200}
-						value={bot.health}
-					/>
-					<NumberField
-						blank="Default"
-						group="size"
-						hint="Valve's giants are 1.75."
-						label="Size"
-						onChange={(scale) => set({ scale })}
-						range={{ min: 0.1, step: 0.05 }}
-						slider={{ max: 3, min: 0.5, step: 0.05 }}
-						start={1}
-						value={bot.scale}
-					/>
+					<CheckedField field="health">
+						<NumberField
+							blank="Class default"
+							group="health"
+							label="Health"
+							onChange={(health) => set({ health })}
+							range={{ min: 1, step: 25 }}
+							slider={{ max: 10_000, min: 100, step: 100 }}
+							start={200}
+							value={bot.health}
+						/>
+					</CheckedField>
+					<CheckedField field="scale">
+						<NumberField
+							blank="Default"
+							group="size"
+							hint="Valve's giants are 1.75."
+							label="Size"
+							onChange={(scale) => set({ scale })}
+							range={{ min: 0.1, step: 0.05 }}
+							slider={{ max: 3, min: 0.5, step: 0.05 }}
+							start={1}
+							value={bot.scale}
+						/>
+					</CheckedField>
 				</div>
 				<BotChoices bot={bot} set={set} />
 				<FlagsField advanced={false} bot={bot} set={set} />

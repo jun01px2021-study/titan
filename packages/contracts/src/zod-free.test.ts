@@ -103,6 +103,7 @@ describe("zod-free contract entry points", () => {
 	});
 
 	for (const file of [
+		"check-fix.ts",
 		"keyvalues.ts",
 		"mission-attributes.ts",
 		"mission-checks.ts",
@@ -111,6 +112,7 @@ describe("zod-free contract entry points", () => {
 		"mission.ts",
 		"pop-export.ts",
 		"pop-import.ts",
+		"stock-keys.ts",
 	]) {
 		test(`mvm/${file} imports only its siblings`, () => {
 			const source = readFileSync(
