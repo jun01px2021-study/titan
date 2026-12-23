@@ -16,7 +16,6 @@
 //   rating: mission <map> (<popfile>) credits <a> of <d>, <grade>
 //   rating: mission <map> (<popfile>) won in <s> s, <n> stars, credits <grade>, <xp> XP paid to <n> players
 
-#define RATING_STATS "CTFMannVsMachineStats"
 #define RATING_POLLS_MIN 2      // seconds before the money of the last robots lies around
 #define RATING_POLLS 10         // seconds to wait for the money at most
 #define RATING_SHOW_SECONDS 12.0
@@ -68,9 +67,21 @@ static int Rating_Stat(int stats, const char[] table, const char[] member)
 	// table's own offset, reads it from that table (as titan-consumables/cashpack.sp).
 	PropFieldType type;
 	int bits, offset = -1;
-	int base = FindSendPropInfo(RATING_STATS, table);
-	if (base <= 0 || FindSendPropInfo(RATING_STATS, member, type, bits, offset) <= 0 || offset < 0)
+	// The class name comes from the entity (CMannVsMachineStats, without the TF of other classes).
+	int base = -1;
+	char class[64];
+	if (GetEntityNetClass(stats, class, sizeof(class)))
 	{
+		base = FindSendPropInfo(class, table);
+	}
+	if (base <= 0 || FindSendPropInfo(class, member, type, bits, offset) <= 0 || offset < 0)
+	{
+		static bool told;
+		if (!told)
+		{
+			told = true;
+			LogError("rating: %s.%s of \"%s\" can not be read, so there are no credit grades", table, member, class);
+		}
 		return 0;
 	}
 	int value = GetEntData(stats, base + offset);
@@ -240,7 +251,7 @@ public void Rating_OnAnswer(TitanEventStatus status, const char[] eventId, const
 	}
 	int seconds = view_as<int>(data) & 0xFFFF;
 	int stars = result.GetInt("stars");
-	char grade[4], clock[16];
+	char grade[8], clock[16];
 	if (!result.HasKey("creditGrade") || result.IsNull("creditGrade") || !result.GetString("creditGrade", grade, sizeof(grade)))
 	{
 		strcopy(grade, sizeof(grade), "none");

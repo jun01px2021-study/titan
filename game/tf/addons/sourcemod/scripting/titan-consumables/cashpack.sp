@@ -21,7 +21,6 @@
 native bool TitanMvm_GiveCash(int client, int amount, bool pack = false);
 
 #define CASHPACK_SOUND "MVM.MoneyPickup"
-#define CASHPACK_STATS_CLASS "CTFMannVsMachineStats"
 #define CASHPACK_TF2_CAP 30000 // CTFPlayer::AddCurrency
 #define CASHPACK_MOST 2000000000 // most credits a player may hold after a pack (32-bit netprop)
 
@@ -172,9 +171,21 @@ static int CashPack_StatsCredits(const char[] table)
 	// table, added to the table's own offset, reads it from that table.
 	PropFieldType type;
 	int bits, member = -1;
-	int base = FindSendPropInfo(CASHPACK_STATS_CLASS, table);
-	if (base <= 0 || FindSendPropInfo(CASHPACK_STATS_CLASS, "nCreditsDropped", type, bits, member) <= 0 || member < 0)
+	// The class name comes from the entity (CMannVsMachineStats, without the TF of other classes).
+	int base = -1;
+	char class[64];
+	if (GetEntityNetClass(stats, class, sizeof(class)))
 	{
+		base = FindSendPropInfo(class, table);
+	}
+	if (base <= 0 || FindSendPropInfo(class, "nCreditsDropped", type, bits, member) <= 0 || member < 0)
+	{
+		static bool told;
+		if (!told)
+		{
+			told = true;
+			LogError("cash pack: %s.nCreditsDropped of \"%s\" can not be read, so packs give their minimum", table, class);
+		}
 		return 0;
 	}
 	int credits = GetEntData(stats, base + member);
