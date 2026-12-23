@@ -131,12 +131,13 @@ async function robotJobsElsewhere(
 	if (absent.length === 0 || ids.length === 0) {
 		return new Set();
 	}
-	const modules = await LawModuleModel.distinct("_id", {
-		code: { $in: absent },
-	});
+	const modules = await LawModuleModel.find(
+		{ code: { $in: absent } },
+		{ _id: 1 }
+	).lean();
 	const found = await ContractTaskModel.distinct("contractId", {
 		contractId: { $in: ids },
-		lawModuleId: { $in: modules },
+		lawModuleId: { $in: modules.map((row) => row._id as Id) },
 		runId: null,
 	});
 	return new Set(found.map(String));

@@ -48,10 +48,19 @@ beforeEach(async () => {
 
 const NAMES = ["Test One", "Test Two", "Test Three"] as const;
 const SEASON = 1;
+/** Before LEGENDS_ALL_AWAKE_AT: after it no Legend sleeps. */
+const EARLIER = new Date("2026-12-10T12:00:00Z");
+const daysAfter = (at: Date, days: number) =>
+	new Date(at.getTime() + days * DAY);
+/**
+ * The packs, open since yesterday: the sim's clock counts whole seconds, so
+ * progress in the second a pack opens would come before it.
+ */
+const openPacks = () => ensureTitlePacks(daysAfter(new Date(), -1));
 
-/** A hunt with a beaten Legend, one awake and one that still sleeps. */
-async function roster(season = SEASON): Promise<Id[]> {
-	const now = Date.now();
+/** A hunt with a beaten Legend, one awake and one that sleeps at EARLIER. */
+async function roster(season = SEASON, at = new Date()): Promise<Id[]> {
+	const now = at.getTime();
 	const hunt = await LegendHuntModel.create({
 		endsAt: new Date(now + 30 * DAY),
 		launchAt: new Date(now - 10 * DAY),
@@ -116,14 +125,14 @@ const NONE = { copies: 0, grants: 0 };
 
 describe("the packs", () => {
 	test("come from the roster, once, with no contract for a sleeping Legend", async () => {
-		await roster();
-		const first = await ensureTitlePacks();
+		await roster(SEASON, EARLIER);
+		const first = await ensureTitlePacks(EARLIER);
 		expect(first).toEqual({
 			added: 2 + SPECIAL_ROBOT_PACK.steps.length,
 			created: ["legends-s1", "special-robots"],
 			parked: 0,
 		});
-		expect(await ensureTitlePacks()).toEqual({
+		expect(await ensureTitlePacks(EARLIER)).toEqual({
 			added: 0,
 			created: [],
 			parked: 0,
@@ -141,7 +150,7 @@ describe("the packs", () => {
 		).toBe(0);
 
 		// It wakes: its contract joins the pack that is there.
-		const later = await ensureTitlePacks(new Date(Date.now() + 25 * DAY));
+		const later = await ensureTitlePacks(daysAfter(EARLIER, 25));
 		expect(later).toEqual({ added: 1, created: [], parked: 0 });
 		expect(await ChallengeSetModel.countDocuments({})).toBe(2);
 	});
@@ -170,7 +179,7 @@ describe("the packs", () => {
 describe("the titles", () => {
 	test("are paid once, also when the payout runs again", async () => {
 		await roster();
-		await ensureTitlePacks();
+		await openPacks();
 		const userId = await join(A);
 		const key = "event.legend.1.1";
 		await finishStep(userId, A, legendStepKey(SEASON, 1));
@@ -180,7 +189,7 @@ describe("the titles", () => {
 	});
 
 	test("one per robot kind, and one more for all three", async () => {
-		await ensureTitlePacks();
+		await openPacks();
 		const userId = await join(A);
 		const [first, second, third] = SPECIAL_ROBOT_PACK.steps;
 		for (const step of [first, second]) {
@@ -225,8 +234,8 @@ describe("players who helped before", () => {
 });
 
 test("a beaten Legend comes back as a rematch at full health", async () => {
-	const [beaten, awake] = await roster();
-	const now = await gameLegends();
+	const [beaten, awake] = await roster(SEASON, EARLIER);
+	const now = await gameLegends(EARLIER);
 	expect(now.legends.map((legend) => legend.id)).toEqual([String(awake)]);
 	expect(now.rematches).toMatchObject([
 		{
@@ -237,7 +246,7 @@ test("a beaten Legend comes back as a rematch at full health", async () => {
 		},
 	]);
 	// After the hunt every Legend comes back, beaten or not.
-	const after = await gameLegends(new Date(Date.now() + 40 * DAY));
+	const after = await gameLegends(daysAfter(EARLIER, 40));
 	expect(after.legends).toEqual([]);
 	expect(after.rematches).toHaveLength(NAMES.length);
 });
