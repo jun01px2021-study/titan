@@ -1348,7 +1348,7 @@ Action Timer_GhostModeConnectionCheck(Handle timer, any userid)
 			LogSF2Message("Removed %N (%s) from ghost mode due to timing out for %f seconds", client, authString, g_GhostModeConnectionToleranceConVar.FloatValue);
 
 			float timeOutTime = g_PlayerGhostModeConnectionTimeOutTime[client];
-			CPrintToChat(client, "\x08FF4040FF%T", "SF2 Ghost Mode Bad Connection", client, RoundFloat(bootTime - timeOutTime));
+			CPrintToChatRound(client, "\x08FF4040FF%T", "SF2 Ghost Mode Bad Connection", client, RoundFloat(bootTime - timeOutTime));
 
 			return Plugin_Stop;
 		}
@@ -1439,7 +1439,7 @@ Action Timer_ClientCheckCamp(Handle timer, any userid)
 			{
 				if (g_PlayerCampingStrikes[client] >= g_CampingStrikesWarnConVar.IntValue)
 				{
-					CPrintToChat(client, "{red}%T", "SF2 Camping System Warning", client, (g_CampingMaxStrikesConVar.IntValue - g_PlayerCampingStrikes[client]) * 5);
+					CPrintToChatRound(client, "{red}%T", "SF2 Camping System Warning", client, (g_CampingMaxStrikesConVar.IntValue - g_PlayerCampingStrikes[client]) * 5);
 				}
 			}
 			else

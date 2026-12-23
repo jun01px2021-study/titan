@@ -1628,7 +1628,7 @@ Action Event_PlayerDeath(Event event, const char[] name, bool dB)
 				if (NPCGetDrainCreditState(npcIndex))
 				{
 					Store_SetClientCredits(client, Store_GetClientCredits(client) - NPCGetDrainCreditAmount(npcIndex, difficulty));
-					CPrintToChat(client, "{valve}%s{default} has stolen {green}%i credits{default} from you.", bossName, NPCGetDrainCreditAmount(npcIndex, difficulty));
+					CPrintToChatRound(client, "{valve}%s{default} has stolen {green}%i credits{default} from you.", bossName, NPCGetDrainCreditAmount(npcIndex, difficulty));
 				}
 				#endif
 
@@ -1682,7 +1682,7 @@ Action Event_PlayerDeath(Event event, const char[] name, bool dB)
 					if (NPCGetDrainCreditState(npcIndex2))
 					{
 						Store_SetClientCredits(client, Store_GetClientCredits(client) - NPCGetDrainCreditAmount(npcIndex2, difficulty));
-						CPrintToChat(client, "{valve}%s{default} has stolen {green}%i credits{default} from you.", bossName, NPCGetDrainCreditAmount(npcIndex2, difficulty));
+						CPrintToChatRound(client, "{valve}%s{default} has stolen {green}%i credits{default} from you.", bossName, NPCGetDrainCreditAmount(npcIndex2, difficulty));
 					}
 					#endif
 

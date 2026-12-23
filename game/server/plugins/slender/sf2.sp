@@ -3070,7 +3070,7 @@ void CollectPage(int page, int activator)
 			IntToString(g_DifficultyConVar.IntValue, match, sizeof(match));
 			if (StrContains(noGracePage, match) != -1)
 			{
-				CPrintToChat(activator, "{royalblue}%t {default}%t", "SF2 Prefix", "SF2 Grace Period Page");
+				CPrintToChatRound(activator, "%t", "SF2 Grace Period Page");
 				return;
 			}
 		}
@@ -4591,7 +4591,7 @@ void ForceInNextPlayersInQueue(int amount, bool showMessage = false)
 
 		if (showMessage)
 		{
-			CPrintToChat(client, "%T", "SF2 Force Play", client);
+			CPrintToChatRound(client, "%T", "SF2 Force Play", client);
 		}
 	}
 

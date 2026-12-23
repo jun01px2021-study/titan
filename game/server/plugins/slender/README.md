@@ -13,7 +13,8 @@ Slender Fortress mode of the Multi-Mod server (titantf/titan#43).
 The SF2 files are the release's `addons/sourcemod/scripting`, unchanged except one line taken from
 upstream master after the release (286b382, 29 Aug 2025): `sf2/npc.sp` creates the boss with
 `new CBaseNPC()`, as the CBaseNPC 1.15 include expects. Ours (titantf/titan#1729): `include/morecolors.inc`
-puts `[SF2]` on every chat line but the authors' credits and sends it through the message hooks, so
+puts `[SF2]` on every chat line but the authors' credits and the round lines to one player
+(`CPrintToChatRound`: camping warning, stolen credits, forced in, no pages in grace, ghost mode timeout), and sends it through the message hooks, so
 `titan-chattag` writes the titan.tf tag and the players' name loadouts; two lines that used `PrintToChat`
 use `CPrintToChat`.
 

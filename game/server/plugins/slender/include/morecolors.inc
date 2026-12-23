@@ -51,6 +51,27 @@ stock CPrintToChat(client, const String:message[], any:...) {
 }
 
 /**
+ * titan (#1729): CPrintToChat for a line that is part of the round and goes to one player (a warning, what the boss
+ * or the player is doing). It has no titan.tf tag. The server log gets it, with its color tags.
+ */
+stock CPrintToChatRound(client, const String:message[], any:...) {
+	CCheckTrie();
+	if(client <= 0 || client > MaxClients) {
+		ThrowError("Invalid client index %i", client);
+	}
+	if(!IsClientInGame(client)) {
+		ThrowError("Client %i is not in game", client);
+	}
+	decl String:buffer[MAX_BUFFER_LENGTH], String:buffer2[MAX_BUFFER_LENGTH];
+	SetGlobalTransTarget(client);
+	Format(buffer, sizeof(buffer), "\x01%s", message);
+	VFormat(buffer2, sizeof(buffer2), buffer, 3);
+	LogMessage("Round line without tag: \"%s\"", buffer2[1]);
+	CReplaceColorCodes(buffer2);
+	CSendMessage(client, buffer2, 0, false);
+}
+
+/**
  * Prints a message to all clients in the chat area.
  * Supports color tags.
  * 
@@ -146,15 +167,17 @@ stock CPrintToChatAllEx(author, const String:message[], any:...) {
  * @param message	Message to send
  * @noreturn
  */
-stock CSendMessage(client, const String:message[], author=0) {
+stock CSendMessage(client, const String:message[], author=0, bool:tag=true) {
 	if(author == 0) {
 		author = client;
 	}
-	// titan (#1729): every Slender Fortress line but the authors' credits has its "[SF2]" tag, and the message goes
+	// titan (#1729): every Slender Fortress line but the authors' credits and CPrintToChatRound's has its "[SF2]" tag, and the message goes
 	// through the hooks, so titan-chattag can put the titan.tf tag and the name loadouts in. SayText2 has room for 252.
 	decl String:buffer[253], String:game[16];
 	GetGameFolderName(game, sizeof(game));
-	if(StrContains(message, "[SF2]") == -1 && StrContains(message, "== ") == -1) {
+	if(!tag) {
+		strcopy(buffer, sizeof(buffer), message);
+	} else if(StrContains(message, "[SF2]") == -1 && StrContains(message, "== ") == -1) {
 		Format(buffer, sizeof(buffer), "[SF2] %s", message);
 	} else {
 		strcopy(buffer, sizeof(buffer), message);
