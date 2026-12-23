@@ -8,8 +8,8 @@
 //
 // Ownership of any other item is a stored `FlairUnlock` row
 // (packages/db/src/models/flair.ts), written by the
-// season contract turn-in (./season.ts), the birthday hat (./birthday.ts) or
-// an earned goal (./earn.ts).
+// season's campaign (../game/challenges-contracts/payout.ts), the birthday
+// hat (./birthday.ts) or an earned goal (./earn.ts).
 //
 // A medal (kind `badge`) is derived, not granted: it is owned when the
 // Titan 2 roster or the Titan 3 number says so (./legacy.ts). A `FlairUnlock`

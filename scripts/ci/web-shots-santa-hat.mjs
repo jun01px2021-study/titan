@@ -81,6 +81,7 @@ export const santaHat = (viewer) => () => ({
 		"/api/inventory/items/test-santa-hat": () => ({
 			actions: {
 				equipSlots: [],
+				marketLocked: true,
 				preview: true,
 				primary: null,
 				sellable: false,

@@ -154,8 +154,8 @@ export function meetsGoal(
 		case "contract":
 			return progress.contracts >= source.count;
 		default:
-			// Shop items are bought, season items are contract rewards
-			// (./season.ts), birthday hats are given on the birthday and medals
+			// Shop items are bought, season items are paid by the season's
+			// campaign, birthday hats are given on the birthday and medals
 			// come from the roster: no goal of theirs is met here.
 			return false;
 	}

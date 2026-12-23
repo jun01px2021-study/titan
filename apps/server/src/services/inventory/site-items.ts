@@ -6,8 +6,8 @@
 // What makes one special is only this: a player may wear the look while they
 // hold a copy (../flair/ownership.ts, ../wardrobe/wardrobe.ts).
 //
-// A season item (#1506) is one too, but earned (../flair/season.ts): it has
-// no price, so no shop, chest or drop has it, and it stays with its player.
+// A season item (#1506) is one too, but earned with the season's campaign: it
+// has no price, so no shop, chest or drop has it, and it stays with its player.
 import { plainText } from "@hype/contracts/colour-codes";
 import {
 	FLAIR_KIND_LABEL,

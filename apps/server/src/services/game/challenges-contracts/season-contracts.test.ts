@@ -1,12 +1,12 @@
 // #482 from the game server's side: a daily contract the
-// `contracts-ensure-season-tag` job tagged counts toward Santa Hat 2026 when
-// it is turned in through the game event (contracts.turnIn), and a weekly one
-// does not.
+// `contracts-ensure-season-tag` job tagged is a rewarded season run once it is
+// turned in through the game event (contracts.turnIn), and a weekly one is not.
 import { expect, setSystemTime, test } from "bun:test";
 import { CHRISTMAS_2026 } from "@hype/contracts/flair-catalog";
 import {
 	ContractModel,
 	ContractOfferModel,
+	ContractRunModel,
 	ContractTaskModel,
 	GameContractMetaModel,
 	type mongoose,
@@ -14,7 +14,6 @@ import {
 import { ContractsSectionSchema } from "@hype/game-contract";
 
 import { ensureSeasonContracts } from "../../challenges/season-contracts";
-import { seasonContractsDone } from "../../flair/season";
 import { createSimServer } from "../testing/sim";
 import {
 	A,
@@ -77,7 +76,17 @@ async function play(offerId: string) {
 	expect(turnIn.result?.status).toBe("applied");
 }
 
-test("a tagged daily contract turned in counts toward Santa Hat 2026", async () => {
+/** Turned-in runs of the player's contracts that carry the season's tag. */
+async function seasonRuns(userId: Id) {
+	const tagged = await ContractModel.find({ season: CHRISTMAS_2026.id }).lean();
+	return await ContractRunModel.countDocuments({
+		contractId: { $in: tagged.map((contract) => contract._id) },
+		status: "rewarded",
+		userId,
+	});
+}
+
+test("a tagged daily contract turned in is a run of the season", async () => {
 	setSystemTime(new Date(Date.UTC(2026, 11, 20, 12)));
 	try {
 		suite.sim = await createSimServer(suite.app);
@@ -86,13 +95,13 @@ test("a tagged daily contract turned in counts toward Santa Hat 2026", async () 
 		const daily = await boardContract("Quick Feet", 86_400, kill);
 		const weekly = await boardContract("Iron Wall", 604_800, kill);
 		expect((await ensureSeasonContracts()).tagged).toBe(1);
-		expect(await seasonContractsDone(userId, CHRISTMAS_2026)).toBe(0);
+		expect(await seasonRuns(userId)).toBe(0);
 
 		await play(daily);
-		expect(await seasonContractsDone(userId, CHRISTMAS_2026)).toBe(1);
+		expect(await seasonRuns(userId)).toBe(1);
 
 		await play(weekly);
-		expect(await seasonContractsDone(userId, CHRISTMAS_2026)).toBe(1);
+		expect(await seasonRuns(userId)).toBe(1);
 	} finally {
 		setSystemTime();
 	}

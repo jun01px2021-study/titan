@@ -7,6 +7,7 @@ import { flairListed } from "@hype/contracts/flair-birthday";
 import {
 	CHRISTMAS_2026,
 	FLAIR,
+	SEASON_FLAIR,
 	seasonOpen,
 } from "@hype/contracts/flair-catalog";
 import { FlairUnlockModel, mongoose, ProfileModel } from "@hype/db";
@@ -20,7 +21,6 @@ import { playerRef, profilesByUserIds } from "../stats/player-ref";
 import { equipFlair, getMyFlair } from "./flair";
 import { ownsFlair } from "./ownership";
 import { flairRefOf } from "./ref";
-import { openSeasonFlair } from "./season";
 
 setupTestDb("flair");
 
@@ -207,7 +207,8 @@ describe("season items", () => {
 		>();
 
 	test("the season is open from its first to its last moment only", () => {
-		const open = (now: Date) => openSeasonFlair(now).map((i) => i.id);
+		const open = (now: Date) =>
+			SEASON_FLAIR.filter((i) => seasonOpen(i, now.getTime())).map((i) => i.id);
 		expect(open(BEFORE)).toEqual([]);
 		expect(open(FIRST)).toEqual([SANTA]);
 		expect(open(LAST)).toEqual([SANTA]);

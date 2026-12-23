@@ -1,6 +1,5 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
 import { ensureBountyHeadItem } from "../services/bounty-heads/item";
-import { giveMissedSeasonRewards } from "../services/flair/season";
 import { fillKeptWeaponPictures } from "../services/game/items/weapon-pictures";
 import { returnBankedItems } from "../services/inventory";
 import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill";
@@ -213,18 +212,17 @@ export const backfillBasketGiftsJob = defineJob({
  * Looks bought before they were items (#933) become inventory items, up to
  * 500 of each kind per run, each once. Nothing is left to do after that but
  * the odd purchase whose own conversion failed. Season items (#1506) go the
- * same way, first unlocked for players who earned one and were missed.
+ * same way.
  */
 export const itemiseSiteUnlocksJob = defineJob({
 	name: "itemise-site-unlocks",
 	async run(ctx) {
-		const missed = await giveMissedSeasonRewards();
 		const flair = await itemiseFlairUnlocks();
 		const wardrobe = await itemiseWardrobeUnlocks();
-		if (missed + flair + wardrobe > 0) {
-			ctx.log("turned looks into inventory items", { flair, missed, wardrobe });
+		if (flair + wardrobe > 0) {
+			ctx.log("turned looks into inventory items", { flair, wardrobe });
 		}
-		return { flair, missed, wardrobe };
+		return { flair, wardrobe };
 	},
 	schedule: "*/5 * * * *",
 });

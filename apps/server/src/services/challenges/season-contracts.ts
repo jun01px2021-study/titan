@@ -1,7 +1,6 @@
-// The festive contracts of a season (#482). A season's Flair reward (Santa
-// Hat 2026) counts turn-ins of contracts tagged with the season
-// (Contract.season, services/flair/season.ts), and the owner chose the daily
-// contracts as the festive ones for Christmas 2026. The
+// The festive contracts of a season (#482), tagged with it (Contract.season).
+// The owner chose the daily contracts for Christmas 2026. The season's reward
+// is paid by its campaign (./turn-in-goals.ts), which does not read the tag. The
 // `contracts-ensure-season-tag` job tags them while no contract carries the
 // season yet; after that staff own the tag (edits in the contract editor
 // stay), the same way the season pack is made once (./season-pack.ts).

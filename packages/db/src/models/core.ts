@@ -119,12 +119,11 @@ const profileSchema = new Schema(
 		/** (new) A used Golden Key waiting for the next chest (#1050); unset when that chest opens. */
 		goldenKeyAt: { required: false, type: Date },
 		/**
-		 * Write locks bumped in the transaction of each season contract turn-in (flair/season.ts)
-		 * and each new market listing (market/shelves.ts): two at once by one player conflict, so
-		 * the second counts again (no missed season reward, no shelf taken twice). Nobody reads them.
+		 * A write lock bumped in the transaction of each new market listing (market/shelves.ts):
+		 * two at once by one player conflict, so the second counts again and no shelf is taken
+		 * twice. Nobody reads it.
 		 */
 		listingWrites: { required: false, type: Number },
-		seasonTurnIns: { required: false, type: Number },
 		joinedAt: { default: Date.now, type: Date }, // joined
 		lastPlayedAt: { type: Date }, // lastplayed
 		lastSeenWebAt: { type: Date }, // lastseen_web
