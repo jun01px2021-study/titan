@@ -93639,7 +93639,7 @@
 													"type": "object",
 													"properties": {
 														"sections": {
-															"maxItems": 16,
+															"maxItems": 64,
 															"type": "array",
 															"items": {
 																"type": "object",
@@ -93694,7 +93694,7 @@
 													"type": "object",
 													"properties": {
 														"sections": {
-															"maxItems": 16,
+															"maxItems": 64,
 															"type": "array",
 															"items": {
 																"type": "object",
@@ -93749,7 +93749,7 @@
 													"type": "object",
 													"properties": {
 														"sections": {
-															"maxItems": 16,
+															"maxItems": 64,
 															"type": "array",
 															"items": {
 																"type": "object",
@@ -93862,7 +93862,7 @@
 									"type": "object",
 									"properties": {
 										"sections": {
-											"maxItems": 16,
+											"maxItems": 64,
 											"type": "array",
 											"items": {
 												"type": "object",
@@ -93971,7 +93971,7 @@
 				},
 				"tags": ["me"],
 				"summary": "Save your sidebar layout",
-				"description": "Replaces the layout of one surface (\"web\", \"launcher\" or \"home\", the home page right panel's widgets). At most 16 sections and 64 ids per list, ids up to 64 characters; ids the server does not know are kept; no sections is the default sidebar. The answer carries the server's save time in updatedAt.",
+				"description": "Replaces the layout of one surface (\"web\", \"launcher\" or \"home\", the home page right panel's widgets). At most 64 sections and 64 ids per list, ids up to 64 characters; ids the server does not know are kept; no sections is the default sidebar. The answer carries the server's save time in updatedAt.",
 				"parameters": [
 					{
 						"in": "path",
@@ -93994,7 +93994,7 @@
 								"type": "object",
 								"properties": {
 									"sections": {
-										"maxItems": 16,
+										"maxItems": 64,
 										"type": "array",
 										"items": {
 											"type": "object",

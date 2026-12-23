@@ -9,15 +9,19 @@ Configuration of `titan-seasonal`: 9 convars. Overview: [Config](/docs/developer
 
 ## titan-seasonal
 
+Files under `addons/sourcemod` it builds a path to (`BuildPath`; `*` is filled in at run time):
+
+- `data/titan-snow-off.txt` ([`titan-seasonal/snowwatch.sp:25`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/snowwatch.sp#L25))
+
 No config file: set these convars in `server.cfg`.
 
 | Convar | Default | Range | Description |
 | --- | --- | --- | --- |
 | `titan_force_holiday` | `0` | any | Force a holiday on this server (legacy TitanEvent value, 0 = calendar) [`titan-seasonal/calendar.sp:17`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/calendar.sp#L17) |
 | `titan_halloween_zombie_mob` | `1` | 0 to 1 | In Halloween, turn on TF2's skeleton mobs (tf\_halloween\_zombie\_mob\_enabled) where they fit (0 = off) [`titan-seasonal/zombiemob.sp:32`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/zombiemob.sp#L32) |
-| `titan_weather_snow` | `0` | 0 to 1 | 1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow: full servers dropped players in groups while it was on (titantf/titan#900). [`titan-seasonal/weather_snow.sp:45`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/weather_snow.sp#L45) |
-| `titan_weather_snow_max` | `32` | 0 to `float(MAXPLAYERS)` | Most players with particle snow at once (one system each, sent to that player only). [`titan-seasonal/weather_snow.sp:48`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/weather_snow.sp#L48) |
-| `titan_weather_precipitation` | `0` | 0 to 1 | 1 = our map-wide func\_precipitation (snow, rain, ash) may be made. Off: it crashes TF2 clients on big maps (AttackonTeufort/AOT#94). [`titan-seasonal/weather.sp:74`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/weather.sp#L74) |
+| `titan_weather_snow` | `0` | 0 to 1 | 1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow: full servers dropped players in groups while it was on (titantf/titan#900). [`titan-seasonal/weather_snow.sp:46`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/weather_snow.sp#L46) |
+| `titan_weather_snow_max` | `32` | 0 to `float(MAXPLAYERS)` | Most players with particle snow at once (one system each, sent to that player only). [`titan-seasonal/weather_snow.sp:49`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/weather_snow.sp#L49) |
+| `titan_weather_snowfall` | `0` | 0 to 2 | 1 = TF2's own snowfall (at most 500 flakes) over the open ground of the map, 2 = on MvM maps too (titantf/titan#1326). Goes off by itself, and stays off, when two players drop within a minute. [`titan-seasonal/snowfall.sp:63`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/snowfall.sp#L63) |
 | `titan_orange_no_cap_win` | `1` | 0 to 1 | On Orange servers / cp\_orange\_ maps, capturing control points does not win the round (0 = off) [`titan-seasonal/gamemodes.sp:40`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/gamemodes.sp#L40) |
 | `titan_newyear_intensity` | `1.0` | 0 to 2 | How much of the New Year fireworks and confetti each player is sent (1 = normal, 0 = countdown only) [`titan-seasonal/newyear_fx.sp:56`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/newyear_fx.sp#L56) |
 | `titan_newyear` | `1` | 0 to 1 | New Year countdown and fireworks on 31 Dec / 1 Jan as each time zone reaches midnight (1 = on) [`titan-seasonal/newyear.sp:60`](https://github.com/titantf/titan/blob/main/game/tf/addons/sourcemod/scripting/titan-seasonal/newyear.sp#L60) |
