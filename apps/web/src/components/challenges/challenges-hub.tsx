@@ -9,20 +9,27 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
-import {
-	RememberedList,
-	RememberedReset,
-} from "@/components/site/remembered-list";
+import { RememberedList } from "@/components/site/remembered-list";
 import { newFirst, useSectionVisit } from "@/hooks/use-news";
 import { api } from "@/lib/api-client";
 import { CHALLENGES_HUB_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
-import { groupsOf, pickCampaign, showOf } from "./campaign/campaign-model";
-import { CampaignView, ShowSwitch } from "./campaign/campaign-view";
+import { CampaignFilterBar } from "./campaign/campaign-filter-bar";
+import {
+	activeFilterCount,
+	applyFilters,
+	type CampaignFilters,
+	filterParams,
+	groupNames,
+	NO_FILTERS,
+	REMEMBERED_PARAMS,
+	readFilters,
+} from "./campaign/campaign-filters";
+import { pickCampaign } from "./campaign/campaign-model";
+import { CampaignView } from "./campaign/campaign-view";
 import { ChallengesFaq } from "./faq";
-import { searchHub } from "./hub-search";
 import type { ActivationResult, Hub } from "./types";
 import { errorMessage } from "./utils";
 
@@ -36,8 +43,10 @@ const LeaderboardDialog = dynamic(
 	{ ssr: false }
 );
 
-/** Changes some params of the address bar in place (no server round trip). */
-function replaceParams(changes: Readonly<Record<string, string | null>>) {
+type Params = Readonly<Record<string, string | null>>;
+
+/** The address with some params changed. */
+function addressWith(changes: Params): string {
 	const url = new URL(window.location.href);
 	for (const [key, value] of Object.entries(changes)) {
 		if (value) {
@@ -46,25 +55,34 @@ function replaceParams(changes: Readonly<Record<string, string | null>>) {
 			url.searchParams.delete(key);
 		}
 	}
-	window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+	return `${url.pathname}${url.search}`;
+}
+
+/** Changes params of the address bar in place (no server round trip). */
+const replaceParams = (changes: Params) =>
+	window.history.replaceState(null, "", addressWith(changes));
+
+/** The same as a step of its own, so Back undoes it. */
+function pushParams(changes: Params) {
+	const next = addressWith(changes);
+	if (next !== `${window.location.pathname}${window.location.search}`) {
+		window.history.pushState(null, "", next);
+	}
 }
 
 /**
  * The Campaign tab (titan#1329): the campaign list and the open campaign
  * side by side. Live campaigns start on their own (event ones once their
- * code is redeemed), so there is nothing to accept here. The switch
- * (`?show=`) and the open campaign (`?set=`) live in the URL, so a reload,
- * Back and a shared link keep them. `query` (`?q=`) keeps the campaigns whose
- * name, group, description, host or open steps hold every word.
+ * code is redeemed), so there is nothing to accept here. The search, the
+ * filters and the sort (#1686) and the open campaign (`?set=`) live in the
+ * URL, so a reload, Back and a shared link keep them.
  */
 export function ChallengesHub({
 	initial,
 	initialCode,
-	query = "",
 }: {
 	initial: Hub;
 	initialCode?: string;
-	query?: string;
 }) {
 	const queryClient = useQueryClient();
 	const hub = useQuery({
@@ -78,7 +96,8 @@ export function ChallengesHub({
 	// The server's clock, fresh with every poll: the page counts in days and hours.
 	const nowMs = useMemo(() => new Date(data.now).getTime(), [data.now]);
 	const params = useSearchParams();
-	const show = showOf(params.get("show"));
+	const filters = useMemo(() => readFilters(params), [params]);
+	const { q: query, show, sort } = filters;
 	const setId = params.get("set");
 	/** The campaign whose leaderboard is open. */
 	const [leaderboard, setLeaderboard] = useState<string | null>(null);
@@ -100,7 +119,8 @@ export function ChallengesHub({
 			toast.success("Event code redeemed", {
 				description: `${result.setName} is live. Good luck!`,
 			});
-			replaceParams({ set: result.setId, show: null });
+			// No filter may hide the campaign the code just opened.
+			replaceParams({ ...filterParams(NO_FILTERS), set: result.setId });
 			await refresh();
 		},
 	});
@@ -116,49 +136,67 @@ export function ChallengesHub({
 
 	const words = searchWords(query);
 	const newIds = useSectionVisit("campaign");
-	// New campaigns first, and the groups that hold them (#1559).
+	const names = useMemo(() => groupNames(data), [data]);
+	const filtered = useMemo(
+		() => applyFilters(data, filters, nowMs),
+		[data, filters, nowMs]
+	);
+	const flat = sort !== NO_FILTERS.sort;
+	// New campaigns first, and the groups that hold them (#1559), unless the
+	// player chose an order.
 	const groups = useMemo(() => {
-		const sorted = groupsOf(searchHub(data, query), show).map((group) => ({
+		if (flat) {
+			return filtered.groups;
+		}
+		const sorted = filtered.groups.map((group) => ({
 			...group,
 			sets: newFirst(group.sets, (set) => newIds.has(set.id)),
 		}));
 		return newFirst(sorted, ({ sets }) =>
 			sets.some((set) => newIds.has(set.id))
 		);
-	}, [data, newIds, query, show]);
+	}, [flat, newIds, filtered.groups]);
 	const campaign = useMemo(
 		() => pickCampaign(groups, setId, show),
 		[groups, setId, show]
 	);
+	const changeFilters = (next: CampaignFilters) =>
+		pushParams({
+			...filterParams(next),
+			// Another list opens its own first campaign.
+			...(next.show === show ? null : { set: null }),
+		});
 
 	return (
 		<>
 			<RememberedList
-				choices="show"
+				choices={REMEMBERED_PARAMS}
 				className="block"
 				linkedBy="set code q"
 				name="campaign"
 			>
 				<div className="space-y-4">
-					<div className="flex flex-wrap items-center justify-between gap-3">
-						<ShowSwitch
-							onChange={(next) =>
-								replaceParams({
-									set: null,
-									show: next === "live" ? null : next,
-								})
-							}
-							value={show}
-						/>
-						<RememberedReset className="mr-auto" />
-						<Button onClick={() => setCodeOpen(true)} size="sm" variant="ghost">
-							<TicketIcon aria-hidden="true" />
-							Redeem event code
-						</Button>
-					</div>
+					<CampaignFilterBar
+						action={
+							<Button
+								onClick={() => setCodeOpen(true)}
+								size="sm"
+								variant="ghost"
+							>
+								<TicketIcon aria-hidden="true" />
+								Redeem event code
+							</Button>
+						}
+						filters={filters}
+						names={names}
+						onChange={changeFilters}
+						result={filtered}
+					/>
 					<CampaignView
 						campaign={campaign}
 						faq={<ChallengesFaq />}
+						filtered={words.length > 0 || activeFilterCount(filters) > 0}
+						flat={flat}
 						groups={groups}
 						newIds={newIds}
 						nowMs={nowMs}

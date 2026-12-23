@@ -284,6 +284,8 @@ export interface HubSet {
 	/** sum(progress) / sum(points) over the user's unlocked challenges. */
 	progressPercent: number;
 	rewards: RewardView[];
+	/** When it opened, for the "Newest" sort. Absent on an older answer. */
+	unlockAt?: string | null;
 }
 
 export interface HubCategory {

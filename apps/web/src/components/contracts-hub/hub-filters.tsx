@@ -25,6 +25,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
+import { PickedChips, type PickedFilter } from "@/components/site/picked-chips";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { isSubmitEnter } from "@/lib/keys";
@@ -239,39 +240,19 @@ function SearchBox({
 	);
 }
 
-/** The picked filters outside the page rows, each with a cross to drop it. */
-function PickedChips({
-	view,
-	onChange,
-}: {
-	view: HubView;
-	onChange: (next: HubView) => void;
-}) {
-	const picked = PANEL.flatMap((facet) =>
-		(view[facet] as readonly string[]).map((value) => ({ facet, value }))
+/** The picked filters outside the page rows. */
+const pickedOf = (
+	view: HubView,
+	onChange: (next: HubView) => void
+): PickedFilter[] =>
+	PANEL.flatMap((facet) =>
+		(view[facet] as readonly string[]).map((value) => ({
+			key: `${facet}:${value}`,
+			label: FACET_WORDS[facet],
+			onRemove: () => onChange(toggled(view, facet, value)),
+			value: facetLabel(facet, value),
+		}))
 	);
-	if (picked.length === 0) {
-		return null;
-	}
-	return (
-		<ul aria-label="Filters on" className="flex flex-wrap gap-1.5">
-			{picked.map(({ facet, value }) => (
-				<li key={`${facet}:${value}`}>
-					<button
-						aria-label={`Remove ${FACET_WORDS[facet]}: ${facetLabel(facet, value)}`}
-						className="inline-flex h-7 items-center gap-1 rounded-full border border-border px-2.5 text-xs outline-none hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring"
-						onClick={() => onChange(toggled(view, facet, value))}
-						type="button"
-					>
-						<span className="text-muted-foreground">{FACET_WORDS[facet]}:</span>
-						<span className="font-medium">{facetLabel(facet, value)}</span>
-						<XIcon aria-hidden="true" className="size-3" />
-					</button>
-				</li>
-			))}
-		</ul>
-	);
-}
 
 /**
  * The hub filters: a search, the sort, the type, campaign and status chips
@@ -446,7 +427,7 @@ export function HubFilters({
 
 			{anyOn ? (
 				<div className="flex flex-wrap items-center gap-2">
-					<PickedChips onChange={onChange} view={view} />
+					<PickedChips picked={pickedOf(view, onChange)} />
 					<Button onClick={clear} size="sm" variant="ghost">
 						Clear filters
 					</Button>

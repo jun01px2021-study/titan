@@ -6,7 +6,7 @@ import { compareStepNames, readsInOrder } from "@hype/contracts/step-order";
 
 import { type StepState, stepStates } from "@/components/steps/step-model";
 
-import { setsIn, startsAt, waitsForEvent } from "../hub-search";
+import { isIn, startsAt, waitsForEvent } from "../hub-search";
 import type {
 	Hub,
 	HubCategory,
@@ -15,7 +15,7 @@ import type {
 	RewardView,
 } from "../types";
 
-/** The switch above the campaign list (`?show=`). */
+/** The quick filters above the campaign list (`?show=`). */
 export const SHOWS = ["live", "completed", "expired"] as const;
 export type Show = (typeof SHOWS)[number];
 
@@ -25,8 +25,19 @@ export const SHOW_LABELS: Record<Show, string> = {
 	live: "Live",
 };
 
-export const showOf = (value: string | null): Show =>
-	SHOWS.find((s) => s === value) ?? "live";
+/** One quick filter, or none of them: every campaign the three would show. */
+export type ShowChoice = Show | "all";
+
+export const showOf = (value: string | null): ShowChoice =>
+	value === "all" ? "all" : (SHOWS.find((s) => s === value) ?? "live");
+
+/** Whether the choice lists the campaign. */
+export const inShow = (set: HubSet, choice: ShowChoice): boolean =>
+	choice === "all" ? SHOWS.some((show) => isIn(set, show)) : isIn(set, choice);
+
+/** The quick filter a listed campaign is drawn under. */
+export const laneOf = (set: HubSet, choice: ShowChoice): Show =>
+	choice === "all" ? (SHOWS.find((show) => isIn(set, show)) ?? "live") : choice;
 
 /**
  * Steps in the server's order (hub-challenges.ts): open steps by name in
@@ -189,27 +200,32 @@ export interface CampaignGroup {
 	sets: HubSet[];
 }
 
-/** The groups the switch shows, each with its campaigns. */
-export const groupsOf = (hub: Hub, show: Show): CampaignGroup[] =>
+/** The groups a quick filter shows, each with its campaigns. */
+export const groupsOf = (hub: Hub, show: ShowChoice): CampaignGroup[] =>
 	hub.categories
-		.map((category) => ({ category, sets: setsIn(category, show) }))
+		.map((category) => ({
+			category,
+			sets: category.sets.filter((set) => inShow(set, show)),
+		}))
 		.filter((g) => g.sets.length > 0);
 
 /**
- * The open campaign: `?set=` when the switch shows it, else the first live
+ * The open campaign: `?set=` when the list has it, else the first live
  * campaign that still has steps left and is not waiting, else the first.
  */
 export function pickCampaign(
 	groups: readonly CampaignGroup[],
 	id: string | null,
-	show: Show
+	show: ShowChoice
 ): Campaign | null {
 	const all = groups.flatMap((g) =>
 		g.sets.map((set) => ({ category: g.category, set }))
 	);
 	const chosen = id ? all.find((e) => e.set.id === id) : undefined;
 	const open = chosen ?? all.find((e) => ready(e.set)) ?? all[0];
-	return open ? campaignOf(open.category, open.set, show) : null;
+	return open
+		? campaignOf(open.category, open.set, laneOf(open.set, show))
+		: null;
 }
 
 /** Open to play and still has steps to do. */

@@ -5,9 +5,12 @@ import { describe, expect, test } from "bun:test";
 import type { HubCategory, HubChallenge, HubSet } from "../types";
 import {
 	campaignOf,
+	inShow,
 	isWaiting,
+	laneOf,
 	pickCampaign,
 	segmentsOf,
+	showOf,
 	startWords,
 	waitWords,
 } from "./campaign-model";
@@ -146,4 +149,23 @@ test("a campaign that waits for another one names it", () => {
 	const later = set("later", { buckets: ["available"], lockedBy: ["Act I"] });
 	expect(isWaiting(later)).toBe(true);
 	expect(waitWords(later)).toBe("Opens when you finish Act I");
+});
+
+test("the quick filter of an address: Live unless it names another", () => {
+	expect(showOf(null)).toBe("live");
+	expect(showOf("nonsense")).toBe("live");
+	expect(showOf("completed")).toBe("completed");
+	expect(showOf("all")).toBe("all");
+});
+
+test("no quick filter: every campaign, each drawn as its own kind", () => {
+	const ended = set("ended", { buckets: ["expired"], expired: true });
+	const live = set("live");
+	const notTheirs = set("other", { buckets: [] });
+	expect(inShow(ended, "live")).toBe(false);
+	expect(inShow(ended, "all")).toBe(true);
+	expect(inShow(notTheirs, "all")).toBe(false);
+	expect(laneOf(ended, "all")).toBe("expired");
+	expect(laneOf(live, "all")).toBe("live");
+	expect(laneOf(live, "completed")).toBe("completed");
 });

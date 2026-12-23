@@ -98,6 +98,44 @@ describe("searchHub", () => {
 		expect(setCount(searchHub(hub(), "secret"), "leaderboard")).toBe(0);
 	});
 
+	test("matches a step's task, map, mode and reward, not of a hidden step", () => {
+		const base = hub();
+		const [patch, ghost] = base.categories[0]?.sets ?? [];
+		if (!(patch?.challenges[0] && ghost?.challenges[0])) {
+			throw new Error("fixture");
+		}
+		const details = {
+			description: "Heal 500 health",
+			rewards: [
+				{
+					description: "",
+					image: "",
+					itemId: "r",
+					label: "Haunted Crate",
+					legacyItemId: null,
+					name: "Haunted Crate",
+					quality: "Unique",
+					quantity: 1,
+					type: "Crate",
+				},
+			],
+			rules: {
+				classes: [],
+				maps: [{ match: "exact" as const, pattern: "pl_upward" }],
+				modes: ["payload"],
+				timeLimit: null,
+			},
+		};
+		Object.assign(patch.challenges[0], details);
+		Object.assign(ghost.challenges[0], details);
+		for (const words of ["heal", "pl_upward", "payload", "haunted crate"]) {
+			const shown = searchHub(base, words);
+			expect(shown.categories.flatMap((c) => c.sets.map((s) => s.id))).toEqual([
+				"pumpkin",
+			]);
+		}
+	});
+
 	test("counts the sets of one tab", () => {
 		const shown = searchHub(hub(), "tank");
 		expect(setCount(shown, "completed")).toBe(1);

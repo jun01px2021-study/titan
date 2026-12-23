@@ -1,13 +1,45 @@
 // Challenge hub search: which challenge sets a query keeps. Pure, so the hub,
 // its tabs and the category dialog all show the same sets.
+import { itemTypeName } from "@hype/contracts/item-type-names";
+import { mapLabel, modeLabel } from "@hype/contracts/law-notes";
 import { filterByWords } from "@hype/contracts/search-words";
 
-import type { Hub, HubCategory, HubSet, SetBucket } from "./types";
+import type {
+	Hub,
+	HubCategory,
+	HubChallenge,
+	HubSet,
+	RewardView,
+	SetBucket,
+} from "./types";
+
+/**
+ * The steps a player can read: the open ones, and those with an opening date
+ * (a preview). A step with no date has no name here, so neither a search nor
+ * a filter gives it away.
+ */
+export const visibleSteps = (set: HubSet): HubChallenge[] =>
+	set.challenges.filter((c) => c.name !== null);
+
+/** XP, Credits and Gems are items of the type "Display": their name says it. */
+const rewardText = (reward: RewardView): string[] => [
+	reward.label,
+	reward.name,
+	reward.type === "Display" ? "" : itemTypeName(reward.type),
+];
+
+/** A step's name and task, the maps and modes it counts in, and its rewards. */
+const stepText = (step: HubChallenge): string[] => [
+	step.name ?? "",
+	step.description ?? "",
+	...(step.rules?.maps ?? []).flatMap((m) => [m.pattern, mapLabel(m.pattern)]),
+	...(step.rules?.modes ?? []).map(modeLabel),
+	...step.rewards.flatMap(rewardText),
+];
 
 /**
  * What a set search reads: its category, its own name and description, the
- * host and the names of the challenges that are unlocked (locked ones show
- * as "???", so finding a set through them would give the secret away).
+ * host, its rewards and the steps a player can read.
  */
 export function setSearchText(category: HubCategory, set: HubSet): string {
 	return [
@@ -16,7 +48,9 @@ export function setSearchText(category: HubCategory, set: HubSet): string {
 		set.name,
 		set.description,
 		set.host?.name ?? "",
-		...set.challenges.filter((c) => !c.locked).map((c) => c.name ?? ""),
+		set.plusMonths > 0 ? "Titan Plus" : "",
+		...set.rewards.flatMap(rewardText),
+		...visibleSteps(set).flatMap(stepText),
 	].join(" ");
 }
 
@@ -64,21 +98,24 @@ export function startsAt(set: HubSet): string | null {
 	return dates.includes(null) ? null : first;
 }
 
-/** Sets of one tab: the bucket's sets, the live ones, or every set. */
-export function setsIn(category: HubCategory, list: SetList): HubSet[] {
+/** Whether a list shows the set. */
+export function isIn(set: HubSet, list: SetList): boolean {
 	if (list === "leaderboard") {
-		return category.sets;
+		return true;
 	}
 	if (list === "live") {
-		return category.sets.filter(
-			(s) =>
-				waitsForEvent(s) ||
-				startsAt(s) !== null ||
-				(!s.expired && s.buckets.some((b) => LIVE.includes(b)))
+		return (
+			waitsForEvent(set) ||
+			startsAt(set) !== null ||
+			(!set.expired && set.buckets.some((b) => LIVE.includes(b)))
 		);
 	}
-	return category.sets.filter((s) => s.buckets.includes(list));
+	return set.buckets.includes(list);
 }
+
+/** Sets of one tab: the bucket's sets, the live ones, or every set. */
+export const setsIn = (category: HubCategory, list: SetList): HubSet[] =>
+	category.sets.filter((set) => isIn(set, list));
 
 /** How many sets a tab shows. */
 export const setCount = (hub: Hub, list: SetList): number =>

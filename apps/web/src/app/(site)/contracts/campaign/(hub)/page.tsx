@@ -18,7 +18,7 @@ import { PageContainer } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGetForPage } from "@/lib/api";
 import { getLegendsHunt } from "@/lib/legends-hunt";
-import { type PageSearchParams, searchQueryOf } from "@/lib/search-query";
+import type { PageSearchParams } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
@@ -68,11 +68,7 @@ export default async function CampaignPage({
 			<ContractsHeader tab="campaign" />
 			<HuntBanner hunt={hunt} />
 			{hub ? (
-				<ChallengesHub
-					initial={hub}
-					initialCode={code}
-					query={searchQueryOf(params)}
-				/>
+				<ChallengesHub initial={hub} initialCode={code} />
 			) : (
 				<SignInRequired
 					callbackURL={back}

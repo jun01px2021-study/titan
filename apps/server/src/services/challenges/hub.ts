@@ -293,6 +293,7 @@ function setView(set: SetDoc, ctx: HubContext): HubSet {
 		plusMonths,
 		progressPercent: percent(progress, points),
 		rewards,
+		unlockAt: isoOrNull(set.unlockAt),
 	};
 }
 

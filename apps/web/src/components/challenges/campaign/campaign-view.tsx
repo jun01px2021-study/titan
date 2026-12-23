@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import type { ReactNode } from "react";
 
@@ -9,53 +8,15 @@ import { NoMatches } from "@/components/site/list-search-states";
 
 import { CampaignHeader } from "./campaign-header";
 import { CampaignList, CampaignStrip } from "./campaign-list";
-import {
-	type Campaign,
-	type CampaignGroup,
-	SHOW_LABELS,
-	SHOWS,
-	type Show,
-} from "./campaign-model";
+import type { Campaign, CampaignGroup, ShowChoice } from "./campaign-model";
 import { CampaignSteps } from "./campaign-steps";
 
-const EMPTY: Record<Show, string> = {
+const EMPTY: Record<ShowChoice, string> = {
+	all: "There are no campaigns to show right now.",
 	completed: "You have not finished a campaign yet.",
 	expired: "None of the campaigns you played have ended.",
 	live: "No campaigns are live right now.",
 };
-
-/** Live, Completed or Expired: the switch above the campaign list. */
-export function ShowSwitch({
-	value,
-	onChange,
-}: {
-	value: Show;
-	onChange: (show: Show) => void;
-}) {
-	return (
-		<fieldset
-			aria-label="Which campaigns"
-			className="inline-flex rounded-lg bg-tint p-0.5"
-		>
-			{SHOWS.map((s) => (
-				<button
-					aria-pressed={s === value}
-					className={cn(
-						"h-9 rounded-md px-3 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
-						s === value
-							? "bg-background text-foreground shadow-xs"
-							: "text-muted-foreground hover:text-foreground"
-					)}
-					key={s}
-					onClick={() => onChange(s)}
-					type="button"
-				>
-					{SHOW_LABELS[s]}
-				</button>
-			))}
-		</fieldset>
-	);
-}
 
 /**
  * The Campaign tab's two columns: the campaign list on the left (300 px and
@@ -65,6 +26,8 @@ export function ShowSwitch({
 export function CampaignView({
 	groups,
 	campaign,
+	filtered,
+	flat,
 	newIds,
 	show,
 	query,
@@ -76,9 +39,13 @@ export function CampaignView({
 }: {
 	groups: readonly CampaignGroup[];
 	campaign: Campaign | null;
+	/** A search or a filter is on, so an empty list is their doing. */
+	filtered: boolean;
+	/** One list in the player's order instead of groups. */
+	flat: boolean;
 	/** Campaigns that came since the player's last visit (#1559). */
 	newIds: ReadonlySet<string>;
-	show: Show;
+	show: ShowChoice;
 	query: string;
 	words: readonly string[];
 	nowMs: number;
@@ -89,15 +56,23 @@ export function CampaignView({
 	faq: ReactNode;
 }) {
 	const selected = campaign?.set.id ?? null;
-	const list = { groups, newIds, nowMs, onSelect, selected, show, words };
-	const searching = words.length > 0;
+	const list = {
+		flat,
+		groups,
+		newIds,
+		nowMs,
+		onSelect,
+		selected,
+		show,
+		words,
+	};
 	return (
 		<div className="space-y-8">
 			<div className="space-y-4 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
 				<aside className="space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1">
 					<ListSearch
 						label="Search campaigns"
-						placeholder="Search campaigns or steps"
+						placeholder="Search steps, maps or rewards"
 					/>
 					<div className="hidden lg:block">
 						<CampaignList {...list} />
@@ -130,14 +105,14 @@ export function CampaignView({
 							/>
 						</>
 					) : null}
-					{!campaign && searching ? (
+					{!campaign && filtered ? (
 						<NoMatches
 							clearHref={"/contracts/campaign" as Route}
 							query={query}
 							what="campaigns"
 						/>
 					) : null}
-					{campaign || searching ? null : (
+					{campaign || filtered ? null : (
 						<p className="py-10 text-center text-muted-foreground text-sm">
 							{EMPTY[show]}
 						</p>

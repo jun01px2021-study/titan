@@ -1,17 +1,21 @@
 "use client";
 
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import type { BrowseFacet, BrowsePage } from "@hype/contracts/market-browse";
+import type { BrowsePage } from "@hype/contracts/market-browse";
 import {
 	BROWSE_MODES,
 	BROWSE_SORTS,
 	type BrowseSort,
 } from "@hype/contracts/market-browse-limits";
 import { Input } from "@hype/ui/components/input";
-import { OptionSelect } from "@hype/ui/components/option-select";
-import { cn } from "@hype/ui/lib/utils";
-import { type ReactNode, useId, useState } from "react";
+import { useId, useState } from "react";
 
+import {
+	FacetSelect,
+	FilterChip,
+	FilterField,
+	SortSelect as SharedSortSelect,
+} from "@/components/site/filter-controls";
 import { isSubmitEnter } from "@/lib/keys";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
@@ -29,77 +33,6 @@ export interface FilterControlsProps {
 	/** A filter changed. The caller goes back to page 1. */
 	onChange: (patch: Partial<MarketFilters>) => void;
 	signedIn: boolean;
-}
-
-const ALL = "";
-
-function Field({
-	label,
-	htmlFor,
-	children,
-	className,
-}: {
-	label: string;
-	htmlFor?: string;
-	children: ReactNode;
-	className?: string;
-}) {
-	return (
-		<div className={cn("min-w-0 space-y-1", className)}>
-			{htmlFor ? (
-				<label
-					className="block text-muted-foreground text-xs"
-					htmlFor={htmlFor}
-				>
-					{label}
-				</label>
-			) : (
-				<p className="text-muted-foreground text-xs">{label}</p>
-			)}
-			{children}
-		</div>
-	);
-}
-
-/** The facet list plus the chosen value, should the market no longer have it. */
-function optionsOf(facets: BrowseFacet[] | undefined, chosen: string) {
-	const list = facets ?? [];
-	return chosen && !list.some((f) => f.value === chosen)
-		? [{ count: 0, value: chosen }, ...list]
-		: list;
-}
-
-function FacetSelect({
-	id,
-	all,
-	facets,
-	value,
-	onChange,
-	name = (v) => v,
-}: {
-	id: string;
-	/** "All types". */
-	all: string;
-	facets: BrowseFacet[] | undefined;
-	value: string;
-	onChange: (value: string) => void;
-	/** What a value reads as (an item type's player-facing name). */
-	name?: (value: string) => string;
-}) {
-	return (
-		<OptionSelect
-			id={id}
-			onValueChange={onChange}
-			options={[
-				{ label: all, value: ALL },
-				...optionsOf(facets, value).map((facet) => ({
-					label: `${name(facet.value)} (${facet.count})`,
-					value: facet.value,
-				})),
-			]}
-			value={value}
-		/>
-	);
 }
 
 /**
@@ -152,32 +85,6 @@ function PriceField({
 	);
 }
 
-const CHIP =
-	"inline-flex h-8 items-center rounded-full px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
-const CHIP_ON = "bg-foreground font-medium text-background";
-const CHIP_OFF = "bg-tint text-foreground hover:bg-tint-strong";
-
-function Chip({
-	pressed,
-	onClick,
-	children,
-}: {
-	pressed: boolean;
-	onClick: () => void;
-	children: ReactNode;
-}) {
-	return (
-		<button
-			aria-pressed={pressed}
-			className={cn(CHIP, pressed ? CHIP_ON : CHIP_OFF)}
-			onClick={onClick}
-			type="button"
-		>
-			{children}
-		</button>
-	);
-}
-
 /**
  * Every filter of the grid. `stack` lays the fields under each other (the
  * phone sheet); otherwise they sit in a row that wraps. Each change is applied
@@ -197,7 +104,7 @@ export function FilterControls({
 				stack ? "grid gap-4" : "flex flex-wrap items-end gap-x-3 gap-y-3"
 			}
 		>
-			<Field
+			<FilterField
 				className={stack ? undefined : "w-44"}
 				htmlFor={`${id}-type`}
 				label="Type"
@@ -210,8 +117,8 @@ export function FilterControls({
 					onChange={(type) => onChange({ type })}
 					value={filters.type}
 				/>
-			</Field>
-			<Field
+			</FilterField>
+			<FilterField
 				className={stack ? undefined : "w-40"}
 				htmlFor={`${id}-quality`}
 				label="Quality"
@@ -223,8 +130,11 @@ export function FilterControls({
 					onChange={(quality) => onChange({ quality })}
 					value={filters.quality}
 				/>
-			</Field>
-			<Field className={stack ? undefined : "w-48"} label="Lowest price, $">
+			</FilterField>
+			<FilterField
+				className={stack ? undefined : "w-48"}
+				label="Lowest price, $"
+			>
 				<div className="flex items-center gap-1.5">
 					<PriceField
 						id={`${id}-min`}
@@ -242,35 +152,35 @@ export function FilterControls({
 						value={filters.max}
 					/>
 				</div>
-			</Field>
-			<Field label="Sold for">
+			</FilterField>
+			<FilterField label="Sold for">
 				<div className="flex flex-wrap gap-1.5">
 					{BROWSE_MODES.map((mode) => (
-						<Chip
+						<FilterChip
 							key={mode}
 							onClick={() => onChange({ mode })}
 							pressed={filters.mode === mode}
 						>
 							{MODE_LABELS[mode]}
-						</Chip>
+						</FilterChip>
 					))}
 				</div>
-			</Field>
-			<Field label="For me">
+			</FilterField>
+			<FilterField label="For me">
 				{signedIn ? (
 					<div className="flex flex-wrap gap-1.5">
-						<Chip
+						<FilterChip
 							onClick={() => onChange({ afford: !filters.afford })}
 							pressed={filters.afford}
 						>
 							I can afford
-						</Chip>
-						<Chip
+						</FilterChip>
+						<FilterChip
 							onClick={() => onChange({ tradable: !filters.tradable })}
 							pressed={filters.tradable}
 						>
 							I can trade for it
-						</Chip>
+						</FilterChip>
 					</div>
 				) : (
 					<p className="flex h-8 items-center text-muted-foreground text-sm">
@@ -283,7 +193,7 @@ export function FilterControls({
 						<span className="pl-1">to filter by your credits and items.</span>
 					</p>
 				)}
-			</Field>
+			</FilterField>
 		</div>
 	);
 }
@@ -299,15 +209,13 @@ export function SortSelect({
 	className?: string;
 }) {
 	return (
-		<OptionSelect
-			aria-label="Sort the items"
+		<SharedSortSelect
 			className={className}
-			onValueChange={(next) => onChange(next as BrowseSort)}
-			options={BROWSE_SORTS.map((value) => ({
-				label: SORT_LABELS[value],
-				value,
-			}))}
-			value={sort}
+			label="Sort the items"
+			labels={SORT_LABELS}
+			onChange={onChange}
+			sort={sort}
+			sorts={BROWSE_SORTS}
 		/>
 	);
 }
