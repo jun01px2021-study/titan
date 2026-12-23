@@ -257,6 +257,8 @@ export const LoadoutSlotSchema = z.object({
 	random: z.boolean(),
 	/** Effect of an Unusual copy (#1449, #1727): "<hat|taunt|weapon> <particle system>". */
 	unusual: z.string().optional(),
+	/** Name of that effect, for the loadout menu (#1724): "Burning Flames". */
+	unusualName: z.string().optional(),
 });
 export type LoadoutSlotView = z.infer<typeof LoadoutSlotSchema>;
 
@@ -293,9 +295,11 @@ export const INVENTORY_PAGE_MAX = 200;
 export const InventoryQuery = z.object({
 	/** Rows of one item definition (legacy inspect by item id). */
 	itemId: InventoryItemRef.optional(),
-	/** `chest`: unopened chests only (legacy `chest.sp`). */
-	kind: z.enum(["all", "chest"]).default("all"),
+	/** `chest`: unopened chests only (legacy `chest.sp`). `unusual`: Unusual copies only (#1724). */
+	kind: z.enum(["all", "chest", "unusual"]).default("all"),
 	limit: z.coerce.number().int().min(1).max(INVENTORY_PAGE_MAX).default(100),
+	/** `name`: by type and name. `unusual`: the same with the Unusual copies first (#1724). */
+	order: z.enum(["name", "unusual"]).default("name"),
 	page: z.coerce.number().int().min(1).max(10_000).default(1),
 	/** Preset used for the `equipped` flag (default: active preset). */
 	preset: z.coerce.number().int().min(0).max(7).optional(),
@@ -314,6 +318,8 @@ export const InventoryRowSchema = z.object({
 	inventoryId: ObjectIdString,
 	/** The particle system of the Unusual taunt effect on one of the copies (#1727); absent without one. */
 	tauntSystem: z.string().optional(),
+	/** Name of the effect of a row of Unusual copies (#1724); absent on plain ones. */
+	unusual: z.string().optional(),
 	...ItemDefFields,
 });
 
@@ -344,6 +350,8 @@ export const InventoryItemDetailSchema = z.object({
 	styles: z.array(ItemStyleRow).optional(),
 	/** What every item of this type does (one shared text per type, "" when none). */
 	typeExplanation: z.string().optional(),
+	/** Name of this copy's Unusual effect (#1724); absent on a plain one. */
+	unusual: z.string().optional(),
 	...ItemDefFields,
 });
 

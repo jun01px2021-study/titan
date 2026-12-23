@@ -231,12 +231,17 @@ static Menu Backpack_Build(int client, JSONObject obj, int &sig)
 			menu.AddItem("#web", "[Web UI: Inventory]");
 			menu.AddItem("#type", "[Filter: Type]");
 			menu.AddItem("#rarity", "[Filter: Rarity]");
+			menu.AddItem("#unusual", "[Filter: Unusual]");
 			menu.AddItem("#search", "[Filter: Search]");
 		}
 		case View_Chests:
 		{
 			Titan_MenuTitle(menu, "Backpack -> Chests\n \n");
 			menu.AddItem("#web", "[Web UI: Chests]");
+		}
+		case View_Unusual:
+		{
+			Titan_MenuTitle(menu, "Backpack -> Unusual\n \n");
 		}
 		case View_Search:
 		{
@@ -339,6 +344,10 @@ public int Backpack_MenuHandler(Menu menu, MenuAction action, int client, int it
 	else if (StrEqual(info, "#rarity"))
 	{
 		Backpack_RarityPicker(client);
+	}
+	else if (StrEqual(info, "#unusual"))
+	{
+		Backpack_Open(client, View_Unusual, "");
 	}
 	else if (StrEqual(info, "#search"))
 	{

@@ -50,8 +50,12 @@ const rarityOf = (item: { quality: string }): number => {
 	return rank === -1 ? RARITY_HIGH_FIRST.length : rank;
 };
 
-/** Rarest first, then favourites, by name, the highest level first. */
+/**
+ * Unusual copies first (#1724), then the rarest, favourites, by name, the
+ * highest level first.
+ */
 const byWorth = (a: LoadoutOption, b: LoadoutOption): number =>
+	Number(Boolean(b.unusual)) - Number(Boolean(a.unusual)) ||
 	rarityOf(a) - rarityOf(b) ||
 	Number(b.favourite) - Number(a.favourite) ||
 	a.name.localeCompare(b.name) ||

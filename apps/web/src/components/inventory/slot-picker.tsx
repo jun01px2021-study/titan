@@ -114,6 +114,8 @@ export function SlotPicker({
 
 	return (
 		<ItemPickerDialog
+			// The server's order: Unusual copies first, then the rarest (#1724).
+			defaultSort="given"
 			description={
 				target
 					? `${target.slot.label} · Preset ${PRESETS[target.preset]}`

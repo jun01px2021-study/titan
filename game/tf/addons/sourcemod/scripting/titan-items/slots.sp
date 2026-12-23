@@ -178,9 +178,10 @@ bool Slots_IsTextSlot(const char[] key)
  * Optimistic local write of one slot (TitanAPI_PatchLocal, then the cache
  * arrays): the panel shows the change before the server applies it. The
  * refreshed `loadout` section replaces it. random + empty name = "[↻]".
+ * `unusualName`: the effect of an Unusual copy (#1724), the name stays plain.
  */
 void Slots_Patch(int client, const char[] key, bool random, const char[] name, const char[] quality,
-	const char[] itemRef, const char[] itemFn, const char[] type, bool load = true)
+	const char[] itemRef, const char[] itemFn, const char[] type, bool load = true, const char[] unusualName = "")
 {
 	if (!g_bApi || Slots_IndexOf(key) < 0)
 	{
@@ -193,6 +194,10 @@ void Slots_Patch(int client, const char[] key, bool random, const char[] name, c
 	slot.SetString("itemRef", itemRef);
 	slot.SetString("function", itemFn);
 	slot.SetString("type", type);
+	if (unusualName[0] != '\0')
+	{
+		slot.SetString("unusualName", unusualName);
+	}
 	char path[64];
 	Format(path, sizeof(path), "loadout.slots.%s", key);
 	TitanAPI_PatchLocal(client, path, slot);

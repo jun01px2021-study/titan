@@ -61,6 +61,24 @@ static int Loadout_Pages()
 	return (Slots_MenuCount() + LOADOUT_ROWS_PER_PAGE - 1) / LOADOUT_ROWS_PER_PAGE;
 }
 
+/** A filled slot as the menu names it: "↻ Rare Unusual Title: Boss (Burning Flames)" (#1724). */
+static void Loadout_SlotText(int client, const char[] key, int i, char[] out, int maxlen)
+{
+	char path[64], effect[ITEM_EFFECT_LEN];
+	Format(path, sizeof(path), "loadout.slots.%s.unusualName", key);
+	if (!g_bApi || !TitanAPI_GetString(client, path, effect, sizeof(effect)))
+	{
+		effect[0] = '\0';
+	}
+	Format(out, maxlen, "%s%s %s%s", g_bSlotRandom[client][i] ? "↻ " : "", g_sSlotQuality[client][i],
+		effect[0] != '\0' ? "Unusual " : "", g_sSlotName[client][i]);
+	if (effect[0] != '\0')
+	{
+		Format(out, maxlen, "%s (%s)", out, effect);
+	}
+	Titan_RemoveHexColors(out, maxlen);
+}
+
 void Loadout_Menu(int client)
 {
 	g_Menu[client].region[0] = '\0';
@@ -98,8 +116,9 @@ void Loadout_Menu(int client)
 		}
 		else
 		{
-			Format(text, sizeof(text), "%s: %s%s %s", label, g_bSlotRandom[client][i] ? "↻ " : "", g_sSlotQuality[client][i], g_sSlotName[client][i]);
-			Titan_RemoveHexColors(text, sizeof(text));
+			char worn[256];
+			Loadout_SlotText(client, key, i, worn, sizeof(worn));
+			Format(text, sizeof(text), "%s: %s", label, worn);
 		}
 		panel.DrawItem(text);
 	}

@@ -96,14 +96,21 @@ static bool Inspect_FromCache(int client, const char[] inventoryId, SelectedItem
 	row.GetString("inventoryId", item.inventoryId, sizeof(item.inventoryId));
 	row.GetString("itemRef", item.itemRef, sizeof(item.itemRef));
 	row.GetString("name", item.name, sizeof(item.name));
+	Items_Effect(row, item.unusual, sizeof(item.unusual));
 	row.GetString("quality", item.quality, sizeof(item.quality));
 	row.GetString("type", item.type, sizeof(item.type));
 	row.GetString("function", item.itemFn, sizeof(item.itemFn));
 	item.favourite = row.GetBool("favourite");
 	item.count = row.GetInt("count");
+	bool worn = row.GetBool("equipped");
 	delete row;
 	// The detail's equippedSlots/equipSlots, from the local loadout and slot table.
-	Slots_FindByRef(client, item.itemRef, item.equippedSlot, sizeof(item.equippedSlot));
+	// The slot may hold another copy of the item, plain or Unusual (#1724).
+	item.equippedSlot[0] = '\0';
+	if (worn)
+	{
+		Slots_FindByRef(client, item.itemRef, item.equippedSlot, sizeof(item.equippedSlot));
+	}
 	item.equippable = Slots_TypeFits(item.type);
 	item.detailed = false;
 	return true;
@@ -115,6 +122,7 @@ static void Inspect_Fill(JSONObject obj, SelectedItem item)
 	obj.GetString("inventoryId", item.inventoryId, sizeof(item.inventoryId));
 	obj.GetString("itemRef", item.itemRef, sizeof(item.itemRef));
 	obj.GetString("name", item.name, sizeof(item.name));
+	Items_Effect(obj, item.unusual, sizeof(item.unusual));
 	obj.GetString("quality", item.quality, sizeof(item.quality));
 	obj.GetString("type", item.type, sizeof(item.type));
 	obj.GetString("function", item.itemFn, sizeof(item.itemFn));
@@ -158,7 +166,7 @@ static int Inspect_Sig(SelectedItem item)
 	return Items_Hash(sig, item.equippedSlot);
 }
 
-/** Legacy Inv_CreateItem(..., bSearchItemId = true): inspect the first owned copy of an item. */
+/** Legacy Inv_CreateItem(..., bSearchItemId = true): inspect the equipped copy of an item, else the first. */
 void Inspect_OpenByRef(int client, const char[] itemRef)
 {
 	// A cached backpack row of the item: no read to find its copy.
@@ -182,7 +190,7 @@ void Inspect_OpenByRef(int client, const char[] itemRef)
 	Titan_LoadingRetry(client, Inspect_Retry, true);
 	StringMap query = new StringMap();
 	query.SetString("itemId", itemRef);
-	query.SetString("limit", "1");
+	query.SetString("limit", "50"); // a row per Unusual effect (#1724)
 	TitanAPI_Get(path, query, Inspect_OnFirstCopy, Items_RequestData(client));
 	delete query;
 }
@@ -222,10 +230,18 @@ public void Inspect_OnFirstCopy(int status, JSON body, const char[] error, any d
 		Backpack_Open(client, View_Type, g_Menu[client].filter);
 		return;
 	}
-	JSONObject row = view_as<JSONObject>(rows.Get(0));
 	char id[ITEM_ID_LEN];
-	row.GetString("inventoryId", id, sizeof(id));
-	delete row;
+	bool worn = false;
+	for (int i = 0; i < rows.Length && !worn; i++)
+	{
+		JSONObject row = view_as<JSONObject>(rows.Get(i));
+		worn = row.GetBool("equipped");
+		if (worn || i == 0)
+		{
+			row.GetString("inventoryId", id, sizeof(id));
+		}
+		delete row;
+	}
 	delete rows;
 	Inspect_Open(client, id);
 }

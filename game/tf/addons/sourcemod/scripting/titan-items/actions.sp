@@ -134,6 +134,20 @@ void Actions_Unmark(int client, const char[] itemRef)
 	}
 }
 
+/**
+ * `itemRef` took the slot that held `before`. The same item, as another copy
+ * (plain or Unusual, #1724): its ✔ goes too, the caller marks the new row.
+ */
+void Actions_Replaced(int client, const char[] before, const char[] itemRef)
+{
+	if (before[0] != '\0' && StrEqual(before, itemRef))
+	{
+		InvCache_Edit(client, Edit_Equipped, itemRef, false);
+		return;
+	}
+	Actions_Unmark(client, before);
+}
+
 /** Legacy equip confirmation. */
 static void Actions_EquipText(const char[] itemType, const char[] quality, const char[] name, char[] text, int maxlen)
 {
@@ -231,12 +245,14 @@ bool Actions_Equip(int client, const char[] chosen = "", bool last = true)
 	{
 		char itemFn[ITEM_FN_LEN];
 		Actions_SlotFunction(client, slot, itemFn, sizeof(itemFn));
-		Slots_Patch(client, slot, false, g_Selected[client].name, g_Selected[client].quality,
-			g_Selected[client].itemRef, itemFn, g_Selected[client].type);
-		Actions_Unmark(client, act.prevRef);
+		char plain[ITEM_NAME_LEN];
+		Items_PlainName(g_Selected[client].name, g_Selected[client].unusual, plain, sizeof(plain));
+		Slots_Patch(client, slot, false, plain, g_Selected[client].quality,
+			g_Selected[client].itemRef, itemFn, g_Selected[client].type, true, g_Selected[client].unusual);
+		Actions_Replaced(client, act.prevRef, g_Selected[client].itemRef);
 		strcopy(g_Selected[client].equippedSlot, sizeof(g_Selected[].equippedSlot), slot);
 	}
-	InvCache_Edit(client, Edit_Equipped, g_Selected[client].itemRef, true, slot);
+	InvCache_Edit(client, Edit_Worn, g_Selected[client].inventoryId, true, slot);
 
 	char text[256];
 	Actions_EquipText(g_Selected[client].type, g_Selected[client].quality, g_Selected[client].name, text, sizeof(text));

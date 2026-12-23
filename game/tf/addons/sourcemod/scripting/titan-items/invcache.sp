@@ -3,7 +3,7 @@
 // the ~0.4-1 s round trip to the API (#41). Page 1 of the whole backpack is
 // prefetched when the player loads, spread over a few seconds so a map change
 // is no burst. When that page holds the whole backpack (one page), every
-// filtered view (type, rarity, search, chests) is cut from it with the API's
+// filtered view (type, rarity, search, chests, Unusual) is cut from it with the API's
 // rules (invcache_filter.sp): no read at all. Lookups, optimistic edits and
 // inspect details live in invcache_details.sp.
 //
@@ -300,6 +300,7 @@ void InvCache_Fetch(int client, BackpackView view, const char[] filter, int page
 		case View_Type:
 		{
 			query.SetString("type", filter);
+			query.SetString("order", "unusual"); // a list to pick from: Unusual copies first (#1724)
 		}
 		case View_Rarity:
 		{
@@ -312,6 +313,10 @@ void InvCache_Fetch(int client, BackpackView view, const char[] filter, int page
 		case View_Chests:
 		{
 			query.SetString("kind", "chest");
+		}
+		case View_Unusual:
+		{
+			query.SetString("kind", "unusual");
 		}
 	}
 	char key[96];

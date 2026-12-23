@@ -17,7 +17,10 @@ import {
 	formatTitleGradient,
 	parseTitleGradient,
 } from "@hype/contracts/title-gradient";
-import { unusualGameSpec } from "@hype/contracts/unusual-effect-list";
+import {
+	unusualGameSpec,
+	unusualView,
+} from "@hype/contracts/unusual-effect-list";
 import { canBeUnusual } from "@hype/contracts/unusual-effects";
 import {
 	GameLoadoutRollModel,
@@ -197,11 +200,15 @@ function marked(
 		hasStyle(marks, "still") && isPaintableItemType(view.type)
 			? stilled(paint)
 			: paint;
+	const effect = canBeUnusual(view.type) ? unusualView(marks?.unusual) : null;
 	const unusual =
-		canBeUnusual(view.type) && !hasStyle(marks, "quiet")
-			? unusualGameSpec(marks?.unusual)
-			: null;
-	return unusual ? { ...shown, unusual } : shown;
+		effect && !hasStyle(marks, "quiet") ? unusualGameSpec(effect.id) : null;
+	return {
+		...shown,
+		...(unusual ? { unusual } : {}),
+		// The menu names the copy in a quiet style too (#1724).
+		...(effect ? { unusualName: effect.name } : {}),
+	};
 }
 
 const marksOfRow = ({ paint, styles, unusual }: CopyMarks): CopyMarks => ({

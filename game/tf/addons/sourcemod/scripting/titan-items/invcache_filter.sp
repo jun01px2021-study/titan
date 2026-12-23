@@ -1,6 +1,6 @@
 // titan-items: filtered backpack views cut from the cached page 1 of the whole
 // backpack (invcache.sp InvCache_Get), when that page holds every item: type,
-// rarity, search and chests match as the API does
+// rarity, search, chests and Unusual match as the API does
 // (services/game/items/reads.ts itemMatch), so no read is needed.
 
 /** Legacy filters, as GET /inventory applies them (type contains, rarity equals, search, chests). */
@@ -46,24 +46,36 @@ static bool InvCache_RowMatches(JSONObject row, BackpackView view, const char[] 
 			return StrContains(text, "chest", false) != -1 && StrContains(text, "fragment", false) == -1
 				&& !StrEqual(text, "Item_StackOfChests");
 		}
+		case View_Unusual:
+		{
+			return row.HasKey("unusual");
+		}
 	}
 	return true;
 }
 
-/** A one-page list of the rows of `whole` that match the view (a new object). */
+/**
+ * A one-page list of the rows of `whole` that match the view (a new object). A
+ * list of one type has its Unusual rows first (#1724), as `order=unusual` does.
+ */
 JSONObject InvCache_Cut(JSONObject whole, BackpackView view, const char[] filter)
 {
 	JSONArray all = view_as<JSONArray>(whole.Get("items"));
 	JSONArray rows = new JSONArray();
 	int count = all == null ? 0 : all.Length;
-	for (int i = 0; i < count; i++)
+	int passes = view == View_Type ? 2 : 1;
+	for (int pass = 0; pass < passes; pass++)
 	{
-		JSONObject row = view_as<JSONObject>(all.Get(i));
-		if (InvCache_RowMatches(row, view, filter))
+		for (int i = 0; i < count; i++)
 		{
-			rows.Push(row);
+			JSONObject row = view_as<JSONObject>(all.Get(i));
+			bool now = passes == 1 || row.HasKey("unusual") == (pass == 0);
+			if (now && InvCache_RowMatches(row, view, filter))
+			{
+				rows.Push(row);
+			}
+			delete row;
 		}
-		delete row;
 	}
 	delete all;
 	JSONObject cut = new JSONObject();

@@ -112,18 +112,22 @@ static void Actions_AdoptEquip(int client, PendingAction act, JSONObject result)
 	bool random = result.HasKey("random") && result.GetBool("random");
 	SlotContent before;
 	Slots_Read(client, slot, before);
-	Slots_Patch(client, slot, random, name, quality, itemRef, itemFn, itemType);
+	// The result names the item only: the copy's effect is known while it is the selected one (#1724).
+	bool selected = !random && StrEqual(g_Selected[client].inventoryId, act.inventoryId);
+	char effect[ITEM_EFFECT_LEN];
+	if (selected)
+	{
+		strcopy(effect, sizeof(effect), g_Selected[client].unusual);
+	}
+	Slots_Patch(client, slot, random, name, quality, itemRef, itemFn, itemType, true, effect);
 	if (!random && !StrEqual(act.slot, slot))
 	{
-		if (!StrEqual(before.itemRef, itemRef))
-		{
-			Actions_Unmark(client, before.itemRef); // the item the server put aside
-		}
-		if (StrEqual(g_Selected[client].inventoryId, act.inventoryId))
+		Actions_Replaced(client, before.itemRef, itemRef); // the copy the server put aside
+		if (selected)
 		{
 			strcopy(g_Selected[client].equippedSlot, sizeof(g_Selected[].equippedSlot), slot);
 		}
-		InvCache_Edit(client, Edit_Equipped, act.itemRef, true, slot);
+		InvCache_Edit(client, Edit_Worn, act.inventoryId, true, slot);
 	}
 }
 

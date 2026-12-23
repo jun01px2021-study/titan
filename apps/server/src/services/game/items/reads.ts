@@ -23,7 +23,6 @@ import { unusualLine, unusualName } from "@hype/contracts/unusual-effects";
 import {
 	InventoryItemModel,
 	itemSearchFilter,
-	LoadoutSlotModel,
 	mongoose,
 	ProfileModel,
 	StoreItemModel,
@@ -47,7 +46,12 @@ import {
 import { wrapViews } from "../../inventory/copy-marks";
 import { giftViews, type OriginRead } from "../../inventory/item-gifts";
 import { copyStyles, styleRows } from "../../inventory/style-view";
-import { sameStack, UNUSUAL_KEY } from "../../inventory/unusual-stacks";
+import {
+	sameStack,
+	stackKey,
+	UNUSUAL_KEY,
+} from "../../inventory/unusual-stacks";
+import { wornStacks } from "../../inventory/worn-stacks";
 import type { ObjectId } from "../core/types";
 import {
 	type ItemDefLike,
@@ -96,21 +100,29 @@ function tauntSystemOf(id: unknown): { tauntSystem?: string } {
 }
 
 /**
- * The item of a backpack row. A row of Unusual copies says so in its name, as
- * the menu prints it (#1724): "Unusual Title: Boss (Burning Flames)". The
- * rarity stays as it is: the plugin filters by it.
+ * The item of an Unusual copy says so in its name, as the menu prints it
+ * (#1724): "Unusual Title: Boss (Burning Flames)", and names its effect in
+ * `unusual`. The rarity stays as it is: the plugin filters by it.
  */
-function rowItem(item: ItemDoc, id: number | null) {
-	const fields = itemFields(item);
+function withEffect(
+	fields: ReturnType<typeof itemFields>,
+	id: number | null | undefined
+) {
 	const effect = unusualView(id);
-	return {
-		...fields,
-		...tauntSystemOf(id),
-		name: effect
-			? `${unusualName(effect, fields.name)} (${effect.name})`
-			: fields.name,
-	};
+	return effect
+		? {
+				...fields,
+				name: `${unusualName(effect, fields.name)} (${effect.name})`,
+				unusual: effect.name,
+			}
+		: fields;
 }
+
+/** The item of a backpack row, with what the row's copies add to it. */
+const rowItem = (item: ItemDoc, id: number | null) => ({
+	...withEffect(itemFields(item), id),
+	...tauntSystemOf(id),
+});
 
 /** `$group` part: `value`, or null for a present from someone else. */
 const unlessPresent = (userId: ObjectId, value: unknown) => ({
@@ -156,11 +168,27 @@ function itemMatch(q: Query): Record<string, unknown> | null {
 	return and.length > 0 ? { $and: and } : null;
 }
 
+/** The copies of a page: of the `wanted` items, or Unusual ones only. */
+function copyMatch(
+	userId: ObjectId,
+	q: Query,
+	wanted: { _id: ObjectId }[] | null
+): Record<string, unknown> {
+	const unusual = q.kind === "unusual";
+	return {
+		userId,
+		...(wanted || unusual ? seenBy(userId) : {}),
+		...(wanted ? { itemId: { $in: wanted.map((item) => item._id) } } : {}),
+		...(unusual ? { unusual: { $gt: 0 } } : {}),
+	};
+}
+
 /**
  * Grouped backpack page (one row per item and Unusual effect, first copy's id,
  * legacy type/name order). Selling or deleting a row takes that first copy, so
  * an Unusual one is never in the plain row (#1724); it comes after it: the
- * plugin keeps the last effect it reads of a taunt. The filter picks catalog
+ * plugin keeps the last effect it reads of a taunt. `order=unusual` puts the
+ * Unusual rows first, for a list to pick from. The filter picks catalog
  * items first, and copies are grouped before the item is joined: joining it to
  * each copy took up to 14 s for a player with 25,000 copies (#1467). Presents
  * from other players are one row, first, and no filter finds what is inside
@@ -185,15 +213,7 @@ export async function inventoryPage(
 		}[];
 		total: { n: number }[];
 	}>([
-		{
-			$match: wanted
-				? {
-						...seenBy(userId),
-						itemId: { $in: wanted.map((item) => item._id) },
-						userId,
-					}
-				: { userId },
-		},
+		{ $match: copyMatch(userId, q, wanted) },
 		{
 			$group: {
 				_id: {
@@ -215,8 +235,10 @@ export async function inventoryPage(
 		},
 		{ $unwind: { path: "$item", preserveNullAndEmptyArrays: true } },
 		{ $match: { $or: [{ "_id.item": null }, { item: { $exists: true } }] } },
+		{ $addFields: { plain: { $eq: ["$_id.unusual", null] } } },
 		{
 			$sort: {
+				...(q.order === "unusual" ? { plain: 1 as const } : {}),
 				"item.type": 1,
 				"item.name": 1,
 				"_id.item": 1,
@@ -232,23 +254,17 @@ export async function inventoryPage(
 		},
 	]);
 	const rows = result?.items ?? [];
-	const equipped = new Set(
-		(
-			await LoadoutSlotModel.find(
-				{
-					itemId: { $in: rows.flatMap((r) => r._id.item ?? []) },
-					preset,
-					userId,
-				},
-				{ itemId: 1 }
-			).lean()
-		).map((r) => String(r.itemId))
+	const worn = await wornStacks(
+		userId,
+		preset,
+		rows.flatMap((r) => r._id.item ?? [])
 	);
+	const equipped = new Set(worn.map((w) => w.stack));
 	const total = result?.total[0]?.n ?? 0;
 	return {
 		items: rows.map((r) => ({
 			count: r.count,
-			equipped: equipped.has(String(r._id.item)),
+			equipped: equipped.has(stackKey(r._id.item, r._id.unusual)),
 			favourite: Boolean(r.favourite),
 			inventoryId: String(r.firstId),
 			...(r.item ? rowItem(r.item, r._id.unusual) : PRESENT_FIELDS),
@@ -308,17 +324,14 @@ export async function inventoryDetail(
 	if (wrap && !wrap.self) {
 		return await presentDetail(userId, preset, String(row._id), wrap);
 	}
-	const [count, slots, [shown], [gift], [styles]] = await Promise.all([
+	const [count, worn, [shown], [gift], [styles]] = await Promise.all([
 		InventoryItemModel.countDocuments({
 			...seenBy(userId),
 			...sameStack(row.unusual),
 			itemId: row.itemId,
 			userId,
 		}),
-		LoadoutSlotModel.find(
-			{ itemId: row.itemId, preset, userId },
-			{ slot: 1 }
-		).lean(),
+		wornStacks(userId, preset, [row.itemId]),
 		withEffectFunctions(userId, [item]),
 		giftViews([row.origin as OriginRead | null | undefined], {
 			id: String(userId),
@@ -341,13 +354,16 @@ export async function inventoryDetail(
 	]
 		.filter(Boolean)
 		.join("\n \n");
+	const stack = stackKey(row.itemId, row.unusual);
 	const keysOf = (ids: number[]) =>
 		ids.map(slotKeyOfId).filter((k): k is string => k !== null);
 	return {
 		count: Math.max(1, count),
 		description,
 		equipSlots: keysOf(slotsForType(item.type ?? "").map((s) => s.slot)),
-		equippedSlots: keysOf(slots.map((s) => s.slot)),
+		equippedSlots: keysOf(
+			worn.filter((w) => w.stack === stack).map((w) => w.slot)
+		),
 		favourite: Boolean(row.favourite),
 		inventoryId: String(row._id),
 		level: keptLevel(row.level) ?? 0,
@@ -358,7 +374,7 @@ export async function inventoryDetail(
 		// The styles this copy offers (#1678), for the picker in !inventory.
 		...(rows.length > 0 ? { styles: rows } : {}),
 		typeExplanation: itemTypeExplanation(item.type, item.function) ?? "",
-		...itemFields(shown ?? item),
+		...withEffect(itemFields(shown ?? item), row.unusual),
 	};
 }
 

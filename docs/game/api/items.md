@@ -1077,6 +1077,9 @@ Hot paths: none
           },
           "unusual": {
             "type": "string"
+          },
+          "unusualName": {
+            "type": "string"
           }
         },
         "required": [

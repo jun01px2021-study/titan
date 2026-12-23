@@ -16,7 +16,11 @@ void InvCache_DropDetails(int client)
 	delete s_DetailEpoch[client];
 }
 
-/** The first cached row whose `field` ("inventoryId", "itemRef") equals `value`; the CALLER deletes it. */
+/**
+ * The first cached row whose `field` ("inventoryId", "itemRef") equals `value`;
+ * the CALLER deletes it. An item has a row per Unusual effect (#1724): by
+ * "itemRef" the equipped one comes before the first.
+ */
 JSONObject InvCache_FindRow(int client, const char[] field, const char[] value)
 {
 	StringMap pages = InvCache_Pages(client);
@@ -28,20 +32,27 @@ JSONObject InvCache_FindRow(int client, const char[] field, const char[] value)
 	char key[96];
 	char text[ITEM_ID_LEN];
 	JSONObject found = null;
-	for (int i = 0; i < snap.Length && found == null; i++)
+	bool byRef = StrEqual(field, "itemRef");
+	bool done = false;
+	for (int i = 0; i < snap.Length && !done; i++)
 	{
 		snap.GetKey(i, key, sizeof(key));
 		JSONObject page;
 		pages.GetValue(key, page);
 		JSONArray rows = view_as<JSONArray>(page.Get("items"));
 		int count = rows == null ? 0 : rows.Length;
-		for (int j = 0; j < count; j++)
+		for (int j = 0; j < count && !done; j++)
 		{
 			JSONObject row = view_as<JSONObject>(rows.Get(j));
 			if (row.GetString(field, text, sizeof(text)) && StrEqual(text, value))
 			{
-				found = row;
-				break;
+				done = !byRef || row.GetBool("equipped");
+				if (done || found == null)
+				{
+					delete found;
+					found = row;
+					continue;
+				}
 			}
 			delete row;
 		}
@@ -144,7 +155,7 @@ void InvCache_Edit(int client, InvCacheEdit edit, const char[] id, bool flag = f
 						{
 							row.SetBool("favourite", flag);
 						}
-						case Edit_Equipped:
+						case Edit_Equipped, Edit_Worn:
 						{
 							row.SetBool("equipped", flag);
 						}

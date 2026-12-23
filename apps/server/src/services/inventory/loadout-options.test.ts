@@ -84,6 +84,26 @@ test("copies that differ are a tile each, copies that are alike share one (#1621
 	expect(options.map((option) => option.levelRange)).toEqual([null, null]);
 });
 
+test("Unusual copies come before the plain ones, rarer items too (#1724)", async () => {
+	const owner = currentOwner();
+	const type = "Player Title";
+	const rare = await makeItem({ name: "Title: A", quality: "Divine", type });
+	const common = await makeItem({ name: "Title: B", quality: "Common", type });
+	await grantItems(owner, rare._id);
+	const [plain, unusual] = await grantItems(owner, common._id, 2);
+	await InventoryItemModel.updateOne(
+		{ _id: unusual },
+		{ $set: { unusual: 13 } }
+	);
+	const options = await loadoutOptions(owner.userId, type);
+	expect(options.map(({ id, name }) => [name, id === String(plain)])).toEqual([
+		["Title: B", false],
+		["Title: A", false],
+		["Title: B", true],
+	]);
+	expect(options[0]?.id).toBe(String(unusual));
+});
+
 test("a slot keeps the copy that was picked, and shows its level (#1621)", async () => {
 	const { ids, owner, tag } = await fourTags();
 	const FRONT = 3;

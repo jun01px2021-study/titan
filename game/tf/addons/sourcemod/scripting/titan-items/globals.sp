@@ -14,6 +14,7 @@
 /** As the API sends it: a multi-colour name tag has a "#rrggbb" before each letter ("Name Tag: Machine Manifest" is 131 bytes, #1744). */
 #define ITEM_NAME_LEN 192
 #define ITEM_FN_LEN 128
+#define ITEM_EFFECT_LEN 64
 #define ITEM_TYPE_LEN 64
 #define SLOT_KEY_LEN 24
 #define INVENTORY_PAGE_SIZE "200"
@@ -32,6 +33,7 @@ enum InvCacheEdit
 {
 	Edit_Favourite = 0,   // rows/details of one inventory id: favourite = flag
 	Edit_Equipped,        // rows/details of one item ref: equipped = flag (details: slot)
+	Edit_Worn,            // the same for the row of one inventory id: an Unusual copy has its own row (#1724)
 	Edit_Consume,         // the row of one inventory id: one copy less
 	Edit_UnequipAll       // every row/detail: not equipped (id ignored)
 }
@@ -50,7 +52,8 @@ enum BackpackView
 	View_Type,
 	View_Rarity,
 	View_Search,
-	View_Chests
+	View_Chests,
+	View_Unusual // Unusual copies only (#1724)
 }
 
 /** The inventory row shown in the inspect panel (legacy g_sSelectedItem* globals). */
@@ -58,7 +61,8 @@ enum struct SelectedItem
 {
 	char inventoryId[ITEM_ID_LEN];
 	char itemRef[ITEM_ID_LEN];
-	char name[ITEM_NAME_LEN];
+	char name[ITEM_NAME_LEN]; // "Unusual <name> (<effect>)" for an Unusual copy (#1724)
+	char unusual[ITEM_EFFECT_LEN]; // name of its effect, "" when plain
 	char quality[32];
 	char type[ITEM_TYPE_LEN];
 	char itemFn[ITEM_FN_LEN];
@@ -149,6 +153,32 @@ stock void Items_Label(const char[] quality, const char[] name, char[] out, int 
 {
 	Format(out, maxlen, "%s %s", quality, name);
 	Titan_RemoveHexColors(out, maxlen);
+}
+
+/** Name of the Unusual effect of a backpack row or detail, "" for a plain copy (#1724). */
+stock void Items_Effect(JSONObject obj, char[] out, int maxlen)
+{
+	out[0] = '\0';
+	if (obj.HasKey("unusual"))
+	{
+		obj.GetString("unusual", out, maxlen);
+	}
+}
+
+/** The item's own name, without "Unusual " and " (<effect>)": a loadout slot keeps that one. */
+stock void Items_PlainName(const char[] name, const char[] effect, char[] out, int maxlen)
+{
+	if (effect[0] == '\0' || StrContains(name, "Unusual ") != 0)
+	{
+		strcopy(out, maxlen, name);
+		return;
+	}
+	strcopy(out, maxlen, name[8]);
+	int tail = strlen(out) - strlen(effect) - 3; // " (" and ")"
+	if (tail > 0 && StrContains(out[tail], " (") == 0)
+	{
+		out[tail] = '\0';
+	}
 }
 
 /** Legacy ShowSyncHudText(g_hSucessHUD) messages (not while the scoreboard is open). */
