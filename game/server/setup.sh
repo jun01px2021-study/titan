@@ -258,8 +258,7 @@ SPCOMP=$BUILD.new/sm/addons/sourcemod/scripting/spcomp64
 INC=$BUILD.new/sm/addons/sourcemod/scripting/include
 own=(titan-mapfetch titan-chattag); own+=(brofist); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-lock)
 [[ $TITAN_MODE == x1000 ]] && own+=(tf2x1000 tf2attributes)   # tf2attributes 1.7.5.1, unload fix (#885)
-[[ $TITAN_GAMEMODES != 0 ]] && own+=(titan-mapconfigs)
-[[ ${TITAN_IDLE:-0} == 1 ]] && own+=(achievement_strange)   # idle server only: !giveall, !giveitems, AFK players in the enemy spawn (IDLE-SERVER.md)
+[[ $TITAN_GAMEMODES != 0 ]] && own+=(titan-mapconfigs); [[ ${TITAN_IDLE:-0} == 1 ]] && own+=(achievement_strange)   # idle server only (IDLE-SERVER.md)
 # MvM (titantf/titan#603): the old titan MvM votes /voterestart, /wave <n> and /ready (+ !votespeed,
 # !voteskip, !voteready). They need NativeVotes, which the hub loop below installs.
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_restart_wave mvm_jumptowave mvm_speedmode)
@@ -327,8 +326,7 @@ if [[ $TITAN_MODE == x1000 ]]; then
 		tf2_install "$G/tf/addons/sourcemod/configs/x1000.default.txt" "$SM/configs/"
 	fi
 fi
-if [[ ${TITAN_IDLE:-0} == 1 ]]; then tf2_install "$G/tf/addons/sourcemod/configs/strange_config.txt" "$SM/configs/"; fi   # achievement_strange
-addons_install
+[[ ${TITAN_IDLE:-0} == 1 ]] && tf2_install "$G/tf/addons/sourcemod/configs/strange_config.txt" "$SM/configs/"; addons_install   # achievement_strange
 # TITAN_GAMEMODES=mvm: NativeVotes for the MvM votes, the vendored build pinned in game/vendor/plugins.json.
 hub=" $TITAN_HUB_PLUGINS "
 [[ $TITAN_GAMEMODES == mvm && $hub != *" nativevotes "* ]] && hub+="nativevotes "
