@@ -12,6 +12,7 @@ const deal = (id: string, extra: Partial<Deal> = {}): Deal => ({
 	levelRange: null,
 	name: id,
 	ownPicture: false,
+	parentId: null,
 	pinned: false,
 	previewable: false,
 	price: 1000,
@@ -19,6 +20,7 @@ const deal = (id: string, extra: Partial<Deal> = {}): Deal => ({
 	sale: 0.2,
 	salePrice: 800,
 	type: "Consumable",
+	typeExplanation: null,
 	...extra,
 });
 

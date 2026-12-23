@@ -3,6 +3,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { mongoose, ShopPurchaseModel } from "@hype/db";
+import { objectIdHexAt } from "@hype/db/testing";
 
 import { loadShopFront } from "./shop-front";
 import { mixNewest } from "./shop-front-pick";
@@ -18,7 +19,7 @@ function bought(itemId: string, daysAgo = 0) {
 	const at = new Date(Date.now() - daysAgo * DAY_MS);
 	return ShopPurchaseModel.create({
 		// Unique per purchase, also for two in the same second.
-		_id: new ObjectId(Math.floor(at.getTime() / 1000)),
+		_id: new ObjectId(objectIdHexAt(at)),
 		createdAt: at,
 		currency: "credits",
 		items: [{ itemId, price: 500 }],
