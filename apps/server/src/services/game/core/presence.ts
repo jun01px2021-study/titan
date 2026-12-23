@@ -9,7 +9,7 @@
 import { GamePresenceModel } from "@hype/db";
 import { LIMITS } from "@hype/game-contract";
 
-import { SHORT_LIVED_WRITE } from "../../../lib/short-lived-write";
+import { shortLivedWrite } from "../../../lib/short-lived-write";
 import type {
 	ClientSession,
 	GameServerCtx,
@@ -143,7 +143,7 @@ const refreshOpen = (filter: Record<string, unknown>, now: Date) =>
 	GamePresenceModel.updateMany(
 		{ endedAt: null, ...filter },
 		{ $set: { lastSeenAt: now } },
-		SHORT_LIVED_WRITE
+		shortLivedWrite()
 	);
 
 /** Refresh `lastSeenAt` of sessions that sent events in a batch / heartbeat. */

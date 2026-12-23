@@ -110,6 +110,13 @@ describe("reported comments", () => {
 		expect(anon?.fold).toBe("reviewing");
 		const [own] = await withFolds("forum_comment", items, author.userId);
 		expect(own?.fold).toBeUndefined();
+		// A comment whose author is gone folds like any other.
+		const [gone] = await withFolds(
+			"forum_comment",
+			[{ author: null, id }],
+			null
+		);
+		expect(gone?.fold).toBe("reviewing");
 
 		// One report closed: below the threshold, it shows again for others.
 		const [first] = numbers;
