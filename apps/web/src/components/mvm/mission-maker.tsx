@@ -43,7 +43,6 @@ import {
 	saveActiveId,
 	saveDrafts,
 } from "./mission-drafts";
-import { PresetTargetProvider } from "./preset-source";
 import { TOUCH_ROW } from "./touch";
 import { useMissionCopy } from "./use-mission-copy";
 
@@ -340,13 +339,11 @@ export function MissionMaker() {
 					<ImportPanel map={active.mission.map} onImport={add} />
 				) : null}
 			</div>
-			<PresetTargetProvider mission={active.mission} onChange={update}>
-				<MissionEditor
-					key={active.id}
-					mission={active.mission}
-					onChange={update}
-				/>
-			</PresetTargetProvider>
+			<MissionEditor
+				key={active.id}
+				mission={active.mission}
+				onChange={update}
+			/>
 			<NewMissionDialog
 				onBlank={() => add()}
 				onOpen={add}
