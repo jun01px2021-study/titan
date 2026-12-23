@@ -1,4 +1,5 @@
 // Notifications + @mentions for the activity feed.
+import { markdownText } from "@hype/contracts/markdown-text";
 import {
 	MENTION_MAX,
 	plainMentions,
@@ -128,9 +129,10 @@ export async function notifyMentions(
 
 /**
  * First `max` chars of a comment for notification text (plain text; React
- * escapes on render). A picked player reads as `@Name`.
+ * escapes on render). A picked player reads as `@Name`, and Markdown as its
+ * words, so a picture is not a line of code.
  */
 export function snippet(text: string, max = 100): string {
-	const plain = plainMentions(text);
+	const plain = markdownText(plainMentions(text));
 	return plain.length > max ? `${plain.slice(0, max)}..` : plain;
 }

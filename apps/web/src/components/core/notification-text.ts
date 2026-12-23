@@ -2,6 +2,8 @@
 // below, then the quoted or extra text, muted. One reading for
 // every type, worked out from the stored message, so a new type needs no
 // markup of its own.
+import { markdownText } from "@hype/contracts/markdown-text";
+
 import type { NotificationEntry } from "./notification-groups";
 
 /**
@@ -67,9 +69,12 @@ export function splitAction(body: string): {
 	const colon = COLON_RE.exec(text);
 	if (colon?.[1] && colon[2]) {
 		const detail = colon[2].trim();
+		// A quote is what a player wrote: its words, without Markdown marks. A
+		// post that is only a picture has no words to show.
+		const quote = QUOTED_RE.exec(detail)?.[1];
 		return {
 			action: colon[1],
-			detail: QUOTED_RE.exec(detail)?.[1]?.trim() || detail,
+			detail: quote === undefined ? detail : markdownText(quote) || null,
 		};
 	}
 	const sentences = SENTENCES_RE.exec(text);

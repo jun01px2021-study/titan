@@ -47,6 +47,26 @@ describe("notification sentences", () => {
 		});
 	});
 
+	test("a quoted post shows its words, not its Markdown", () => {
+		const liked = (quote: string) =>
+			textOf({
+				actor: actor("DF"),
+				message: `DF liked your post: "${quote}"`,
+				type: "social.like",
+			});
+		expect(liked("New design! ![](https://media.titan.tf/up..").detail).toBe(
+			"New design!"
+		);
+		expect(liked("## You can now feature medals..").detail).toBe(
+			"You can now feature medals.."
+		);
+		expect(liked("![](https://media.titan.tf/a.webp)")).toEqual({
+			action: "liked your post",
+			detail: null,
+			lead: { kind: "players" },
+		});
+	});
+
 	test("a party invite: who, then the party's title", () => {
 		expect(
 			textOf({
