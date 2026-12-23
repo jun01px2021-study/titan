@@ -1,17 +1,23 @@
 "use client";
 
-// One task as a sentence: "Get [50] [kills] as [Soldier] with [any weapon] by
-// [any kill] on [any team] in [any map] playing [any gamemode] on [any
-// server]". Each bracketed word is a picker; every target but the team takes
-// any, a group or a list of picks (#1003). The goal's limits show right
+// One task as a sentence: "Get [50] [kills] [at any pace] as [Soldier] with
+// [any weapon] by [any kill] on [any team] in [any map] playing [any gamemode]
+// on [any server]", or with a pace "Get [5] [kills] [in one life], [10] times,
+// as ...". Each bracketed word is a picker; every target but the team takes
+// any, a group or a list of picks (#1003). From the second task on it starts
+// with "[At any time]" or "[After task 1]". The goal's limits show right
 // under it, never as an error after sending.
 import {
 	PLAYER_CONTRACT_LIMITS as L,
 	PLAYER_CONTRACT_CLASSES,
 	PLAYER_CONTRACT_LAW,
+	PLAYER_CONTRACT_PACE_IDS,
+	PLAYER_CONTRACT_PACES,
 	type PlayerContractClass,
 	type PlayerContractLawCode,
+	type PlayerContractPaceId,
 	type PlayerContractTeam,
+	playerContractTakesPace,
 } from "@hype/contracts/player-contract-rules";
 import {
 	killTypeOf,
@@ -38,6 +44,7 @@ import {
 	type GoalLimit,
 	goalLimits,
 	goalProblem,
+	paceProblem,
 	type TaskDraft,
 } from "./draft";
 import { PICKER, type PickOption, TargetPicker } from "./target-picker";
@@ -75,19 +82,96 @@ function picks(
 	});
 }
 
+/** What a new pace asks for: "5 kills in one life". */
+const START_COUNT = 5;
+
+const PACES = [
+	{ label: "at any pace", value: "" },
+	...PLAYER_CONTRACT_PACE_IDS.map((id) => ({
+		label: PLAYER_CONTRACT_PACES[id].label,
+		value: id,
+	})),
+];
+
+function NumberInput({
+	hintId,
+	label,
+	onChange,
+	problem,
+	value,
+}: {
+	hintId: string;
+	label: string;
+	onChange: (value: string) => void;
+	problem: boolean;
+	value: string;
+}) {
+	return (
+		<PlainInput
+			aria-describedby={hintId}
+			aria-invalid={problem}
+			aria-label={label}
+			className={cn(
+				PICKER,
+				"w-24 text-right",
+				problem && "bg-warning/15 text-warning"
+			)}
+			inputMode="numeric"
+			onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
+			value={value}
+		/>
+	);
+}
+
 const names = (list: readonly string[]): PickOption[] =>
 	list.map((v) => ({ label: v, value: v }));
 
+/** "Get", or from the second task on "[At any time] get". */
+function Start({
+	after,
+	canWait,
+	index,
+	onChange,
+}: {
+	after: boolean;
+	canWait: boolean;
+	index: number;
+	onChange: (after: boolean) => void;
+}) {
+	if (!canWait) {
+		return <Word>Get</Word>;
+	}
+	return (
+		<>
+			<OptionSelect
+				aria-label={`Task ${index + 1} order`}
+				className={cn(PICKER, "max-w-48")}
+				onValueChange={(v) => onChange(v === "after")}
+				options={[
+					{ label: "At any time", value: "" },
+					{ label: `After task ${index}`, value: "after" },
+				]}
+				value={after ? "after" : ""}
+			/>
+			<Word>get</Word>
+		</>
+	);
+}
+
 export function TaskLine({
+	canWait = false,
 	index,
 	modules,
 	numbered = true,
 	onChange,
 	onRemove,
 	options,
+	paces = true,
 	runLimitHours,
 	task,
 }: {
+	/** True where a task can wait for the one before it. */
+	canWait?: boolean;
 	index: number;
 	modules: PlayerContractOptions["modules"];
 	/** False for a contract that only ever has one task (a daily one). */
@@ -95,6 +179,8 @@ export function TaskLine({
 	onChange: (task: TaskDraft) => void;
 	onRemove: (() => void) | null;
 	options: Pick<PlayerContractOptions, "gamemodes" | "maps" | "servers">;
+	/** False where a task cannot ask for "in one life" or "within a time". */
+	paces?: boolean;
 	/** The hours a player gets, or the goal range of a contract without them. */
 	runLimitHours: GoalLimit;
 	task: TaskDraft;
@@ -102,8 +188,34 @@ export function TaskLine({
 	const n = index + 1;
 	const limits = goalLimits(task, runLimitHours);
 	const problem = goalProblem(task, runLimitHours);
+	const wrongPace = paceProblem(task) !== null;
+	const { pace } = task;
+	const hintId = `goal-hint-${index}`;
 	const set = (patch: Partial<TaskDraft>) =>
 		onChange(fitTargets({ ...task, ...patch }));
+	// The goal means something else with a pace (times, not kills), so it starts
+	// again at its smallest when one is picked or taken off.
+	const setPace = (within: PlayerContractPaceId | "") => {
+		if (within === "") {
+			const free = { ...task, pace: null };
+			set({
+				goal: String(goalLimits(free, runLimitHours).min),
+				pace: null,
+			});
+			return;
+		}
+		const typed = Number(pace ? pace.count : START_COUNT);
+		const next = {
+			count: String(Math.min(typed, PLAYER_CONTRACT_PACES[within].max)),
+			within,
+		};
+		set({
+			goal: pace
+				? task.goal
+				: String(goalLimits({ ...task, pace: next }, runLimitHours).min),
+			pace: next,
+		});
+	};
 	// Only pairs a server can count: the gamemodes limit the objectives and
 	// the objective limits the gamemodes.
 	const objectives = modules.filter((m) =>
@@ -120,20 +232,29 @@ export function TaskLine({
 					</span>
 				) : null}
 				<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-2 text-sm leading-8">
-					<Word>Get</Word>
-					<PlainInput
-						aria-describedby={`goal-hint-${index}`}
-						aria-invalid={problem !== null}
-						aria-label={`Task ${n} goal`}
-						className={cn(
-							PICKER,
-							"w-24 text-right",
-							problem && "bg-warning/15 text-warning"
-						)}
-						inputMode="numeric"
-						onChange={(e) => set({ goal: e.target.value.replace(/\D/g, "") })}
-						value={task.goal}
+					<Start
+						after={task.after}
+						canWait={canWait}
+						index={index}
+						onChange={(after) => set({ after })}
 					/>
+					{pace ? (
+						<NumberInput
+							hintId={hintId}
+							label={`Task ${n} number ${PLAYER_CONTRACT_PACES[pace.within].label}`}
+							onChange={(count) => set({ pace: { ...pace, count } })}
+							problem={wrongPace}
+							value={pace.count}
+						/>
+					) : (
+						<NumberInput
+							hintId={hintId}
+							label={`Task ${n} goal`}
+							onChange={(goal) => set({ goal })}
+							problem={problem !== null}
+							value={task.goal}
+						/>
+					)}
 					<OptionSelect
 						aria-label={`Task ${n} objective`}
 						className={cn(PICKER, "max-w-48")}
@@ -142,7 +263,8 @@ export function TaskLine({
 							const prev = PLAYER_CONTRACT_LAW[task.code].class;
 							const now = PLAYER_CONTRACT_LAW[next].class;
 							const goal = String(
-								goalLimits({ ...task, code: next }, runLimitHours).min
+								goalLimits({ ...task, code: next, pace: null }, runLimitHours)
+									.min
 							);
 							set(prev === now ? { code: next } : { code: next, goal });
 						}}
@@ -152,6 +274,27 @@ export function TaskLine({
 						}))}
 						value={task.code}
 					/>
+					{paces && playerContractTakesPace(task.code) ? (
+						<OptionSelect
+							aria-label={`Task ${n} pace`}
+							className={cn(PICKER, "max-w-48")}
+							onValueChange={(v) => setPace(v as PlayerContractPaceId | "")}
+							options={PACES}
+							value={pace?.within ?? ""}
+						/>
+					) : null}
+					{pace ? (
+						<>
+							<NumberInput
+								hintId={hintId}
+								label={`Task ${n} times`}
+								onChange={(goal) => set({ goal })}
+								problem={problem !== null && !wrongPace}
+								value={task.goal}
+							/>
+							<Word>times</Word>
+						</>
+					) : null}
 					<Word>as</Word>
 					<TargetPicker
 						anyLabel="any class"
@@ -316,9 +459,13 @@ export function TaskLine({
 					"mt-1 pl-6 text-xs",
 					problem ? "text-warning" : "text-muted-foreground"
 				)}
-				id={`goal-hint-${index}`}
+				id={hintId}
 			>
-				{problem ? `${problem}. ` : ""}Goal: {limits.hint}.
+				{problem ? `${problem}. ` : ""}
+				{pace ? "Times" : "Goal"}: {limits.hint}.
+				{pace && PLAYER_CONTRACT_PACES[pace.within].seconds > 0
+					? " The clock starts with the first one."
+					: ""}
 				{task.gamemodes.length > 0
 					? " The list has the objectives those gamemodes can count."
 					: ""}

@@ -3,8 +3,8 @@
 // list knows, classes and teams) and the server-side build of every task:
 // module from the allowlist, goal inside the class range, and a structured
 // LawFilter limited to class, team, map and gamemode plus the wildcard
-// targets of ./targets (weapons, weapon groups, map types, kill types; no
-// legacy parameter strings, conditions, streaks or timers).
+// targets of ./targets (weapons, weapon groups, map types, kill types) and the
+// step's pace as the plugin's streak or timer (no legacy parameter strings).
 import {
 	GAME_MODE_OBJECTIVES,
 	GAME_MODES,
@@ -13,10 +13,14 @@ import {
 import {
 	isPlayerContractLawCode,
 	PLAYER_CONTRACT_LAW,
+	PLAYER_CONTRACT_PACES,
 	type PlayerContractLawClass,
 	type PlayerContractLawCode,
+	type PlayerContractPace,
 	type PlayerContractTaskInput,
 	playerContractGoalRange,
+	playerContractPaceRange,
+	playerContractTakesPace,
 	playerContractTaskName,
 } from "@hype/contracts/player-contracts";
 import { LawModuleModel, type mongoose } from "@hype/db";
@@ -84,6 +88,44 @@ export function isTracked(code: string, gamemodes: readonly string[]): boolean {
 }
 
 /**
+ * The plugin counts the event that goes past the number, then starts over
+ * (@hype/game-contract law/gate), so "5 in one life" is a streak of 4.
+ */
+function paceFilter({
+	count,
+	within,
+}: PlayerContractPace): Pick<LawFilter, "streak" | "timer"> {
+	const { seconds } = PLAYER_CONTRACT_PACES[within];
+	if (seconds > 0) {
+		return { timer: { count: count - 1, seconds } };
+	}
+	const kind = within === "round" ? "oneround" : "onelife";
+	return { streak: { kind, max: count - 1 } };
+}
+
+/** The goal range of a task; a pace the game cannot count is refused. */
+function paceRange(
+	n: string,
+	{ code, pace }: PlayerContractTaskInput,
+	range: { max: number; min: number }
+) {
+	if (!pace) {
+		return range;
+	}
+	if (!playerContractTakesPace(code)) {
+		throw contractInvalid(
+			`${n}: only things you count, like kills, can be asked for in one life or within a time.`,
+			"pace"
+		);
+	}
+	const { label, max } = PLAYER_CONTRACT_PACES[pace.within];
+	if (pace.count > max) {
+		throw contractInvalid(`${n}: at most ${max} ${label}.`, "pace");
+	}
+	return playerContractPaceRange(range, pace.count);
+}
+
+/**
  * The structured filter of a task: class, team, maps (exact names and map
  * type prefixes), gamemode, weapons and kill types. A target left empty is
  * "any" and adds nothing.
@@ -113,15 +155,18 @@ export function taskFilter(t: PlayerContractTaskInput): LawFilter {
 		...(t.gamemodes.length > 0
 			? { gamemodes: { any: t.gamemodes.map((g) => g.toLowerCase()) } }
 			: {}),
+		...(t.pace ? paceFilter(t.pace) : {}),
 	});
 }
 
 export interface BuiltTask {
 	data: TaskTargets & {
+		after?: true;
 		classes: string[];
 		code: string;
 		gamemodes: string[];
 		maps: string[];
+		pace?: PlayerContractPace;
 		teams: string[];
 	};
 	description: string;
@@ -158,7 +203,10 @@ export async function buildTasks(
 		if (!(option && isTracked(option.code, gamemodes))) {
 			throw contractInvalid(`${n}: this objective is not available.`, "code");
 		}
-		const range = rangeOf(option.class);
+		if (input.after && i === 0) {
+			throw contractInvalid(`${n}: there is no task before it.`, "after");
+		}
+		const range = paceRange(n, input, rangeOf(option.class));
 		if (input.goal < range.min || input.goal > range.max) {
 			throw contractInvalid(
 				`${n}: the goal must be between ${range.min.toLocaleString("en-US")} and ${range.max.toLocaleString("en-US")}.`,
@@ -196,10 +244,12 @@ export async function buildTasks(
 		return {
 			data: {
 				...targets,
+				...(t.after ? { after: true as const } : {}),
 				classes: t.classes,
 				code: t.code,
 				gamemodes: t.gamemodes,
 				maps: t.maps,
+				...(t.pace ? { pace: t.pace } : {}),
 				teams: t.teams,
 			},
 			description: playerContractTaskName(i, named),

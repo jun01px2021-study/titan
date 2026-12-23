@@ -15,11 +15,15 @@ import {
 	PLAYER_CONTRACT_LIMITS as L,
 	PLAYER_CONTRACT_CLASSES,
 	PLAYER_CONTRACT_LAW_CODES,
+	PLAYER_CONTRACT_PACE_IDS,
+	PLAYER_CONTRACT_PACE_MAX,
+	PLAYER_CONTRACT_PACE_MIN,
 	PLAYER_CONTRACT_QUEUES,
 	PLAYER_CONTRACT_SORTS,
 	PLAYER_CONTRACT_STATUSES,
 	PLAYER_CONTRACT_TEAMS,
 	type PlayerContractLawCode,
+	type PlayerContractPaceId,
 } from "./player-contract-rules";
 import {
 	PLAYER_CONTRACT_KILL_TYPE_IDS,
@@ -53,12 +57,29 @@ const pickList = (ids: readonly string[], max: number) =>
 		.max(max)
 		.optional();
 
+/** `count` of the objective in one life, one round or some seconds (#1003). */
+const paceSchema = z.object({
+	count: z
+		.number()
+		.int()
+		.min(PLAYER_CONTRACT_PACE_MIN)
+		.max(PLAYER_CONTRACT_PACE_MAX),
+	within: z.enum(
+		PLAYER_CONTRACT_PACE_IDS as [
+			PlayerContractPaceId,
+			...PlayerContractPaceId[],
+		]
+	),
+});
+
 /**
  * One task as the designer sends it: a law module, a goal and structured
  * filters. Every target list is a wildcard: empty is "any", a group (weapon
  * group, map type) or a list of picks.
  */
 export const playerContractTaskInputSchema = z.object({
+	/** Counts only once the task before it is done. Left out: at any time. */
+	after: z.boolean().optional(),
 	classes: z.array(z.enum(PLAYER_CONTRACT_CLASSES)).max(9).default([]),
 	code: lawCodeSchema,
 	gamemodes: nameList(L.filterMaxGamemodes),
@@ -66,6 +87,8 @@ export const playerContractTaskInputSchema = z.object({
 	killTypes: pickList(PLAYER_CONTRACT_KILL_TYPE_IDS, T.killTypes),
 	maps: nameList(L.filterMaxMaps),
 	mapTypes: pickList(PLAYER_CONTRACT_MAP_TYPE_IDS, T.mapTypes),
+	/** Left out: at any pace. Set: the goal is a number of times. */
+	pace: paceSchema.optional(),
 	/** Server ids from the designer options (`servers`). */
 	servers: z.array(objectIdString).max(T.servers).optional(),
 	teams: z.array(z.enum(PLAYER_CONTRACT_TEAMS)).max(2).default([]),
@@ -138,6 +161,8 @@ export const playerContractIdParamSchema = z.object({ id: objectIdString });
 
 /** A task; every target list empty means "any". */
 export const playerContractTaskSchema = z.object({
+	/** Counts only once the task before it is done. Left out: at any time. */
+	after: z.boolean().optional(),
 	classes: z.array(z.enum(PLAYER_CONTRACT_CLASSES)),
 	code: z.string(),
 	gamemodes: z.array(z.string()),
@@ -147,6 +172,8 @@ export const playerContractTaskSchema = z.object({
 	maps: z.array(z.string()),
 	mapTypes: z.array(z.string()),
 	name: z.string(),
+	/** Set: the goal is a number of times. */
+	pace: paceSchema.optional(),
 	/** Names of the servers it counts on (same order as `servers`). */
 	serverNames: z.array(z.string()),
 	servers: z.array(z.string()),

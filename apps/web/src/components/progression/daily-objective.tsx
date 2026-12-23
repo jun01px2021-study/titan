@@ -39,6 +39,7 @@ export function DailyObjective({
 					onChange={(task) => onChange({ task })}
 					onRemove={null}
 					options={{ ...options, servers: [] }}
+					paces={false}
 					runLimitHours={dailyGoalRange}
 					task={draft.task}
 				/>

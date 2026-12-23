@@ -17,7 +17,7 @@ import { Textarea } from "@hype/ui/components/textarea";
 import { PlusIcon } from "lucide-react";
 
 import { dollars, runLimitLabel } from "../format";
-import { type Draft, newTask } from "./draft";
+import { type Draft, newTask, withoutTask } from "./draft";
 import { RewardPicker } from "./reward-picker";
 import { TaskLine } from "./task-line";
 
@@ -96,6 +96,7 @@ export function DesignerFields({
 			<Block title="Tasks">
 				{draft.tasks.map((task, i) => (
 					<TaskLine
+						canWait={i > 0}
 						index={i}
 						// biome-ignore lint/suspicious/noArrayIndexKey: tasks are ordered and have no id
 						key={i}
@@ -105,7 +106,7 @@ export function DesignerFields({
 						}
 						onRemove={
 							draft.tasks.length > L.tasksMin
-								? () => set({ tasks: draft.tasks.filter((_, j) => j !== i) })
+								? () => set({ tasks: withoutTask(draft.tasks, i) })
 								: null
 						}
 						options={options}

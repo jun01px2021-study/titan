@@ -6,12 +6,17 @@ import {
 	isPlayerContractLawCode,
 	PLAYER_CONTRACT_LIMITS as L,
 	PLAYER_CONTRACT_LAW,
+	PLAYER_CONTRACT_PACE_MIN,
+	PLAYER_CONTRACT_PACES,
 	type PlayerContractClass,
 	type PlayerContractLawClass,
 	type PlayerContractLawCode,
+	type PlayerContractPaceId,
 	type PlayerContractTeam,
 	playerContractCost,
 	playerContractGoalRange,
+	playerContractPaceRange,
+	playerContractTakesPace,
 } from "@hype/contracts/player-contract-rules";
 import {
 	killTypeOf,
@@ -40,6 +45,8 @@ import {
 } from "./reward-draft";
 
 export interface TaskDraft {
+	/** Counts only once the task before it is done. */
+	after: boolean;
 	classes: PlayerContractClass[];
 	code: PlayerContractLawCode;
 	gamemodes: string[];
@@ -48,6 +55,8 @@ export interface TaskDraft {
 	killTypes: string[];
 	maps: string[];
 	mapTypes: string[];
+	/** Null: at any pace. Else the goal is how many times to do it. */
+	pace: { count: string; within: PlayerContractPaceId } | null;
 	/** Server ids (options.servers). */
 	servers: string[];
 	team: PlayerContractTeam | "";
@@ -69,6 +78,7 @@ export interface Draft {
 }
 
 export const newTask = (code: PlayerContractLawCode = "kill"): TaskDraft => ({
+	after: false,
 	classes: [],
 	code,
 	gamemodes: [],
@@ -78,6 +88,7 @@ export const newTask = (code: PlayerContractLawCode = "kill"): TaskDraft => ({
 	killTypes: [],
 	maps: [],
 	mapTypes: [],
+	pace: null,
 	servers: [],
 	team: "",
 	weaponGroups: [],
@@ -86,7 +97,8 @@ export const newTask = (code: PlayerContractLawCode = "kill"): TaskDraft => ({
 
 /**
  * Drop the picks the task's classes or objective can no longer use (kill
- * types only count on kill and assist objectives).
+ * types only count on kill and assist objectives, a pace only on things that
+ * are counted one by one).
  */
 export function fitTargets(t: TaskDraft): TaskDraft {
 	const usable = (classes: readonly PlayerContractClass[] = []) =>
@@ -96,6 +108,7 @@ export function fitTargets(t: TaskDraft): TaskDraft {
 		killTypes: playerContractTakesKillTypes(t.code)
 			? t.killTypes.filter((id) => usable(killTypeOf(id)?.classes))
 			: [],
+		pace: playerContractTakesPace(t.code) ? t.pace : null,
 		weaponGroups: t.weaponGroups.filter((id) =>
 			usable(weaponGroupOf(id)?.classes)
 		),
@@ -127,21 +140,46 @@ export type GoalLimit =
 	| number
 	| ((lawClass: PlayerContractLawClass) => { max: number; min: number });
 
+/** The number of a pace; null while it is not one the game can count. */
+function paceCount({ count, within }: NonNullable<TaskDraft["pace"]>) {
+	const n = int(count);
+	return n !== null &&
+		n >= PLAYER_CONTRACT_PACE_MIN &&
+		n <= PLAYER_CONTRACT_PACES[within].max
+		? n
+		: null;
+}
+
+/** The problem with a task's pace in plain words (null: fine). */
+export function paceProblem({ pace }: TaskDraft): string | null {
+	if (!pace || paceCount(pace) !== null) {
+		return null;
+	}
+	const { label, max } = PLAYER_CONTRACT_PACES[pace.within];
+	return `${PLAYER_CONTRACT_PACE_MIN} to ${max} ${label}`;
+}
+
 /** Goal range of a task under its limit, with the hint shown at the picker. */
 export function goalLimits(task: TaskDraft, limit: GoalLimit) {
 	const lawClass = PLAYER_CONTRACT_LAW[task.code].class;
-	const range =
+	const free =
 		typeof limit === "function"
 			? limit(lawClass)
 			: playerContractGoalRange(lawClass, limit);
+	const count = task.pace && paceCount(task.pace);
+	const range = count ? playerContractPaceRange(free, count) : free;
 	return {
 		...range,
 		hint: `at least ${formatNumber(range.min)}, at most ${formatNumber(range.max)}`,
 	};
 }
 
-/** The problem with a task's goal in plain words (null: fine). */
+/** The problem with a task's pace or goal in plain words (null: fine). */
 export function goalProblem(task: TaskDraft, limit: GoalLimit): string | null {
+	const pace = paceProblem(task);
+	if (pace) {
+		return pace;
+	}
 	const goal = int(task.goal);
 	const { max, min } = goalLimits(task, limit);
 	if (goal === null) {
@@ -282,6 +320,20 @@ export function draftProblems(draft: Draft): string[] {
 	return out;
 }
 
+/** The order and pace of a task as the API has them: nothing when free. */
+const whenInput = ({ after, pace }: TaskDraft) => ({
+	...(after ? { after } : {}),
+	...(pace
+		? { pace: { count: int(pace.count) ?? 0, within: pace.within } }
+		: {}),
+});
+
+/** The tasks without task `i`; the first one has none to wait for. */
+export const withoutTask = (tasks: readonly TaskDraft[], i: number) =>
+	tasks
+		.filter((_, j) => j !== i)
+		.map((t, j) => (j === 0 ? { ...t, after: false } : t));
+
 /** A task as the board and the ConTracker preview show it. */
 function previewTask(
 	t: TaskDraft,
@@ -295,6 +347,7 @@ function previewTask(
 		killTypes: t.killTypes,
 		maps: t.maps,
 		mapTypes: t.mapTypes,
+		...whenInput(t),
 		serverNames: t.servers.map(serverName),
 		servers: t.servers,
 		teams: t.team ? [t.team] : [],
@@ -321,6 +374,7 @@ export const taskInput = (t: TaskDraft): PlayerContractTaskInput => ({
 	killTypes: t.killTypes,
 	maps: t.maps,
 	mapTypes: t.mapTypes,
+	...whenInput(t),
 	servers: t.servers,
 	teams: t.team ? [t.team] : [],
 	weaponGroups: t.weaponGroups,
@@ -357,6 +411,7 @@ export function taskDraft(t: SavedTask): TaskDraft | null {
 		return null;
 	}
 	return fitTargets({
+		after: t.after === true,
 		classes: t.classes,
 		code,
 		gamemodes: t.gamemodes,
@@ -364,6 +419,9 @@ export function taskDraft(t: SavedTask): TaskDraft | null {
 		killTypes: t.killTypes ?? [],
 		maps: t.maps,
 		mapTypes: t.mapTypes ?? [],
+		pace: t.pace
+			? { count: String(t.pace.count), within: t.pace.within }
+			: null,
 		servers: t.servers ?? [],
 		team: t.teams.length === 1 ? (t.teams[0] ?? "") : "",
 		weaponGroups: t.weaponGroups ?? [],

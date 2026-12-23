@@ -167,8 +167,8 @@ describe("player contracts in game", () => {
 			["1. Kills as Soldier (real players)", "kill", 10],
 			["2. Damage (real players)", "damage", 2000],
 		]);
-		expect(active?.tasks[0]?.filter.self?.classes).toEqual(["soldier"]);
-		expect(active?.tasks[0]?.filter.target?.kind).toBe("human");
+		expect(active?.tasks[0]?.filter?.self?.classes).toEqual(["soldier"]);
+		expect(active?.tasks[0]?.filter?.target?.kind).toBe("human");
 		expect(active?.rewards).toEqual([
 			{
 				itemId: null,
@@ -179,6 +179,39 @@ describe("player contracts in game", () => {
 				quantity: 20,
 			},
 		]);
+	});
+
+	test("a task in order has no rule and counts nothing until the one before it is done", async () => {
+		const task = { classes: [], gamemodes: [], maps: [], teams: [] };
+		const { pc } = await liveJob({
+			tasks: [
+				{
+					...task,
+					code: "kill",
+					goal: 2,
+					pace: { count: 5, within: "life" },
+				},
+				{ ...task, after: true, code: "damage", goal: 2000 },
+			],
+		});
+		await acceptJob(B, pc.contractId);
+		const before = await section(B);
+		const [first, second] = before?.tasks ?? [];
+		expect(first?.filter?.streak).toEqual({ kind: "onelife", max: 4 });
+		expect(second?.filter).toBeUndefined();
+		const count = async (id: string | undefined, n: number) => {
+			sim.counter(B, `contract:${before?.runId}:${id}`, n);
+			sim.flushCounters(B);
+			await sim.flush();
+			return await section(B);
+		};
+		const early = await count(second?.id, 500);
+		expect(early?.tasks.map((t) => t.progress)).toEqual([0, 0]);
+		const opened = await count(first?.id, 2);
+		expect(opened?.tasks.map((t) => t.progress)).toEqual([2, 0]);
+		expect(opened?.tasks[1]?.filter).toBeDefined();
+		const done = await count(second?.id, 2000);
+		expect(done?.status).toBe("complete");
 	});
 
 	test("turn-in pays the reward from escrow once (duplicate and concurrent), no kernel grant, no completion notice", async () => {

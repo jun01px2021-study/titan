@@ -16,18 +16,25 @@ import {
 	PLAYER_CONTRACT_GOALS,
 	PLAYER_CONTRACT_LAW,
 	PLAYER_CONTRACT_LAW_CODES,
+	PLAYER_CONTRACT_PACE_IDS,
+	PLAYER_CONTRACT_PACES,
 	playerContractCost,
 	playerContractGoalRange,
+	playerContractPaceRange,
+	playerContractTakesPace,
 	playerContractTaskName,
 } from "@hype/contracts/player-contracts";
 import { findBlockedWord } from "@hype/contracts/text-blocklist";
 import {
 	LAW_PROGRESS_CAPS,
 	lawModuleClass,
+	lawStateAccept,
+	newLawGateState,
 	TF_CLASSES,
 } from "@hype/game-contract";
 
 import { taskFilter } from "./law";
+import { nextTaskStarts, taskWaits } from "./targets";
 import {
 	authorDisplayName,
 	cleanContractText,
@@ -132,6 +139,87 @@ describe("player contract rules", () => {
 		expect(playerContractTaskName(0, t)).toBe(
 			"1. Kills as Soldier or Demoman on RED in pl_upward (Deathmatch)"
 		);
+	});
+
+	test("a pace is a streak or a timer the plugin counts once for every N", () => {
+		const t = {
+			classes: ["soldier"] as "soldier"[],
+			code: "kill" as const,
+			gamemodes: [],
+			goal: 10,
+			maps: [],
+			teams: [],
+		};
+		const life = { ...t, pace: { count: 5, within: "life" as const } };
+		expect(taskFilter(life)).toEqual({
+			self: { classes: ["soldier"] },
+			streak: { kind: "onelife", max: 4 },
+			v: 1,
+		});
+		expect(playerContractTaskName(0, life)).toBe(
+			"1. 5 Kills in one life as Soldier"
+		);
+		expect(
+			taskFilter({ ...t, pace: { count: 3, within: "round" } }).streak
+		).toEqual({ kind: "oneround", max: 2 });
+		expect(
+			taskFilter({ ...t, pace: { count: 3, within: "s30" } }).timer
+		).toEqual({ count: 2, seconds: 30 });
+
+		// Ten kills in one life at 5 a time: the 5th and the 10th count.
+		const state = newLawGateState();
+		const counted = Array.from({ length: 10 }, (_, i) =>
+			lawStateAccept({ streakMax: 4 }, state, 1, i, 0)
+		);
+		expect(counted.flatMap((ok, i) => (ok ? [i + 1] : []))).toEqual([5, 10]);
+	});
+
+	test("a task in order names the one it waits for, the first one never waits", () => {
+		const t = {
+			after: true,
+			classes: [],
+			code: "damage",
+			gamemodes: [],
+			maps: [],
+			teams: [],
+		};
+		expect(playerContractTaskName(1, t)).toBe("2. After task 1: Damage");
+		expect(playerContractTaskName(0, t)).toBe("1. Damage");
+		const tasks = [
+			{ data: {}, goal: 10 },
+			{ data: { after: true }, goal: 5 },
+			{ data: { after: true }, goal: 5 },
+		];
+		const waits = (progress: number[]) =>
+			tasks.map((_, i) => taskWaits(tasks, i, progress));
+		expect(waits([9, 0, 0])).toEqual([false, true, true]);
+		expect(waits([10, 0, 0])).toEqual([false, false, true]);
+		expect(waits([10, 5, 0])).toEqual([false, false, false]);
+		expect(nextTaskStarts(tasks, [9, 0, 0])).toBe(false);
+		expect(nextTaskStarts(tasks, [10, 0, 0])).toBe(true);
+	});
+
+	test("a pace is for counted things, and its goal is as much work as without", () => {
+		expect(playerContractTakesPace("kill")).toBe(true);
+		expect(playerContractTakesPace("damage")).toBe(false);
+		expect(playerContractPaceRange({ max: 10_000, min: 10 }, 5)).toEqual({
+			max: 2000,
+			min: 2,
+		});
+		expect(playerContractPaceRange({ max: 10_000, min: 10 }, 25)).toEqual({
+			max: 400,
+			min: 1,
+		});
+		// No pace is faster than one a second or than the server lets count.
+		for (const id of PLAYER_CONTRACT_PACE_IDS) {
+			const { max, seconds } = PLAYER_CONTRACT_PACES[id];
+			if (seconds > 0) {
+				expect(max).toBeLessThanOrEqual(seconds);
+				expect(max / seconds).toBeLessThanOrEqual(
+					PLAYER_CONTRACT_GOALS.count.perMinute / 60
+				);
+			}
+		}
 	});
 });
 

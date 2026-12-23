@@ -320,7 +320,8 @@ export const challengesSection = defineSection({
 });
 
 export const ContractTaskViewSchema = z.object({
-	filter: LawFilterSchema,
+	/** Left out while the task waits for the one before it: the plugin counts nothing. */
+	filter: LawFilterSchema.optional(),
 	/** Task contracts: points to reach. Score contracts: CP per qualifying hit. */
 	goal: z.number().int().min(0),
 	id: z.string(),

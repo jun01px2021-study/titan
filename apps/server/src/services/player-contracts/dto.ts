@@ -5,9 +5,12 @@ import {
 	isPlayerContractLawCode,
 	PLAYER_CONTRACT_CLASSES,
 	PLAYER_CONTRACT_LAW,
+	PLAYER_CONTRACT_PACES,
 	PLAYER_CONTRACT_TEAMS,
 	type PlayerContractClass,
 	type PlayerContractLedger,
+	type PlayerContractPace,
+	type PlayerContractPaceId,
 	type PlayerContractStatus,
 	type PlayerContractSummary,
 	type PlayerContractTask,
@@ -32,6 +35,16 @@ export type PlayerContractDoc = PlayerContract & {
 const strings = (value: unknown): string[] =>
 	Array.isArray(value) ? value.filter((v) => typeof v === "string") : [];
 
+/** The stored pace of a task (undefined: at any pace). */
+function paceOf(value: unknown): PlayerContractPace | undefined {
+	const { count, within } = (value ?? {}) as Record<string, unknown>;
+	return typeof count === "number" &&
+		typeof within === "string" &&
+		Object.hasOwn(PLAYER_CONTRACT_PACES, within)
+		? { count, within: within as PlayerContractPaceId }
+		: undefined;
+}
+
 function toTask(t: {
 	data?: unknown;
 	description?: string | null;
@@ -39,7 +52,9 @@ function toTask(t: {
 }): PlayerContractTask {
 	const data = (t.data ?? {}) as Record<string, unknown>;
 	const code = typeof data.code === "string" ? data.code : "";
+	const pace = paceOf(data.pace);
 	return {
+		...(data.after === true ? { after: true } : {}),
 		classes: strings(data.classes).filter((c): c is PlayerContractClass =>
 			(PLAYER_CONTRACT_CLASSES as readonly string[]).includes(c)
 		),
@@ -53,6 +68,7 @@ function toTask(t: {
 		maps: strings(data.maps),
 		mapTypes: strings(data.mapTypes),
 		name: t.description ?? "",
+		...(pace ? { pace } : {}),
 		serverNames: strings(data.serverNames),
 		servers: strings(data.servers),
 		teams: strings(data.teams).filter((c): c is PlayerContractTeam =>

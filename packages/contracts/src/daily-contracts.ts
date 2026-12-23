@@ -18,7 +18,9 @@ const amount = (max: number) => z.number().int().min(0).max(max);
 
 /** What to do and where; the goal is a field of the contract. */
 export const dailyTaskSchema = playerContractTaskInputSchema.omit({
+	after: true,
 	goal: true,
+	pace: true,
 	servers: true,
 });
 export type DailyTask = z.infer<typeof dailyTaskSchema>;

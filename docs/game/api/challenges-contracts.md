@@ -2268,7 +2268,6 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                   }
                 },
                 "required": [
-                  "filter",
                   "goal",
                   "id",
                   "module",

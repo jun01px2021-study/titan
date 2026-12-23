@@ -17,8 +17,6 @@ import { debit } from "@hype/db/lib/wallet";
 import {
 	CONTRACT_FEES,
 	type ContractsSection,
-	contractAbandonFeeCents,
-	contractHasFees,
 	type contractsAbandon,
 	type contractsAccept,
 	type contractsTurnIn,
@@ -28,7 +26,11 @@ import type { z } from "zod";
 
 import { guildPicksOf } from "../../guilds/guild-picks";
 import { releasePlayerSlots } from "../../player-contracts/slots";
-import { taskCountsOn } from "../../player-contracts/targets";
+import {
+	nextTaskStarts,
+	taskCountsOn,
+	taskWaits,
+} from "../../player-contracts/targets";
 import { shareThings } from "../../social/moment-events-site";
 import type {
 	CounterEntryInput,
@@ -43,6 +45,7 @@ import {
 	contractBoostFactor,
 	trackedRun,
 } from "./contract-booster";
+import { dropFeeCents } from "./contract-fees";
 import { checkAcceptGates } from "./contract-gates";
 import {
 	type ContractInfo,
@@ -115,7 +118,10 @@ export async function loadContractsSection(
 			score: Math.max(0, Math.floor(run.score ?? 0)),
 			status: run.status === "complete" ? "complete" : "active",
 			tasks: tasks.map((t, i) => ({
-				filter: taskFilterOn(t, ctx.server, modules),
+				// The plugin loads the run again when a rule it lacked arrives.
+				...(taskWaits(tasks, i)
+					? {}
+					: { filter: taskFilterOn(t, ctx.server, modules) }),
 				goal: Math.max(0, Math.floor(t.goal ?? 0)),
 				id: String(t._id),
 				module: modules.get(String(t.lawModuleId)) ?? "",
@@ -222,20 +228,6 @@ export async function applyAccept(
 }
 
 /* --------------------------------- abandon --------------------------------- */
-
-/** What dropping a run costs at `at` (side contracts: nothing). */
-export function dropFeeCents(
-	acceptedAt: Date,
-	info: Pick<ContractInfo, "category" | "level" | "timeLimit">,
-	at: Date
-): number {
-	if (!contractHasFees(info.category)) {
-		return 0;
-	}
-	const { deadline } = runClock(acceptedAt, info);
-	const secondsLeft = Math.floor((deadline.getTime() - at.getTime()) / 1000);
-	return contractAbandonFeeCents(secondsLeft, info.level);
-}
 
 export async function applyAbandon(
 	ctx: EventCtx,
@@ -362,7 +354,12 @@ function accumulate(
 		const i = ok ? index.get(taskId) : undefined;
 		const task = i === undefined ? undefined : tasks[i];
 		// A task limited to other servers (#1003) counts nothing here.
-		if (i === undefined || !(task && taskCountsOn(task.data, ctx.server._id))) {
+		// One that waits for the task before it (#1003) counts nothing yet.
+		if (
+			i === undefined ||
+			!(task && taskCountsOn(task.data, ctx.server._id)) ||
+			taskWaits(tasks, i, out.progress)
+		) {
 			out.ignored.push(entry.key);
 			continue;
 		}
@@ -483,6 +480,11 @@ export async function applyContractCounters(
 		if (!info.player) {
 			await dealFrontLegendDamage(ctx, "finish_contract", 1);
 		}
+		return { ignored };
+	}
+	// The next task starts now: the game needs its rule, not only new numbers.
+	if (nextTaskStarts(tasks, progress)) {
+		ctx.touch(steamId, "contracts");
 		return { ignored };
 	}
 	ctx.hot(steamId, "contracts.active.score", score);

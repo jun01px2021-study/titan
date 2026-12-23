@@ -203,7 +203,7 @@ export async function createPlayerContract(
 		throw new Error("player contract: missing after create");
 	}
 	const [contract] = await toSummaries([pc], now);
-	// #1003: which wildcard targets workshop contracts use, per task.
+	// #1003: which wildcard targets and conditions workshop contracts use, per task.
 	logEvent("info", {
 		action: "workshop_contracts.created",
 		workshopContract: {
@@ -218,6 +218,8 @@ export async function createPlayerContract(
 						t.data.mapTypes.length > 0 ? "mapTypes" : "",
 						t.data.killTypes.length > 0 ? "killTypes" : "",
 						t.data.servers.length > 0 ? "servers" : "",
+						t.data.after ? "after" : "",
+						t.data.pace ? `pace:${t.data.pace.within}` : "",
 					]
 						.filter(Boolean)
 						.join("+") || "any"

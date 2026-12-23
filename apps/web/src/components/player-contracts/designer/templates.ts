@@ -97,6 +97,12 @@ export const CONTRACT_TEMPLATES: readonly ContractTemplate[] = [
 		[task("kill", 15, { weaponGroups: ["melee"] })]
 	),
 	template(
+		"untouchable",
+		"Untouchable",
+		"Get kill after kill without dying, with any class.",
+		[task("kill", 5, { pace: { count: "5", within: "life" } })]
+	),
+	template(
 		"payload-run",
 		"Payload Run",
 		"Win fights and take checkpoints on any Payload map.",

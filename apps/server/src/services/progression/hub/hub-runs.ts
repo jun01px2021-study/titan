@@ -24,6 +24,7 @@ import {
 	contractsConfig,
 	sideStartedToday,
 } from "../../game/challenges-contracts/config";
+import { dropFeeCents } from "../../game/challenges-contracts/contract-fees";
 import {
 	type ContractInfo,
 	contractInfos,
@@ -33,7 +34,6 @@ import {
 	tasksByOwner,
 } from "../../game/challenges-contracts/contract-info";
 import { liveOfferGroups } from "../../game/challenges-contracts/contract-offers";
-import { dropFeeCents } from "../../game/challenges-contracts/contracts";
 import { authorFor } from "../../game/challenges-contracts/guild-author";
 import {
 	type RankViewer,

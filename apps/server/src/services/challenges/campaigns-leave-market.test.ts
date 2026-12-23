@@ -29,9 +29,9 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { dropFeeCents } from "../game/challenges-contracts/contract-fees";
 import { contractInfos } from "../game/challenges-contracts/contract-info";
 import { sweepOverdueContracts } from "../game/challenges-contracts/contract-sweep";
-import { dropFeeCents } from "../game/challenges-contracts/contracts";
 import { purgeDisabledRuns, restockContracts } from "../progression/contracts";
 import { campaignsLeaveMarket } from "./campaigns-leave-market";
 

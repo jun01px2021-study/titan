@@ -181,3 +181,29 @@ export function taskCountsOn(data: unknown, serverId: unknown): boolean {
 		servers.map(String).includes(String(serverId))
 	);
 }
+
+interface OrderedTask {
+	data?: unknown;
+	goal?: number | null;
+	progress?: number | null;
+}
+
+/**
+ * Does task `i` still wait for the one before it (#1003, `data.after`)? The
+ * task before a waiting one has no progress either, so one look back is enough.
+ */
+export function taskWaits(
+	tasks: readonly OrderedTask[],
+	i: number,
+	progress: readonly number[] = tasks.map((t) => t.progress ?? 0)
+): boolean {
+	const after = (tasks[i]?.data as { after?: unknown } | null)?.after === true;
+	return after && i > 0 && (progress[i - 1] ?? 0) < (tasks[i - 1]?.goal ?? 0);
+}
+
+/** Does this progress let a task start that waited with the stored one? */
+export const nextTaskStarts = (
+	tasks: readonly OrderedTask[],
+	progress: readonly number[]
+): boolean =>
+	tasks.some((_, i) => taskWaits(tasks, i) && !taskWaits(tasks, i, progress));

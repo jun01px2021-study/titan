@@ -4,6 +4,7 @@ import type { RewardView } from "@hype/contracts/challenges";
 import { plainText } from "@hype/contracts/colour-codes";
 import { compactNumber } from "@hype/contracts/number-format";
 import {
+	PLAYER_CONTRACT_PACES,
 	type PlayerContractStatus,
 	type PlayerContractTaskShape,
 	playerContractLawLabel,
@@ -39,12 +40,19 @@ type TaskLike = PlayerContractTaskShape & { goal: number };
 
 /**
  * "Get 50 kills as Soldier with Rocket launchers on RED in pl_upward or any
- * Payload map". Targets left at "any" add nothing, except the map.
+ * Payload map". Targets left at "any" add nothing, except the map. With a
+ * pace: "Get 5 kills in one life 10 times as Soldier on any map". A task that
+ * waits for the one before it starts with "Then get".
  */
 export function taskSentence(t: TaskLike): string {
 	const anyMap = t.maps.length === 0 && (t.mapTypes ?? []).length === 0;
+	const what = playerContractLawLabel(t.code).toLowerCase();
+	const times = t.goal === 1 ? "once" : `${formatNumber(t.goal)} times`;
+	const get = t.after ? "Then get" : "Get";
 	return [
-		`Get ${formatNumber(t.goal)} ${playerContractLawLabel(t.code).toLowerCase()}`,
+		t.pace
+			? `${get} ${formatNumber(t.pace.count)} ${what} ${PLAYER_CONTRACT_PACES[t.pace.within].label} ${times}`
+			: `${get} ${formatNumber(t.goal)} ${what}`,
 		...playerContractTargetWords(t),
 		...(anyMap ? ["on any map"] : []),
 	].join(" ");
