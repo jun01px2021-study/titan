@@ -5,7 +5,10 @@ An id is ws:<Workshop id> or gb:<GameBanana mod id>. Each one is downloaded and 
 its navigation mesh and missions (next to the map or packed in it), the robot spawns the missions name, and whether
 the rotation has the map in any version. A map is ready when robots can walk on it and at least one mission has waves
 and names only spawns of the map. <out folder> gets scan.json, table.md and, in ready/, the files of the ready maps
-that the rotation does not have. Nothing of a download is run. Needs steamcmd's 32-bit libraries and unar.
+that the rotation does not have, as they go to FastDL and the servers: names in lower case, the mesh and the missions
+taken out of the map, missions named mvm_<map>_<nor|int|adv|exp>_<mission> (#1151; `nor` when the old name does not
+say), and the materials, models and sounds that lie next to the map. map-try.sh then plays the missions.
+Nothing of a download is run. Needs steamcmd's 32-bit libraries and unar.
 """
 import io
 import json
@@ -25,11 +28,22 @@ ROTATION = os.path.join(HERE, "..", "..", "server", "rotations", "mvm.txt")
 STEAMCMD = "https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz"
 VERSION = re.compile(r"(_(a|b|rc|v|beta|alpha|final|fix)?\d+[a-z]?\d*|_final|_fix\d*)+$")
 LIMIT = 600 << 20  # bytes of one download
+TIERS = {"easy": "nor", "norm": "nor", "normal": "nor", "nor": "nor", "int": "int", "intermediate": "int", "hard": "adv",
+         "adv": "adv", "advanced": "adv", "exp": "exp", "expert": "exp"}
+CONTENT = re.compile(r"(?:^|/)((?:materials|models|sound|particles)/.+)$")
 
 
 def stem(name):
     """the map's name without its version"""
     return VERSION.sub("", name.lower())
+
+
+def template(name, old):
+    """a mission's name on the template of #1151, from its file name"""
+    rest = re.sub(r"\.ugc\d+$", "", old.lower())[len(name):]
+    words = re.findall(r"[a-z0-9-]+", rest)
+    tier = next((TIERS[w.rstrip("0123456789")] for w in words if w.rstrip("0123456789") in TIERS), "nor")
+    return f"{name.lower()}_{tier}_{'_'.join(words) or 'default'}"
 
 
 def workshop(ids, root):
@@ -97,12 +111,17 @@ def read(bsp, folder):
     name = os.path.basename(bsp)[:-4]
     with open(bsp, "rb") as f:
         data = f.read()
-    files = {f"maps/{name}.bsp": data}
-    beside = {}
+    files = {f"maps/{name.lower()}.bsp": data}
+    beside, loose = {}, []
     for d, _, names in os.walk(folder):
         for n in names:
             if n.lower().endswith((".nav", ".pop")) and not os.path.islink(os.path.join(d, n)):
                 beside[n] = os.path.join(d, n)
+            extra = CONTENT.search(os.path.relpath(os.path.join(d, n), folder).replace(os.sep, "/").lower())
+            if extra and not os.path.islink(os.path.join(d, n)):
+                with open(os.path.join(d, n), "rb") as f:
+                    files[extra[1]] = f.read()
+                loose.append(extra[1])
     packed = {}
     pak = bspio.pak(data)
     for i in pak.infolist() if pak else []:
@@ -110,15 +129,18 @@ def read(bsp, folder):
         if low.endswith(".pop") or low == f"maps/{name.lower()}.nav" or low == "maps/embed.nav":
             if i.file_size < 64 << 20:
                 packed[os.path.basename(low)] = pak.read(i)
-    row = {"map": name, "mb": round(len(data) / 1e6, 1), "areas": 0, "nav": "none", "missions": {}}
+    row = {"map": name, "mb": round(len(data) / 1e6, 1), "areas": 0, "nav": "none", "missions": {},
+           "loose": len(loose), "parts": []}
     nav = next((p for n, p in beside.items() if n.lower() == f"{name.lower()}.nav"), "")
     if nav:
         with open(nav, "rb") as f:
             body = f.read()
-        files[f"maps/{name}.nav"] = body
         row.update(nav="file", areas=nav_areas(body))
     elif any(n.endswith(".nav") for n in packed):
-        row.update(nav="packed", areas=nav_areas(next(b for n, b in packed.items() if n.endswith(".nav"))))
+        body = next(b for n, b in packed.items() if n.endswith(".nav"))
+        row.update(nav="packed", areas=nav_areas(body))
+    if row["areas"]:
+        files[f"maps/{name.lower()}.nav"] = body
     spawns = set()
     for ent in bspio.entities(data):
         keys = {k.lower(): v for k, v in ent}
@@ -129,11 +151,19 @@ def read(bsp, folder):
     for n, p in beside.items():
         if n.lower().endswith(".pop"):
             with open(p, "rb") as f:
-                pops[n.lower()] = files[f"scripts/population/{n}"] = f.read()
-    for n, body in sorted(pops.items()):
+                pops[n.lower()] = f.read()
+    # the Workshop's own copy of a mission (<map>.ugc<id>.pop) comes last, so it wins over an older one of the same name
+    for n, body in sorted(pops.items(), key=lambda x: (".ugc" in x[0], x[0])):
         waves, lacks = mission(body.decode("latin-1"), spawns)
-        if waves:  # a file without waves is a robot list that missions include
-            row["missions"][n[:-4]] = {"waves": waves, "lacks": lacks, "own": n.startswith(name.lower()), "packed": n in packed}
+        if waves:
+            own = n.startswith(name.lower())
+            new = template(name, n[:-4]) if own else ""
+            row["missions"][n[:-4]] = {"waves": waves, "lacks": lacks, "own": own, "packed": n in packed, "as": new}
+            if own and not lacks:
+                files[f"scripts/population/{new}.pop"] = body
+        else:  # a robot list that missions include
+            row["parts"].append(n)
+            files[f"scripts/population/{n}"] = body
     good = [m for m in row["missions"].values() if m["own"] and not m["lacks"]]
     row["ready"] = row["areas"] > 0 and bool(good)
     return row, files
