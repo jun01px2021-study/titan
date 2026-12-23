@@ -1,10 +1,12 @@
 "use client";
 
-// The settings of one squad of a wave (#919, #1303), a WaveSpawn in the .pop
-// file: what comes, how many, where, when and for how many credits.
+// The settings of one squad of a wave (#919, #1303, #1618), a WaveSpawn in the
+// .pop file: what comes, how many, where, when and for how many credits. What
+// it waits for and every other squad setting is behind Advanced.
 
 import type { SupportMode, Wave, WaveSpawn } from "@/lib/mvm/mission";
 
+import { Advanced } from "./advanced";
 import { ChipField } from "./chip-field";
 import {
 	ChoiceField,
@@ -59,6 +61,15 @@ const SUPPORT_OPTIONS = [
 ] as const satisfies readonly ChoiceOption<SupportMode>[];
 
 const NOBODY = ":nobody";
+
+/** How many settings behind Advanced are set. */
+const advancedCount = (spawn: WaveSpawn): number =>
+	[
+		spawn.afterDeath,
+		spawn.name.trim(),
+		spawn.waitForAllDead,
+		spawn.waitForAllSpawned,
+	].filter(Boolean).length + spawn.extra.length;
 
 type SetSquad = (patch: Partial<WaveSpawn>) => void;
 
@@ -197,36 +208,38 @@ export function SquadFields({
 				options={SUPPORT_OPTIONS}
 				value={spawn.support}
 			/>
-			<ToggleField
-				checked={spawn.afterDeath}
-				group="death"
-				hint="Count the wait from when the last group dies, not from when it spawned."
-				label="Next group waits for the last to die"
-				onChange={(afterDeath) => set({ afterDeath })}
-			/>
-			<div className={FIELD_GRID}>
-				<TextField
-					group="name"
-					hint="Other squads can wait for a squad with a name."
-					label="Name"
-					onChange={(name) => set({ name })}
-					value={spawn.name}
+			<Advanced count={advancedCount(spawn)} kind="squad">
+				<ToggleField
+					checked={spawn.afterDeath}
+					group="death"
+					hint="Count the wait from when the last group dies, not from when it spawned."
+					label="Next group waits for the last to die"
+					onChange={(afterDeath) => set({ afterDeath })}
 				/>
-				<WaitFields set={set} spawn={spawn} wave={wave} />
-			</div>
-			<section className="grid gap-2">
-				<FieldLabel
-					group="other"
-					hint="Warning sounds, map events and everything else a squad can have."
-					label="More squad settings"
-				/>
-				<KeyFields
-					block="waveSpawn"
-					nodes={spawn.extra}
-					onChange={(extra) => set({ extra })}
-					own={OWN_KEYS}
-				/>
-			</section>
+				<div className={FIELD_GRID}>
+					<TextField
+						group="name"
+						hint="Other squads can wait for a squad with a name."
+						label="Name"
+						onChange={(name) => set({ name })}
+						value={spawn.name}
+					/>
+					<WaitFields set={set} spawn={spawn} wave={wave} />
+				</div>
+				<section className="grid gap-2">
+					<FieldLabel
+						group="other"
+						hint="Warning sounds, map events and everything else a squad can have."
+						label="More squad settings"
+					/>
+					<KeyFields
+						block="waveSpawn"
+						nodes={spawn.extra}
+						onChange={(extra) => set({ extra })}
+						own={OWN_KEYS}
+					/>
+				</section>
+			</Advanced>
 		</div>
 	);
 }

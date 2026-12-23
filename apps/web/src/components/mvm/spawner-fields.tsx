@@ -9,7 +9,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { CopyIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
-import type { RawSpawner, Spawner, Tank } from "@/lib/mvm/mission";
+import type { RawSpawner, Spawner } from "@/lib/mvm/mission";
 import { swapRobot } from "@/lib/mvm/robot-picks";
 import { traitsOf } from "@/lib/mvm/robot-traits";
 import { faceOf } from "@/lib/mvm/robots";
@@ -30,24 +30,13 @@ import {
 } from "@/lib/mvm/squad";
 
 import { BotFields } from "./bot-fields";
-import { ChoiceField, FIELD_GRID, Fold, KvField, TextField } from "./fields";
+import { ChoiceField, Fold, KvField } from "./fields";
 import { useMissionScene } from "./mission-scene";
-import { NumberField } from "./number-field";
-import { FieldLabel } from "./options/field-label";
-import { KeyFields } from "./options/key-fields";
 import { RobotIcon } from "./robot-face";
 import { RobotGridDialog } from "./robot-grid";
+import { TankFields } from "./tank-fields";
 import { TOUCH_ICON, TOUCH_ROW } from "./touch";
 import { TraitIcons } from "./trait-icons";
-
-/** The tank settings that have a place above the search. */
-const TANK_KEYS: ReadonlySet<string> = new Set([
-	"health",
-	"name",
-	"skin",
-	"speed",
-	"startingpathtracknode",
-]);
 
 type SendMode = GroupKind | "one";
 
@@ -69,76 +58,6 @@ const modeOptions = (modes: readonly SendMode[]) =>
 		label: MODE_LABELS[value],
 		value,
 	}));
-
-function TankFields({
-	onChange,
-	tank,
-}: {
-	onChange: (tank: Tank) => void;
-	tank: Tank;
-}) {
-	const set = (patch: Partial<Tank>) => onChange({ ...tank, ...patch });
-	return (
-		<div className="grid gap-6">
-			<div className={FIELD_GRID}>
-				<NumberField
-					group="health"
-					label="Health"
-					onChange={(health) => set({ health })}
-					range={{ min: 1, step: 500 }}
-					slider={{ max: 60_000, min: 1000, step: 500 }}
-					start={20_000}
-					value={tank.health}
-				/>
-				<NumberField
-					group="speed"
-					hint="Valve's tanks go at 75."
-					label="Speed"
-					onChange={(speed) => set({ speed })}
-					range={{ min: 0, step: 5 }}
-					slider={{ max: 300, min: 5, step: 5 }}
-					start={75}
-					value={tank.speed}
-				/>
-				<TextField
-					group="spawn"
-					hint="The point of the map's tank path it starts on."
-					label="Starting path point"
-					onChange={(startNode) => set({ startNode })}
-					value={tank.startNode}
-				/>
-				<TextField
-					group="name"
-					hint="What the map's own logic calls it."
-					label="Name"
-					onChange={(name) => set({ name })}
-					value={tank.name}
-				/>
-				<NumberField
-					blank="Default"
-					group="look"
-					hint="1 is the final wave's tank."
-					label="Skin"
-					onChange={(skin) => set({ skin })}
-					value={tank.skin}
-				/>
-			</div>
-			<section className="grid gap-2">
-				<FieldLabel
-					group="tank"
-					hint="Models, sounds, map events and everything else a tank can have."
-					label="More tank settings"
-				/>
-				<KeyFields
-					block="tank"
-					nodes={tank.extra}
-					onChange={(extra) => set({ extra })}
-					own={TANK_KEYS}
-				/>
-			</section>
-		</div>
-	);
-}
 
 /** One robot or tank: its picture, a button to swap it, its settings. */
 function SingleFields({

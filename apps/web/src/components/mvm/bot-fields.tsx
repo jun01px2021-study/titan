@@ -1,17 +1,24 @@
 "use client";
 
-// The robot builder of a TFBot (#919, #1303, #1618): skill, health and size,
-// what it may do, its weapons and hats as pictures, their attributes, and
-// every other robot setting in one search, Rafmod's included. The class comes
-// from the robot grid.
+// The robot builder of a TFBot (#919, #1303, #1618). First what most robots
+// need: name, health, size, skill, power and items. Behind Advanced the rest:
+// how it behaves, attributes, its class and template, and every other robot
+// setting in one search, Rafmod's included.
 
 import type { Bot } from "@/lib/mvm/mission";
+import { FLAG_GROUPS } from "@/lib/mvm/robot-flags";
 import { CLASS_IDS, classOf } from "@/lib/mvm/robots";
 
+import { Advanced } from "./advanced";
 import { AttributeRows } from "./attribute-rows";
-import { BotChoices, ClassField, splitExtra } from "./bot-choices";
+import {
+	BehaviorField,
+	BotChoices,
+	ClassField,
+	splitExtra,
+} from "./bot-choices";
 import { FlagsField, HudIconField, type SetBot } from "./bot-traits";
-import { FIELD_GRID, Fold, TextField } from "./fields";
+import { FIELD_GRID, TextField } from "./fields";
 import { ItemAttributesField } from "./item-attributes";
 import { ItemsField } from "./item-pick";
 import { useMissionScene } from "./mission-scene";
@@ -36,6 +43,23 @@ const OWN_KEYS: ReadonlySet<string> = new Set([
 	"template",
 	"weaponrestrictions",
 ]);
+
+const ADVANCED_FLAGS: ReadonlySet<string> = new Set(
+	FLAG_GROUPS.filter(({ advanced }) => advanced).flatMap(({ flags }) =>
+		flags.map(({ flag }) => flag)
+	)
+);
+
+/**
+ * How many settings behind Advanced are set. The class and template are what
+ * the robot was picked as, so they do not count.
+ */
+const advancedCount = (bot: Bot, rest: Bot["extra"]): number =>
+	[bot.behavior, bot.classIcon].filter(Boolean).length +
+	bot.attributes.filter((flag) => ADVANCED_FLAGS.has(flag)).length +
+	bot.itemAttributes.length +
+	bot.characterAttributes.length +
+	rest.length;
 
 export function BotFields({
 	bot,
@@ -83,38 +107,40 @@ export function BotFields({
 					/>
 				</div>
 				<BotChoices bot={bot} set={set} />
-				<FlagsField bot={bot} set={set} />
+				<FlagsField advanced={false} bot={bot} set={set} />
 				<ItemsField
 					cls={cls}
 					items={bot.items}
 					onChange={(items) => set({ items })}
 				/>
-				<ItemAttributesField
-					cls={cls}
-					entries={bot.itemAttributes}
-					items={bot.items}
-					onChange={(itemAttributes) => set({ itemAttributes })}
-				/>
-				<AttributeRows
-					group="attributes"
-					label="Robot attributes"
-					onChange={(characterAttributes) => set({ characterAttributes })}
-					rows={bot.characterAttributes}
-				/>
-				<section className="grid gap-2">
-					<FieldLabel
-						group="other"
-						hint="Everything else a robot can have: glow, sounds, models, conditions, weapons that switch."
-						label="More settings"
+				<Advanced count={advancedCount(bot, rest)} kind="robot">
+					<BehaviorField bot={bot} set={set} />
+					<FlagsField advanced bot={bot} set={set} />
+					<ItemAttributesField
+						cls={cls}
+						entries={bot.itemAttributes}
+						items={bot.items}
+						onChange={(itemAttributes) => set({ itemAttributes })}
 					/>
-					<KeyFields
-						block="bot"
-						nodes={rest}
-						onChange={(extra) => set({ extra: [...limits, ...extra] })}
-						own={OWN_KEYS}
+					<AttributeRows
+						group="attributes"
+						label="Robot attributes"
+						onChange={(characterAttributes) => set({ characterAttributes })}
+						rows={bot.characterAttributes}
 					/>
-				</section>
-				<Fold title="Class, template and icon">
+					<section className="grid gap-2">
+						<FieldLabel
+							group="other"
+							hint="Everything else a robot can have: glow, sounds, models, conditions, weapons that switch."
+							label="More settings"
+						/>
+						<KeyFields
+							block="bot"
+							nodes={rest}
+							onChange={(extra) => set({ extra: [...limits, ...extra] })}
+							own={OWN_KEYS}
+						/>
+					</section>
 					<HudIconField bot={bot} set={set} />
 					<ClassField bot={bot} set={set} />
 					<TextField
@@ -124,7 +150,7 @@ export function BotFields({
 						onChange={(template) => set({ template })}
 						value={bot.template}
 					/>
-				</Fold>
+				</Advanced>
 			</div>
 		</RobotUseProvider>
 	);

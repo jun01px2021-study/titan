@@ -149,9 +149,10 @@ function WeaponsField({ bot, set }: { bot: Bot; set: SetBot }) {
 	);
 }
 
+/** How well it plays and what it plays with. */
 export function BotChoices({ bot, set }: { bot: Bot; set: SetBot }) {
 	return (
-		<div className="grid gap-5 lg:grid-cols-2">
+		<div className="grid gap-5">
 			<ChoiceField
 				group="senses"
 				hint="How well it aims and how fast it reacts."
@@ -160,17 +161,20 @@ export function BotChoices({ bot, set }: { bot: Bot; set: SetBot }) {
 				options={SKILL_OPTIONS}
 				value={bot.skill || NONE}
 			/>
-			<ChoiceField
-				group="ai"
-				label="Behaviour"
-				onChange={(value) => set({ behavior: picked(BEHAVIORS, value) })}
-				options={BEHAVIOR_OPTIONS}
-				value={bot.behavior || NONE}
-			/>
-			<div className="lg:col-span-2">
-				<WeaponsField bot={bot} set={set} />
-			</div>
+			<WeaponsField bot={bot} set={set} />
 		</div>
+	);
+}
+
+export function BehaviorField({ bot, set }: { bot: Bot; set: SetBot }) {
+	return (
+		<ChoiceField
+			group="ai"
+			label="Behaviour"
+			onChange={(value) => set({ behavior: picked(BEHAVIORS, value) })}
+			options={BEHAVIOR_OPTIONS}
+			value={bot.behavior || NONE}
+		/>
 	);
 }
 

@@ -17,7 +17,17 @@ import { RobotIcon } from "./robot-face";
 export type SetBot = (patch: Partial<Bot>) => void;
 
 /** What the robot can and cannot do: the stock Attributes flags. */
-export function FlagsField({ bot, set }: { bot: Bot; set: SetBot }) {
+export function FlagsField({
+	advanced,
+	bot,
+	set,
+}: {
+	/** Which half of them: the first settings, or those behind Advanced. */
+	advanced: boolean;
+	bot: Bot;
+	set: SetBot;
+}) {
+	const groups = FLAG_GROUPS.filter((group) => group.advanced === advanced);
 	const toggle = (flag: string) =>
 		set({
 			attributes: bot.attributes.includes(flag)
@@ -26,10 +36,10 @@ export function FlagsField({ bot, set }: { bot: Bot; set: SetBot }) {
 		});
 	return (
 		<div className="grid gap-x-4 gap-y-5 lg:grid-cols-2">
-			{FLAG_GROUPS.map((group) => (
+			{groups.map((group) => (
 				<fieldset className="grid min-w-0 content-start" key={group.title}>
 					<legend className="mb-2">
-						<FieldLabel label={group.title} />
+						<FieldLabel group={group.group} label={group.title} />
 					</legend>
 					<div className="flex flex-wrap gap-1.5">
 						{group.flags.map(({ flag, group: family, hint, label }) => (

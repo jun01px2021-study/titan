@@ -13,11 +13,18 @@ interface FlagInfo {
 	label: string;
 }
 
-export const FLAG_GROUPS: readonly {
+interface FlagGroup {
+	/** Behind Advanced, not among the first settings. */
+	advanced: boolean;
 	flags: readonly FlagInfo[];
+	/** The family of its title's icon. */
+	group: string;
 	title: string;
-}[] = [
+}
+
+export const FLAG_GROUPS: readonly FlagGroup[] = [
 	{
+		advanced: false,
 		flags: [
 			{
 				flag: "MiniBoss",
@@ -44,9 +51,11 @@ export const FLAG_GROUPS: readonly {
 				label: "Starts charged",
 			},
 		],
+		group: "boss",
 		title: "Power",
 	},
 	{
+		advanced: false,
 		flags: [
 			{
 				flag: "BulletImmune",
@@ -67,9 +76,11 @@ export const FLAG_GROUPS: readonly {
 				label: "Fire",
 			},
 		],
+		group: "resist",
 		title: "Takes no damage from",
 	},
 	{
+		advanced: true,
 		flags: [
 			{
 				flag: "Aggressive",
@@ -114,9 +125,11 @@ export const FLAG_GROUPS: readonly {
 				label: "Uses its parachute",
 			},
 		],
+		group: "movement",
 		title: "Moves",
 	},
 	{
+		advanced: true,
 		flags: [
 			{
 				flag: "AlwaysFireWeapon",
@@ -161,9 +174,11 @@ export const FLAG_GROUPS: readonly {
 				label: "Vaccinator: fire",
 			},
 		],
+		group: "fight",
 		title: "Fights",
 	},
 	{
+		advanced: true,
 		flags: [
 			{
 				flag: "TeleportToHint",
@@ -190,6 +205,7 @@ export const FLAG_GROUPS: readonly {
 				label: "Spectates when it dies",
 			},
 		],
+		group: "spawn",
 		title: "Comes and goes",
 	},
 ];
