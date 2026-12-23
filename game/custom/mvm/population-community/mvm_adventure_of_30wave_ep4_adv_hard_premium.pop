@@ -1,0 +1,2689 @@
+// mvm_SFshanghai
+
+#base robot_giant.pop 
+#base robot_standard.pop
+
+WaveSchedule
+{
+	StartingCurrency 16000
+	RespawnWaveTime 10
+                 FixedRespawnWaveTime Yes
+	CanBotsAttackWhileInSpawnRoom No
+              AddSentryBusterWhenDamageDealtExceeds 10000
+        Advanced	1
+        
+
+// MISSION: Sentry Buster
+	Mission
+	{
+		Objective DestroySentries
+		Where spawnbot
+		CooldownTime 30
+                                            RandomChoice
+                                          {
+
+
+		TFBot
+		{
+			Class Demoman
+			Name "Sentry Buster"
+			Skill Expert
+			Health 2500
+			Item "The Ullapool Caber"
+			WeaponRestrictions MeleeOnly
+			ClassIcon sentry_buster
+			Attributes MiniBoss
+			CharacterAttributes
+			{
+				"move speed bonus" 2
+				"damage force reduction" 0.5
+				"airblast vulnerability multiplier" 0.5
+				"override footstep sound set" 7
+				
+			}
+		}
+   
+
+
+                                          TFBot
+                                         {
+			Class Spy
+			Name "Spy Bastard!"
+			Skill Expert
+			Health 2500
+			Scale 1.0
+                                                               Attributes AlwaysFireWeapon
+			WeaponRestrictions SecondaryOnly
+			ClassIcon sentry_buster
+			Attributes MiniBoss	
+                                                                		
+			CharacterAttributes
+			{
+				"move speed bonus" 2
+                                                                                    "damage bonus"       0.1
+                                                                                      "fire rate bonus"      0.8
+				"damage force reduction" 0.5
+				"airblast vulnerability multiplier" 0.5
+				"override footstep sound set" 7
+				"cannot be backstabbed" 1
+                                                                                     "Reload time decreased"      0.01
+                                                                                    
+                                                                                    
+                                                                                    
+			}
+		}
+
+
+                                      
+
+                                          
+
+                                          TFBot
+                                         {
+			Class Demoman
+			Name "WTF"
+			Skill Expert
+			Health 2500
+			
+                                                                Item "The Eyelander"
+			WeaponRestrictions MeleeOnly
+			ClassIcon sentry_buster
+			Attributes MiniBoss	
+                                                                Attributes AlwaysFireWeapon		
+			CharacterAttributes
+			{
+				"move speed bonus" 2
+                                                                                    "damage bonus"         2.0
+                                                                                      "fire rate bonus"      0.5
+				"damage force reduction" 0.5
+				"airblast vulnerability multiplier" 0.5
+				"override footstep sound set" 7
+				"cannot be backstabbed" 1
+                                                                                       "damage force increase"        -1000.0
+                                                                                    "drop health pack on kill"   1
+                                                                                     
+			}
+		}
+
+
+                             
+                           TFBot
+                                         {
+			Class Demoman
+			Name "Charger Buster"
+			Skill Expert
+			Health 2500
+			Item "The Ullapool Caber"
+                                                                Item "The Splendid Screen"
+			WeaponRestrictions PrimaryOnly
+			ClassIcon sentry_buster
+			Attributes MiniBoss	
+                                                                Attributes AlwaysFireWeapon		
+			CharacterAttributes
+			{
+				"move speed bonus" 2
+                                                                                    
+                                                                                      "fire rate bonus"      10.0
+				"damage force reduction" 0.5
+				"airblast vulnerability multiplier" 0.5
+				"override footstep sound set" 7
+				"gesture speed increase" 100.0
+                                                                                     "charge recharge rate increased"  10.0
+                                                                                    "drop health pack on kill"   1
+                                                                                    "mult charge turn control"   3.0
+                                                                                     "charge time increased"   30
+			}
+		}
+
+
+
+
+
+  TFBot
+                                         {
+			Class Demoman
+			Name "Tank Buster"
+			Skill Expert
+			Health 50000
+			Item "The Ullapool Caber"
+                                                 Scale 2.5              
+			WeaponRestrictions MeleeOnly
+			ClassIcon sentry_buster
+			Attributes MiniBoss	
+                                                  
+                                                ItemAttributes
+			{
+				ItemName "The Ullapool Caber"
+				"mod shovel speed boost" 1
+
+			}
+              	
+			CharacterAttributes
+			{
+				"move speed bonus" 0.5
+                                                                
+                                                                                    "Blast radius increased"    6.0
+                                                                                      "fire rate bonus"      10.0
+				"damage force reduction" 0.0
+				"airblast vulnerability multiplier" 0.5
+				"override footstep sound set" 7
+				"gesture speed increase" 0.1
+                                                                                    
+			}
+		}
+
+
+
+TFBot
+                                         {
+			Class Demoman
+			Name "Sonic Buster"
+			Skill Expert
+			Health 2500
+			Item "The Ullapool Caber"
+                                                Item  "The Iron Bomber"
+                                               Attributes AlwaysFireWeapon	            
+			WeaponRestrictions PrimaryOnly
+			ClassIcon sentry_buster
+			Attributes MiniBoss	
+                                                  
+                                                ItemAttributes
+			{
+				ItemName "The Iron Bomber"
+				"fuse bonus" 0.05
+
+			}
+              	
+			CharacterAttributes
+			{
+				"move speed bonus" 1.0
+                                                                    "damage bonus"  0.1
+                                                                     "dmg bonus vs buildings"   10000.0
+                                                                                    "Blast radius increased"    15.0
+                                                                                      "fire rate bonus"      1.5
+				"damage force reduction" 0.5
+				"airblast vulnerability multiplier" 0.5
+				"override footstep sound set" 7
+				"gesture speed increase" 0.5
+                                                                                    
+			}
+		}
+
+
+
+
+TFBot
+                                         {
+			Class Demoman
+			Name "Tiny Buster"
+			Skill Expert
+			Health 2500
+			Item "The Ullapool Caber"
+                                               Scale 0.3
+                                               
+			WeaponRestrictions MeleeOnly
+			ClassIcon sentry_buster
+			
+                                                  
+                                                ItemAttributes
+			{
+				ItemName "The Iron Bomber"
+				
+
+			}
+              	
+			CharacterAttributes
+			{
+				"move speed bonus" 5.0
+                                                                                  
+				"damage force reduction" 0.5
+				"airblast vulnerability multiplier" 0.5
+				"override footstep sound set" 7
+				"gesture speed increase" 0.5
+                                                                                    
+			}
+		}
+
+
+
+  TFBot
+                                         {
+			Class Demoman
+			Name "Barrage Buster"
+			Skill Expert
+			Health 2500
+			Item "The Ullapool Caber"
+                                                               
+			WeaponRestrictions PrimaryOnly
+			ClassIcon sentry_buster
+			Attributes MiniBoss	
+                                                                Attributes AlwaysFireWeapon		
+			CharacterAttributes
+			{
+				"move speed bonus"  0.5
+                                                                                    "damage bonus"       0.25
+                                                                                   "dmg bonus vs buildings"   5.0
+                                                                                      "fire rate bonus"      0.1
+				"damage force reduction" 0.5
+				"airblast vulnerability multiplier" 0.5
+				"override footstep sound set" 7
+				"cannot be backstabbed" 1
+                                                                                     "Reload time decreased"      0.01
+                                                                                    "drop health pack on kill"   1
+                                                                                   
+                                                                                 
+			}
+		}
+
+
+
+
+ TFBot
+                                         {
+			Class Demoman
+			Name "Healing Buster"
+			Skill Expert
+			Health 2500
+			Item "The Ullapool Caber"
+                                                Item  "The Loch-n-Load"              
+			WeaponRestrictions PrimaryOnly
+			ClassIcon sentry_buster
+			Attributes MiniBoss	
+                                                                Attributes AlwaysFireWeapon		
+			CharacterAttributes
+			{
+				"move speed bonus"  1.0
+                                                                   "Projectile speed increased"   0.8
+                                                                                    "damage bonus"       1.0
+                                                                   "Blast radius increased"    5.0
+                                                                                   "dmg bonus vs buildings"   -100.0
+                                                                                      "fire rate bonus"      3.0
+				"damage force reduction" 0.5
+				"airblast vulnerability multiplier" 0.5
+				"override footstep sound set" 7
+				"cannot be backstabbed" 1
+                                                                                     "Reload time decreased"      0.01
+                                                                                    "drop health pack on kill"   1
+                                                                                   
+                                                                                 
+			}
+		}
+
+
+
+
+
+                             
+
+
+                                          
+
+                       }
+	}
+
+      Mission // Engineer 
+	{
+		Objective Engineer  
+
+		InitialCooldown 30
+		Where spawnbot
+		BeginAtWave 1
+		RunForThisManyWaves 23
+		CooldownTime 10
+		DesiredCount 2
+                                           RandomChoice
+                                          {
+                
+                TFBot
+		{
+			Class Engineer
+			Name "Pusher Engineer"
+                                                                 Item "The Viking Braider"
+			Skill Expert
+			TeleportWhere spawnbot
+			Health 1000
+
+                        CharacterAttributes
+			{
+				
+                                "engy sentry damage bonus"     1.0
+                                  "damage causes airblast"  1
+                                "engy sentry fire rate increased"     0.01
+			}
+		}
+
+
+
+                     TFBot
+		{
+			Class Engineer
+			Name "Defenser Engineer"
+                                                                 Item "The Last Straw"
+			Skill Expert
+			TeleportWhere spawnbot
+			Health 1000
+
+                        CharacterAttributes
+			{
+                                                                    
+                                                                      "engy sentry damage bonus"     0.5
+                                                                    "damage force reduction" 0.0
+			    "Repair rate increased"   10.0
+                                                    "engy building health bonus"   6.0
+			}
+		}
+
+
+
+                        TFBot
+		{
+			Class Engineer
+			Name "Faster Engineer"
+                                                                 Item "Texas Ten Gallon"
+			Skill Expert
+			TeleportWhere spawnbot
+			Health 750
+
+                        CharacterAttributes
+			{
+                                                                 
+                                                                 "gesture speed increase"   5.0
+                                                                  "engy sentry damage bonus"     0.5
+                                                                 "move speed bonus"   4.0
+                                                   "fire rate bonus" 0.4
+			"build rate bonus"    0.1
+                               
+			}
+		}
+
+
+
+                           TFBot
+		{
+			Class Engineer
+			Name "Sentriper Engineer"
+                                                                 Item "Industrial Festivizer"
+			Skill Expert
+			TeleportWhere spawnbot
+			Health 1000
+
+                        CharacterAttributes
+			{
+                                                                 "engy sentry damage bonus"     1.0
+                                                                  "engy sentry radius increased"     5.0
+			}
+		}
+
+
+                  }
+}
+
+// MISSION: Spy Sapper
+        Mission
+	{
+		Objective Spy  
+
+		InitialCooldown 30
+		Where spawnbot
+		RunForThisManyWaves 30
+		CooldownTime 10
+		DesiredCount 1
+                                RandomChoice
+                {
+		TFBot
+		{
+			Class Spy
+                        Name "Spy Sapper"
+                        Attributes AlwaysFireWeapon
+			Skill Expert
+                        WeaponRestrictions SecondaryOnly
+		}
+
+
+                           TFBot
+		{
+			Class Spy
+                        Name "Healing Sapper"
+                        Attributes AlwaysFireWeapon
+                            
+			Skill Expert
+                        WeaponRestrictions SecondaryOnly
+
+                     CharacterAttributes
+			{
+				"move speed bonus"	1.0
+                                                               
+                                                               "sapper damage bonus"    -3.0
+			}
+
+		}
+
+
+                           
+                             TFBot
+		{
+			Class Spy
+                        Name "Freeze Sapper"
+                        Attributes AlwaysFireWeapon
+                            Item "The Kiss King"
+			Skill Expert
+                        WeaponRestrictions SecondaryOnly
+
+                     CharacterAttributes
+			{
+				"move speed bonus"	1.0
+                                                               "sapper health bonus"       15.0
+                                                               "sapper damage bonus"    0.0
+			}
+
+		}
+
+
+                             TFBot
+		{
+			Class Spy
+                        Name "Reverse Sapper"
+                           Item "The Aviator Assassin"
+                        Attributes AlwaysFireWeapon
+			Skill Expert
+                        WeaponRestrictions SecondaryOnly
+
+                     CharacterAttributes
+			{
+				"move speed bonus"	1.0
+                                                                "sapper damage bonus"    0.01
+                                                              "sapper degenerates buildings" 0.5
+			}
+
+		}
+
+
+                             TFBot
+		{
+			Class Spy
+                        Name "Deadly Sapper"
+                          Item "The Napoleon Complex"
+                        Attributes AlwaysFireWeapon
+			Skill Expert
+                        WeaponRestrictions SecondaryOnly
+
+                     CharacterAttributes
+			{
+				"move speed bonus"	1.0
+                                                             "sapper voice pak idle wait"   1
+                                                            "sapper voice pak"  1
+                                                              "sapper damage bonus"    10.0
+                                                               "sapper health bonus"       0.1
+			}
+
+		}
+
+
+                             TFBot
+			{
+				Class Spy
+				Skill Expert
+                                WeaponRestrictions SecondaryOnly
+                                Name "Repeat Sapper"
+                                Attributes AlwaysFireWeapon
+                                Health 5000
+                                Scale 1.0
+                                CharacterAttributes
+			{
+				"move speed bonus"	1.0
+                               "dmg taken from blast reduced"    20.0
+                               "dmg taken from fire reduced"      20.0
+                                "sapper health penalty"    1.5
+			}
+			}
+
+
+
+
+
+	}
+    
+}
+
+// MISSION: Sniper
+        Mission
+	{
+		Objective Sniper  
+
+		InitialCooldown 30
+		Where spawnbot
+		RunForThisManyWaves 20
+                BeginAtWave 1
+		CooldownTime 30
+		DesiredCount 2
+                RandomChoice
+                {
+		
+
+               TFBot
+		{
+			Class Sniper
+                        Name "Accurately Sniper"
+                        Health 500
+			Skill Expert 
+                        Attributes AlwaysCrit
+                        WeaponRestrictions PrimaryOnly
+
+                        CharacterAttributes
+			{
+				
+                                "damage bonus"         1.5
+                                "sniper charge per sec"     5.0s
+			} 
+		}
+
+
+                TFBot
+		{
+			Class Sniper
+                        Name "Piss Shooter Sniper"
+			Skill Expert
+                        Health 600
+                        WeaponRestrictions PrimaryOnly
+                        Item "The Sydney Sleeper"
+                        Item "Darwin's Danger Shield"
+                        Item "Ol' Snaggletooth"
+                        CharacterAttributes
+			{
+				"move speed bonus"	1
+                                 "damage bonus"         3.5
+                                
+                                "sniper charge per sec"     5.0
+			} 
+		}
+
+
+                TFBot
+		{
+			Class Sniper
+                        Name "Magnum Sniper"
+			Skill Expert
+                        Health 500
+                        WeaponRestrictions PrimaryOnly
+                        Item "The Machina"
+                        
+                        Item "The Lone Star"
+                        CharacterAttributes
+			{
+				"move speed bonus"	1
+                                "damage bonus"         10000.0
+                                "fire rate bonus"       10.0 
+                                "projectile penetration"    1
+                                "sniper charge per sec"     5.0
+			} 
+		}
+
+
+               TFBot
+		{
+			Class Sniper
+                        Name "Desert Sniper"
+			Skill Expert
+                        Health 500
+                        WeaponRestrictions PrimaryOnly
+                        Item "The Bazaar Bargain"
+                        
+                        Item "Your Worst Nightmare"
+                        CharacterAttributes
+			{
+				"move speed bonus"	1
+                                "damage bonus"         1.0
+                                "fire rate bonus"       0.1
+                                "sniper charge per sec"     5.0
+			} 
+		}
+
+
+               TFBot
+		{
+			Class Sniper
+                        Name "Chaos Sniper"
+			Skill Expert
+                        Health 500
+                        WeaponRestrictions PrimaryOnly
+                        Item "The Hitman's Heatmaker"
+                        
+                        Item "Liquidator's Lid"
+                        CharacterAttributes
+			{
+				"move speed bonus"	1
+                                "bleeding duration"   10 
+                                                                                      "Set DamageType Ignite"    1
+                                                                                    "weapon burn dmg increased"    1.5
+                                                                                    "weapon burn time increased"    1.5
+                                                                                    "reload time increased hidden"   0.1
+                                                                                      "mod stun waist high airborne" 1
+                                                                                   "slow enemy on hit major"    19
+                                                                                    "subtract victim medigun charge on hit"  10
+                                                                                   "subtract victim cloak on hit"   30
+                                                                                       "damage all connected"  1
+                                                                                    "crit vs wet players" 1
+                                                                                     "turn to gold" 1
+                                                                                      "mark for death" 1
+
+                                                                                     "ragdolls become ash" 1
+			} 
+		}
+
+
+
+
+
+
+
+
+
+                 }
+	}
+
+
+
+
+
+
+// WAVE 19
+
+Wave
+{
+       WaitWhenDone 60
+		Sound "Announcer.IncomingMob"
+
+		Checkpoint Yes
+
+		StartWaveOutput
+		{
+			Target rl_start_boss_p
+			Action Trigger
+		}
+	DoneOutput					
+		{
+			Target rl_finish_p
+			Action trigger
+		}
+
+
+
+
+WaveSpawn
+		{
+			TotalCurrency 500
+			TotalCount 10
+			MaxActive 2
+			SpawnCount 1
+			WaitBetweenSpawns 20
+			WaitBeforeStarting 30
+			Support 1	
+
+			Tank
+			{
+				Health 25000
+				Speed 75
+                                                                                     
+				Name "tankboss_left"
+				StartingPathTrackNode "boss_path_1"
+				
+				OnBombDroppedOutput
+				{
+					Target boss_deploy_relay
+					Action Trigger
+				}
+			}
+		}
+
+
+
+
+
+	
+	
+
+     WaveSpawn //WAVE 01a: 48 total, 6 active, scout 
+	{
+			Where spawnbot
+			TotalCount 1
+			MaxActive 1
+			SpawnCount 1
+			WaitBetweenSpawns 0
+			WaitBeforeStarting 3
+			TotalCurrency 2500
+                        		
+			RandomChoice
+                       {
+		TFBot
+		{
+			Class Spy
+			Skill Easy
+                        Health 4000
+                        Name "The Legendary Spy"
+                        Attributes MiniBoss
+			Attributes UseBossHealthBar
+                        Scale 0.3
+                        
+                       
+
+                        CharacterAttributes
+			{
+                                "health regen"          50
+                                "damage bonus"          10.0
+                                
+				"move speed bonus"	3.0
+                                                                                      "cannot pick up intelligence"    1
+                                                                                     "dmg taken from bullets reduced"     3.0
+
+			}
+		}
+  
+                 
+                        }
+	}
+
+       
+	
+         
+}
+
+
+// WAVE 20
+
+Wave
+{
+       WaitWhenDone 60
+		Sound "Announcer.IncomingMob"
+
+		Checkpoint Yes
+
+		StartWaveOutput
+		{
+			Target rl_start_p
+			Action Trigger
+		}
+	DoneOutput					
+		{
+			Target rl_finish_p
+			Action trigger
+		}
+
+
+
+
+WaveSpawn
+		{
+			TotalCurrency 500
+			TotalCount 10
+			MaxActive 2
+			SpawnCount 1
+			WaitBetweenSpawns 20
+			WaitBeforeStarting 30
+			Support 1	
+
+			Tank
+			{
+				Health 25000
+				Speed 75
+                                                                                     
+				Name "tankboss_left"
+				StartingPathTrackNode "boss_path_1"
+				
+				OnBombDroppedOutput
+				{
+					Target boss_deploy_relay
+					Action Trigger
+				}
+			}
+		}
+
+
+WaveSpawn //WAVE Wizard
+	{
+			Where spawnbot
+			TotalCount 10
+			MaxActive 1
+			SpawnCount 1
+			WaitBetweenSpawns 0100
+			WaitBeforeStarting 300
+			TotalCurrency 500
+                        Support 1		
+			RandomChoice
+                       {
+
+                                
+
+
+
+                                TFBot
+			{
+				Class Scout
+				Skill Normal
+                                Name "Wind Wizard"
+                                Health 10000
+                                 ClassIcon soldier_sergeant_crits
+                                 Attributes UseBossHealthBar
+                                   Attributes AlwaysFireWeapon
+                                   
+                                 Item "The Nunhood"
+                            Attributes AutoJump
+				AutoJumpMin 5
+				AutoJumpMax 10
+                                WeaponRestrictions MeleeOnly
+                                Scale 1.0
+                                CharacterAttributes
+			{ 
+                                                                                     "damage force reduction"   2.0
+				"move speed bonus"	0.3
+                                                                                        "increased jump height"    10.0
+                                                                                       "airblast pushback scale"    30.0
+                                                                                      "damage bonus" 0.25
+                                                                                    "cancel falling damage" 1
+                                                                                       "fire rate bonus"  0.5
+                                                                                      "melee bounds multiplier"    2.0
+                                                                                      "melee range multiplier"      15.0
+                                                                                        "damage causes airblast"   1
+                                                                                       "cannot pick up intelligence"    1
+			}
+			}
+
+
+
+                          
+
+
+                      }
+}
+
+
+
+
+WaveSpawn //WAVE Svvat
+	{
+			Where spawnbot
+			TotalCount 25
+			MaxActive 5
+			SpawnCount 4
+			WaitBetweenSpawns 190
+			WaitBeforeStarting 80
+			TotalCurrency 500
+                                                                 Support 1		
+			RandomChoice
+                       {
+
+
+TFBot
+		{
+			Class Scout
+			Skill Expert
+                            Health    500
+                        WeaponRestrictions PrimaryOnly
+                        Name "Shotgun's SWAT"
+                        Attributes MiniBoss	
+                        Item "The Bone Dome"
+                       ClassIcon soldier_backup
+                        Scale 1.0
+                        Item "The Soda Popper"
+                        CharacterAttributes
+			{
+				"move speed bonus"	4.0
+                                                                                    "bullets per shot bonus"     3.0
+                                                                                    "weapon spread bonus"      0.5
+                                                                                        "cannot pick up intelligence"    1
+                                                                                       "fire rate penalty"    1.3
+                                                                                    "reload time increased hidden"   0.1
+			}
+		                     }
+
+
+
+
+
+
+
+                      }
+                  }
+
+
+
+
+
+           WaveSpawn //WAVE Copy player
+	{
+			Where spawnbot
+			TotalCount 10
+			MaxActive 2
+			SpawnCount 1
+			WaitBetweenSpawns 140
+			WaitBeforeStarting 180
+			TotalCurrency 500
+                        Support 1		
+			RandomChoice
+                       {
+                  
+                 
+
+
+
+
+                        TFBot
+			{
+				Class Scout
+				Skill Expert
+                                Name "Copy Player Scout"
+                                WeaponRestrictions PrimaryOnly
+                                Attributes UseBossHealthBar
+                                Item "Loyalty Reward"
+                                ClassIcon soldier_major_crits
+                                Health  750
+
+
+                                CharacterAttributes
+
+			{
+				"move speed bonus"	1.3
+                                "damage bonus"          1.8
+                                "health drain"             15
+                                "dmg taken from blast reduced"    0.25
+                                "dmg taken from bullets reduced"    0.25
+                                "dmg taken from crit reduced"     0.1
+                                "cannot pick up intelligence"    1
+                                "heal on kill"               100
+                                "increased jump height"          2.0
+                                "dmg taken from fire reduced"     0.25
+
+
+                                 
+                                "fire rate bonus"     0.4
+                                "Reload time increased"     0.4
+                                "projectile penetration"    1
+                                "clip size penalty"       3.0
+			}
+			}
+
+                        
+                        
+
+
+		
+                        }
+}
+
+
+	
+	WaveSpawn //common
+	{
+			Where spawnbot
+			TotalCount 500
+			MaxActive 19
+			SpawnCount 1
+			WaitBetweenSpawns 0
+			WaitBeforeStarting 0
+			TotalCurrency 500		
+			RandomChoice
+                       {
+
+
+
+             TFBot
+			{
+				Class Scout
+				Skill Normal
+                                Health 500
+                                Name "Melee Absorber"
+                                WeaponRestrictions PrimaryOnly
+                                Item "The Soda Popper"
+                                Item "The Frickin' Sweet Ninja Hood"
+                                
+                                CharacterAttributes
+			{
+				"move speed bonus"	0.5
+                                "damage bonus"          1.0
+                                
+                                "dmg from melee increased"  -1
+			}
+
+                        }
+
+		
+
+
+TFBot
+		{
+			Class Scout
+			Skill Easy
+                        WeaponRestrictions MeleeOnly
+                                CharacterAttributes
+			{
+				"move speed bonus"	0.5
+			}
+		}
+
+
+TFBot
+		{
+			Class Scout
+			Skill Easy
+                        WeaponRestrictions MeleeOnly
+                        Name "PLAY BALL!!"
+                        Item "Batter's Helmet"
+                        Item "The Sandman"
+                        CharacterAttributes
+			{
+				"move speed bonus"	0.5
+                                "effect bar recharge rate increased" 0.3
+			}
+		                     }
+
+TFBot
+		{
+			Class Scout
+			Skill Easy
+                        WeaponRestrictions PrimaryOnly
+                        Name "Force of Bullet"
+                        Item "The Face Plante"
+                        Item "The Force-a-Nature"
+                        CharacterAttributes
+			{
+				"move speed bonus"	0.5
+                                                                         "bullets per shot bonus"       15.0
+			}
+		                     }
+
+
+ TFBot
+			{
+				Class Scout
+				Skill Easy
+                                Name "Only Melee Taken"
+                                Health 100000
+                                WeaponRestrictions MeleeOnly
+                                Item "Sun-on-a-Stick"
+                                Item "Ali Baba's Wee Booties"
+                               
+                                Item "Sultan's Ceremonial"
+                                Item "Aladdin's Private Reserve"
+                                Item "The Liquor Locker"
+                                CharacterAttributes
+			{
+				"move speed bonus"	0.5
+                       
+                              "cannot be backstabbed" 1
+                              "dmg from melee increased"  100000.0
+                         
+			}
+                        }
+
+
+
+
+TFBot
+		{
+			Class Scout
+			Skill Easy
+                        Name "So Fast!"
+                        Item "Ye olde baker boy"
+                        WeaponRestrictions MeleeOnly
+                        Item "The Holy Mackerel"
+                        CharacterAttributes
+			{
+				"move speed bonus"	2.0
+                                
+			}
+		}
+
+TFBot
+		{
+			Class Scout
+			Skill Expert
+                            Health    600
+                        WeaponRestrictions MeleeOnly
+                        Name "Annoying Scout"
+                        Item "Mann Co. Online Cap"
+                       Attributes AutoJump
+				AutoJumpMin 0.5
+				AutoJumpMax 0.5
+                        Item "The Candy Cane"
+                        CharacterAttributes
+			{
+                                                                                     "fire rate bonus"         0.4
+                                                                                    "cannot pick up intelligence"    1
+				"move speed bonus"	4.0
+                                                                                      "damage force reduction"      10.0
+                                                                                       "critboost on kill"      15
+                                                                                  "crit does no damage"  1
+                                                                                  "crit forces victim to laugh"  1
+                                                                                 "head scale" 10.0
+                                                                                  "melee range multiplier"   3.0
+                                                                                    "turn to gold"  1
+                                                                                    "mod bat launches balls"  1
+                                                                                       "effect bar recharge rate increased" 0.15
+			}
+
+                                                          
+
+		                     }
+
+
+
+
+TFBot
+		{
+			Class Scout
+			Skill Easy
+                        
+                        Name "Elf (Can you see?)"
+                        Scale 0.08
+                        WeaponRestrictions MeleeOnly
+                        Item "The Big Elfin Deal"
+                        Item "The Bootie Time"
+                        Item "The Wrap Assassin"
+                        CharacterAttributes
+			{
+				"move speed bonus"	0.5
+                                "effect bar recharge rate increased" 0.3
+			}
+                        
+		}
+
+
+TFBot
+			{
+				Class Scout
+				Skill Expert
+                                Name "Flying Scout"
+                                Health 300
+                               Item "The Atomizer"
+                            
+                                WeaponRestrictions MeleeOnly
+                                Scale 1.0
+                              Attributes AutoJump
+				AutoJumpMin 0.35
+				AutoJumpMax 3
+                                CharacterAttributes
+			{
+				"move speed bonus"	0.9
+                                                                                    "fire rate bonus"    1.0
+				"damage penalty"	 1.5
+				"boots falling stomp"    1
+                                                                                 "increased jump height"    10.0
+                                                                                      "no self blast dmg"  1
+                                                                                    "health regen"     30
+                                                                                     "air dash count"    3
+                                                                                      "cancel falling damage"   1
+                                                                                       
+			}
+			}
+
+TFBot
+		{
+			Class Scout
+			Skill Easy
+                        Name "Milkman"
+                        WeaponRestrictions SecondaryOnly
+                        Item "Mad Milk"
+                        Item "The Milkman"
+                        CharacterAttributes
+			{
+				"move speed bonus"	0.5
+                                "effect bar recharge rate increased" 0.1
+			}
+                        
+		}
+ TFBot //7
+		{
+			Class Scout
+			Skill Easy
+                        Name "Lucky of Bad Lucky"
+                        WeaponRestrictions MeleeOnly
+                        Item "The Fan O'War"
+                         Health 200
+                        Item "Hero's Tail"
+                        CharacterAttributes
+			{
+				"move speed bonus"	4.0
+                                                               "cannot pick up intelligence"      1
+                                                               "dmg penalty while half alive"     10000.0
+                                                              "dmg bonus while half dead"    -10000.0
+			}
+		}
+
+
+
+TFBot
+		{
+			Class Scout
+			Skill Normal
+                        Name "Butcher"
+                        WeaponRestrictions SecondaryOnly
+                        Item "The Flying Guillotine"
+                        Item "Horrific Headsplitter"
+
+                        Attributes AlwaysFireWeapon
+                        CharacterAttributes
+			{
+				"move speed bonus"	0.5
+                                "fire rate bonus"       0.3
+                                "effect bar recharge rate increased" 0.01
+			}
+		}
+
+
+TFBot
+		{
+			Class Scout
+			Skill normal
+                            Health    300
+                        WeaponRestrictions SecondaryOnly
+                        Name "Stunner"
+                        Item "The Winger"
+                        Item "The Beastly Bonnet"
+                        
+                        CharacterAttributes
+			{
+                                                                                     
+                                                                                    
+				"move speed bonus"	0.5
+                                                                                   "mod stun waist high airborne" 1
+                                                                                     "damage causes airblast"  1
+                                                                                     "bleeding duration"    2
+			}
+
+                                                           
+
+		                     }
+
+
+TFBot
+		{
+			Class Scout
+			Skill Expert
+                            Health    600
+                        WeaponRestrictions MeleeOnly
+                        Name "Annoying Scout"
+                        Item "Mann Co. Online Cap"
+                       Attributes AutoJump
+				AutoJumpMin 1
+				AutoJumpMax 1
+                        Item "The Candy Cane"
+                        CharacterAttributes
+			{
+                                                                                     "fire rate bonus"         0.4
+                                                                                    "cannot pick up intelligence"    1
+				"move speed bonus"	4.0
+                                                                                      "damage force reduction"      10.0
+                                                                                       "critboost on kill"      15
+                                                                                  "crit does no damage"  1
+                                                                                  "crit forces victim to laugh"  1
+                                                                                  "melee range multiplier"   3.0
+                                                                                    "turn to gold"  1
+                                                                                    "mod bat launches balls"  1
+                                                                                       "effect bar recharge rate increased" 0.15
+			}
+
+                                                          
+
+		                     }
+
+
+
+ TFBot
+		{
+			Class Scout
+			Skill Easy
+                        Name "Yo! What's up?"
+                        WeaponRestrictions SecondaryOnly
+                        Item "Bonk! Atomic Punch"
+                        Item "Bonk Helm"
+                        CharacterAttributes
+			{
+				"move speed bonus"	0.5
+                                "effect bar recharge rate increased" 0.1
+			}
+		}
+
+
+ TFBot
+		{
+			Class Scout
+			Skill Hard
+                        Name "Thief"
+                        Health 450
+                        Item "Baby Face's Blaster"
+                        Item "The Hanger-On Hood"
+                        WeaponRestrictions PrimaryOnly
+                        Item "Flipped Trilby"
+                        CharacterAttributes
+			{
+				"move speed bonus"	0.8
+                                "damage bonus"          1.5
+                                "weapon spread bonus"   0.4
+                                "scattergun has knockback"    1
+                                "scattergun knockback mult"   3.0
+			}
+		}
+
+
+
+TFBot
+		{
+			Class Scout
+			Skill Easy
+                        Name "Pistol Scout"
+                        WeaponRestrictions SecondaryOnly
+                        Item "Bonk Boy"
+                        CharacterAttributes
+			{
+				"move speed bonus"	2.0
+                                "effect bar recharge rate increased" 0.1
+			}
+		}
+
+
+
+TFBot
+		{
+			Class Scout
+			Skill Hard
+                        Name "Scattergun Scout"
+                        WeaponRestrictions PrimaryOnly
+                        Item "Flipped Trilby"
+                        CharacterAttributes
+			{
+				"move speed bonus"	0.5
+                                "damage bonus"          2.0
+                                
+			}
+		}
+
+TFBot	
+		{
+			Class Scout	
+			Name "Super Scout"
+			Attributes MiniBoss
+			Skill Easy
+			Item "Bonk Boy"
+			Item "The Holy Mackerel" 
+			Health 1500
+			WeaponRestrictions MeleeOnly	
+			CharacterAttributes				
+			{
+				"move speed bonus"	2
+				"damage force reduction" 0.7
+				"airblast vulnerability multiplier" 0.7
+				"override footstep sound set" 5
+			}
+		}
+
+
+TFBot
+		{
+			Class Scout
+			Skill Expert
+                        Health 300
+                        Name "Shinobi"
+                        WeaponRestrictions PrimaryOnly
+                        Item "The Cross-Comm Express"
+                        Item "The Shortstop"
+                        CharacterAttributes
+			{
+				"move speed bonus"	10.0
+                                "damage bonus"          1.5
+                                "heal on hit for rapidfire"   50
+                                "cannot pick up intelligence"    1
+                                
+                                "subtract victim medigun charge on hit"     25
+			}
+		}
+
+
+
+
+                
+
+
+
+
+
+
+                       }
+	}
+	         
+}
+
+
+// WAVE 21
+
+Wave
+{
+       WaitWhenDone 60
+		Sound "Announcer.IncomingMob"
+
+		Checkpoint Yes
+
+		StartWaveOutput
+		{
+			Target rl_start_boss_p
+			Action Trigger
+		}
+	DoneOutput					
+		{
+			Target rl_finish_p
+			Action trigger
+		}
+
+
+
+WaveSpawn
+		{
+			TotalCurrency 500
+			TotalCount 10
+			MaxActive 2
+			SpawnCount 1
+			WaitBetweenSpawns 20
+			WaitBeforeStarting 30
+			Support 1	
+
+			Tank
+			{
+				Health 25000
+				Speed 75
+                                                                                     
+				Name "tankboss_left"
+				StartingPathTrackNode "boss_path_1"
+				
+				OnBombDroppedOutput
+				{
+					Target boss_deploy_relay
+					Action Trigger
+				}
+			}
+		}
+
+
+
+
+	
+	WaveSpawn //WAVE 01a: 48 total, 6 active, scout 
+	{
+			Where spawnbot
+			TotalCount 10
+			MaxActive 10
+			SpawnCount 10
+			WaitBetweenSpawns 0
+			WaitBeforeStarting 0
+			TotalCurrency 100		
+			RandomChoice
+                       {
+		TFBot
+		{
+			Class Demoman
+			Skill Easy
+                        WeaponRestrictions MeleeOnly
+                        CharacterAttributes
+			{
+				"move speed bonus"	0.5
+			}
+		}
+  
+                 
+                        }
+	}
+
+        WaveSpawn
+	{
+			Where spawnbot
+			TotalCount 1
+			MaxActive 1
+			SpawnCount 1
+			WaitBetweenSpawns 0
+			WaitBeforeStarting 3
+			TotalCurrency 2500		
+			RandomChoice
+                       {
+		TFBot
+		{
+			Class Demoman
+			Skill Expert
+                        Health 80000
+                        Attributes MiniBoss
+			Attributes UseBossHealthBar
+                        Name "The Legendary Demoman"
+                        Scale 2.0
+                        ClassIcon Demo_giant
+                        WeaponRestrictions PrimaryOnly
+                        Attributes HoldFireUntilFullReload
+                        Item "Reggaelator"
+                        Item "A Whiff of the Old Brimstone"
+                        Item "The Bird-Man of Aberdeen"
+                        
+
+                        CharacterAttributes
+			{
+                                "Health regen"           50
+                                "damage bonus"          10.0
+                                "Blast radius decreased"     5.0
+                                "Projectile speed increased"  10.0
+                                "no self blast dmg"      1
+                                "clip size upgrade atomic" 15.0
+                               "use large smoke explosion"   1
+                              
+                                "projectile spread angle penalty"   15
+                                  
+				"move speed bonus"	1.0
+                              "reload time increased hidden"   0.7
+                                "dmg taken from crit reduced"    0.1
+                                "cannot pick up intelligence"    1
+                                "fire rate bonus"       0.01
+                                "increased jump height"       2.0
+                                "airblast vulnerability multiplier" 1.0 
+                                 "dmg taken from fire increased"    3.0
+			}
+		}
+  
+                 
+                        }
+	}
+	
+         
+}
+
+// WAVE 22
+
+Wave
+{
+       WaitWhenDone 60
+		Sound "Announcer.IncomingMob"
+
+		Checkpoint Yes
+
+		StartWaveOutput
+		{
+			Target rl_start_p
+			Action Trigger
+		}
+	DoneOutput					
+		{
+			Target rl_finish_p
+			Action trigger
+		}
+
+
+WaveSpawn
+		{
+			TotalCurrency 500
+			TotalCount 10
+			MaxActive 2
+			SpawnCount 1
+			WaitBetweenSpawns 20
+			WaitBeforeStarting 30
+			Support 1	
+
+			Tank
+			{
+				Health 25000
+				Speed 75
+                                                                                     
+				Name "tankboss_left"
+				StartingPathTrackNode "boss_path_1"
+				
+				OnBombDroppedOutput
+				{
+					Target boss_deploy_relay
+					Action Trigger
+				}
+			}
+		}
+
+
+
+
+
+
+
+WaveSpawn //WAVE Svvat
+	{
+			Where spawnbot
+			TotalCount 25
+			MaxActive 5
+			SpawnCount 4
+			WaitBetweenSpawns 190
+			WaitBeforeStarting 80
+			TotalCurrency 500
+                                                                 Support 1		
+			RandomChoice
+                       {
+
+
+
+
+
+
+
+
+
+TFBot
+		{
+			Class Sniper
+			Skill Expert
+                            Health    500
+                        WeaponRestrictions SecondaryOnly
+                        Name "Assault's SWAT"
+                        Item "The Bone Dome"
+                       ClassIcon soldier_backup
+                       Attributes MiniBoss
+                       Scale 1.0	
+                        Item "The Cleaner's Carbine"
+                        CharacterAttributes
+			{
+                                                                                     
+                                                                                    
+				"move speed bonus"	4.0
+                                                                                       "damage bonus"     10.0
+                                                                                        "cannot pick up intelligence"    1
+                                                                                      "fire rate bonus"      0.6
+                                                                                    "reload time increased hidden"   0.9
+			}
+		                     }
+
+
+
+
+
+                                                             
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                      }
+                  }
+
+
+
+
+               WaveSpawn //WAVE Copy player
+	{
+			Where spawnbot
+			TotalCount 10
+			MaxActive 2
+			SpawnCount 1
+			WaitBetweenSpawns 140
+			WaitBeforeStarting 180
+			TotalCurrency 500
+                        Support 1		
+			RandomChoice
+                       {
+                  
+                 
+
+
+
+                         TFBot
+			{
+				Class Sniper
+				Skill Expert
+                                Name "Copy Player Sniper"
+                                WeaponRestrictions PrimaryOnly
+                                Attributes UseBossHealthBar
+                                Item "The Huntsman"
+                                Item "Loyalty Reward"
+                                ClassIcon soldier_major_crits
+                                  Health  750
+
+
+
+                                CharacterAttributes
+
+			{
+				"move speed bonus"	1.3
+                                "damage bonus"          3.5
+                                "health drain"             15
+                                "dmg taken from blast reduced"    0.25
+                                "dmg taken from bullets reduced"    0.25
+                                "dmg taken from crit reduced"     0.1
+                                "cannot pick up intelligence"    1
+                                "heal on kill"               100
+                                "increased jump height"          2.0
+                                "dmg taken from fire reduced"     0.25
+
+
+                                 "bleeding duration"     15
+                                 "projectile penetration"   1
+                                 "Reload time increased"   0.4 
+                                 "revolver use hit locations"      1
+                                 "crit from behind"      1
+                                 
+                                
+			}
+			}
+
+
+
+                        
+                        
+
+
+		
+                        }
+}
+
+
+
+	
+	WaveSpawn //common
+        {
+              Where spawnbot
+		TotalCount 500
+		MaxActive 19
+		SpawnCount 1
+		WaitBetweenSpawns 0
+		WaitBeforeStarting 0
+		TotalCurrency 500
+                Randomchoice
+                {
+
+
+
+              TFBot //10
+			{
+				Class Sniper
+				Skill Expert
+                                Health 2000
+                                Name "Vampire Leecher"
+                              
+                                WeaponRestrictions SecondaryOnly
+                                
+                                Item "Hong Kong Cone"
+                                
+                                CharacterAttributes
+			{
+				"move speed bonus"	0.5
+                                                                "damage bonus"   0.25
+                                                                  "fire rate bonus"      5.0
+                                                                  "heal on hit for rapidfire"   25
+                                                                   "Reload time increased" 0.0
+                                                               "fire rate bonus with reduced health"  0.001
+			} 
+			}
+
+                TFBot
+			{
+				Class Sniper
+				Skill Easy
+                                WeaponRestrictions MeleeOnly
+                                CharacterAttributes
+			{
+				"move speed bonus"	0.5
+			}
+			}
+
+              TFbot
+			{
+				Class Sniper
+				Skill Easy
+                                Name "Poison Bleeder"
+                                WeaponRestrictions MeleeOnly
+                                Item "The Tribalman's Shiv"
+                                Item "Towering pillar of hats"
+                                CharacterAttributes
+			{
+				"move speed bonus"	0.5
+                                "bleeding duration"      20
+			}
+			}
+               TFBot
+			{
+				Class Sniper
+				Skill Easy
+                                Name "Piss Thrower"
+                                WeaponRestrictions SecondaryOnly
+                                Item "Jarate"
+                                Item "Trophy belt"
+                                CharacterAttributes
+			{
+				"move speed bonus"	0.5
+                                "effect bar recharge rate increased" 0.1
+			}
+			}
+
+              TFBot
+			{
+				Class Sniper
+				Skill Easy
+                                Name "India Sniper"
+                                WeaponRestrictions MeleeOnly
+                                Item "The Shahanshah"
+                                Item "Desert Marauder"
+                                Health 600
+                                CharacterAttributes
+			{
+				"move speed bonus"	0.5
+                                "dmg penalty while half alive"   0.1
+                                "dmg bonus while half dead"      10.0
+			}
+			}
+
+             TFBot
+			{
+				Class Sniper
+				Skill Easy
+                                Health 400
+                                Name "Crocodile from zoo ?"
+                                WeaponRestrictions MeleeOnly
+                                Item "The Bushwacka"
+                                Item "Darwin's Danger Shield"
+                                Item "Ol' Snaggletooth"
+                                CharacterAttributes
+			{
+				"move speed bonus"	0.6
+                                "critboost on kill"      100
+                                "no death from headshots"   1
+			} 
+			}
+
+        TFBot
+			{
+				Class Sniper
+				Skill Normal
+                                Name "Giant Sniper"
+                                Health 1500
+                                Attributes MiniBoss
+                                Attributes AlwaysFireWeapon
+                                WeaponRestrictions SecondaryOnly
+                                Scale 2.0
+                                CharacterAttributes
+			{
+                                                                                      ItemName "TF_WEAPON_SMG"
+				"move speed bonus"	0.5
+                                                                                     "fire rate bonus"           0.2
+				"damage bonus"	1.5
+				"damage force reduction" 0.3
+				"airblast vulnerability multiplier" 0.3
+				"override footstep sound set" 2
+                                                                                    "clip size penalty" 100.0
+                                                                                    "reload time increased hidden"   0.0
+                                                                                     "maxammo primary increased"     100.0
+			}
+			}
+
+
+
+            TFBot
+			{
+				Class Sniper
+				Skill normal
+                                Name "Robinhood"
+                                WeaponRestrictions PrimaryOnly
+                                Item "Larrikin Robin"
+                                Item "The Huntsman"
+                              
+                                CharacterAttributes
+			{
+				"move speed bonus"	0.5
+			}
+			}
+
+            TFBot
+			{
+				Class Sniper
+				Skill Easy
+                                Health 1000
+                                Scale 1.0
+                                Name "Christian Robot"
+                                WeaponRestrictions MeleeOnly
+                                Item "The Tribalman's Shiv"
+                                CharacterAttributes
+			{
+				"move speed bonus"	1.0
+                                "bleeding duration"      100
+                                
+                                "mark for death"       1
+                                "heal on hit for rapidfire"    100
+			} 
+			}
+
+           TFBot
+			{
+				Class Sniper
+				Skill Easy
+                                Health 500
+                                Name "Terrorist"
+                                Attributes AlwaysFireWeapon
+                                WeaponRestrictions SecondaryOnly
+                                
+                                Item "Liquidator's Lid"
+                                
+                                CharacterAttributes
+			{
+				"move speed bonus"	0.6
+                                
+			} 
+			}
+
+           
+                }
+        }
+	
+         
+}
+
+// WAVE 23
+
+Wave
+{
+       WaitWhenDone 60
+		Sound "Announcer.IncomingMob"
+
+		Checkpoint Yes
+
+		StartWaveOutput
+		{
+			Target rl_start_boss_p
+			Action Trigger
+		}
+	DoneOutput					
+		{
+			Target rl_finish_p
+			Action trigger
+		}
+
+
+
+WaveSpawn
+		{
+			TotalCurrency 500
+			TotalCount 10
+			MaxActive 2
+			SpawnCount 1
+			WaitBetweenSpawns 20
+			WaitBeforeStarting 30
+			Support 1	
+
+			Tank
+			{
+				Health 25000
+				Speed 75
+                                                                                     
+				Name "tankboss_left"
+				StartingPathTrackNode "boss_path_1"
+				
+				OnBombDroppedOutput
+				{
+					Target boss_deploy_relay
+					Action Trigger
+				}
+			}
+		}
+
+
+
+	
+	WaveSpawn //WAVE 01a: 48 total, 6 active, scout 
+	{
+			Where spawnbot
+			TotalCount 10
+			MaxActive 10
+			SpawnCount 10
+			WaitBetweenSpawns 0
+			WaitBeforeStarting 0
+			TotalCurrency 100		
+			RandomChoice
+                       {
+		TFBot
+		{
+			Class Heavyweapons
+			Skill Easy
+                        WeaponRestrictions MeleeOnly
+                        CharacterAttributes
+			{
+				"move speed bonus"	0.5
+			}
+		}
+  
+                 
+                        }
+	}
+
+        WaveSpawn
+	{
+			Where spawnbot
+			TotalCount 1
+			MaxActive 1
+			SpawnCount 1
+			WaitBetweenSpawns 0
+			WaitBeforeStarting 3
+			TotalCurrency 2500		
+			RandomChoice
+                       {
+		TFBot
+		{
+			Class Heavyweapons
+			Skill Expert
+                        Health 110000
+                        Name "The Legendary Heavy"
+                        Scale 1.3
+                        Attributes MiniBoss
+			Attributes UseBossHealthBar
+                        ClassIcon heavy_giant
+                        WeaponRestrictions PrimaryOnly
+                        
+                        Item "Tomislav"
+                        Item "The Team Captain"
+                        Item "The Deus Specs"
+                      
+                        CharacterAttributes
+			{
+                                "Health regen"           50
+                                "bullets per shot bonus"      10.0
+                                "fire rate bonus"        0.1
+                                "minigun spinup time decreased"    0.1
+				"move speed bonus"	1.0
+                                "cannot pick up intelligence"    1
+                                "dmg taken from blast increased"    3.0
+                                "increased jump height"       2.0
+                                "airblast vulnerability multiplier" 2.0 
+                                 
+			}
+		}
+  
+                 
+                        }
+	}
+	
+         
+}
+
+
+
+// WAVE 24
+
+Wave
+{
+       WaitWhenDone 60
+		Sound "Announcer.IncomingMob"
+
+		Checkpoint Yes
+
+		StartWaveOutput
+		{
+			Target rl_start_p
+			Action Trigger
+		}
+	DoneOutput					
+		{
+			Target rl_finish_last_wave
+			Action trigger
+		}
+
+
+WaveSpawn
+		{
+			TotalCurrency 500
+			TotalCount 10
+			MaxActive 2
+			SpawnCount 1
+			WaitBetweenSpawns 20
+			WaitBeforeStarting 30
+			Support 1	
+
+			Tank
+			{
+				Health 25000
+				Speed 75
+                                                                                     
+				Name "tankboss_left"
+				StartingPathTrackNode "boss_path_1"
+				
+				OnBombDroppedOutput
+				{
+					Target boss_deploy_relay
+					Action Trigger
+				}
+			}
+		}
+
+
+
+
+WaveSpawn //WAVE Svvat
+	{
+			Where spawnbot
+			TotalCount 25
+			MaxActive 5
+			SpawnCount 4
+			WaitBetweenSpawns 190
+			WaitBeforeStarting 80
+			TotalCurrency 500
+                                                                 Support 1		
+			RandomChoice
+                       {
+
+
+TFBot
+		{
+			Class Scout
+			Skill Expert
+                            Health    500
+                        WeaponRestrictions PrimaryOnly
+                        Name "Shotgun's SWAT"
+                        Attributes MiniBoss	
+                        Item "The Bone Dome"
+                       ClassIcon soldier_backup
+                        Scale 1.0
+                        Item "The Soda Popper"
+                        CharacterAttributes
+			{
+				"move speed bonus"	4.0
+                                                                                    "bullets per shot bonus"     3.0
+                                                                                    "weapon spread bonus"      0.5
+                                                                                        "cannot pick up intelligence"    1
+                                                                                       "fire rate penalty"    1.3
+                                                                                    "reload time increased hidden"   0.1
+			}
+		                     }
+
+
+
+
+
+
+
+	
+
+
+
+TFBot
+		{
+			Class Pyro
+			Skill Expert
+                            Health    500
+                        WeaponRestrictions PrimaryOnly
+                        Name "Pyro's SWAT"
+                        Item "The Bone Dome"
+                        Attributes MiniBoss
+                       ClassIcon soldier_backup
+                        Scale 1.0	
+                        Item "The Rainblower" 
+                        CharacterAttributes
+			{
+                                                                                     
+                                                                                    
+				"move speed bonus"	4.0
+                                                                                 "weapon burn dmg increased"   30.0
+                                                                                        "cannot pick up intelligence"    1
+                                                                                      
+                                                                                    "reload time increased hidden"   0.1
+			}
+		                     }
+
+
+
+
+
+
+
+
+
+TFBot
+		{
+			Class Soldier
+			Skill Expert
+                            Health    500
+                        WeaponRestrictions PrimaryOnly
+                        Name "RPG's SWAT"
+                        Attributes MiniBoss
+                         ClassIcon soldier_backup
+                         Scale 1.0	
+                        Item "The Bone Dome"
+                        Item "The Liberty Launcher"
+                        CharacterAttributes
+			{
+                                                                                     "use large smoke explosion"   1
+                                                                                     "damage bonus"      14.0
+				"move speed bonus"	4.0
+                                                                                   "Blast radius decreased"     3.0
+                                                                                        "cannot pick up intelligence"    1
+                                                                                       "fire rate penalty"    5.0
+                                                                                    "reload time increased hidden"   0.1
+			}
+		                     }
+
+
+
+
+TFBot
+		{
+			Class Demoman
+			Skill Expert
+                            Health    1500
+                        WeaponRestrictions MeleeOnly
+                        Name "Defenser's SWAT"
+                        Item "The Bone Dome"
+                        Attributes MiniBoss
+                        ClassIcon soldier_backup	
+                          Scale 1.0
+                        Item "The Chargin' Targe"
+                        Item "The Pain Train"
+                        CharacterAttributes
+			{
+                                                                                     
+                                                                                    "damage bonus"   3.0
+				"move speed bonus"	4.0
+                                                                                   "damage force reduction"   0.0
+                                                                                        "cannot pick up intelligence"    1
+                                                                                      
+                                                                                    "reload time increased hidden"   0.1
+			}
+		                     }
+
+
+
+
+
+
+
+	
+
+
+
+
+
+
+
+
+TFBot
+		{
+			Class Sniper
+			Skill Expert
+                            Health    500
+                        WeaponRestrictions SecondaryOnly
+                        Name "Assault's SWAT"
+                        Item "The Bone Dome"
+                       ClassIcon soldier_backup
+                       Attributes MiniBoss
+                       Scale 1.0	
+                        Item "The Cleaner's Carbine"
+                        CharacterAttributes
+			{
+                                                                                     
+                                                                                    
+				"move speed bonus"	4.0
+                                                                                       "damage bonus"     10.0
+                                                                                        "cannot pick up intelligence"    1
+                                                                                      "fire rate bonus"      0.6
+                                                                                    "reload time increased hidden"   0.9
+			}
+		                     }
+
+
+
+
+
+                                                             
+
+
+
+
+
+
+
+TFBot
+		{
+			Class Heavyweapons
+			Skill Expert
+                            Health    1300
+                        WeaponRestrictions PrimaryOnly
+                        Name "Machine gun's SWAT"
+                        Item "The Bone Dome"
+                       Attributes MiniBoss	
+                    ClassIcon soldier_backup
+                         Scale 1.0
+                        Item "Tomislav"
+                        CharacterAttributes
+			{
+                                                                                     
+                                                                                    "damage bonus"       4.0
+				"move speed bonus"	1.0
+                                                                                     "bullets per shot bonus"     0.3
+                                                                                        "cannot pick up intelligence"    1
+                                                                                      "fire rate bonus"      0.08
+                                                                                    "reload time increased hidden"   0.9
+			}
+		                     }
+
+
+
+
+
+
+
+
+
+
+                      }
+                  }
+
+
+
+WaveSpawn //WAVE Wizard
+	{
+			Where spawnbot
+			TotalCount 10
+			MaxActive 1
+			SpawnCount 1
+			WaitBetweenSpawns 0100
+			WaitBeforeStarting 300
+			TotalCurrency 500
+                        Support 1		
+			RandomChoice
+                       {
+
+                                
+
+
+TFBot
+			{
+				Class Spy
+				Skill Normal
+                                Name "Frost Wizard"
+                                Health 10000
+                                 ClassIcon soldier_sergeant_crits
+                                 Attributes UseBossHealthBar
+                                   Attributes AlwaysFireWeapon
+                                 Attributes AlwaysCrit
+                                 Item "The Nunhood"
+                              
+                                WeaponRestrictions MeleeOnly
+                                Scale 1.0
+                                CharacterAttributes
+			{ 
+                                                                                     
+				"move speed bonus"	0.5
+                                                                                      
+				"slow enemy on hit major"  20
+                                                                                      "damage bonus" 0.4
+                                                                                      "melee range multiplier"      10.0
+                                                                                        "freeze backstab victim"   1
+                                                                                        "crit forces victim to laugh"  1
+                                                                                       "cannot pick up intelligence"    1
+			}
+			}
+
+
+
+                                    
+
+
+                      }
+}
+
+
+
+           WaveSpawn //WAVE Copy player
+	{
+			Where spawnbot
+			TotalCount 10
+			MaxActive 2
+			SpawnCount 1
+			WaitBetweenSpawns 140
+			WaitBeforeStarting 180
+			TotalCurrency 500
+                        Support 1		
+			RandomChoice
+                       {
+                  
+                 
+
+                        TFBot
+			{
+				Class Spy
+				Skill Expert
+                                Name "Copy Player Spy"
+                                WeaponRestrictions MeleeOnly
+                                Attributes UseBossHealthBar
+                                Item "Loyalty Reward"
+                                ClassIcon soldier_major_crits
+                                Health 750
+
+
+                                CharacterAttributes
+
+			{
+				"move speed bonus"	1.3
+                                "damage bonus"          1.0
+                                "health drain"             15
+                                "dmg taken from blast reduced"    0.25
+                                "dmg taken from bullets reduced"    0.25
+                                "dmg taken from crit reduced"     0.1
+                                "cannot pick up intelligence"    1
+                                "heal on kill"               100
+                                "increased jump height"          2.0
+                                "dmg taken from fire reduced"     0.25
+
+
+                                 "critboost on kill"     4
+                                 "fire rate bonus"       0.4
+                                
+			}
+			}
+
+
+
+                        
+                        
+
+
+		
+                        }
+}
+
+
+	
+	WaveSpawn //common
+        {
+              Where spawnbot
+		TotalCount 500
+		MaxActive 19
+		SpawnCount 1
+		WaitBetweenSpawns 0
+		WaitBeforeStarting 0
+		TotalCurrency 500
+                Randomchoice
+                {
+                TFBot
+			{
+				Class Spy
+				Skill Easy
+                                WeaponRestrictions MeleeOnly
+                                CharacterAttributes
+			{
+				"move speed bonus"	1.0
+			}
+			}
+
+               TFBot
+			{
+				Class Spy
+				Skill Easy
+                                Name "Not Deadring Spy"
+                                WeaponRestrictions MeleeOnly
+                                Item "The Dead Ringer"
+                                CharacterAttributes
+			{
+				"move speed bonus"	1.0
+                                "mult decloak rate"      3.0
+			}
+			}
+
+               
+
+
+TFBot
+			{
+				Class Spy
+				Skill Normal
+                                Name "Spy Mage"
+                                Health 200
+                                Item "L'homme Burglerre"
+                                Attributes AlwaysFireWeapon
+                                WeaponRestrictions MeleeOnly
+                                Scale 1.0
+                                CharacterAttributes
+			{
+				"move speed bonus"	0.8
+                                                                                    "fire rate bonus"         0.05
+				"damage bonus"	0.05
+                                                                                       "gesture speed increase"   5.0
+				"damage causes airblast"  1
+                                                                                      "cannot pick up intelligence"    1
+				"airblast vulnerability multiplier" 0.3
+				"override footstep sound set" 2
+                                                                                      "melee range multiplier"      6.0
+                               
+			}
+			}
+           
+
+              TFBot
+			{
+				Class Spy
+				Skill Easy
+                                Name "Ninja Spy"
+                                WeaponRestrictions MeleeOnly
+                                Item "Spy Oni Mask"
+                                Item "Conniver's Kunai"
+                                CharacterAttributes
+			{
+				"move speed bonus"	3.0
+                                "mult decloak rate"      0.1
+                                "mult cloak rate"      0.1
+			}
+			}
+
+              TFBot
+			{
+				Class Spy
+				Skill Easy
+                                Name "Sahara Spy"
+                                WeaponRestrictions MeleeOnly
+                                Item "The Familiar Fez"
+                                Item "Your Eternal Reward"
+                                Health 200
+                                CharacterAttributes
+			{
+				"move speed bonus"	1.0
+			}
+			}
+              TFBot
+			{
+				Class Spy
+				Skill Easy
+                                Name "Ispy"
+                                WeaponRestrictions MeleeOnly
+                                Item "The Spy-cicle"
+                                Item "Le Party Phantom"
+                                Item "Fancy Fedora"
+                                CharacterAttributes
+			{
+				"move speed bonus"	1.0
+			}
+			}
+
+             TFBot
+			{
+				Class Spy
+				Skill Expert
+                                WeaponRestrictions PrimaryOnly
+                                Name "Shooter Spy"
+                                Attributes AlwaysFireWeapon
+                                Item "Detective Noir"
+                                CharacterAttributes
+			{
+				"move speed bonus"	0.5
+                                "set cloak is movement based"   2
+                                "cannot disguise"     1
+                                "damage bonus"          3.0
+				
+			}
+			}
+
+         
+
+
+
+
+
+
+
+
+          TFBot
+			{
+				Class Spy
+				Skill Normal
+                                Name "Spy Mancer"
+                                Health 200
+                                Item "Hong Kong Cone"
+                                Attributes AlwaysFireWeapon
+                                WeaponRestrictions MeleeOnly
+                                Scale 1.0
+                                CharacterAttributes
+			{
+				"move speed bonus"	0.5
+                                                                                    "fire rate bonus"         0.9
+				"damage bonus"	0.5
+				
+                                                                                      "cannot pick up intelligence"    1
+				"airblast vulnerability multiplier" 0.3
+				"override footstep sound set" 2
+                                                                                      "melee range multiplier"      100.0
+                               
+			}
+			}
+
+
+
+          TFBot
+			{
+				Class Spy
+				Skill Normal
+                                Name "Giant Spy"
+                                Health 1500
+                                Attributes MiniBoss
+                               
+                                
+                                Scale 2.0
+                                CharacterAttributes
+			{
+				"move speed bonus"	10.0
+                                                                                    "fire rate bonus"         0.6
+				"damage bonus"	1.0
+				"damage force reduction" 0.3
+                                                                                      "cannot pick up intelligence"    1
+				"airblast vulnerability multiplier" 0.3
+				"override footstep sound set" 2
+                                                                                      
+                               
+			}
+			}
+
+           
+                }
+        }
+	
+         
+}
+}

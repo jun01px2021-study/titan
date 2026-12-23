@@ -1,0 +1,1055 @@
+//Example mission
+
+//Spawnbots - 
+//spawnbot (left and right)
+//spawnbot_left
+//spawnbot_right
+//spawnbot_tank (carrier tank)
+//spawnbot_lower (tunnel and carrier tank)
+//spawnbot_mission_sniper (same as above)
+//spawnbot_mission_spy (tunnel)
+
+//Tank paths
+//boss_path_1 (left)
+//boss_path2_1 (right)
+//boss_path_same (same as path)
+//boss_path_alt (opposite of path)
+
+//Relays
+//bombpath_arrows_clear_relay (start wave output)
+//bombpath_arrows_clear_relay_ironman (start wave output with bomb reset timer)
+//bombpath_wavefinished (finished wave output)
+//upgrade_open_relay (open forward upgrade station) (triggers in wave finished relay)
+//upgrade_close_relay (close forward upgrade station) (triggers in wave start relays)
+//bombpath_force_left (forces path, cancels out the random path relay)
+//bombpath_force_right (forces path, cancels out the random path relay)
+
+#base robot_giant_moonworks.pop
+#base robot_standard_moonworks.pop
+
+WaveSchedule
+{
+
+	StartingCurrency		2000
+	RespawnWaveTime 		3
+	CanBotsAttackWhileInSpawnRoom no
+	EventPopfile Halloween
+
+	Mission // sentry buster
+	{
+		Objective DestroySentries
+
+		InitialCooldown 30
+		Where spawnbot
+		BeginAtWave 1
+		RunForThisManyWaves 5
+
+		CooldownTime 40            
+
+        TFBot
+		{
+			Template T_TFBot_SentryBuster
+		}
+	}
+
+	Wave 
+	{
+		StartWaveOutput
+		{
+			Target bombpath_arrows_clear_relay_ironman
+			Action trigger
+		}	
+		DoneOutput					
+		{
+			Target bombpath_wavefinished
+			Action trigger
+		}
+		WaitWhenDone 65
+		Checkpoint Yes
+		
+		//WAVE 1 $1000
+
+		//6 GIANT DEMOS $350
+		//72 SCOUTS $200
+		//26 SOLDIERS $50
+		//3 GIANT SOLDIER UBER MEDIC PAIRS $400
+
+		WaveSpawn
+		{
+			Name "W1_A"
+			Where spawnbot
+			TotalCount 4
+			MaxActive 3
+			SpawnCount 1
+			WaitBetweenSpawns 15
+			WaitBeforeStarting 6
+			TotalCurrency 200
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_Demoman
+			}
+		}
+
+		WaveSpawn
+		{
+			Name "W1_A"
+			Where spawnbot
+			TotalCount 48
+			MaxActive 12
+			SpawnCount 3
+			WaitBetweenSpawns 5
+			WaitBeforeStarting 0
+			TotalCurrency 100
+			
+			TFBot
+			{
+				Class Scout
+				Skill Normal
+			}
+		}
+
+		WaveSpawn
+		{
+			Name "W1_B"
+			WaitForAllSpawned "W1_A"
+			Where spawnbot
+			TotalCount 6
+			MaxActive 6
+			SpawnCount 3
+			WaitBetweenSpawns 20
+			WaitBeforeStarting 20
+			TotalCurrency 150
+
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Demoman
+				}
+				TFBot
+				{
+					Class Soldier
+				}
+				TFBot
+				{
+					Class Soldier
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllSpawned "W1_A"
+			Where spawnbot
+			TotalCount 24
+			MaxActive 9
+			SpawnCount 3
+			WaitBetweenSpawns 4.1
+			WaitBeforeStarting 20
+			TotalCurrency 50
+
+			TFBot
+			{
+				Class Soldier
+				Skill Easy
+			}
+		}
+		WaveSpawn
+		{
+			Name "W1_C"
+			WaitForAllSpawned "W1_B"
+			Where spawnbot
+			TotalCount 2
+			MaxActive 2
+			SpawnCount 2
+			WaitBeforeStarting 20
+			TotalCurrency 200
+
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Soldier_Crit
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "W1_D"
+			WaitForAllSpawned "W1_C"
+			Where spawnbot
+			TotalCount 24
+			MaxActive 8
+			SpawnCount 2
+			WaitBetweenSpawns 6.1
+			WaitBeforeStarting 1
+			TotalCurrency 100
+
+			TFBot
+			{
+				Class Scout
+				Skill Normal
+			}
+		}
+		WaveSpawn
+		{
+			Name "W1_D"
+			WaitForAllSpawned "W1_C"
+			Where spawnbot
+			TotalCount 4
+			MaxActive 4
+			SpawnCount 2
+			WaitBeforeStarting 20
+			WaitBetweenSpawns 20
+			TotalCurrency 200
+
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Soldier_Crit
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+				}
+			}
+		}
+
+		//WAVE 2 $900
+
+		//4 GIANT SCOUTS $400
+		//60 CRIT DEMOKNIGHTS $100
+		//30 SPIES $0
+		//6 GIANT SOLDIERS WITH 6 MEDICS $300
+		//20 PYROS $50
+		//12 MINIGIANT HUNTSMANS $50
+
+		WaveSpawn
+		{
+			Name "W2_D"
+			WaitForAllDead "W1_D"
+			Where spawnbot
+			TotalCount 4
+			MaxActive 4
+			SpawnCount 1
+			WaitBetweenSpawns 27
+			WaitBeforeStarting 20
+			TotalCurrency 400
+
+			TFBot
+			{
+				Template T_TFBot_Giant_Scout_Fast
+				Attributes AlwaysCrit
+			}
+		}
+
+		WaveSpawn
+		{
+			WaitForAllDead "W1_D"
+			Name "W2_D"
+			Where spawnbot
+			TotalCount 60
+			MaxActive 15
+			SpawnCount 5
+			WaitBetweenSpawns 7.5
+			WaitBeforeStarting 24
+			TotalCurrency 100
+
+			TFBot
+			{
+				Template T_TFBot_Demoman_Knight
+				Attributes AlwaysCrit
+			}
+		}
+
+		WaveSpawn
+		{
+			WaitForAllDead "W1_D"
+			Where spawnbot
+			TotalCount 30
+			MaxActive 5
+			SpawnCount 5
+			WaitBetweenSpawns 12
+			WaitBeforeStarting 35
+			TotalCurrency 0
+
+			TFBot
+			{
+				Template T_TFBot_Spy
+			}
+		}
+
+		WaveSpawn
+		{
+			Name "W2_B"
+			WaitForAllSpawned "W2_D"
+			Where spawnbot
+			TotalCount 4
+			MaxActive 4
+			SpawnCount 1
+			WaitBetweenSpawns 15
+			WaitBeforeStarting 10
+			TotalCurrency 200
+
+			TFBot
+			{
+				Template T_TFBot_Giant_Soldier_Spammer
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllSpawned "W2_D"
+			Where spawnbot_lower
+			TotalCount 20
+			MaxActive 4
+			SpawnCount 1
+			WaitBetweenSpawns 5
+			WaitBeforeStarting 30
+			TotalCurrency 50
+
+			TFBot
+			{
+				Class Pyro
+				Skill Easy
+				Attributes AlwaysFireWeapon
+			}
+		}
+
+		WaveSpawn
+		{
+			WaitForAllSpawned "W2_D"
+			Where spawnbot
+			TotalCount 12
+			MaxActive 4
+			SpawnCount 1
+			WaitBetweenSpawns 6
+			WaitBeforeStarting 30
+			TotalCurrency 50
+
+			TFBot
+			{
+				Template T_TFBot_Sniper_Huntsman_Spammer
+				Item "Larrikin Robin"
+				ClassIcon sniper_bow_multi
+			}
+		}
+		WaveSpawn
+		{
+			Name "W2_C"
+			WaitForAllSpawned "W2_B"
+			Where spawnbot
+			TotalCount 8
+			MaxActive 8
+			SpawnCount 4
+			WaitBetweenSpawns 15
+			WaitBeforeStarting 17.5
+			TotalCurrency 100
+
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Soldier_Spammer
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+				}
+			}
+		}
+
+		//WAVE 3 $1300
+
+		//2 TANKS $400
+		//55 CRIT LOCH DEMOS $100
+		//8 GIANT DEMOS WITH 4 CONCH SOLDIERS $400
+		//64 SOLDIERS $100
+		//3 GIANT HEAVIES WITH 6 MEDICS $900
+
+		WaveSpawn
+		{
+			WaitForAllDead "W2_C"
+			Name "W3_Tank"
+			TotalCount 1
+			WaitBeforeStarting 30
+			TotalCurrency 200
+
+			FirstSpawnOutput
+			{
+				Target boss_spawn_relay
+				Action Trigger
+			}
+
+			Tank
+			{
+				Health 17500
+				Speed 75
+				Name "tank"
+				StartingPathTrackNode "boss_path_1"
+				
+
+				OnKilledOutput
+				{
+					Target boss_dead_relay
+					Action Trigger
+				}
+				OnBombDroppedOutput
+				{
+					Target boss_deploy_relay
+					Action Trigger
+				}
+			}			
+		}
+		WaveSpawn
+		{
+			WaitForAllDead "W2_C"
+			Name "W3_Tank"
+			TotalCount 1
+			WaitBeforeStarting 30
+			TotalCurrency 200
+
+			FirstSpawnOutput
+			{
+				Target boss_spawn_relay
+				Action Trigger
+			}
+
+			Tank
+			{
+				Health 17500
+				Speed 75
+				Name "tank"
+				StartingPathTrackNode "boss_path2_1"
+
+				OnKilledOutput
+				{
+					Target boss_dead_relay
+					Action Trigger
+				}
+				OnBombDroppedOutput
+				{
+					Target boss_deploy_relay
+					Action Trigger
+				}
+			}			
+		}
+
+		WaveSpawn
+		{
+			WaitForAllDead "W2_C"
+			Name "W3_A"
+			Where spawnbot_lower
+			TotalCount 55
+			MaxActive 16
+			SpawnCount 2
+			WaitBetweenSpawns 2
+			WaitBeforeStarting 42.5
+			TotalCurrency 100
+
+			TFBot
+			{
+				Template T_TFBot_Demoman
+				Skill Hard
+				Item "The Loch-n-Load"
+				Attributes AlwaysCrit
+				ItemAttributes
+				{
+					ItemName "The Loch-n-Load"
+					"Projectile speed increased" 0.8
+				}
+			}
+		}
+
+		WaveSpawn
+		{
+			WaitForAllSpawned "W3_A"
+			WaitForAllDead "W3_Tank"
+			Name "W3_B"
+			Where spawnbot
+			TotalCount 12
+			MaxActive 9
+			SpawnCount 3
+			WaitBetweenSpawns 20
+			WaitBeforeStarting 20
+			TotalCurrency 400
+
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Demoman
+					Attributes AlwaysCrit
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Demoman
+					Attributes AlwaysCrit
+				}
+				TFBot
+				{
+					Template T_TFBot_Soldier_Extended_Concheror
+					ClassIcon soldier
+				}
+			}
+		}
+
+		WaveSpawn
+		{
+			WaitForAllSpawned "W3_A"
+			WaitForAllDead "W3_Tank"
+			Name "W3_C"
+			Where spawnbot
+			TotalCount 48
+			MaxActive 9
+			SpawnCount 1
+			WaitBetweenSpawns 4
+			WaitBeforeStarting 15
+			TotalCurrency 50
+
+			TFBot
+			{
+				Class Soldier
+				Skill Easy
+			}
+		}
+
+		WaveSpawn
+		{
+			WaitForAllSpawned "W3_B"
+			Name "W3_C"
+			Where spawnbot
+			TotalCount 9
+			MaxActive 4
+			SpawnCount 3
+			WaitBetweenSpawns 30
+			WaitBeforeStarting 25
+			TotalCurrency 900
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Heavyweapons
+					Attributes AlwaysCrit
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+				}
+			}
+		}
+
+		WaveSpawn
+		{
+			WaitForAllSpawned "W3_B"
+			Name "W3_C"
+			Where spawnbot
+			TotalCount 16
+			MaxActive 4
+			SpawnCount 1
+			WaitBetweenSpawns 4
+			WaitBeforeStarting 25
+			TotalCurrency 50
+
+			TFBot
+			{
+				Class Soldier
+				Skill Easy
+			}
+		}
+
+		//WAVE 4 $1400
+
+		//12 GIANT SCOUTS $400
+		//8 GIANT KNOCKBACK SOLDIERS $200
+		//34 PYROS $50
+		//7 GIANT SOLDIERS $700
+		//25 FIST OF STEELS $50
+
+		WaveSpawn
+		{
+			WaitForAllDead "W3_C"
+			Where spawnbot_left
+			TotalCount 6
+			MaxActive 3
+			SpawnCount 1
+			WaitBetweenSpawns 12
+			WaitBeforeStarting 35
+			TotalCurrency 200
+
+			TFBot
+			{
+				Template T_TFBot_Giant_Scout_Fast
+				Attributes AlwaysCrit
+			}
+		}
+
+		WaveSpawn
+		{
+			WaitForAllDead "W3_C"
+			Where spawnbot_right
+			TotalCount 6
+			MaxActive 3
+			SpawnCount 1
+			WaitBetweenSpawns 12
+			WaitBeforeStarting 35
+			TotalCurrency 200
+
+			TFBot
+			{
+				Template T_TFBot_Giant_Scout_Fast
+				Attributes AlwaysCrit
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead "W3_C"
+			Name "W4_A"
+			Where spawnbot_left
+			TotalCount 4
+			MaxActive 3
+			SpawnCount 1
+			WaitBetweenSpawns 16
+			WaitBeforeStarting 37.5
+			TotalCurrency 100
+
+			TFBot
+			{
+				Template T_TFBot_Giant_Soldier_RocketPush
+			}
+		}
+
+		WaveSpawn
+		{
+			WaitForAllDead "W3_C"
+			Name "W4_A"
+			Where spawnbot_right
+			TotalCount 4
+			MaxActive 3
+			SpawnCount 1
+			WaitBetweenSpawns 16
+			WaitBeforeStarting 37.5
+			TotalCurrency 100
+
+			TFBot
+			{
+				Template T_TFBot_Giant_Soldier_RocketPush
+			}
+		}
+
+		WaveSpawn
+		{
+			WaitForAllDead "W3_C"
+			Where spawnbot_lower
+			TotalCount 34
+			MaxActive 4
+			SpawnCount 1
+			WaitBetweenSpawns 6
+			WaitBeforeStarting 40
+			TotalCurrency 50
+
+			TFBot
+			{
+				Class Pyro
+				Skill Expert
+				Attributes AlwaysCrit
+			}
+		}
+
+		WaveSpawn
+		{
+			WaitForAllSpawned "W4_A"
+			Name "W4_B"
+			Where spawnbot
+			TotalCount 7
+			MaxActive 3
+			SpawnCount 1
+			WaitBetweenSpawns 12.5
+			WaitBeforeStarting 45
+			TotalCurrency 700
+
+				TFBot
+				{
+					Template T_TFBot_Giant_Soldier_Spammer
+					Attributes AlwaysCrit
+				}
+		}
+		WaveSpawn
+		{
+			Name "W4_B"
+			WaitForAllSpawned "W4_A"
+			Where spawnbot
+			TotalCount 25
+			MaxActive 8
+			SpawnCount 2
+			WaitBetweenSpawns 6
+			WaitBeforeStarting 45
+			TotalCurrency 50
+
+			TFBot
+			{
+				Class Heavyweapons
+                Name "Steel Gauntlet Pusher"
+                ClassIcon heavy_steelfist
+                Health 900
+                Scale 1.5
+                WeaponRestrictions MeleeOnly			
+                Skill Expert	
+                Item "The carl"
+                Item "Fists of Steel"
+                ItemAttributes
+                {
+                    ItemName "Fists of Steel"
+                    "damage causes airblast" 1
+                    "damage bonus" 1.5
+                }	
+			}
+		}
+
+		//WAVE 5 $3100
+
+		//1 GIANT DEFLECTER WITH 2 GIANT MEDICS AND 2 PYROS $500
+		//48 SOLDIERS $100
+		//2 TANKS $300
+		//20 GIANT BURST DEMOS $1000
+		//6 GIANT SOLDIERS $600
+		//40 SCOUTS $50
+		//30 DEMOS $50
+		//2 BIGROCK BURSTS $200
+		//1 BIGROCK BURST WITH A GIANT MEDIC $0
+		//2 TANKS $0
+
+		WaveSpawn
+		{
+			WaitForAllDead "W4_B"
+			Name "W5_F"
+			Where spawnbot
+			TotalCount 5
+			MaxActive 5
+			SpawnCount 5
+			WaitBeforeStarting 30
+			TotalCurrency 500
+
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Heavyweapons_Deflector
+					Attributes AlwaysCrit
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Medic_Regen
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Medic_Regen
+				}
+				TFBot
+				{
+					Class Pyro
+					Skill Easy
+					Attributes AlwaysFireWeapon
+					Attributes AlwaysCrit
+				}
+				TFBot
+				{
+					Class Pyro
+					Skill Easy
+					Attributes AlwaysFireWeapon
+					Attributes AlwaysCrit
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead "W4_B"
+			Where spawnbot_lower
+			TotalCount 48
+			MaxActive 8
+			SpawnCount 2
+			WaitBetweenSpawns 7
+			WaitBeforeStarting 40
+			TotalCurrency 100
+
+			TFBot
+			{
+				Class Soldier
+				Skill Hard
+			}
+		}
+
+		WaveSpawn
+		{
+			WaitForAllDead "W4_B"
+			Name "W5_F"
+			TotalCount 1
+			WaitBeforeStarting 38
+			TotalCurrency 150
+
+			FirstSpawnOutput
+			{
+				Target boss_spawn_relay
+				Action Trigger
+			}
+
+			Tank
+			{
+				Health 15000
+				Speed 75
+				Name "tank"
+				StartingPathTrackNode "boss_path_1"
+				
+
+				OnKilledOutput
+				{
+					Target boss_dead_relay
+					Action Trigger
+				}
+				OnBombDroppedOutput
+				{
+					Target boss_deploy_relay
+					Action Trigger
+				}
+			}			
+		}
+
+		WaveSpawn
+		{
+			WaitForAllDead "W4_B"
+			Name "W5_F"
+			TotalCount 1
+			WaitBeforeStarting 38
+			TotalCurrency 150
+
+			FirstSpawnOutput
+			{
+				Target boss_spawn_relay
+				Action Trigger
+			}
+
+			Tank
+			{
+				Health 15000
+				Speed 75
+				Name "tank"
+				StartingPathTrackNode "boss_path2_1"
+				
+
+				OnKilledOutput
+				{
+					Target boss_dead_relay
+					Action Trigger
+				}
+				OnBombDroppedOutput
+				{
+					Target boss_deploy_relay
+					Action Trigger
+				}
+			}			
+		}
+
+		WaveSpawn
+		{
+			WaitForAllDead "W5_F"
+			Name "W5_A"
+			Where spawnbot
+			TotalCount 20
+			MaxActive 12
+			SpawnCount 4
+			WaitBetweenSpawns 20
+			WaitBeforeStarting 20
+			TotalCurrency 1000
+
+			TFBot
+			{
+				Template T_TFBot_Giant_Demo_Burst
+				Attributes AlwaysCrit
+			}
+		}
+		
+		WaveSpawn
+		{
+			WaitForAllDead "W5_A"
+			Name "W5_B"
+			Where spawnbot
+			TotalCount 6
+			MaxActive 6
+			SpawnCount 1
+			WaitBetweenSpawns 12
+			WaitBeforeStarting 15
+			TotalCurrency 600
+
+			TFBot
+			{
+				Template T_TFBot_Giant_Soldier_Spammer
+			}
+		}
+
+		WaveSpawn
+		{
+			Name "W5_B"
+			WaitForAllDead "W5_A"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 16
+			SpawnCount 2
+			WaitBetweenSpawns 4
+			WaitBeforeStarting 20
+			TotalCurrency 50
+
+			TFBot
+			{
+				Class Scout
+				Skill Hard
+				Attributes AlwaysCrit
+			}
+		}
+
+		WaveSpawn
+		{
+			WaitForAllDead "W5_B"
+			Where spawnbot
+			TotalCount 30
+			MaxActive 8
+			SpawnCount 2
+			WaitBetweenSpawns 8
+			WaitBeforeStarting 20
+			TotalCurrency 50
+
+			TFBot
+			{
+				Template T_TFBot_Demoman
+				Attributes AlwaysCrit
+			}
+		}
+
+		WaveSpawn
+		{
+			WaitForAllDead "W5_B"
+			Name "W5_D"
+			Where spawnbot
+			TotalCount 2
+			MaxActive 2
+			SpawnCount 1
+			WaitBetweenSpawns 30
+			WaitBeforeStarting 15
+			TotalCurrency 200
+
+			TFBot
+			{
+				Template T_TFBot_Soldier_BurstFire
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllSpawned "W5_D"
+			Name "W5_E"
+			Where spawnbot
+			TotalCount 2
+			MaxActive 2
+			SpawnCount 2
+			WaitBetweenSpawns 30
+			WaitBeforeStarting 30
+			TotalCurrency 0
+
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Soldier_BurstFire
+					Attributes AlwaysCrit
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Medic_Regen
+				}
+			}
+		}
+
+		WaveSpawn
+		{
+			WaitForAllSpawned "W5_D"
+			TotalCount 1
+			WaitBeforeStarting 10
+			TotalCurrency 0
+
+			FirstSpawnOutput
+			{
+				Target boss_spawn_relay
+				Action Trigger
+			}
+
+			Tank
+			{
+				Health 30000
+				Speed 75
+				Name "tank"
+				StartingPathTrackNode "boss_path_1"
+				Skin 1
+
+				OnKilledOutput
+				{
+					Target boss_dead_relay
+					Action Trigger
+				}
+				OnBombDroppedOutput
+				{
+					Target boss_deploy_relay
+					Action Trigger
+				}
+			}			
+		}
+
+		WaveSpawn
+		{
+			WaitForAllSpawned "W5_D"
+			TotalCount 1
+			WaitBeforeStarting 10
+			TotalCurrency 0
+
+			FirstSpawnOutput
+			{
+				Target boss_spawn_relay
+				Action Trigger
+			}
+
+			Tank
+			{
+				Health 30000
+				Speed 75
+				Name "tank"
+				StartingPathTrackNode "boss_path2_1"
+				Skin 1
+
+				OnKilledOutput
+				{
+					Target boss_dead_relay
+					Action Trigger
+				}
+				OnBombDroppedOutput
+				{
+					Target boss_deploy_relay
+					Action Trigger
+				}
+			}			
+		}
+	}
+}

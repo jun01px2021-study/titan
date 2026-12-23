@@ -1,0 +1,672 @@
+#base robot_standard.pop
+#base robot_giant.pop
+WaveSchedule
+{
+	StartingCurrency 600
+	RespawnWaveTime 5
+	CanBotsAttackWhileInSpawnRoom No
+	
+	Mission
+	{
+		Objective DestroySentries
+		Where spawnbot_cliffside
+		Where spawnbot_gates
+		Where spawnbot_factory
+		CooldownTime 15
+		
+		TFBot
+		{
+			Template T_TFBot_SentryBuster
+		}
+	}
+	Mission
+	{
+		Objective Sniper
+		Where AHEAD
+		BeginAtWave 1
+		RunForThisManyWaves 4
+		CooldownTime 20
+		InitialCooldown 30
+		DesiredCount 1
+		
+		TFBot
+		{
+			Class Sniper
+			Skill Easy
+			MaxVisionRange 1000
+		}
+	}
+	Mission
+	{
+		Objective Sniper
+		Where AHEAD
+		BeginAtWave 5
+		RunForThisManyWaves 3
+		CooldownTime 20
+		InitialCooldown 30
+		DesiredCount 3
+		
+		TFBot
+		{
+			Class Sniper
+			Skill Normal
+			MaxVisionRange 1500
+		}
+	}
+	
+	Wave
+	{
+		WaitWhenDone 5
+		Checkpoint yes
+		
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		
+		DoneOutput
+		{
+			Target wave_done_relay
+			Action Trigger
+		}
+		
+		WaveSpawn
+		{
+			Name "wave_01a_scoutmelee"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 30
+			MaxActive 3
+			SpawnCount 3
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 5
+			TotalCurrency 200
+			
+			TFBot
+			{
+				Class Scout
+				Skill Easy
+				WeaponRestrictions MeleeOnly
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave_01b_soldiers"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 15
+			MaxActive 3
+			SpawnCount 1
+			WaitBeforeStarting 25
+			WaitBetweenSpawns 5
+			TotalCurrency 250
+			
+			TFBot
+			{
+				Class Soldier
+				Skill Easy
+			}
+		}
+	}
+	
+	Wave
+	{
+		WaitWhenDone 5
+		Checkpoint yes
+		
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		
+		DoneOutput
+		{
+			Target wave_done_relay
+			Action Trigger
+		}
+		
+		WaveSpawn
+		{
+			Name "wave_02a_heavy"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 20
+			MaxActive 6
+			SpawnCount 3
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 15
+			TotalCurrency 300
+			
+			TFBot
+			{
+				Class Heavy
+				Skill Easy
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave_02b_pyrosndemos"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 30
+			MaxActive 9
+			SpawnCount 3
+			WaitBeforeStarting 15
+			WaitBetweenSpawns 10
+			WaitForAllDead "wave_02a_heavy"
+			TotalCurrency 500
+			
+			Squad
+			{
+				TFBot
+				{
+					Class Demoman
+					Skill Easy
+				}
+				TFBot
+				{
+					Class Pyro
+					Skill Easy
+					Attributes AlwaysFireWeapon
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave_02c_huntmen"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 16
+			MaxActive 4
+			SpawnCount 4
+			WaitBeforeStarting 2
+			WaitBetweenSpawns 4
+			WaitForAllSpawned "wave_02b_pyrosndemos"
+			TotalCurrency 350
+			
+			TFBot
+			{
+				Template T_TFBot_Sniper_Huntsman
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone 5
+		Checkpoint yes
+		
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		
+		DoneOutput
+		{
+			Target wave_done_relay
+			Action Trigger
+		}
+		
+		WaveSpawn
+		{
+			Name "wave_03a_soldiers"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 50
+			MaxActive 5
+			SpawnCount 5
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 10
+			TotalCurrency 300
+			
+			TFBot
+			{
+				Class Soldier
+				Skill Normal
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave_03b_giantdemo"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 1
+			MaxActive 1
+			SpawnCount 1
+			WaitBeforeStarting 10
+			WaitForAllSpawned "wave_03a_soldiers"
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_Demoman
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave_03sup_pyros"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			MaxActive 4
+			SpawnCount 2
+			WaitBeforeStarting 15
+			WaitBetweenSpawns 10
+			
+			Support 1
+			
+			TFBot
+			{
+				Class Pyro
+				Skill Normal
+				Attributes AlwaysFireWeapon
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone 5
+		Checkpoint yes
+		
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		
+		DoneOutput
+		{
+			Target wave_done_relay
+			Action Trigger
+		}
+		
+		WaveSpawn
+		{
+			Name "wave_04a_demomans"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 30
+			MaxActive 5
+			SpawnCount 5
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 5
+			TotalCurrency 100
+			
+			TFBot
+			{
+				Class Demoman
+				Skill Normal
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave_04b_heaviesnmedics"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 20
+			MaxActive 4
+			SpawnCount 2
+			WaitBetweenSpawns 10
+			WaitForAllDead "wave_04a_demomans"
+			TotalCurrency 300
+			
+			Squad
+			{
+				TFBot
+				{
+					Class Heavy
+					Skill Normal
+				}
+				TFBot
+				{
+					Class Medic
+					Skill Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave_04c_giantsoldiers"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 3
+			MaxActive 1
+			SpawnCount 1
+			WaitBetweenSpawns 5
+			WaitForAllSpawned "wave_04b_heaviesnmedics"
+			TotalCurrency 500
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_Soldier
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave_04sup_scoutmelee"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			MaxActive 6
+			SpawnCount 6
+			WaitBetweenSpawns 15
+			
+			Support 1
+			
+			TFBot
+			{
+				Class Scout
+				Skill Normal
+				WeaponRestrictions MeleeOnly
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone 5
+		Checkpoint yes
+		
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		
+		DoneOutput
+		{
+			Target wave_done_relay
+			Action Trigger
+		}
+		
+		WaveSpawn
+		{
+			Name "wave_05a_giantheavynmedics"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 30
+			MaxActive 12
+			SpawnCount 6
+			WaitBetweenSpawns 20
+			TotalCurrency 600
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Heavyweapons
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave_05b_democritsnscouts"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 40
+			MaxActive 10
+			SpawnCount 10
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 8
+			WaitForAllDead "wave_05a_giantheavynmedics"
+			TotalCurrency 200
+			
+			Squad
+			{
+				TFBot
+				{
+					Class Scout
+					Skill Hard
+				}
+				TFBot
+				{
+					Class Demoman
+					Skill Normal
+					Attributes AlwaysCrit
+					WeaponRestrictions PrimaryOnly
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave_05c_flamepyros"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 12
+			MaxActive 6
+			SpawnCount 6
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 5
+			WaitForAllSpawned "wave_05b_democritsnscouts"
+			TotalCurrency 250
+			
+			TFBot
+			{
+				Template T_TFBot_Pyro_Flaregun
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone 5
+		Checkpoint yes
+		
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		
+		DoneOutput
+		{
+			Target wave_done_relay
+			Action Trigger
+		}
+		
+		WaveSpawn
+		{
+			Name "wave_06a_spies"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 200
+			SpawnCount 8
+			MaxActive 8
+			WaitBetweenSpawns 15
+			TotalCurrency 100
+			
+			TFBot
+			{
+				Class Spy
+				Skill Normal
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave_06b_heavies"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 35
+			MaxActive 5
+			SpawnCount 5
+			WaitBeforeStarting 20
+			WaitBetweenSpawns 10
+			TotalCurrency 35
+			
+			TFBot
+			{
+				Class Heavy
+				Skill Normal
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave_06c_soldiers"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 20
+			MaxActive 10
+			SpawnCount 5
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 5
+			WaitForAllDead "wave_06b_heavies"
+			TotalCurrency 60
+			
+			TFBot
+			{
+				Class Soldier
+				Skill Normal
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave_06d_giantsoldierngiantpyro"
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			TotalCount 10
+			MaxActive 4
+			SpawnCount 2
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 10
+			WaitForAllSpawned "wave_06c_soldiers"
+			TotalCurrency 500
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Soldier_Crit
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Pyro
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave_06sup_huntmen"
+			Where ANYWHERE
+			MaxActive 6
+			SpawnCount 3
+			WaitBeforeStarting 20
+			WaitBetweenSpawns 15
+			
+			Support 1
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Sniper_Huntsman
+				}
+				TFBot
+				{
+					Template T_TFBot_Sniper_Huntsman_Spammer
+				}
+				TFBot
+				{
+					Template T_TFBot_Sniper_Huntsman
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone 5
+		Checkpoint yes
+		
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		
+		DoneOutput
+		{
+			Target wave_done_relay
+			Action Trigger
+		}
+		WaveSpawn
+		{
+			TotalCount 3
+			WaitBetweenSpawns 30
+			TotalCurrency 1000
+			
+			Tank
+			{
+				Health 5000
+				Speed 75
+				Skin 1
+				Name "boss"
+				StartingPathTrackNode "tank_path_bridgefacility1"
+				
+				OnBombDroppedOutput
+				{
+					Target bot_score_relay
+					Action Trigger
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Where spawnbot_cliffside
+			Where spawnbot_factory
+			Where spawnbot_gates
+			MaxActive 6
+			SpawnCount 3
+			WaitBetweenSpawns 10
+			
+			Support 1
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Demoman_Knight
+				}
+				TFBot
+				{
+					Class Soldier
+					Skill Hard
+				}
+			}
+		}
+	}
+}

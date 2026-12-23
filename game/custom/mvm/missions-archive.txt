@@ -2,6 +2,8 @@
 // not in this repo. The mission pools of the admin panel list them next to the repo's own (titantf/titan#1488).
 // One per line: popfile name, map, waves. Read from the MvM servers on 22 Dec 2026, only those whose map a server
 // has. After an edit: bun run game:missions
+// The missions of mvm_coaltownxma, mvm_decoyxma, mvm_mannworksxma, mvm_rottenburg_night and mvm_rottenburgrainy at the
+// end are the same as TF2's own, so their files stay out of this public repo (titantf/titan#703).
 mvm_akure_rc1a_adv_thermal_thunder mvm_akure_rc1a 7
 mvm_akure_rc2a_adv_thermal_thunder mvm_akure_rc2a 7
 mvm_autumnull_rc2_adv_dynamic_disaster mvm_autumnull_rc2 2
@@ -356,7 +358,6 @@ mvm_newnormandy_exp_operation_overlord mvm_newnormandy 8
 mvm_newnormandy_int_default mvm_newnormandy 7
 mvm_nightport_int_intermediate mvm_nightport 7
 mvm_nightport_int_intermediate2 mvm_nightport 7
-mvm_nightport_nor_normal mvm_nightport 6
 mvm_nightport_nor_spaceinvasion mvm_nightport 7
 mvm_nightsky_rc4d_adv_nightsky_nightmare mvm_nightsky_rc4d 7
 mvm_nightsky_rc4d_exp_condemned_conflict mvm_nightsky_rc4d 5
@@ -541,3 +542,26 @@ mvm_whitecliff_event_rc2_exp_descent mvm_whitecliff_event_rc2 5
 mvm_whitecliff_event_rc2_nor_cheatsheet mvm_whitecliff_event_rc2 3
 mvm_winterbridge_rc4c_adv_rusted_retribution mvm_winterbridge_rc4c 6
 mvm_yiresa_rc5a_adv_mesa_malware mvm_yiresa_rc5a 6
+mvm_coaltownxma_adv_advanced mvm_coaltownxma 7
+mvm_coaltownxma_adv_advanced2 mvm_coaltownxma 6
+mvm_coaltownxma_exp_expert1 mvm_coaltownxma 7
+mvm_coaltownxma_int_intermediate mvm_coaltownxma 6
+mvm_coaltownxma_int_intermediate2 mvm_coaltownxma 6
+mvm_coaltownxma_nor_default mvm_coaltownxma 6
+mvm_decoyxma_adv_advanced mvm_decoyxma 8
+mvm_decoyxma_adv_advanced2 mvm_decoyxma 6
+mvm_decoyxma_adv_advanced3 mvm_decoyxma 6
+mvm_decoyxma_exp_expert1 mvm_decoyxma 7
+mvm_decoyxma_int_intermediate mvm_decoyxma 7
+mvm_decoyxma_int_intermediate2 mvm_decoyxma 6
+mvm_decoyxma_nor_default mvm_decoyxma 8
+mvm_mannworksxma_adv_advanced mvm_mannworksxma 7
+mvm_mannworksxma_exp_expert1 mvm_mannworksxma 5
+mvm_mannworksxma_int_intermediate mvm_mannworksxma 6
+mvm_mannworksxma_int_intermediate2 mvm_mannworksxma 6
+mvm_mannworksxma_nor_default mvm_mannworksxma 7
+mvm_mannworksxma_nor_ironman mvm_mannworksxma 3
+mvm_rottenburg_night_adv_advanced2 mvm_rottenburg_night 7
+mvm_rottenburgrainy_adv_advanced1 mvm_rottenburgrainy 7
+mvm_rottenburgrainy_adv_advanced2 mvm_rottenburgrainy 7
+mvm_rottenburgrainy_nor_default mvm_rottenburgrainy 7

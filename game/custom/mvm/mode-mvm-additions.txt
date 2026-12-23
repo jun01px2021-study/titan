@@ -9,10 +9,10 @@
 # checked against its blob hash. Sources in order of preference: potato.tf's archives (potato-tf/ArchiveAssets,
 # MemesAssets, BB2Assets, GG2Assets), then public GitHub copies of other MvM servers' content
 # (RussiaTails/stuff-for-a-mvm-server, AManWithManyIssues/noollbas-mvm-fastdl).
-# All of them are on FastDL since the content-20261221-mvm-icons and content-20261222-mvm-icons-2 releases. Four
-# names there hold an older copy that the upload never replaces: leaderboard_class_heavy_ludmila_herp.vtf,
-# _scout_fan_push.vtf, _tank_uber.vmt and .vtf.
-# Those four rows have a 6th column, the blob SHA-1 of the FastDL copy. The MvM servers install the FastDL copy
+# All of them are on FastDL since the content-20261221-mvm-icons and content-20261222-mvm-icons-2 releases. Six
+# names there hold another copy that the upload never replaces: leaderboard_class_heavy_ludmila_herp.vtf,
+# _scout_fan_push.vtf, _sniper_bow_spammer.vmt and .vtf, _tank_uber.vmt and .vtf.
+# Those six rows have a 6th column, the blob SHA-1 of the FastDL copy. The MvM servers install the FastDL copy
 # (game/server/setup-mvm-additions.sh, into tf/custom/titan-mvm-additions): players download that one anyway.
 99cc0a5c03612f812c60ed84acddf6bc5f3c4fb2	128	release:content-20261222-mvm-icons-2	white.vtf	materials/color/white.vtf
 15bd225273b7249067a5a12504e494efd51b49a6	152	potato-tf/ArchiveAssets@2214b3dd3ec2c98ea6013cbe0f015084c3980fc2	materials/hud/leaderboard_class_demo_giant.vmt	materials/hud/leaderboard_class_bad_joke.vmt
@@ -354,6 +354,8 @@ f1b77eb653bf6564f81816a35ccffe299371e2ef	378	RussiaTails/stuff-for-a-mvm-server@
 1d4d690a699eb27ee5f4f83a68e4a785f92d68f6	983248	RussiaTails/stuff-for-a-mvm-server@4a8c62b32eca7867fe252c5a95c90450aad7f019	tf/materials/hud/leaderboard_class_sniper_bow_multi_penetrator_hyper.vtf	materials/hud/leaderboard_class_sniper_bow_multi_penetrator_hyper.vtf
 f1b77eb653bf6564f81816a35ccffe299371e2ef	378	RussiaTails/stuff-for-a-mvm-server@4a8c62b32eca7867fe252c5a95c90450aad7f019	tf/materials/hud/leaderboard_class_sniper_bow_multi_penetrator_hyper_giant.vmt	materials/hud/leaderboard_class_sniper_bow_multi_penetrator_hyper_giant.vmt
 8c7e0658d7910e33bf69b2b07412fbd69191194b	168	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	materials/hud/leaderboard_class_sniper_bow_penetrate.vmt	materials/hud/leaderboard_class_sniper_bow_penetrate.vmt
+190f6cd9c38b1d90edd827646692f9a019e0f6d0	165	potato-tf/ArchiveAssets@2214b3dd3ec2c98ea6013cbe0f015084c3980fc2	materials/hud/leaderboard_class_sniper_bow_spammer.vmt	materials/hud/leaderboard_class_sniper_bow_spammer.vmt	a5d19fa8f2215001c896e54a948e48ec747f773b
+cd010cc202e8ace0523bd8edd8955c78a68d554e	5696	potato-tf/ArchiveAssets@2214b3dd3ec2c98ea6013cbe0f015084c3980fc2	materials/hud/leaderboard_class_sniper_bow_spammer.vtf	materials/hud/leaderboard_class_sniper_bow_spammer.vtf	8a2347712e6eb9551c76d69b091992103ddba1ed
 b21070fcb24b9d629b7d8e9a0d29041d4a5dfc01	5576	RussiaTails/stuff-for-a-mvm-server@4a8c62b32eca7867fe252c5a95c90450aad7f019	tf/materials/hud/leaderboard_class_sniper_huntsman_bleed_penetrator.vtf	materials/hud/leaderboard_class_sniper_huntsman_bleed_penetrator.vtf
 675b70ae0c9957f4fb2f2b20a7c521a15673ca25	179	RussiaTails/stuff-for-a-mvm-server@4a8c62b32eca7867fe252c5a95c90450aad7f019	tf/materials/hud/leaderboard_class_sniper_huntsman_bleed_penetrator_giant.vmt	materials/hud/leaderboard_class_sniper_huntsman_bleed_penetrator_giant.vmt
 d3f5165ec15db25db63e8c3940367305a53d7102	164	potato-tf/ArchiveAssets@2214b3dd3ec2c98ea6013cbe0f015084c3980fc2	materials/hud/leaderboard_class_sniper_bow_multi.vmt	materials/hud/leaderboard_class_sniper_longbow_multi_sgtc.vmt

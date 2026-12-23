@@ -64,6 +64,60 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
     ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3556397782)), Beachside Blitz by Freyja.
   - `mvm_watermine_rc17`: map by Charlie, Andrew Xtreme, PDA Expert and Lumine
     ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2503856863)), Hydrophobia by A+drew.
+  21 more maps came on 24 Dec from GameBanana and the Workshop (titantf/titan#703), each with the missions that its
+  page offers and that bots could play to the end. Missions that are the same as TF2's own stay out of this repo:
+  23 missions of `mvm_coaltownxma`, `mvm_decoyxma`, `mvm_mannworksxma`, `mvm_rottenburg_night` and
+  `mvm_rottenburgrainy` are only on the servers (`missions-archive.txt`).
+  Changes to the released files: 37 lacked their last closing bracket (the game reads them without, the mission
+  editor does not); the two robot lists of `mvm_moonworks` are `robot_giant_moonworks.pop` and
+  `robot_standard_moonworks.pop`, so they do not replace TF2's; `#base ../robot_giant.pop` of the Lainos maps lost its
+  `../`; three titans of `robots_lastresort.pop` named icons that exist nowhere and show TF2's giant icons; missions
+  that ended in `_p` end in `_premium`. Left out because bots could not finish them:
+  `mvm_hightower`, a 9-wave Damway mission, the second 30 wave level of Coaltown and Decoy XMA, the 30 waves of
+  Mannworks XMA and three missions of `mvm_rottenburg_night`. Left out because the map lacks their robot spawns:
+  two missions of `mvm_5gorge_cp` and the two hard ones of the first Adventure.
+  - `mvm_30wave_of_the_dead`: map by redmyclan
+    ([GameBanana](https://gamebanana.com/mods/74397)), 1 mission.
+  - `mvm_5gorge_cp`: map by redmyclan
+    ([GameBanana](https://gamebanana.com/mods/74398)), 3 missions.
+  - `mvm_adventure_of_30wave_ep1`: map by redmyclan
+    ([GameBanana](https://gamebanana.com/mods/74354)), 4 missions.
+  - `mvm_adventure_of_30wave_ep2`: map by redmyclan
+    ([GameBanana](https://gamebanana.com/mods/74355)), 6 missions.
+  - `mvm_adventure_of_30wave_ep3`: map by redmyclan
+    ([GameBanana](https://gamebanana.com/mods/74353)), 6 missions.
+  - `mvm_adventure_of_30wave_ep4`: map by redmyclan
+    ([GameBanana](https://gamebanana.com/mods/74356)), 6 missions.
+  - `mvm_adventure_of_30wave_ep5`: map by redmyclan
+    ([GameBanana](https://gamebanana.com/mods/74357)), 6 missions.
+  - `mvm_coaltownxma`: map by redmyclan
+    ([GameBanana](https://gamebanana.com/mods/74405)), 2 missions of 30 waves.
+  - `mvm_damway`: map by "Dead. Just dead"
+    ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1812067494)), 1 mission.
+  - `mvm_decoyxma`: map by redmyclan
+    ([GameBanana](https://gamebanana.com/mods/74414)), 2 missions of 30 waves.
+  - `mvm_killing_fortress2`: map by redmyclan
+    ([GameBanana](https://gamebanana.com/mods/74429)), 1 mission.
+  - `mvm_lainos_rc17`: map by Rufa and Kodua, with assets by Freyja and others
+    ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3554508804)), 3 missions.
+  - `mvm_lainoween_rc1`: map by Rufa and Kodua
+    ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3594429113)), 3 missions.
+  - `mvm_lastresort`: map by MikeMan232
+    ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3557315654)), 1 mission and `robots_lastresort.pop`.
+  - `mvm_mannworksxma`: map by redmyclan
+    ([GameBanana](https://gamebanana.com/mods/74440)), TF2's own missions.
+  - `mvm_moonworks`: map by Christian
+    ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3804034257)), 1 mission; a Halloween version of TF2's Mannworks.
+  - `mvm_nightport`: map by Mad Jack
+    ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2814738912)), 1 mission.
+  - `mvm_roboscape`: map by BluSilver
+    ([GameBanana](https://gamebanana.com/mods/74446)), 1 mission.
+  - `mvm_rottenburg_night`: map by dragonxx, from Xi.Cynx's decompiled copy of TF2's Rottenburg
+    ([GameBanana](https://gamebanana.com/mods/74460)), 1 of TF2's own missions.
+  - `mvm_rottenburgrainy`: map by ISPuddy
+    ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1540680233)), TF2's own missions.
+  - `mvm_snowwharf_b1`: map by PizzaShark
+    ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3540045735)), 1 mission.
 - `potato-memes/`: missions of the Memes vs Machines events of potato.tf and Moonlight MvM
   ([potato-tf/MemesAssets](https://github.com/potato-tf/MemesAssets), GPL-3.0, titantf/titan#962), only those
   that passed the #708 mission test and need no new client file. The pack's licence and the credits are in

@@ -27,13 +27,11 @@
 // map: mvm_grand_canyon
 // map: mvm_infuse_b1
 // map: mvm_itemtest_v1
-// map: mvm_killing_fortress2
 // map: mvm_ma_ep7_3_v3
 // map: mvm_maelstrom_rc1
 // map: mvm_mannhatten
 // map: mvm_midtown_a3
 // map: mvm_newnormandy
-// map: mvm_nightport
 // map: mvm_oilrush
 // map: mvm_paradigm_rc5
 // map: mvm_pinnacle_a6

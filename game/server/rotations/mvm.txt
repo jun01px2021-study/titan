@@ -295,3 +295,27 @@ mvm_oxidize_rr18
 mvm_rustvalley_rc4
 mvm_transmission
 mvm_ventus_b6
+// Maps from GameBanana and the Steam Workshop (titantf/titan#703), from FastDL
+// (content-20261224-mvm-703-maps). Bots played every mission of each on 23 and 24 Dec; credits in
+// game/custom/mvm/README.md.
+mvm_30wave_of_the_dead
+mvm_5gorge_cp
+mvm_adventure_of_30wave_ep1
+mvm_adventure_of_30wave_ep2
+mvm_adventure_of_30wave_ep3
+mvm_adventure_of_30wave_ep4
+mvm_adventure_of_30wave_ep5
+mvm_coaltownxma
+mvm_damway
+mvm_decoyxma
+mvm_killing_fortress2
+mvm_lainos_rc17
+mvm_lainoween_rc1
+mvm_lastresort
+mvm_mannworksxma
+mvm_moonworks
+mvm_nightport
+mvm_roboscape
+mvm_rottenburg_night
+mvm_rottenburgrainy
+mvm_snowwharf_b1

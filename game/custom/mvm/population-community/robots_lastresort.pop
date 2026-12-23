@@ -1,0 +1,1529 @@
+// By Team Reshape (2026)
+// Last Resort Robot Templates
+//============================
+WaveSchedule
+{
+	Templates
+	{
+		// Scouts
+		/////////////////////////////////////////////////////////////////////////////////////
+		//Simplistic melee scout, deals crits on buring enemies
+		T_TFBot_LRScout_MeleeFire
+		{
+			Class				Scout
+			Name				Sct-Sunburn
+			ClassIcon			scout_sunstick_swordstone
+			WeaponRestrictions	MeleeOnly
+			Item				Sun-on-a-Stick
+
+			ItemAttributes
+			{
+				ItemName			Sun-on-a-Stick
+				"fire rate penalty"	2
+			}
+			Item				"The Bot Dogger"
+		}
+
+		//Simplistic melee scout, deals bleeding damage to enemies
+		T_TFBot_LRScout_MeleeBleeding
+		{
+			Class				Scout
+			Name				Sct-Gutter
+			ClassIcon			scout_basher_lite
+			WeaponRestrictions	MeleeOnly
+			Item				"The Boston Basher"
+
+			ItemAttributes
+			{
+				ItemName			"The Boston Basher"
+				"hit self on miss"	0	//Dissable hurting thyself
+				"fire rate penalty"	2
+			}
+			Item				"The Dark Falkirk Helm"
+
+			ItemAttributes
+			{
+				ItemName				"The Dark Falkirk Helm"
+				"set item tint RGB"		15185211
+				"item style override"	1
+			}
+		}
+
+		//Difficult to hit melee scout, uses triple jumping
+		T_TFBot_LRScout_MeleeDodger
+		{
+			Class				Scout
+			Name				Sct-Skipper
+			ClassIcon			scout_atomizer_sif
+			Attributes			AutoJump
+			AutoJumpMin			0.25
+			AutoJumpMax			0.75
+
+			CharacterAttributes
+			{
+				"cannot pick up intelligence"	1
+			}
+			WeaponRestrictions	MeleeOnly
+			Item				"The Atomizer"
+
+			ItemAttributes
+			{
+				ItemName			"The Atomizer"
+				"damage penalty"	0.5
+				"fire rate penalty"	2
+			}
+			Item				"The Bolt Boy"
+		}
+
+		//Simplistic melee scout that will punish foes turning damage into minicrits (+35%)
+		T_TFBot_LRScout_MeleeMarkForDeath
+		{
+			Class				Scout
+			Name				Sct-Gunbai
+			ClassIcon			scout_fanowar
+			WeaponRestrictions	MeleeOnly
+			Item				"The Fan O'War"
+
+			ItemAttributes
+			{
+				ItemName			"The Fan O'War"
+				"fire rate penalty"	2
+			}
+			Item				"Legendary Lid"
+		}
+
+		//Melee scout that rapidly bats baseballs to stun victims
+		T_TFBot_LRScout_BaseballBatter
+		{
+			Class				Scout
+			Name				Sct-Batter
+			ClassIcon			scout_stun
+			WeaponRestrictions	MeleeOnly
+			Item				"The Sandman"
+
+			ItemAttributes
+			{
+				ItemName								"The Sandman"
+				"effect bar recharge rate increased"	0.50
+				"max health additive penalty"			0
+			}
+			Item				"Bonk Leadwear"
+
+			ItemAttributes
+			{
+				ItemName			"Bonk Leadwear"
+				"set item tint RGB"	2636109
+			}
+		}
+
+		//Self-heal-on-hit pistol scouts, caution going beyond normal Skill since they'll be too accurate.
+		T_TFBot_LRScout_PistolSurvivor
+		{
+			Class				Scout
+			Name				Sct-Plink
+			ClassIcon			scout_pocketpistol_lite
+			WeaponRestrictions	SecondaryOnly
+			Item				"Pretty Boy's Pocket Pistol"
+		}
+
+		//Flanking scout, deals critical damage to victims from behind
+		T_TFBot_LRScout_Flanker
+		{
+			Class				Scout
+			Name				466C616E6B6572	//Hexadecimal for "Flanker"
+			ClassIcon			LRFlanker
+
+			CharacterAttributes
+			{
+				"cannot pick up intelligence"	1
+			}
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Back Scatter"
+
+			ItemAttributes
+			{
+				ItemName					"The Back Scatter"
+				"minicrits become crits"	1
+			}
+			Item				"The Marxman"
+		}
+
+		//Scouts capable of attacking medium-longer ranges
+		T_TFBot_LRScout_Shortstop
+		{
+			Class				Scout
+			Name				Sct-Shortstop
+			ClassIcon			scout_shortstop
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Shortstop"
+			Item				"Full Metal Helmet"
+		}
+
+		//High burst damage short range scout, which punts players away from attacker's position on hit
+		T_TFBot_LRScout_DoubleBarrelKnockback
+		{
+			Class				Scout
+			Name				Sct-Cleaner
+			ClassIcon			scout_fan
+			MaxVisionRange		600	//No sense shooting at weaker ranges
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Force-A-Nature"
+			Item				"Crook Combatant"	//Gloves
+
+			ItemAttributes
+			{
+				ItemName			"Crook Combatant"
+				"set item tint rgb"	15185211
+			}
+		}
+
+		// Giant Scouts
+		/////////////////////////////////////////////////////////////////////////////////////
+		//Simplistic giant scout that throw stunning baseballs
+		T_TFBot_LRScoutGiant_MeleeRunner
+		{
+			Template			T_TFTemplate_LRScoutGiant
+			Name				G.Sct-BaseRunner
+			ClassIcon			scout_bat
+			MaxVisionRange		1000
+			WeaponRestrictions	MeleeOnly
+			Item				"Bonk Leadwear"
+
+			ItemAttributes
+			{
+				ItemName			"Bonk Leadwear"
+				"set item tint RGB"	2636109
+			}
+		}
+
+		//Powerful giant scout that obliterates any enemies nearby it
+		T_TFBot_LRScoutGiant_Scattergun
+		{
+			Template			T_TFTemplate_LRScoutGiant
+			Name				G.Sct-Blaster
+			MaxVisionRange		1600
+			Attributes			HoldFireUntilFullReload
+			Attributes			DisableDodge
+			WeaponRestrictions	PrimaryOnly
+
+			ItemAttributes
+			{
+				ItemName				TF_WEAPON_SCATTERGUN
+				"clip size penalty"		0.34	//2 rounds
+				"Reload time increased"	1.5
+				"damage bonus"			1.5
+			}
+			Item				"Fortunate Son"
+		}
+
+		// Soldiers
+		/////////////////////////////////////////////////////////////////////////////////////
+		//Speed & heal-on-hit buff soldier
+		T_TFBot_LRSoldier_MeleeConcherorBuffer
+		{
+			Class		Soldier
+			Name		Sol-Kabuto
+			ClassIcon	soldier_conch
+
+			CharacterAttributes
+			{
+				"increase buff duration"	9.0
+			}
+			Attributes	SpawnWithFullCharge
+			Item		"The Concheror"
+			Item		"Soldier Samurai Hat"
+		}
+
+		//Crit, Sentry, dps buff soldier
+		T_TFBot_LRSoldier_MeleeBackupBuffer
+		{
+			Class		Soldier
+			Name		Sol-Drill
+			ClassIcon	soldier_backup
+
+			CharacterAttributes
+			{
+				"increase buff duration"	9.0
+			}
+			Attributes	SpawnWithFullCharge
+			Item		"The Battalion's Backup"
+			Item		"Full Metal Drill Hat"
+		}
+
+		// Enemy penetration soldier, supporting dps with slow projectiles
+		T_TFBot_LRSoldier_LaserPistol
+		{
+			Class				Soldier
+			Name				Sol-Solstice
+			ClassIcon			soldier_bison_a
+			Attributes			DisableDodge
+			Attributes			HoldFireUntilFullReload
+			WeaponRestrictions	SecondaryOnly
+			Item				"The Righteous Bison"
+
+			ItemAttributes
+			{
+				ItemName				"The Righteous Bison"
+				"Reload time decreased"	0.5	//50% faster reload
+			}
+			Item				"Potato Hat"
+
+			ItemAttributes
+			{
+				ItemName			"Potato Hat"
+				"set item tint RGB"	2636109
+			}
+		}
+
+		// Precision based soldier, destroys stationary targets easily
+		T_TFBot_LRSoldier_DirectHit
+		{
+			Class				Soldier
+			Name				Sol-Striker
+			ClassIcon			soldier_directhit
+			Attributes			DisableDodge
+			Attributes			HoldFireUntilFullReload
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Direct Hit"
+
+			ItemAttributes
+			{
+				ItemName	"The Direct Hit"
+			}
+			Item				"The Cross-Comm Crash Helmet"
+		}
+
+		// Giant Soldiers
+		/////////////////////////////////////////////////////////////////////////////////////
+		//Support soldier giant, provides minicrits and self-heals-on-hit
+		T_TFBot_LRSoldierGiant_Spearhead
+		{
+			Template			T_TFTemplate_LRSoldierGiant
+			Name				G.Sol-Spearhead
+			ClassIcon			soldier_buff_blackbox
+
+			CharacterAttributes
+			{
+				"increase buff duration"	9.0
+			}
+			Attributes			HoldFireUntilFullReload
+			Attributes			SpawnWithFullCharge
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Black Box"
+
+			ItemAttributes
+			{
+				ItemName					"The Black Box"
+				"Reload time decreased"		0.2	//80% faster reload
+				"clip size bonus"			3.3	//10 rounds
+				"health on radius damage"	100
+			}
+			Item				"The Buff Banner"
+			Item				"Full Metal Drill Hat"
+		}
+
+		// Punishes enemies that have no crit resistance
+		T_TFBot_LRSoldierGiant_LaserCannon
+		{
+			Template			T_TFTemplate_LRSoldierGiant
+			Name				G.Sol-Eviscerator
+			ClassIcon			soldier_cowmangler
+			MaxVisionRange		2000
+			Attributes			HoldFireUntilFullReload
+			Attributes			AlwaysCrit
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Cow Mangler 5000"
+
+			ItemAttributes
+			{
+				ItemName				"The Cow Mangler 5000"
+				crits_become_minicrits	0	//force to use normal crits
+			}
+			Item				"Lord Cockswain's Pith Helmet"
+		}
+
+		// Provides suppressive fire with it's rockets, encouraging players to take cover
+		T_TFBot_LRSoldierGiant_Spammer
+		{
+			Template			T_TFTemplate_LRSoldierGiant
+			Name				G.Sol-Spammer
+			ClassIcon			soldier_spammer
+			MaxVisionRange		3000
+
+			CharacterAttributes
+			{
+				"Projectile speed decreased"	0.5	//50% slower projectiles
+			}
+			Attributes			HoldFireUntilFullReload
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Original"
+
+			ItemAttributes
+			{
+				ItemName				"The Original"
+				"faster reload rate"	-0.8
+				"fire rate bonus"		0.5
+				"clip size bonus"		4	//16 rounds
+			}
+			Item				"Tyrantium Helmet"
+		}
+
+		// Titan Soldiers
+		/////////////////////////////////////////////////////////////////////////////////////
+		T_TFBot_LRSoldierTitan_DirectHit
+		{
+			Template			T_TFTemplate_LRSoldierTitan
+			Name				T.Sol-Bullseye
+			ClassIcon			soldier_directhit_titan
+			MaxVisionRange		3000
+			Attributes			SpawnWithFullCharge
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Direct Hit"
+
+			ItemAttributes
+			{
+				ItemName				"The Direct Hit"
+				"Reload time decreased"	0.6	//40% faster reload
+				"fire rate bonus"		0.5	//50% faster fire rate
+				"clip size bonus"		2.5	//10 rounds
+			}
+			Item				"Armored Authority"
+		}
+
+		// Pyros
+		/////////////////////////////////////////////////////////////////////////////////////
+		//Dangerous melee pyro, sets victims on fire
+		T_TFBot_LRPyro_MeleeFire
+		{
+			Class				Pyro
+			Name				Pyr-Asher
+			ClassIcon			pyro_volcano	//Seems there's no standard version on Potato.tf
+			WeaponRestrictions	MeleeOnly
+			Item				"Sharpened Volcano Fragment"
+			Item				"The Bot Dogger"
+		}
+
+		//Dangerous melee pyro, also damages target's healer(s) as well
+		T_TFBot_LRPyro_MeleeAntiMedic
+		{
+			Class				Pyro
+			Name				Pyr-AntiMedic
+			ClassIcon			pyro_thirddegree_blu
+			Attributes			AlwaysCrit
+			WeaponRestrictions	MeleeOnly
+			Item				"The Third Degree"
+			Item				"The Triclops"
+		}
+
+		//Simplistic long-range pyro
+		T_TFBot_LRPyro_FlareGun
+		{
+			Class				Pyro
+			Name				Pyr-Flair
+			ClassIcon			pyro_flare
+			WeaponRestrictions	SecondaryOnly
+			Item				"The Flare Gun"
+			Item				"Pyro Helm"
+		}
+
+		//Dangerous long-range pyro, burns and pushes enemies away
+		T_TFBot_LRPyro_ScorchShot
+		{
+			Class				Pyro
+			Name				Pyr-Roacher
+			ClassIcon			pyro_scorch
+			Attributes			DisableDodge
+			WeaponRestrictions	SecondaryOnly
+			Item				"The Scorch Shot"
+
+			ItemAttributes
+			{
+				ItemName		"The Scorch Shot"
+				"damage bonus"	1
+			}
+			Item				"Pyro's Boron Beanie"
+		}
+
+		// Deadly pyro, increases firerate on burning targets
+		T_TFBot_LRPyro_FireballLauncher
+		{
+			Class				Pyro
+			Name				Pyr-Fireball
+			ClassIcon			pyro_dragon_fury
+			Attributes			DisableDodge
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Dragon's Fury"
+			Item				"The Electric Escorter"
+		}
+
+		// Flanking pyro, deals crits to victims from behind
+		T_TFBot_LRPyro_Flanker
+		{
+			Class				Pyro
+			Name				466C616E6B6572	//Hexadecimal for "Flanker"
+			ClassIcon			LRFlanker
+
+			CharacterAttributes
+			{
+				"cannot pick up intelligence"	1
+			}
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Backburner"
+
+			ItemAttributes
+			{
+				ItemName			"The Backburner"
+				"airblast disabled"	1
+			}
+			Item				"The Marxman"
+		}
+
+		// Flanking melee pyro, damages healer and paitent with critical hits
+		T_TFBot_LRPyro_Flanker_AntiMedic
+		{
+			Class				Pyro
+			Name				466C616E6B6572	//Hexadecimal for "Flanker"
+			ClassIcon			LRFlanker
+			Attributes			AlwaysCrit
+
+			CharacterAttributes
+			{
+				"cannot pick up intelligence"	1
+			}
+			WeaponRestrictions	MeleeOnly
+			Item				"The Third Degree"
+			Item				"The Marxman"
+		}
+
+		// Giant Pyros
+		/////////////////////////////////////////////////////////////////////////////////////
+		//Dangerously annoying knockback pyro
+		T_TFBot_LRPyroGiant_ScorchShot
+		{
+			Template			T_TFTemplate_LRPyroGiant
+			Name				G.Pyr-Scorcher
+			ClassIcon			pyro_scorch_giant
+			WeaponRestrictions	SecondaryOnly
+			Item				"The Scorch Shot"
+
+			ItemAttributes
+			{
+				ItemName						"The Scorch Shot"
+				"damage bonus"					1.5
+				"fire rate bonus"				0.75
+				"faster reload rate"			1
+				"Projectile speed increased"	1.3
+			}
+		}
+
+		//Simplistic yet dangerous area denial pyro, turns areas into hazards that ignite victims on any damage
+		T_TFBot_LRPyroGiant_GasPasser
+		{
+			Template			T_TFTemplate_LRPyroGiant
+			Name				G.Pyr-Hazard
+			ClassIcon			pyro_gascann_infinite_giant
+			WeaponRestrictions	SecondaryOnly
+			Item				"The Gas Passer"
+
+			ItemAttributes
+			{
+				ItemName				"The Gas Passer"
+				item_meter_charge_rate	0.5
+				"fire rate penalty"		3
+			}
+			Item				"Firewall Helmet"
+		}
+
+		//Simplistic yet dangerous area denial pyro, have skill above easy to utalize crits
+		T_TFBot_LRPyroGiant_Phlogistinator
+		{
+			Template			T_TFTemplate_LRPyroGiant
+			Name				G.Pyr-Flogger
+			ClassIcon			pyro_phlog_giant
+			Attributes			SpawnWithFullCharge
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Phlogistinator"
+
+			ItemAttributes
+			{
+				ItemName			"The Phlogistinator"
+				"damage bonus"		1.25
+				"airblast disabled"	1
+			}
+			Item				"The Rusty Reaper"
+
+			ItemAttributes
+			{
+				ItemName			"The Rusty Reaper"
+				"set item tint RGB"	12091445
+			}
+		}
+
+		// Titan Pyros
+		/////////////////////////////////////////////////////////////////////////////////////
+		//Dangerous long-range pyro titian
+		T_TFBot_LRPyroTitan_DragonsFury
+		{
+			Template			T_TFTemplate_LRPyroTitan
+			Name				T.Pyr-XTerminator
+			ClassIcon			pyro_df_titan
+			Item				"The Dragon's Fury"
+			WeaponRestrictions	PrimaryOnly
+
+			ItemAttributes
+			{
+				ItemName		"The Dragon's Fury"
+				"damage bonus"	1.5
+				flame_drag		-7.5
+			}
+			Item				"Dead Heat"
+		}
+
+		// Demomen
+		/////////////////////////////////////////////////////////////////////////////////////
+		//Simplistic demoknight intended to charge into enemies
+		T_TFBot_LRDemo_MeleeCharger
+		{
+			Class				Demoman
+			Name				Dem-Charger
+			ClassIcon			demoknight_charge_splendid
+
+			CharacterAttributes
+			{
+				"charge recharge rate increased"	6.5
+			}
+			WeaponRestrictions	MeleeOnly
+			Item				"The Claidheamohmor"
+
+			ItemAttributes
+			{
+				ItemName				"The Claidheamohmor"
+				"dmg taken increased"	1	//Negates stat
+			}
+			Item				"The Splendid Screen"
+
+			ItemAttributes
+			{
+				ItemName					"The Splendid Screen"
+				"Attack not cancel charge"	1
+			}
+			Item				"The Cyborg Stunt Helmet"
+		}
+
+		//Simplistic demo that have stationary projectiles when landed
+		T_TFBot_LRDemo_IronBomber
+		{
+			Class				Demoman
+			Name				Dem-Bomber
+			ClassIcon			demo_ironbomber_lite
+			Attributes			HoldFireUntilFullReload
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Iron Bomber"
+
+			ItemAttributes
+			{
+				ItemName				"The Iron Bomber"
+				"Reload time decreased"	0.5	//50% faster reload
+			}
+			Item				"The Fr-0"
+		}
+
+		// Precision based demo, destroys stationary targets easily
+		T_TFBot_LRDemo_LochNLoad
+		{
+			Class				Demoman
+			Name				Dem-Lobber
+			ClassIcon			demo_loch_nys
+			Attributes			HoldFireUntilFullReload
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Loch-n-Load"
+
+			ItemAttributes
+			{
+				ItemName						"The Loch-n-Load"
+				"Reload time decreased"			0.5	//50% faster reload
+				"Projectile speed decreased"	1.25	//otherwise will miss if you stand still, tfbots don't factor in projectile speed changes
+			}
+			Item				"Modest Metal Pile of Scrap"
+		}
+
+		// Giant Demomen
+		/////////////////////////////////////////////////////////////////////////////////////
+		//Dangerous demo gaint that does critical hits
+		T_TFBot_LRDemoGiant_MeleeChoppingCharger
+		{
+			Template			T_TFTemplate_LRDemoGiant
+			Name				G.Dem-Chopper
+			ClassIcon			demoknight_skullcutter_lite
+
+			CharacterAttributes
+			{
+				"charge recharge rate increased"	3.5
+				"charge time increased"				1.75
+			}
+			Attributes			AlwaysFireWeapon
+			WeaponRestrictions	MeleeOnly
+			Item				"The Scotsman's Skullcutter"
+
+			ItemAttributes
+			{
+				ItemName				"The Scotsman's Skullcutter"
+				"move speed penalty"	1	//Negates stat
+				"damage bonus"			1.5
+			}
+			Item				"The Chargin' Targe"
+
+			ItemAttributes
+			{
+				ItemName					"The Chargin' Targe"
+				"Attack not cancel charge"	1
+			}
+			Item				"The Dark Falkirk Helm"
+
+			ItemAttributes
+			{
+				ItemName				"The Dark Falkirk Helm"
+				"set item tint RGB"		15185211
+				"item style override"	1
+			}
+		}
+
+		//Dangerous demo giant that shoots all 4 projectiles at once
+		T_TFBot_LRDemoGiant_BurstBomber
+		{
+			Template			T_TFTemplate_LRDemoGiant
+			Name				G.Dem-Quadrilateral
+			ClassIcon			demo_ironbomber_burst_lite
+			Attributes			HoldFireUntilFullReload
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Iron Bomber"
+
+			ItemAttributes
+			{
+				ItemName							"The Iron Bomber"
+				"damage bonus"						1.5
+				"faster reload rate"				0.75
+				"fire rate bonus"					0.1
+				"projectile spread angle penalty"	3
+			}
+			Item				"Thunder Dome"
+
+			ItemAttributes
+			{
+				ItemName				"Thunder Dome"
+				"item style override"	1
+			}
+		}
+
+		//Dangerous knockback demo giant
+		T_TFBot_LRDemoGiant_LooseCannon
+		{
+			Template			T_TFTemplate_LRDemoGiant
+			Name				G.Dem-Cowbell
+			ClassIcon			demo_loosecannon
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Loose Cannon"
+
+			ItemAttributes
+			{
+				ItemName						"The Loose Cannon"
+				"grenade launcher mortar mode"	0	//Required for Loose Cannon robots, otherwise they will overload on themselves
+				"damage bonus"					2
+				"faster reload rate"			0.5	//50% faster reload
+				"clip size penalty"				0.25	//Single shot
+				"damage causes airblast"		1
+			}
+			Item				"The Pure Tin Capotain"
+		}
+
+		// Titan Demomen
+		/////////////////////////////////////////////////////////////////////////////////////
+		// Deadly splash damage titan that can shoot massive bombs
+		T_TFBot_LRDemoTitan_CannonBomb
+		{
+			Template			T_TFTemplate_LRDemoTitan
+			Name				T.Dem-ClubHauler
+			ClassIcon			demo_titan
+			MaxVisionRange		2000
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Loose Cannon"
+
+			ItemAttributes
+			{
+				ItemName							"The Loose Cannon"
+				"grenade launcher mortar mode"		0	//Required for Loose Cannon robots, otherwise they will overload on themselves
+				"auto fires full clip"				1
+				"auto fires when full"				1
+				"faster reload rate"				1.8
+				"Projectile speed increased"		0.8
+				"projectile spread angle penalty"	5
+				"clip size penalty"					0.3
+				"damage bonus"						4.5
+				"damage causes airblast"			1
+				"blast radius increased"			1.2
+				"use large smoke explosion"			1
+			}
+
+			ItemAttributes
+			{
+				ItemName			TF_WEAPON_PIPEBOMBLAUNCHER
+				"clip size penalty"	0
+			}
+			Item				"The Scottish Handshake"
+			Item				"The Bolted Bicorne"
+		}
+
+		// Heavies
+		/////////////////////////////////////////////////////////////////////////////////////
+		//Simple melee heavy that's resistant to ranged damage
+		T_TFBot_LRHeavy_MeleeResistor
+		{
+			Class				Heavyweapons
+			Name				Hvy-Resistor
+			ClassIcon			heavy_steelfist
+			MaxVisionRange		128
+			WeaponRestrictions	MeleeOnly
+			Item				"Fists of Steel"
+			Item				"The Gridiron Guardian"
+		}
+
+		//Dangerous heavy that slows victims down on hit
+		T_TFBot_LRHeavy_SlowOnHit
+		{
+			Class				Heavyweapons
+			Name				Hvy-Slowpoke
+			ClassIcon			heavy_natasha
+			MaxVisionRange		1000
+			WeaponRestrictions	PrimaryOnly
+			Item				Natascha
+			Item				Pilotka
+		}
+
+		//Dangerous heavy that deals +25% more damage vs burnig players
+		T_TFBot_LRHeavy_Heater
+		{
+			Class				Heavyweapons
+			Name				Hvy-Dragon
+			ClassIcon			heavy_heater_nys
+			MaxVisionRange		1000
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Huo Long Heatmaker"
+
+			ItemAttributes
+			{
+				ItemName					"The Huo Long Heatmaker"
+				"ring of fire while aiming"	0	//Turned off for optimization
+				"damage penalty"			1
+			}
+			Item				"The Bot Dogger"
+		}
+
+		// Flanking heavy, silently and quickly revs up minigun
+		T_TFBot_LRHeavy_Flanker
+		{
+			Class				Heavyweapons
+			Name				466C616E6B6572	//Hexadecimal for "Flanker"
+			ClassIcon			LRFlanker
+
+			CharacterAttributes
+			{
+				"cannot pick up intelligence"	1
+			}
+			WeaponRestrictions	PrimaryOnly
+			Item				Tomislav
+			Item				"The Marxman"
+		}
+
+		// Giant Heavies
+		/////////////////////////////////////////////////////////////////////////////////////
+		//Simple melee heavy that's resistant to ranged damage
+		T_TFBot_LRHeavyGiant_MeleeResistor
+		{
+			Template			T_TFTemplate_LRHeavyGiant
+			Name				G.Hvy-Smasher
+			ClassIcon			heavy_steelfist_giant
+			MaxVisionRange		512
+			WeaponRestrictions	MeleeOnly
+			Item				"Fists of Steel"
+
+			ItemAttributes
+			{
+				ItemName		"Fists of Steel"
+				"damage bonus"	1.54
+			}
+			Item				"The Gridiron Guardian"
+		}
+
+		//Has a ring of fire to fend off close range enemies, and deals more damage vs burning targets
+		T_TFBot_LRHeavyGiant_Heater
+		{
+			Template			T_TFTemplate_LRHeavyGiant
+			Name				G.Hvy-Phenox
+			ClassIcon			heavy_heater_nys_giant
+			MaxVisionRange		2000
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Huo Long Heatmaker"
+
+			ItemAttributes
+			{
+				ItemName		"The Huo Long Heatmaker"
+				"damage bonus"	1.5
+			}
+			Item				"The Bunsen Brave"
+
+			ItemAttributes
+			{
+				ItemName			"The Bunsen Brave"
+				"set item tint RGB"	15185211
+			}
+		}
+
+		// Slow reaction suppressive fire
+		T_TFBot_LRHeavyGiant_BrassBeast
+		{
+			Template			T_TFTemplate_LRHeavyGiant
+			Name				G.Hvy-Sprayer
+			ClassIcon			heavy_brassbeast
+			MaxVisionRange		2000
+			WeaponRestrictions	PrimaryOnly
+			Item				"The Brass Beast"
+
+			ItemAttributes
+			{
+				ItemName					"The Brass Beast"
+				"damage bonus"				1.5
+				"projectile penetration"	1
+			}
+			Item				"The Eliminators Safeguard"
+		}
+
+		// Titan Heavies
+		/////////////////////////////////////////////////////////////////////////////////////
+		// Deadly titan that rapidly destroys anything in it's path
+		T_TFBot_LRHeavy_Titan_Deflection
+		{
+			Template			T_TFTemplate_LRHeavyTitan
+			Name				T.Hvy-LeadCurtain
+			ClassIcon			heavy_deflector_titan
+			MaxVisionRange		3000
+			WeaponRestrictions	PrimaryOnly
+			Item				"Iron Curtain"
+
+			ItemAttributes
+			{
+				ItemName						"Iron Curtain"
+				"minigun spinup time increased"	2
+				"damage bonus"					2
+				"projectile penetration"		1
+				"attack projectiles"			2
+			}
+
+			ItemAttributes
+			{
+				ItemName			TF_WEAPON_SHOTGUN_HWG
+				"clip size penalty"	0
+			}
+			Item				"The Killing Gloves of Boxing"
+
+			ItemAttributes
+			{
+				ItemName		"The Killing Gloves of Boxing"
+				"damage bonus"	2
+			}
+			Item				"The U-Clank-A"
+
+			ItemAttributes
+			{
+				ItemName			"The U-Clank-A"
+				"set item tint RGB"	15787660
+			}
+		}
+
+		// Medics	(Activates charge when below 50% hp)
+		/////////////////////////////////////////////////////////////////////////////////////
+		//Deadly medic that provides 8 seconds of invulnerability on charge
+		T_TFBot_LRMedic_Uber
+		{
+			Class		Medic
+			Name		Med-Über
+			ClassIcon	medic_uber
+
+			CharacterAttributes
+			{
+				"health drain medic"	-4
+			}
+			Attributes	SpawnWithFullCharge
+			Item		"The Crusader's Crossbow"
+		}
+
+		//Deadly medic that provides guarented critical hits for 8 seconds on charge
+		T_TFBot_LRMedic_Crits
+		{
+			Class		Medic
+			Name		Med-Crits
+			ClassIcon	medic_kritz
+
+			CharacterAttributes
+			{
+				"health drain medic"	-4
+			}
+			Attributes	SpawnWithFullCharge
+			Item		"The Kritzkrieg"
+			Item		"The Crusader's Crossbow"
+		}
+
+		//Problematic medic that heals quickly, and provides knockback immunity on charge
+		T_TFBot_LRMedic_QuickFix
+		{
+			Class		Medic
+			Name		Med-Fixer
+			ClassIcon	medic_quickfix
+
+			CharacterAttributes
+			{
+				"health drain medic"	-4
+			}
+			Attributes	SpawnWithFullCharge
+			Item		"The Quick-Fix"
+			Item		"The Crusader's Crossbow"
+		}
+
+		// Gaint Medics		(Activates charge when below 50% hp)
+		/////////////////////////////////////////////////////////////////////////////////////
+		//Deadly gaint that provides 16 seconds of invulnerability on charge
+		T_TFBot_LRMedicGiant_Uber
+		{
+			Template	T_TFTemplate_LRMedicGiant
+			Name		G.Med-Übermensch
+			ClassIcon	medic_uber_giant
+
+			CharacterAttributes
+			{
+				"heal rate bonus"		1.5
+				"ubercharge rate bonus"	1.5
+				"health drain medic"	-4
+			}
+			Attributes	SpawnWithFullCharge
+			Item		"The Crusader's Crossbow"
+
+			ItemAttributes
+			{
+				ItemName		"The Crusader's Crossbow"
+				"damage bonus"	1.5
+			}
+
+			ItemAttributes
+			{
+				ItemName				TF_WEAPON_MEDIGUN
+				"uber duration bonus"	8
+			}
+			Item		"The Ubersaw"
+
+			ItemAttributes
+			{
+				ItemName		"The Ubersaw"
+				"damage bonus"	1.5
+			}
+			Item		"Platinum Pickelhaube"
+		}
+
+		//Deadly giant that provides guarented critical hits for 16 seconds on charge
+		T_TFBot_LRMedicGiant_Crits
+		{
+			Template	T_TFTemplate_LRMedicGiant
+			Name		G.Med-Schadenfreude
+			ClassIcon	medic_kritz_giant
+
+			CharacterAttributes
+			{
+				"heal rate bonus"		1.5
+				"ubercharge rate bonus"	1.25
+				"health drain medic"	-4
+			}
+			Attributes	SpawnWithFullCharge
+			Item		"The Crusader's Crossbow"
+
+			ItemAttributes
+			{
+				ItemName		"The Crusader's Crossbow"
+				"damage bonus"	1.5
+			}
+			Item		"The Kritzkrieg"
+
+			ItemAttributes
+			{
+				ItemName				"The Kritzkrieg"
+				"uber duration bonus"	8
+			}
+			Item		"The Ubersaw"
+
+			ItemAttributes
+			{
+				ItemName		"The Ubersaw"
+				"damage bonus"	1.5
+			}
+			Item		"Titanium Tyrolean"
+		}
+
+		//Problematic gaint that heals quickly, and provides knockback immunity for 16 seconds on charge
+		T_TFBot_LRMedicGiant_QuickFix
+		{
+			Template	T_TFTemplate_LRMedicGiant
+			Name		G.Med-Triage
+			ClassIcon	medic_quickfix_giant
+
+			CharacterAttributes
+			{
+				"heal rate bonus"		1.25
+				"ubercharge rate bonus"	1.50
+				"health drain medic"	-4
+			}
+			Attributes	SpawnWithFullCharge
+			Item		"The Crusader's Crossbow"
+
+			ItemAttributes
+			{
+				ItemName		"The Crusader's Crossbow"
+				"damage bonus"	1.5
+			}
+			Item		"The Quick-Fix"
+
+			ItemAttributes
+			{
+				ItemName				"The Quick-Fix"
+				"uber duration bonus"	8
+			}
+			Item		"The Ubersaw"
+
+			ItemAttributes
+			{
+				ItemName		"The Ubersaw"
+				"damage bonus"	1.5
+			}
+			Item		"Practitioner's Processing Mask"
+		}
+
+		// Titan Medics		(Activates charge when below 50% hp)
+		/////////////////////////////////////////////////////////////////////////////////////
+		//Deadly Titan that provides ally 75% resistance to the damage type (must define which one with Attributes keyvalue)
+		//Don't use the Attribute cause it crashes the game, use "medigun charge is resists" ; 3 = bullet, 4 = blast, 5 = fire
+		T_TFBot_LRMedicTitan_Vaccinator
+		{
+			Template	T_TFTemplate_LRMedicTitan
+			Name		T.Med-Plaguemiser
+			//No icon since we have to set it in the spawner
+			Attributes	SpawnWithFullCharge
+
+			CharacterAttributes
+			{
+				"health drain medic"	-2
+			}
+			Item		"The Blutsauger"
+
+			ItemAttributes
+			{
+				ItemName			"The Blutsauger"
+				"damage bonus"		1.5
+				"fire rate penalty"	0.5
+			}
+
+			//Since the Vaccinator has visual bugs in-game, we're using the stats on a stock medigun
+			ItemAttributes
+			{
+				ItemName							TF_WEAPON_MEDIGUN
+				"uber duration bonus"				1.5
+				"lunchbox adds minicrits"			3
+				"ubercharge rate bonus"				3
+				"ubercharge overheal rate penalty"	0.65
+				"overheal fill rate reduced"		0.35
+				"medigun bullet resist passive"		0.1
+				"medigun blast resist passive"		0.1
+				"medigun fire resist passive"		0.1
+				"medigun bullet resist deployed"	0.75
+				"medigun blast resist deployed"		0.75
+				"medigun fire resist deployed"		0.75
+			}
+			Item		"The Ubersaw"
+
+			ItemAttributes
+			{
+				ItemName		"The Ubersaw"
+				"damage bonus"	2
+			}
+			Item		"The Byte'd Beak"
+		}
+
+		// Engineers
+		/////////////////////////////////////////////////////////////////////////////////////
+		//"TeleportWhere" tells listed spawnpoint(s) to use teleporter, "Attributes TeleportToHint" tells engi to spawn right on the nest postion
+		//Can deploy a lvl 3 sentry
+		T_TFBot_LREngineer_Standard
+		{
+			Class		Engineer
+			Name		Engineer-Bot
+			Attributes	HoldFireUntilFullReload
+		}
+
+		//"TeleportWhere" tells listed spawnpoint(s) to use teleporter, "Attributes TeleportToHint" tells engi to spawn right on the nest postion
+		//Can deploy a lvl 3 sentry that shoots faster
+		T_TFBot_LREngineer_FastSentryFirerate
+		{
+			Class		Engineer
+			Name		Eng-Hogtie
+			ClassIcon	engineer_jag_lite
+			Attributes	HoldFireUntilFullReload
+			Item		"The Jag"
+			Item		"The Virtual Reality Headset"
+
+			ItemAttributes
+			{
+				ItemName			"The Virtual Reality Headset"
+				"set item tint RGB"	15185211
+			}
+
+			CharacterAttributes
+			{
+				"engy sentry fire rate increased"	-0.3
+			}
+		}
+
+		// Snipers
+		/////////////////////////////////////////////////////////////////////////////////////
+		//Problematic sniper that shoots mini-crit darts on foes, making foes take more damage
+		T_TFBot_LRSniper_MiniCrit
+		{
+			Class			Sniper
+			Name			Snp-Sydney
+			ClassIcon		sniper_sydneysleeper
+			MaxVisionRange	4000
+			Item			"The Sydney Sleeper"
+			Item			"The Bushwacka"
+			Item			"Letch's LED"
+		}
+
+		//Deadly sniper that can penetrate resistances and multiple targets
+		T_TFBot_LRSniper_AntiMaterial
+		{
+			Class			Sniper
+			Name			Snp-AntiMaterial
+			ClassIcon		sniper_pierce
+			MaxVisionRange	4000
+			Item			"Shooting Star"
+
+			ItemAttributes
+			{
+				ItemName						"Shooting Star"
+				"dmg pierces resists absorbs"	1
+			}
+			Item			"The Shahanshah"
+			Item			"Corona Australis"
+
+			ItemAttributes
+			{
+				ItemName			"Corona Australis"
+				"set item tint RGB"	15185211
+			}
+		}
+
+		// Spies
+		/////////////////////////////////////////////////////////////////////////////////////
+		//Problematic spy that immediately takes the identity of the victim
+		T_TFBot_LRSpy_DisguiseOnKill
+		{
+			Class	Spy
+			Name	Spy-Snuffer
+			Item	"The Wanga Prick"
+			Item	"Bootleg Base Metal Billycock"
+		}
+
+		//Problematic spy that gets faster (3 second boost) if it kills someone
+		T_TFBot_LRSpy_SpeedOnKill
+		{
+			Class	Spy
+			Name	Spy-Pick
+			Item	"The Big Earner"
+			Item	"The Stealth Steeler"
+		}
+
+		// Miscellaneous
+		/////////////////////////////////////////////////////////////////////////////////////
+		T_TFBot_LRSentryBuster
+		{
+			Class				Demoman
+			Name				SB-2.0
+			ClassIcon			sentry_buster
+			Health				5000
+			Scale				1.4
+
+			CharacterAttributes
+			{
+				"move speed bonus"					2
+				"damage force reduction"			0
+				"airblast vulnerability multiplier"	0
+				"override footstep sound set"		7
+				"cannot be backstabbed"				1
+				"cannot pick up intelligence"		1
+				"increase player capture value"		-1	//Prevent capturing control points
+			}
+			Attributes			IgnoreFlag
+			WeaponRestrictions	MeleeOnly
+			Item				"The Ullapool Caber"
+			Tag					Robot_SentryBuster
+		}
+
+		// Robot Templates
+		/////////////////////////////////////////////////////////////////////////////////////
+		//This is used for standardization & object orientated mindset,
+		//highly recommended not to call these in WaveSpawns as they're simplistic on purpose!
+		//Scout Templates
+		T_TFTemplate_LRScoutGiant
+		{
+			Class		Scout
+			Name		"Giant Scout-Bot"
+			ClassIcon	scout_giant
+			Health		2500	//125 x 20 = giant health
+
+			CharacterAttributes
+			{
+				"damage force reduction"			0.2	//80% less damage pushback
+				"airblast vulnerability multiplier"	0.2	//80% less airblast pushback
+				"override footstep sound set"		5
+			}
+			Attributes	MiniBoss	//Scale 1.75
+			Tag			Robot_Giant
+		}
+
+		T_TFTemplate_LRScoutTitan
+		{
+			Class		Scout
+			Name		"Titan Scout-Bot"
+			ClassIcon	scout_titan
+			Health		25000	//125 x 200 = titan health
+			Scale		2.5
+
+			CharacterAttributes
+			{
+				"voice pitch scale"								0.8
+				"move speed penalty"							0.25
+				"airblast vulnerability multiplier"				0	//Prevent pushback
+				"airblast vertical vulnerability multiplier"	0	//Prevent pushback
+				"override footstep sound set"					2
+				no_jump											1
+				no_duck											1
+			}
+			Attributes	MiniBoss
+			Attributes	UseBossHealthBar
+			Tag			Robot_Titan
+		}
+
+		//Soldier Templates
+		T_TFTemplate_LRSoldierGiant
+		{
+			Class		Soldier
+			Name		"Giant Soldier-Bot"
+			ClassIcon	soldier_giant
+			Health		4000	//200 x 20 = giant health
+
+			CharacterAttributes
+			{
+				"move speed penalty"				0.25
+				"damage force reduction"			0.2	//80% less damage pushback
+				"airblast vulnerability multiplier"	0.2	//80% less airblast pushback
+				"override footstep sound set"		3
+			}
+			Attributes	MiniBoss	//Scale 1.75
+			Tag			Robot_Giant
+		}
+
+		T_TFTemplate_LRSoldierTitan
+		{
+			Class		Soldier
+			Name		"Titan Soldier-Bot"
+			ClassIcon	soldier_giant
+			Health		40000	//200 x 200 = titan health
+			Scale		2.5
+
+			CharacterAttributes
+			{
+				"voice pitch scale"								0.8
+				"move speed penalty"							0.25
+				"airblast vulnerability multiplier"				0	//Prevent pushback
+				"airblast vertical vulnerability multiplier"	0	//Prevent pushback
+				"override footstep sound set"					2
+				no_jump											1
+				no_duck											1
+			}
+			Attributes	MiniBoss
+			Attributes	UseBossHealthBar
+			Tag			Robot_Titan
+		}
+
+		//Pyro Templates
+		T_TFTemplate_LRPyroGiant
+		{
+			Class		Pyro
+			Name		"Giant Pyro-Bot"
+			ClassIcon	pyro_giant
+			Health		3500	//175 x 20 = giant health
+
+			CharacterAttributes
+			{
+				"move speed penalty"				0.5
+				"damage force reduction"			0.2	//80% less damage pushback
+				"airblast vulnerability multiplier"	0.2	//80% less airblast pushback
+				"override footstep sound set"		3
+			}
+			Attributes	MiniBoss	//Scale 1.75
+			Tag			Robot_Giant
+		}
+
+		T_TFTemplate_LRPyroTitan
+		{
+			Class		Pyro
+			Name		"Titan Pyro-Bot"
+			ClassIcon	pyro_giant
+			Health		35000	//175 x 200 = titan health
+			Scale		2.5
+
+			CharacterAttributes
+			{
+				"voice pitch scale"								0.8
+				"move speed penalty"							0.25
+				"airblast vulnerability multiplier"				0	//Prevent pushback
+				"airblast vertical vulnerability multiplier"	0	//Prevent pushback
+				"override footstep sound set"					2
+				no_jump											1
+				no_duck											1
+			}
+			Attributes	MiniBoss
+			Attributes	UseBossHealthBar
+			Tag			Robot_Titan
+		}
+
+		//Demoman Templates
+		T_TFTemplate_LRDemoGiant
+		{
+			Class		Demoman
+			Name		"Giant Demo-Bot"
+			ClassIcon	demo_giant
+			Health		3500	//175 x 20 = giant health
+
+			CharacterAttributes
+			{
+				"move speed penalty"				0.5
+				"damage force reduction"			0.2	//80% less damage pushback
+				"airblast vulnerability multiplier"	0.2	//80% less airblast pushback
+				"override footstep sound set"		3
+			}
+			Attributes	MiniBoss	//Scale 1.75
+			Tag			Robot_Giant
+		}
+
+		T_TFTemplate_LRDemoTitan
+		{
+			Class		Demoman
+			Name		"Titan Demo-Bot"
+			ClassIcon	demo_titan
+			Health		35000	//175 x 200 = titan health
+			Scale		2.5
+
+			CharacterAttributes
+			{
+				"voice pitch scale"								0.8
+				"move speed penalty"							0.25
+				"airblast vulnerability multiplier"				0	//Prevent pushback
+				"airblast vertical vulnerability multiplier"	0	//Prevent pushback
+				"override footstep sound set"					2
+				no_jump											1
+				no_duck											1
+			}
+			Attributes	MiniBoss
+			Attributes	UseBossHealthBar
+			Tag			Robot_Titan
+		}
+
+		//Heavy Templates
+		T_TFTemplate_LRHeavyGiant
+		{
+			Class		Heavyweapons
+			Name		"Giant Heavy-Bot"
+			ClassIcon	heavy_giant
+			Health		6000	//300 x 20 = giant health
+
+			CharacterAttributes
+			{
+				"move speed penalty"				0.5
+				"damage force reduction"			0.2	//80% less damage pushback
+				"airblast vulnerability multiplier"	0.2	//80% less airblast pushback
+				"override footstep sound set"		3
+			}
+			Attributes	MiniBoss	//Scale 1.75
+			Tag			Robot_Giant
+		}
+
+		T_TFTemplate_LRHeavyTitan
+		{
+			Class		Heavyweapons
+			Name		"Titan Heavy-Bot"
+			ClassIcon	heavy_giant
+			Health		60000	//300 x 200 = titan health
+			Scale		2.5
+
+			CharacterAttributes
+			{
+				"voice pitch scale"								0.8
+				"move speed penalty"							0.25
+				"airblast vulnerability multiplier"				0	//Prevent pushback
+				"airblast vertical vulnerability multiplier"	0	//Prevent pushback
+				"override footstep sound set"					2
+				no_jump											1
+				no_duck											1
+			}
+			Attributes	MiniBoss
+			Attributes	UseBossHealthBar
+			Tag			Robot_Titan
+		}
+
+		//Medic Templates
+		T_TFTemplate_LRMedicGiant
+		{
+			Class		Medic
+			Name		"Giant Medic-Bot"
+			ClassIcon	medic_giant
+			Health		3000	//150 x 20 = giant health
+
+			CharacterAttributes
+			{
+				"move speed penalty"				0.5
+				"damage force reduction"			0.2	//80% less damage pushback
+				"airblast vulnerability multiplier"	0.2	//80% less airblast pushback
+			}
+			Attributes	MiniBoss	//Scale 1.75
+			Tag			Robot_Giant
+		}
+
+		T_TFTemplate_LRMedicTitan
+		{
+			Class		Medic
+			Name		"Titan Medic-Bot"
+			ClassIcon	medic_titan
+			Health		30000	//150 x 200 = titan health
+			Scale		2.5
+
+			CharacterAttributes
+			{
+				"voice pitch scale"								0.8
+				"move speed penalty"							0.25
+				"airblast vulnerability multiplier"				0	//Prevent pushback
+				"airblast vertical vulnerability multiplier"	0	//Prevent pushback
+				no_jump											1
+				no_duck											1
+			}
+			Attributes	MiniBoss
+			Attributes	UseBossHealthBar
+			Tag			Robot_Titan
+		}
+	}
+	// Templates End
+}
+// WaveSchedule End

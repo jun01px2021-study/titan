@@ -1,0 +1,1876 @@
+// By Team Reshape (2026)
+//
+// Developer Notes
+//========================
+//
+// 1) For context this map has 5 regions: #1 Beach (Red's first spawn), #2 Resort, #3 Wharf, #4 Command Center, #5 Volcano (Blu's final spawn)
+// 		The mission making process includes instructing which wave turns off the force field of the next region, giving varying
+// 		progression for each mission. It's like 5 control point, but 3 central points to capture and two team-related regions.
+//
+// 2) For some unknown reason Medicbots will bug out and not follow their healing target! Unless you find the solution, we advice not spawning any Medic-Bots... (Sorry!)
+//
+// 3) We advise you to spawn Tanks in front of/inside current region; Beach tanks spawn in the Resort, Resort tanks spawn in the Wharf, etc.
+//
+// 4) If Firewall Submode isn't enabled, most rightward Tank paths will use left paths instead. (Because of the changing Cargo Lift/Blast Doors)
+//
+// 5) Flanker spawnpoints (ONLY) allow standard sized robots to ambush RED from behind or capture control points if given the tag
+//
+// Map Logic Entity Legend
+//========================
+//
+// Generic Logic_Relays:
+//   OnWaveStart	:	Generic starting logic that turns off holograms
+//   OnWaveEnd		:	Generic ending logic
+//
+//
+// Standard Logic_Cases and Parameters:
+// Use the Output field to call a submode entity that's listed below (inside "Target" KeyValue specifically)
+//
+//	OnInit_Standard				:	How the map normally behaves
+//	OnInit_OMA (One Mann Army)	:	Enables Control Point healing/supplying features (intended for singleplayer missions)
+//	OnInit_Firewall				:	Disables Wharf & Volcano shortcut influence (always remains open), and allows Tanks to use rightward paths
+//	OnInit_OMAFirewall			:	Combines gameplay elements from One Man Army and Firewall
+//	OnInit_Anchor				:	The bomb never resets when dropped or when the wave ends
+//
+//
+// Use the "Param" KeyValue inside a Output field to write names listed below to handle progression:
+//
+//	Beach			:		Spawn Robots nearby 1st Forcefield
+//  ResortIntro 	:		Disable 1st Forcefield, spawn Robots nearby 2nd Forcefield
+//	Resort			:		Spawn Robots nearby 2nd Forcefield, resets give RED Resort region
+//	WharfIntro		:		Disable 2nd Forcefield, spawn Robots nearby 3rd Forcefield, resets give RED Resort region
+//	Wharf			:		Spawn Robots nearby 3rd Forcefield, resets give RED Resort & Wharf regions
+//	Command			:		Spawn Robots nearby 4th Forcefield, On resets RED automatically caputres all regions
+//	Volcano			:		Spawn Robots at the Volcano, On resets RED automatically caputres all regions
+//
+//
+// Robot KeyValue Legend
+//========================
+//
+//	BotSpawn					:	Spawn in front of currently owned RED region
+//	BotSpawn_Large				:	Spawn Giants, Titians, or size equivalents in front of currently owned RED region
+//
+//	BotSpawn_Flanker			:	Spawn at currently owned RED region of the map
+//	BotSpawn_Flanker_Rear		:	Spawn behind the currently owned RED region of the map
+//	BotSpawn_Flanker_Resort		:	Spawn specifically at the Resort
+//	BotSpawn_Flanker_Wharf		:	Spawn specifically at the Wharf
+//	BotSpawn_Flanker_Command	:	Spawn specifically at the Command Center
+//	BotSpawn_Flanker_Volcano	:	Spawn specifically at the Volcano
+//
+// Tank Spawn Points:
+//   Tankspawn_Beach			:	Spawns behind the Resort's cylinder building
+//   Tankspawn_Resort_Left		:	Spawns inside the Wharf, beside the vessel's gangplank & nearby the death pit
+//   Tankspawn_Resort_Right		:	Spawns inside the Wharf, front of the vessel nearby the 2nd Gate
+//   Tankspawn_Wharf_Left		:	Spawns in the leftmost tunnel nearby the vessel & death pit
+//   Tankspawn_Wharf_Middle		:	Spawns inside the vessel's inner ramp, in front of the Control Point!
+//	 Tankspawn_Wharf_Right		:	Spawns under the balcony beside the 3rd Gate
+//   Tankspawn_Comm_Left		:	Spawns in the elevator beside the Launch Control Center background room
+//   Tankspawn_Comm_Right		:	Spawns in the elevator beside the Launch Control Center background room
+//   Tankspawn_Volcano_Left		:	Spawns in the small elevator beside the crescent hall
+//   Tankspawn_Volcano_Right	:	Spawns in the small elevator beside the crescent hall
+//
+// Robot Tag Legend
+//========================
+//
+//	MoveTo_ControlPoints	:	Tells the robot to listen and respond to Red control points
+//	MoveTo_BossPosition		:	Tells the robot to move towards the Submarine hatch, standing in front of the upgrade area
+//
+// Below are listings that are immune to the Resort crocodile's attacks
+//	Robot_SentryBuster		:	Used to indicate this robot is a sentry buster
+//	Robot_Giant				:	Used to indicate this robot is a giant or almost/is as big as Scale 1.75
+//	Robot_Titan				:	Used to indicate this robot is a Titan or almost/is as big as Scale 2.50
+//
+//
+//===================
+// Operation Coconaut - Potato Release candidate 2.1
+//===================
+//  W1 $1500
+//  W2 $2200
+//  W3 $3000
+//  W4 $3800
+//  W5 $5800
+//  W6 $6800
+//  W7 $8300
+#base	robots_lastresort.pop
+
+WaveSchedule
+{
+	//StartingCurrency	30000	//Testing Currency
+	StartingCurrency	900
+	RespawnWaveTime		5
+
+	//TEMPLATES & MISSIONS
+	///////////////////////////////////////////////////////////////////////////
+	//First wave buster; made easier due to smaller area
+	Mission
+	{
+		Objective			DestroySentries
+		BeginAtWave			1
+		RunForThisManyWaves	1
+		InitialCooldown		10
+		CooldownTime		30
+		Where				BotSpawn_SB_Beach
+
+		TFBot
+		{
+			Template	T_TFBot_LRSentryBuster
+		}
+	}
+
+	//Onward waves buster
+	Mission
+	{
+		Objective			DestroySentries
+		BeginAtWave			2
+		RunForThisManyWaves	8
+		InitialCooldown		10
+		CooldownTime		30
+		//Spawns in current region; teleporting does not work so map enables only the current region
+		Where				BotSpawn_SB_Beach
+		Where				BotSpawn_SB_Resort
+		Where				BotSpawn_SB_Wharf
+		Where				BotSpawn_SB_Volcano
+
+		TFBot
+		{
+			Template	T_TFBot_LRSentryBuster
+		}
+	}
+
+	//Wave 1 : Starting Beach (Base + W1 600 = 1,500 credits)
+	///////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		InitWaveOutput
+		{
+			Target	OnInit_Standard
+			Action	InValue
+			Param	Beach
+		}
+
+		StartWaveOutput
+		{
+			Target	OnWaveStart
+			Action	Trigger
+		}
+
+		DoneOutput
+		{
+			Target	OnWaveEnd
+			Action	Trigger
+		}
+
+		WaveSpawn	//Main Tank
+		{
+			TotalCurrency		400
+			TotalCount			1
+			SpawnCount			1
+			MaxActive			1
+			WaitBeforeStarting	10
+
+			Tank
+			{
+				Name					"Light Tank"
+				StartingPathTrackNode	Tankspawn_Beach
+				Health					8000
+				Speed					125	//Default 75
+				Skin					1
+
+				OnBombDroppedOutput
+				{
+					Target	WinCondition_Tank
+					Action	Trigger
+				}
+			}
+		}
+
+		WaveSpawn	// Group 1 Giants
+		{
+			TotalCurrency		200	//100 each
+			Where				BotSpawn_Large
+			TotalCount			2
+			SpawnCount			2
+			MaxActive			2
+			WaitBeforeStarting	20
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRDemoGiant_MeleeChoppingCharger
+				Skill		Normal
+			}
+		}
+
+		WaveSpawn	//Group 1 Support Army
+		{
+			Support				1
+			Where				BotSpawn
+			TotalCount			6
+			SpawnCount			3
+			MaxActive			3
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRScout_MeleeBleeding
+				Skill		Normal
+			}
+		}
+
+		WaveSpawn	//Group 1 Support Army
+		{
+			Support				1
+			Where				BotSpawn
+			TotalCount			6
+			SpawnCount			2
+			MaxActive			6
+			WaitBetweenSpawns	12
+
+			TFBot
+			{
+				Template	T_TFBot_LRPyro_FireballLauncher
+				Skill		Normal
+			}
+		}
+
+		WaveSpawn	//Group 1 Support Army
+		{
+			Support				1
+			Where				BotSpawn
+			TotalCount			6
+			SpawnCount			3
+			MaxActive			3
+			WaitBeforeStarting	20
+			WaitBetweenSpawns	10
+
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_LRSoldier_MeleeConcherorBuffer
+					Skill		Normal
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRScout_PistolSurvivor
+					Skill		Easy
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRScout_PistolSurvivor
+					Skill		Easy
+				}
+			}
+		}
+
+		//
+		// Group 1 can spawn 2 bots, 18 support bots, 2 mission bots
+		//
+		// Dummy Spawner : Ranomized Spy Icon
+		WaveSpawn
+		{
+			Support		1
+			SpawnCount	0
+
+			TFBot
+			{
+				ClassIcon	spy_random
+			}
+		}
+	}
+
+	Mission
+	{
+		Objective			Spy
+		Where				Behind
+		BeginAtWave			1
+		RunForThisManyWaves	1
+		InitialCooldown		10
+		CooldownTime		10
+		DesiredCount		1
+
+		RandomChoice
+		{
+			TFBot
+			{
+				Template	T_TFBot_LRSpy_SpeedOnKill
+				ClassIcon	spy_random
+				Skill		Expert
+			}
+
+			TFBot
+			{
+				Template	T_TFBot_LRSpy_DisguiseOnKill
+				ClassIcon	spy_random
+				Skill		Expert
+			}
+		}
+	}
+
+	//Wave 2 : Entering Resort	(Base + Prior Waves' A+ = 2,200 credits)
+	///////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		InitWaveOutput
+		{
+			Target	OnInit_Standard
+			Action	InValue
+			Param	Resort
+		}
+
+		StartWaveOutput
+		{
+			Target	OnWaveStart
+			Action	Trigger
+		}
+
+		DoneOutput
+		{
+			Target	OnWaveEnd
+			Action	Trigger
+		}
+
+		WaveSpawn	// Group 1 Gaint
+		{
+			TotalCurrency		75	//25 credits each
+			Name				W2-Group1
+			Where				BotSpawn_Large
+			TotalCount			3
+			SpawnCount			1
+			MaxActive			1
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRSoldierGiant_Spammer
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn	// Group 1
+		{
+			TotalCurrency		60	//2 credits each
+			Where				BotSpawn
+			Name				W2-Group1
+			TotalCount			30
+			SpawnCount			3
+			MaxActive			9
+			WaitBeforeStarting	1
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRHeavy_MeleeResistor
+				Skill		Easy
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn	// Group 1
+		{
+			TotalCurrency		40	//2 credits each
+			Where				BotSpawn
+			Name				W2-Group1
+			TotalCount			20
+			SpawnCount			4
+			MaxActive			4
+			WaitBeforeStarting	2
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRSoldier_DirectHit
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn	// Group 1
+		{
+			Where				BotSpawn
+			Name				W2-Group1
+			TotalCount			15
+			SpawnCount			5
+			MaxActive			5
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRScout_MeleeMarkForDeath
+				Skill		Expert
+			}
+		}
+
+		//
+		// Group 1 can spawn 19 bots, 0 support bots, 2 mission bots
+		//
+		WaveSpawn	// Group 2 Giant
+		{
+			TotalCurrency		300
+			Name				W2-Group2
+			Where				BotSpawn_Large
+			TotalCount			3
+			SpawnCount			1
+			MaxActive			3
+			WaitForAllSpawned	W2-Group1
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRDemoGiant_LooseCannon
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn	// Group 2
+		{
+			TotalCurrency		60	//5 credits each
+			Name				W2-Group2
+			Where				BotSpawn
+			TotalCount			12
+			SpawnCount			2
+			MaxActive			4
+			WaitForAllSpawned	W2-Group1
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRScout_DoubleBarrelKnockback
+				Skill		Expert
+			}
+		}
+
+		WaveSpawn	// Group 2
+		{
+			TotalCurrency		45	//3 credits each
+			Name				W2-Group2
+			Where				BotSpawn
+			TotalCount			15
+			SpawnCount			3
+			MaxActive			3
+			WaitForAllSpawned	W2-Group1
+			WaitBeforeStarting	11
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRDemo_MeleeCharger
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn	// Group 2
+		{
+			TotalCurrency		120	//30 credits each
+			Name				W2-Group2
+			Where				BotSpawn
+			TotalCount			4
+			SpawnCount			4
+			MaxActive			4
+			WaitForAllSpawned	W2-Group1
+			WaitBeforeStarting	12
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRHeavyGiant_MeleeResistor
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn	// Group 1
+		{
+			Where				BotSpawn
+			Name				W2-Group2
+			TotalCount			10
+			SpawnCount			2
+			MaxActive			2
+			WaitForAllSpawned	W2-Group1
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRScout_MeleeMarkForDeath
+				Skill		Expert
+			}
+		}
+		//
+		// Group 2 can spawn 18 bots, 0 support bots, 2 mission bots
+		//
+	}
+
+	Mission
+	{
+		Objective			Sniper
+		Where				BotSpawn
+		BeginAtWave			2
+		RunForThisManyWaves	1
+		InitialCooldown		20
+		CooldownTime		10
+		DesiredCount		1
+
+		TFBot
+		{
+			Template	T_TFBot_LRSniper_MiniCrit
+			Skill		Normal
+		}
+	}
+
+	//Wave 3 : Entering Wharf	(Base + Prior Waves' A+ = 3,000 credits)
+	///////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		InitWaveOutput
+		{
+			Target	OnInit_Standard
+			Action	InValue
+			Param	Wharf
+		}
+
+		StartWaveOutput
+		{
+			Target	OnWaveStart
+			Action	Trigger
+		}
+
+		DoneOutput
+		{
+			Target	OnWaveEnd
+			Action	Trigger
+		}
+
+		WaveSpawn	// Group 1 Melee
+		{
+			TotalCurrency		30	//2 credits each
+			Name				W3-Group1
+			Where				BotSpawn
+			TotalCount			15
+			SpawnCount			3
+			MaxActive			3
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRPyro_MeleeFire
+				Skill		Expert
+			}
+		}
+
+		WaveSpawn	// Group 1 Melee
+		{
+			TotalCurrency		30	//2 credits each
+			Name				W3-Group1
+			Where				BotSpawn
+			TotalCount			15
+			SpawnCount			3
+			MaxActive			3
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRScout_MeleeFire
+				Skill		Expert
+			}
+		}
+
+		WaveSpawn	// Group 1
+		{
+			TotalCurrency		75	//5 credits each
+			Name				W3-Group1
+			Where				BotSpawn
+			TotalCount			20
+			SpawnCount			5
+			MaxActive			5
+			WaitBeforeStarting	11
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRHeavy_Heater
+				Skill		Easy
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn	// Group 1 Giants
+		{
+			TotalCurrency		225	//25 credits each
+			Name				W3-Group1
+			Where				BotSpawn_Large
+			TotalCount			9
+			SpawnCount			3
+			MaxActive			6
+			WaitBeforeStarting	32
+			WaitBetweenSpawns	10
+
+			Squad
+			{
+				FormationSize	150
+
+				TFBot
+				{
+					Template	T_TFBot_LRHeavyGiant_Heater
+					Skill		Expert
+					Tag			MoveTo_ControlPoints
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRPyroGiant_ScorchShot
+					Skill		Expert
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRPyroGiant_ScorchShot
+					Skill		Expert
+				}
+			}
+		}
+
+		WaveSpawn	//Main Tank
+		{
+			TotalCurrency		210
+			TotalCount			1
+			SpawnCount			1
+			MaxActive			1
+			WaitBeforeStarting	30
+
+			Tank
+			{
+				Name					"Heavy Tank"
+				StartingPathTrackNode	Tankspawn_Wharf_Middle
+				Health					15000
+				Speed					75
+
+				OnBombDroppedOutput
+				{
+					Target	WinCondition_Tank
+					Action	Trigger
+				}
+			}
+		}
+
+		//
+		// Group 1 can spawn 17 bots, 0 support bots, 3 mission bots
+		//
+		WaveSpawn	// Group 2 Giants
+		{
+			TotalCurrency		40	//10 credits each
+			Name				W3-Group2
+			Where				BotSpawn_Large
+			TotalCount			4
+			SpawnCount			1
+			MaxActive			4
+			WaitForAllDead		W3-Group1
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRSoldierGiant_Spearhead
+				Skill		Hard
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn	// Group 2
+		{
+			TotalCurrency		100	//5 credits each
+			Name				W3-Group2
+			Where				BotSpawn
+			TotalCount			20
+			SpawnCount			2
+			MaxActive			4
+			WaitForAllDead		W3-Group1
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRScout_Shortstop
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn	// Group 2
+		{
+			TotalCurrency		45	//3 credits each
+			Name				W3-Group2
+			Where				BotSpawn
+			TotalCount			15
+			SpawnCount			3
+			MaxActive			3
+			WaitForAllDead		W3-Group1
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRDemo_IronBomber
+				Skill		Normal
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn	// Group 2
+		{
+			TotalCurrency		45	//3 credits each
+			Name				W3-Group2
+			Where				BotSpawn
+			TotalCount			15
+			SpawnCount			3
+			MaxActive			6
+			WaitForAllDead		W3-Group1
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRPyro_FireballLauncher
+				Skill		Normal
+			}
+		}
+
+		//
+		// Group 2 can spawn 17 bots, 0 support bots, 3 mission bots
+		//
+		// Dummy Spawner : Ranomized Spy Icon
+		WaveSpawn
+		{
+			Support		1
+			SpawnCount	0
+
+			TFBot
+			{
+				ClassIcon	spy_random
+			}
+		}
+	}
+
+	Mission
+	{
+		Objective			Spy
+		Where				Behind
+		BeginAtWave			3
+		RunForThisManyWaves	1
+		InitialCooldown		30
+		CooldownTime		10
+		DesiredCount		1
+
+		RandomChoice
+		{
+			TFBot
+			{
+				Template	T_TFBot_LRSpy_SpeedOnKill
+				ClassIcon	spy_random
+				Skill		Expert
+			}
+
+			TFBot
+			{
+				Template	T_TFBot_LRSpy_DisguiseOnKill
+				ClassIcon	spy_random
+				Skill		Expert
+			}
+		}
+	}
+
+	Mission
+	{
+		Objective			Sniper
+		Where				BotSpawn
+		BeginAtWave			3
+		RunForThisManyWaves	1
+		InitialCooldown		30
+		CooldownTime		10
+		DesiredCount		1
+
+		TFBot
+		{
+			Template	T_TFBot_LRSniper_MiniCrit
+			Skill		Hard
+		}
+	}
+
+	//Wave 4 : Defending Wharf	(Base + Prior Waves' A+ = 3,800 credits)
+	//Introduction to Titans
+	///////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		InitWaveOutput
+		{
+			Target	OnInit_Standard
+			Action	InValue
+			Param	Wharf
+		}
+
+		StartWaveOutput
+		{
+			Target	OnWaveStart
+			Action	Trigger
+		}
+
+		DoneOutput
+		{
+			Target	OnWaveEnd
+			Action	Trigger
+		}
+
+		WaveSpawn	// Support Army
+		{
+			Support				1
+			Where				BotSpawn
+			SpawnCount			5
+			MaxActive			5
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRScout_MeleeFire
+				Skill		Expert
+			}
+		}
+
+		WaveSpawn	// Support Army
+		{
+			Support				1
+			Where				BotSpawn
+			SpawnCount			5
+			MaxActive			5
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRPyro_MeleeFire
+				Skill		Expert
+			}
+		}
+
+		WaveSpawn	// Support Army
+		{
+			Support				1
+			Where				BotSpawn
+			SpawnCount			2
+			MaxActive			2
+			WaitBeforeStarting	1
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRPyro_FlareGun
+				Skill		Expert
+			}
+		}
+
+		WaveSpawn	// Group 1 Titan
+		{
+			TotalCurrency		500
+			Where				BotSpawn_Large
+			TotalCount			1
+			SpawnCount			1
+			MaxActive			1
+			WaitBeforeStarting	20
+
+			TFBot
+			{
+				Template	T_TFBot_LRPyroTitan_DragonsFury
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn	// Group 1 Giant
+		{
+			TotalCurrency		100	//25 credits each
+			Where				BotSpawn_Large
+			TotalCount			4
+			SpawnCount			1
+			MaxActive			2
+			WaitBeforeStarting	20
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRPyroGiant_ScorchShot
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn	// Group 1 Giant
+		{
+			TotalCurrency		200	//20 credits each
+			Where				BotSpawn_Large
+			TotalCount			10
+			SpawnCount			1
+			MaxActive			2
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRPyroGiant_GasPasser
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+			}
+		}
+		//
+		// Group 1 can spawn 6 bots, 12 support bots, 2 mission bots
+		//
+	}
+
+	Mission
+	{
+		Objective			Engineer
+		Where				BotSpawn_Flanker
+		BeginAtWave			4
+		RunForThisManyWaves	1
+		InitialCooldown		20
+		CooldownTime		10
+		DesiredCount		1
+
+		TFBot
+		{
+			Template	T_TFBot_LREngineer_Standard
+			Skill		Expert
+		}
+	}
+
+	//Wave 5 : Entering Command Center	(Base + Prior Waves' A+ = 5,800 credits)
+	///////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		InitWaveOutput
+		{
+			Target	OnInit_Standard
+			Action	InValue
+			Param	Command
+		}
+
+		StartWaveOutput
+		{
+			Target	OnWaveStart
+			Action	Trigger
+		}
+
+		DoneOutput
+		{
+			Target	OnWaveEnd
+			Action	Trigger
+		}
+
+		WaveSpawn	// Group 1 Giants
+		{
+			TotalCurrency		225	//25 credits each
+			Name				W6-Group1
+			Where				BotSpawn_Large
+			TotalCount			9
+			SpawnCount			3
+			MaxActive			3
+			WaitBetweenSpawns	10
+
+			Squad
+			{
+				FormationSize	200
+
+				TFBot
+				{
+					Template	T_TFBot_LRSoldierGiant_LaserCannon
+					Skill		Expert
+					Tag			MoveTo_ControlPoints
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRSoldierGiant_Spammer
+					Skill		Expert
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRSoldierGiant_Spammer
+					Skill		Expert
+				}
+			}
+		}
+
+		WaveSpawn	// Group 1 Giants
+		{
+			TotalCurrency		90	//15 credits each
+			Name				W6-Group1
+			Where				BotSpawn_Large
+			TotalCount			6
+			SpawnCount			2
+			MaxActive			2
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRPyroGiant_Phlogistinator
+				Skill		Expert
+			}
+		}
+
+		WaveSpawn
+		{
+			TotalCurrency		50	//5 credits each
+			Name				W6-Group1
+			Where				BotSpawn
+			TotalCount			10
+			SpawnCount			3
+			MaxActive			6
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRHeavy_SlowOnHit
+				Skill		Normal
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn	// Group 1 Support
+		{
+			Support				1
+			Where				BotSpawn
+			SpawnCount			5
+			MaxActive			5
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRSoldier_LaserPistol
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		//
+		// Group 1 can spawn 11 bots, 7 support bots, 2 mission bots
+		//
+		WaveSpawn	// Group 2 Giants
+		{
+			TotalCurrency		25
+			Name				W6-Group2
+			Where				BotSpawn
+			TotalCount			1
+			SpawnCount			1
+			MaxActive			1
+			WaitForAllDead		W6-Group1
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRHeavyGiant_BrassBeast
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn
+		{
+			TotalCurrency		75	//25 credits each
+			Name				W6-Group2
+			Where				BotSpawn_Large
+			TotalCount			3
+			SpawnCount			1
+			MaxActive			3
+			WaitForAllDead		W6-Group1
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRScoutGiant_MeleeRunner
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn
+		{
+			TotalCurrency		100	//5 credits each
+			Name				W6-Group2
+			Where				BotSpawn
+			TotalCount			20
+			SpawnCount			5
+			MaxActive			5
+			WaitForAllDead		W6-Group1
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRHeavy_SlowOnHit
+				Skill		Normal
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		//
+		// Group 2 can spawn 9 bots, 7 support bots, 2 mission bots
+		//
+		WaveSpawn	// Group 3
+		{
+			TotalCurrency		150	//5 credits each
+			Where				BotSpawn
+			TotalCount			30
+			SpawnCount			5
+			MaxActive			5
+			WaitForAllDead		W6-Group2
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRHeavy_SlowOnHit
+				Skill		Normal
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn	// Group 3 Giants
+		{
+			TotalCurrency		225	//25 credits each
+			Name				W6-Group3
+			Where				BotSpawn_Large
+			TotalCount			9
+			SpawnCount			3
+			MaxActive			3
+			WaitForAllDead		W6-Group2
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	10
+
+			Squad
+			{
+				FormationSize	200
+
+				TFBot
+				{
+					Template	T_TFBot_LRSoldierGiant_Spearhead
+					Skill		Expert
+					Tag			MoveTo_ControlPoints
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRDemoGiant_LooseCannon
+					Skill		Expert
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRDemoGiant_LooseCannon
+					Skill		Expert
+				}
+			}
+		}
+
+		WaveSpawn	// Group 3 Giants
+		{
+			TotalCurrency		60
+			Name				W6-Group3
+			Where				BotSpawn_Large
+			TotalCount			4
+			SpawnCount			2
+			MaxActive			2
+			WaitForAllDead		W6-Group2
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRPyroGiant_Phlogistinator
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		//
+		// Group 3 can spawn 10 bots, 7 support bots, 2 mission bots
+		//
+		// Dummy Spawner : Flanker Icon
+		WaveSpawn
+		{
+			Support		1
+			SpawnCount	0
+
+			TFBot
+			{
+				ClassIcon	LRFlanker
+			}
+		}
+
+		WaveSpawn	// Flankers
+		{
+			Support				Limited
+			Where				BotSpawn_Flanker
+			TotalCount			12
+			SpawnCount			2
+			MaxActive			2
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	15
+
+			RandomChoice
+			{
+				TFBot
+				{
+					Template	T_TFBot_LRScout_Flanker
+					Skill		Expert
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRPyro_Flanker
+					Skill		Expert
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRHeavy_Flanker
+					Skill		Normal
+				}
+			}
+		}
+	}
+
+	Mission
+	{
+		Objective			Sniper
+		Where				BotSpawn_Flanker
+		BeginAtWave			5
+		RunForThisManyWaves	1
+		InitialCooldown		10
+		CooldownTime		10
+		DesiredCount		1
+
+		TFBot
+		{
+			Template	T_TFBot_LRSniper_AntiMaterial
+			Skill		Normal
+		}
+	}
+
+	//Wave 6 : Entering Volcano	(Base + Prior Waves' A+ = 6,800 credits)
+	///////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		InitWaveOutput
+		{
+			Target	OnInit_Standard
+			Action	InValue
+			Param	Volcano
+		}
+
+		StartWaveOutput
+		{
+			Target	OnWaveStart
+			Action	Trigger
+		}
+
+		DoneOutput
+		{
+			Target	OnWaveEnd
+			Action	Trigger
+		}
+
+		WaveSpawn	// Group 1
+		{
+			TotalCurrency		120	//20 credits each
+			Name				W7-Group1
+			Where				BotSpawn_Large
+			TotalCount			6
+			SpawnCount			1
+			MaxActive			6
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRScoutGiant_Scattergun
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn	// Group 1
+		{
+			TotalCurrency		80	//20 credits each
+			Name				W7-Group1
+			Where				BotSpawn_Large
+			TotalCount			4
+			SpawnCount			2
+			MaxActive			4
+			WaitBetweenSpawns	10
+
+			Squad
+			{
+				FormationSize	150
+
+				TFBot
+				{
+					Template	T_TFBot_LRHeavyGiant_Heater
+					Skill		Hard
+					Tag			MoveTo_ControlPoints
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRPyroGiant_GasPasser
+					Skill		Hard
+				}
+			}
+		}
+
+		WaveSpawn	// Group 1 Support
+		{
+			Support				1
+			Where				BotSpawn
+			SpawnCount			2
+			MaxActive			2
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRPyro_MeleeAntiMedic
+				Skill		Expert
+			}
+		}
+
+		//
+		// Group 1 can spawn 12 bots, 4 support bots, 3 mission bots
+		//
+		WaveSpawn	// Group 2
+		{
+			TotalCurrency		150	//25 credits each
+			Name				W7-Group2
+			Where				BotSpawn_Large
+			TotalCount			6
+			SpawnCount			0
+			MaxActive			2
+			WaitForAllDead		W7-Group1
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRPyroGiant_Phlogistinator
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		WaveSpawn	// Group 2
+		{
+			TotalCurrency		225	//25 credits each
+			Name				W7-Group2
+			Where				BotSpawn_Large
+			TotalCount			9
+			SpawnCount			3
+			MaxActive			6
+			WaitForAllDead		W7-Group1
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	10
+
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_LRHeavyGiant_BrassBeast
+					Skill		Expert
+					Tag			MoveTo_ControlPoints
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRSoldierGiant_Spammer
+					Skill		Expert
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRSoldierGiant_Spammer
+					Skill		Expert
+				}
+			}
+		}
+
+		WaveSpawn	// Group 2
+		{
+			TotalCurrency		125	//25 credits each
+			Name				W7-Group2
+			Where				BotSpawn_Large
+			TotalCount			5
+			SpawnCount			1
+			MaxActive			5
+			WaitForAllDead		W7-Group1
+			WaitBeforeStarting	20
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRDemoGiant_MeleeChoppingCharger
+				Skill		Hard
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		//
+		// Group 2 can spawn 13 bots, 4 support bots, 3 mission bots
+		//
+		WaveSpawn	// Group 3
+		{
+			TotalCurrency		150	//25 credits each
+			Name				W7-Group3
+			Where				BotSpawn_Large
+			TotalCount			6
+			SpawnCount			3
+			MaxActive			3
+			WaitForAllDead		W7-Group2
+			WaitBetweenSpawns	10
+
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_LRSoldierGiant_LaserCannon
+					Skill		Expert
+					Tag			MoveTo_ControlPoints
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRDemoGiant_BurstBomber
+					Skill		Expert
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRDemoGiant_LooseCannon
+					Skill		Expert
+				}
+			}
+		}
+
+		WaveSpawn	// Group 3
+		{
+			TotalCurrency		100	//25 credits each
+			Name				W7-Group3
+			Where				BotSpawn_Large
+			TotalCount			4
+			SpawnCount			2
+			MaxActive			4
+			WaitForAllDead		W7-Group2
+			WaitBetweenSpawns	10
+
+			Squad
+			{
+				FormationSize	150
+
+				TFBot
+				{
+					Template	T_TFBot_LRHeavyGiant_Heater
+					Skill		Expert
+					Tag			MoveTo_ControlPoints
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRPyroGiant_GasPasser
+					Skill		Expert
+				}
+			}
+		}
+
+		WaveSpawn	// Group 3
+		{
+			TotalCurrency		50	//10 credits each
+			Name				W7-Group3
+			Where				BotSpawn_Large
+			TotalCount			10
+			SpawnCount			2
+			MaxActive			2
+			WaitForAllDead		W7-Group2
+			WaitBetweenSpawns	10
+
+			TFBot
+			{
+				Template	T_TFBot_LRHeavy_SlowOnHit
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+			}
+		}
+
+		//
+		// Group 3 can spawn 9 bots, 4 support bots, 3 mission bots
+		//
+		// Dummy Spawner : Flanker Icon
+		WaveSpawn
+		{
+			Support		1
+			SpawnCount	0
+
+			TFBot
+			{
+				ClassIcon	LRFlanker
+			}
+		}
+
+		WaveSpawn	// Flankers
+		{
+			Support				Limited
+			Where				BotSpawn_Flanker
+			TotalCount			18
+			SpawnCount			2
+			MaxActive			2
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	15
+
+			RandomChoice
+			{
+				TFBot
+				{
+					Template	T_TFBot_LRScout_Flanker
+					Skill		Expert
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRPyro_Flanker
+					Skill		Expert
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRHeavy_Flanker
+					Skill		Normal
+				}
+			}
+		}
+
+		// Dummy Spawner : Ranomized Spy Icon
+		WaveSpawn
+		{
+			Support		1
+			SpawnCount	0
+
+			TFBot
+			{
+				ClassIcon	spy_random
+			}
+		}
+
+		// Dummy Spawner : Ranomized Sniper Icon
+		WaveSpawn
+		{
+			Support		1
+			SpawnCount	0
+
+			TFBot
+			{
+				ClassIcon	sniper_random
+			}
+		}
+	}
+
+	Mission
+	{
+		Objective			Spy
+		Where				BotSpawn_Flanker
+		BeginAtWave			6
+		RunForThisManyWaves	1
+		InitialCooldown		10
+		CooldownTime		10
+		DesiredCount		1
+
+		RandomChoice
+		{
+			TFBot
+			{
+				Template	T_TFBot_LRSpy_SpeedOnKill
+				ClassIcon	spy_random
+				Skill		Expert
+			}
+
+			TFBot
+			{
+				Template	T_TFBot_LRSpy_DisguiseOnKill
+				ClassIcon	spy_random
+				Skill		Expert
+			}
+		}
+	}
+
+	Mission
+	{
+		Objective			Sniper
+		Where				BotSpawn_Flanker
+		BeginAtWave			6
+		RunForThisManyWaves	1
+		InitialCooldown		30
+		CooldownTime		20
+		DesiredCount		1
+
+		RandomChoice
+		{
+			TFBot
+			{
+				Template	T_TFBot_LRSniper_MiniCrit
+				ClassIcon	sniper_random
+				Skill		Hard
+			}
+
+			TFBot
+			{
+				Template	T_TFBot_LRSniper_AntiMaterial
+				ClassIcon	sniper_random
+				Skill		Hard
+			}
+		}
+	}
+
+	Mission
+	{
+		Objective			Engineer
+		Where				BotSpawn_Flanker
+		BeginAtWave			6
+		RunForThisManyWaves	1
+		InitialCooldown		10
+		CooldownTime		10
+		DesiredCount		1
+
+		TFBot
+		{
+			Template	T_TFBot_LREngineer_FastSentryFirerate
+			Skill		Expert
+		}
+	}
+
+	//Wave 8 : Final Wave, Boss Fight	(Base + Prior Waves' A+ = 8,300 credits)
+	///////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		InitWaveOutput
+		{
+			Target	OnInit_Standard
+			Action	InValue
+			Param	Volcano
+		}
+
+		StartWaveOutput
+		{
+			Target	OnWaveStart
+			Action	Trigger
+		}
+
+		DoneOutput
+		{
+			Target	OnWaveEnd
+			Action	Trigger
+		}
+
+		WaveSpawn	// Boss Group
+		{
+			TotalCurrency	500
+			Where			BotSpawn_Large
+			Name			W8-TitanGroup
+			TotalCount		1
+			SpawnCount		1
+			MaxActive		1
+
+			TFBot
+			{
+				Template	T_TFBot_LRHeavy_Titan_Deflection
+				Skill		Normal
+				Tag			MoveTo_ControlPoints
+				Tag			MoveTo_BossPosition
+			}
+		}
+
+		WaveSpawn	// Boss Group
+		{
+			TotalCurrency		500
+			Where				BotSpawn_Large
+			Name				W8-TitanGroup
+			TotalCount			1
+			SpawnCount			1
+			MaxActive			1
+			WaitBeforeStarting	1
+
+			TFBot
+			{
+				Template	T_TFBot_LRSoldierTitan_DirectHit
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+				Tag			MoveTo_BossPosition
+			}
+		}
+
+		WaveSpawn	// Boss Group
+		{
+			TotalCurrency		500
+			Where				BotSpawn_Large
+			Name				W8-TitanGroup
+			TotalCount			1
+			SpawnCount			1
+			MaxActive			1
+			WaitBeforeStarting	2
+
+			TFBot
+			{
+				Template	T_TFBot_LRDemoTitan_CannonBomb
+				Skill		Expert
+				Tag			MoveTo_ControlPoints
+				Tag			MoveTo_BossPosition
+			}
+		}
+
+		//
+		// Group 1 can spawn 3 bots, 6 support bots, 6 mission bots
+		//
+		// Dummy Spawner : Flanker Icon
+		WaveSpawn
+		{
+			Support		1
+			SpawnCount	0
+
+			TFBot
+			{
+				ClassIcon	LRFlanker
+			}
+		}
+
+		WaveSpawn	// Flankers
+		{
+			Support				1
+			Where				BotSpawn_Flanker
+			SpawnCount			3
+			MaxActive			6
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	10
+
+			RandomChoice
+			{
+				TFBot
+				{
+					Template	T_TFBot_LRScout_Flanker
+					Skill		Expert
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRPyro_Flanker
+					Skill		Expert
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRHeavy_Flanker
+					Skill		Normal
+				}
+
+				TFBot
+				{
+					Template	T_TFBot_LRPyro_Flanker_AntiMedic
+					Skill		Expert
+				}
+			}
+		}
+
+		// Dummy Spawner : Ranomized Spy Icon
+		WaveSpawn
+		{
+			Support		1
+			SpawnCount	0
+
+			TFBot
+			{
+				ClassIcon	spy_random
+			}
+		}
+
+		// Dummy Spawner : Ranomized Sniper Icon
+		WaveSpawn
+		{
+			Support		1
+			SpawnCount	0
+
+			TFBot
+			{
+				ClassIcon	sniper_random
+			}
+		}
+	}
+
+	Mission
+	{
+		Objective			Spy
+		Where				BotSpawn_Flanker
+		BeginAtWave			7
+		RunForThisManyWaves	1
+		CooldownTime		15
+		DesiredCount		2
+
+		RandomChoice
+		{
+			TFBot
+			{
+				Template	T_TFBot_LRSpy_SpeedOnKill
+				ClassIcon	spy_random
+				Skill		Expert
+			}
+
+			TFBot
+			{
+				Template	T_TFBot_LRSpy_DisguiseOnKill
+				ClassIcon	spy_random
+				Skill		Expert
+			}
+		}
+	}
+
+	Mission
+	{
+		Objective			Sniper
+		Where				BotSpawn
+		BeginAtWave			7
+		RunForThisManyWaves	1
+		CooldownTime		12
+		DesiredCount		2
+
+		RandomChoice
+		{
+			TFBot
+			{
+				Template	T_TFBot_LRSniper_MiniCrit
+				ClassIcon	sniper_random
+				Skill		Hard
+			}
+
+			TFBot
+			{
+				Template	T_TFBot_LRSniper_AntiMaterial
+				ClassIcon	sniper_random
+				Skill		Hard
+			}
+		}
+	}
+
+	Mission
+	{
+		Objective			Engineer
+		Where				BotSpawn_Flanker
+		BeginAtWave			7
+		RunForThisManyWaves	1
+		CooldownTime		10
+		DesiredCount		1
+
+		TFBot
+		{
+			Template	T_TFBot_LREngineer_FastSentryFirerate
+			Skill		Expert
+		}
+	}
+}
+// By Team Reshape (2026)

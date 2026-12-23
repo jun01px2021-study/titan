@@ -30,6 +30,8 @@ const LISTED =
 const ZEUS_COPY = [
 	"materials/hud/leaderboard_class_heavy_ludmila_herp.vtf",
 	"materials/hud/leaderboard_class_scout_fan_push.vtf",
+	"materials/hud/leaderboard_class_sniper_bow_spammer.vmt",
+	"materials/hud/leaderboard_class_sniper_bow_spammer.vtf",
 	"materials/hud/leaderboard_class_tank_uber.vmt",
 	"materials/hud/leaderboard_class_tank_uber.vtf",
 ];
@@ -43,7 +45,7 @@ describe("mode-mvm-additions.txt on the MvM servers (#805)", () => {
 		expect(block).toContain('. "$G/server/setup-mvm-additions.sh"');
 	});
 
-	test("the FastDL hash column is on the four names whose FastDL copy differs, lower case paths", () => {
+	test("the FastDL hash column is on the six names whose FastDL copy differs, lower case paths", () => {
 		const rows = read(join(ROOT, ADDITIONS_PATH))
 			.split("\n")
 			.filter((line) => line && !line.startsWith("#"))

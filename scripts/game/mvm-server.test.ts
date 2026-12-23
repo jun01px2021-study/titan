@@ -2,33 +2,20 @@
 // popfiles setup.sh installs, and the defender count from server.env to
 // TF2's own MvM limits. Source pins. `bun run game:test`.
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { readPulled } from "./gen-missions";
+import { GAME, pulled, read, rotation, STOCK_MVM } from "./mvm-rotation";
 
 const SUBTITLE = /^"[^"/]+"\s+"(?<text>[^"]+)"$/u;
 const BASE_LINE = /^#base\s+(?<base>\S+)/gmu;
-const GAME = join(import.meta.dir, "..", "..", "game");
-const read = (rel: string) =>
-	readFileSync(join(GAME, rel), "utf8").replaceAll("\r\n", "\n");
 
-const STOCK_MVM = [
-	"mvm_decoy",
-	"mvm_coaltown",
-	"mvm_mannworks",
-	"mvm_bigrock",
-	"mvm_mannhattan",
-	"mvm_rottenburg",
-	"mvm_ghost_town",
-];
 // hamn's New Version remakes, not redmyclan's originals (titantf/titan#643).
 const NEW_VERSION = /^mvm_ma_ep\d+(?:b\d?)?_3_v\d+a?$/u;
 const STAC_INTERP_OFF = /^stac_max_interp_ms "0"$/mu;
 const CHANNEL_LIMIT = /^net_chan_limit_msec "1000"$/mu;
 const COMMAND_LIMIT = /^sv_maxusrcmdprocessticks "24"$/mu;
 const AOT_MAP = /^(cp|ctf|koth|2koth|pl)_[a-z0-9_]+$/;
-const POP_EXT = /\.pop$/u;
 // mvm_<map>_<difficulty>_<mission> (#1151): the map a popfile is for.
 const MISSION_PART = /_(?:nor|int|adv|exp)_[a-z0-9_-]+$/u;
 // titan-episodes: the settings a map may set itself (#643).
@@ -37,16 +24,10 @@ const QUOTED = /"(?<name>\w+)"/gu;
 // gamedata/titan-episodes.txt: the pointer size of each server (#643).
 const POINTER_32 = /"linux"\s+"4"/u;
 const POINTER_64 = /"linux64"\s+"8"/u;
-const rotation = read("server/rotations/mvm.txt")
-	.split("\n")
-	.map((line) => line.split("//")[0].trim())
-	.filter(Boolean);
 const popfiles = readdirSync(join(GAME, "custom/mvm/population"))
 	.filter((name) => name.endsWith(".pop"))
 	.map((name) => name.slice(0, -".pop".length));
 const machineAttacks = rotation.filter((map) => map.startsWith("mvm_ma_"));
-// Machine Attacks maps out of play (missions-pulled.txt, #936): out of the rotation, files kept for a fix.
-const pulled = readPulled(read("custom/mvm/missions-pulled.txt"));
 const shelved = popfiles
 	.filter((pop) => pulled.has(pop.toLowerCase()))
 	.map((pop) => pop.replace(MISSION_PART, ""));
@@ -107,48 +88,6 @@ describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 			}
 			expect(text.toLowerCase()).not.toContain("customupgradesfile");
 		}
-	});
-});
-
-// titantf/titan#59: the old titan MvM servers' community maps.
-describe("community MvM maps", () => {
-	const folder = "custom/mvm/population-community";
-	// #962: Potato's Memes vs Machines missions count too (tf/custom/potato-memes).
-	const files = [
-		...readdirSync(join(GAME, folder)),
-		...readdirSync(join(GAME, "custom/mvm/potato-memes/scripts/population")),
-	];
-	// A mission out of play (missions-pulled.txt) needs no map: a map with only such missions leaves the rotation (#708).
-	const missions = files.filter(
-		(name) =>
-			name.startsWith("mvm_") &&
-			!pulled.has(name.replace(POP_EXT, "").toLowerCase())
-	);
-	const community = rotation.filter(
-		(map) =>
-			map.startsWith("mvm_") &&
-			!map.startsWith("mvm_ma_") &&
-			!STOCK_MVM.includes(map)
-	);
-
-	test("every community map has a mission, every mission a map", () => {
-		expect(community.length).toBeGreaterThan(150);
-		for (const map of community) {
-			expect(missions.some((name) => name.includes(map))).toBe(true);
-		}
-		// A Memes vs Machines mission can be for a stock map (#962).
-		for (const name of missions) {
-			expect(
-				community.some((map) => name.includes(map)) ||
-					STOCK_MVM.some((map) => name.startsWith(`${map}_`))
-			).toBe(true);
-		}
-	});
-
-	test("setup.sh installs them", () => {
-		expect(read("server/setup.sh")).toContain(
-			'tf2_install "$G"/custom/mvm/population-community/*.pop "$TF/scripts/population/"'
-		);
 	});
 });
 

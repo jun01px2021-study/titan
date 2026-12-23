@@ -18,12 +18,59 @@
 import type { PickValue } from "./rules";
 
 export const STILL_PICKS: Readonly<Record<string, PickValue>> = {
+	mvm_30wave_of_the_dead: [
+		"gamebanana:74397#50656a0ab8918.jpg",
+		"gamebanana:74397#506569ff13a5e.jpg",
+	],
+	mvm_5gorge_cp: [
+		"gamebanana:74398#576503fc92a92.jpg",
+		"gamebanana:74398#5765040307326.jpg",
+	],
+	mvm_adventure_of_30wave_ep1: [
+		"gamebanana:74354#58bbc810a8875.jpg",
+		"gamebanana:74354#58bbc80d8dd3a.jpg",
+		"gamebanana:74354#58bbc80b45313.jpg",
+	],
+	mvm_adventure_of_30wave_ep2: [
+		"gamebanana:74355#58bd623116384.jpg",
+		"gamebanana:74355#58bd62312bfe7.jpg",
+		"gamebanana:74355#58bd6225a2aac.jpg",
+	],
+	mvm_adventure_of_30wave_ep3: [
+		"gamebanana:74353#58c526d0b8de8.jpg",
+		"gamebanana:74353#58c526cf97f34.jpg",
+		"gamebanana:74353#58c526c85b699.jpg",
+	],
+	mvm_adventure_of_30wave_ep4: [
+		"gamebanana:74356#58d4bf1e8bacf.jpg",
+		"gamebanana:74356#58d4bf0e277b0.jpg",
+		"gamebanana:74356#58d4bf1f28af0.jpg",
+	],
+	mvm_adventure_of_30wave_ep5: [
+		"gamebanana:74357#58db85693cd4d.jpg",
+		"gamebanana:74357#58db85696c1b6.jpg",
+		"gamebanana:74357#58db856178970.jpg",
+	],
 	mvm_airdrop_rc3: "capture",
 	mvm_citytower: "capture",
+	mvm_coaltownxma: [
+		"gamebanana:74405#5836432d6ad26.jpg",
+		"gamebanana:74405#5836432cebb28.jpg",
+		"gamebanana:74405#5836432dbf7b3.jpg",
+	],
+	mvm_damway: "workshop:1812067494",
 	mvm_decooooooooooooooy_vs: "capture",
+	mvm_decoyxma: "gamebanana:74414#56dc9c7f6c083.jpg",
 	mvm_dragons_peak_a7: "capture",
 	mvm_hellgate: "capture",
 	mvm_isolation_rc3: "wiki:Mvm_isolation_rc1_01.jpg",
+	mvm_killing_fortress2: [
+		"gamebanana:74429#53c29f6ee430e.jpg",
+		"gamebanana:74429#53c29f971cae1.jpg",
+	],
+	mvm_lainos_rc17: "workshop:3554508804",
+	mvm_lainoween_rc1: "workshop:3594429113",
+	mvm_lastresort: "workshop:3557315654",
 	mvm_lotofdamage: "capture",
 	mvm_ma_ep10_3_v4: [
 		"gamebanana:347594#61d15f8ead9d5.jpg",
@@ -109,9 +156,26 @@ export const STILL_PICKS: Readonly<Record<string, PickValue>> = {
 		"gamebanana:347593#61d15f1c6673a.jpg",
 		"gamebanana:347593#61d15f1be15dc.jpg",
 	],
+	mvm_mannworksxma: [
+		"gamebanana:74440#56e69eb722b89.jpg",
+		"gamebanana:74440#56e69ebb64b50.jpg",
+		"gamebanana:74440#56e69eb89f5f4.jpg",
+	],
+	mvm_moonworks: "workshop:3804034257",
+	mvm_nightport: "workshop:2814738912",
 	mvm_origins: "capture",
+	mvm_roboscape: [
+		"gamebanana:74446#5a2c84183ad08.jpg",
+		"gamebanana:74446#5a2c82f365da4.jpg",
+	],
+	mvm_rottenburg_night: [
+		"gamebanana:74460#5af6c46e69ff9.jpg",
+		"gamebanana:74460#5af6c46e4524e.jpg",
+	],
+	mvm_rottenburgrainy: "workshop:1540680233",
 	mvm_roughneck: "capture",
 	mvm_sanctum_fortress_a5: "capture",
+	mvm_snowwharf_b1: "workshop:3540045735",
 	mvm_stratosphere_a2: "capture",
 	mvm_superdespacito2turbo: "capture",
 	mvm_teien_rc6: "capture",

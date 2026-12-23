@@ -1,0 +1,888 @@
+#base robot_giant.pop
+#base robot_standard.pop
+#base robot_gatebot.pop
+#base robot_snowwharf.pop
+
+WaveSchedule
+{
+	StartingCurrency		600
+	RespawnWaveTime 		7
+	CanBotsAttackWhileInSpawnRoom no
+	Advanced	0
+	Mission // sentry buster
+	{
+		Objective DestroySentries
+
+		InitialCooldown 5
+		Where spawnbot_left_0
+		Where spawnbot_left_1
+		BeginAtWave 1
+		RunForThisManyWaves 9
+
+		CooldownTime 20            
+
+        TFBot
+		{
+			Template T_TFBot_SentryBuster
+        }
+	}
+	Mission // Sniper - wave 2
+	{
+		Objective Sniper
+
+		InitialCooldown 45
+		Where spawnbot_mission_sniper
+		BeginAtWave 2
+		RunForThisManyWaves 1
+		CooldownTime 30
+		DesiredCount 2
+
+		TFBot
+		{
+			Template T_TFBot_Sniper_Dockyard_Heatmaker
+		}
+	}
+	Mission // Spy - wave 3
+	{
+		Objective Spy  
+
+		InitialCooldown 35
+		Where spawnbot_mission_spy
+		BeginAtWave 3
+		RunForThisManyWaves 1
+		CooldownTime 40
+		DesiredCount 4
+
+		TFBot
+		{
+			Template T_TFBot_Spy_Dockyard
+		}
+	}
+	Mission // Engineer - wave 4
+	{
+		Objective Engineer  
+
+		InitialCooldown 60
+		Where spawnbot_flank_left
+		Where spawnbot_flank_right
+		BeginAtWave 4
+		RunForThisManyWaves 1
+		CooldownTime 60
+		DesiredCount 1
+
+		TFBot
+		{
+			Template T_TFBot_Engineer_Dockyard_Sentry_Teleporter 
+		}
+	}
+	Mission // Spy - wave 6
+	{
+		Objective Spy  
+
+		InitialCooldown 50
+		Where spawnbot_mission_spy
+		BeginAtWave 6
+		RunForThisManyWaves 1
+		CooldownTime 45
+		DesiredCount 2
+
+		TFBot
+		{
+			Template T_TFBot_Spy_Dockyard
+		}
+	}
+	Mission // Sniper - wave 5
+	{
+		Objective Sniper
+
+		InitialCooldown 45
+		Where spawnbot_mission_sniper
+		BeginAtWave 5
+		RunForThisManyWaves 1
+		CooldownTime 45
+		DesiredCount 2
+
+		TFBot
+		{
+			Template T_TFBot_Sniper_Sydney_Sleeper
+		}
+	}
+	Wave //Wave 1, heavy shotguns, demos, scout fish, and snipersmg 600 right
+	{
+		InitWaveOutput
+			{
+				Target entry_mid_relay
+				Action Trigger
+			}
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_relay
+				Action trigger
+			}
+		Checkpoint Yes
+		WaveSpawn	//1a fish scout
+		{
+			Name "wave01a"
+			Where spawnbot_mid_0
+			Where spawnbot_mid_1
+			TotalCount 36
+			MaxActive 8
+			SpawnCount 4
+			WaitBetweenSpawns 8
+			WaitBeforeStarting 2
+			TotalCurrency 160
+			TFBot
+			{
+				Template T_TFGateBot_Scout_Dockyard_FishGnome
+			}
+		}
+		WaveSpawn	//1b Heavy shotty
+		{
+			Name "wave01b"
+			//WaitForAllSpawned "wave06f"
+			Where spawnbot_mid_0
+			Where spawnbot_mid_1
+			TotalCount 24
+			MaxActive 8
+			SpawnCount 4
+			WaitBetweenSpawns 8
+			WaitBeforeStarting 3
+			TotalCurrency 180
+			TFBot
+			{
+				Template T_TFGateBot_Heavyweapons_Dockyard_Business
+			}
+		}
+		WaveSpawn	//1c demo
+		{
+			Name "wave01c"
+			WaitForAllSpawned "wave01b"
+			Where spawnbot_mid_0
+			Where spawnbot_mid_1
+			TotalCount 24
+			MaxActive 12
+			SpawnCount 3
+			WaitBetweenSpawns 8
+			WaitBeforeStarting 4
+			TotalCurrency 160
+			TFBot
+			{
+				Template T_TFBot_Demoman_Dockyard_Easy
+			}
+		}
+		WaveSpawn	//1c smg squad
+		{
+			Name "wave01support1"
+			//WaitForAllSpawned "wave01b"
+			Where spawnbot_mid_0
+			Where spawnbot_mid_1
+			TotalCount 8
+			MaxActive 4
+			SpawnCount 2
+			WaitBetweenSpawns 8
+			WaitBeforeStarting 12
+			TotalCurrency 160
+			Support 1
+			TFBot
+			{
+				Template T_TFBot_Sniper_Dockyard_Carbine
+			}
+		}
+	}
+	Wave /////Wave 2, gas+smg, pyros, demos, Giant soldier, Tank 900 currency 
+	{
+		InitWaveOutput
+			{
+				Target entry_left_relay
+				Action Trigger
+			}
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_relay
+				Action trigger
+			}
+		Checkpoint Yes
+		WaveSpawn	//2a pyro wm1 squad 
+		{
+			Name "wave02a1"
+			Where spawnbot_left_0
+			Where spawnbot_left_1
+			TotalCount 48
+			MaxActive 12
+			SpawnCount 4
+			WaitBetweenSpawns 8
+			WaitBeforeStarting 2
+			TotalCurrency 200
+			
+			TFBot
+			{
+				Template T_TFGateBot_Pyro_Dockyard_Easy
+			}
+		}
+		//WaveSpawn	//2a Giant soldiers
+		//{
+		//	Name "wave02a2"
+		//	Where spawnbot_left_0
+		//	Where spawnbot_left_1
+		//	TotalCount 4
+		//	MaxActive 2
+		//	SpawnCount 1
+		//	WaitBetweenSpawns 12
+		//	WaitBeforeStarting 12
+		//	TotalCurrency 200
+		//	
+		//	TFBot
+		//	{
+		//		Template T_TFBot_Giant_Soldier
+		//	}
+		//}
+		WaveSpawn	//2b gas smg squad 
+		{
+			Name "wave02support1"
+			Where spawnbot_flank_left
+			TotalCount 8
+			MaxActive 4
+			SpawnCount 2
+			WaitBetweenSpawns 6
+			WaitBeforeStarting 12
+			TotalCurrency 200
+			Support 1
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Pyro_Dockyard_GasPasser
+					BehaviorModifiers push
+				}
+				TFBot
+				{
+					Template T_TFBot_Sniper_Dockyard_Carbine
+					BehaviorModifiers push
+				}
+			}
+		}
+		WaveSpawn //WAVE 02c Tank spawn after time
+		{
+			Name "wave02b1"
+			//WaitForAllSpawned "wave02a"
+			TotalCount 1
+			WaitBeforeStarting 36
+			TotalCurrency 400
+
+			FirstSpawnOutput                                                                                                                                                            
+			
+			{
+				Target boss_spawn_relay_main                                           
+				Action Trigger                         
+			}
+
+			Tank
+			{
+				Health 20000
+				Speed 75
+				Name "tankboss"
+				Skin 1
+				StartingPathTrackNode "tank_path_a_1"
+
+				OnKilledOutput                                  
+				{
+					Target boss_dead_relay
+					Action Trigger                         
+				}
+				
+				OnBombDroppedOutput                             
+				{
+					Target boss_deploy_relay 
+					Action Trigger                         
+				}
+			}
+		}
+		WaveSpawn	//2d demoman
+		{
+			Name "wave02b2"
+			WaitForAllSpawned "wave02a1"
+			Where spawnbot_left_0
+			Where spawnbot_left_1
+			TotalCount 24
+			MaxActive 12
+			SpawnCount 4
+			WaitBetweenSpawns 10
+			WaitBeforeStarting 2
+			TotalCurrency 100
+			TFBot
+			{
+				Template T_TFBot_Demoman_Dockyard_Easy
+			}
+		}
+	}
+	Wave //Wave 3, Spy Boss + heavy friends, sol kritz, heavy, scout support 1000
+	{
+		InitWaveOutput
+		{
+			Target entry_right_relay
+			Action Trigger
+		}
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		DoneOutput					
+		{
+			Target wave_finished_relay
+			Action trigger
+		}
+		Checkpoint Yes
+		WaveSpawn		//Heavies
+		{	
+			Name "wave03a1"
+			Where spawnbot_right_0
+			Where spawnbot_right_1
+			TotalCount 12
+			MaxActive 8
+			SpawnCount 2
+			WaitBetweenSpawns 12
+			WaitBeforeStarting 2
+			TotalCurrency 300
+			TFBot
+			{
+				Template T_TFBot_Heavyweapons_Dockyard_FastHeavy
+			}
+
+		}
+		WaveSpawn	///Demoman
+		{	
+			Name "wave03b1"
+			WaitForAllSpawned "wave03a1"
+			Where spawnbot_right_0
+			Where spawnbot_right_1
+			TotalCount 42
+			MaxActive 12
+			SpawnCount 3
+			WaitBetweenSpawns 12
+			WaitBeforeStarting 2
+			TotalCurrency 350
+			
+			TFBot
+			{
+				Template T_TFBot_Demoman_Dockyard_Easy
+			}
+
+		}
+		WaveSpawn	///Kritzkrieg medic + soldier squad
+		{	
+			Name "wave03b2"
+			WaitForAllSpawned "wave03a1"
+			Where spawnbot_right_0
+			Where spawnbot_right_1
+			TotalCount 12
+			MaxActive 4
+			SpawnCount 4
+			WaitBetweenSpawns 12
+			WaitBeforeStarting 4
+			TotalCurrency 350
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Soldier_Dockyard_Concheror
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_Dockyard_Kritz
+				}
+
+			}
+		}
+		WaveSpawn
+		{	
+			Name "wave03c1"
+			WaitForAllSpawned "wave03b2"
+			Where spawnbot_right_0
+			Where spawnbot_right_1
+			TotalCount 3
+			MaxActive 3
+			SpawnCount 3
+			WaitBetweenSpawns 5
+			WaitBeforeStarting 5
+			TotalCurrency 350
+			Squad
+			{
+				ShouldPreserveSquad 1
+				TFBot
+				{
+					Template T_TFBot_Heavyweapons_Dockyard_FastHeavy
+				}
+				TFBot
+				{
+					Template T_TFBot_Heavyweapons_Dockyard_FastHeavy
+				}
+				TFBot
+				{
+					Template T_TFBot_BossSpy_Dockyard
+				}
+			}
+		}
+		WaveSpawn
+		{	
+			Name "wave03support1"
+			Where spawnbot_right_0
+			Where spawnbot_right_1
+			TotalCount 32
+			MaxActive 4
+			SpawnCount 2
+			WaitBetweenSpawns 12
+			WaitBeforeStarting 16
+			TotalCurrency 350
+			Support 1
+			TFBot
+			{
+				Class Scout
+				Skill Normal
+				WeaponRestrictions PrimaryOnly
+			}
+				
+		}
+	}
+	Wave //Wave 4, heavy shotguns, demos, scout fish, and snipersmg 1200
+	{
+		InitWaveOutput
+			{
+				Target entry_midright_relay
+				Action Trigger
+			}
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_relay
+				Action trigger
+			}
+		Checkpoint Yes
+		//WaveSpawn
+	
+//		WaveSpawn		//Support scouts						
+//		{
+//			Name "wave04support1"
+//			Where spawnbot_flank_right							
+//			TotalCount 4										// For a support WaveSpawn, this number is used to divide the currency. In this case, only the first 4 support bots will drop currency, yet an infinite number of bots may be spawned.					
+//			MaxActive 4											
+//			SpawnCount 2									
+//			WaitBeforeStarting 12								
+//			WaitBetweenSpawns 12						
+//			TotalCurrency 200	
+//			Support 1											// Sets this WaveSpawn as support.	
+//			TFBot
+//			{
+//				Class Scout
+//				Skill Normal
+//				WeaponRestrictions PrimaryOnly
+//			}
+//		}
+		
+		WaveSpawn
+		{
+			Name "wave04a1"
+			Where spawnbot_right_0
+			Where spawnbot_right_1
+			TotalCount 16
+			MaxActive 8
+			SpawnCount 4
+			WaitBetweenSpawns 16
+			WaitBeforeStarting 3
+			TotalCurrency 250
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Heavyweapons_Dockyard_FastHeavy
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_Dockyard_QuickUber
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_Dockyard_QuickUber
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_Dockyard_QuickUber
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave04a2"
+			Where spawnbot_mid_0
+			Where spawnbot_mid_1
+			TotalCount 	40
+			MaxActive 	8
+			SpawnCount 	4
+			WaitBetweenSpawns	8
+			WaitBeforeStarting 	3
+			TFBot 
+				{
+					Class Scout
+					Skill Hard
+					WeaponRestrictions PrimaryOnly
+				}
+		
+		}
+		WaveSpawn
+		{	
+			Name "wave04b1"
+			WaitForAllSpawned "wave04a1"
+			Where spawnbot_mid_0
+			Where spawnbot_mid_1
+			TotalCount 24
+			MaxActive 8
+			SpawnCount 4
+			WaitBetweenSpawns 8
+			WaitBeforeStarting 2
+			TotalCurrency 350
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Soldier_Dockyard
+				}
+				TFBot
+				{
+					Template T_TFBot_Pyro_Dockyard
+				}
+				TFBot
+				{
+					Template T_TFBot_Pyro_Dockyard
+				}
+				TFBot
+				{
+					Template T_TFBot_Soldier_Dockyard
+				}
+			}
+		}
+		WaveSpawn
+		{	
+			Name "wave04c1"
+			WaitForAllDead "wave04b1"
+			Where spawnbot_right_0
+			Where spawnbot_right_1
+			TotalCount 8
+			MaxActive 4
+			SpawnCount 2
+			WaitBetweenSpawns 16
+			WaitBeforeStarting 4
+			TotalCurrency 250
+			TFBot
+				{
+					Template T_TFBot_Giant_Soldier
+				}
+		}
+		WaveSpawn
+		{	
+			Name "wave04c2"
+			WaitForAllDead "wave04b1"
+			Where spawnbot_right_0
+			Where spawnbot_right_1
+			TotalCount 32
+			MaxActive 6
+			SpawnCount 6
+			WaitBetweenSpawns 8
+			WaitBeforeStarting 2
+			TotalCurrency 350
+			TFBot
+				{
+					Template T_TFBot_Demoman_Knight
+				}
+		}
+	}
+	Wave //Wave 5, giant heavy, punch heavy, demo 1200
+	{
+		InitWaveOutput
+			{
+				Target entry_leftmid_relay
+				Action Trigger
+			}
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_relay
+				Action trigger
+			}
+		Checkpoint Yes
+		//WaveSpawn
+		WaveSpawn
+		{	
+			Name "wave05a1"
+			//WaitForAllSpawned "wave05b"
+			Where spawnbot_mid_0
+			Where spawnbot_mid_1
+			TotalCount 72
+			MaxActive 12
+			SpawnCount 6
+			WaitBetweenSpawns 8
+			WaitBeforeStarting 2
+			TotalCurrency 350
+			TFBot
+				{
+					Template T_TFBot_Demoman_Dockyard_Easy
+				}
+		}
+		WaveSpawn
+		{	
+			Name "wave05a2"
+			//WaitForAllSpawned "wave05b"
+			Where spawnbot_left_0
+			Where spawnbot_left_1
+			TotalCount 6
+			MaxActive 2
+			SpawnCount 1
+			WaitBetweenSpawns 8
+			WaitBeforeStarting 4
+			TotalCurrency 350
+			TFBot
+				{
+					Template T_TFBot_Heavyweapons_Fist
+				}
+		}
+		WaveSpawn
+		{	
+			Name "wave05b1"
+			WaitForAllSpawned "wave05a1"
+			Where spawnbot_mid_0
+			Where spawnbot_mid_1
+			TotalCount 9
+			MaxActive 6
+			SpawnCount 3
+			WaitBetweenSpawns 18
+			WaitBeforeStarting 2
+			TotalCurrency 350
+			Squad
+			{
+				ShouldPreserveSquad 1
+				TFBot
+				{
+					Template T_TFBot_Giant_Dockyard_FastHeavy
+				}
+				TFBot
+				{
+					Template T_TFBot_Soldier_Dockyard_Shotgun
+				}
+				TFBot
+				{
+					Template T_TFBot_Spy_Dockyard_Revolver
+				}
+			}
+		}
+		WaveSpawn
+		{	
+			Name "wave05b2"
+			//WaitForAllSpawned "wave05b"
+			Where spawnbot_mid_0
+			Where spawnbot_mid_1
+			TotalCount 16
+			MaxActive 8
+			SpawnCount 4
+			WaitBetweenSpawns 6
+			WaitBeforeStarting 3
+			TotalCurrency 60
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Demoman_Dockyard_Easy
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_Dockyard_Kritz
+				}
+			}
+		}
+	}
+	Wave //Wave 6, heavy giant, Kritzkrieg Medic + Demoman, Soldier 1200
+	{
+		InitWaveOutput
+			{
+				Target entry_midright_relay
+				Action Trigger
+				
+			}
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_relay
+				Action trigger
+			}
+		Checkpoint Yes
+		WaveSpawn //tank
+		{
+			Name "wave06aTank"
+			TotalCount 1
+			WaitBeforeStarting 1
+			TotalCurrency 300
+			FirstSpawnOutput  
+			{
+				Target boss_spawn_relay_main                                           
+				Action Trigger                         
+			}
+			Tank
+			{
+				Health 20000
+				Speed 75
+				Name "tankboss"
+				StartingPathTrackNode "tank_path_a_1"
+				OnKilledOutput                                  
+				{
+					Target boss_dead_relay
+					Action Trigger                         
+				}
+					
+				OnBombDroppedOutput                             
+				{
+						Target boss_deploy_relay 
+						Action Trigger                         
+				}
+			}	
+		}
+		WaveSpawn
+		{	
+			Name "wave06a2"
+			//WaitForAllDead "wave06a3"
+			Where spawnbot_right_0
+			Where spawnbot_right_1
+			TotalCount 5
+			MaxActive 2
+			SpawnCount 1
+			WaitBetweenSpawns 20
+			WaitBeforeStarting 6
+			TotalCurrency 750
+			TFBot
+				{
+					Template T_TFBot_Giant_Dockyard_FastHeavy
+				}
+		}
+		WaveSpawn
+		{	
+			Name "wave06a3"
+			Where spawnbot_right_0
+			Where spawnbot_right_1
+			TotalCount 30
+			MaxActive 10
+			SpawnCount 5
+			WaitBetweenSpawns 10
+			WaitBeforeStarting 2
+			TotalCurrency 180
+			TFBot
+				{
+					Template T_TFGateBot_Soldier_Normal
+				}
+		}
+		WaveSpawn //tank
+		{
+			Name "wave06bTank"
+			TotalCount 1
+			WaitBeforeStarting 20
+			WaitForAllDead "wave06aTank"
+			TotalCurrency 300
+			FirstSpawnOutput     
+			{
+				Target boss_spawn_relay_alt                                          
+				Action Trigger                         
+			}
+			Tank
+			{
+				Health 22000
+				Speed 75
+				Name "tankboss"
+				StartingPathTrackNode "tank_path_a_1"
+				OnKilledOutput                                  
+				{
+					Target boss_dead_relay
+					Action Trigger                         
+				}
+				OnBombDroppedOutput                             
+				{
+					Target boss_deploy_relay 
+					Action Trigger                         
+				}
+			}	
+		}
+		WaveSpawn
+		{	
+			Name "wave06b1"
+			WaitForAllDead "wave06a3"
+			Where spawnbot_right_0
+			Where spawnbot_right_1
+			TotalCount 20
+			MaxActive 4
+			SpawnCount 2
+			WaitBetweenSpawns 10
+			WaitBeforeStarting 2
+			TotalCurrency 150
+			TFBot
+				{
+					Template T_TFBot_Demoman_Samurai
+				}
+		}
+
+//		WaveSpawn
+//		{	
+//			Name "wave06b3"
+//			WaitForAllDead "wave06a3"
+//			Where spawnbot_right_0
+//			Where spawnbot_right_1
+//			TotalCount 40
+//			MaxActive 6
+//			SpawnCount 6
+//			WaitBetweenSpawns 10
+//			WaitBeforeStarting 2
+//			TotalCurrency 150
+//			
+//			TFBot
+//				{
+//					Class Scout
+//					Skill Hard
+//					WeaponRestrictions PrimaryOnly
+//				}
+//		}
+		
+		WaveSpawn
+		{	
+			Name "wave06support1"
+			Where spawnbot_mid_0
+			Where spawnbot_mid_1
+			TotalCount 10
+			MaxActive 2
+			SpawnCount 2
+			WaitBetweenSpawns 10
+			WaitBeforeStarting 2
+			TotalCurrency 120
+			Support 1
+			TFBot
+				{
+					Template T_TFBot_Heavyweapons_Fist
+				}	
+		}
+	}
+}
