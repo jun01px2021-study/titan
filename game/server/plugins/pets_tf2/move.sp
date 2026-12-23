@@ -94,6 +94,14 @@ void Move_Start(int client, int pet)
 	SetVariantString("self.SetMoveType(8, 0);for(local i=0;i<24;i++)self.SetPoseParameter(i,0.0);"
 		... "local m=self.LookupPoseParameter(\"move_x\");if(m>=0)self.SetPoseParameter(m,1.0)");
 	AcceptEntityInput(pet, "RunScriptCode");
+	// A pose number the model does not have gets a random value from the engine, which then writes a console line
+	// for it in every snapshot (#1580). A real one is always from 0 to 1.
+	for (int i = 0; i < 24; i++)
+	{
+		float pose = GetEntPropFloat(pet, Prop_Send, "m_flPoseParameter", i);
+		if (!(pose >= 0.0 && pose <= 1.0))
+			SetEntPropFloat(pet, Prop_Send, "m_flPoseParameter", 0.0, i);
+	}
 }
 
 /** Stops the entity where it is (its owner is hidden, or may no longer have it). */
