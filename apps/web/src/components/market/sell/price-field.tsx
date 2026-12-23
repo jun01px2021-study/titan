@@ -1,5 +1,6 @@
 "use client";
 
+import { shownName } from "@hype/contracts/colour-codes";
 import { dollarInputToCents } from "@hype/contracts/money";
 import { Button } from "@hype/ui/components/button";
 import { DialogFooter } from "@hype/ui/components/dialog";
@@ -131,7 +132,7 @@ export function PickedItem({
 					tabIndex={-1}
 				>
 					{selected ? (
-						<ColouredText text={selected.item.name} />
+						<ColouredText text={shownName(selected.item)} />
 					) : (
 						"Pick an item to sell"
 					)}

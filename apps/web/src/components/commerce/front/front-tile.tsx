@@ -1,6 +1,7 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { tagPaint } from "@hype/contracts/name-tags";
 import { cn } from "@hype/ui/lib/utils";
 
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
@@ -63,6 +64,7 @@ export function FrontTile({
 					<ItemImg
 						alt={name}
 						className={cn("max-h-32", artRounding(item.type))}
+						color={tagPaint(item)}
 						effect={{ fn: item.effect, type: item.type }}
 						image={item.image}
 						preview={fromMarketItem(item)}
@@ -86,7 +88,11 @@ export function FrontTile({
 				type="button"
 			>
 				{isNew ? <NewMark /> : null}
-				<ItemName className="font-medium text-sm" lines={2} name={item.name} />
+				<ItemName
+					className="font-medium text-sm"
+					lines={2}
+					name={shownName(item)}
+				/>
 				{creator ? (
 					<span className="line-clamp-1 text-muted-foreground text-xs">
 						by {creator}

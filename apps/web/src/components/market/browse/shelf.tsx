@@ -1,6 +1,7 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { tagPaint } from "@hype/contracts/name-tags";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import "./market.css";
 
@@ -88,6 +89,7 @@ export function ShelfCard({
 					<ItemImg
 						alt={plainText(item.name)}
 						className="p-1.5"
+						color={tagPaint(item)}
 						image={item.image}
 						preview={fromMarketItem(item)}
 						quality={item.quality}
@@ -99,7 +101,7 @@ export function ShelfCard({
 					className="truncate pt-1 font-medium text-sm"
 					title={plainText(item.name)}
 				>
-					<ColouredText text={item.name} />
+					<ColouredText text={shownName(item)} />
 				</p>
 				<QualityTag quality={item.quality} />
 				<p className="flex items-center gap-1 pt-2 font-display font-extrabold text-lg uppercase tabular-nums leading-none">

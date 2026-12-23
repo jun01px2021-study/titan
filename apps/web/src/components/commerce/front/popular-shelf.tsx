@@ -1,6 +1,7 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { tagPaint } from "@hype/contracts/name-tags";
 
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { ItemName } from "@/components/items/item-name";
@@ -42,6 +43,7 @@ export function PopularShelf({
 								<ItemImg
 									alt={plainText(item.name)}
 									className={artRounding(item.type)}
+									color={tagPaint(item)}
 									effect={{ fn: item.effect, type: item.type }}
 									image={item.image}
 									preview={fromMarketItem(item)}
@@ -53,7 +55,7 @@ export function PopularShelf({
 								<ItemName
 									className="font-medium text-sm"
 									lines={2}
-									name={item.name}
+									name={shownName(item)}
 								/>
 								<span className="flex flex-wrap items-center gap-x-2">
 									<QualityTag quality={item.quality} />

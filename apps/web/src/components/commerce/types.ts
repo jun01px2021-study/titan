@@ -6,6 +6,8 @@ export type { PurchaseResult } from "@hype/contracts/commerce";
 export type Paged<T> = PageResult<T>;
 
 export interface ShopItem {
+	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
+	colouredName?: string;
 	description: string;
 	/** A text item's `#RRGGBB|text` (item-effects), null for other items. */
 	effect?: string | null;

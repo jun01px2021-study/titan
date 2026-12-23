@@ -125,6 +125,8 @@ const levelRangeSchema = z
 
 /** One shop catalogue item as the server serializes it. */
 export const shopItemSchema = z.object({
+	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
+	colouredName: z.string().optional(),
 	description: z.string(),
 	/** A text item's `#RRGGBB|text` (item-effects), null for other items. */
 	effect: z.string().nullable().optional(),

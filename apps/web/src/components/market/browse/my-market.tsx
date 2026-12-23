@@ -1,5 +1,6 @@
 "use client";
 
+import { shownName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
@@ -97,7 +98,7 @@ function ItemLine({
 				<ItemImage className="size-10 shrink-0" item={item} />
 				<span className="min-w-0">
 					<span className="block truncate font-medium text-sm">
-						{item ? <ColouredText text={item.name} /> : "Unknown item"}
+						{item ? <ColouredText text={shownName(item)} /> : "Unknown item"}
 					</span>
 					{item ? <QualityTag quality={item.quality} /> : null}
 				</span>

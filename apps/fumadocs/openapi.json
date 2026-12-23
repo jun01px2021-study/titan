@@ -23430,6 +23430,7 @@
 													"items": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"effect": {"type":["string","null"]},
 															"featured": {"type":"boolean"},
@@ -23723,6 +23724,7 @@
 													"items": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"effect": {"type":["string","null"]},
 															"featured": {"type":"boolean"},
@@ -24011,6 +24013,7 @@
 													"items": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"effect": {"type":["string","null"]},
 															"featured": {"type":"boolean"},
@@ -24259,6 +24262,7 @@
 													"items": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"effect": {"type":["string","null"]},
 															"featured": {"type":"boolean"},
@@ -32918,6 +32922,7 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"colouredName": {"type":"string"},
 													"description": {"type":"string"},
 													"effect": {"type":["string","null"]},
 													"featured": {"type":"boolean"},
@@ -33021,6 +33026,7 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"colouredName": {"type":"string"},
 													"description": {"type":"string"},
 													"effect": {"type":["string","null"]},
 													"featured": {"type":"boolean"},
@@ -33229,6 +33235,7 @@
 															"items": {
 																"type": "object",
 																"properties": {
+																	"colouredName": {"type":"string"},
 																	"description": {"type":"string"},
 																	"effect": {"type":["string","null"]},
 																	"featured": {"type":"boolean"},
@@ -33300,6 +33307,7 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"colouredName": {"type":"string"},
 													"description": {"type":"string"},
 													"effect": {"type":["string","null"]},
 													"featured": {"type":"boolean"},
@@ -33363,6 +33371,7 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"colouredName": {"type":"string"},
 													"description": {"type":"string"},
 													"effect": {"type":["string","null"]},
 													"featured": {"type":"boolean"},
@@ -73058,6 +73067,7 @@
 													"item": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"function": {"type":"string"},
 															"image": {"type":"string"},
@@ -73105,6 +73115,7 @@
 													"item": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"function": {"type":"string"},
 															"image": {"type":"string"},
@@ -73283,6 +73294,7 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"colouredName": {"type":"string"},
 													"description": {"type":"string"},
 													"function": {"type":"string"},
 													"image": {"type":"string"},
@@ -73361,6 +73373,7 @@
 										"chest": {
 											"type": "object",
 											"properties": {
+												"colouredName": {"type":"string"},
 												"description": {"type":"string"},
 												"function": {"type":"string"},
 												"image": {"type":"string"},
@@ -73399,6 +73412,7 @@
 														"items": {
 															"type": "object",
 															"properties": {
+																"colouredName": {"type":"string"},
 																"description": {"type":"string"},
 																"function": {"type":"string"},
 																"image": {"type":"string"},
@@ -74005,6 +74019,7 @@
 										"item": {
 											"type": "object",
 											"properties": {
+												"colouredName": {"type":"string"},
 												"description": {"type":"string"},
 												"function": {"type":"string"},
 												"image": {"type":"string"},
@@ -74144,6 +74159,7 @@
 										"item": {
 											"type": "object",
 											"properties": {
+												"colouredName": {"type":"string"},
 												"description": {"type":"string"},
 												"function": {"type":"string"},
 												"image": {"type":"string"},
@@ -76136,6 +76152,7 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"colouredName": {"type":"string"},
 													"currency": {"type":"string","enum":["credits","gems"]},
 													"description": {"type":"string"},
 													"effect": {"type":["string","null"]},
@@ -76338,6 +76355,7 @@
 										"item": {
 											"type": "object",
 											"properties": {
+												"colouredName": {"type":"string"},
 												"currency": {"type":"string","enum":["credits","gems"]},
 												"description": {"type":"string"},
 												"effect": {"type":["string","null"]},
@@ -81679,6 +81697,7 @@
 													"item": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"effect": {"type":["string","null"]},
 															"id": {"type":"string"},
@@ -81867,6 +81886,7 @@
 													"item": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"effect": {"type":["string","null"]},
 															"id": {"type":"string"},
@@ -81943,6 +81963,7 @@
 										"item": {
 											"type": "object",
 											"properties": {
+												"colouredName": {"type":"string"},
 												"description": {"type":"string"},
 												"effect": {"type":["string","null"]},
 												"id": {"type":"string"},
@@ -82114,6 +82135,7 @@
 															{
 																"type": "object",
 																"properties": {
+																	"colouredName": {"type":"string"},
 																	"description": {"type":"string"},
 																	"effect": {"type":["string","null"]},
 																	"id": {"type":"string"},
@@ -82167,6 +82189,7 @@
 																"item": {
 																	"type": "object",
 																	"properties": {
+																		"colouredName": {"type":"string"},
 																		"description": {"type":"string"},
 																		"effect": {"type":["string","null"]},
 																		"id": {"type":"string"},
@@ -82286,6 +82309,7 @@
 																{
 																	"type": "object",
 																	"properties": {
+																		"colouredName": {"type":"string"},
 																		"description": {"type":"string"},
 																		"effect": {"type":["string","null"]},
 																		"id": {"type":"string"},
@@ -82577,6 +82601,7 @@
 													"item": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"effect": {"type":["string","null"]},
 															"id": {"type":"string"},
@@ -82652,6 +82677,7 @@
 										"item": {
 											"type": "object",
 											"properties": {
+												"colouredName": {"type":"string"},
 												"description": {"type":"string"},
 												"effect": {"type":["string","null"]},
 												"id": {"type":"string"},
@@ -82763,6 +82789,7 @@
 												{
 													"type": "object",
 													"properties": {
+														"colouredName": {"type":"string"},
 														"description": {"type":"string"},
 														"effect": {"type":["string","null"]},
 														"id": {"type":"string"},
@@ -82849,6 +82876,7 @@
 												{
 													"type": "object",
 													"properties": {
+														"colouredName": {"type":"string"},
 														"description": {"type":"string"},
 														"effect": {"type":["string","null"]},
 														"id": {"type":"string"},
@@ -82960,6 +82988,7 @@
 													"item": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"effect": {"type":["string","null"]},
 															"id": {"type":"string"},
@@ -83042,6 +83071,7 @@
 												{
 													"type": "object",
 													"properties": {
+														"colouredName": {"type":"string"},
 														"description": {"type":"string"},
 														"effect": {"type":["string","null"]},
 														"id": {"type":"string"},
@@ -83156,6 +83186,7 @@
 										"item": {
 											"type": "object",
 											"properties": {
+												"colouredName": {"type":"string"},
 												"description": {"type":"string"},
 												"effect": {"type":["string","null"]},
 												"id": {"type":"string"},
@@ -83214,6 +83245,7 @@
 															{
 																"type": "object",
 																"properties": {
+																	"colouredName": {"type":"string"},
 																	"description": {"type":"string"},
 																	"effect": {"type":["string","null"]},
 																	"id": {"type":"string"},
@@ -83267,6 +83299,7 @@
 																"item": {
 																	"type": "object",
 																	"properties": {
+																		"colouredName": {"type":"string"},
 																		"description": {"type":"string"},
 																		"effect": {"type":["string","null"]},
 																		"id": {"type":"string"},
@@ -83398,6 +83431,7 @@
 															{
 																"type": "object",
 																"properties": {
+																	"colouredName": {"type":"string"},
 																	"description": {"type":"string"},
 																	"effect": {"type":["string","null"]},
 																	"id": {"type":"string"},
@@ -83451,6 +83485,7 @@
 																"item": {
 																	"type": "object",
 																	"properties": {
+																		"colouredName": {"type":"string"},
 																		"description": {"type":"string"},
 																		"effect": {"type":["string","null"]},
 																		"id": {"type":"string"},
@@ -83791,6 +83826,7 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"colouredName": {"type":"string"},
 																			"description": {"type":"string"},
 																			"effect": {"type":["string","null"]},
 																			"id": {"type":"string"},
@@ -83895,6 +83931,7 @@
 															{
 																"type": "object",
 																"properties": {
+																	"colouredName": {"type":"string"},
 																	"description": {"type":"string"},
 																	"effect": {"type":["string","null"]},
 																	"id": {"type":"string"},
@@ -83992,6 +84029,7 @@
 													"item": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"effect": {"type":["string","null"]},
 															"id": {"type":"string"},
@@ -84076,6 +84114,7 @@
 												{
 													"type": "object",
 													"properties": {
+														"colouredName": {"type":"string"},
 														"description": {"type":"string"},
 														"effect": {"type":["string","null"]},
 														"id": {"type":"string"},
@@ -84220,6 +84259,7 @@
 												{
 													"type": "object",
 													"properties": {
+														"colouredName": {"type":"string"},
 														"description": {"type":"string"},
 														"effect": {"type":["string","null"]},
 														"id": {"type":"string"},
@@ -84353,6 +84393,7 @@
 															{
 																"type": "object",
 																"properties": {
+																	"colouredName": {"type":"string"},
 																	"description": {"type":"string"},
 																	"effect": {"type":["string","null"]},
 																	"id": {"type":"string"},
@@ -84468,6 +84509,7 @@
 												{
 													"type": "object",
 													"properties": {
+														"colouredName": {"type":"string"},
 														"description": {"type":"string"},
 														"effect": {"type":["string","null"]},
 														"id": {"type":"string"},
@@ -84657,6 +84699,7 @@
 																				{
 																					"type": "object",
 																					"properties": {
+																						"colouredName": {"type":"string"},
 																						"description": {"type":"string"},
 																						"effect": {"type":["string","null"]},
 																						"id": {"type":"string"},
@@ -84755,6 +84798,7 @@
 																		{
 																			"type": "object",
 																			"properties": {
+																				"colouredName": {"type":"string"},
 																				"description": {"type":"string"},
 																				"effect": {"type":["string","null"]},
 																				"id": {"type":"string"},
@@ -84927,6 +84971,7 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"colouredName": {"type":"string"},
 																			"description": {"type":"string"},
 																			"effect": {"type":["string","null"]},
 																			"id": {"type":"string"},
@@ -85025,6 +85070,7 @@
 															{
 																"type": "object",
 																"properties": {
+																	"colouredName": {"type":"string"},
 																	"description": {"type":"string"},
 																	"effect": {"type":["string","null"]},
 																	"id": {"type":"string"},
@@ -85223,6 +85269,7 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"colouredName": {"type":"string"},
 																			"description": {"type":"string"},
 																			"effect": {"type":["string","null"]},
 																			"id": {"type":"string"},
@@ -85321,6 +85368,7 @@
 															{
 																"type": "object",
 																"properties": {
+																	"colouredName": {"type":"string"},
 																	"description": {"type":"string"},
 																	"effect": {"type":["string","null"]},
 																	"id": {"type":"string"},
@@ -85520,6 +85568,7 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"colouredName": {"type":"string"},
 																			"description": {"type":"string"},
 																			"effect": {"type":["string","null"]},
 																			"id": {"type":"string"},
@@ -85618,6 +85667,7 @@
 															{
 																"type": "object",
 																"properties": {
+																	"colouredName": {"type":"string"},
 																	"description": {"type":"string"},
 																	"effect": {"type":["string","null"]},
 																	"id": {"type":"string"},
@@ -85775,6 +85825,7 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"colouredName": {"type":"string"},
 																			"description": {"type":"string"},
 																			"effect": {"type":["string","null"]},
 																			"id": {"type":"string"},
@@ -85873,6 +85924,7 @@
 															{
 																"type": "object",
 																"properties": {
+																	"colouredName": {"type":"string"},
 																	"description": {"type":"string"},
 																	"effect": {"type":["string","null"]},
 																	"id": {"type":"string"},
@@ -86025,6 +86077,7 @@
 													"item": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"effect": {"type":["string","null"]},
 															"id": {"type":"string"},
@@ -86273,6 +86326,7 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"colouredName": {"type":"string"},
 																					"description": {"type":"string"},
 																					"effect": {"type":["string","null"]},
 																					"id": {"type":"string"},
@@ -86371,6 +86425,7 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"colouredName": {"type":"string"},
 																			"description": {"type":"string"},
 																			"effect": {"type":["string","null"]},
 																			"id": {"type":"string"},
@@ -86510,6 +86565,7 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"colouredName": {"type":"string"},
 																			"description": {"type":"string"},
 																			"effect": {"type":["string","null"]},
 																			"id": {"type":"string"},
@@ -86608,6 +86664,7 @@
 															{
 																"type": "object",
 																"properties": {
+																	"colouredName": {"type":"string"},
 																	"description": {"type":"string"},
 																	"effect": {"type":["string","null"]},
 																	"id": {"type":"string"},
@@ -86737,6 +86794,7 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"colouredName": {"type":"string"},
 													"description": {"type":"string"},
 													"effect": {"type":["string","null"]},
 													"id": {"type":"string"},
@@ -86875,6 +86933,7 @@
 																				{
 																					"type": "object",
 																					"properties": {
+																						"colouredName": {"type":"string"},
 																						"description": {"type":"string"},
 																						"effect": {"type":["string","null"]},
 																						"id": {"type":"string"},
@@ -86973,6 +87032,7 @@
 																		{
 																			"type": "object",
 																			"properties": {
+																				"colouredName": {"type":"string"},
 																				"description": {"type":"string"},
 																				"effect": {"type":["string","null"]},
 																				"id": {"type":"string"},
@@ -87173,6 +87233,7 @@
 													"item": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"effect": {"type":["string","null"]},
 															"id": {"type":"string"},
@@ -87211,6 +87272,7 @@
 													"item": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"effect": {"type":["string","null"]},
 															"id": {"type":"string"},
@@ -87253,6 +87315,7 @@
 													"item": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"effect": {"type":["string","null"]},
 															"id": {"type":"string"},
@@ -87292,6 +87355,7 @@
 													"item": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"effect": {"type":["string","null"]},
 															"id": {"type":"string"},
@@ -87378,6 +87442,7 @@
 															{
 																"type": "object",
 																"properties": {
+																	"colouredName": {"type":"string"},
 																	"description": {"type":"string"},
 																	"effect": {"type":["string","null"]},
 																	"id": {"type":"string"},
@@ -87484,6 +87549,7 @@
 													"item": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"effect": {"type":["string","null"]},
 															"id": {"type":"string"},
@@ -87585,6 +87651,7 @@
 																				{
 																					"type": "object",
 																					"properties": {
+																						"colouredName": {"type":"string"},
 																						"description": {"type":"string"},
 																						"effect": {"type":["string","null"]},
 																						"id": {"type":"string"},
@@ -87653,6 +87720,7 @@
 																				{
 																					"type": "object",
 																					"properties": {
+																						"colouredName": {"type":"string"},
 																						"description": {"type":"string"},
 																						"effect": {"type":["string","null"]},
 																						"id": {"type":"string"},
@@ -87893,6 +87961,7 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"colouredName": {"type":"string"},
 																			"description": {"type":"string"},
 																			"effect": {"type":["string","null"]},
 																			"id": {"type":"string"},
@@ -87961,6 +88030,7 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"colouredName": {"type":"string"},
 																			"description": {"type":"string"},
 																			"effect": {"type":["string","null"]},
 																			"id": {"type":"string"},
@@ -88348,6 +88418,7 @@
 													"item": {
 														"type": "object",
 														"properties": {
+															"colouredName": {"type":"string"},
 															"description": {"type":"string"},
 															"effect": {"type":["string","null"]},
 															"id": {"type":"string"},
@@ -88546,6 +88617,7 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"colouredName": {"type":"string"},
 													"description": {"type":"string"},
 													"effect": {"type":["string","null"]},
 													"id": {"type":"string"},
@@ -121999,6 +122071,7 @@
 															{
 																"type": "object",
 																"properties": {
+																	"colouredName": {"type":"string"},
 																	"description": {"type":"string"},
 																	"effect": {"type":["string","null"]},
 																	"id": {"type":"string"},
@@ -122052,6 +122125,7 @@
 																"item": {
 																	"type": "object",
 																	"properties": {
+																		"colouredName": {"type":"string"},
 																		"description": {"type":"string"},
 																		"effect": {"type":["string","null"]},
 																		"id": {"type":"string"},
@@ -122111,6 +122185,7 @@
 															{
 																"type": "object",
 																"properties": {
+																	"colouredName": {"type":"string"},
 																	"description": {"type":"string"},
 																	"effect": {"type":["string","null"]},
 																	"id": {"type":"string"},

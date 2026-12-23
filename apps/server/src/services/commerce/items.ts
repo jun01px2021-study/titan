@@ -1,5 +1,5 @@
 // Store item helpers: catalogue filters, prices and display formatting.
-import { plainText } from "@hype/contracts/colour-codes";
+import { colouredName, plainText } from "@hype/contracts/colour-codes";
 import { publicEffectFunction } from "@hype/contracts/item-effect-functions";
 import {
 	itemLevelRange,
@@ -165,6 +165,7 @@ export function serializeItem(item: StoreItemLean) {
 	const price = item.price ?? 0;
 	const sale = item.sale ?? 0;
 	return {
+		colouredName: colouredName(item),
 		description: cleanItemDescription(item.description),
 		/** A text item's `#RRGGBB|text` (Chat Bubble phrase, title, tag), a title's own "RRGGBB" (#517), else null. */
 		effect: publicEffectFunction(item) ?? titleColourCode(item),

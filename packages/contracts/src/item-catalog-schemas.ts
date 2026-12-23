@@ -41,6 +41,8 @@ const marketSchema = z.object({
 
 /** One item definition as the catalog lists it. */
 export const catalogItemSchema = z.object({
+	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
+	colouredName: z.string().optional(),
 	/** "credits" (cents) or "gems" for gem-priced gift shop items. */
 	currency: z.enum(["credits", "gems"]),
 	description: z.string(),

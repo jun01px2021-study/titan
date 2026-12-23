@@ -1,6 +1,7 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { tagPaint } from "@hype/contracts/name-tags";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import "./market.css";
 
@@ -53,6 +54,7 @@ function TapeEntries({
 						>
 							<ItemImg
 								alt={plainText(sale.item.name)}
+								color={tagPaint(sale.item)}
 								effect={{ fn: sale.item.effect, type: sale.item.type }}
 								image={sale.item.image}
 								preview={false}
@@ -61,7 +63,7 @@ function TapeEntries({
 							/>
 						</span>
 						<span className="max-w-40 truncate">
-							<ColouredText text={sale.item.name} />
+							<ColouredText text={shownName(sale.item)} />
 						</span>
 						<span className="inline-flex items-center gap-1 font-semibold tabular-nums">
 							<CreditsIcon className="size-3.5" />

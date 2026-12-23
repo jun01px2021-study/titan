@@ -114,3 +114,40 @@ export const colourRuns = (
 /** The first code's colour (hex without "#", lower case), "" when none. */
 export const firstColour = (text: string | null | undefined): string =>
 	(FIRST_CODE.exec(text ?? "")?.[1] ?? "").toLowerCase();
+
+/** What the words of a name tag item come after: "Limited Name Tag: *". */
+const BEFORE_WORDS = /^(?:.*?Name Tag: )?\*?/;
+const BARE_HEX = /^#?([0-9a-f]{6})$/i;
+const STARTS_CODED = /^\s*#[0-9a-f]{6}/i;
+
+/**
+ * An item's name with its colour codes kept, sent beside the plain `name`
+ * so every surface can draw the colours (#1534). Undefined for a name
+ * without codes. A name tag starts in its `function` colour, so letters in
+ * front of the first code get that colour as a code of their own.
+ */
+export function colouredName(item: {
+	function?: string | null;
+	name: string;
+	type?: string | null;
+}): string | undefined {
+	const name = item.name.trim();
+	if (!FIRST_CODE.test(name)) {
+		return;
+	}
+	const own = BARE_HEX.exec((item.function ?? "").trim())?.[1];
+	if (!(own && item.type?.includes("Name Tag"))) {
+		return name;
+	}
+	const at = BEFORE_WORDS.exec(name)?.[0].length ?? 0;
+	const words = name.slice(at);
+	return STARTS_CODED.test(words)
+		? name
+		: `${name.slice(0, at)}#${own}${words}`;
+}
+
+/** The name to draw: with its colour codes when the item has them. */
+export const shownName = (item: {
+	colouredName?: string;
+	name: string;
+}): string => item.colouredName || item.name;

@@ -1,5 +1,6 @@
 "use client";
 
+import { shownName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -68,7 +69,7 @@ function BidItemLine({
 			/>
 			<div className="min-w-0 text-sm">
 				<p className="truncate font-medium">
-					{auction.item.quality} <ColouredText text={auction.item.name} />
+					{auction.item.quality} <ColouredText text={shownName(auction.item)} />
 				</p>
 				<p className="text-muted-foreground tabular-nums">
 					{auction.currentBid === null

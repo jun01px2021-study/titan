@@ -18,6 +18,10 @@ describe("fitTagText", () => {
 		});
 	});
 
+	test("a name sized to fill the width is not cut (#1534)", () => {
+		expect(fitTagText("Umamusume", WIDTH).lines).toEqual(["Umamusume"]);
+	});
+
 	test("a long unbroken name shrinks, then ends in … (#1305)", () => {
 		const fit = fitTagText(`SL${"A".repeat(40)}`, WIDTH);
 		expect(fit.size).toBe(TAG_FONT.min);

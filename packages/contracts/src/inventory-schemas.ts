@@ -14,6 +14,8 @@ import type {
 } from "./inventory";
 
 export const itemDefSchema = z.object({
+	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
+	colouredName: z.string().optional(),
 	description: z.string(),
 	function: z.string(),
 	image: z.string(),

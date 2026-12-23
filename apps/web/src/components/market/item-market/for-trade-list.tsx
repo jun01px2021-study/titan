@@ -1,5 +1,6 @@
 "use client";
 
+import { shownName } from "@hype/contracts/colour-codes";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
@@ -42,7 +43,7 @@ export function WantTile({
 			</ItemTooltip>
 			<span className="sr-only">
 				<Num value={want.quantity} /> × {want.item.quality}{" "}
-				<ColouredText text={want.item.name} />
+				<ColouredText text={shownName(want.item)} />
 			</span>
 			{signedIn ? (
 				<span

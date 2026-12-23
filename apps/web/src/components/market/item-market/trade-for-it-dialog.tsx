@@ -1,6 +1,6 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -160,7 +160,7 @@ export function TradeForItDialog({
 													{countLabel(want.quantity, "copy", "copies")} of{" "}
 													<span className="font-medium">
 														{want.item.quality}{" "}
-														<ColouredText text={want.item.name} />
+														<ColouredText text={shownName(want.item)} />
 													</span>
 													<span className="text-muted-foreground">
 														{" "}

@@ -1,4 +1,5 @@
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { tagPaint } from "@hype/contracts/name-tags";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
@@ -63,6 +64,7 @@ export function ItemCard({
 			>
 				<ItemImage
 					className="bg-transparent"
+					color={tagPaint(item)}
 					effect={item.effect}
 					framed={false}
 					image={item.image}
@@ -76,7 +78,7 @@ export function ItemCard({
 					<ItemName
 						className="font-medium text-sm"
 						lines={2}
-						name={item.name}
+						name={shownName(item)}
 					/>
 					<div className="flex flex-wrap items-center gap-1.5">
 						{isNew ? <NewMark /> : null}

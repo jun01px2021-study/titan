@@ -11,6 +11,8 @@ import type { UnusualEffectView } from "./unusual-effects";
 import type { WeaponWear } from "./weapon-wear";
 
 export interface ItemDef {
+	/** `name` with its colour codes, when it has any (#1534, colour-codes). */
+	colouredName?: string;
 	description: string;
 	function: string;
 	image: string;

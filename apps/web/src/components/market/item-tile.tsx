@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { tagPaint } from "@hype/contracts/name-tags";
 import { cn } from "@hype/ui/lib/utils";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
 
@@ -40,6 +41,7 @@ export function ItemImage({
 			<ItemImg
 				alt={plainText(item?.name ?? "Item")}
 				className="p-1"
+				color={item ? tagPaint(item) : undefined}
 				effect={item ? { fn: item.effect, type: item.type } : undefined}
 				image={item?.image}
 				preview={preview && item ? fromMarketItem(item) : false}

@@ -1,6 +1,7 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { tagPaint } from "@hype/contracts/name-tags";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { PlayIcon, ShoppingBasketIcon, SquareIcon } from "lucide-react";
@@ -70,6 +71,7 @@ function HeroArt({ item, onOpen }: { item: ShopItem; onOpen: () => void }) {
 					<ItemImg
 						alt={name}
 						className={cn("max-h-64", artRounding(item.type))}
+						color={tagPaint(item)}
 						effect={{ fn: item.effect, type: item.type }}
 						image={item.image}
 						preview={false}
@@ -155,7 +157,7 @@ export function HeroTile({
 					<ItemName
 						className="font-display font-extrabold text-3xl uppercase leading-none"
 						lines={2}
-						name={item.name}
+						name={shownName(item)}
 					/>
 					<QualityTag quality={item.quality} />
 					<TilePrice className="text-[34px]" item={item} />

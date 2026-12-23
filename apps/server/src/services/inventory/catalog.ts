@@ -1,6 +1,7 @@
 // Inventory business constants ported verbatim from the legacy PHP
 // (load_categories.php, loadout.php, use_chest.php, craft_set.php,
 // load_collection.php, slot_item.php, load_inventory_item.php).
+import { colouredName } from "@hype/contracts/colour-codes";
 import type { ItemDef } from "@hype/contracts/inventory";
 import {
 	itemLevelRange,
@@ -348,6 +349,7 @@ export type ItemDefView = ItemDef;
 export function toItemDefView(item: StoreItemLike): ItemDefView {
 	const type = item.type ?? "Miscellaneous";
 	return {
+		colouredName: colouredName(item),
 		description: cleanDescription(item.description),
 		function: item.function ?? "",
 		image: resolveItemImage(item.image),

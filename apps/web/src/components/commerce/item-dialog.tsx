@@ -1,6 +1,7 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { tagPaint } from "@hype/contracts/name-tags";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -233,7 +234,7 @@ function ItemBody({
 		<div className="grid gap-4">
 			<DialogHeader>
 				<DialogTitle className="flex items-center gap-2">
-					<ItemName name={item.name} />
+					<ItemName name={shownName(item)} />
 					{item.sale > 0 ? (
 						<Badge variant="destructive">
 							{Math.round(item.sale * 100)}% OFF
@@ -255,6 +256,7 @@ function ItemBody({
 				<PictureOrBlock className="mx-auto aspect-square w-48 rounded-md">
 					<ItemImage
 						className="mx-auto w-48"
+						color={tagPaint(item)}
 						effect={item.effect}
 						image={item.image}
 						name={plainText(item.name)}

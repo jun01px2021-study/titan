@@ -5,7 +5,7 @@ import {
 } from "@hype/contracts/title-gradient";
 import { type ReactNode, useId } from "react";
 
-import { FlowLayer } from "./paint-flow-layer";
+import { FadeLayer, FlowLayer } from "./paint-flow-layer";
 import { fitTagText } from "./tag-fit";
 
 /**
@@ -23,7 +23,8 @@ import { fitTagText } from "./tag-fit";
  * dye, from the legacy `item_function`), else from its quality, else from a
  * stable hash of its name so the same item always looks the same. A name
  * tag painted with a gradient (#1357) gets the gradient flowing over its
- * paint layer instead (paint-flow-layer.tsx).
+ * paint layer instead, and one whose words change colour (#1534) shows those
+ * colours side by side (paint-flow-layer.tsx).
  */
 export type GeneratedArtKind =
 	| "chat-dye"
@@ -117,7 +118,11 @@ function lightness(hex: string): number {
 	return 0.299 * r + 0.587 * g + 0.114 * b;
 }
 
-const inkOn = (fill: string) => (lightness(fill) > 0.56 ? INK : PAPER);
+/** The ink that reads on `fills`, by their average lightness. */
+const inkOn = (...fills: string[]) =>
+	fills.reduce((sum, fill) => sum + lightness(fill), 0) / fills.length > 0.56
+		? INK
+		: PAPER;
 
 /** "Name Tag: ", also behind a rarity and a kind: "Legendary Limited Name Tag: ". */
 const TAG_PREFIX = /^(?:\S+ ){0,3}Name Tag: /;
@@ -148,13 +153,16 @@ export interface LayerFlow {
 /**
  * One rendered prop: its picture, then each grey paint layer multiplied by a
  * colour. Layer "a" is the prop's main paint, "b" the second one (the second
- * can of a name dye). A layer in `flows` takes a moving gradient instead.
+ * can of a name dye). A layer in `flows` takes a moving gradient instead, the
+ * main paint takes `fade` (two or more colours) as a still one.
  */
 export function Prop({
+	fade,
 	name,
 	paints,
 	flows = {},
 }: {
+	fade?: string[];
 	name: string;
 	paints: Partial<Record<PaintLayer, string>>;
 	flows?: Partial<Record<PaintLayer, LayerFlow>>;
@@ -162,7 +170,9 @@ export function Prop({
 	const id = useId();
 	const layers = (["a", "b"] as const).flatMap((layer) => {
 		const paint = paints[layer];
-		return paint && !flows[layer] ? [{ layer, paint }] : [];
+		return paint && !flows[layer] && !(fade && layer === "a")
+			? [{ layer, paint }]
+			: [];
 	});
 	const flowing = (["a", "b"] as const).flatMap((layer) => {
 		const flow = flows[layer];
@@ -201,6 +211,9 @@ export function Prop({
 					width="128"
 				/>
 			))}
+			{fade ? (
+				<FadeLayer colours={fade} href={`${ART}/${name}-a.webp`} />
+			) : null}
 			{flowing.map(({ layer, flow }) => (
 				<FlowLayer
 					gradient={flow.gradient}
@@ -237,10 +250,13 @@ export function Frame({
 const TAG_FACE = { angle: -4.8, width: 70, x: 79, y: 74 };
 
 function Tag({
+	fade,
 	name,
 	fill,
 	gradient,
 }: {
+	/** The colours of a tag whose words change colour (#1534). */
+	fade?: string[];
 	name: string;
 	fill: string;
 	/** A gradient paint (#1357): it flows over the tag, `fill` its first stop. */
@@ -251,13 +267,14 @@ function Tag({
 	return (
 		<>
 			<Prop
+				fade={fade}
 				flows={gradient ? { a: { gradient } } : undefined}
 				name="tag"
 				paints={{ a: fill }}
 			/>
 			{/* The title, printed on the tag and following its tilt. */}
 			<text
-				fill={inkOn(fill)}
+				fill={inkOn(...(fade ?? [fill]))}
 				fontFamily="var(--font-mona-sans), ui-sans-serif, system-ui"
 				fontSize={size}
 				fontStretch="88%"
@@ -316,6 +333,15 @@ function Music({ name, fill }: { name: string; fill: string }) {
 	);
 }
 
+/** The colours of a tag that has two or more, else undefined. */
+function tagFade(color: string | null | undefined): string[] | undefined {
+	const colours = (color ?? "").split(",").flatMap((part) => {
+		const hex = parseHex(part);
+		return hex ? [hex] : [];
+	});
+	return colours.length > 1 ? [...new Set(colours)] : undefined;
+}
+
 export function GeneratedItemArt({
 	kind,
 	name,
@@ -326,7 +352,8 @@ export function GeneratedItemArt({
 	name: string;
 	/**
 	 * One hex, or two comma separated for a name dye (legacy item_function).
-	 * A tag also takes a gradient spec (a painted name tag or title, #1357).
+	 * A tag also takes a gradient spec (a painted name tag or title, #1357),
+	 * or every colour of its words, comma separated (`tagPaint`, #1534).
 	 */
 	color?: string | null;
 	/** The item's quality colour, used when it carries no colour of its own. */
@@ -334,6 +361,7 @@ export function GeneratedItemArt({
 }) {
 	const gradient = kind === "tag" ? parseTitleGradient(color) : null;
 	const [firstHex, secondHex] = (color ?? "").split(",");
+	const fade = kind === "tag" && !gradient ? tagFade(color) : undefined;
 	const own = gradient ? `#${gradient.stops[0]}` : parseHex(firstHex);
 	const fallback = parseHex(qualityColor ?? undefined) ?? pick(name);
 	const fill = own ?? (kind === "tag" ? fallback : pick(name));
@@ -341,7 +369,7 @@ export function GeneratedItemArt({
 		case "tag":
 			return (
 				<Frame label={name}>
-					<Tag fill={fill} gradient={gradient} name={name} />
+					<Tag fade={fade} fill={fill} gradient={gradient} name={name} />
 				</Frame>
 			);
 		case "name-dye":

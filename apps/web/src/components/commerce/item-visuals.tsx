@@ -21,6 +21,7 @@ export function ItemImage({
 	image,
 	name,
 	className,
+	color,
 	framed = true,
 	priority,
 	quality,
@@ -38,6 +39,8 @@ export function ItemImage({
 	type?: string;
 	effect?: string | null;
 	className?: string;
+	/** The colours of a name tag (`tagPaint`), else it takes `effect`'s. */
+	color?: string;
 	framed?: boolean;
 	/** First-row tile: eager, high-priority image (see ItemImg). */
 	priority?: boolean;
@@ -56,6 +59,7 @@ export function ItemImage({
 			<ItemImg
 				alt={name}
 				className="p-2"
+				color={color}
 				effect={type ? { fn: effect, type } : undefined}
 				iconClassName="size-8"
 				image={image}

@@ -1,5 +1,6 @@
 "use client";
 
+import { shownName } from "@hype/contracts/colour-codes";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
@@ -79,7 +80,7 @@ export function RowItem({
 			<ItemImage className="size-11 shrink-0" item={item} />
 			<span className="min-w-0">
 				<span className="block truncate font-medium text-sm">
-					{item ? <ColouredText text={item.name} /> : "Unknown item"}
+					{item ? <ColouredText text={shownName(item)} /> : "Unknown item"}
 				</span>
 				{item ? <QualityTag quality={item.quality} /> : null}
 			</span>
@@ -146,7 +147,7 @@ function WantTile({ want }: { want: Wants[number] }) {
 			) : null}
 			<span className="sr-only">
 				<Num value={want.quantity} /> × {want.item.quality}{" "}
-				<ColouredText text={want.item.name} />
+				<ColouredText text={shownName(want.item)} />
 			</span>
 		</li>
 	);

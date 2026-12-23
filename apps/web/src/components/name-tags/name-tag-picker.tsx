@@ -51,6 +51,7 @@ const WHERE: Record<NameSlot, string> = {
 };
 
 const toTag = (row: InventoryRow): TagItem => ({
+	colouredName: row.colouredName,
 	function: row.function,
 	image: row.image,
 	inventoryId: row.id,

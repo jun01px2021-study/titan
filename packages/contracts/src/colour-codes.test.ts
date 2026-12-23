@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	colouredName,
 	colourRuns,
 	firstColour,
 	hasColourCodes,
 	plainPlayerName,
 	plainText,
+	shownName,
 } from "./colour-codes";
 import { tagFromItem } from "./name-tags";
 
@@ -118,5 +120,37 @@ describe("colour codes", () => {
 		expect(plainPlayerName(null)).toBe("");
 		expect(plainPlayerName("<3 Medic #1 <#abc>")).toBe("<3 Medic #1 <#abc>");
 		expect(plainPlayerName("Don''t")).toBe("Don''t");
+	});
+});
+
+describe("colouredName", () => {
+	const knight = "Name Tag: #5773f1Bl#6a74eea#7374ecck Knight";
+
+	test("keeps the codes of a name, nothing for a name without them", () => {
+		expect(colouredName({ name: ` ${knight} `, type: "Name Tag" })).toBe(
+			knight
+		);
+		expect(colouredName({ name: "Name Tag: Esquire", type: "Name Tag" })).toBe(
+			undefined
+		);
+		expect(colouredName({ name: "#1 Fan", type: "Badge" })).toBe(undefined);
+	});
+
+	test("the letters before a tag's first code get the tag's own colour", () => {
+		const item = { function: "E7B53B", type: "Limited Name Tag" };
+		expect(
+			colouredName({ ...item, name: "Limited Name Tag: *Sun#ff0000set" })
+		).toBe("Limited Name Tag: *#E7B53BSun#ff0000set");
+		expect(colouredName({ ...item, name: knight })).toBe(knight);
+		expect(
+			colouredName({ function: "E7B53B", name: "Sun#ff0000set", type: "Hat" })
+		).toBe("Sun#ff0000set");
+	});
+
+	test("the name to draw is the coloured one when there is one", () => {
+		expect(shownName({ colouredName: knight, name: "Black Knight" })).toBe(
+			knight
+		);
+		expect(shownName({ name: "Esquire" })).toBe("Esquire");
 	});
 });

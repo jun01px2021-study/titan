@@ -1,6 +1,7 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
+import { tagPaint } from "@hype/contracts/name-tags";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -288,6 +289,7 @@ function CartLineRow({
 			<PictureOrBlock className="aspect-square size-14 shrink-0 rounded-md">
 				<ItemImage
 					className="size-14 shrink-0"
+					color={tagPaint(line.item)}
 					image={line.item.image}
 					name={plainText(line.item.name)}
 					preview={fromMarketItem(line.item)}
@@ -297,7 +299,7 @@ function CartLineRow({
 			</PictureOrBlock>
 			<div className="min-w-0 flex-1">
 				<p className="truncate font-medium text-sm">
-					<ColouredText text={line.item.name} />
+					<ColouredText text={shownName(line.item)} />
 				</p>
 				<QualityTag quality={line.item.quality} />
 			</div>

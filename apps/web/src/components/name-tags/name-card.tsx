@@ -1,5 +1,6 @@
 "use client";
 
+import { tagPaint } from "@hype/contracts/name-tags";
 import { PlusIcon, ShuffleIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -35,7 +36,7 @@ export function TagPicture({ value }: { value: SlotValue }) {
 	return (
 		<ItemImg
 			alt={value.name}
-			color={value.function}
+			color={tagPaint(value) ?? value.function}
 			image={value.image}
 			preview={{
 				function: value.function,

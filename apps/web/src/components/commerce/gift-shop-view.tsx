@@ -1,6 +1,6 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -399,7 +399,7 @@ function GiftDialog({
 				<DialogContent>
 					<DialogHeader>
 						<DialogTitle>
-							<ColouredText text={item.name} />
+							<ColouredText text={shownName(item)} />
 						</DialogTitle>
 						<DialogDescription className="flex gap-3" render={<div />}>
 							<QualityTag quality={item.quality} />
