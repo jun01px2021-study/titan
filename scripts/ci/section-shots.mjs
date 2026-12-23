@@ -25,11 +25,16 @@ const SPACES = /\s+/;
 /** Pictures lower down a list come in a little after the page. */
 const pause = (page) => page.waitForTimeout(4000);
 
-/** The number of players on now would be old news on a picture. */
+/** "5 servers, 3 playing" would be old news on a picture. */
 const hidePlayersNow = async (page) => {
 	await pause(page);
 	await page.evaluate(() => {
-		document.querySelector("#play-title")?.nextElementSibling?.remove();
+		const list = document.querySelector('[aria-labelledby="servers-title"]');
+		for (const line of list?.querySelectorAll("p") ?? []) {
+			if (line.textContent.includes(" playing")) {
+				line.style.display = "none";
+			}
+		}
 	});
 };
 
@@ -71,6 +76,8 @@ const SECTIONS = {
 	giveaways: { path: "/arcade/giveaways" },
 	guilds: { path: "/guilds", top: '[aria-labelledby="guild-board"]' },
 	inventory: {
+		// Right below the line with the number of items.
+		pad: 6,
 		path: "/leaderboards",
 		steps: openTopInventory,
 		top: 'main [data-long-list="tiles"]',
@@ -85,7 +92,11 @@ const SECTIONS = {
 		path: "/outpost",
 		top: 'section[aria-label="The Outpost"] .space-y-4',
 	},
-	servers: { path: "/servers", steps: hidePlayersNow },
+	servers: {
+		path: "/servers",
+		steps: hidePlayersNow,
+		top: '[aria-labelledby="servers-title"]',
+	},
 	shop: { path: "/shop", top: '[aria-labelledby="shop-deals"]' },
 	stats: { path: "/stats", top: 'main section:has(h2:text-is("General"))' },
 	"studio-film": {
