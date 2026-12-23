@@ -359,7 +359,7 @@ function PickerBody<T>({
 		<>
 			<DialogHeader className="gap-2 bg-popover pb-1">
 				<DialogTitle>{title}</DialogTitle>
-				<DialogDescription className="max-sm:sr-only">
+				<DialogDescription className="max-md:sr-only">
 					{description}
 				</DialogDescription>
 				<Input
@@ -414,7 +414,7 @@ function PickerBody<T>({
 					</div>
 				) : null}
 			</DialogHeader>
-			<div className="-mx-1 grid content-start gap-2 px-1 sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:overscroll-contain">
+			<div className="-mx-1 grid content-start gap-2 px-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
 				<div aria-label={title} id={listId} role="listbox">
 					{found.slice(0, limit).map(({ item, row }, at) => (
 						<Row
@@ -453,7 +453,7 @@ function PickerBody<T>({
 export function SearchPicker<T>(props: SearchPickerProps<T>) {
 	return (
 		<Dialog onOpenChange={props.onOpenChange} open={props.open}>
-			<DialogContent className="gap-3 sm:flex sm:h-[min(85dvh,44rem)] sm:max-w-2xl sm:flex-col">
+			<DialogContent className="gap-3 sm:max-w-2xl md:flex md:h-[min(85dvh,44rem)] md:flex-col">
 				{props.open ? <PickerBody {...props} /> : null}
 			</DialogContent>
 		</Dialog>

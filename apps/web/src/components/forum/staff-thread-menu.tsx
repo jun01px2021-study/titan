@@ -8,6 +8,7 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@hype/ui/components/dropdown-menu";
+import { usePhone } from "@hype/ui/hooks/use-media-query";
 import {
 	ArchiveIcon,
 	ArchiveRestoreIcon,
@@ -26,27 +27,12 @@ import {
 	type ReactElement,
 	type ReactNode,
 	useState,
-	useSyncExternalStore,
 } from "react";
 import { ThreadCategoriesDialog } from "@/components/admin/forum/thread-categories-dialog";
 import { useForumActions } from "@/components/admin/forum/use-thread-actions";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import type { ThreadDetail } from "./types";
 import type { ThreadActions } from "./use-thread-actions";
-
-/** Phone width (use-mobile's breakpoint), read at once: this mounts on a press. */
-const PHONE = "(max-width: 767px)";
-const watchPhone = (onChange: () => void) => {
-	const mql = window.matchMedia(PHONE);
-	mql.addEventListener("change", onChange);
-	return () => mql.removeEventListener("change", onChange);
-};
-const usePhone = () =>
-	useSyncExternalStore(
-		watchPhone,
-		() => window.matchMedia(PHONE).matches,
-		() => false
-	);
 
 type Action = "archive" | "delete" | "lock" | "move" | "pin";
 

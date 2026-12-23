@@ -33,7 +33,7 @@ function AdultDialog({
 			}}
 			open={open}
 		>
-			<DialogContent className="max-sm:max-h-[50dvh]">
+			<DialogContent className="max-md:max-h-[50dvh]">
 				<DialogHeader>
 					<DialogTitle>
 						{what === "arcade"

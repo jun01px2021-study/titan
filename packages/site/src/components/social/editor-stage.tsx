@@ -48,12 +48,12 @@ export function EditorStage({
 	tools: ReactNode;
 }) {
 	return (
-		<div className={cn("flex flex-col sm:min-h-0", className)}>
+		<div className={cn("flex flex-col md:min-h-0", className)}>
 			{/* The picture stays outside the part that scrolls, which would cut
 			    off a hat or frame that stands out above it. */}
-			<div className="flex gap-3 px-4 pt-2 sm:min-h-0">
+			<div className="flex gap-3 px-4 pt-2 md:min-h-0">
 				{stage.lead}
-				<div className="-mr-4 -ml-1 min-w-0 flex-1 pr-4 pl-1 sm:overflow-y-auto">
+				<div className="-mr-4 -ml-1 min-w-0 flex-1 pr-4 pl-1 md:overflow-y-auto">
 					{stage.above}
 					{children}
 				</div>
@@ -61,7 +61,7 @@ export function EditorStage({
 			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: it only keeps the focus where it is; the buttons inside do the work */}
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: same */}
 			<div
-				className="z-10 shrink-0 bg-popover px-4 pt-1 pb-3 max-sm:sticky max-sm:bottom-0"
+				className="z-10 shrink-0 bg-popover px-4 pt-1 pb-3 max-md:sticky max-md:bottom-0"
 				data-drawer-footer=""
 				onMouseDown={keepFocus}
 			>

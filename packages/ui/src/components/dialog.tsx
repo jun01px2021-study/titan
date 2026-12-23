@@ -110,7 +110,7 @@ function DialogContent({
 							<Button
 								className={cn(
 									"absolute top-2 right-2",
-									drawer && "max-sm:hidden"
+									drawer && "max-md:hidden"
 								)}
 								size="icon-sm"
 								variant="ghost"

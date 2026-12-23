@@ -182,7 +182,7 @@ export function SellItemDialog({
 				<ShelfGate onClose={() => onOpenChange(false)} shelves={shelves}>
 					{preselected ? null : (
 						<ItemPicker
-							className="h-[min(55dvh,26rem)] max-sm:h-[18rem]"
+							className="h-[min(55dvh,26rem)] max-md:h-[18rem]"
 							empty={<NothingToSell />}
 							error={inventory.error}
 							items={items}

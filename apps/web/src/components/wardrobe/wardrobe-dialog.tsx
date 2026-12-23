@@ -187,8 +187,8 @@ export function PreviewDialog({
 			    details scroll under it and the unlock button stays pinned. */}
 			<DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-3xl">
 				{item ? (
-					<div className="grid sm:grid-cols-[1.1fr_1fr]">
-						<div className="relative aspect-[16/10] bg-[#4a1d19] sm:aspect-auto sm:min-h-[30rem]">
+					<div className="grid md:grid-cols-[1.1fr_1fr]">
+						<div className="relative aspect-[16/10] bg-[#4a1d19] md:aspect-auto md:min-h-[30rem]">
 							{live3d ? (
 								<Wardrobe3D
 									item={item}
@@ -217,7 +217,7 @@ export function PreviewDialog({
 								rate={rate}
 							/>
 							<div
-								className="mt-auto max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-6 max-sm:-mb-6 max-sm:bg-popover max-sm:px-6 max-sm:pt-3 max-sm:pb-4"
+								className="mt-auto max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-6 max-md:-mb-6 max-md:bg-popover max-md:px-6 max-md:pt-3 max-md:pb-4"
 								data-drawer-footer=""
 							>
 								<UnlockAction

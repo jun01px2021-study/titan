@@ -260,7 +260,7 @@ export function ItemFoundDialog({
 				) : (
 					<StepView group={group} index={index} total={groups.length} />
 				)}
-				<DialogFooter className="max-sm:flex-row max-sm:*:flex-1">
+				<DialogFooter className="max-md:flex-row max-md:*:flex-1">
 					<Button
 						nativeButton={false}
 						onClick={close}

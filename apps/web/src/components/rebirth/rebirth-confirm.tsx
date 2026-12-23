@@ -121,7 +121,7 @@ export function RebirthConfirm({
 						<li>Level-up rewards again on the way up.</li>
 					</Lines>
 				</div>
-				<DialogFooter className="max-sm:flex-row max-sm:*:flex-1">
+				<DialogFooter className="max-md:flex-row max-md:*:flex-1">
 					<Button
 						busy={pending}
 						onClick={() => onOpenChange(false)}

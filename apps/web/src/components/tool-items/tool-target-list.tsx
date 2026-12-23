@@ -125,7 +125,7 @@ export function ToolTargetList({
 	return (
 		<fieldset
 			aria-label={`Your ${words}`}
-			className="m-0 grid max-h-64 min-w-0 gap-1 overflow-y-auto overscroll-contain rounded-lg border-0 p-0 max-sm:max-h-none"
+			className="m-0 grid max-h-64 min-w-0 gap-1 overflow-y-auto overscroll-contain rounded-lg border-0 p-0 max-md:max-h-none"
 		>
 			<ListState query={query} words={words} />
 			{query.data?.map((row) => {

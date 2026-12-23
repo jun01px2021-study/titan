@@ -73,11 +73,17 @@ function SelectContent({
 	>) {
 	return (
 		<SelectPrimitive.Portal>
+			<SelectPrimitive.Backdrop
+				className={cn(
+					FLOATING_LAYER,
+					"motion-backdrop motion-backdrop-sheet fixed inset-0 bg-black/40 md:hidden"
+				)}
+			/>
 			<SelectPrimitive.Positioner
 				align={align}
 				alignItemWithTrigger={alignItemWithTrigger}
 				alignOffset={alignOffset}
-				className={FLOATING_LAYER}
+				className={cn(FLOATING_LAYER, "menu-on-phone")}
 				side={side}
 				sideOffset={sideOffset}
 			>

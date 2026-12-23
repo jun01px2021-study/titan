@@ -42,7 +42,7 @@ export function ThreadDrafts({
 			/>
 			<Dialog onOpenChange={setListed} open={listed}>
 				<DialogContent className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-[560px]">
-					<DialogHeader className="z-10 px-5 pb-1 sm:pt-4">
+					<DialogHeader className="z-10 px-5 pb-1 md:pt-4">
 						<DialogTitle>Drafts</DialogTitle>
 					</DialogHeader>
 					<PostDraftsList

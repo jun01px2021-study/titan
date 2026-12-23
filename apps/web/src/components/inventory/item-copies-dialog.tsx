@@ -112,7 +112,7 @@ export function ItemCopiesDialog({
 						what you can do with it.
 					</DialogDescription>
 				</DialogHeader>
-				<div className="-mx-2 min-h-0 overflow-y-auto overscroll-contain sm:max-h-[min(60dvh,30rem)]">
+				<div className="-mx-2 min-h-0 overflow-y-auto overscroll-contain md:max-h-[min(60dvh,30rem)]">
 					<QueryState
 						empty={null}
 						error={query.error}

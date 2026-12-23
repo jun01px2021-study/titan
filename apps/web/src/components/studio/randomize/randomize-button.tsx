@@ -7,12 +7,9 @@
 // nothing is saved by itself.
 
 import { Button } from "@hype/ui/components/button";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTitle,
-	PopoverTrigger,
-} from "@hype/ui/components/popover";
+import { PopoverTitle } from "@hype/ui/components/popover";
+import { PopoverSheet } from "@hype/ui/components/popover-sheet";
+import { SheetBody, SheetFooter } from "@hype/ui/components/sheet-parts";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	ChevronDownIcon,
@@ -144,6 +141,46 @@ export function RandomizeButton({
 		...(ownUndoKey || !canUndo ? {} : { undo: onUndo }),
 	});
 
+	const options = (
+		<>
+			{children}
+			<ul aria-label="Parts" className="space-y-1">
+				{parts.map((part) => (
+					<PartRow
+						disabled={disabled}
+						key={part.id}
+						locked={isLocked(part.id)}
+						name={part.name}
+						onLock={() => toggle(part.id)}
+						onRoll={() => roll([part.id])}
+					/>
+				))}
+			</ul>
+		</>
+	);
+	const buttons = (
+		<>
+			<Button
+				className={cn("flex-1", TOUCH_ROW)}
+				disabled={disabled || free.length === 0}
+				onClick={rollFree}
+			>
+				<DicesIcon aria-hidden />
+				{free.length === parts.length ? "Randomize all" : "Randomize unlocked"}
+			</Button>
+			<Button
+				aria-label="Undo the last roll"
+				className={TOUCH_ICON}
+				disabled={!canUndo}
+				onClick={onUndo}
+				size="icon"
+				variant="secondary"
+			>
+				<Undo2Icon aria-hidden />
+			</Button>
+		</>
+	);
+
 	return (
 		<div className={cn("flex gap-px", className)} data-randomize={tool}>
 			<Tip text="Randomize (D)">
@@ -158,73 +195,47 @@ export function RandomizeButton({
 					<span className={cn(compact && "max-sm:hidden")}>Randomize</span>
 				</Button>
 			</Tip>
-			<Popover>
-				<PopoverTrigger
-					render={
-						<Button
-							aria-label="Randomize options"
-							className={cn("rounded-l-none", TOUCH_ICON)}
-							size="icon"
-							variant="secondary"
-						/>
+			<PopoverSheet
+				align="end"
+				className="max-h-[min(34rem,var(--available-height))] w-80 max-w-[calc(100vw-1.5rem)] gap-0 overflow-hidden p-0"
+				collisionPadding={12}
+				label={<ChevronDownIcon aria-hidden />}
+				onKeyDown={(event) => {
+					if (
+						isRollKey(event.nativeEvent) &&
+						!(event.repeat || isTextBox(event.target))
+					) {
+						event.preventDefault();
+						rollFree();
 					}
-				>
-					<ChevronDownIcon aria-hidden />
-				</PopoverTrigger>
-				<PopoverContent
-					align="end"
-					className="max-h-[min(34rem,var(--available-height))] w-80 max-w-[calc(100vw-1.5rem)] gap-0 overflow-hidden p-0 max-sm:max-h-[min(50dvh,var(--available-height))]"
-					collisionPadding={12}
-					onKeyDown={(event) => {
-						if (
-							isRollKey(event.nativeEvent) &&
-							!(event.repeat || isTextBox(event.target))
-						) {
-							event.preventDefault();
-							rollFree();
-						}
-					}}
-				>
-					<div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3">
-						<PopoverTitle className="font-semibold">Randomize</PopoverTitle>
-						{children}
-						<ul aria-label="Parts" className="space-y-1">
-							{parts.map((part) => (
-								<PartRow
-									disabled={disabled}
-									key={part.id}
-									locked={isLocked(part.id)}
-									name={part.name}
-									onLock={() => toggle(part.id)}
-									onRoll={() => roll([part.id])}
-								/>
-							))}
-						</ul>
-					</div>
-					<div className="flex gap-1.5 bg-muted/50 p-2">
-						<Button
-							className={cn("flex-1", TOUCH_ROW)}
-							disabled={disabled || free.length === 0}
-							onClick={rollFree}
-						>
-							<DicesIcon aria-hidden />
-							{free.length === parts.length
-								? "Randomize all"
-								: "Randomize unlocked"}
-						</Button>
-						<Button
-							aria-label="Undo the last roll"
-							className={TOUCH_ICON}
-							disabled={!canUndo}
-							onClick={onUndo}
-							size="icon"
-							variant="secondary"
-						>
-							<Undo2Icon aria-hidden />
-						</Button>
-					</div>
-				</PopoverContent>
-			</Popover>
+				}}
+				title="Randomize"
+				trigger={
+					<Button
+						aria-label="Randomize options"
+						className={cn("rounded-l-none", TOUCH_ICON)}
+						size="icon"
+						variant="secondary"
+					/>
+				}
+			>
+				{(sheet) =>
+					sheet ? (
+						<>
+							<SheetBody className="space-y-3 px-3 pb-3">{options}</SheetBody>
+							<SheetFooter className="flex gap-1.5">{buttons}</SheetFooter>
+						</>
+					) : (
+						<>
+							<div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3">
+								<PopoverTitle className="font-semibold">Randomize</PopoverTitle>
+								{options}
+							</div>
+							<div className="flex gap-1.5 bg-muted/50 p-2">{buttons}</div>
+						</>
+					)
+				}
+			</PopoverSheet>
 		</div>
 	);
 }

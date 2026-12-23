@@ -364,7 +364,7 @@ export function StaffRoleDialog({
 							Remove role
 						</ReasonDialog>
 					) : null}
-					<div className="ml-auto flex gap-2 max-sm:flex-1">
+					<div className="ml-auto flex gap-2 max-md:flex-1">
 						<Button
 							onClick={() => onOpenChange(false)}
 							type="button"
@@ -374,7 +374,7 @@ export function StaffRoleDialog({
 						</Button>
 						<Button
 							busy={save.isPending}
-							className="max-sm:flex-1"
+							className="max-md:flex-1"
 							form={formId}
 							type="submit"
 						>

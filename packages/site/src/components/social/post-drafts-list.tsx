@@ -159,7 +159,7 @@ export function PostDraftsList({
 	});
 	const items = drafts.data?.filter(({ id }) => !liveDrafts.isTaken(id)) ?? [];
 	return (
-		<div className="px-2 pt-1 pb-3 max-sm:shrink-0 sm:min-h-64 sm:overflow-y-auto">
+		<div className="px-2 pt-1 pb-3 max-md:shrink-0 md:min-h-64 md:overflow-y-auto">
 			<QueryState
 				empty={
 					<Empty>

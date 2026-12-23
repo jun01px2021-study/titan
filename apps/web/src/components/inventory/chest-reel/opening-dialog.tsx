@@ -145,7 +145,7 @@ export function OpeningDialog({
 
 				{/* The name pins it to the drawer's foot on a phone (drawer-phone.css). */}
 				<div
-					className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 max-sm:-mx-4 max-sm:bg-popover max-sm:px-4 max-sm:pt-2"
+					className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 max-md:-mx-4 max-md:bg-popover max-md:px-4 max-md:pt-2"
 					data-slot="opening-footer"
 				>
 					<div className="flex items-center gap-2 text-sm">
@@ -156,7 +156,7 @@ export function OpeningDialog({
 						/>
 						<label className="text-muted-foreground" htmlFor="chest-skip-roll">
 							Skip the roll
-							<span className={cn(landed && "max-sm:sr-only")}> next time</span>
+							<span className={cn(landed && "max-md:sr-only")}> next time</span>
 						</label>
 						<SfxToggle />
 					</div>
@@ -198,7 +198,7 @@ function OpeningStatus({
 			aria-live="polite"
 			className={cn(
 				"min-h-8 text-center",
-				landed && "max-sm:min-w-0 max-sm:flex-1 max-sm:text-left"
+				landed && "max-md:min-w-0 max-md:flex-1 max-md:text-left"
 			)}
 			role="status"
 		>
@@ -209,7 +209,7 @@ function OpeningStatus({
 						{itemKindLabel({ ...featured.item, level: featured.level })}
 						{featured.unusual ? `, ${unusualLine(featured.unusual)}` : null}
 					</p>
-					<p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-muted-foreground text-sm max-sm:flex-col max-sm:items-start max-sm:gap-2">
+					<p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-muted-foreground text-sm max-md:flex-col max-md:items-start max-md:gap-2">
 						{count > 1 ? <span>Best pull of {count}</span> : null}
 						{rolled ? <span>{rolled}</span> : null}
 						<ResultPills result={featured} />
@@ -225,7 +225,7 @@ function OpeningStatus({
 /** Every item from a multi-chest open; a tile copies its preview command. */
 function HaulGrid({ results }: { results: ChestResult[] }) {
 	return (
-		<ItemGrid className="shrink-0 sm:max-h-[38vh] sm:overflow-y-auto">
+		<ItemGrid className="shrink-0 md:max-h-[38vh] md:overflow-y-auto">
 			{results.map((r) => (
 				<ItemTile
 					badge={
@@ -266,7 +266,7 @@ function LandedActions({
 			{/* For the game's console, so not on a phone. */}
 			{many ? null : (
 				<Button
-					className="max-sm:hidden"
+					className="max-md:hidden"
 					onClick={() =>
 						copyToClipboard(previewCommand(featured.item), "Preview command")
 					}

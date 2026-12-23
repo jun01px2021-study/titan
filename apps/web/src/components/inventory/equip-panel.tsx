@@ -110,7 +110,7 @@ export function EquipPanel({
 				className={cn(
 					"shrink-0",
 					!framed &&
-						"max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-4 max-sm:bg-popover max-sm:px-4 max-sm:pt-2 max-sm:pb-4"
+						"max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-4 max-md:bg-popover max-md:px-4 max-md:pt-2 max-md:pb-4"
 				)}
 				data-drawer-footer={framed ? undefined : ""}
 			>

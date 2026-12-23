@@ -26,6 +26,7 @@ function DropdownMenuContent({
 	side = "bottom",
 	sideOffset = 4,
 	className,
+	dim = true,
 	...props
 }: MenuPrimitive.Popup.Props &
 	Pick<
@@ -36,14 +37,25 @@ function DropdownMenuContent({
 		| "collisionPadding"
 		| "side"
 		| "sideOffset"
-	>) {
+	> & {
+		/** Dim the page behind it on a phone, where it is a drawer. */
+		dim?: boolean;
+	}) {
 	return (
 		<MenuPrimitive.Portal>
+			{dim ? (
+				<MenuPrimitive.Backdrop
+					className={cn(
+						FLOATING_LAYER,
+						"motion-backdrop motion-backdrop-sheet fixed inset-0 bg-black/40 md:hidden"
+					)}
+				/>
+			) : null}
 			<MenuPrimitive.Positioner
 				align={align}
 				alignOffset={alignOffset}
 				anchor={anchor}
-				className={cn(FLOATING_LAYER, "outline-none")}
+				className={cn(FLOATING_LAYER, "menu-on-phone outline-none")}
 				collisionPadding={collisionPadding}
 				side={side}
 				sideOffset={sideOffset}
@@ -153,6 +165,7 @@ function DropdownMenuSubContent({
 				className
 			)}
 			data-slot="dropdown-menu-sub-content"
+			dim={false}
 			side={side}
 			sideOffset={sideOffset}
 			{...props}

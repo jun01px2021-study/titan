@@ -102,7 +102,7 @@ export function PicturePicker({
 					<img
 						alt="Your screenshot"
 						className={cn(
-							"max-h-[14dvh] w-full rounded-lg bg-tint object-contain sm:max-h-80",
+							"max-h-[14dvh] w-full rounded-lg bg-tint object-contain md:max-h-80",
 							over && "opacity-50"
 						)}
 						onError={onUnreadable}
@@ -144,7 +144,7 @@ export function PicturePicker({
 					{input}
 					<label
 						className={cn(
-							"flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg bg-tint p-5 text-center transition-colors hover:bg-tint-strong peer-focus-visible:ring-2 peer-focus-visible:ring-ring sm:min-h-60",
+							"flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg bg-tint p-5 text-center transition-colors hover:bg-tint-strong peer-focus-visible:ring-2 peer-focus-visible:ring-ring md:min-h-60",
 							over && "bg-brand/15"
 						)}
 						htmlFor={id}
@@ -169,7 +169,7 @@ export function PicturePicker({
 			<ul
 				className={cn(
 					"space-y-1.5 text-muted-foreground text-xs",
-					picture && "max-sm:hidden"
+					picture && "max-md:hidden"
 				)}
 			>
 				{rules.map((rule) => (

@@ -170,7 +170,7 @@ export function ComposerCard({
 	if (stage) {
 		return (
 			<div
-				className={cn("flex flex-col max-sm:shrink-0 sm:min-h-0", className)}
+				className={cn("flex flex-col max-md:shrink-0 md:min-h-0", className)}
 				id={id}
 				{...pictures.dropZone}
 			>

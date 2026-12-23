@@ -85,7 +85,7 @@ export function PagePicker({
 						</ToggleGroupItem>
 					))}
 				</ToggleGroup>
-				<div className="-mx-2 min-h-56 sm:h-80 sm:overflow-y-auto">
+				<div className="-mx-2 min-h-56 md:h-80 md:overflow-y-auto">
 					{state === "found" ? (
 						<PageButtons groups={groups} onPick={onPick} />
 					) : (

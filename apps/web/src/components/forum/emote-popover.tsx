@@ -7,10 +7,11 @@ import {
 	PopoverTrigger,
 } from "@hype/ui/components/popover";
 import { ScrollArea } from "@hype/ui/components/scroll-area";
+import { usePhone } from "@hype/ui/hooks/use-media-query";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { cloneElement, useState, useSyncExternalStore } from "react";
+import { cloneElement, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { QueryError } from "@/components/site/query-state";
@@ -44,20 +45,6 @@ const SAMPLE_PICKER: EmotePickerData = {
 	favourites: sampleEmotes(8, 8, false),
 	mine: sampleEmotes(0, 8, true),
 };
-
-/** Phones: the site's mobile breakpoint, read at once (this mounts on a press). */
-const PHONE = "(max-width: 767px)";
-const onPhoneChange = (notify: () => void) => {
-	const query = window.matchMedia(PHONE);
-	query.addEventListener("change", notify);
-	return () => query.removeEventListener("change", notify);
-};
-const usePhone = () =>
-	useSyncExternalStore(
-		onPhoneChange,
-		() => window.matchMedia(PHONE).matches,
-		() => false
-	);
 
 function useEmotes(enabled = true) {
 	return useQuery({

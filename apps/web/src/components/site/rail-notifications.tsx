@@ -6,6 +6,8 @@ import {
 	PopoverTrigger,
 } from "@hype/ui/components/popover";
 import { Skeleton } from "@hype/ui/components/skeleton";
+import { useMediaQuery } from "@hype/ui/hooks/use-media-query";
+import { LYING_PHONE_QUERY } from "@hype/ui/lib/phone";
 import { cn } from "@hype/ui/lib/utils";
 import { BellIcon } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -20,6 +22,7 @@ import {
 } from "@/components/site/nav-row";
 import { isActivePath } from "@/config/nav";
 import { bellLabel } from "./bell-label";
+import { BellSheet } from "./bell-sheet";
 
 // The list loads on first open, so the shell does not carry it.
 const NotificationsPanel = dynamic(
@@ -40,7 +43,8 @@ const LATE = { "--i": 6 } as CSSProperties;
  *   and clicking the badge opens the same list.
  * The list opens beside the closed rail, top aligned with the row, with a
  * link to the full page; the rail stays closed while it is open
- * (`useRailAnchor`). Phones keep their own bell in the phone bar.
+ * (`useRailAnchor`). Phones keep their own bell in the phone bar; one on its
+ * side that is wide enough for the rail gets the same drawer here (#1788).
  */
 export function RailNotifications({
 	pathname,
@@ -52,40 +56,55 @@ export function RailNotifications({
 	const active = isActivePath(pathname, "/notifications");
 	const [open, setOpen] = useState(false);
 	const { anchor, ref } = useRailAnchor<HTMLButtonElement>();
+	const lying = useMediaQuery(LYING_PHONE_QUERY);
+	const look = {
+		className: cn(
+			"rail-label group absolute top-0 grid size-12 place-items-center rounded-full hover:bg-muted/60",
+			FOCUS,
+			active && "bg-muted"
+		),
+		"data-rail-bell": "",
+		"data-rail-menu": "",
+		style: LATE,
+		title: "Notifications",
+	};
+	const face = (
+		<RowIcon active={active} badge={unread || undefined} bell icon={BellIcon} />
+	);
 	return (
 		<>
-			<Popover onOpenChange={setOpen} open={open}>
-				<PopoverTrigger
-					aria-label={bellLabel(unread)}
-					className={cn(
-						"rail-label group absolute top-0 grid size-12 place-items-center rounded-full hover:bg-muted/60",
-						FOCUS,
-						active && "bg-muted"
-					)}
-					data-rail-bell=""
-					data-rail-menu=""
-					ref={ref}
-					style={LATE}
-					title="Notifications"
+			{lying ? (
+				<BellSheet
+					onOpenChange={setOpen}
+					open={open}
+					trigger={
+						<button
+							{...look}
+							data-popup-open={open ? "" : undefined}
+							type="button"
+						/>
+					}
+					unread={unread}
 				>
-					<RowIcon
-						active={active}
-						badge={unread || undefined}
-						bell
-						icon={BellIcon}
-					/>
-				</PopoverTrigger>
-				<PopoverContent
-					{...RAIL_MENU}
-					anchor={anchor}
-					className="max-h-(--available-height) w-[22rem] gap-0 overflow-hidden p-0"
-				>
-					<NotificationsPanel
-						onNavigate={() => setOpen(false)}
-						unread={unread}
-					/>
-				</PopoverContent>
-			</Popover>
+					{face}
+				</BellSheet>
+			) : (
+				<Popover onOpenChange={setOpen} open={open}>
+					<PopoverTrigger {...look} aria-label={bellLabel(unread)} ref={ref}>
+						{face}
+					</PopoverTrigger>
+					<PopoverContent
+						{...RAIL_MENU}
+						anchor={anchor}
+						className="max-h-(--available-height) w-[22rem] gap-0 overflow-hidden p-0"
+					>
+						<NotificationsPanel
+							onNavigate={() => setOpen(false)}
+							unread={unread}
+						/>
+					</PopoverContent>
+				</Popover>
+			)}
 			{unread > 0 ? (
 				<AvatarBadge onOpen={() => setOpen(true)} unread={unread} />
 			) : null}

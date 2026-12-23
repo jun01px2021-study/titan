@@ -233,7 +233,7 @@ export function ItemPickerDialog<T extends PickerItem>({
 }) {
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="gap-3 sm:flex sm:h-[min(85dvh,48rem)] sm:max-w-4xl sm:flex-col">
+			<DialogContent className="gap-3 sm:max-w-4xl md:flex md:h-[min(85dvh,48rem)] md:flex-col">
 				{open ? (
 					<DialogBody
 						description={description}
@@ -274,7 +274,7 @@ function DialogBody<T extends PickerItem>({
 			<DialogHeader className="gap-2 bg-popover pb-1">
 				<DialogTitle>{title}</DialogTitle>
 				{description ? (
-					<DialogDescription className="max-sm:sr-only">
+					<DialogDescription className="max-md:sr-only">
 						{description}
 					</DialogDescription>
 				) : null}
@@ -285,7 +285,7 @@ function DialogBody<T extends PickerItem>({
 					picker={picker}
 				/>
 			</DialogHeader>
-			<div className="-mx-1 px-1 sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:overscroll-contain">
+			<div className="-mx-1 px-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
 				<Results picker={picker} props={props} />
 			</div>
 			<DialogFooter className="flex-row items-center justify-between gap-3 sm:justify-between">

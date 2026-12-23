@@ -1,5 +1,5 @@
 /*
- * Phone drawers (max-width 639.98px): every dialog and alert becomes a
+ * Phone drawers (below 768px, lib/phone.ts): every dialog and alert becomes a
  * drawer here (`.drawer-on-phone`, set by dialog.tsx and alert-dialog.tsx;
  * its handle is drawer-grip.tsx). The rest of the site's motion is in
  * motion.css, the bottom sheet's in sheet-motion.css.
@@ -20,7 +20,7 @@
 	   can only move inside its own row; a part that scrolls on its own (an
 	   `overflow-y-auto` list) shrinks to fit instead. It has no top or
 	   bottom padding so the pinned parts sit flush with its edges. */
-	@media (max-width: 639.98px) {
+	@media (max-width: 767.98px) {
 		.drawer-on-phone {
 			top: auto !important;
 			right: var(--sheet-gap) !important;
@@ -84,6 +84,13 @@
 		.drawer-on-phone:not(:has(> .drawer-grip)) > [data-slot$="-header"] {
 			top: 0;
 		}
+		/* A phone on its side: half the screen is about 195px, so the header
+		   scrolls away with the content instead of keeping most of it. */
+		@media (max-height: 500px) {
+			.drawer-on-phone > [data-slot$="-header"] {
+				position: static;
+			}
+		}
 		/* The footer (the action buttons) is pinned to the bottom edge, under
 		   the rounded corners, on a solid colour (the footer's own tint is
 		   see-through, which would show the content passing under it). */
@@ -119,11 +126,11 @@
 			--sf-on-b: 0 !important;
 		}
 	}
-	/* From 640px up the dialog scrolls by its own overflow class. One that
+	/* From 768px up the dialog scrolls by its own overflow class. One that
 	   turns it off (`overflow-hidden`, with its own scrolling parts inside)
 	   gets no fade on its box, even while something inside (confetti) runs
 	   past its edge. */
-	@media (min-width: 640px) {
+	@media (min-width: 768px) {
 		.drawer-on-phone:not([class*="overflow-y-auto"], [class*="overflow-auto"]) {
 			--sf-on-t: 0 !important;
 			--sf-on-b: 0 !important;

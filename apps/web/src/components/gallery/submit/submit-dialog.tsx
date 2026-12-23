@@ -225,7 +225,7 @@ export function SubmitDialog({
 				{/* Phone drawer: the pinned header takes the gap below it (pb, and
 				    -mb so nothing moves), so the form scrolls out of sight there
 				    instead of right under the description. */}
-				<DialogHeader className="max-sm:-mb-4 max-sm:pb-4">
+				<DialogHeader className="max-md:-mb-4 max-md:pb-4">
 					<DialogTitle>Send a screenshot</DialogTitle>
 					<DialogDescription>
 						It joins the We Are Titan wall after staff accept it.
@@ -236,7 +236,7 @@ export function SubmitDialog({
 					<DialogFooter>
 						{/* The phone's drawer has its own close button, and little room. */}
 						<Button
-							className="max-sm:hidden"
+							className="max-md:hidden"
 							onClick={onClose}
 							type="button"
 							variant="ghost"

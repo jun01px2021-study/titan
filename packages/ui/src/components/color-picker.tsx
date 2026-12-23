@@ -3,14 +3,9 @@
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
 import { cn } from "cn";
 import { PipetteIcon } from "lucide-react";
-import {
-	type CSSProperties,
-	useEffect,
-	useId,
-	useState,
-	useSyncExternalStore,
-} from "react";
+import { type CSSProperties, useEffect, useId, useState } from "react";
 
+import { usePhone } from "../hooks/use-media-query";
 import {
 	type Hsva,
 	hsvToRgb,
@@ -48,24 +43,6 @@ function swatchStyle(color: Rgba | null): CSSProperties {
 	return color.a < 1
 		? { background: `linear-gradient(${css}, ${css}), ${CHECKERBOARD}` }
 		: { backgroundColor: css };
-}
-
-// Phones get the picker in a bottom drawer, as every dialog does there
-// (drawer-phone.css uses the same width); wider screens keep the popover.
-const PHONE_QUERY = "(max-width: 639.98px)";
-
-function subscribePhone(onChange: () => void) {
-	const query = window.matchMedia(PHONE_QUERY);
-	query.addEventListener("change", onChange);
-	return () => query.removeEventListener("change", onChange);
-}
-
-function useOnPhone() {
-	return useSyncExternalStore(
-		subscribePhone,
-		() => window.matchMedia(PHONE_QUERY).matches,
-		() => false
-	);
 }
 
 interface EyeDropperApi {
@@ -163,7 +140,7 @@ export function ColorPicker({
 	);
 	const [text, setText] = useState("");
 	const [dropper, setDropper] = useState(false);
-	const onPhone = useOnPhone();
+	const onPhone = usePhone();
 
 	// A new value from outside moves the picker; our own echo does not, so a
 	// grey keeps the hue it was picked on.

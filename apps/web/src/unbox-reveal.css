@@ -277,7 +277,7 @@
 		gap: 1rem;
 		min-width: 0;
 	}
-	@media (max-width: 639.98px) {
+	@media (max-width: 767.98px) {
 		.ir-landing[data-landed] {
 			--ir-widest: 10rem;
 			flex-direction: row;

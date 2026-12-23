@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * The list inside the notifications popover (rail row and phone top bar):
+ * The list inside the notifications popover (the rail's bell) and the phone
+ * bell's drawer (bell-sheet.tsx):
  * the latest unread notifications first, a switch to all recent ones, mark
  * all read, and a link to the full page. Opening a notification marks it
  * read; just opening the popover does not. Rows from a player show their
@@ -12,9 +13,9 @@
  * never covers a row.
  */
 import { Button } from "@hype/ui/components/button";
-import { DialogTitle } from "@hype/ui/components/dialog";
 import { PopoverTitle } from "@hype/ui/components/popover";
 import { ScrollArea } from "@hype/ui/components/scroll-area";
+import { SheetBody } from "@hype/ui/components/sheet-parts";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRightIcon, CheckCheckIcon } from "lucide-react";
@@ -62,6 +63,9 @@ const POPOVER_ROWS = 8;
 const POPOVER_LIMIT = 24;
 
 type View = "unread" | "all";
+
+/** Half of a phone on its side is about 195px: all of it goes to the rows. */
+const LOOSE_WHEN_SHORT = "[@media(max-height:500px)]:static";
 
 const sampleNotification = (
 	n: number,
@@ -118,17 +122,16 @@ const SAMPLE_NOTIFICATIONS: NotificationItem[] = [
 const SAMPLE_ENTRIES = notificationRows(SAMPLE_NOTIFICATIONS);
 
 export function NotificationsPanel({
-	inDialog = false,
+	inSheet = false,
 	unread,
 	onNavigate,
 }: {
-	/** In the phone bell's drawer (a dialog), not a popover. */
-	inDialog?: boolean;
+	/** In the phone bell's drawer, which has the title, not in a popover. */
+	inSheet?: boolean;
 	unread: number;
 	/** Called when a link in the panel is followed, to close the popover. */
 	onNavigate: () => void;
 }) {
-	const Title = inDialog ? DialogTitle : PopoverTitle;
 	// Unread first; with nothing unread, the latest ones instead of an empty box.
 	const [view, setView] = useState<View>(unread > 0 ? "unread" : "all");
 	const listKey = [...NOTIFICATIONS_KEY, "popover", view];
@@ -157,106 +160,155 @@ export function NotificationsPanel({
 		}
 	};
 
+	const markAll = (
+		<Button
+			disabled={unread === 0}
+			onClick={() => mark.mutate(ALL_READ)}
+			size="xs"
+			variant="ghost"
+		>
+			<CheckCheckIcon />
+			Mark all read
+		</Button>
+	);
+	const views = (
+		<fieldset
+			className={cn(
+				"grid grid-cols-2 gap-1 rounded-full border-0 bg-muted p-0.5",
+				inSheet ? "min-w-0 flex-1" : "mx-3.5 mb-2 shrink-0"
+			)}
+		>
+			<legend className="sr-only">Show</legend>
+			<ViewButton
+				active={view === "unread"}
+				onClick={() => setView("unread")}
+				roomy={inSheet}
+			>
+				Unread
+				{unread > 0 ? (
+					<span className="rounded-full bg-brand px-1.5 font-bold text-[10px] text-brand-foreground tabular-nums leading-4">
+						{unread > 99 ? "99+" : String(unread)}
+					</span>
+				) : null}
+			</ViewButton>
+			<ViewButton
+				active={view === "all"}
+				onClick={() => setView("all")}
+				roomy={inSheet}
+			>
+				All
+			</ViewButton>
+		</fieldset>
+	);
+	const content = (
+		<>
+			{list.isError ? (
+				<div className="space-y-2 p-6 text-center text-muted-foreground text-sm">
+					<p>Couldn't load notifications.</p>
+					<Button onClick={() => list.refetch()} size="xs" variant="outline">
+						Try again
+					</Button>
+				</div>
+			) : null}
+
+			{list.isSuccess && items.length === 0 ? (
+				<div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
+					<span
+						aria-hidden="true"
+						className="flex size-10 items-center justify-center rounded-full bg-muted"
+					>
+						<CheckCheckIcon className="size-5 text-muted-foreground" />
+					</span>
+					<p className="font-medium text-sm">
+						{view === "unread"
+							? "You're all caught up"
+							: "No notifications yet"}
+					</p>
+					{view === "unread" ? (
+						<Button onClick={() => setView("all")} size="xs" variant="ghost">
+							Show recent ones
+						</Button>
+					) : null}
+				</div>
+			) : null}
+
+			{list.isPending || entries.length > 0 ? (
+				<SkeletonOf
+					data={list.isPending ? null : entries}
+					label="Loading notifications"
+					sample={SAMPLE_ENTRIES}
+				>
+					{(rows) => (
+						<ul className="space-y-0.5 p-1.5">
+							{rows.map((entry) => (
+								<li key={entry.item.id}>
+									<NotificationRow
+										entry={entry}
+										onNavigate={onNavigate}
+										onOpen={open}
+									/>
+								</li>
+							))}
+						</ul>
+					)}
+				</SkeletonOf>
+			) : null}
+		</>
+	);
+	const all = (
+		<Link
+			className={cn(
+				"flex shrink-0 items-center justify-center gap-1.5 px-3 py-2.5 font-medium text-sm transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none",
+				inSheet && "sticky bottom-0 z-10 mt-auto min-h-11 bg-popover",
+				inSheet && LOOSE_WHEN_SHORT
+			)}
+			href="/notifications"
+			onClick={onNavigate}
+		>
+			View all notifications
+			<ArrowRightIcon aria-hidden="true" className="size-3.5" />
+		</Link>
+	);
+
+	if (inSheet) {
+		return (
+			// The switch and the link stay in place around the list by being
+			// sticky, so on a phone on its side they can scroll away with it.
+			<SheetBody className="scroll-fade-none flex flex-col">
+				<div
+					className={cn(
+						"sticky top-0 z-10 flex shrink-0 items-center gap-2 bg-popover px-3.5 pb-2",
+						LOOSE_WHEN_SHORT
+					)}
+				>
+					{views}
+					{markAll}
+				</div>
+				<div className="shrink-0">{content}</div>
+				{all}
+			</SheetBody>
+		);
+	}
+
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
 			<div className="flex shrink-0 items-center justify-between gap-2 px-3.5 pt-3 pb-2">
-				<Title className="font-bold font-display text-base">
+				<PopoverTitle className="font-bold font-display text-base">
 					Notifications
-				</Title>
-				<Button
-					disabled={unread === 0}
-					onClick={() => mark.mutate(ALL_READ)}
-					size="xs"
-					variant="ghost"
-				>
-					<CheckCheckIcon />
-					Mark all read
-				</Button>
+				</PopoverTitle>
+				{markAll}
 			</div>
 
-			<fieldset className="mx-3.5 mb-2 grid shrink-0 grid-cols-2 gap-1 rounded-full border-0 bg-muted p-0.5">
-				<legend className="sr-only">Show</legend>
-				<ViewButton
-					active={view === "unread"}
-					onClick={() => setView("unread")}
-				>
-					Unread
-					{unread > 0 ? (
-						<span className="rounded-full bg-brand px-1.5 font-bold text-[10px] text-brand-foreground tabular-nums leading-4">
-							{unread > 99 ? "99+" : String(unread)}
-						</span>
-					) : null}
-				</ViewButton>
-				<ViewButton active={view === "all"} onClick={() => setView("all")}>
-					All
-				</ViewButton>
-			</fieldset>
+			{views}
 
 			{/* Only the list scrolls. It takes the height left between the
 			    header and the footer (never more than the cap), so its last row
 			    can always scroll fully into view. */}
 			<ScrollArea className="flex min-h-0 flex-1 flex-col overflow-hidden [&>[data-slot=scroll-area-viewport]]:h-auto [&>[data-slot=scroll-area-viewport]]:max-h-[min(26rem,55vh)] [&>[data-slot=scroll-area-viewport]]:min-h-0 [&>[data-slot=scroll-area-viewport]]:flex-1">
-				{list.isError ? (
-					<div className="space-y-2 p-6 text-center text-muted-foreground text-sm">
-						<p>Couldn't load notifications.</p>
-						<Button onClick={() => list.refetch()} size="xs" variant="outline">
-							Try again
-						</Button>
-					</div>
-				) : null}
-
-				{list.isSuccess && items.length === 0 ? (
-					<div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
-						<span
-							aria-hidden="true"
-							className="flex size-10 items-center justify-center rounded-full bg-muted"
-						>
-							<CheckCheckIcon className="size-5 text-muted-foreground" />
-						</span>
-						<p className="font-medium text-sm">
-							{view === "unread"
-								? "You're all caught up"
-								: "No notifications yet"}
-						</p>
-						{view === "unread" ? (
-							<Button onClick={() => setView("all")} size="xs" variant="ghost">
-								Show recent ones
-							</Button>
-						) : null}
-					</div>
-				) : null}
-
-				{list.isPending || entries.length > 0 ? (
-					<SkeletonOf
-						data={list.isPending ? null : entries}
-						label="Loading notifications"
-						sample={SAMPLE_ENTRIES}
-					>
-						{(rows) => (
-							<ul className="space-y-0.5 p-1.5">
-								{rows.map((entry) => (
-									<li key={entry.item.id}>
-										<NotificationRow
-											entry={entry}
-											onNavigate={onNavigate}
-											onOpen={open}
-										/>
-									</li>
-								))}
-							</ul>
-						)}
-					</SkeletonOf>
-				) : null}
+				{content}
 			</ScrollArea>
 
-			<Link
-				className="flex shrink-0 items-center justify-center gap-1.5 px-3 py-2.5 font-medium text-sm transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
-				href="/notifications"
-				onClick={onNavigate}
-			>
-				View all notifications
-				<ArrowRightIcon aria-hidden="true" className="size-3.5" />
-			</Link>
+			{all}
 		</div>
 	);
 }
@@ -265,16 +317,20 @@ function ViewButton({
 	active,
 	children,
 	onClick,
+	roomy,
 }: {
 	active: boolean;
 	children: ReactNode;
 	onClick: () => void;
+	/** A finger high, in the drawer. */
+	roomy: boolean;
 }) {
 	return (
 		<button
 			aria-pressed={active}
 			className={cn(
-				"flex h-7 items-center justify-center gap-1.5 rounded-full font-medium text-xs transition-colors",
+				"flex items-center justify-center gap-1.5 rounded-full font-medium text-xs transition-colors",
+				roomy ? "h-9" : "h-7",
 				"outline-none focus-visible:ring-2 focus-visible:ring-ring",
 				active
 					? "bg-background text-foreground shadow-sm"

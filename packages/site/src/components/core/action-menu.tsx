@@ -8,6 +8,7 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@hype/ui/components/dropdown-menu";
+import { usePhone } from "@hype/ui/hooks/use-media-query";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
@@ -19,7 +20,6 @@ import {
 	type ReactNode,
 	useRef,
 	useState,
-	useSyncExternalStore,
 } from "react";
 
 /** One row of an actions menu. */
@@ -48,14 +48,6 @@ interface ActionMenuProps {
 	/** The button that opens it; the stand-in LazyMenu drew is the same one. */
 	trigger: ReactElement<ComponentProps<"button">>;
 }
-
-/** Phones: the site's mobile breakpoint (as feed-filter-menu.tsx). */
-const PHONE = "(max-width: 767px)";
-const onPhoneChange = (notify: () => void) => {
-	const query = window.matchMedia(PHONE);
-	query.addEventListener("change", notify);
-	return () => query.removeEventListener("change", notify);
-};
 
 const HEADING = "font-semibold text-muted-foreground text-xs";
 
@@ -167,10 +159,6 @@ function DropMenu({ actions, className, trigger }: ActionMenuProps) {
  * (./lazy-menu.tsx), which mounts it on the trigger's first press.
  */
 export function ActionMenu(props: ActionMenuProps) {
-	const phone = useSyncExternalStore(
-		onPhoneChange,
-		() => window.matchMedia(PHONE).matches,
-		() => false
-	);
+	const phone = usePhone();
 	return phone ? <SheetMenu {...props} /> : <DropMenu {...props} />;
 }

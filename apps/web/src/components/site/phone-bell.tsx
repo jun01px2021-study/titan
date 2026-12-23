@@ -1,17 +1,11 @@
 "use client";
 
-import {
-	Dialog,
-	DialogContent,
-	DialogTrigger,
-} from "@hype/ui/components/dialog";
 import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
 
 import { RingingBell, useRises } from "@/components/core/micro/ringing-bell";
 
-import { bellLabel } from "./bell-label";
-import { NotificationsPanel } from "./notifications-panel-lazy";
+import { BellSheet } from "./bell-sheet";
 
 /** The bell: it rings and its dot pops when a notification arrives. */
 function AlertsGlyph({ active, unread }: { active: boolean; unread: number }) {
@@ -44,9 +38,8 @@ function AlertsGlyph({ active, unread }: { active: boolean; unread: number }) {
 /**
  * The phone bar's bell, right beside the avatar that opens the menu and the
  * account (#742): it opens the latest notifications as a drawer from the
- * bottom (the dialogs' drawer, half the screen high, the list scrolling
- * inside), with a link to the full page. Loaded with next/dynamic from the
- * bar, only for a signed-in viewer.
+ * bottom (bell-sheet.tsx). Loaded with next/dynamic from the bar, only for a
+ * signed-in viewer.
  */
 export function PhoneBell({
 	active,
@@ -64,27 +57,15 @@ export function PhoneBell({
 	const [open, setOpen] = useState(false);
 	const lit = open || active;
 	return (
-		<Dialog onOpenChange={setOpen} open={open}>
-			<DialogTrigger
-				render={
-					<button
-						aria-label={bellLabel(unread)}
-						className={item}
-						type="button"
-					/>
-				}
-			>
-				<span className={cn(pill, lit && "bg-background")}>
-					<AlertsGlyph active={lit} unread={unread} />
-				</span>
-			</DialogTrigger>
-			<DialogContent className="gap-0 p-0" showCloseButton={false}>
-				<NotificationsPanel
-					inDialog
-					onNavigate={() => setOpen(false)}
-					unread={unread}
-				/>
-			</DialogContent>
-		</Dialog>
+		<BellSheet
+			onOpenChange={setOpen}
+			open={open}
+			trigger={<button className={item} type="button" />}
+			unread={unread}
+		>
+			<span className={cn(pill, lit && "bg-background")}>
+				<AlertsGlyph active={lit} unread={unread} />
+			</span>
+		</BellSheet>
 	);
 }

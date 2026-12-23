@@ -71,7 +71,7 @@ export function PostDialog({
 				{/* Stays on top while the replies scroll, so Close is always
 				    there (on a phone the drawer pins it under its handle). */}
 				<div
-					className="mb-1 flex items-center justify-between gap-2 bg-popover px-(--post-inset) pt-3 pb-2 sm:sticky sm:top-0 sm:z-20"
+					className="mb-1 flex items-center justify-between gap-2 bg-popover px-(--post-inset) pt-3 pb-2 md:sticky md:top-0 md:z-20"
 					data-slot="dialog-header"
 				>
 					<DialogTitle>Post</DialogTitle>

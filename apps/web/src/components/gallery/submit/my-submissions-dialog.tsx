@@ -259,7 +259,7 @@ export function MySubmissionsDialog({
 			<DialogContent className="sm:max-w-2xl">
 				{/* As in the send form: the list scrolls out of sight below the
 				    pinned header on a phone, not right under its words. */}
-				<DialogHeader className="max-sm:-mb-4 max-sm:pb-4">
+				<DialogHeader className="max-md:-mb-4 max-md:pb-4">
 					<DialogTitle>My submissions</DialogTitle>
 					<DialogDescription>
 						{me ? summary(mine.data) : "Sign in to see what you sent in."}

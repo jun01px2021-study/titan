@@ -2,13 +2,15 @@
 
 import { cn } from "cn";
 import { type ReactNode, useEffect, useRef } from "react";
+import { PHONE_QUERY } from "../lib/phone";
 
 /**
  * The credenza part of the dialogs (as in Ryu's dialog.tsx): on a phone
  * every dialog is a drawer from the bottom of the screen (styles in
  * drawer-phone.css, `.drawer-on-phone`). This is its handle. Pulling the handle or
  * the dialog's header down follows the finger, and letting go far or fast
- * enough closes the dialog, like a native sheet. Hidden from 640px up.
+ * enough closes the dialog, like a native sheet. Hidden from the phone width
+ * (lib/phone.ts) up.
  *
  * `onDismiss` closes the dialog; without it (alert dialogs, which must be
  * answered) the handle only shows and nothing can be swiped away.
@@ -39,7 +41,7 @@ export function DrawerGrip({
 	return (
 		<div
 			className={cn(
-				"drawer-grip sticky top-0 z-10 -mt-2 -mb-2 flex h-6 w-28 cursor-grab touch-none justify-self-center pt-1 sm:hidden",
+				"drawer-grip sticky top-0 z-10 -mt-2 -mb-2 flex h-6 w-28 cursor-grab touch-none justify-self-center pt-1 md:hidden",
 				!onDismiss && "cursor-default touch-auto"
 			)}
 			ref={grip}
@@ -53,8 +55,6 @@ export function DrawerGrip({
 	);
 }
 
-/** Phones only: the same width at which the styles turn dialogs into drawers. */
-const PHONE = "(max-width: 639.98px)";
 /** Pulled this far (px), or flicked this fast (px/ms), it closes. */
 const CLOSE_DISTANCE = 96;
 const CLOSE_SPEED = 0.55;
@@ -73,7 +73,7 @@ function attachSwipe(
 	let pointer: number | null = null;
 
 	const canStart = (e: PointerEvent) => {
-		if (!window.matchMedia(PHONE).matches || e.button > 0) {
+		if (!window.matchMedia(PHONE_QUERY).matches || e.button > 0) {
 			return false;
 		}
 		const target = e.target as Element | null;

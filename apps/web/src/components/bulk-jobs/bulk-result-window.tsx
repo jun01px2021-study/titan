@@ -104,7 +104,7 @@ function Drops({ id }: { id: string }) {
 		return null;
 	}
 	return (
-		<div className="shrink-0 sm:max-h-[38vh] sm:overflow-y-auto">
+		<div className="shrink-0 md:max-h-[38vh] md:overflow-y-auto">
 			<ItemGrid>
 				{items.map((drop) => (
 					<ItemTile

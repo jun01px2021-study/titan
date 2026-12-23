@@ -28,6 +28,7 @@ import {
 } from "@hype/ui/components/popover";
 import { Switch } from "@hype/ui/components/switch";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
+import { usePhone } from "@hype/ui/hooks/use-media-query";
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronRightIcon, LinkIcon, ShieldIcon } from "lucide-react";
 import type { Route } from "next";
@@ -39,7 +40,6 @@ import {
 	useId,
 	useRef,
 	useState,
-	useSyncExternalStore,
 } from "react";
 import { platform } from "@/lib/platform";
 import { toast } from "@/lib/toast";
@@ -54,13 +54,6 @@ interface FilterMenuProps {
 }
 
 const TITLE = "Filter posts";
-
-const PHONE = "(max-width: 767px)";
-const onPhoneChange = (notify: () => void) => {
-	const query = window.matchMedia(PHONE);
-	query.addEventListener("change", notify);
-	return () => query.removeEventListener("change", notify);
-};
 
 const ROW =
 	"flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-2 text-left text-[15px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
@@ -335,10 +328,6 @@ function FilterPopover({ trigger, ...props }: FilterMenuProps) {
  * open, on its first press (see core/lazy-menu.tsx).
  */
 export function FeedFilterMenu(props: FilterMenuProps) {
-	const phone = useSyncExternalStore(
-		onPhoneChange,
-		() => window.matchMedia(PHONE).matches,
-		() => false
-	);
+	const phone = usePhone();
 	return phone ? <FilterSheet {...props} /> : <FilterPopover {...props} />;
 }

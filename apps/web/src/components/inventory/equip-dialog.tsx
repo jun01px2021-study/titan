@@ -101,7 +101,7 @@ export function EquipDialog({
 				</DialogHeader>
 				{several && item ? (
 					<Button
-						className="shrink-0 justify-self-start max-sm:self-start"
+						className="shrink-0 justify-self-start max-md:self-start"
 						onClick={() => setPicked(null)}
 						size="sm"
 						variant="outline"

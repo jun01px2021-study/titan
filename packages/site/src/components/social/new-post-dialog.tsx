@@ -69,7 +69,7 @@ function PostWindow({
 	if (listed) {
 		return (
 			<>
-				<DialogHeader className="z-10 flex-row items-center px-4 sm:pt-3">
+				<DialogHeader className="z-10 flex-row items-center px-4 md:pt-3">
 					<Button
 						{...HEADER_BUTTON}
 						aria-label="Back to your post"
@@ -95,7 +95,7 @@ function PostWindow({
 	}
 	return (
 		<>
-			<DialogHeader className="z-10 flex-row items-center justify-between px-4 sm:pt-3">
+			<DialogHeader className="z-10 flex-row items-center justify-between px-4 md:pt-3">
 				<DialogClose render={<Button {...HEADER_BUTTON} aria-label="Close" />}>
 					<XIcon />
 				</DialogClose>

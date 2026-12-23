@@ -8,13 +8,14 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@hype/ui/components/dropdown-menu";
+import { usePhone } from "@hype/ui/hooks/use-media-query";
 import {
 	CalendarPlusIcon,
 	DownloadIcon,
 	ExternalLinkIcon,
 	Share2Icon,
 } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 
 import { toast } from "@/lib/toast";
 
@@ -24,20 +25,6 @@ import {
 	googleCalendarUrl,
 	outlookCalendarUrl,
 } from "./calendar-links";
-
-/** Phone width (use-mobile's breakpoint): menus open as a bottom sheet there. */
-const PHONE = "(max-width: 767px)";
-const watchPhone = (onChange: () => void) => {
-	const mql = window.matchMedia(PHONE);
-	mql.addEventListener("change", onChange);
-	return () => mql.removeEventListener("change", onChange);
-};
-const usePhone = () =>
-	useSyncExternalStore(
-		watchPhone,
-		() => window.matchMedia(PHONE).matches,
-		() => false
-	);
 
 const ROW =
 	"flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-[15px] outline-none hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
