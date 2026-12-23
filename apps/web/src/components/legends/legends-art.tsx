@@ -24,25 +24,20 @@ const POOT_MAN = merc("poot-man", "Poot Man", 625);
 const LEEROY = merc("leeroy", "Leeroy", 638);
 const LECUBON = merc("lecubon", "Lecubon", 735);
 
-interface ArtCopy {
-	/** Two or three stamps in the top corner, each a fact from the chapter. */
-	stamps: readonly string[];
-	/** The big word across the bottom of the poster. */
-	word: string;
-}
-
-interface Art extends ArtCopy {
+interface Art {
 	/** The shot's own description; empty when it is only a blurred backdrop. */
 	alt: string;
 	/** Under the poster: where and when the screenshot was taken. */
 	caption: string;
-	/** While the festive contracts are open (winter only). */
-	festive?: ArtCopy;
 	/** The legend stepping out of the frame. */
 	merc: Merc;
 	/** Which part of the shot stays in the frame. */
 	position: string;
 	shot: string;
+	/** Two or three stamps in the top corner, each a fact from the chapter. */
+	stamps: readonly string[];
+	/** The big word across the bottom of the poster. */
+	word: string;
 }
 
 /**
@@ -99,14 +94,6 @@ const ART: Record<ChapterScene, Art> = {
 	winter: {
 		alt: "A Pyro dressed as Santa under a Christmas tree on a Titan server",
 		caption: "Christmas on a Titan server, 31 December 2020",
-		festive: {
-			stamps: [
-				"Santa Hat 2026",
-				"Five festive contracts",
-				"Earned, never sold",
-			],
-			word: "Snow",
-		},
 		merc: LEEROY,
 		position: "20% 50%",
 		shot: "/legends/art/winter.webp",
@@ -119,15 +106,8 @@ const ART: Record<ChapterScene, Art> = {
  * A chapter's picture: the screenshot in a tilted frame, stamps and a big
  * word in print colours, and a legend leaning out over the top edge.
  */
-export function ChapterArt({
-	festiveOpen,
-	id,
-}: {
-	festiveOpen: boolean;
-	id: ChapterScene;
-}) {
+export function ChapterArt({ id }: { id: ChapterScene }) {
 	const art = ART[id];
-	const copy = festiveOpen && art.festive ? art.festive : art;
 	return (
 		<figure className="rotl-art" data-art={id}>
 			<div className="rotl-art-pane">
@@ -156,16 +136,16 @@ export function ChapterArt({
 					width={art.merc.width}
 				/>
 				<ul aria-label="At a glance" className="rotl-art-stamps">
-					{copy.stamps.map((s) => (
+					{art.stamps.map((s) => (
 						<li key={s}>{s}</li>
 					))}
 				</ul>
 				<p
 					aria-hidden="true"
 					className="rotl-art-word"
-					style={{ "--len": copy.word.length } as CSSProperties}
+					style={{ "--len": art.word.length } as CSSProperties}
 				>
-					{copy.word}
+					{art.word}
 				</p>
 			</div>
 			<figcaption className="rotl-art-caption">{art.caption}</figcaption>

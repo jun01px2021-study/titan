@@ -109,8 +109,8 @@ export const flairSourceSchema = z.discriminatedUnion("kind", [
 /**
  * One catalogue entry as the API serves it. `source` says how to get it;
  * `priceCents` is the shop price, null for an item that is not sold.
- * `season` names the season whose contracts earn a season item (null for
- * every other item).
+ * `season` names the season whose campaign contract gives a season item (null
+ * for every other item).
  */
 export const flairItemSchema = z.object({
 	animated: z.boolean(),
@@ -124,8 +124,6 @@ export const flairItemSchema = z.object({
 	quality: z.enum(ITEM_QUALITIES),
 	season: z
 		.object({
-			contracts: z.number(),
-			contractsName: z.string(),
 			from: z.number(),
 			id: z.string(),
 			label: z.string(),
@@ -157,22 +155,6 @@ export const flairProgressSchema = z.object({
 export type FlairProgress = z.infer<typeof flairProgressSchema>;
 
 /**
- * Progress toward a season item while its season is open: `done` of the
- * `need` season contracts turned in (capped at `need`).
- */
-export const flairSeasonProgressSchema = z.object({
-	done: z.number(),
-	itemId: z.string(),
-	need: z.number(),
-	/**
-	 * False while no contract of the season is enabled. Clients list the item
-	 * only while true (or owned): @hype/contracts/flair-listing.
-	 */
-	open: z.boolean(),
-});
-export type FlairSeasonProgress = z.infer<typeof flairSeasonProgressSchema>;
-
-/**
  * `GET /api/flair/mine`: the catalogue, what the player owns and wears.
  * `badgeYear` is the year on the player's own Titan 2 Legacy medal (from the
  * legacy roster), null when they hold the Titan 1 medal or none.
@@ -185,8 +167,6 @@ export const flairMineSchema = z.object({
 	items: z.array(flairItemSchema),
 	owned: z.array(z.string()),
 	progress: flairProgressSchema,
-	/** One entry per season item whose season is open now. */
-	seasonProgress: z.array(flairSeasonProgressSchema),
 });
 export type FlairMine = z.infer<typeof flairMineSchema>;
 

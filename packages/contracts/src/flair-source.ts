@@ -173,7 +173,7 @@ export function flairSourceText(source: FlairSource): string {
 		case "event":
 			return `Earned in ${source.label}. It is never sold.`;
 		default:
-			return `The ${source.label} season reward: turn in the season's contracts while it runs and it is yours to keep.`;
+			return `The ${source.label} season reward: finish the season's campaign contract while it runs and it is yours to keep.`;
 	}
 }
 

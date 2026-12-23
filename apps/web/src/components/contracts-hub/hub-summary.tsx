@@ -11,7 +11,6 @@ import { formatSpan } from "@hype/contracts/contract-time";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
-import { FestiveProgress } from "./festive-progress";
 import { LocalTime } from "./hub-clock";
 import {
 	displayState,
@@ -231,7 +230,6 @@ export function HubPanel({
 					) : null}
 				</dl>
 			</section>
-			<FestiveProgress contracts={hub.contracts} nowMs={nowMs} />
 		</aside>
 	);
 }

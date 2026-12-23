@@ -32,8 +32,6 @@ import {
 	listedFlairOfKind,
 	lockedLabel,
 	lockedReason,
-	type SeasonProgressMap,
-	seasonProgressMap,
 } from "@/components/flair/flair-preview";
 import { useMyFlair } from "@/components/flair/use-my-flair";
 import { LoadingBox } from "@/components/site/skullet";
@@ -71,10 +69,6 @@ function useStill(spec: MercSpec | null): string | null {
 	}, [spec]);
 	return still;
 }
-
-/** How to get a locked backdrop: its price in the Shop, or how to earn it. */
-const howToGet = (item: FlairItem, progress: SeasonProgressMap): string =>
-	lockedReason(item, progress.get(item.id));
 
 function Tile({
 	item,
@@ -209,10 +203,7 @@ export function BackdropPicker({
 	const wearing = wornId(mine.data?.equipped, "backdrop") ?? null;
 	const picked = trying === undefined ? wearing : trying;
 	const owned = new Set(mine.data?.owned);
-	const progress = seasonProgressMap(mine.data?.seasonProgress);
-	const listed = mine.data
-		? listedFlairOfKind("backdrop", owned, progress)
-		: [];
+	const listed = mine.data ? listedFlairOfKind("backdrop", owned) : [];
 	const items = [
 		...listed.filter((choice) => owned.has(choice.id)),
 		...listed.filter((choice) => !owned.has(choice.id)),
@@ -261,9 +252,7 @@ export function BackdropPicker({
 				{[null, ...items].map((choice) => {
 					const id = choice?.id ?? null;
 					const has = choice === null || owned.has(choice.id);
-					const goal = choice
-						? lockedLabel(choice, progress.get(choice.id))
-						: "";
+					const goal = choice ? lockedLabel(choice) : "";
 					return (
 						<Tile
 							item={choice}
@@ -282,10 +271,7 @@ export function BackdropPicker({
 	}
 
 	const about = (
-		<About
-			item={item}
-			note={item && locked ? howToGet(item, progress) : null}
-		/>
+		<About item={item} note={item && locked ? lockedReason(item) : null} />
 	);
 	const isWorn = picked === wearing;
 	let action = (

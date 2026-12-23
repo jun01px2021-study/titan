@@ -4,7 +4,11 @@
 // items are contract rewards: no request path gives one, a held one is kept.
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { flairListed } from "@hype/contracts/flair-birthday";
-import { CHRISTMAS_2026, FLAIR } from "@hype/contracts/flair-catalog";
+import {
+	CHRISTMAS_2026,
+	FLAIR,
+	seasonOpen,
+} from "@hype/contracts/flair-catalog";
 import { FlairUnlockModel, mongoose, ProfileModel } from "@hype/db";
 
 import { loadAuthors as loadChatAuthors } from "../chat/authors";
@@ -118,12 +122,15 @@ describe("mine", () => {
 		expect(mine.owned).toEqual(["hat-halo", "name-glow"]);
 		expect(mine.equipped).toEqual({ hat: "hat-halo" });
 		// The whole catalogue, whatever its size (Designer keeps adding items),
-		// minus birthday hats of years still to come and season items while no
-		// contract of their season is enabled (none is in this database), and
-		// event items, listed to their owners only (this player owns none).
+		// minus birthday hats of years still to come, season items outside their
+		// season, and event items, listed to their owners only (this player owns
+		// none).
+		const now = Date.now();
 		expect(mine.items).toHaveLength(
-			FLAIR.filter((i) => flairListed(i, Date.now()) && !(i.season || i.event))
-				.length
+			FLAIR.filter(
+				(i) =>
+					flairListed(i, now) && !i.event && (!i.season || seasonOpen(i, now))
+			).length
 		);
 		expect(mine.items.some((i) => (i.birthday ?? 0) > 2030)).toBe(false);
 		expect(mine.items.find((i) => i.id === "effect-aurora")).toMatchObject({
@@ -137,7 +144,6 @@ describe("mine", () => {
 			priceCents: 3000,
 			source: { cents: 3000, kind: "shop" },
 		});
-		expect(mine.items.find((i) => i.id === SANTA)).toBeUndefined();
 		expect(mine.credits).toBeGreaterThanOrEqual(0);
 		expect(mine.progress).toMatchObject({
 			battlepassLevel: 0,

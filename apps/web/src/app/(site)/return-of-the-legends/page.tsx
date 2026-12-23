@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import { UPDATE_NAME } from "@/components/legends/legends-data";
 import { LegendsPage } from "@/components/legends/legends-page";
 import { apiGet } from "@/lib/api";
-import { getFestiveOpen } from "@/lib/festive-contracts";
 import { getLegendsFeed } from "@/lib/legends-feed";
 import { getLegendsHunt } from "@/lib/legends-hunt";
 import { pageMetadata } from "@/lib/seo";
@@ -17,20 +16,12 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function ReturnOfTheLegendsPage() {
-	const [festiveOpen, hunt, advent, feed] = await Promise.all([
-		getFestiveOpen(),
+	const [hunt, advent, feed] = await Promise.all([
 		getLegendsHunt(),
 		// The calendar is a seasonal extra: a failed read leaves it out.
 		apiGet<AdventState>("/api/advent").catch(() => null),
 		// The newest update notes; a failed read is an empty list.
 		getLegendsFeed(),
 	]);
-	return (
-		<LegendsPage
-			advent={advent}
-			feed={feed}
-			festiveOpen={festiveOpen}
-			hunt={hunt}
-		/>
-	);
+	return <LegendsPage advent={advent} feed={feed} hunt={hunt} />;
 }

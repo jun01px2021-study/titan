@@ -51561,14 +51561,12 @@
 															{
 																"type": "object",
 																"properties": {
-																	"contracts": {"type":"number"},
-																	"contractsName": {"type":"string"},
 																	"from": {"type":"number"},
 																	"id": {"type":"string"},
 																	"label": {"type":"string"},
 																	"until": {"type":"number"}
 																},
-																"required": ["contracts","contractsName","from","id","label","until"],
+																"required": ["from","id","label","until"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -51678,23 +51676,9 @@
 											},
 											"required": ["battlepassLevel","contracts","playtimeHours","stats"],
 											"additionalProperties": false
-										},
-										"seasonProgress": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"done": {"type":"number"},
-													"itemId": {"type":"string"},
-													"need": {"type":"number"},
-													"open": {"type":"boolean"}
-												},
-												"required": ["done","itemId","need","open"],
-												"additionalProperties": false
-											}
 										}
 									},
-									"required": ["badgeYear","credits","equipped","items","owned","progress","seasonProgress"],
+									"required": ["badgeYear","credits","equipped","items","owned","progress"],
 									"additionalProperties": false
 								}
 							}

@@ -46,7 +46,6 @@ import {
 	listedFlairOfKind,
 	lockedLabel,
 	lockedReason,
-	type SeasonProgressMap,
 } from "./flair-preview";
 import { type LookSlot, slotLabel } from "./look-slots";
 import { ChoiceTile } from "./look-tiles";
@@ -72,11 +71,8 @@ const saleOf = (ref: string): Pick<LockedNote, "itemId" | "label"> => {
 };
 
 /** The note of a locked Flair tile (lockedReason, and its shop item). */
-export const flairLockedNote = (
-	item: FlairItem,
-	progress: Parameters<typeof lockedReason>[1]
-): LockedNote => ({
-	text: lockedReason(item, progress),
+export const flairLockedNote = (item: FlairItem): LockedNote => ({
+	text: lockedReason(item),
 	...(flairPriceCents(item) === null
 		? {}
 		: saleOf(siteShopRef("flair", item.id))),
@@ -173,7 +169,6 @@ export function FlairChoices({
 	owned,
 	equipped,
 	pending,
-	progress,
 	owner,
 	onPick,
 	onLocked,
@@ -183,14 +178,13 @@ export function FlairChoices({
 	owned: ReadonlySet<string>;
 	equipped: FlairLoadout;
 	pending: boolean;
-	progress: SeasonProgressMap;
 	/** SteamID64 the pictures are drawn for. */
 	owner: string;
 	onPick: (itemId: string | null) => void;
 	onLocked: (note: LockedNote) => void;
 	onTry: (itemId: string | null | undefined) => void;
 }) {
-	const items = listedFlairOfKind(kind, owned, progress);
+	const items = listedFlairOfKind(kind, owned);
 	const sorted = [
 		...items.filter((i) => owned.has(i.id)),
 		...items.filter((i) => !owned.has(i.id)),
@@ -208,18 +202,15 @@ export function FlairChoices({
 			</ChoiceTile>
 			{sorted.map((item) => {
 				const mine = owned.has(item.id);
-				const itemProgress = progress.get(item.id);
 				return (
 					<ChoiceTile
 						disabled={pending}
 						key={item.id}
 						locked={!mine}
-						lockText={mine ? undefined : lockedLabel(item, itemProgress)}
+						lockText={mine ? undefined : lockedLabel(item)}
 						name={plainText(item.name)}
 						onClick={() =>
-							mine
-								? onPick(item.id)
-								: onLocked(flairLockedNote(item, itemProgress))
+							mine ? onPick(item.id) : onLocked(flairLockedNote(item))
 						}
 						onTry={(on) => onTry(on ? item.id : undefined)}
 						quality={item.quality}
@@ -297,7 +288,6 @@ export function LookPicker({
 	owned,
 	equipped,
 	pending,
-	progress,
 	onClose,
 	onEquip,
 	onWardrobe,
@@ -309,7 +299,6 @@ export function LookPicker({
 	owned: ReadonlySet<string>;
 	equipped: FlairLoadout;
 	pending: boolean;
-	progress: SeasonProgressMap;
 	onClose: () => void;
 	onEquip: (kind: FlairKind, itemId: string | null) => void;
 	onWardrobe: (kind: WardrobeKind, itemId: string | null) => void;
@@ -346,7 +335,6 @@ export function LookPicker({
 					owned={owned}
 					owner={self.steamId}
 					pending={pending}
-					progress={progress}
 				/>
 				<NoteBar
 					hint="Point at an item to try it on. Locked items say how to get them."

@@ -1,7 +1,6 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import type { FlairSeasonProgress } from "@hype/contracts/flair";
 import {
 	type FlairItem,
 	type FlairKind,
@@ -25,65 +24,30 @@ import { ProfileBanner } from "./profile-banner";
 /*
  * The player's flair as others see it (the preview card and the small item
  * pictures) and the words of a locked item. Shared by the Flair settings,
- * the Loadout's look and the season rewards, without the settings controls.
+ * the Loadout's look, without the settings controls.
  */
-
-/** Progress toward the open season's items, by item id. */
-export type SeasonProgressMap = ReadonlyMap<string, FlairSeasonProgress>;
-
-export const seasonProgressMap = (
-	list: readonly FlairSeasonProgress[] | undefined
-): SeasonProgressMap => new Map((list ?? []).map((p) => [p.itemId, p]));
 
 /**
  * Items of a kind for a picker, by the one listing rule of every flair list
  * (@hype/contracts/flair-listing): everything the player owns, plus the rest
- * except birthday hats of years still to come and season items whose season
- * has no contract on offer (no progress entry, or not open, lists none).
+ * except birthday hats of years still to come and items of a season that is
+ * not running.
  */
 export const listedFlairOfKind = (
 	kind: FlairKind,
-	owned: ReadonlySet<string>,
-	progress: SeasonProgressMap | undefined
-): FlairItem[] =>
-	listFlair(flairOfKind(kind), {
-		now: Date.now(),
-		owned,
-		seasonProgress: progress?.values(),
-	});
+	owned: ReadonlySet<string>
+): FlairItem[] => listFlair(flairOfKind(kind), { now: Date.now(), owned });
 
 /**
- * What a locked tile shows under its name: for a season item the player's
- * progress ("2 of 5 contracts", or the goal without progress), otherwise the
- * shop price or the goal of an earned item ("Play 50 h").
+ * What a locked tile shows under its name: the shop price, or the goal of an
+ * earned item ("Play 50 h").
  */
-export const lockedLabel = (
-	item: FlairItem,
-	progress?: FlairSeasonProgress
-): string => {
-	if (!item.season) {
-		return flairSourceShort(item.source);
-	}
-	return progress
-		? `${progress.done} of ${progress.need} contracts`
-		: `${item.season.contracts} contracts`;
-};
+export const lockedLabel = (item: FlairItem): string =>
+	flairSourceShort(item.source);
 
 /** Why a locked item cannot be worn, in a sentence or two. */
-export const lockedReason = (
-	item: FlairItem,
-	progress?: FlairSeasonProgress
-): string => {
-	if (!item.season) {
-		return `${plainText(item.name)}: ${flairSourceText(item.source)}`;
-	}
-	// Only listed while its season's contracts are on offer (listFlair), so
-	// the goal is one the player can work toward now.
-	const goal = `${plainText(item.name)} is the ${item.season.label} season reward: complete ${item.season.contracts} ${item.season.contractsName} during the season and it is yours to keep.`;
-	return progress
-		? `${goal} You have completed ${progress.done} of ${progress.need}.`
-		: goal;
-};
+export const lockedReason = (item: FlairItem): string =>
+	`${plainText(item.name)}: ${flairSourceText(item.source)}`;
 
 /** The player whose card the section previews. */
 export interface FlairSelf {

@@ -1,27 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-	CHAPTERS,
-	chapterCopy,
-	LEGENDS,
-	PATCH_NOTES,
-	patchNotes,
-} from "./legends-data";
+import { CHAPTERS, LEGENDS, PATCH_NOTES } from "./legends-data";
 import { MORE } from "./legends-more-data";
 
 const FUTURE_PROMISE = /\b(soon|coming|not yet|later|comes next)\b/i;
 
 const FESTIVE = /festive|santa hat/i;
 
-/** Every chapter and note as the page shows them, festive contracts open or not. */
-const pageCopy = (festiveOpen: boolean) =>
-	JSON.stringify([
-		CHAPTERS.map((c) => {
-			const { festive: _festive, ...shown } = chapterCopy(c, festiveOpen);
-			return shown;
-		}),
-		patchNotes(festiveOpen),
-	]);
+/** Every chapter and note of the page. */
+const PAGE_COPY = JSON.stringify([CHAPTERS, PATCH_NOTES]);
 
 const WINTER = CHAPTERS.find((c) => c.id === "winter");
 
@@ -41,30 +28,16 @@ describe("update page copy", () => {
 	});
 
 	test("copy tells what players have today, never what comes later", () => {
-		// Every chapter, the winter one included, with the festive contracts
-		// closed (as today) and open.
-		expect(pageCopy(false)).not.toMatch(FUTURE_PROMISE);
-		expect(pageCopy(true)).not.toMatch(FUTURE_PROMISE);
+		expect(PAGE_COPY).not.toMatch(FUTURE_PROMISE);
 	});
 
-	test("festive contracts closed: no festive contract or Santa Hat 2026", () => {
-		expect(pageCopy(false)).not.toMatch(FESTIVE);
-		expect(WINTER).toBeDefined();
-		const winter = chapterCopy(WINTER ?? CHAPTERS[0], false);
-		expect(winter.body).toContain("Snow falls on Titan");
-		expect(winter.points).toEqual(["Snow on the site, with an off switch"]);
-		expect(winter.statusNote).toBe("Snow is falling now.");
+	test("the winter chapter is about the snow, with no festive counter (#1628)", () => {
+		expect(PAGE_COPY).not.toMatch(FESTIVE);
+		expect(WINTER?.body).toContain("Snow falls on Titan");
+		expect(WINTER?.points).toEqual(["Snow on the site, with an off switch"]);
+		expect(WINTER?.statusNote).toBe("Snow is falling now.");
 		// The page the snow switch is on, not the first settings page (#1525).
-		expect(winter.cta.href).toBe("/settings/customization");
-	});
-
-	test("festive contracts open: the contracts and the hat are back", () => {
-		const text = pageCopy(true);
-		expect(text).toContain("Finish five different festive contracts");
-		expect(text).toContain("Santa Hat 2026 for five different ones");
-		expect(text).toContain(
-			"Added Santa Hat 2026, the Christmas 2026 season reward"
-		);
+		expect(WINTER?.cta.href).toBe("/settings/customization");
 	});
 
 	test("and more: one tile per page, each a site path", () => {

@@ -8,13 +8,12 @@
 // (apps/web/src/components/flair); this list holds ids, names and how to get
 // each one (`source`). Some items are sold for credits in the shop; the rest
 // are earned: by hours played, battle pass levels, achievements and
-// contracts, by a season's contracts, on a birthday, or from the legacy
-// roster.
+// contracts, by a season's campaign contract, on a birthday, or from the
+// legacy roster.
 //
-// A season item is not sold or given away: it is earned by turning in that
-// season's contracts while the season is open (`contracts` on the season),
-// and it is kept afterwards. Only the contract turn-in on the server may write
-// that unlock (apps/server/src/services/flair/season.ts).
+// A season item is not sold or given away: it is the reward of that season's
+// campaign contract (#1628, apps/server/src/services/challenges/payout.ts),
+// earned while the season is open, and it is kept afterwards.
 //
 // A medal (kind `badge`) is not sold either: it is a legacy medal of a Titan 2
 // player, read from the legacy roster (./flair-legacy). Birthday hats:

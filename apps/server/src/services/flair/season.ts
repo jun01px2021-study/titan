@@ -9,11 +9,10 @@
 // grantSeasonContractRewards, called by the contract turn-in game event
 // (services/game/challenges-contracts/contracts.ts applyTurnIn) inside its
 // transaction, and giveMissedSeasonRewards, a job for players who got there
-// without it. No request path (GET /api/flair/mine, equip) writes one; GET
-// /mine only reads the progress. The unlock then becomes a copy in the
-// player's inventory, once (../inventory/site-unlocks.ts, #1506).
+// without it. No request path (GET /api/flair/mine, equip) writes one. The
+// unlock then becomes a copy in the player's inventory, once
+// (../inventory/site-unlocks.ts, #1506).
 
-import type { FlairSeasonProgress } from "@hype/contracts/flair";
 import {
 	type FlairItem,
 	type FlairSeason,
@@ -178,30 +177,4 @@ export async function giveMissedSeasonRewards(
 		SEASON_FLAIR.map((item) => giveMissed(item, now))
 	);
 	return given.reduce((sum, count) => sum + count, 0);
-}
-
-/**
- * Progress toward each season item whose season is open at `now`, for the
- * locked tile and the contracts page. Read only.
- */
-export async function seasonProgress(
-	userId: Id | null | undefined,
-	now: Date = new Date()
-): Promise<FlairSeasonProgress[]> {
-	const items = openSeasonFlair(now);
-	return await Promise.all(
-		items.map(async (item) => {
-			const season = item.season as FlairSeason;
-			const [done, open] = await Promise.all([
-				userId ? seasonContractsDone(userId, season) : 0,
-				ContractModel.exists({ enabled: true, season: season.id }),
-			]);
-			return {
-				done: Math.min(done, season.contracts),
-				itemId: item.id,
-				need: season.contracts,
-				open: open !== null,
-			};
-		})
-	);
 }

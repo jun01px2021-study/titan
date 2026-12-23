@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { formatDayUtc } from "@/lib/format";
 
-import { patchNotes, UPDATE_NAME } from "./legends-data";
+import { PATCH_NOTES, UPDATE_NAME } from "./legends-data";
 
 /**
  * The update notes at the foot of the page, the way Valve closes a major
@@ -13,13 +13,7 @@ import { patchNotes, UPDATE_NAME } from "./legends-data";
  * them, the newest entries of the Updates hub (`feed`, the source of /updates
  * and the patch notes), so a note published on the site shows here by itself.
  */
-export function LegendsNotes({
-	feed = [],
-	festiveOpen,
-}: {
-	feed?: readonly UpdateCard[];
-	festiveOpen: boolean;
-}) {
+export function LegendsNotes({ feed = [] }: { feed?: readonly UpdateCard[] }) {
 	return (
 		<section
 			aria-labelledby="rotl-notes-title"
@@ -65,7 +59,7 @@ export function LegendsNotes({
 					</div>
 				) : null}
 				<div className="rotl-notes-grid">
-					{patchNotes(festiveOpen).map((g) => (
+					{PATCH_NOTES.map((g) => (
 						<div className="rotl-notes-group" key={g.title}>
 							<h3 className="rotl-notes-group-title">{g.title}</h3>
 							<ul className="rotl-notes-list">

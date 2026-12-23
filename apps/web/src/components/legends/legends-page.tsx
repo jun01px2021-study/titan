@@ -11,7 +11,7 @@ import { featuredAdvent, LegendsAdvent } from "./legends-advent";
 import { ChapterArt } from "./legends-art";
 import { LegendsChapter } from "./legends-chapter";
 import { LegendsComic } from "./legends-comic";
-import { CHAPTERS, chapterCopy, UPDATE_NAME } from "./legends-data";
+import { CHAPTERS, UPDATE_NAME } from "./legends-data";
 import { LegendsHeroScene } from "./legends-hero-scene";
 import { LegendsHunt } from "./legends-hunt";
 import { LegendsMore } from "./legends-more";
@@ -53,9 +53,7 @@ const STOPS: readonly NavStop[] = [
  * tells the story, a poster from a real Titan screenshot per feature, and
  * the plain update notes at the end. It spans the full width
  * of the window (`data-shell-wide`), away from the site's content column.
- * `festiveOpen` (lib/festive-contracts.ts) adds the festive contracts and
- * Santa Hat 2026 while the season's API offers them. `hunt`
- * (lib/legends-hunt.ts) turns chapter I into Defeat the 7 Legends while the
+ * `hunt` (lib/legends-hunt.ts) turns chapter I into Defeat the 7 Legends while the
  * hunt's API serves it open; the roster of seven stays under it either way.
  * `advent` (GET /api/advent) features the advent calendar in its own band
  * after the story while the season runs. `feed`
@@ -66,12 +64,10 @@ const STOPS: readonly NavStop[] = [
 export function LegendsPage({
 	advent = null,
 	feed = [],
-	festiveOpen,
 	hunt = null,
 }: {
 	advent?: AdventState | null;
 	feed?: readonly UpdateCard[];
-	festiveOpen: boolean;
 	hunt?: Hunt | null;
 }) {
 	const stops = featuredAdvent(advent)
@@ -156,16 +152,16 @@ export function LegendsPage({
 
 			{CHAPTERS.map((c, i) => (
 				<LegendsChapter
-					chapter={chapterCopy(c, festiveOpen)}
+					chapter={c}
 					flip={i % 2 === 1}
 					key={c.id}
-					scene={<ChapterArt festiveOpen={festiveOpen} id={c.id} />}
+					scene={<ChapterArt id={c.id} />}
 				/>
 			))}
 
 			<LegendsMore feed={feed} />
 
-			<LegendsNotes feed={feed} festiveOpen={festiveOpen} />
+			<LegendsNotes feed={feed} />
 
 			<footer className="rotl-finale">
 				<ul aria-label="The seven legends" className="rotl-finale-lineup">

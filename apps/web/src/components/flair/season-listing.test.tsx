@@ -1,50 +1,32 @@
 /// <reference types="bun" />
 // Every web surface that lists flair, by the one listing rule
-// (@hype/contracts/flair-listing): while no contract of its season is
-// enabled (no progress entry, a failed read, or `open` false) an unowned
-// season item is not listed and no festive word shows; while one is enabled
-// the item is back with the player's progress; an owned one is listed in both
-// states. Surfaces: the Loadout's item picker (FlairChoices), the Flair
-// settings view and the season reward cards.
-import { describe, expect, test } from "bun:test";
-import type { FlairSeasonProgress } from "@hype/contracts/flair";
-import { findFlairItem } from "@hype/contracts/flair-catalog";
+// (@hype/contracts/flair-listing): outside its season an unowned season item
+// is not listed and no festive word shows; while the season runs it is listed
+// and says it is the campaign contract's reward, with no counter of its own
+// (#1628); an owned one is always listed. Surfaces: the Loadout's item picker
+// (FlairChoices) and the Flair settings view.
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
+import { CHRISTMAS_2026, findFlairItem } from "@hype/contracts/flair-catalog";
 
-import { SeasonRewardsView } from "@/components/progression/season-reward";
 import { renderWithSwitches } from "@/lib/testing/render-with-switches";
 
-import { lockedReason, seasonProgressMap } from "./flair-preview";
+import { lockedReason } from "./flair-preview";
 import { FlairSettingsView } from "./flair-settings";
 import { FlairChoices } from "./look-picker";
 
 const SANTA = "hat-santa-2026";
 const SANTA_NAME = "Santa Hat 2026";
 const FESTIVE = /festive|santa hat/i;
-const STALE_CLOSED_LINE = /not on offer/i;
+const COUNTER = /\d+ of \d+/;
 const OWNER = "76561198000000001";
 const SOME_OWNED = new Set(["hat-party"]);
+const CLOSED = [CHRISTMAS_2026.from - 1, CHRISTMAS_2026.until];
+const DURING = Date.UTC(2026, 11, 20, 12);
 const noop = () => undefined;
 
-/** Progress entries as GET /api/flair/mine answers them. */
-const entry = (open: boolean, done = 2): FlairSeasonProgress => ({
-	done,
-	itemId: SANTA,
-	need: 5,
-	open,
-});
-
-/** Every closed answer: no read yet or a failed one, none, open false. */
-const CLOSED: readonly (FlairSeasonProgress[] | undefined)[] = [
-	undefined,
-	[],
-	[entry(false)],
-];
-
-const picker = (
-	progress: FlairSeasonProgress[] | undefined,
-	owned: ReadonlySet<string> = SOME_OWNED
-) =>
-	renderWithSwitches(
+const picker = (now: number, owned: ReadonlySet<string> = SOME_OWNED) => {
+	setSystemTime(now);
+	return renderWithSwitches(
 		<FlairChoices
 			equipped={{}}
 			kind="hat"
@@ -54,131 +36,86 @@ const picker = (
 			owned={owned}
 			owner={OWNER}
 			pending={false}
-			progress={seasonProgressMap(progress)}
 		/>,
 		null
 	);
+};
 
-const settings = (
-	progress: FlairSeasonProgress[] | undefined,
-	owned: ReadonlySet<string> = SOME_OWNED
-) =>
-	renderWithSwitches(
+const settings = (now: number, owned: ReadonlySet<string> = SOME_OWNED) => {
+	setSystemTime(now);
+	return renderWithSwitches(
 		<FlairSettingsView
 			equipped={{}}
 			onEquip={noop}
 			onShowOthers={noop}
 			owned={owned}
-			seasonProgress={progress}
 			self={{ avatar: "", name: "Kettle Drum", steamId: OWNER }}
 			showOthers
 		/>,
 		null
 	);
+};
 
-const rewards = (
-	progress: FlairSeasonProgress[] | undefined,
-	owned: readonly string[] = []
-) =>
-	renderWithSwitches(
-		<SeasonRewardsView
-			mine={{ owned: [...owned], seasonProgress: progress ?? [] }}
-			steamId={OWNER}
-		/>,
-		null
-	);
+afterEach(() => {
+	setSystemTime();
+});
 
 describe("the Loadout's item picker", () => {
-	test("closed: no unowned season item, no festive word, the rest listed", () => {
-		for (const progress of CLOSED) {
-			const html = picker(progress);
+	test("outside the season: no unowned season item, the rest listed", () => {
+		for (const now of CLOSED) {
+			const html = picker(now);
 			expect(html).not.toMatch(FESTIVE);
 			expect(html).toContain("Party hat");
 			expect(html).toContain("Little crown");
 		}
 	});
 
-	test("open: the season item is listed with its progress", () => {
-		const html = picker([entry(true)]);
+	test("while the season runs: listed as its reward, with no counter", () => {
+		const html = picker(DURING);
 		expect(html).toContain(SANTA_NAME);
-		expect(html).toContain("2 of 5 contracts");
-		expect(html).not.toMatch(STALE_CLOSED_LINE);
+		expect(html).toContain("Season reward");
+		expect(html).not.toMatch(COUNTER);
 	});
 
-	test("owned: listed and wearable, closed and open", () => {
-		const owned = new Set([SANTA]);
-		for (const progress of [...CLOSED, [entry(true, 5)]]) {
-			const html = picker(progress, owned);
-			expect(html).toContain(SANTA_NAME);
+	test("owned: listed and wearable at any date", () => {
+		for (const now of [...CLOSED, DURING]) {
+			const html = picker(now, new Set([SANTA]));
 			expect(html).toContain(`aria-label="${SANTA_NAME}"`);
-			expect(html).not.toContain("of 5 contracts");
 		}
 	});
 
-	test("the locked tile's sentence while open: the goal and the count", () => {
+	test("the locked tile's sentence points at the campaign contract", () => {
 		const santa = findFlairItem(SANTA);
 		expect(santa).toBeDefined();
 		if (santa) {
-			const reason = lockedReason(santa, entry(true));
-			expect(reason).toBe(
-				"Santa Hat 2026 is the Christmas 2026 season reward: complete 5 festive contracts during the season and it is yours to keep. You have completed 2 of 5."
+			expect(lockedReason(santa)).toBe(
+				"Santa Hat 2026: The Christmas 2026 season reward: finish the season's campaign contract while it runs and it is yours to keep."
 			);
-			expect(reason).not.toMatch(STALE_CLOSED_LINE);
 		}
 	});
 });
 
 describe("the Flair settings view", () => {
-	test("closed: no unowned season item, no festive word", () => {
-		for (const progress of CLOSED) {
-			const html = settings(progress);
+	test("outside the season: no unowned season item", () => {
+		for (const now of CLOSED) {
+			const html = settings(now);
 			expect(html).not.toMatch(FESTIVE);
 			expect(html).toContain("Little crown");
 		}
 	});
 
-	test("open: listed with its progress and the goal", () => {
-		const html = settings([entry(true)]);
-		expect(html).toContain(SANTA_NAME);
-		expect(html).toContain("2 of 5 contracts");
-		expect(html).toContain("You have completed 2 of 5.");
-		expect(html).not.toMatch(STALE_CLOSED_LINE);
+	test("while the season runs: listed with how to get it", () => {
+		const html = settings(DURING);
+		expect(html).toContain(`${SANTA_NAME}, locked.`);
+		expect(html).toContain("campaign contract");
+		expect(html).not.toMatch(COUNTER);
 	});
 
-	test("owned: listed closed and open", () => {
-		const owned = new Set([SANTA]);
-		for (const progress of [...CLOSED, [entry(true, 5)]]) {
-			const html = settings(progress, owned);
+	test("owned: listed at any date", () => {
+		for (const now of [...CLOSED, DURING]) {
+			const html = settings(now, new Set([SANTA]));
 			expect(html).toContain(SANTA_NAME);
 			expect(html).not.toContain(`${SANTA_NAME}, locked.`);
-		}
-	});
-});
-
-describe("the season reward cards", () => {
-	test("closed: nothing at all", () => {
-		for (const progress of CLOSED) {
-			expect(rewards(progress)).toBe("");
-		}
-	});
-
-	test("open: the reward, the goal and the count", () => {
-		const html = rewards([entry(true)]);
-		expect(html).toContain(`Christmas 2026 reward: ${SANTA_NAME}`);
-		expect(html).toContain(
-			"Complete 5 festive contracts by 28 February to earn it."
-		);
-		expect(html).toContain("2 of 5");
-		expect(html).not.toMatch(STALE_CLOSED_LINE);
-	});
-
-	test("owned: the earned card while closed and while open", () => {
-		for (const progress of [[entry(false, 5)], [entry(true, 5)]]) {
-			const html = rewards(progress, [SANTA]);
-			expect(html).toContain("Earned. It is yours to keep.");
-			// Worn from the card, not in the Loadout (#1525).
-			expect(html).toContain("Wear it");
-			expect(html).not.toContain("/loadout");
 		}
 	});
 });

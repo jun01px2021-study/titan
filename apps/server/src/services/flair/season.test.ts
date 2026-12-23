@@ -2,8 +2,8 @@
 // request: the unlock is written only by grantSeasonContractRewards (called by
 // the contract turn-in), once, after the season's number of turn-ins, only for
 // contracts of that season, only while it is open, only from the player's own
-// rewarded runs. GET /api/flair/mine reads the progress and writes nothing.
-import { describe, expect, setSystemTime, test } from "bun:test";
+// rewarded runs.
+import { describe, expect, test } from "bun:test";
 import { CHRISTMAS_2026 } from "@hype/contracts/flair-catalog";
 import {
 	ContractModel,
@@ -14,7 +14,6 @@ import {
 
 import { makeUser, profileOf, setupTestDb } from "../commerce/test-helpers";
 import { runEventTransaction } from "../game/core/tx";
-import { getMyFlair } from "./flair";
 import { grantSeasonContractRewards, seasonContractsDone } from "./season";
 
 setupTestDb("flair-season");
@@ -212,60 +211,5 @@ describe("season contract rewards", () => {
 			await turnIn({ steamId: "", userId: p.userId }, festive, DURING);
 		}
 		expect(await unlocks("")).toHaveLength(0);
-	});
-});
-
-describe("progress on GET /mine", () => {
-	test("in the season it counts the player's turn-ins and writes nothing", async () => {
-		const p = await player();
-		const festive = await contract(CHRISTMAS_2026.id);
-		await turnIn(p, festive, DURING);
-		await turnIn(p, festive, DURING);
-		setSystemTime(DURING);
-		const mine = await getMyFlair(p.steamId);
-		setSystemTime();
-		expect(mine.seasonProgress).toEqual([
-			{ done: 2, itemId: SANTA, need: NEED, open: true },
-		]);
-		// The season item is never given here. The two turn-ins are finished
-		// contracts, so the earned contract item (./earn.ts, "name-glow" for
-		// one contract) is: opening the flair gives earned items whose goal is met.
-		expect(mine.owned).not.toContain(SANTA);
-		const written = (await unlocks(p.steamId)).map((u) => u.itemId);
-		expect(written).not.toContain(SANTA);
-		expect(written).toEqual(mine.owned);
-	});
-
-	test("it says so while no contract of the season is on offer", async () => {
-		const p = await player();
-		// Earlier tests in this file leave festive contracts behind.
-		await ContractModel.deleteMany({ season: CHRISTMAS_2026.id });
-		setSystemTime(DURING);
-		const none = (await getMyFlair(p.steamId)).seasonProgress;
-		const off = await ContractModel.create({
-			enabled: false,
-			name: "Coal Delivery",
-			season: CHRISTMAS_2026.id,
-		});
-		const disabled = (await getMyFlair(p.steamId)).seasonProgress;
-		await ContractModel.updateOne(
-			{ _id: off._id },
-			{ $set: { enabled: true } }
-		);
-		const on = (await getMyFlair(p.steamId)).seasonProgress;
-		setSystemTime();
-		expect(none[0]?.open).toBe(false);
-		expect(disabled[0]?.open).toBe(false);
-		expect(on[0]?.open).toBe(true);
-	});
-
-	test("outside the season there is no progress to show", async () => {
-		const p = await player();
-		for (const now of [BEFORE, AFTER]) {
-			setSystemTime(now);
-			// biome-ignore lint/performance/noAwaitInLoops: one date at a time
-			expect((await getMyFlair(p.steamId)).seasonProgress).toEqual([]);
-		}
-		setSystemTime();
 	});
 });

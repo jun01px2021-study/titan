@@ -6,7 +6,7 @@
 // an item the player owns (checked on every equip, never trusted from the
 // client). Taking an item off needs no ownership.
 //
-// Season items (./season.ts) are contract rewards and birthday hats
+// Season items are campaign contract rewards (#1628) and birthday hats
 // (./birthday.ts) are given on the birthday: opening your flair or equipping
 // never gives either. Titan's own birthday hat (./titan-birthday.ts) is given
 // when the player opens their flair in Titan's birthday week. Medals
@@ -21,6 +21,7 @@ import {
 	type FlairItem,
 	type FlairKind,
 	type FlairLoadout,
+	type FlairSeason,
 	findFlairItem,
 	flairPriceCents,
 } from "@hype/contracts/flair-catalog";
@@ -36,8 +37,14 @@ import {
 import { flairNotFound, flairNotOwned, flairWrongKind } from "./errors";
 import { heldLegacyBadges } from "./legacy";
 import { ownedFlairIds, ownsFlair } from "./ownership";
-import { seasonProgress } from "./season";
 import { giveTitanHatNow } from "./titan-birthday";
+
+const seasonDto = ({ from, id, label, until }: FlairSeason) => ({
+	from,
+	id,
+	label,
+	until,
+});
 
 export const toFlairItemDto = (item: FlairItem): FlairItemDto => ({
 	animated: item.animated,
@@ -48,7 +55,7 @@ export const toFlairItemDto = (item: FlairItem): FlairItemDto => ({
 	name: item.name,
 	priceCents: flairPriceCents(item),
 	quality: item.quality,
-	season: item.season ?? null,
+	season: item.season ? seasonDto(item.season) : null,
 	source: item.source,
 });
 
@@ -62,11 +69,10 @@ export async function equippedFlair(steamId: string): Promise<FlairLoadout> {
 
 /**
  * `GET /api/flair/mine`: the catalogue, owned ids (catalogue order), equipped
- * ids, the credit balance, the player's progress toward earned items and
- * toward the season items of the open season. `items` is the catalogue as
- * the player may see it (listFlair). Earned items whose goal is met, and in
- * Titan's birthday week that year's Titan hat, are given first; nothing else
- * is given here.
+ * ids, the credit balance and the player's progress toward earned items.
+ * `items` is the catalogue as the player may see it (listFlair). Earned items
+ * whose goal is met, and in Titan's birthday week that year's Titan hat, are
+ * given first; nothing else is given here.
  */
 export async function getMyFlair(
 	steamId: string,
@@ -80,9 +86,8 @@ export async function getMyFlair(
 			{ ...FLAIR_PROFILE_FIELDS, credits: 1, flair: 1 }
 		).lean<ProfileNumbers & { credits?: number; flair?: unknown }>(),
 	]);
-	const [{ given, progress }, season, titanHat] = await Promise.all([
+	const [{ given, progress }, titanHat] = await Promise.all([
 		grantEarnedFlair(steamId, before.ids, now, profile),
-		seasonProgress(profile?.userId, now),
 		giveTitanHatNow(steamId, before.ids, now),
 	]);
 	const owned = new Set([...before.ids, ...given, ...titanHat]);
@@ -92,16 +97,10 @@ export async function getMyFlair(
 		equipped: cleanLoadout(profile?.flair),
 		// One listing rule with the web (@hype/contracts/flair-listing): next
 		// year's birthday hat stays hidden until it can be given, and a season
-		// item the player does not own only while its season's contracts are
-		// enabled.
-		items: listFlair(FLAIR, {
-			now: now.getTime(),
-			owned,
-			seasonProgress: season,
-		}).map(toFlairItemDto),
+		// item the player does not own shows only while its season runs.
+		items: listFlair(FLAIR, { now: now.getTime(), owned }).map(toFlairItemDto),
 		owned: FLAIR.filter((i) => owned.has(i.id)).map((i) => i.id),
 		progress,
-		seasonProgress: season,
 	};
 }
 

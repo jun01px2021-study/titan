@@ -104,7 +104,7 @@ const answering = (answer: unknown) => {
 /** The page as the route renders it, with the hunt the read answered. */
 const page = async (answer: unknown) =>
 	renderWithSwitches(
-		<LegendsPage festiveOpen={false} hunt={await answering(answer).read()} />,
+		<LegendsPage hunt={await answering(answer).read()} />,
 		allSwitches(true)
 	);
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import type { FlairSeasonProgress } from "@hype/contracts/flair";
 import {
 	type FlairKind,
 	type FlairLoadout,
@@ -22,12 +21,7 @@ import { useWearWardrobe } from "@/components/wardrobe/use-wear-wardrobe";
 import { useMe } from "@/hooks/use-me";
 
 import { AvatarSlot } from "./avatar-slot";
-import {
-	FlairPicture,
-	FlairPreview,
-	type FlairSelf,
-	seasonProgressMap,
-} from "./flair-preview";
+import { FlairPicture, FlairPreview, type FlairSelf } from "./flair-preview";
 import { LOOK_GROUPS, type LookSlot, slotLabel } from "./look-slots";
 import { SlotTile } from "./look-tiles";
 import { useMyFlair } from "./use-my-flair";
@@ -145,7 +139,6 @@ export function ProfileLookView({
 	owned,
 	equipped,
 	pending = false,
-	seasonProgress,
 	onEquip,
 	onWardrobe = noWardrobe,
 	wardrobeEquipped = NO_WARDROBE_WORN,
@@ -157,8 +150,6 @@ export function ProfileLookView({
 	owned: ReadonlySet<string>;
 	equipped: FlairLoadout;
 	pending?: boolean;
-	/** Progress toward the open season's items (from GET /api/flair/mine). */
-	seasonProgress?: readonly FlairSeasonProgress[];
 	onEquip: (kind: FlairKind, itemId: string | null) => void;
 	onWardrobe?: (kind: WardrobeKind, itemId: string | null) => void;
 	/** The Wardrobe items the player wears. */
@@ -190,7 +181,6 @@ export function ProfileLookView({
 			onWardrobe={onWardrobe}
 			owned={owned}
 			pending={pending}
-			progress={seasonProgressMap(seasonProgress)}
 			self={self}
 			slot={picking}
 			wardrobeEquipped={wardrobeEquipped}
@@ -281,7 +271,6 @@ export function ProfileLook({ panel }: { panel?: boolean }) {
 			owned={new Set(mine.data.owned)}
 			panel={panel}
 			pending={wear.isPending}
-			seasonProgress={mine.data.seasonProgress}
 			self={{
 				avatar: profile.avatar,
 				name: profile.name,

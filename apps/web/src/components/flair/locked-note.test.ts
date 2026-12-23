@@ -21,7 +21,7 @@ describe("locked tile notes", () => {
 		const sold = FLAIR.filter((i) => flairPriceCents(i) !== null);
 		expect(sold.length).toBeGreaterThan(0);
 		for (const item of sold) {
-			const note = flairLockedNote(item, undefined);
+			const note = flairLockedNote(item);
 			expect(note.text).toContain("Sold in the Shop for");
 			expect(note.href).toBeUndefined();
 			const entry = entryOf(note);
@@ -33,7 +33,7 @@ describe("locked tile notes", () => {
 		const earned = FLAIR.filter((i) => flairPriceCents(i) === null);
 		expect(earned.length).toBeGreaterThan(0);
 		for (const item of earned) {
-			const note = flairLockedNote(item, undefined);
+			const note = flairLockedNote(item);
 			expect(note.text.length).toBeGreaterThan(0);
 			expect(note.text).not.toContain("Shop");
 			expect(note.href).toBeUndefined();
