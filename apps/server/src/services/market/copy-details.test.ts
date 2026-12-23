@@ -5,7 +5,7 @@
 // Requires the local replica set: bun test apps/server/src/services/market
 import { describe, expect, test } from "bun:test";
 import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
-import { InventoryItemModel } from "@hype/db";
+import { InventoryItemModel, NotificationModel } from "@hype/db";
 
 import type { Actor, Id } from "./common";
 import { buyListing, createListing, listingsForItem } from "./listings";
@@ -83,6 +83,21 @@ describe("the copy on the Marketplace", () => {
 			const [sale] = (await mySales(who.userId, side)).items;
 			expect(sale?.item).toMatchObject(COPY);
 		}
+	});
+
+	test("the seller's notification names its effect and level", async () => {
+		const seller = await makeTrader("seller");
+		const buyer = await makeTrader("buyer", { credits: 1000 });
+		const item = await makeItem(1000);
+		const copy = await giveCopy(seller, item._id);
+		const made = await createListing(seller, copy._id, 500);
+		await buyListing(buyer, made.id);
+		const note = await NotificationModel.findOne({
+			recipientId: seller.userId,
+			type: "market.listing.sold",
+		}).lean();
+		expect(note?.message).toContain("Level 42");
+		expect(note?.message).toContain("Unusual Effect: Burning Flames");
 	});
 
 	test("a mystery box shows it to the seller and to the buyer", async () => {

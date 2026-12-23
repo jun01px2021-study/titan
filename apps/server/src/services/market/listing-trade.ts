@@ -11,6 +11,7 @@ import { emailListingSold } from "../email/triggers";
 import { moveFromMarket, pruneLoadout } from "../inventory";
 import {
 	type Actor,
+	copyLabel,
 	dollars,
 	type Id,
 	itemLabel,
@@ -141,7 +142,7 @@ export async function tradeForListing(
 				[
 					{
 						category: "market",
-						message: `${actor.name} traded for the ${label} you listed on the Marketplace. ${given.length === 1 ? "The item" : `The ${given.length} items`} you asked for ${given.length === 1 ? "is" : "are"} in your inventory${listing.price > 0 ? `, and your account has been credited ${dollars(listing.price - fee)}` : ""}.`,
+						message: `${actor.name} traded for your ${copyLabel(item)} on the Marketplace. ${given.length === 1 ? "The item" : `The ${given.length} items`} you asked for ${given.length === 1 ? "is" : "are"} in your inventory${listing.price > 0 ? `, and your account has been credited ${dollars(listing.price - fee)}` : ""}.`,
 						payload: {
 							href: "/inventory",
 							listingId: String(listing._id),

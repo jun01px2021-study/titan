@@ -33,6 +33,7 @@ import {
 import {
 	type Actor,
 	asCopy,
+	copyLabel,
 	dollars,
 	type Id,
 	isInsufficientFunds,
@@ -397,7 +398,7 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 				[
 					{
 						category: "market",
-						message: `A ${label} you listed on the Marketplace has been sold to ${actor.name}. Your account has been credited ${dollars(net)}.`,
+						message: `Your ${copyLabel(item)} on the Marketplace has been sold to ${actor.name}. Your account has been credited ${dollars(net)}.`,
 						payload: {
 							href: `/market/${String(listing.itemId)}`,
 							listingId: String(listing._id),

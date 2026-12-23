@@ -27,6 +27,7 @@ import { Effect } from "effect";
 
 import { fromPromise, trySync } from "../../lib/effect/promise";
 import { loadProfileCards } from "../core/user-cards";
+import { copyDetail } from "../inventory/copy-words";
 import { withCopy } from "../inventory/item-copies";
 import { hidesItem } from "../inventory/present-view";
 
@@ -299,3 +300,12 @@ export function parseDollars(value: unknown): number {
 /** "Rare Cool Hat", "Unusual Rare Title: Boss" (notification / toast copy). */
 export const itemLabel = (item: ItemView | null | undefined): string =>
 	item ? unusualName(item.unusual, `${item.quality} ${item.name}`) : "item";
+
+/**
+ * The label with what this copy has, for a notification about it (#1621):
+ * "Unusual Rare Title: Boss (Level 42 Title, Unusual Effect: Sunbeams)".
+ */
+export const copyLabel = (item: ItemView | null | undefined): string => {
+	const detail = item ? copyDetail(item) : null;
+	return detail ? `${itemLabel(item)} (${detail})` : itemLabel(item);
+};

@@ -31,7 +31,8 @@ const htmlOf = (message) =>
 		.map((part) => `<p>${part.replace(PICTURE, '<img src="$1" alt="">')}</p>`)
 		.join("");
 
-const postOf = ({ user }, message, editedAt) => ({
+/** A made-up player's post, first in the feed. */
+export const postOf = ({ user }, message, editedAt) => ({
 	approveReplies: false,
 	author: {
 		avatar: "",

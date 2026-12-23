@@ -21,6 +21,7 @@ import { bestOrderFor, type OrderLean } from "./buy-order-views";
 import {
 	type Actor,
 	asCopy,
+	copyLabel,
 	dollars,
 	type Id,
 	itemLabel,
@@ -185,6 +186,7 @@ async function sellInTransaction(
 		copies.get(String(inv._id))
 	);
 	const label = itemLabel(item);
+	const sold = copyLabel(item);
 	const payload = {
 		href: `/market/${String(inv.itemId)}`,
 		orderId: String(order._id),
@@ -194,7 +196,7 @@ async function sellInTransaction(
 		[
 			{
 				category: "market",
-				message: `Your buy order bought a ${label} for ${dollars(order.price)}. It is in your inventory. ${
+				message: `Your buy order bought one ${sold} for ${dollars(order.price)}. It is in your inventory. ${
 					order.remaining > 0
 						? `${order.remaining} more wanted.`
 						: "The order is complete."
@@ -210,7 +212,7 @@ async function sellInTransaction(
 	);
 	await noteOwnSale(
 		actor.userId,
-		`You sold a ${label} to a buy order. Your account has been credited ${dollars(net)}.`,
+		`You sold one ${sold} to a buy order. Your account has been credited ${dollars(net)}.`,
 		payload,
 		session
 	);

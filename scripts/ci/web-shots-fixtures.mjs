@@ -10,6 +10,7 @@ import { safeTry, wallet } from "./web-shots-balances.mjs";
 import { equip } from "./web-shots-equip.mjs";
 import { CARD_ITEM, chestItem, contractItem } from "./web-shots-item-card.mjs";
 import { notifications } from "./web-shots-notifications.mjs";
+import { oneCopy } from "./web-shots-one-copy.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
 import { styles } from "./web-shots-styles.mjs";
@@ -310,9 +311,9 @@ const TEST_CHEST = {
 
 const OPEN_CHESTS = /^\/api\/inventory\/chests\/open$/;
 
-/** Opening chests (/inventory/me?category=Chest): six of one kind. */
-function chestOpen() {
-	let left = CHEST_PULLS.map((_, index) => `test-chest-${index}`);
+/** Opening chests (/inventory/me?category=Chest): one for each of `pulls`. */
+function chestOpen(pulls = CHEST_PULLS) {
+	let left = pulls.map((_, index) => `test-chest-${index}`);
 	return {
 		reads: {
 			"/api/inventory/chests": () => ({
@@ -333,15 +334,15 @@ function chestOpen() {
 				pools: [
 					{
 						chancePct: 100,
-						items: CHEST_PULLS,
+						items: pulls,
 						kind: "base",
-						total: CHEST_PULLS.length,
+						total: pulls.length,
 					},
 				],
 				unusual: null,
 			}),
 			"/api/inventory/chests/test-chest-0/reel": () => ({
-				items: Array.from({ length: 8 }, () => CHEST_PULLS).flat(),
+				items: Array.from({ length: 8 }, () => pulls).flat(),
 				upgradeChancePct: 3,
 			}),
 		},
@@ -353,15 +354,19 @@ function chestOpen() {
 					return {
 						errors: [],
 						play: null,
-						results: opened.map((chestId, index) => ({
-							chemistrySet: null,
-							chestId,
-							goldenKey: null,
-							inventoryId: `test-copy-${chestId}`,
-							item: CHEST_PULLS[index % CHEST_PULLS.length],
-							level: 87 - index * 9,
-							upgraded: index === 0,
-						})),
+						results: opened.map((chestId, index) => {
+							const item = pulls[index % pulls.length];
+							return {
+								chemistrySet: null,
+								chestId,
+								goldenKey: null,
+								inventoryId: `test-copy-${chestId}`,
+								item,
+								level: item.level ?? 87 - index * 9,
+								unusual: item.unusual ?? null,
+								upgraded: index === 0,
+							};
+						}),
 					};
 				},
 				method: "POST",
@@ -460,6 +465,7 @@ export const FIXTURES = {
 	inventory: () => inventory(),
 	"market-buy": marketBuy,
 	notifications: notifications(TEST_VIEWER),
+	"one-copy": oneCopy(TEST_VIEWER, inventory, chestOpen),
 	"post-edit": postEdit(TEST_VIEWER),
 	"safe-try": safeTry(TEST_VIEWER),
 	santa: santa(["unusual", "strange", "card"]),
