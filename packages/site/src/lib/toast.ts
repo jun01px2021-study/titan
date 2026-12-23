@@ -1,8 +1,6 @@
-import { type CSSProperties, createElement } from "react";
+import type { CSSProperties } from "react";
 import type { toast as sonnerToast } from "sonner";
 
-import { CurrencyText } from "@/components/core/currency-amount";
-import { splitCurrency } from "@/components/core/currency-words";
 import {
 	continueWithSteam,
 	FULL_SIGN_IN_LABEL,
@@ -26,7 +24,8 @@ import {
  * custom `duration` reaches the closing timer ring as `--toast-ms`.
  *
  * An amount in the text ("Bought for 3,000 gems") shows as its icon and
- * number, also in the server's own messages (#1114).
+ * number, also in the server's own messages (#1114). That drawing loads with
+ * Sonner, for the same reason.
  *
  * An error toast that carries the line of the in-game sign-in's refusal
  * (lib/full-sign-in.ts) becomes the one toast with "Continue with Steam",
@@ -38,11 +37,18 @@ type Message = Parameters<Sonner["success"]>[0];
 type Options = Parameters<Sonner["success"]>[1];
 type Kind = "error" | "info" | "loading" | "message" | "success" | "warning";
 
-let sonner: Promise<Sonner> | undefined;
+type Draw = typeof import("@/components/core/currency-amount").withCurrency;
 
-function withSonner(use: (sonnerApi: Sonner) => void): void {
-	sonner ??= import("sonner").then((module) => module.toast);
-	sonner.then(use).catch(() => undefined);
+let sonner: Promise<[Sonner, Draw]> | undefined;
+
+function withSonner(use: (sonnerApi: Sonner, draw: Draw) => void): void {
+	sonner ??= Promise.all([
+		import("sonner").then((module) => module.toast),
+		import("@/components/core/currency-amount").then(
+			(module) => module.withCurrency
+		),
+	]);
+	sonner.then(([api, draw]) => use(api, draw)).catch(() => undefined);
 }
 
 /**
@@ -71,23 +77,16 @@ const idOf = (options: Options): ToastId => {
 	return `toast-${made}`;
 };
 
-/** A text with an amount, drawn with its icon; anything else as it is. */
-const drawn = <T>(text: T) =>
-	typeof text === "string" &&
-	splitCurrency(text).some((part) => typeof part !== "string")
-		? createElement(CurrencyText, null, text)
-		: text;
-
 function later(kind: Kind | null, message: Message, options?: Options) {
 	const id = idOf(options);
 	// A toast without a type or icon would have no badge and no timer.
 	const as =
 		(kind === null || kind === "message") && !options?.icon ? "info" : kind;
-	withSonner((sonnerApi) => {
+	withSonner((sonnerApi, draw) => {
 		const call = as ? sonnerApi[as] : sonnerApi;
-		const description = drawn(options?.description);
+		const description = draw(options?.description);
 		call(
-			drawn(message),
+			draw(message),
 			timed({ ...options, ...(description ? { description } : null), id })
 		);
 	});

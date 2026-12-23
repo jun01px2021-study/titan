@@ -1,6 +1,6 @@
 import { compactCents, compactNumber } from "@hype/contracts/number-format";
 import { cn } from "@hype/ui/lib/utils";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { type Currency, CurrencyIcon } from "@/components/core/currency-icon";
 import {
@@ -100,6 +100,15 @@ export function CurrencyText({ children }: { children: string }) {
 	});
 }
 
-/** `CurrencyText` where a text may also be drawn already, or be left out. */
-export const withCurrency = (text: ReactNode): ReactNode =>
-	typeof text === "string" ? <CurrencyText>{text}</CurrencyText> : text;
+/**
+ * `CurrencyText` where a text may also be drawn already, or be left out. A
+ * text without an amount stays the text.
+ */
+export function withCurrency<T>(text: T): T | ReactElement {
+	return typeof text === "string" &&
+		splitCurrency(text).some((part) => typeof part !== "string") ? (
+		<CurrencyText>{text}</CurrencyText>
+	) : (
+		text
+	);
+}
