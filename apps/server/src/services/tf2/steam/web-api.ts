@@ -1,6 +1,7 @@
-// The only two Steam Web API calls the site's TF2 tools make, both documented
-// by Valve: a player's TF2 backpack (IEconItems_440/GetPlayerItems) and a
-// custom profile name to its SteamID64 (ISteamUser/ResolveVanityURL). Every
+// The Steam Web API calls of the site's TF2 tools and withdrawals, all
+// documented by Valve: a player's TF2 backpack (IEconItems_440/GetPlayerItems),
+// a custom profile name to its SteamID64 (ISteamUser/ResolveVanityURL) and a
+// player's bans (ISteamUser/GetPlayerBans). Every
 // request goes to api.steampowered.com and nowhere else, never follows a
 // redirect, has a time limit and a size limit. The key rides in the query
 // string, so no request URL, fetch error or Steam text leaves this module:
@@ -16,6 +17,7 @@ import {
 export const STEAM_API_ORIGIN = "https://api.steampowered.com";
 export const PLAYER_ITEMS_PATH = "/IEconItems_440/GetPlayerItems/v1/";
 export const RESOLVE_VANITY_PATH = "/ISteamUser/ResolveVanityURL/v1/";
+export const PLAYER_BANS_PATH = "/ISteamUser/GetPlayerBans/v1/";
 
 const DEFAULT_TIMEOUT_MS = 8000;
 /** A full 4,000 item backpack is about 3 MB of JSON; anything far larger is not a backpack. */
@@ -47,6 +49,8 @@ export interface SteamWebApiOptions {
 export interface SteamWebApi {
 	/** True when a key is set. */
 	configured: () => boolean;
+	/** The GetPlayerBans answer for one account as Steam sent it. */
+	playerBans: (steamId: string) => Promise<unknown>;
 	/** The GetPlayerItems answer as Steam sent it. */
 	playerItems: (steamId: string) => Promise<unknown>;
 	/** The ResolveVanityURL answer as Steam sent it. */
@@ -202,6 +206,7 @@ export function createSteamWebApi({
 
 	return {
 		configured: () => Boolean(key()),
+		playerBans: (steamId) => call(PLAYER_BANS_PATH, { steamids: steamId }),
 		playerItems: (steamId) => call(PLAYER_ITEMS_PATH, { steamid: steamId }),
 		resolveVanity: (name) =>
 			call(RESOLVE_VANITY_PATH, { url_type: "1", vanityurl: name }),

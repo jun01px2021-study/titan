@@ -1,7 +1,7 @@
 // HTTP-level checks of the commerce spend routes: the Idempotency-Key header
 // is required, an exact replay returns the stored response without charging
 // again, and concurrent requests cannot overspend.
-import { describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 
 import { IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts/idempotency";
 import { InventoryItemModel, StockModel } from "@hype/db";
@@ -22,8 +22,12 @@ process.env.DATABASE_URL = testDbUrl("routes");
 process.env.JOBS_ENABLED = "false";
 const { onError } = await import("../../lib/http");
 const { commerceRoutes } = await import("../commerce");
+const { openWithdrawals } = await import(
+	"../../services/commerce/testing/open-withdrawals"
+);
 
 setupTestDb("routes");
+beforeAll(openWithdrawals);
 
 const app = new Hono<AppEnv>();
 app.use(async (c, next) => {

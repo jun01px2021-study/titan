@@ -1,0 +1,331 @@
+// Who may withdraw metal (titantf/titan#1695): Steam linked, a level, time
+// played on titan servers, an account age, no ban here or on Steam, and a
+// daily limit that grows with the level. Staff set the numbers
+// (./withdrawal-settings). One place decides, for the Bank page and for the
+// order itself.
+import {
+	type WithdrawalRequirementState,
+	withdrawalRequirementText,
+} from "@hype/contracts/withdrawal-limits";
+import type {
+	WithdrawalRequirement,
+	WithdrawalRequirementsResponse,
+	WithdrawalSettings,
+} from "@hype/contracts/withdrawal-requirements";
+import {
+	BanModel,
+	ExchangeOrderModel,
+	mongoose,
+	ProfileModel,
+	ServerPlaytimeModel,
+	UserModel,
+} from "@hype/db";
+import { activeBanFilter, userMirrorBanned } from "@hype/db/lib/bans";
+import { dateOrNull } from "@hype/db/lib/created-at";
+
+import { calculateLevel } from "../core/level";
+import { SCRAP_PER_REFINED } from "./constants";
+import { CommerceError } from "./errors";
+import {
+	isPlayerSteamId,
+	STEAM_BAN_MAX_AGE_MS,
+	type SteamBanState,
+	steamBanState,
+} from "./steam-bans";
+import type { ClientSession, ObjectId } from "./types";
+import { getProfileByUserId } from "./users";
+import { getWithdrawalSettings } from "./withdrawal-settings";
+
+const DAY_MS = 86_400_000;
+const HOUR_S = 3600;
+
+export interface WithdrawalCheck {
+	/** An order that exists already: itself never counts towards its limit. */
+	order?: { id: string | ObjectId; placedAt: Date };
+	refined: number;
+	userId: string | ObjectId;
+}
+
+interface PlayerFacts {
+	banned: boolean;
+	joinedAt: Date | null;
+	/** Their open and delivered withdrawals. */
+	orders: { amount: number; date: Date | null; id: string }[];
+	playSeconds: number;
+	score: number;
+	steamId: string;
+}
+
+type PlayerFactsOf = (userId: string | ObjectId) => PlayerFacts;
+
+/** Reads run one after the other: a transaction's session takes one at a time. */
+async function loadFacts(
+	checks: WithdrawalCheck[],
+	now: Date,
+	session?: ClientSession
+): Promise<PlayerFactsOf> {
+	const opts = session ? { session } : {};
+	const userIds = [...new Set(checks.map((c) => String(c.userId)))].map(
+		(id) => new mongoose.Types.ObjectId(id)
+	);
+	const oldest = Math.min(
+		...checks.map((c) => (c.order?.placedAt ?? now).getTime())
+	);
+	const profiles = await ProfileModel.find(
+		{ userId: { $in: userIds } },
+		"joinedAt score steamId userId",
+		opts
+	).lean<
+		{
+			joinedAt?: Date | null;
+			score?: number;
+			steamId?: string;
+			userId: ObjectId;
+		}[]
+	>();
+	const steamIds = profiles.flatMap((p) => (p.steamId ? [p.steamId] : []));
+	const users = await UserModel.find(
+		{ _id: { $in: userIds } },
+		"banExpires banned createdAt",
+		opts
+	).lean<
+		{
+			_id: ObjectId;
+			banExpires?: Date | null;
+			banned?: boolean | null;
+			createdAt?: Date | null;
+		}[]
+	>();
+	const bans = await BanModel.find(
+		activeBanFilter({ $in: steamIds }, now, "any"),
+		"steamId",
+		opts
+	).lean<{ steamId: string }[]>();
+	const playtimes = await ServerPlaytimeModel.find(
+		{ steamId: { $in: steamIds } },
+		"steamId total",
+		opts
+	).lean<{ steamId: string; total?: number }[]>();
+	const orders = await ExchangeOrderModel.find(
+		{
+			date: { $gt: new Date(oldest - DAY_MS) },
+			status: { $in: ["delivered", "pending"] },
+			type: "Withdraw Gems",
+			userId: { $in: userIds },
+		},
+		"amount date userId",
+		opts
+	).lean<
+		{ _id: ObjectId; amount: number; date?: Date | null; userId: ObjectId }[]
+	>();
+
+	const profileBy = new Map(profiles.map((p) => [String(p.userId), p]));
+	const userBy = new Map(users.map((u) => [String(u._id), u]));
+	const banned = new Set(bans.map((b) => b.steamId));
+	const secondsBy = new Map(playtimes.map((p) => [p.steamId, p.total ?? 0]));
+	return (userId) => {
+		const id = String(userId);
+		const profile = profileBy.get(id);
+		const user = userBy.get(id);
+		const steamId = profile?.steamId ?? "";
+		return {
+			banned:
+				banned.has(steamId) || (user ? userMirrorBanned(user, now) : false),
+			joinedAt: dateOrNull(profile?.joinedAt) ?? dateOrNull(user?.createdAt),
+			orders: orders
+				.filter((o) => String(o.userId) === id)
+				.map((o) => ({
+					amount: o.amount,
+					date: o.date ?? null,
+					id: String(o._id),
+				})),
+			playSeconds: secondsBy.get(steamId) ?? 0,
+			score: profile?.score ?? 0,
+			steamId,
+		};
+	};
+}
+
+/** Refined this player may withdraw in 24 hours at this level. */
+const dailyLimitAt = (level: number, settings: WithdrawalSettings): number =>
+	Math.min(
+		settings.dailyMax,
+		settings.dailyRefined +
+			settings.dailyPerLevel * Math.max(0, level - settings.minLevel)
+	);
+
+/**
+ * Refined of the player's other withdrawals in the 24 hours before this one.
+ * A new order counts everything up to now; an order that exists counts only
+ * what was placed before it, so checking it again later gives the same sum.
+ */
+function usedBefore(
+	{ orders }: PlayerFacts,
+	{ order }: WithdrawalCheck,
+	now: Date
+): number {
+	const until = order ? order.placedAt.getTime() : Number.POSITIVE_INFINITY;
+	const from = (order?.placedAt ?? now).getTime() - DAY_MS;
+	const self = order ? String(order.id) : null;
+	let scrap = 0;
+	for (const o of orders) {
+		const at = o.date?.getTime() ?? 0;
+		if (o.id !== self && at > from && at <= until) {
+			scrap += o.amount;
+		}
+	}
+	return scrap / SCRAP_PER_REFINED;
+}
+
+const metIf = (met: boolean): WithdrawalRequirementState =>
+	met ? "met" : "missing";
+
+const STEAM_STATE: Record<SteamBanState, WithdrawalRequirementState> = {
+	banned: "missing",
+	clean: "met",
+	unknown: "unknown",
+};
+
+function requirementsOf(
+	facts: PlayerFacts,
+	check: WithdrawalCheck,
+	settings: WithdrawalSettings,
+	steam: SteamBanState,
+	now: Date
+): WithdrawalRequirement[] {
+	const level = calculateLevel(facts.score);
+	const used = usedBefore(facts, check, now);
+	const limit = dailyLimitAt(level, settings);
+	const days = facts.joinedAt
+		? Math.floor((now.getTime() - facts.joinedAt.getTime()) / DAY_MS)
+		: null;
+	const linked = isPlayerSteamId(facts.steamId);
+	const yesNo = (
+		key: WithdrawalRequirement["key"],
+		state: WithdrawalRequirementState
+	): WithdrawalRequirement => ({ have: null, key, need: null, state });
+	const all: WithdrawalRequirement[] = [
+		yesNo("steam", metIf(linked)),
+		{
+			have: level,
+			key: "level",
+			need: settings.minLevel,
+			state: metIf(level >= settings.minLevel),
+		},
+		{
+			// Rounded down, so it never reads as enough before it is.
+			have: Math.floor((facts.playSeconds / HOUR_S) * 10) / 10,
+			key: "playtime",
+			need: settings.minPlayHours,
+			state: metIf(facts.playSeconds >= settings.minPlayHours * HOUR_S),
+		},
+		{
+			// The import has no date for the oldest accounts: they are old enough.
+			have: days,
+			key: "accountAge",
+			need: settings.minAccountDays,
+			state: metIf(days === null || days >= settings.minAccountDays),
+		},
+		yesNo("titanBan", metIf(!facts.banned)),
+		yesNo("steamBan", STEAM_STATE[steam]),
+		{
+			have: used,
+			key: "dailyLimit",
+			need: limit,
+			state: metIf(used + check.refined <= limit),
+		},
+	];
+	// A minimum of 0 is switched off: there is nothing to show for it. Without
+	// a linked account there is nobody to ask Steam about.
+	return all.filter(
+		(r) =>
+			(r.need !== 0 || r.key === "dailyLimit") &&
+			(linked || r.key !== "steamBan")
+	);
+}
+
+/**
+ * Every requirement of each withdrawal, in the order of `checks`. `steam`
+ * holds the Steam ban state by SteamID64, read before any transaction; an
+ * account that is not in it counts as unknown.
+ */
+export async function checkWithdrawals(
+	checks: WithdrawalCheck[],
+	steam: ReadonlyMap<string, SteamBanState>,
+	now: Date,
+	session?: ClientSession
+): Promise<WithdrawalRequirement[][]> {
+	if (checks.length === 0) {
+		return [];
+	}
+	const settings = await getWithdrawalSettings(session);
+	const factsOf = await loadFacts(checks, now, session);
+	return checks.map((check) => {
+		const facts = factsOf(check.userId);
+		return requirementsOf(
+			facts,
+			check,
+			settings,
+			steam.get(facts.steamId) ?? "unknown",
+			now
+		);
+	});
+}
+
+const notMet = (list: WithdrawalRequirement[]) =>
+	list.filter((r) => r.state !== "met");
+
+/** What is missing, in words: "Level 25. You are level 3. …". */
+const missingText = (missing: WithdrawalRequirement[]): string =>
+	missing
+		.map((r) => {
+			const { detail, title } = withdrawalRequirementText(r);
+			return `${title}. ${detail}`;
+		})
+		.join(" ");
+
+/** Refuse a new withdrawal (403) unless the player meets every requirement. */
+export async function assertMayWithdraw(
+	check: WithdrawalCheck,
+	steam: ReadonlyMap<string, SteamBanState>,
+	session: ClientSession
+): Promise<void> {
+	const [list = []] = await checkWithdrawals(
+		[check],
+		steam,
+		new Date(),
+		session
+	);
+	const missing = notMet(list);
+	if (missing.length > 0) {
+		throw new CommerceError(
+			403,
+			"REQUIREMENTS_NOT_MET",
+			`You cannot withdraw this yet. ${missingText(missing)}`,
+			{ details: { requirements: missing } }
+		);
+	}
+}
+
+/** The Steam ban state of a new order's player, for `assertMayWithdraw`. */
+export async function readSteamBans(
+	userId: string | ObjectId
+): Promise<Map<string, SteamBanState>> {
+	const { steamId } = await getProfileByUserId(userId);
+	return new Map([
+		[steamId, await steamBanState(steamId, STEAM_BAN_MAX_AGE_MS)],
+	]);
+}
+
+/** GET /exchange/requirements: may this player withdraw at least 1 refined now? */
+export async function withdrawalRequirements(
+	userId: string | ObjectId
+): Promise<WithdrawalRequirementsResponse> {
+	const steam = await readSteamBans(userId);
+	const [requirements = []] = await checkWithdrawals(
+		[{ refined: 1, userId }],
+		steam,
+		new Date()
+	);
+	return { allowed: notMet(requirements).length === 0, requirements };
+}

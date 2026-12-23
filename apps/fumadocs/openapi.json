@@ -8301,6 +8301,97 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/admin/withdrawals/settings": {
+			"get": {
+				"operationId": "get_api_admin_withdrawals_settings",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"dailyMax": {"type":"integer","minimum":0,"maximum":1000},
+										"dailyPerLevel": {"type":"integer","minimum":0,"maximum":100},
+										"dailyRefined": {"type":"integer","minimum":0,"maximum":1000},
+										"minAccountDays": {"type":"integer","minimum":0,"maximum":3650},
+										"minLevel": {"type":"integer","minimum":0,"maximum":500},
+										"minPlayHours": {"type":"integer","minimum":0,"maximum":10000},
+										"updatedAt": {"type":["string","null"]}
+									},
+									"required": ["dailyMax","dailyPerLevel","dailyRefined","minAccountDays","minLevel","minPlayHours","updatedAt"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Withdrawal requirements",
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"put": {
+				"operationId": "put_api_admin_withdrawals_settings",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"dailyMax": {"type":"integer","minimum":0,"maximum":1000},
+										"dailyPerLevel": {"type":"integer","minimum":0,"maximum":100},
+										"dailyRefined": {"type":"integer","minimum":0,"maximum":1000},
+										"minAccountDays": {"type":"integer","minimum":0,"maximum":3650},
+										"minLevel": {"type":"integer","minimum":0,"maximum":500},
+										"minPlayHours": {"type":"integer","minimum":0,"maximum":10000},
+										"updatedAt": {"type":["string","null"]}
+									},
+									"required": ["dailyMax","dailyPerLevel","dailyRefined","minAccountDays","minLevel","minPlayHours","updatedAt"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["admin"],
+				"summary": "Change the withdrawal requirements",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"dailyMax": {"type":"integer","minimum":0,"maximum":1000},
+									"dailyPerLevel": {"type":"integer","minimum":0,"maximum":100},
+									"dailyRefined": {"type":"integer","minimum":0,"maximum":1000},
+									"minAccountDays": {"type":"integer","minimum":0,"maximum":3650},
+									"minLevel": {"type":"integer","minimum":0,"maximum":500},
+									"minPlayHours": {"type":"integer","minimum":0,"maximum":10000},
+									"reason": {"type":"string","minLength":3,"maxLength":500}
+								},
+								"required": ["dailyMax","dailyPerLevel","dailyRefined","minAccountDays","minLevel","minPlayHours","reason"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/advent": {
 			"get": {
 				"operationId": "get_api_advent",
@@ -18003,6 +18094,50 @@
 				"tags": ["commerce"],
 				"summary": "Cancel a gem withdrawal still waiting in the staff queue",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/commerce/exchange/requirements": {
+			"get": {
+				"operationId": "get_api_commerce_exchange_requirements",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"allowed": {"type":"boolean"},
+										"requirements": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"have": {"type":["number","null"]},
+													"key": {"type":"string","enum":["steam","level","playtime","accountAge","titanBan","steamBan","dailyLimit"]},
+													"need": {"type":["number","null"]},
+													"state": {"type":"string","enum":["met","missing","unknown"]}
+												},
+												"required": ["have","key","need","state"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["allowed","requirements"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["commerce"],
+				"summary": "What the player needs to withdraw metal, and what is missing",
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

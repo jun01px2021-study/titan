@@ -3,7 +3,14 @@
 // once (one ledger row), and a failure in the middle of the refund (after
 // the order closed) leaves the withdrawal open, with nothing refunded, for
 // the bot's retry. The single-report cases live in payouts.test.ts.
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import {
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	test,
+} from "bun:test";
 import {
 	ExchangeOrderModel,
 	LedgerEntryModel,
@@ -19,6 +26,7 @@ import {
 	race,
 	setupTestDb,
 } from "../commerce/test-helpers";
+import { openWithdrawals } from "../commerce/testing/open-withdrawals";
 import { type ArmedFailpoint, failOnCall } from "../market/testing/failpoint";
 import {
 	PAYOUTS_NOT_BEFORE,
@@ -34,6 +42,7 @@ import {
 import { approvePayout } from "./payouts-admin";
 
 setupTestDb("payouts-once");
+beforeAll(openWithdrawals);
 
 const N = 10;
 const ID_BASE = 76_561_197_960_265_728n;

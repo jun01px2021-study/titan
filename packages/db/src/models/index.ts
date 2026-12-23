@@ -165,6 +165,8 @@ export * from "./unreleased";
 export * from "./updates";
 export * from "./votes";
 export * from "./wardrobe";
+// Who may withdraw metal, and the last Steam ban answers (#1695).
+export * from "./withdrawal-rules";
 export * from "./workshop";
 export * from "./workshop-missions";
 export * from "./workshop-placements";

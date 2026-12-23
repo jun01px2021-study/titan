@@ -1,5 +1,5 @@
 // Gems exchange spend paths and staff tools.
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
 import {
 	ExchangeOrderModel,
@@ -24,9 +24,11 @@ import {
 	race,
 	setupTestDb,
 } from "./test-helpers";
+import { openWithdrawals } from "./testing/open-withdrawals";
 import { getProfileByUserId } from "./users";
 
 setupTestDb("exchange");
+beforeAll(openWithdrawals);
 
 const { ObjectId } = mongoose.Types;
 const key = () => crypto.randomUUID();

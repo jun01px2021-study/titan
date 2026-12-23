@@ -112,6 +112,11 @@ describe("consoleEntries", () => {
 			["servers/admin/version-panel.tsx", "", /id="(v-\w+)"/g],
 			["admin/commerce/ticket-settings-form.tsx", "tickets-", /key: "(\w+)"/g],
 			[
+				"admin/commerce/withdrawal-settings-form.tsx",
+				"withdrawals-",
+				/key: "(\w+)"/g,
+			],
+			[
 				"admin/ban-reviews/review-settings-form.tsx",
 				"ban-reviews-",
 				/key: "(\w+)"/g,

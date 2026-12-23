@@ -1,0 +1,111 @@
+/** Withdrawal rules without zod, for client bundles (`./withdrawal-requirements` has the schemas). */
+
+/** Defaults until staff save the settings (admin, Economy > Withdrawals). */
+export const WITHDRAWAL_DEFAULTS = {
+	/** Most refined one player may withdraw in 24 hours, at any level. */
+	dailyMax: 50,
+	/** More refined per 24 hours for each level above the minimum. */
+	dailyPerLevel: 1,
+	/** Refined per 24 hours at the minimum level. */
+	dailyRefined: 10,
+	minAccountDays: 14,
+	minLevel: 25,
+	minPlayHours: 10,
+} as const;
+
+export const WITHDRAWAL_REQUIREMENT_KEYS = [
+	"steam",
+	"level",
+	"playtime",
+	"accountAge",
+	"titanBan",
+	"steamBan",
+	"dailyLimit",
+] as const;
+export type WithdrawalRequirementKey =
+	(typeof WITHDRAWAL_REQUIREMENT_KEYS)[number];
+
+/** `unknown`: it could not be checked just now, which counts as not met. */
+export const WITHDRAWAL_REQUIREMENT_STATES = [
+	"met",
+	"missing",
+	"unknown",
+] as const;
+export type WithdrawalRequirementState =
+	(typeof WITHDRAWAL_REQUIREMENT_STATES)[number];
+
+export interface WithdrawalRequirementFacts {
+	/** What the player has: a level, hours, days or refined. */
+	have: number | null;
+	key: WithdrawalRequirementKey;
+	/** What it takes, in the same unit. */
+	need: number | null;
+	state: WithdrawalRequirementState;
+}
+
+const count = (n: number, one: string) =>
+	`${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
+
+/** One requirement in words, shared by the Bank page and the API's refusal. */
+export function withdrawalRequirementText(r: WithdrawalRequirementFacts): {
+	detail: string;
+	title: string;
+} {
+	const have = r.have ?? 0;
+	const need = r.need ?? 0;
+	const met = r.state === "met";
+	switch (r.key) {
+		case "steam":
+			return {
+				detail: met
+					? "Your account is linked to Steam."
+					: "Sign in with Steam to link your account.",
+				title: "Steam account linked",
+			};
+		case "level":
+			return {
+				detail: met
+					? `You are level ${have}.`
+					: `You are level ${have}. ${count(need - have, "level")} to go.`,
+				title: `Level ${need}`,
+			};
+		case "playtime":
+			return {
+				detail: `You have played ${count(have, "hour")}.`,
+				title: `${count(need, "hour")} played on titan servers`,
+			};
+		case "accountAge":
+			return {
+				detail:
+					r.have === null
+						? "Your account is old enough."
+						: `Your account is ${count(have, "day")} old.`,
+				title: `Account at least ${count(need, "day")} old`,
+			};
+		case "titanBan":
+			return {
+				detail: met
+					? "You have no active ban."
+					: "You have an active ban on titan.",
+				title: "No active ban on titan",
+			};
+		case "steamBan":
+			if (r.state === "unknown") {
+				return {
+					detail: "Steam did not answer. Try again in a few minutes.",
+					title: "No Steam trade ban",
+				};
+			}
+			return {
+				detail: met
+					? "Your Steam account can trade."
+					: "Steam has banned your account from trading or from its community.",
+				title: "No Steam trade ban",
+			};
+		default:
+			return {
+				detail: `You have withdrawn ${have.toLocaleString("en-US")} in the last 24 hours.`,
+				title: `Up to ${need.toLocaleString("en-US")} refined in 24 hours`,
+			};
+	}
+}

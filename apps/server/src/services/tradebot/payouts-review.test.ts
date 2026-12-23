@@ -1,6 +1,6 @@
 // Withdrawals in review: which ones the bot may get again, what staff confirm
 // before they close one by hand, and the switch that stops the bot at once.
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { BOT_PAYOUT_RETRY_REASONS } from "@hype/contracts/bot-exchange";
 import {
 	BanModel,
@@ -16,6 +16,7 @@ import {
 import { withdrawGems } from "../commerce/exchange";
 import { previewOrders, processOrders } from "../commerce/exchange-admin";
 import { makeUser, profileOf, setupTestDb } from "../commerce/test-helpers";
+import { openWithdrawals } from "../commerce/testing/open-withdrawals";
 import { clearFlagsCache } from "../core/flags";
 import {
 	PAYOUTS_NOT_BEFORE,
@@ -39,6 +40,7 @@ import {
 } from "./payouts-admin";
 
 setupTestDb("payouts-review");
+beforeAll(openWithdrawals);
 
 const ID_BASE = 76_561_197_960_265_728n;
 const OPEN = new Date(PAYOUTS_NOT_BEFORE.getTime() + 60_000);

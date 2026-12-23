@@ -1,0 +1,55 @@
+// Who may withdraw metal (titantf/titan#1695). The server checks every
+// requirement when the order is made; the Bank shows the same list first.
+//
+// Shared by the API (apps/server routes/commerce/exchange.ts,
+// routes/admin/withdrawals.ts) and the web pages (/bank,
+// /admin/commerce/withdrawals).
+import { z } from "zod";
+
+import {
+	WITHDRAWAL_REQUIREMENT_KEYS,
+	WITHDRAWAL_REQUIREMENT_STATES,
+} from "./withdrawal-limits";
+
+export const withdrawalSettingsSchema = z.object({
+	dailyMax: z.number().int().min(0).max(1000),
+	dailyPerLevel: z.number().int().min(0).max(100),
+	dailyRefined: z.number().int().min(0).max(1000),
+	minAccountDays: z.number().int().min(0).max(3650),
+	minLevel: z.number().int().min(0).max(500),
+	minPlayHours: z.number().int().min(0).max(10_000),
+});
+export type WithdrawalSettings = z.infer<typeof withdrawalSettingsSchema>;
+
+/** PUT /api/admin/withdrawals/settings */
+export const withdrawalSettingsInputSchema = withdrawalSettingsSchema.extend({
+	reason: z.string().trim().min(3).max(500),
+});
+export type WithdrawalSettingsInput = z.input<
+	typeof withdrawalSettingsInputSchema
+>;
+
+export const withdrawalSettingsResponse = withdrawalSettingsSchema.extend({
+	updatedAt: z.string().nullable(),
+});
+export type WithdrawalSettingsResponse = z.infer<
+	typeof withdrawalSettingsResponse
+>;
+
+export const withdrawalRequirementSchema = z.object({
+	have: z.number().nullable(),
+	key: z.enum(WITHDRAWAL_REQUIREMENT_KEYS),
+	need: z.number().nullable(),
+	state: z.enum(WITHDRAWAL_REQUIREMENT_STATES),
+});
+export type WithdrawalRequirement = z.infer<typeof withdrawalRequirementSchema>;
+
+/** GET /api/commerce/exchange/requirements */
+export const withdrawalRequirementsResponse = z.object({
+	/** Every requirement is met: the player may withdraw now. */
+	allowed: z.boolean(),
+	requirements: z.array(withdrawalRequirementSchema),
+});
+export type WithdrawalRequirementsResponse = z.infer<
+	typeof withdrawalRequirementsResponse
+>;

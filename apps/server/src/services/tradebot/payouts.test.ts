@@ -1,7 +1,7 @@
 // Gem withdrawals sent by the bot: off until the switch and the date allow it,
 // only what staff approved, never twice, gems back once when an offer fails,
 // and staff keep delivering by hand all the while.
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import {
 	ExchangeOrderModel,
 	mongoose,
@@ -19,6 +19,7 @@ import {
 	race,
 	setupTestDb,
 } from "../commerce/test-helpers";
+import { openWithdrawals } from "../commerce/testing/open-withdrawals";
 import {
 	PAYOUTS_NOT_BEFORE,
 	payoutsOpen,
@@ -42,6 +43,7 @@ import {
 } from "./payouts-admin";
 
 setupTestDb("payouts");
+beforeAll(openWithdrawals);
 
 const ID_BASE = 76_561_197_960_265_728n;
 const OPEN = new Date(PAYOUTS_NOT_BEFORE.getTime() + 60_000);

@@ -49,6 +49,7 @@ import {
 import { APPLICATIONS_NAV_ITEM } from "@/components/admin/applications/applications-nav";
 import { BAN_APPEALS_NAV_ITEM } from "@/components/admin/ban-appeals/ban-appeals-nav";
 import { BUG_REPORTS_NAV_ITEM } from "@/components/admin/bug-reports/bug-reports-nav";
+import { PLAYER_ECONOMY_NAV_ITEMS } from "@/components/admin/commerce/player-economy-nav";
 import { MISSION_SUBMISSIONS_NAV_ITEM } from "@/components/admin/mission-submissions/mission-submissions-nav";
 import { SPONSOR_LINES_NAV_ITEM } from "@/components/admin/sponsor-lines/sponsor-lines-nav";
 import { SPONSORSHIPS_NAV_ITEM } from "@/components/admin/sponsorships/sponsorships-nav";
@@ -399,13 +400,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				minRole: "admin",
 				title: "Key payments",
 			},
-			{
-				description: "Reward tickets: earn rates and the Titan+ price",
-				href: "/admin/commerce/tickets",
-				icon: TicketIcon,
-				minRole: "admin",
-				title: "Reward tickets",
-			},
+			...PLAYER_ECONOMY_NAV_ITEMS,
 			{
 				description: "Supply Store goods, stock and deliveries",
 				href: "/admin/supply",

@@ -197,6 +197,7 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"PATCH /api/admin/event-dates/:key",
 		"POST /api/secret-santa/admin/cancel",
 		"PUT /api/admin/tickets/settings",
+		"PUT /api/admin/withdrawals/settings",
 	],
 	"server commands, files and restarts": ["* /api/servers/admin/*"],
 	"site settings and jobs": [

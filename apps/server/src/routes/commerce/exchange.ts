@@ -11,6 +11,7 @@ import {
 	hubIdSchema,
 	withdrawalCancelResultSchema,
 } from "@hype/contracts/exchange-hub";
+import { withdrawalRequirementsResponse } from "@hype/contracts/withdrawal-requirements";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -34,6 +35,7 @@ import {
 } from "../../services/commerce/exchange";
 import { cancelWithdrawal } from "../../services/commerce/exchange-cancel";
 import { createTf2Order } from "../../services/commerce/exchange-tf2";
+import { withdrawalRequirements } from "../../services/commerce/withdrawal-rules";
 import { purchaseLimit, requestKey } from "./common";
 import { createPolarCheckout, polarProductIds } from "./integrations";
 
@@ -69,6 +71,17 @@ export const exchangeRoutes = new Hono<AppEnv>()
 				await orderHistory(currentUser(c).id, q.view, q.page, q.limit, q.q)
 			);
 		}
+	)
+	/** GET /exchange/requirements: what I still need before I may withdraw (#1695). */
+	.get(
+		"/exchange/requirements",
+		describe({
+			response: withdrawalRequirementsResponse,
+			summary: "What the player needs to withdraw metal, and what is missing",
+			tags: ["commerce"],
+		}),
+		requireUser,
+		async (c) => c.json(await withdrawalRequirements(currentUser(c).id))
 	)
 	/** POST /exchange/sell { gems } (sell.php / gems.php convert). */
 	.post(

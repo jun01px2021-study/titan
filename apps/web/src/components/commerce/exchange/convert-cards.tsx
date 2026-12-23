@@ -31,6 +31,11 @@ import { formatUsd } from "../format";
 import { useAttemptKeys, useInvalidateCommerce } from "../hooks";
 import type { CommerceMeta, ExchangeOrder, ExchangeOverview } from "../types";
 import { toastError } from "../use-api-error";
+import {
+	dailyLeft,
+	useWithdrawRequirements,
+	WithdrawRequirements,
+} from "./withdraw-requirements";
 
 const MAX = 1_000_000;
 
@@ -177,10 +182,13 @@ export function WithdrawCard({
 	meta: CommerceMeta;
 }) {
 	const per = meta.withdrawGemsPerRefined;
+	const requirements = useWithdrawRequirements();
+	const allowed = requirements.data?.allowed ?? false;
 	const max = Math.min(
 		MAX,
 		Math.floor(data.wallets.gems / per),
-		data.stock.refined.quantity
+		data.stock.refined.quantity,
+		dailyLeft(requirements.data)
 	);
 	const amount = useAmount(max);
 	const attempts = useAttemptKeys();
@@ -222,6 +230,7 @@ export function WithdrawCard({
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-3">
+				<WithdrawRequirements query={requirements} />
 				<ConvertRow
 					get={`${formatNumber(amount.n)} Refined`}
 					give={<CurrencyAmount amount={amount.n * per} currency="gems" />}
@@ -250,7 +259,7 @@ export function WithdrawCard({
 			<CardFooter className="gap-2">
 				<Button
 					busy={withdraw.isPending}
-					disabled={!(amount.valid && data.hasTradeUrl)}
+					disabled={!(allowed && amount.valid && data.hasTradeUrl)}
 					onClick={() => setConfirming(true)}
 				>
 					{data.wallets.gems < per ? "Not enough gems" : "Withdraw"}

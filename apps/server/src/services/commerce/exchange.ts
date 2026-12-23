@@ -34,6 +34,7 @@ import { orderWordsFilter } from "./order-search";
 import { sortBy } from "./sort";
 import type { ObjectId } from "./types";
 import { getProfileByUserId } from "./users";
+import { assertMayWithdraw, readSteamBans } from "./withdrawal-rules";
 
 type Id = string | ObjectId;
 
@@ -242,7 +243,8 @@ export function sellGems(userId: Id, gems: number, idempotencyKey: string) {
 
 /**
  * withdraw.php / gems.php "Buy TF2 Metal": 1,000 gems → 1 refined, queued for
- * manual delivery via Steam trade offer. Requires a trade URL. Reserves stock
+ * manual delivery via Steam trade offer. Requires a trade URL and everything in
+ * ./withdrawal-rules (level, playtime, no bans, daily limit). Reserves stock
  * (legacy never reserved it) and debits gems atomically. Amount stored in scrap.
  */
 export function withdrawGems(
@@ -259,8 +261,10 @@ export function withdrawGems(
 				o.type === "Withdraw Gems" && o.amount === refined * SCRAP_PER_REFINED,
 		},
 		async () => {
+			assertAmount(refined);
+			// May ask Steam, so before the transaction.
+			const steamBans = await readSteamBans(userId);
 			const placed = await withTransaction(async (session) => {
-				assertAmount(refined);
 				const profile = await getProfileByUserId(userId, session);
 				if (!profile.tradeUrl) {
 					throw new CommerceError(
@@ -269,6 +273,7 @@ export function withdrawGems(
 						"Set your Steam trade offer URL in settings first"
 					);
 				}
+				await assertMayWithdraw({ refined, userId }, steamBans, session);
 				const stock = await StockModel.findOneAndUpdate(
 					{ quantity: { $gte: refined }, type: "refined" },
 					{ $inc: { quantity: -refined } },
