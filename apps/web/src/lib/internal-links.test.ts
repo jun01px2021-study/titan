@@ -62,6 +62,10 @@ const MAY_PICK: ReadonlyMap<string, string> = new Map([
 		"an API call: whose view of the form staff try",
 	],
 	["src/components/contracts-hub/contracts-hub-preview.tsx", PREVIEW],
+	[
+		"src/components/inventory/weapon-loadout.tsx",
+		"a filter: the weapons on the market",
+	],
 	["src/components/market/auctions/auctions-preview.tsx", PREVIEW],
 	["src/components/market/auctions/preview-bar.tsx", PREVIEW],
 	["src/components/social/news/preview-nav.tsx", PREVIEW],

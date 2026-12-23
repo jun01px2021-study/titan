@@ -87,7 +87,7 @@ describe("the loadouts a player wears in game", () => {
 		await expectError(
 			await call("DELETE", "/active/civilian", ann),
 			400,
-			"VALIDATION"
+			"VALIDATION_ERROR"
 		);
 	});
 
