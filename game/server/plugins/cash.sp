@@ -1,14 +1,16 @@
-// Set Cash 1.2.0: the legacy MvM cash plugin (Tylerst), kept here so every release ships this copy
+// Set Cash 1.2.1: the legacy MvM cash plugin (Tylerst), kept here so every release ships this copy
 // (titantf/titan#829). 1.1.0 read m_nCurrency of index 0 (worldspawn) when a player left within
 // 0.1 s of spawning; 1.1.1 skips players who are gone.
 // 1.2.0 gives and takes the cash through titan-mvm (cash-keep.sp), so it is still there after a lost
 // wave (titantf/titan#1327). Without titan-mvm, or for a player not on RED, it is written as before. So
 // is the server console's own sm_addcash for a group (@humans): that is comcycle's cash over time, which
 // a lost wave takes back like the cash robots drop.
+// 1.2.1: that same command runs every 10 s and said "No matching clients were found." each time while the
+// server was empty, about 350 lines an hour in the log (titantf/titan#1580). It is silent now.
 #pragma semicolon 1
 #include <sourcemod>
 
-#define PLUGIN_VERSION "1.2.0"
+#define PLUGIN_VERSION "1.2.1"
 
 native bool:TitanMvm_GiveCash(client, amount);
 
@@ -104,6 +106,8 @@ public Action:Command_AddCash(client, args)
 	GetCmdArg(1, strTarget, sizeof(strTarget));
 	if((target_count = ProcessTargetString(strTarget, client, target_list, MAXPLAYERS, COMMAND_FILTER_NO_BOTS, target_name, sizeof(target_name), tn_is_ml)) <= 0)
 	{
+		// comcycle's cash over time on an empty server is not an error (#1580).
+		if(client == 0 && target_count == COMMAND_TARGET_EMPTY_FILTER && StrEqual(strTarget, "@humans")) return Plugin_Handled;
 		ReplyToTargetError(client, target_count);
 		return Plugin_Handled;
 	}
