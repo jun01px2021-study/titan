@@ -106,7 +106,7 @@ void Config_Challenge(KeyValues kv, const char[] id, const char[] pack, const ch
 	kv.GetString("fail", c.fail, sizeof(c.fail));
 	kv.GetString("need", c.need, sizeof(c.need));
 	Config_Norm(c.start, sizeof(c.start));
-	Config_Norm(c.goal, sizeof(c.goal));
+	Config_NormList(c.goal, sizeof(c.goal));
 	Config_NormList(c.fail, sizeof(c.fail));
 	Config_NormList(c.need, sizeof(c.need));
 	c.count = kv.GetNum("count", 1);
@@ -115,7 +115,9 @@ void Config_Challenge(KeyValues kv, const char[] id, const char[] pack, const ch
 	c.wave = kv.GetNum("wave");
 	c.streak = kv.GetNum("streak");
 	c.everyone = kv.GetNum("everyone") != 0;
+	c.hasArea = Config_Area(kv, c.area);
 	c.activators = kv.GetNum("activators");
+	c.retry = kv.GetNum("retry") != 0;
 	kv.GetString("robot", c.robot, sizeof(c.robot));
 	kv.GetString("icon", c.icon, sizeof(c.icon));
 	kv.GetString("items", c.items, sizeof(c.items));
@@ -140,7 +142,28 @@ void Config_Challenge(KeyValues kv, const char[] id, const char[] pack, const ch
 	c.seen = new StringMap();
 	c.armed = c.start[0] == '\0';
 	c.armedAt = GetGameTime();
-	g_Challenges.PushArray(c);
+	Spots_Config(kv, g_Challenges.PushArray(c), id);
+}
+
+/** "area": "x1 y1 z1 x2 y2 z2", the box of a finish area. */
+bool Config_Area(KeyValues kv, float area[6])
+{
+	char text[96], parts[7][16];
+	kv.GetString("area", text, sizeof(text));
+	if (text[0] == '\0')
+	{
+		return false;
+	}
+	if (ExplodeString(text, " ", parts, sizeof(parts), sizeof(parts[])) != 6)
+	{
+		LogError("Area \"%s\" on %s is not six numbers", text, g_sMap);
+		return false;
+	}
+	for (int i = 0; i < 6; i++)
+	{
+		area[i] = StringToFloat(parts[i]);
+	}
+	return true;
 }
 
 /** A challenge whose goal is a robot death matching its kill filter. */

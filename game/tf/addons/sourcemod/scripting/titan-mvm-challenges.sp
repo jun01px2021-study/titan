@@ -8,7 +8,8 @@
 // robot deaths and spawns by pop name, RED deaths, waves and the map's own end.
 // A challenge has a start (arms a window), a goal, fail hooks, required hooks,
 // a time limit, kill filters (melee, item, crit, headshot, giant, icon, n-th death),
-// "every RED player" and distinct counts, and wave / clean-streak goals.
+// "every RED player" (area.sp) and distinct counts, and wave / clean-streak goals.
+// Hidden things of a challenge get a marker for a player who comes close (spots.sp).
 //
 // A completed challenge is announced (chat + hint; not for `normal` steps) and
 // reported once per run as `mvm.challenge.complete` for the RED players present:
@@ -16,6 +17,7 @@
 // ep1 also gets the per-player sword pickup (sword.sp).
 #pragma semicolon 1
 #pragma newdecls required
+#pragma dynamic 16384 // Challenge structs nest three deep when a kill ends the map
 
 #include <sourcemod>
 #include <sdktools>
@@ -27,11 +29,16 @@
 #include <titan/version>
 #include <titan/common/chat>
 #include <titan/stafftest>
+#undef REQUIRE_PLUGIN
+#include <titan/afk>
+#define REQUIRE_PLUGIN
 #include <titan/events/presentation-gamemodes>
 
 #include "titan-mvm-challenges/globals.sp"
+#include "titan-mvm-challenges/spots.sp"
 #include "titan-mvm-challenges/config.sp"
 #include "titan-mvm-challenges/signals.sp"
+#include "titan-mvm-challenges/area.sp"
 #include "titan-mvm-challenges/hooks.sp"
 #include "titan-mvm-challenges/report.sp"
 #include "titan-mvm-challenges/sword.sp"
@@ -49,6 +56,7 @@ public void OnPluginStart()
 {
 	g_Challenges = new ArrayList(sizeof(Challenge));
 	g_Deaths = new StringMap();
+	g_Spots = new ArrayList(sizeof(Spot));
 	Hooks_Init();
 	Report_Init();
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
@@ -84,8 +92,11 @@ public void OnMapStart()
 
 public void OnConfigsExecuted()
 {
+	Spots_Clear();
 	Config_Load();
 	Hooks_OnMapLoaded();
+	Area_OnConfigLoaded();
+	Spots_OnConfigLoaded();
 	Sword_OnConfigsExecuted();
 }
 
@@ -93,6 +104,7 @@ public void OnMapEnd()
 {
 	Hooks_OnMapEnd();
 	Sword_OnMapEnd();
+	Spots_Clear();
 	Config_Clear();
 }
 
@@ -104,4 +116,5 @@ public void OnClientPutInServer(int client)
 public void OnClientDisconnect(int client)
 {
 	Sword_OnClientDisconnect(client);
+	Spots_OnClientDisconnect(client);
 }

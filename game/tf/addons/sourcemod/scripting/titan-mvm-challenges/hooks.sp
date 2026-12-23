@@ -3,17 +3,14 @@
 // own end (mission complete, or the config's "finish" relay: Machine Attacks
 // maps change level themselves and their wave never completes).
 //
-// An output key whose class is a glob (`*:secret_button#5818643.OnDamaged`)
-// is resolved against the map's entities at load and after every round
-// restart: each matching entity's real class gets a class-wide output hook.
+// A key names the class of its entity: the game hooks outputs by class, and most
+// logic entities of a map are not in the entity list a plugin can walk.
 
 ArrayList g_Hooked;   // "class.Output" pairs hooked for this map
-ArrayList g_Wild;     // output keys with a glob class, resolved per round
 
 void Hooks_Init()
 {
 	g_Hooked = new ArrayList(ByteCountToCells(MVMC_SIG));
-	g_Wild = new ArrayList(ByteCountToCells(MVMC_SIG));
 	HookEvent("mvm_begin_wave", Hooks_WaveBegin);
 	HookEvent("mvm_wave_complete", Hooks_WaveComplete);
 	HookEvent("mvm_wave_failed", Hooks_WaveFailed);
@@ -22,6 +19,7 @@ void Hooks_Init()
 	HookEvent("player_death", Hooks_PlayerDeath);
 	HookEvent("player_spawn", Hooks_PlayerSpawn);
 	HookEvent("teamplay_round_start", Hooks_RoundStart, EventHookMode_PostNoCopy);
+	HookEvent("teamplay_round_win", Hooks_RoundWin);
 }
 
 /** Hook every `class:…​.Output` the loaded challenges name. */
@@ -32,12 +30,14 @@ void Hooks_OnMapLoaded()
 	{
 		g_Challenges.GetArray(i, c);
 		Hooks_Pattern(c.start);
-		Hooks_Pattern(c.goal);
+		Hooks_List(c.goal);
 		Hooks_List(c.fail);
 		Hooks_List(c.need);
 	}
 	Hooks_List(g_sFinish);
-	Hooks_Resolve();
+	// Loaded in the middle of a wave (a plugin update on a running map).
+	g_bWaveOn = GameRules_GetRoundState() == RoundState_RoundRunning;
+	g_bLost = false;
 }
 
 void Hooks_OnMapEnd()
@@ -51,7 +51,6 @@ void Hooks_OnMapEnd()
 		UnhookEntityOutput(cls, pair[dot + 1], Hooks_Output);
 	}
 	g_Hooked.Clear();
-	g_Wild.Clear();
 }
 
 void Hooks_List(const char[] list)
@@ -78,14 +77,12 @@ void Hooks_Pattern(const char[] sig)
 	}
 	char cls[64];
 	strcopy(cls, colon + 1 < sizeof(cls) ? colon + 1 : sizeof(cls), sig);
-	if (StrContains(cls, "*") == -1)
+	if (StrContains(cls, "*") != -1)
 	{
-		Hooks_Class(cls, sig[dot + 1]);
+		LogError("%s on %s: the class must be written out", sig, g_sMap);
+		return;
 	}
-	else if (g_Wild.FindString(sig) == -1)
-	{
-		g_Wild.PushString(sig);
-	}
+	Hooks_Class(cls, sig[dot + 1]);
 }
 
 /** One class-wide output hook per class and output. */
@@ -101,52 +98,10 @@ void Hooks_Class(const char[] cls, const char[] output)
 	HookEntityOutput(cls, output, Hooks_Output);
 }
 
-/** Hook the real class of every entity a glob-class key names. */
-void Hooks_Resolve()
-{
-	if (g_Wild.Length == 0)
-	{
-		return;
-	}
-	char sig[MVMC_SIG], head[MVMC_SIG], key[MVMC_SIG], cls[64], name[96];
-	int max = GetMaxEntities();
-	for (int i = 0; i < g_Wild.Length; i++)
-	{
-		g_Wild.GetString(i, sig, sizeof(sig));
-		int dot = FindCharInString(sig, '.', true);
-		strcopy(head, dot + 1 < sizeof(head) ? dot + 1 : sizeof(head), sig);
-		for (int ent = MaxClients + 1; ent < max; ent++)
-		{
-			if (!IsValidEntity(ent) || !GetEntityClassname(ent, cls, sizeof(cls)) || !HasEntProp(ent, Prop_Data, "m_iHammerID"))
-			{
-				continue;
-			}
-			GetEntPropString(ent, Prop_Data, "m_iName", name, sizeof(name));
-			FormatEx(key, sizeof(key), "%s:%s#%d", cls, name, GetEntProp(ent, Prop_Data, "m_iHammerID"));
-			if (Sig_Glob(head, key))
-			{
-				Hooks_Class(cls, sig[dot + 1]);
-			}
-		}
-	}
-}
-
 /** A wave failure restarts the round and respawns the map's entities. */
 void Hooks_RoundStart(Event event, const char[] name, bool dontBroadcast)
 {
-	if (g_bLoaded)
-	{
-		RequestFrame(Hooks_ResolveFrame);
-	}
 	Sword_OnRoundStart();
-}
-
-void Hooks_ResolveFrame()
-{
-	if (g_bLoaded)
-	{
-		Hooks_Resolve();
-	}
 }
 
 void Hooks_Output(const char[] output, int caller, int activator, float delay)
@@ -171,21 +126,54 @@ void Hooks_WaveBegin(Event event, const char[] name, bool dontBroadcast)
 		g_bSkipped = true;
 	}
 	g_iWave = wave;
+	if (g_bLost || g_bWaveOn)
+	{
+		Sig_Retry();
+	}
+	g_bLost = false;
+	g_bWaveOn = true;
+	if (wave <= 1)
+	{
+		g_Deaths.Clear(); // "the 4th Maha" counts from the start of this try
+	}
 	Sig_Fire("wave_start");
 }
 
 void Hooks_WaveComplete(Event event, const char[] name, bool dontBroadcast)
 {
+	g_bWaveOn = false;
 	Sig_Fire("wave_complete");
 }
 
 void Hooks_WaveFailed(Event event, const char[] name, bool dontBroadcast)
 {
+	Hooks_Lost();
+}
+
+/** Some Machine Attacks maps end a lost wave themselves: the robots win the round. */
+void Hooks_RoundWin(Event event, const char[] name, bool dontBroadcast)
+{
+	if (event.GetInt("team") == view_as<int>(TFTeam_Blue))
+	{
+		Hooks_Lost();
+	}
+}
+
+/** One lost wave, once. The game also sends mvm_wave_failed when it loads a mission: no wave runs then. */
+void Hooks_Lost()
+{
+	if (!g_bWaveOn)
+	{
+		return;
+	}
+	g_bWaveOn = false;
+	g_bLost = true;
 	Sig_Fire("wave_failed");
 }
 
 void Hooks_MissionComplete(Event event, const char[] name, bool dontBroadcast)
 {
+	g_bWaveOn = false;
 	Sig_Finish();
 }
 

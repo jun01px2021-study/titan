@@ -18,7 +18,7 @@ earns nothing.
 | `popfile` | Glob the running popfile must match. Shared by the whole file and its includes |
 | `finish` | `\|` list of signals that end the map. Machine Attacks: the relay that sends `changelevel` |
 | `include` | A shared file (e.g. `wave30-milestones`) with its own pack and mission |
-| `sword` | The ep1 pickup: `anchor` (entity glob `class:name#hammer`), `boss` (robot name), `bonus` (melee damage multiplier) |
+| `sword` | The ep1 pickup: `anchor` (entity glob `class:name#hammer`), `offset` (`x y z` from the anchor), `boss` (robot name), `bonus` (melee damage multiplier) |
 
 Every other block is a challenge.
 
@@ -30,15 +30,18 @@ Every other block is a challenge.
 | `normal 1` | An ordinary step of the mission: a step of the normal pack, reported without a chat line. The rest are the hard pack |
 | `start` | Signal that arms (or re-arms) the window. Empty: armed when the map loads |
 | `once 1` | `start` arms the window only the first time |
-| `goal` | Signal that counts. Empty with a robot filter: the kill itself |
+| `goal` | `\|` list of signals that count. Empty with a robot filter: the kill itself |
 | `count` | Goal hits needed (default 1) |
 | `within` | Seconds from arming. 0: no limit |
 | `fail`, `lives` | `\|` list that fails the window once it fires more than `lives` times |
 | `need` | `\|` list. Each must fire inside the window before the goal counts |
 | `wave` | With goal `wave_start`: the wave number to reach |
 | `streak` | Clean waves (no RED death) in a row, instead of a goal |
-| `everyone 1` | Every RED player in the game must have activated the goal |
-| `activators` | Distinct activators needed, instead of `count` |
+| `everyone 1` | Every RED player who is not AFK must have activated the goal |
+| `area` | With `everyone`: `x1 y1 z1 x2 y2 z2`, the box of the finish area. The goal opens it; from then on every RED player in the box counts |
+| `activators` | Distinct RED players who must activate the goal, instead of `count`. A smaller team needs every player who is not AFK |
+| `retry 1` | A lost wave starts the challenge again when the next try begins |
+| `spot` | `\|` list of `x y z text` (text up to 63 bytes, at most 4 a challenge). A player who comes close sees the text at that place. The n-th spot belongs to the n-th `need` and goes away with it |
 | `fromstart 1` | Counts only on a run from wave 1 with no wave skipped |
 | `robot`, `icon`, `giant` | Kill filters: `\|` list of pop-name globs, class icon glob, giants only |
 | `items`, `weapon`, `melee`, `crit`, `headshot` | Killing weapon filters: item indexes (space list), log-name substring, melee, crit, headshot |
@@ -47,13 +50,15 @@ Every other block is a challenge.
 
 ## Signals
 
-- Entity outputs: `class:name#hammer.Output`. Any part can be a glob. A `*` class is found on the
-  map's entities when the map loads and when a round starts.
+- Entity outputs: `class:name#hammer.Output`. The name, the hammer id and the output can be globs.
+  The class must be written out: the game hooks outputs by class.
+- A `func_breakable` loses its name before it sends `OnBreak`: write `func_breakable:*#<hammer>.OnBreak`.
 - `kill:<robot>`, `kill:<robot>#<n>` (the n-th death of that name), `spawn:<robot>`, `giant_spawn`.
 - `death:<inflictor name>`, `death:#<hammer>` (RED deaths to a map hazard), `red_death`.
 - `wave_start`, `wave_complete`, `wave_failed`, `tank_destroyed`.
 - `finish`: once per map, on mission complete or one of the root's `finish` signals.
 - `sword`: a RED player picked up the ep1 sword.
 
-Patterns are case-insensitive. The hammer ids and relay names come from the map sources and still
-need tuning from test runs. `sm_mvmc` shows the map's checklist in game.
+Patterns are case-insensitive. The hammer ids and relay names come from the map sources (every
+Machine Attacks key was checked for titantf/titan#1741). `mvm_wave_failed` also fires when a mission loads;
+`wave_failed` counts only a wave that was running. `sm_mvmc` lists the map's goals and their steps in game.

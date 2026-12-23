@@ -18,7 +18,7 @@ enum struct Challenge
 
 	// Detection (config).
 	char start[MVMC_SIG];     // arms (and re-arms) the window; empty = armed from map load
-	char goal[MVMC_SIG];      // the signal that counts; empty with a robot filter = the kill itself
+	char goal[MVMC_LIST];     // '|' list: the signals that count; empty with a robot filter = the kill itself
 	char fail[MVMC_LIST];     // '|' list: fails the window once more than `lives` fire
 	char need[MVMC_LIST];     // '|' list: each must fire inside the window before the goal counts
 	char popfile[64];         // glob the running popfile must match (30-wave missions)
@@ -27,8 +27,11 @@ enum struct Challenge
 	int lives;                // fail hits tolerated
 	int wave;                 // goal "wave_start": wave number reached
 	int streak;               // clean waves in a row (no RED death) instead of a goal
-	bool everyone;            // every RED player in game must have activated the goal
-	int activators;           // distinct activators needed instead of `count`
+	bool everyone;            // every active RED player must have activated the goal (or be in `area`)
+	bool hasArea;
+	float area[6];            // with `everyone`: the finish area (mins, maxs); the goal opens it
+	int activators;           // distinct activators needed instead of `count`, at most the active RED players
+	bool retry;               // a lost wave starts the challenge again
 	// Kill filter (robot deaths): any set field must match.
 	char robot[MVMC_LIST];    // '|' list of pop-name globs
 	char icon[64];            // class icon glob (m_iszClassIcon)
@@ -53,6 +56,7 @@ enum struct Challenge
 	int fails;
 	int needSeen;             // bit per `need` entry
 	StringMap seen;           // activators (userid) or distinct robot names
+	bool watching;            // the goal opened the `area`: who stands in it counts
 }
 
 ArrayList g_Challenges;
@@ -60,6 +64,8 @@ StringMap g_Deaths;           // lower-case robot name -> deaths this map
 bool g_bApi;
 bool g_bLoaded;               // this map has a challenges config
 int g_iWave;                  // current wave number (1-based)
+bool g_bWaveOn;               // a wave is running (the game also "fails" a wave when a mission loads)
+bool g_bLost;                 // the last wave was lost
 bool g_bSkipped;              // this run started past wave 1 or jumped a wave
 bool g_bFinished;             // `finish` fired this map
 char g_sFinish[MVMC_LIST];    // '|' list: signals that end the map (the config's "finish")
@@ -70,6 +76,25 @@ bool Mvmc_IsRedHuman(int client)
 {
 	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client)
 		&& GetClientTeam(client) == view_as<int>(TFTeam_Red);
+}
+
+/** RED humans who play: an AFK player never holds up the team. */
+bool Mvmc_IsActive(int client)
+{
+	return Mvmc_IsRedHuman(client) && !TitanAfk_Is(client);
+}
+
+int Mvmc_ActiveCount()
+{
+	int n;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (Mvmc_IsActive(client))
+		{
+			n++;
+		}
+	}
+	return n;
 }
 
 /** A BLU robot. */

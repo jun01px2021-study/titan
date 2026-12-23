@@ -79,26 +79,46 @@ Action Report_Command(int client, int args)
 		Report_Print(client);
 		return Plugin_Handled;
 	}
-	Panel panel = new Panel();
-	Titan_PanelTitle(panel, "Bonus goals");
-	Challenge c;
-	char line[128];
-	for (int i = 0; i < g_Challenges.Length; i++)
-	{
-		g_Challenges.GetArray(i, c);
-		FormatEx(line, sizeof(line), "%s %s%s", c.done ? "[done]" : (c.failed ? "[failed]" : "[ ]"), c.name, c.win ? " (bonus win)" : "");
-		panel.DrawText(line);
-		FormatEx(line, sizeof(line), "    %s", c.desc);
-		panel.DrawText(line);
-	}
-	panel.DrawItem("Close");
-	panel.Send(client, Report_PanelHandler, 30);
-	delete panel;
+	Report_Menu(client);
 	return Plugin_Handled;
 }
 
-int Report_PanelHandler(Menu menu, MenuAction action, int param1, int param2)
+/** The goals of this map; one of them prints its steps in chat, where a long text fits. */
+void Report_Menu(int client)
 {
+	Menu menu = new Menu(Report_MenuHandler);
+	Titan_MenuTitle(menu, "Bonus goals\nPick one to read its steps");
+	Challenge c;
+	char line[96], index[8];
+	for (int i = 0; i < g_Challenges.Length; i++)
+	{
+		g_Challenges.GetArray(i, c);
+		FormatEx(line, sizeof(line), "%s%s", c.done ? "[done] " : (c.failed ? "[failed] " : ""), c.name);
+		IntToString(i, index, sizeof(index));
+		menu.AddItem(index, line);
+	}
+	menu.Display(client, 30);
+}
+
+int Report_MenuHandler(Menu menu, MenuAction action, int client, int item)
+{
+	if (action == MenuAction_End)
+	{
+		delete menu;
+	}
+	else if (action == MenuAction_Select)
+	{
+		char index[8];
+		menu.GetItem(item, index, sizeof(index));
+		int i = StringToInt(index);
+		if (i < g_Challenges.Length)
+		{
+			Challenge c;
+			g_Challenges.GetArray(i, c);
+			Titan_PrintPlain(client, "\x07FFD700%s%s\x01 %s", c.name, c.win ? " (bonus win):" : ":", c.desc);
+			Report_Menu(client);
+		}
+	}
 	return 0;
 }
 

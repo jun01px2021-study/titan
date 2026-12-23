@@ -65,6 +65,10 @@ int Sig_ListIndex(const char[] list, const char[] sig)
 	{
 		return -1;
 	}
+	if (FindCharInString(list, '|') == -1)
+	{
+		return Sig_Glob(list, sig) ? 0 : -1;
+	}
 	char parts[MVMC_MAX_NEED][MVMC_SIG];
 	int n = ExplodeString(list, "|", parts, sizeof(parts), sizeof(parts[]));
 	for (int i = 0; i < n; i++)
@@ -103,7 +107,24 @@ void Sig_Arm(Challenge c)
 	c.progress = 0;
 	c.fails = 0;
 	c.needSeen = 0;
+	c.watching = false;
 	c.seen.Clear();
+}
+
+/** A new try after a lost wave: `retry` challenges start again, as at map load. */
+void Sig_Retry()
+{
+	Challenge c;
+	for (int i = 0; i < g_Challenges.Length; i++)
+	{
+		g_Challenges.GetArray(i, c);
+		if (c.retry && !c.done)
+		{
+			Sig_Arm(c);
+			c.armed = c.start[0] == '\0';
+			g_Challenges.SetArray(i, c);
+		}
+	}
 }
 
 /** Deliver one signal to every open challenge. */
@@ -147,6 +168,7 @@ void Sig_Finish()
 	if (!g_bFinished)
 	{
 		g_bFinished = true;
+		Area_Check(); // the map changes soon: a dead player no longer holds up the team
 		Sig_Fire("finish");
 	}
 }
@@ -168,12 +190,13 @@ void Sig_Step(Challenge c, const char[] sig, int activator)
 		Sig_Streak(c, sig);
 		return;
 	}
-	if (c.goal[0] == '\0' || !Sig_Glob(c.goal, sig) || (c.wave > 0 && g_iWave < c.wave))
+	if (c.goal[0] == '\0' || Sig_ListIndex(c.goal, sig) == -1 || (c.wave > 0 && g_iWave < c.wave))
 	{
 		return;
 	}
 	if (c.everyone || c.activators > 0)
 	{
+		c.watching = true;
 		if (!Mvmc_IsRedHuman(activator))
 		{
 			return;
@@ -282,7 +305,7 @@ bool Sig_KillMatches(Challenge c, KillInfo k)
 	return false;
 }
 
-/** Goal reached: count, required hooks, time limit and "every RED player". */
+/** Goal reached: count, required hooks, time limit and "every active RED player". */
 void Sig_Check(Challenge c)
 {
 	if (c.fromstart && g_bSkipped)
@@ -306,7 +329,7 @@ void Sig_Check(Challenge c)
 		bool any;
 		for (int client = 1; client <= MaxClients; client++)
 		{
-			if (!Mvmc_IsRedHuman(client))
+			if (!Mvmc_IsActive(client) || (g_bFinished && !IsPlayerAlive(client)))
 			{
 				continue;
 			}
@@ -320,7 +343,13 @@ void Sig_Check(Challenge c)
 		c.done = any;
 		return;
 	}
-	c.done = c.progress >= (c.activators > 0 ? c.activators : c.count);
+	int needed = c.count;
+	if (c.activators > 0)
+	{
+		int active = Mvmc_ActiveCount();
+		needed = active > 0 && active < c.activators ? active : c.activators;
+	}
+	c.done = c.progress >= needed;
 }
 
 void Sig_Lower(char[] s)
