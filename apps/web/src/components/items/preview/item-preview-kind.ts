@@ -5,6 +5,7 @@
 // picture and no Preview button.
 import { itemEffectOf } from "@hype/contracts/item-effects";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
+import { isTitleItemType } from "@hype/contracts/player-titles";
 import {
 	SITE_ITEM_TYPE,
 	SITE_THEME_TYPE,
@@ -29,6 +30,8 @@ import { isChatItem } from "./chat-lines";
  *   titan-effects/trail.sp draws it.
  * - `emote`: a merc with the Emote's sprite over his head, as
  *   titan-effects/emote.sp shows it.
+ * - `title`: a player title above the viewer's character, at its own size
+ *   (#1676), as titan-hud/overhead.sp draws it.
  * - `site`: a site look or a profile theme on the viewer's own player card,
  *   or the Wardrobe piece's clip.
  * - `none`: the normal picture only.
@@ -39,6 +42,7 @@ export type ItemPreviewKind =
 	| "effect"
 	| "trail"
 	| "emote"
+	| "title"
 	| "site"
 	| "none";
 
@@ -110,6 +114,9 @@ export function itemPreviewKind(item: PreviewSubject): ItemPreviewKind {
 	if (isChatItem({ colouredName, function: fn, name, type })) {
 		return "chat";
 	}
+	if (isTitleItemType(type)) {
+		return "title";
+	}
 	if (effectItemOf({ fn, type })) {
 		return "effect";
 	}
@@ -133,6 +140,7 @@ export function typeMayPreview(type: string | null | undefined): boolean {
 		t === "Name Dye" ||
 		t === "Trail" ||
 		t === "Emote" ||
+		isTitleItemType(t) ||
 		t === SITE_ITEM_TYPE ||
 		t === SITE_THEME_TYPE ||
 		t.includes("Name Tag") ||

@@ -169,7 +169,13 @@ test("a level-up keeps the look and the slot of the title (#1678)", async () => 
 	const paint = { at: new Date(), key: "test", spec: "FF0000" };
 	await InventoryItemModel.updateOne(
 		{ _id: before.copy?._id },
-		{ $set: { paint, styles: ["level"] } }
+		{
+			$set: {
+				paint,
+				styles: ["level"],
+				titleSize: { at: new Date(), percent: 125 },
+			},
+		}
 	);
 	await LoadoutSlotModel.create({
 		itemId: before.itemId,
@@ -184,6 +190,7 @@ test("a level-up keeps the look and the slot of the title (#1678)", async () => 
 	expect(after.worn).toBe(1);
 	expect([...(after.copy?.styles ?? [])]).toEqual(["level"]);
 	expect(after.copy?.paint).toMatchObject({ key: "test", spec: "FF0000" });
+	expect(after.copy?.titleSize?.percent).toBe(125);
 	expect((await copyOf(player, "contributor.2")).copy).toBeNull();
 
 	// Who wore and picked nothing gets the plain title, not worn.

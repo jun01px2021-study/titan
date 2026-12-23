@@ -84,6 +84,7 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	"Spectator Tag": made("chat", "spectator-tag"),
 	Taunt: staff("Its dance is made with Valve's own tools, by staff."),
 	"Taunt Reaction": made("sounds", "taunt-reaction"),
+	"Title Resizer": staff("What it does when used is built into the site."),
 	"Trading Card": staff("Cards come out in sets, numbered by staff."),
 	Trail: made("effects", null),
 	Trash: staff("Dropped by the game, worth nothing on purpose."),

@@ -2,10 +2,12 @@
 
 // The one in-game preview of an item, the same in the hover card, the shop
 // dialog, the inventory inspect window and the market item page: the sound
-// player, the chat box, the text item in its game spot, or a merc running
-// with the trail or wearing the emote, as itemPreviewKind decides. Kinds with
-// no preview render nothing, and their places show the normal picture and no
-// Preview button.
+// player, the chat box, the text item in its game spot, a merc running with
+// the trail or wearing the emote, or a title above your character, as
+// itemPreviewKind decides. Kinds with no preview render nothing, and their
+// places show the normal picture and no Preview button.
+import { shownColourSpec } from "@hype/contracts/item-paint";
+import { TITLE_SIZE_NORMAL } from "@hype/contracts/title-size";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 
@@ -13,6 +15,7 @@ import { plainText } from "@/components/name-tags/coloured-text";
 import { itemSound } from "@/lib/item-sounds";
 import { itemImageUrl } from "@/lib/items";
 
+import { shownWords } from "../../paint/paint-look";
 import { EffectPreview } from "../effect-preview";
 import { ChatPreview } from "./chat-preview";
 import { itemPreviewKind, soundWhen } from "./item-preview-kind";
@@ -25,8 +28,30 @@ const SiteLookPreview = dynamic(() =>
 	import("./site-look-preview").then((m) => m.SiteLookPreview)
 );
 
+const SizedTitle = dynamic(() =>
+	import("../../title-size/sized-title").then((m) => m.SizedTitle)
+);
+
 /** The game's dark panel the full previews sit on, in both site themes. */
 const PANEL = "rounded-lg bg-[#2a241e] p-3 text-[#fbeccb]";
+
+/** A title above your character, in its colour and at its size (#1676). */
+function TitlePreview({
+	item,
+	className,
+}: {
+	item: PreviewItem;
+	className?: string;
+}) {
+	const title = (
+		<SizedTitle
+			percent={item.titleSize?.percent ?? TITLE_SIZE_NORMAL}
+			spec={shownColourSpec(item)}
+			words={shownWords(item.name)}
+		/>
+	);
+	return className ? <div className={className}>{title}</div> : title;
+}
 
 /**
  * The preview of an item whose fields are already filled (useItemPreview).
@@ -97,6 +122,9 @@ export function ItemPreview({
 				fn={item.function}
 			/>
 		);
+	}
+	if (kind === "title") {
+		return <TitlePreview className={className} item={item} />;
 	}
 	if (kind === "effect") {
 		const effect = (

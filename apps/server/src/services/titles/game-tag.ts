@@ -47,6 +47,8 @@ export interface GameTitle {
 	gradient?: string;
 	/** Text of the tag ("Gift Giver", "Admin", "Admin Lv 5"), "" without a title. */
 	name: string;
+	/** Percent of the normal size over the head (#1676); absent at 100. */
+	size?: number;
 	/** Its owner stopped colours that would move (#1678); absent otherwise. */
 	still?: true;
 	/** Effect of an Unusual title (#1449), as the plugin reads it; absent without one. */
@@ -153,6 +155,7 @@ export async function gameTitleOf(
 			? { gradient: formatTitleGradient(gameTitleGradient(gradient)) }
 			: {}),
 		name: shown ? `${shown.name}${levelSuffix(shown.level)}` : "",
+		...(shown?.size ? { size: shown.size } : {}),
 		...(shown?.still ? { still: true as const } : {}),
 		...(unusual ? { unusual } : {}),
 		xpBoostPct,

@@ -34,7 +34,8 @@ import {
 } from "@hype/game-contract";
 
 import { isCollectableTier, withEffectFunctions } from "../../inventory";
-import { hasAnyStyle, hasStyle } from "../../inventory/style-view";
+import { hasStyle } from "../../inventory/style-view";
+import { wornBefore } from "../../inventory/worn-copy";
 import { NOT_WRAPPED, wrappedOnlyDefs } from "../../inventory/wrapped";
 import { titleItemColour } from "../../titles/equipped";
 import type { SectionLoadCtx } from "../core/registry";
@@ -204,17 +205,10 @@ const marksOfRow = ({ paint, styles, unusual }: CopyMarks): CopyMarks => ({
 	unusual,
 });
 
-/** Whether `copy` shows rather than `kept`, both read newest paint first. */
-const shownBefore = (copy: CopyMarks, kept: CopyMarks): boolean => {
-	const unusual = Number(Boolean(copy.unusual)) - Number(Boolean(kept.unusual));
-	const styled = Number(hasAnyStyle(copy)) - Number(hasAnyStyle(kept));
-	return (unusual || styled) > 0;
-};
-
 /**
- * The copy each worn name tag, title or building title shows: an Unusual one
- * first, then one with a style, then the most recently painted, of those the
- * owner holds unwrapped, like the site's name tags.
+ * The copy each worn name tag, title or building title shows, of those the
+ * owner holds unwrapped: the site's choice (../../inventory/worn-copy.ts), so
+ * the look is that of the title over the head, a resized one (#1676) too.
  */
 async function marksByDef(
 	userId: ObjectId,
@@ -223,33 +217,34 @@ async function marksByDef(
 	const ids = defs
 		.filter((d) => isPaintableItemType(d.type) || canBeUnusual(d.type))
 		.map((d) => d._id);
-	const marks = new Map<string, CopyMarks>();
 	if (ids.length === 0) {
-		return marks;
+		return new Map();
 	}
 	const rows = await InventoryItemModel.find(
 		{
 			$or: [
 				{ paint: { $ne: null } },
 				{ "styles.0": { $exists: true } },
+				{ titleSize: { $ne: null } },
 				{ unusual: { $gt: 0 } },
 			],
 			itemId: { $in: ids },
 			userId,
 			...NOT_WRAPPED,
 		},
-		{ itemId: 1, paint: 1, styles: 1, unusual: 1 }
+		{ itemId: 1, paint: 1, styles: 1, titleSize: 1, unusual: 1 }
 	)
-		.sort({ "paint.at": -1 })
+		.sort({ _id: 1 })
 		.lean();
+	const shown = new Map<string, (typeof rows)[number]>();
 	for (const row of rows) {
 		const key = String(row.itemId);
-		const seen = marks.get(key);
-		if (!seen || shownBefore(row, seen)) {
-			marks.set(key, marksOfRow(row));
+		const kept = shown.get(key);
+		if (!kept || wornBefore(row, kept)) {
+			shown.set(key, row);
 		}
 	}
-	return marks;
+	return new Map([...shown].map(([key, row]) => [key, marksOfRow(row)]));
 }
 
 export async function loadLoadoutSection(

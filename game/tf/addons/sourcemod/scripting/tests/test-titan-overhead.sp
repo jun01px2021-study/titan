@@ -37,6 +37,8 @@ public void OnPluginStart()
 	Tests_Run("title and icon stack", Test_Stack);
 	Tests_Run("crouched", Test_Ducked);
 	Tests_Run("bad scales", Test_BadScale);
+	Tests_Run("resized titles", Test_TitleSize);
+	Tests_Run("bad title sizes", Test_BadTitleSize);
 	Tests_Run("Titan_HidesCondition", Test_Hides);
 	Tests_End();
 }
@@ -128,6 +130,49 @@ void Test_BadScale()
 	AssertTrue("negative is normal", Near(Titan_OverheadScale(-2.0), 1.0));
 	AssertTrue("too big", Near(Titan_OverheadScale(500.0), TITAN_OVERHEAD_MAX_SCALE));
 	AssertTrue("too small", Near(Titan_OverheadScale(0.001), TITAN_OVERHEAD_MIN_SCALE));
+}
+
+/** The text size of a title at `percent` over a player of this scale. */
+static float Resized(float scale, int percent)
+{
+	return Titan_OverheadTextSize(scale, Titan_OverheadTitleBase(scale, percent));
+}
+
+/** A Title Resizer's size (#1676): it scales the title, inside the limits a normal title has. */
+void Test_TitleSize()
+{
+	AssertTrue("normal size", Near(Titan_OverheadTitleBase(1.75, 100), TITAN_OVERHEAD_TITLE_SIZE));
+	AssertTrue("125%", Near(Resized(1.0, 125), 9.375));
+	AssertTrue("smallest", Near(Resized(1.0, TITAN_OVERHEAD_SIZE_MIN), 5.625));
+	AssertTrue("biggest", Near(Resized(1.0, TITAN_OVERHEAD_SIZE_MAX), 11.25));
+	AssertTrue("grows with the player", Near(Resized(1.2, 125), 11.25));
+	AssertTrue("the biggest title ends below the third person crosshair",
+		Titan_OverheadTextTop(1.0, false, Titan_OverheadTitleBase(1.0, TITAN_OVERHEAD_SIZE_MAX)) < 98.0);
+	for (int i = 0; i < sizeof(s_Scales); i++)
+	{
+		for (int percent = TITAN_OVERHEAD_SIZE_MIN; percent <= TITAN_OVERHEAD_SIZE_MAX; percent += 5)
+		{
+			float scale = s_Scales[i];
+			float base = Titan_OverheadTitleBase(scale, percent);
+			float size = Titan_OverheadTextSize(scale, base);
+			AssertTrue("within the title's limits", size > 5.624 && size < 15.001);
+			float letters = Titan_OverheadTextHeight(scale, false, base) - TITAN_OVERHEAD_TEXT_BELOW * size;
+			AssertTrue("the same gap above the head", Near(letters - Titan_OverheadHeadTop(scale, false), TITAN_OVERHEAD_GAP));
+			float emote = Titan_OverheadIconHeight(scale, false, true, _, base) - 0.5 * Titan_OverheadIconSize(scale);
+			AssertTrue("an emote stays above the letters",
+				Near(emote - Titan_OverheadTextTop(scale, false, base), TITAN_OVERHEAD_STACK_GAP));
+		}
+	}
+}
+
+/** Whatever the API sends, a title is never drawn outside the limits (#1676). */
+void Test_BadTitleSize()
+{
+	AssertTrue("none is normal", Titan_OverheadTitlePercent(0) == TITAN_OVERHEAD_SIZE_NORMAL);
+	AssertTrue("negative is normal", Titan_OverheadTitlePercent(-50) == TITAN_OVERHEAD_SIZE_NORMAL);
+	AssertTrue("too small", Titan_OverheadTitlePercent(10) == TITAN_OVERHEAD_SIZE_MIN);
+	AssertTrue("too big", Titan_OverheadTitlePercent(900) == TITAN_OVERHEAD_SIZE_MAX);
+	AssertTrue("too big, drawn", Near(Resized(1.0, 900), 11.25));
 }
 
 void Test_Hides()

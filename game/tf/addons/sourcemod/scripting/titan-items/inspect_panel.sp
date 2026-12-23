@@ -98,7 +98,7 @@ void Inspect_Panel(int client)
 	char toggleLabel[16];
 	strcopy(toggleLabel, sizeof(toggleLabel), equipped ? "Unequip" : "Equip");
 
-	if (StrEqual(g_Selected[client].type, PAINT_CAN_TYPE))
+	if (Paint_IsTool(g_Selected[client].type))
 	{
 		Inspect_Key(panel, client, key, "Use", Action_Paint);
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);

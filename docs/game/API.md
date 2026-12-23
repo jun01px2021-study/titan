@@ -1697,6 +1697,11 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.r
         "name": {
           "type": "string"
         },
+        "size": {
+          "type": "integer",
+          "minimum": 75,
+          "maximum": 150
+        },
         "still": {
           "type": "boolean",
           "const": true

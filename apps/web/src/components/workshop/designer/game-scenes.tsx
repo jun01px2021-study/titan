@@ -14,6 +14,7 @@ import {
 	parseTitleGradient,
 	titleGradientStyle,
 } from "@hype/contracts/title-gradient";
+import { shownTitleSize, TITLE_SIZE_NORMAL } from "@hype/contracts/title-size";
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -147,14 +148,22 @@ function TitleWords({
 	);
 }
 
-/** A Title over its owner's head. */
+/**
+ * A Title over its owner's head. `size` is a resized title's percent of the
+ * normal size (#1676); the title grows upwards from the same line, as in game.
+ */
 export function TitleOverHead({
 	color,
+	figure,
 	gradient,
+	size = TITLE_SIZE_NORMAL,
 	words,
 }: {
 	color: string;
+	/** Who stands under it, a plain head and shoulders by default. */
+	figure?: ReactNode;
 	gradient: string;
+	size?: number;
 	words: string;
 }) {
 	return (
@@ -168,8 +177,16 @@ export function TitleOverHead({
 					GAME_TEXT
 				)}
 			>
-				<TitleWords color={color} gradient={gradient} words={words} />
-				<Bust team="red" />
+				<div
+					className="flex min-h-9 max-w-full flex-col justify-end"
+					style={{
+						fontSize: `${shownTitleSize(size) / 100}em`,
+						lineHeight: 1.3,
+					}}
+				>
+					<TitleWords color={color} gradient={gradient} words={words} />
+				</div>
+				{figure ?? <Bust team="red" />}
 			</div>
 		</figure>
 	);

@@ -433,6 +433,7 @@ export async function inspectItem(
 			serial: marks?.serial ?? null,
 			styles: marks?.styles ?? null,
 			...(marks?.titleKey ? { titleKey: marks.titleKey } : {}),
+			titleSize: marks?.titleSize ?? null,
 			unusual: marks?.unusual ?? null,
 			wear: marks?.wear ?? null,
 			wrap: marks?.wrap ?? null,

@@ -23,6 +23,7 @@ const DETAILS: ItemDetails = {
 	level: 12,
 	paint: null,
 	season: null,
+	titleSize: null,
 	unusual: null,
 	uses: [
 		{ allowed: false, kind: "trade", note: "Equipped: unequip it first." },

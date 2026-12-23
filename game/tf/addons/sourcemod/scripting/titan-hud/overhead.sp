@@ -4,7 +4,8 @@
 // like the legend names over Return of the Legends robots:
 // - "TF2 Build" with its outline, turned to the viewer and parented to the
 //   player, one entity per title; its height and size follow the player's size
-//   and crouch (#1445, overhead-size.sp);
+//   and crouch (#1445, overhead-size.sp) and the size its owner gave the title
+//   with a Title Resizer (#1676: the snapshot's `profile.title.size`);
 // - the title's own colour (its first run), made lighter until it reads on
 //   black at 4.5:1 (Hud_TitleColor), white without one; no team colour; a
 //   title with a gradient (#1343: the snapshot's `profile.title.gradient`,
@@ -25,7 +26,8 @@
 // - removed on death, team change and disconnect, made again on spawn;
 // - each minute one log line per title: who wears it and how many players it
 //   was sent to (proof that titles are drawn, #945), and its gradient if any
-//   (letter by letter with its letter count, or pulsing; its colours and loop).
+//   (letter by letter with its letter count, or pulsing; its colours and loop)
+//   and its size when its owner resized it (#1676).
 // Off on Slender Fortress, where floating text would give hiding players away.
 // The host of an event running on this server shows "Event host" in the role's
 // blue here instead of their title while it runs (event-host.sp, #836).
@@ -88,6 +90,7 @@ void Overhead_ResetClient(int client)
 	g_iOverheadGradMode[client] = TITAN_GRADIENT_NONE;
 	g_iOverheadGradCount[client] = 0;
 	g_bOverheadStill[client] = false;
+	OverheadSize_SetPercent(client, TITAN_OVERHEAD_SIZE_NORMAL);
 	for (int i = 0; i <= MaxClients; i++)
 	{
 		g_bOverheadNear[client][i] = false;
@@ -97,9 +100,16 @@ void Overhead_ResetClient(int client)
 	}
 }
 
-/** Cache the title colour and gradient from the profile (Cache_Profile). */
-void Overhead_LoadColor(int client)
+/** Cache the title's colour, gradient and size from the profile (Cache_Profile). */
+void Overhead_LoadTitle(int client)
 {
+	int percent;
+	if (!TitanAPI_GetInt(client, "profile.title.size", percent)) // none on a title of normal size, or from an older API
+	{
+		percent = TITAN_OVERHEAD_SIZE_NORMAL;
+	}
+	OverheadSize_SetPercent(client, percent);
+
 	char spec[128];
 	if (!TitanAPI_GetString(client, "profile.title.gradient", spec, sizeof(spec)))
 	{
@@ -450,8 +460,10 @@ static void Overhead_LogSent()
 			FormatEx(shimmer, sizeof(shimmer), ", %s through a %d-colour gradient every %.1f s",
 				mode == TITAN_GRADIENT_PULSE ? "pulsing" : "shimmering", count, period);
 		}
-		LogMessage("Titles: \"%s\" above %N was drawn for %d other players in the last minute%s%s",
-			g_sOverheadText[owner], owner, sent, self ? " and for the wearer in third person" : "", shimmer);
+		char resized[64];
+		OverheadSize_Words(owner, resized, sizeof(resized));
+		LogMessage("Titles: \"%s\" above %N was drawn for %d other players in the last minute%s%s%s",
+			g_sOverheadText[owner], owner, sent, self ? " and for the wearer in third person" : "", shimmer, resized);
 	}
 }
 

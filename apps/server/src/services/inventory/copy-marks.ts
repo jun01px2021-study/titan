@@ -2,11 +2,11 @@
 // definition: its gift origin ("Gifted by <player>", ./item-gifts.ts) and,
 // for a Gift Wrap present (#1351), who wrapped it; and the serial that links
 // it to its history page (#1402); the paint of a painted name tag or title
-// (#1357); the effect of an Unusual title (#1449); the wear of a kept MvM
-// weapon (#1599); whose head a Bounty Head is (#52, ../bounty-heads/view.ts);
-// and its styles (#1678, ./style-view.ts). Read side only; wrapping and
-// unwrapping are in ./gift-wrap.ts, painting in ./paint.ts, picking a style in
-// ./item-styles.ts.
+// (#1357); the size of a resized title (#1676); the effect of an Unusual title
+// (#1449); the wear of a kept MvM weapon (#1599); whose head a Bounty Head is
+// (#52, ../bounty-heads/view.ts); and its styles (#1678, ./style-view.ts).
+// Read side only; wrapping and unwrapping are in ./gift-wrap.ts, painting in
+// ./paint.ts, resizing in ./title-size.ts, picking a style in ./item-styles.ts.
 import {
 	GIFT_WRAP_FUNCTION,
 	type ItemWrapView,
@@ -14,6 +14,11 @@ import {
 import type { ItemCopyView } from "@hype/contracts/item-copy";
 import type { ItemPaintView } from "@hype/contracts/item-paint";
 import type { ItemStylesView } from "@hype/contracts/item-styles";
+import {
+	shownTitleSize,
+	TITLE_SIZE_NORMAL,
+	type TitleSizeView,
+} from "@hype/contracts/title-size";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
 import { weaponWear } from "@hype/contracts/weapon-wear";
 import type { mongoose } from "@hype/db";
@@ -39,6 +44,12 @@ export interface PaintRead {
 	spec: string;
 }
 
+/** `InventoryItem.titleSize` as read back. */
+export interface TitleSizeRead {
+	at?: Date | string | null;
+	percent: number;
+}
+
 /** The part of `InventoryItem.weapon` its wear is read from. */
 export interface WeaponRead {
 	durability?: number | null;
@@ -55,6 +66,8 @@ export interface MarkRead {
 	serial?: number | null;
 	/** The styles that are on (#1678). */
 	styles?: string[] | null;
+	/** A Title Resizer's size (#1676). */
+	titleSize?: TitleSizeRead | null;
 	/** Unusual effect id (#1449). */
 	unusual?: number | null;
 	/** A kept MvM weapon (#1348). */
@@ -70,6 +83,7 @@ export const MARK_FIELDS = {
 	paint: 1,
 	serial: 1,
 	styles: 1,
+	titleSize: 1,
 	unusual: 1,
 	"weapon.durability": 1,
 	"weapon.maxDurability": 1,
@@ -123,6 +137,16 @@ export const paintView = (
 				spec: paint.spec,
 			}
 		: null;
+
+/** The API view of a title copy's size (null at the normal size). */
+export const titleSizeView = (
+	size: TitleSizeRead | null | undefined
+): TitleSizeView | null => {
+	const percent = shownTitleSize(size?.percent);
+	return size && percent !== TITLE_SIZE_NORMAL
+		? { at: new Date(size.at ?? 0).toISOString(), percent }
+		: null;
+};
 
 /** Whose copies `copyMarks` reads and what each is a copy of: its styles. */
 export interface StyledRows {
@@ -178,22 +202,24 @@ const styleMarks = (
 	...(item?.titleKey ? { titleKey: item.titleKey } : {}),
 });
 
-/** A present hides what is inside, its paint and effect too. */
+/** A present hides what is inside, its paint, size and effect too. */
 const HIDDEN = {
 	gift: null,
 	head: null,
 	level: null,
 	paint: null,
 	serial: null,
+	titleSize: null,
 	unusual: null,
 	wear: null,
 } satisfies CopyMarks;
 
 /**
- * Gift origin, level, paint, serial, styles, Unusual effect, weapon wear and
- * Gift Wrap of each copy, in order, as `viewer` sees them. A present someone else
- * wrapped has no serial: its history page names the item inside. `styled` is
- * left out when a row stands for several copies: styles are of one copy.
+ * Gift origin, level, paint, serial, styles, title size, Unusual effect, weapon
+ * wear and Gift Wrap of each copy, in order, as `viewer` sees them. A present
+ * someone else wrapped has no serial: its history page names the item inside.
+ * `styled` is left out when a row stands for several copies: styles are of one
+ * copy.
  */
 export async function copyMarks(
 	rows: readonly MarkRead[],
@@ -221,6 +247,7 @@ export async function copyMarks(
 			paint: paintView(row.paint),
 			serial: row.serial ?? null,
 			...styleMarks(styled?.items[i], styles[i]),
+			titleSize: titleSizeView(row.titleSize),
 			unusual: unusualView(row.unusual),
 			wear: row.weapon ? weaponWear(row.weapon) : null,
 			wrap,
@@ -237,6 +264,7 @@ export const shownMarks = (marks: CopyMarks | undefined): CopyMarks => ({
 	...(marks?.serial ? { serial: marks.serial } : {}),
 	...(marks?.styles ? { styles: marks.styles } : {}),
 	...(marks?.titleKey ? { titleKey: marks.titleKey } : {}),
+	...(marks?.titleSize ? { titleSize: marks.titleSize } : {}),
 	...(marks?.unusual ? { unusual: marks.unusual } : {}),
 	...(marks?.wear ? { wear: marks.wear } : {}),
 	...(marks?.wrap ? { wrap: marks.wrap } : {}),

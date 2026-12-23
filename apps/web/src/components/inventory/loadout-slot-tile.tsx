@@ -75,7 +75,11 @@ export function SlotBody({
 	const shown = slot.random ? slot.rolled : slot.item;
 	if (shown) {
 		return (
-			<ItemPicture alt={plainText(shown.name)} item={shown} preview={preview} />
+			<ItemPicture
+				alt={plainText(shown.name)}
+				item={{ ...shown, titleSize: slot.titleSize ?? null }}
+				preview={preview}
+			/>
 		);
 	}
 	if (isEmptyRandom(slot)) {

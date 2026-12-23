@@ -36,32 +36,38 @@ export interface SiteItem extends Omit<ItemCopyView, "paint"> {
 	typeExplanation?: string | null;
 }
 
+/** What the copy has besides its definition, null where it has none. */
+const copyFields = (item: SiteItem) => ({
+	gift: item.gift ?? null,
+	head: item.head ?? null,
+	level: item.level ?? null,
+	paint: item.paint ?? null,
+	serial: item.serial ?? null,
+	styles: item.styles ?? null,
+	titleSize: item.titleSize ?? null,
+	unusual: item.unusual ?? null,
+	wear: item.wear ?? null,
+});
+
 /** `site` as its picture and its card show it: a hidden present as the present. */
 export function shownItem(site: SiteItem): ShownItem {
 	const item = asPresent(site);
 	return {
+		...copyFields(item),
 		colouredName: item.colouredName,
 		count: item.count ?? null,
 		description: item.description ?? undefined,
 		function: item.function ?? item.effect ?? undefined,
-		gift: item.gift ?? null,
-		head: item.head ?? null,
 		image: item.image ?? null,
 		// With an `itemId` field, `id` is the copy or the row, not the item.
 		itemId: item.itemId === undefined ? (item.id ?? null) : item.itemId,
-		level: item.level ?? null,
 		levelRange: item.levelRange ?? null,
 		limited: item.limited ?? null,
 		name: item.name,
-		paint: item.paint ?? null,
 		quality: item.quality ?? null,
-		serial: item.serial ?? null,
-		styles: item.styles ?? null,
 		tf2: item.tf2 ?? null,
 		type: item.type || undefined,
 		typeExplanation: item.typeExplanation ?? null,
-		unusual: item.unusual ?? null,
-		wear: item.wear ?? null,
 	};
 }
 

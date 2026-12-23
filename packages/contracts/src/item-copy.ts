@@ -1,6 +1,6 @@
 // What one copy of an item has besides its definition (#1621): its Unusual
-// effect, level, paint, wear, serial, gift, styles, whose head it is and its
-// Gift Wrap. Every place that shows a copy sends these fields next to the
+// effect, level, paint, title size, wear, serial, gift, styles, whose head it is
+// and its Gift Wrap. Every place that shows a copy sends these fields next to the
 // item's own, under the same names, so the one tile and the one preview card
 // draw the same copy the same way everywhere. The server builds them in
 // apps/server/src/services/inventory/copy-marks.ts.
@@ -11,6 +11,7 @@ import type { ItemWrapView } from "./gift-wrap";
 import { itemGiftSchema } from "./item-history";
 import type { ItemPaintView } from "./item-paint";
 import { ITEM_STYLES, type ItemStylesView } from "./item-styles";
+import type { TitleSizeView } from "./title-size";
 import { unusualEffectSchema } from "./unusual-schemas";
 import { weaponWearSchema } from "./weapon-wear";
 
@@ -25,6 +26,11 @@ const stylesSchema = z.object({
 	offered: z.array(z.enum(ITEM_STYLES)),
 	picked: z.array(z.enum(ITEM_STYLES)),
 }) satisfies z.ZodType<ItemStylesView>;
+
+const titleSizeSchema = z.object({
+	at: z.string(),
+	percent: z.number(),
+}) satisfies z.ZodType<TitleSizeView>;
 
 const wrapSchema = z.object({
 	at: z.string(),
@@ -47,6 +53,8 @@ export const itemCopySchema = z.object({
 	styles: stylesSchema.nullable().optional(),
 	/** The registry key of a role or result title, for its gradient (#1678). */
 	titleKey: z.string().optional(),
+	/** The size of a resized title (#1676). */
+	titleSize: titleSizeSchema.nullable().optional(),
 	/** The effect of an Unusual title (#1449). */
 	unusual: unusualEffectSchema.nullable().optional(),
 	/** Wear of a kept robot or giant weapon (#1599). */

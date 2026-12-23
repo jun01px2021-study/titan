@@ -76,7 +76,6 @@ const STILL_OWN = [
 	"apps/web/src/components/name-tags/name-card.tsx",
 	"apps/web/src/components/name-tags/name-tag-shelf.tsx",
 	"apps/web/src/components/notify/item-found-dialog.tsx",
-	"apps/web/src/components/paint/paint-target-row.tsx",
 	"apps/web/src/components/secret-santa/gift-item.tsx",
 	"apps/web/src/components/secret-santa/opening-parts.tsx",
 	"apps/web/src/components/servers/play/live-reward.tsx",

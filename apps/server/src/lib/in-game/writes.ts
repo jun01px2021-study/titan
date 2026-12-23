@@ -152,6 +152,8 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"PUT /api/inventory/items/:id/style",
 	"DELETE /api/inventory/items/:id/text",
 	"PUT /api/inventory/items/:id/text",
+	"DELETE /api/inventory/items/:id/title-size",
+	"POST /api/inventory/items/:id/title-size",
 	"POST /api/inventory/items/:id/unwrap",
 	"POST /api/inventory/items/:id/use",
 	"POST /api/inventory/items/favourite",

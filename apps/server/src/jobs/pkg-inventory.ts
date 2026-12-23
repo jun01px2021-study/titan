@@ -36,6 +36,7 @@ import {
 	ensureTextItemStock,
 	fixSpectatorTagText,
 } from "../services/inventory/text-item-stock";
+import { ensureTitleResizerItem } from "../services/inventory/title-resizer-item";
 import { ensureShopTitleItems } from "../services/inventory/title-shop-items";
 import { defineJob, type Job } from "./types";
 
@@ -90,8 +91,9 @@ export const ensureCardSeriesJob = defineJob({
  * Lunar New Year red packet (#187) is added at once: it is never sold, only
  * given during the festival. The building titles (#1346), the Gravestone
  * Messages (#255), the Death Ragdolls (#1485), the Paint Cans (#1357), the Say
- * Sounds (#1697) and the custom Taunts (#1696) are added at once, and so are the
- * website looks (#933), the text items and the shop titles (#932).
+ * Sounds (#1697), the custom Taunts (#1696) and the Title Resizer (#1676) are
+ * added at once, and so are the website looks (#933), the text items and the
+ * shop titles (#932).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -107,6 +109,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureRagdollItems()) +
 			(await ensurePaintCanItems()) +
 			(await ensureSaySoundItems()) +
+			(await ensureTitleResizerItem()) +
 			(await ensureTauntItems()) +
 			(await ensureSiteItems()) +
 			(await ensureTextItemStock()) +

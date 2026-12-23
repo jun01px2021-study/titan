@@ -9,6 +9,7 @@ import type { ItemPaintView } from "./item-paint";
 import type { ItemLevelRange } from "./item-schema";
 import type { ItemStylesView } from "./item-styles";
 import type { PageResult } from "./pagination";
+import type { TitleSizeView } from "./title-size";
 import type { UnusualEffectView } from "./unusual-effects";
 import type { WeaponWear } from "./weapon-wear";
 
@@ -72,6 +73,11 @@ export interface InventoryRow extends ItemDef {
 	 * be a preset. Single copies only; absent when the item has none.
 	 */
 	titleKey?: string;
+	/**
+	 * Set when a Title Resizer changed the size of this title copy (#1676).
+	 * Single copies only. `titleSizeLine` (./title-size) words it.
+	 */
+	titleSize?: TitleSizeView | null;
 	/**
 	 * True while the owner has not opened this copy since it arrived (#226).
 	 * Sent to the owner only, on single copies; absent otherwise.
@@ -193,6 +199,8 @@ export interface LoadoutSlotView extends LoadoutSlotDef {
 	random: boolean;
 	/** Random slots only: the favourite the game uses now (null before a roll or when none fits). */
 	rolled: ItemDef | null;
+	/** Title slot only: the size of the worn copy (#1676), absent at the normal one. */
+	titleSize?: TitleSizeView | null;
 }
 
 /** `PUT` / `DELETE /api/inventory/loadout/:preset/:slot` answer: the slot after the change. */
@@ -393,6 +401,12 @@ export interface PaintItemResult {
 	item: InventoryRow;
 	message: string;
 }
+
+/**
+ * `POST` and `DELETE /api/inventory/items/:id/title-size` (#1676): the title
+ * copy as it is now and a line for the toast.
+ */
+export type TitleSizeResult = PaintItemResult;
 
 export interface SellResult {
 	balance: number;

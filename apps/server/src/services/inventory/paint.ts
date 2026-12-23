@@ -4,12 +4,11 @@
 // The Custom Paint Can takes the owner's own colour or gradient (`spec`).
 // Removing the paint gives the copy its own colour back; the can stays used.
 //
-// One transaction per paint: the can is consumed (item history `used`, ref
-// the painted copy) and the copy painted together, so a can is never spent
-// without the paint or the other way round. The paint travels with the copy
-// (ITEM_COPY_FIELDS). Every surface reads it from the copy: the inventory
-// (./copy-marks.ts), worn name tags (./name-tags.ts), worn titles
-// (../titles/equipped.ts) and the game's loadout section.
+// A Paint Can is a tool item: the steps (ownership, one transaction for the
+// can and the paint, the item history) are ./tool-items.ts. Every surface
+// reads the paint from the copy: the inventory (./copy-marks.ts), worn name
+// tags (./name-tags.ts), worn titles (../titles/equipped.ts) and the game's
+// loadout section.
 import {
 	CUSTOM_PAINT_KEY,
 	isPaintableItemType,
@@ -17,23 +16,19 @@ import {
 	paintFromCan,
 	paintName,
 } from "@hype/contracts/item-paint";
-import { isTitleItemType } from "@hype/contracts/player-titles";
-import { InventoryItemModel, mongoose } from "@hype/db";
-import { withTransaction } from "@hype/db/lib/tx";
 
-import { forgetEquippedTitle } from "../titles/equipped";
 import { InventoryError } from "./errors";
-import { consume, type Id, loadOwned, type Owner } from "./items";
-import { assertNotWrapped, NOT_WRAPPED } from "./wrapped";
-
-type ObjectId = mongoose.Types.ObjectId;
+import type { Id } from "./items";
+import {
+	applyTool,
+	clearMark,
+	type ToolItem,
+	type ToolMarks,
+	type ToolResult,
+} from "./tool-items";
 
 /** `InventoryItem.paint` as stored. */
-export interface StoredItemPaint {
-	at: Date;
-	key: string;
-	spec: string;
-}
+export type StoredItemPaint = ToolMarks["paint"];
 
 export interface ApplyPaintInput {
 	/** The Paint Can copy to spend. */
@@ -63,61 +58,20 @@ export interface PaintResult {
 	title: boolean;
 }
 
-const oid = (id: Id): ObjectId => new mongoose.Types.ObjectId(String(id));
-
-const ownerOf = (input: { steamId?: string | null; userId: Id }): Owner => ({
-	steamId: input.steamId ?? "",
-	userId: input.userId,
-});
-
-const notPaintable = () =>
-	new InventoryError(
-		409,
-		"NOT_PAINTABLE",
-		"Only name tags and titles can be painted."
-	);
-
-const itemGone = () =>
-	new InventoryError(
-		409,
-		"ITEM_GONE",
-		"This item changed meanwhile. Nothing was spent or changed; try again."
-	);
-
-/** Set (or with null, remove) the paint of a plain copy the owner holds. */
-async function writePaint(
-	rowId: Id,
-	userId: ObjectId,
-	paint: StoredItemPaint | null,
-	session: mongoose.ClientSession
-): Promise<boolean> {
-	const done = await InventoryItemModel.updateOne(
-		{ _id: rowId, userId, ...NOT_WRAPPED },
-		paint ? { $set: { paint } } : { $unset: { paint: 1 } },
-		{ session }
-	);
-	return done.matchedCount === 1;
-}
-
-/**
- * Paint one of the owner's name tags or titles with one of their Paint Cans.
- * A copy that is already painted is painted over. The Custom Paint Can needs
- * `spec`; a preset can ignores it.
- */
-export async function applyPaint(input: ApplyPaintInput): Promise<PaintResult> {
-	if (String(input.canId) === String(input.itemId)) {
-		throw notPaintable();
-	}
-	const owner = ownerOf(input);
-	const userId = oid(input.userId);
-	const result = await withTransaction(async (session) => {
-		const target = await loadOwned(owner, input.itemId, session);
-		if (!isPaintableItemType(target.item.type)) {
-			throw notPaintable();
-		}
-		assertNotWrapped(target.row, "painted");
-		const can = await loadOwned(owner, input.canId, session);
-		const key = paintCanKeyOf(can.item);
+const PAINT_CAN_TOOL: ToolItem<"paint", string | null> = {
+	done: "painted",
+	field: "paint",
+	fits: isPaintableItemType,
+	notMarked: () =>
+		new InventoryError(409, "NOT_PAINTED", "This item has no paint to remove."),
+	refusal: () =>
+		new InventoryError(
+			409,
+			"NOT_PAINTABLE",
+			"Only name tags and titles can be painted."
+		),
+	use(can, spec, at) {
+		const key = paintCanKeyOf(can);
 		if (!key) {
 			throw new InventoryError(
 				400,
@@ -125,9 +79,8 @@ export async function applyPaint(input: ApplyPaintInput): Promise<PaintResult> {
 				"That item is not a Paint Can."
 			);
 		}
-		assertNotWrapped(can.row, "used");
-		const picked = paintFromCan(key, input.spec);
-		if (!picked) {
+		const paint = paintFromCan(key, spec);
+		if (!paint) {
 			throw new InventoryError(
 				400,
 				"INVALID_PAINT",
@@ -136,56 +89,39 @@ export async function applyPaint(input: ApplyPaintInput): Promise<PaintResult> {
 					: "This Paint Can's colour is unknown. Please tell staff."
 			);
 		}
-		await consume(owner, can.row._id, session, {
-			event: "used",
-			ref: { id: target.row._id, type: "InventoryItem" },
-			via: "applied",
-		});
-		const paint: StoredItemPaint = { at: new Date(), ...picked };
-		if (!(await writePaint(target.row._id, userId, paint, session))) {
-			throw itemGone();
-		}
 		return {
-			itemId: String(target.row._id),
-			message: `Painted ${paintName(picked)}.`,
-			paint,
-			title: isTitleItemType(target.item.type),
+			mark: { at, ...paint },
+			message: `Painted ${paintName(paint)}.`,
 		};
-	});
-	if (result.title) {
-		forgetEquippedTitle(userId);
-	}
-	return result;
+	},
+};
+
+const toResult = ({ mark, ...rest }: ToolResult<"paint">): PaintResult => ({
+	...rest,
+	paint: mark,
+});
+
+/**
+ * Paint one of the owner's name tags or titles with one of their Paint Cans.
+ * A copy that is already painted is painted over. The Custom Paint Can needs
+ * `spec`; a preset can ignores it.
+ */
+export async function applyPaint(input: ApplyPaintInput): Promise<PaintResult> {
+	const { canId, spec, ...ids } = input;
+	return toResult(
+		await applyTool(PAINT_CAN_TOOL, { ...ids, toolId: canId }, spec ?? null)
+	);
 }
 
 /** Take the paint off one of the owner's copies. The can is not given back. */
 export async function removePaint(
 	input: RemovePaintInput
 ): Promise<PaintResult> {
-	const owner = ownerOf(input);
-	const userId = oid(input.userId);
-	const result = await withTransaction(async (session) => {
-		const { item, row } = await loadOwned(owner, input.itemId, session);
-		if (!row.paint) {
-			throw new InventoryError(
-				409,
-				"NOT_PAINTED",
-				"This item has no paint to remove."
-			);
-		}
-		assertNotWrapped(row, "changed");
-		if (!(await writePaint(row._id, userId, null, session))) {
-			throw itemGone();
-		}
-		return {
-			itemId: String(row._id),
-			message: "Paint removed. The item shows its own colour again.",
-			paint: null,
-			title: isTitleItemType(item.type),
-		};
-	});
-	if (result.title) {
-		forgetEquippedTitle(userId);
-	}
-	return result;
+	return toResult(
+		await clearMark(
+			PAINT_CAN_TOOL,
+			input,
+			"Paint removed. The item shows its own colour again."
+		)
+	);
 }

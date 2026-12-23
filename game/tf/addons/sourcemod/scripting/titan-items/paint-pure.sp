@@ -6,6 +6,13 @@
 #define PAINT_CAN_TYPE    "Paint Can"
 #define PAINT_CUSTOM_KEY  "custom"
 #define PAINT_TITLE_TYPE  "Player Title"
+#define TITLE_RESIZER_TYPE "Title Resizer" // @hype/contracts/title-size (#1676): used like a Paint Can, always on the site
+
+/** Is an item of this type a tool the player uses on one of their items: a Paint Can or a Title Resizer (#1676)? */
+stock bool Paint_IsTool(const char[] type)
+{
+	return StrEqual(type, PAINT_CAN_TYPE) || StrEqual(type, TITLE_RESIZER_TYPE);
+}
 
 /** Is this the Custom Paint Can's key (its `function`)? */
 stock bool Paint_IsCustom(const char[] fn)

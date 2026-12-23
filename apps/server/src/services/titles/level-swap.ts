@@ -1,9 +1,9 @@
 // A level-up swaps the title of a level for the next one's (Tinkerer to
 // Builder, a donor tier, an admin rank): one title is granted, the other taken
 // back. To the player it is one title that went up, so what they chose for it
-// goes along (#1678): the paint and the styles of the old copy, and the Title
-// slot it is worn in. The slot only ever moves from the title they wore to its
-// next level; a title they did not wear is not put on.
+// goes along (#1678): the paint, the styles and the size (#1676) of the old
+// copy, and the Title slot it is worn in. The slot only ever moves from the
+// title they wore to its next level; a title they did not wear is not put on.
 import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
 import { LoadoutSlotModel, type mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";

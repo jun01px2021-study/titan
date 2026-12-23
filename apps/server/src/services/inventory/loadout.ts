@@ -14,7 +14,7 @@ import {
 import { type TxOptions, withTransaction } from "@hype/db/lib/tx";
 
 import { takeOffLostLook } from "../flair/lost-look";
-import { forgetEquippedTitle, shownTitleCopies } from "../titles/equipped";
+import { forgetEquippedTitle, shownTitles } from "../titles/equipped";
 import { takeOffLostWardrobe } from "../wardrobe/equip";
 import {
 	canRandomizeSlot,
@@ -29,6 +29,7 @@ import {
 	toItemDefView,
 } from "./catalog";
 import { assertNotCollectable } from "./collectables";
+import { type CopyMarks, titleSizeView } from "./copy-marks";
 import { InventoryError, itemNotFound } from "./errors";
 import { assertEquippableEffect } from "./item-text";
 import type { Owner } from "./items";
@@ -320,17 +321,23 @@ export interface LoadoutSlotView extends LoadoutSlotDef {
 	random: boolean;
 	/** Random slots: the favourite the game uses now. */
 	rolled: ItemDefView | null;
+	/** Title slot: the size of the worn copy when it was resized (#1676). */
+	titleSize?: CopyMarks["titleSize"];
 }
 
-/** Title slot: the copy that is worn, when the title is still owned. */
+/** Title slot: the copy that is worn and its size, when the title is still owned. */
 const wornCopy = (
 	slot: number,
 	item: ItemDefView | null,
-	titleCopies: ReadonlyMap<string, string>
-): Pick<LoadoutSlotView, "copyId"> => {
-	const copyId =
+	titleCopies: Awaited<ReturnType<typeof shownTitles>>
+): Pick<LoadoutSlotView, "copyId" | "titleSize"> => {
+	const copy =
 		slot === TITLE_SLOT_ID && item ? titleCopies.get(item.itemId) : null;
-	return copyId ? { copyId } : {};
+	if (!copy) {
+		return {};
+	}
+	const titleSize = titleSizeView(copy.titleSize);
+	return { copyId: String(copy._id), ...(titleSize ? { titleSize } : {}) };
 };
 
 /**
@@ -358,7 +365,7 @@ export async function getLoadout(userId: Id) {
 			userId,
 			rows.filter((r) => !r.itemId)
 		),
-		shownTitleCopies(
+		shownTitles(
 			userId,
 			rows.flatMap((r) =>
 				r.slot === TITLE_SLOT_ID && r.itemId ? [String(r.itemId)] : []

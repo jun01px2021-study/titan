@@ -14,6 +14,7 @@ import {
 import { giftMarkText } from "@hype/contracts/item-origin";
 import { paintLine } from "@hype/contracts/item-paint";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
+import { titleSizeLine } from "@hype/contracts/title-size";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import {
@@ -276,13 +277,15 @@ export async function inventoryDetail(
 		wrap ? [] : copyStyles([{ copy: row, item }], String(userId), true),
 	]);
 	const rows = styleRows(styles);
-	// TF2's paint, effect and gift attributes (#1357, #1449, #1351) under the
-	// text: "Paint Color: <name>", "Unusual Effect: <name>", "Gifted by
+	// TF2's paint, effect and gift attributes (#1357, #1449, #1351) and the
+	// size of a resized title (#1676) under the text: "Paint Color: <name>",
+	// "Title Size: 125%", "Unusual Effect: <name>", "Gifted by
 	// <player> · <date>".
 	const unusual = unusualView(row.unusual);
 	const description = [
 		cleanDescription(item.description),
 		row.paint ? paintLine(row.paint) : "",
+		row.titleSize ? titleSizeLine(row.titleSize.percent) : "",
 		unusual ? unusualLine(unusual) : "",
 		gift ? giftMarkText(gift) : "",
 	]

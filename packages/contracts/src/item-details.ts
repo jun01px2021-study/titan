@@ -59,6 +59,8 @@ export const itemDetailsSchema = z.object({
 	paint: z.string().nullable(),
 	/** The event season it comes from. */
 	season: z.string().nullable(),
+	/** Size of a resized title in percent (./title-size, #1676). */
+	titleSize: z.number().nullable(),
 	/** Name of an Unusual title's effect. */
 	unusual: z.string().nullable(),
 	/** Empty for a copy that no longer exists. */

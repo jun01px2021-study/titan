@@ -17,6 +17,7 @@ import { giftWrapRoutes } from "./gift-wrap";
 import { paintRoutes } from "./paint";
 import { idParam, itemActionLimit, me } from "./shared";
 import { styleRoutes } from "./style";
+import { titleSizeRoutes } from "./title-size";
 
 const TEXT_ERRORS = [
 	{ code: "ITEM_NOT_FOUND", status: 404 },
@@ -42,6 +43,8 @@ export const itemTextRoutes = new Hono<AppEnv>()
 	.route("/", paintRoutes)
 	// Item styles (#1678): PUT /items/:id/style.
 	.route("/", styleRoutes)
+	// Title Resizer (#1676): POST and DELETE /items/:id/title-size.
+	.route("/", titleSizeRoutes)
 	.get(
 		"/items/:id/text",
 		describe({

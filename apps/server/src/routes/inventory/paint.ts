@@ -3,26 +3,15 @@
 // paintable item, the can, the custom colour); both routes answer with the
 // copy as it is now.
 import { itemDefSchema } from "@hype/contracts/inventory-schemas";
-import { type Context, Hono } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
 
-import {
-	type AppEnv,
-	notFound,
-	objectId,
-	requireUser,
-	validate,
-} from "../../lib/http";
+import { type AppEnv, objectId, requireUser, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
-import {
-	applyPaint,
-	type PaintResult,
-	removePaint,
-} from "../../services/inventory/paint";
-import { inspectItem } from "../../services/inventory/queries";
-import { refreshGameTitles } from "../../services/titles/game-tag";
+import { applyPaint, removePaint } from "../../services/inventory/paint";
 import { idParam, itemActionLimit, me } from "./shared";
+import { toolAnswer } from "./tool-answer";
 
 const paintView = z.object({
 	at: z.string(),
@@ -53,26 +42,6 @@ const ERRORS = [
 	{ code: "ITEM_GONE", status: 409 },
 ];
 
-/**
- * The copy as the inventory shows it (`PaintItemResult`, @hype/contracts
- * inventory); a painted title's game tag is re-sent.
- */
-async function answer(c: Context<AppEnv>, done: PaintResult) {
-	const owner = me(c);
-	if (done.title) {
-		await refreshGameTitles([owner.steamId]);
-	}
-	const user = c.get("user");
-	const shown = await inspectItem(
-		done.itemId,
-		user ? { id: user.id, role: user.role } : null
-	);
-	if (!shown) {
-		throw notFound();
-	}
-	return { item: shown.item, message: done.message };
-}
-
 export const paintRoutes = new Hono<AppEnv>()
 	.post(
 		"/items/:id/paint",
@@ -101,7 +70,7 @@ export const paintRoutes = new Hono<AppEnv>()
 				itemId: c.req.valid("param").id,
 				spec: spec ?? null,
 			});
-			return c.json(await answer(c, done));
+			return c.json(await toolAnswer(c, done));
 		}
 	)
 	.delete(
@@ -123,6 +92,6 @@ export const paintRoutes = new Hono<AppEnv>()
 				...me(c),
 				itemId: c.req.valid("param").id,
 			});
-			return c.json(await answer(c, done));
+			return c.json(await toolAnswer(c, done));
 		}
 	);

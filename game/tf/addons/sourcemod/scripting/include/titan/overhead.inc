@@ -20,6 +20,10 @@
 // player's origin: with the entity parented to the player, teleport it to
 // { 0, 0, height }. Write only when the scale or the crouch changed.
 //
+// A title may be resized by its owner (#1676): use Titan_OverheadTitleBase as
+// its `textBase`. Percent and player scale together stay between the same two
+// factors.
+//
 // All functions but the readers and Titan_OverheadSetIcon at the end are pure rules, tested by
 // tests/test-titan-overhead.sp.
 #if defined _titan_overhead_included
@@ -35,6 +39,9 @@
 #define TITAN_OVERHEAD_STACK_GAP 4.0   // text to the icon above it
 #define TITAN_OVERHEAD_TITLE_SIZE 7.5  // a title's text size at scale 1.0, as the names over legends and charged robots.
                                        // In third person the crosshair is about 98 units up: a title ends below it (#1615)
+#define TITAN_OVERHEAD_SIZE_NORMAL 100 // a title's own size in percent (#1676). The limits are @hype/contracts/title-size's:
+#define TITAN_OVERHEAD_SIZE_MIN 75     // still readable,
+#define TITAN_OVERHEAD_SIZE_MAX 150    // and the letters still end below the third person crosshair
 #define TITAN_OVERHEAD_ICON_SIZE 32.0  // an emote's or the AFK sprite's size at scale 1.0
 #define TITAN_OVERHEAD_ICON_STEP 0.25  // TF2 sends a sprite's scale in steps of this,
 #define TITAN_OVERHEAD_ICON_MOST 64.0  // up to this
@@ -68,6 +75,36 @@ stock float Titan_OverheadFactor(float scale)
 		return TITAN_OVERHEAD_MIN_FACTOR;
 	}
 	return factor > TITAN_OVERHEAD_MAX_FACTOR ? TITAN_OVERHEAD_MAX_FACTOR : factor;
+}
+
+/** A usable title size in percent (#1676): nothing or a bad value (0, negative) is the normal size, the rest within the limits. */
+stock int Titan_OverheadTitlePercent(int percent)
+{
+	if (percent <= 0)
+	{
+		return TITAN_OVERHEAD_SIZE_NORMAL;
+	}
+	if (percent < TITAN_OVERHEAD_SIZE_MIN)
+	{
+		return TITAN_OVERHEAD_SIZE_MIN;
+	}
+	return percent > TITAN_OVERHEAD_SIZE_MAX ? TITAN_OVERHEAD_SIZE_MAX : percent;
+}
+
+/**
+ * The `textBase` of a title its owner set to `percent` of the normal size (#1676), over a player of
+ * this scale: TITAN_OVERHEAD_TITLE_SIZE at 100. The text it gives stays within the limits of a
+ * normal title over the smallest and the biggest player.
+ */
+stock float Titan_OverheadTitleBase(float scale, int percent)
+{
+	int usable = Titan_OverheadTitlePercent(percent);
+	if (usable == TITAN_OVERHEAD_SIZE_NORMAL)
+	{
+		return TITAN_OVERHEAD_TITLE_SIZE;
+	}
+	float factor = Titan_OverheadFactor(scale);
+	return TITAN_OVERHEAD_TITLE_SIZE * Titan_OverheadFactor(factor * float(usable) / 100.0) / factor;
 }
 
 /** The top of the player's head above their feet. */

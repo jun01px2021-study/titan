@@ -131,7 +131,7 @@ enum InspectAction
 	Action_Sell,
 	Action_Close,
 	Action_More,
-	Action_Paint, // a Paint Can: pick the name tag or title to paint (paint.sp)
+	Action_Paint, // a Paint Can or a Title Resizer: pick the item to use it on (paint.sp)
 	Action_Contents, // a chest: the items it can give (chestcontents.sp)
 	Action_Style // a copy that offers styles: pick one (style.sp)
 }

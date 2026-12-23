@@ -60,9 +60,8 @@ import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareInventoryButton } from "@/components/items/share/share-inventory";
 import { ColouredText } from "@/components/name-tags/coloured-text";
-import { isPaintCanType } from "@/components/paint/paint-look";
-import { PaintPanel } from "@/components/paint/paint-panel";
 import { StylePicker } from "@/components/styles/style-picker";
+import { isToolItem, ToolPanels } from "@/components/tool-items/tool-panels";
 import { useFlags } from "@/hooks/use-flags";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
@@ -260,9 +259,7 @@ export function InspectBody({
 			<ShareInventoryButton item={item} />
 			{actions ? <ChemistryInventoryLink item={item} onDone={onDone} /> : null}
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />
-			{item.wrap ? null : (
-				<PaintPanel item={item} onDone={onDone} owned={Boolean(actions)} />
-			)}
+			<ToolPanels item={item} onDone={onDone} owned={Boolean(actions)} />
 			<StylePicker item={item} owned={Boolean(actions)} />
 			{actions ? <GiftWrapPanel item={item} onDone={onDone} /> : null}
 			{actions && equipping ? (
@@ -425,8 +422,8 @@ function ActionBar({
 			<PrimaryAction
 				onOpenChest={chests && (() => chests.open(item, 1))}
 				pending={action.isPending || Boolean(chests?.busy)}
-				// A Paint Can is used from its card above (PaintPanel).
-				primary={isPaintCanType(item.type) ? null : actions.primary}
+				// A Paint Can or Title Resizer is used from its card above.
+				primary={isToolItem(item) ? null : actions.primary}
 				run={(kind) => action.mutate(kind)}
 			/>
 			{actions.equipSlots.length ? (

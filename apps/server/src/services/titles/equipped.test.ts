@@ -121,6 +121,22 @@ describe("equippedTitleOf", () => {
 		});
 	});
 
+	test("of two copies the one resized last is worn, at its size (#1676)", async () => {
+		const { copy, owner, player } = await admin();
+		await equipItem(owner, String(copy._id), 0, TITLE_SLOT);
+		expect(await equippedTitleOf(player.id)).not.toHaveProperty("size");
+		const resized = await InventoryItemModel.create({
+			itemId: copy.itemId,
+			steamId: owner.steamId,
+			titleSize: { at: new Date(), percent: 130 },
+			userId: owner.userId,
+		});
+		expect(await equippedTitleOf(player.id)).toMatchObject({
+			inventoryId: String(resized._id),
+			size: 130,
+		});
+	});
+
 	test("only the active preset counts", async () => {
 		const { copy, owner, player } = await admin();
 		await equipItem(owner, String(copy._id), 1, TITLE_SLOT);
@@ -362,5 +378,19 @@ describe("title gradients (#1343)", () => {
 		);
 		expect(solid.gradient).toBeUndefined();
 		expect(solid.color).toBe("E7B53B");
+	});
+});
+
+describe("title sizes (#1676)", () => {
+	const item = { _id: "64b000000000000000000001" as never, name: "Admin" };
+	const sizeOf = (percent: number | null) =>
+		toEquippedTitle(item, "c", null, null, percent).size;
+
+	test("a size past a limit is shown at the limit, and the normal size is absent", () => {
+		expect(sizeOf(125)).toBe(125);
+		expect(sizeOf(900)).toBe(150);
+		expect(sizeOf(1)).toBe(75);
+		expect(sizeOf(100)).toBeUndefined();
+		expect(sizeOf(null)).toBeUndefined();
 	});
 });

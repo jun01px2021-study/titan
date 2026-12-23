@@ -9,6 +9,8 @@
 // the head, and the "Paint Color: ..." line is printed. Painting again
 // replaces the colour. The Custom Paint Can takes any colour or gradient,
 // which is picked on the site: it opens the inventory there instead.
+// So does the Title Resizer (#1676), whose size is picked with the title shown
+// above the character.
 // The rules without game state are in paint-pure.sp.
 
 #define PAINT_ROUTE "/paint"
@@ -49,12 +51,18 @@ static bool Paint_Read(int client, const char[] type, TitanHttpCallback callback
 	return true;
 }
 
-/** "Use" of a Paint Can (inspect panel): the Custom Paint Can opens the site, a preset lists what it can paint. */
+/** "Use" of a tool item (inspect panel): the Title Resizer and the Custom Paint Can open the site, a preset lists what it can paint. */
 void Paint_Use(int client)
 {
 	char canName[ITEM_NAME_LEN];
 	strcopy(canName, sizeof(canName), g_Selected[client].name);
 	Titan_RemoveHexColors(canName, sizeof(canName));
+	if (StrEqual(g_Selected[client].type, TITLE_RESIZER_TYPE))
+	{
+		PrintToChat(client, "%s Pick the title and its new size on titan.tf (Inventory, use the %s there).", CHAT_TAG, canName);
+		Items_OpenWeb(client, "Title Resizer", "/inventory");
+		return;
+	}
 	if (Paint_IsCustom(g_Selected[client].itemFn))
 	{
 		PrintToChat(client, "%s The %s takes any colour or gradient: pick yours on titan.tf (Inventory, use the can there).",

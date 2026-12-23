@@ -18,19 +18,21 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { Skeleton } from "@hype/ui/components/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { PaintbrushIcon } from "lucide-react";
 import { useState } from "react";
 import { useItemDialog } from "@/components/commerce/use-item-dialog";
 import {
-	INVENTORY_KEY,
 	toastError,
 	useInvalidateInventory,
 } from "@/components/inventory/hooks";
 import { NameTagShelf } from "@/components/name-tags/name-tag-shelf";
-import { api } from "@/lib/api-client";
+import { ToolTargetList } from "@/components/tool-items/tool-target-list";
+import {
+	type ToolTargets,
+	useToolTargets,
+} from "@/components/tool-items/use-tool-targets";
 import { toast } from "@/lib/toast";
 
 import { CustomPaintEditor } from "./custom-paint-editor";
@@ -38,7 +40,6 @@ import { applyPaint } from "./paint-api";
 import { type CanLook, shownWords, takesPaint } from "./paint-look";
 import { PaintPreview } from "./paint-preview";
 import { PaintSwatch } from "./paint-swatch";
-import { PaintTargetRow } from "./paint-target-row";
 
 type Kind = "tag" | "title";
 
@@ -49,59 +50,6 @@ const CATEGORY: Record<Kind, string> = {
 
 const ON =
 	"bg-tint aria-pressed:bg-brand aria-pressed:text-brand-foreground aria-pressed:hover:bg-brand";
-
-/** The owned copies of one kind a can is used on (one row per copy). */
-function useTargets(kind: Kind, enabled: boolean) {
-	return useQuery({
-		enabled,
-		queryFn: () =>
-			api.get<{ items: InventoryRow[] }>("/api/inventory/loadout/options", {
-				category: CATEGORY[kind],
-			}),
-		queryKey: [...INVENTORY_KEY, "loadout-options", CATEGORY[kind]],
-		select: (data) =>
-			data.items.filter((row) => takesPaint(row.type) && !row.wrap),
-	});
-}
-
-/** The loading, failed and empty states of one kind's list. */
-function ListState({
-	kind,
-	query,
-}: {
-	kind: Kind;
-	query: ReturnType<typeof useTargets>;
-}) {
-	const words = kind === "tag" ? "name tags" : "titles";
-	if (query.isPending) {
-		return Array.from({ length: 3 }, (_, i) => (
-			// biome-ignore lint/suspicious/noArrayIndexKey: static skeleton
-			<Skeleton className="h-14 w-full" key={i} />
-		));
-	}
-	if (query.isError) {
-		return (
-			<p className="px-1 py-2 text-destructive text-sm">
-				Your {words} did not load.{" "}
-				<button
-					className="underline underline-offset-2"
-					onClick={() => query.refetch()}
-					type="button"
-				>
-					Try again
-				</button>
-			</p>
-		);
-	}
-	if (query.data?.length === 0) {
-		return (
-			<p className="px-1 py-2 text-muted-foreground text-sm">
-				You own no {words}.
-			</p>
-		);
-	}
-	return null;
-}
 
 /** Name tags or titles, and the copies of that kind to pick from. */
 function TargetList({
@@ -115,13 +63,12 @@ function TargetList({
 }: {
 	kind: Kind;
 	onKind: (kind: Kind) => void;
-	tags: ReturnType<typeof useTargets>;
-	titles: ReturnType<typeof useTargets>;
+	tags: ToolTargets;
+	titles: ToolTargets;
 	target: InventoryRow | null;
 	onPick: (id: string) => void;
 	spec: string;
 }) {
-	const query = kind === "tag" ? tags : titles;
 	return (
 		<div className="grid gap-2">
 			<ToggleGroup
@@ -141,21 +88,22 @@ function TargetList({
 					Titles{titles.data ? ` (${titles.data.length})` : ""}
 				</ToggleGroupItem>
 			</ToggleGroup>
-			<fieldset
-				aria-label={kind === "tag" ? "Your name tags" : "Your titles"}
-				className="m-0 grid max-h-64 min-w-0 gap-1 overflow-y-auto overscroll-contain rounded-lg border-0 p-0 max-sm:max-h-none"
-			>
-				<ListState kind={kind} query={query} />
-				{query.data?.map((row) => (
-					<PaintTargetRow
-						active={row.id === target?.id}
-						key={row.id}
-						onPick={() => onPick(row.id)}
-						row={row}
-						spec={spec}
-					/>
-				))}
-			</fieldset>
+			<ToolTargetList
+				markOf={(row) =>
+					row.paint ? (
+						<>
+							<PaintSwatch className="size-3" spec={row.paint.spec} />
+							<span className="truncate">{paintName(row.paint)}</span>
+						</>
+					) : null
+				}
+				onPick={onPick}
+				query={kind === "tag" ? tags : titles}
+				// The chosen one wears the can's paint, so the pick shows at a glance.
+				specOf={(row, active) => (active && spec) || shownColourSpec(row)}
+				target={target}
+				words={kind === "tag" ? "name tags" : "titles"}
+			/>
 		</div>
 	);
 }
@@ -187,8 +135,16 @@ export function PaintPicker({
 	const [customSpec, setCustomSpec] = useState(DEFAULT_CUSTOM_SPEC);
 	const invalidate = useInvalidateInventory();
 	const shopItem = useItemDialog();
-	const tags = useTargets("tag", open);
-	const titles = useTargets("title", open);
+	const tags = useToolTargets({
+		category: CATEGORY.tag,
+		enabled: open,
+		fits: takesPaint,
+	});
+	const titles = useToolTargets({
+		category: CATEGORY.title,
+		enabled: open,
+		fits: takesPaint,
+	});
 
 	const noTags = tags.data?.length === 0;
 	const noTitles = titles.data?.length === 0;

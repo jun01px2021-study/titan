@@ -88,6 +88,7 @@ import {
 	divider,
 	spectatorTag,
 } from "./text-prop-scenes.js";
+import { titleResizer } from "./title-resizer-scene.js";
 import { triviaBlitz } from "./trivia-blitz-scene.js";
 import { upgradeMusicLostTune } from "./upgrade-music-scene.js";
 import { weatherMachine } from "./weather-machine-scene.js";
@@ -165,6 +166,7 @@ const items: Record<string, ItemArt> = {
 	"same-rtd": sameRtd,
 	"simon-says": simonSays,
 	"slender-disc": slenderDisc,
+	"title-resizer": titleResizer,
 	"trivia-blitz": triviaBlitz,
 	"upgrade-music-lost-tune": upgradeMusicLostTune,
 	"weather-machine": weatherMachine,

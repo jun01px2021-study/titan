@@ -1,8 +1,10 @@
 // titan-hud: the title over the head follows its wearer (overhead.sp). Its
 // height and text size come from the player's model scale and crouch (#1445,
 // include/titan/overhead.inc), and it goes at once when the wearer is hidden
-// (#1446, include/titan/hidden.inc). The title's entities are moved and
-// resized in place, and only when the scale or the crouch changed. Each new
+// (#1446, include/titan/hidden.inc). A title its owner resized with a Title
+// Resizer (#1676: the snapshot's `profile.title.size`, percent) is drawn at that
+// size on top of it; without one it has the normal size. The title's entities
+// are moved and resized in place, and only when one of those changed. Each new
 // player size is logged once per map with the heights it gives, for the title
 // and for what titan-effects puts above it.
 
@@ -10,6 +12,8 @@
 
 static float s_flScale[MAXPLAYERS + 1];    // the wearer's scale the title was last laid out for
 static bool s_bDucked[MAXPLAYERS + 1];
+static float s_flBase[MAXPLAYERS + 1];     // the title's text size over a player of normal size, as last laid out
+static int s_iPercent[MAXPLAYERS + 1] = { TITAN_OVERHEAD_SIZE_NORMAL, ... }; // the title's own size (#1676)
 static int s_iLogged[OVERHEAD_LOG_SIZES];  // sizes logged this map, in hundredths
 static int s_iLoggedCount;
 
@@ -40,30 +44,59 @@ static void OverheadSize_Log(float scale)
 		Titan_OverheadIconSize(scale), Titan_OverheadIconHeight(scale, false, false), Titan_OverheadIconHeight(scale, false, true));
 }
 
-/** Read `client`'s size and crouch for a title about to be made. */
+/** The size of `client`'s title in percent (#1676), from the profile; the next tick lays the title out again. */
+void OverheadSize_SetPercent(int client, int percent)
+{
+	s_iPercent[client] = Titan_OverheadTitlePercent(percent);
+}
+
+/** The size the text over `client` is drawn at, in percent: the title's own, and the normal size for the Event host role. */
+int OverheadSize_Percent(int client)
+{
+	return EventHost_Is(client) ? TITAN_OVERHEAD_SIZE_NORMAL : s_iPercent[client];
+}
+
+/** Read `client`'s size and crouch, and their title's size, for a title about to be made. */
 void OverheadSize_Read(int client)
 {
 	s_flScale[client] = Titan_OverheadPlayerScale(client);
 	s_bDucked[client] = Titan_OverheadDucked(client);
+	s_flBase[client] = Titan_OverheadTitleBase(s_flScale[client], OverheadSize_Percent(client));
 	OverheadSize_Log(s_flScale[client]);
 }
 
 /** The height of `client`'s title above their feet, as last read. */
 float OverheadSize_Height(int client)
 {
-	return Titan_OverheadTextHeight(s_flScale[client], s_bDucked[client]);
+	return Titan_OverheadTextHeight(s_flScale[client], s_bDucked[client], s_flBase[client]);
 }
 
 /** The text size of `client`'s title, as last read. */
 float OverheadSize_Text(int client)
 {
-	return Titan_OverheadTextSize(s_flScale[client]);
+	return Titan_OverheadTextSize(s_flScale[client], s_flBase[client]);
 }
 
-/** Timer_Overhead: move and resize `client`'s title (`text`, or each of its letters) when they grew, shrank, crouched or stood up. */
+/** The end of the title's log line: the size its owner gave it (#1676), "" at the normal size. */
+void OverheadSize_Words(int client, char[] words, int maxlen)
+{
+	words[0] = '\0';
+	int percent = OverheadSize_Percent(client);
+	if (percent != TITAN_OVERHEAD_SIZE_NORMAL)
+	{
+		FormatEx(words, maxlen, ", at %d%% of the normal size (text size %.1f)", percent, OverheadSize_Text(client));
+	}
+}
+
+/**
+ * Timer_Overhead: move and resize `client`'s title (`text`, or each of its letters) when they grew,
+ * shrank, crouched or stood up, or resized the title (#1676).
+ */
 void OverheadSize_Follow(int client, int text)
 {
-	if (Titan_OverheadPlayerScale(client) == s_flScale[client] && Titan_OverheadDucked(client) == s_bDucked[client])
+	float scale = Titan_OverheadPlayerScale(client);
+	if (scale == s_flScale[client] && Titan_OverheadDucked(client) == s_bDucked[client]
+		&& Titan_OverheadTitleBase(scale, OverheadSize_Percent(client)) == s_flBase[client])
 	{
 		return;
 	}

@@ -5,7 +5,12 @@
 // field travels with it (ITEM_COPY_FIELDS), so a copy comes out as it went in.
 import { Schema } from "mongoose";
 
-import { itemOriginSchema, itemPaintSchema, itemWrapSchema } from "./items";
+import {
+	itemOriginSchema,
+	itemPaintSchema,
+	itemTitleSizeSchema,
+	itemWrapSchema,
+} from "./items";
 import { keptWeaponSchema } from "./kept-weapon";
 
 const { ObjectId } = Schema.Types;
@@ -30,6 +35,8 @@ export const parcelItemSchema = new Schema(
 		serial: { min: 1, type: Number },
 		/** InventoryItem.styles (the look its owner picked, #1678), carried through (ITEM_COPY_FIELDS). */
 		styles: { default: undefined, type: [String] },
+		/** InventoryItem.titleSize (a resized title, #1676), carried through (ITEM_COPY_FIELDS). */
+		titleSize: { default: undefined, type: itemTitleSizeSchema },
 		/** InventoryItem.unusual (an Unusual title, #1449), carried through (ITEM_COPY_FIELDS). */
 		unusual: { min: 1, type: Number },
 		/** Shop value when wrapped, cents (Secret Santa checks its minimum on it). */

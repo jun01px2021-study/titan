@@ -42,6 +42,22 @@ describe("title and name colour", () => {
 		});
 	});
 
+	test("a resized title says its size, after its paint (#1676)", () => {
+		const lines = previewLines({
+			name: "Title: Boss",
+			paint: { key: "custom", spec: "FF0000" },
+			titleSize: { at: "2026-12-23T00:00:00.000Z", percent: 125 },
+			type: "Player Title",
+		}).map((line) => line.text);
+		expect(lines.at(-1)).toBe("Title Size: 125%");
+		expect(lines.at(-2)).toStartWith("Paint Color: ");
+		expect(
+			previewLines({ name: "Title: Boss", type: "Player Title" }).some((line) =>
+				line.text.startsWith("Title Size")
+			)
+		).toBe(false);
+	});
+
 	test("a name that already starts with its quality is not doubled", () => {
 		expect(previewTitle({ name: "Rare Crate", quality: "Rare" })).toBe(
 			"Rare Crate"

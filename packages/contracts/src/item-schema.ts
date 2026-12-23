@@ -76,6 +76,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	Taunt:
 		"Own it to dance it: type its command in the game chat, or pick it in !taunt. Everyone sees it. No slot needed.",
 	"Taunt Reaction": "Equip it to play its sound when you taunt in game.",
+	"Title Resizer":
+		"Use it on a title you own to make it smaller or larger above your head. Resizing again replaces the size, and you can set the title back to its normal size.",
 	"Trading Card":
 		"Collect every card of a series to craft the series reward on the Trading Cards page.",
 	Trail: "Equip it to leave its trail behind you while you move in game.",

@@ -355,11 +355,14 @@ export const ProfileSectionSchema = z.object({
 	 * the level it shows ("Architect Lv 5"), and `still` is only there, always
 	 * true, when the owner stopped the title's colours: `gradient` is absent
 	 * then.
+	 * `size` is the size of a resized title (#1676) in percent of the normal
+	 * one, absent at 100; it scales the title on top of the player's size.
 	 */
 	title: z.object({
 		color: z.string(),
 		gradient: z.string().optional(),
 		name: z.string(),
+		size: z.number().int().min(75).max(150).optional(),
 		still: z.literal(true).optional(),
 		unusual: z.string().optional(),
 		xpBoostPct: z.number().int().min(0),

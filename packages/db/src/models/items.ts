@@ -9,6 +9,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { normalizeItemDescription } from "@hype/contracts/item-description";
 import { ITEM_GIFT_KINDS, ITEM_GIFT_VIAS } from "@hype/contracts/item-origin";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
+import { TITLE_SIZE_MAX, TITLE_SIZE_MIN } from "@hype/contracts/title-size";
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
@@ -210,6 +211,25 @@ export const itemPaintSchema = new Schema(
 	{ _id: false }
 );
 
+/**
+ * A title copy resized with a Title Resizer (#1676): its size above the head
+ * in percent of the normal one (@hype/contracts/title-size). Set, replaced
+ * and cleared only by services/inventory/title-size.ts and carried like the
+ * paint, so a traded title keeps its size. Absent on every other copy.
+ */
+export const itemTitleSizeSchema = new Schema(
+	{
+		at: { required: true, type: Date },
+		percent: {
+			max: TITLE_SIZE_MAX,
+			min: TITLE_SIZE_MIN,
+			required: true,
+			type: Number,
+		},
+	},
+	{ _id: false }
+);
+
 /* store_inventory → InventoryItem ----------------------------------------- */
 const inventoryItemSchema = new Schema(
 	{
@@ -239,6 +259,8 @@ const inventoryItemSchema = new Schema(
 		 */
 		serial: { min: 1, type: Number },
 		steamId: { type: String }, // steamid (denormalized)
+		/** A resized title's size (itemTitleSizeSchema, #1676); absent at the normal size. */
+		titleSize: { default: undefined, type: itemTitleSizeSchema },
 		/**
 		 * The styles its owner picked (#1678), ids of ITEM_STYLES
 		 * (@hype/contracts/item-styles); absent for the default look. Set only by
@@ -298,6 +320,8 @@ export const ITEM_COPY_FIELDS = [
 	"serial",
 	// The look its owner picked goes with the copy (#1678).
 	"styles",
+	// A resized title keeps its size (#1676).
+	"titleSize",
 	// An Unusual title keeps its effect (#1449).
 	"unusual",
 	// A kept MvM weapon keeps its exact stats (#1348).
@@ -313,6 +337,7 @@ export const BANK_COPY_FIELDS = [
 	"paint",
 	"serial",
 	"styles",
+	"titleSize",
 	"unusual",
 	"weapon",
 	"wrap",
@@ -379,6 +404,8 @@ const bankItemSchema = new Schema(
 		steamId: { type: String }, // steamid (denormalized)
 		/** InventoryItem.styles, carried while the copy is held (#1678). */
 		styles: { default: undefined, type: [String] },
+		/** InventoryItem.titleSize, carried while the copy is held (#1676). */
+		titleSize: { default: undefined, type: itemTitleSizeSchema },
 		/** InventoryItem.unusual, carried while the copy is held (#1449). */
 		unusual: { min: 1, type: Number },
 		userId: { ref: "User", required: true, type: ObjectId }, // current owner (prefix of {userId,locked,deleted})

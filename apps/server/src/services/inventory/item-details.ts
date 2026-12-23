@@ -27,7 +27,13 @@ import { giftBlockReason, marketBlockReason } from "../market/tradable";
 import { isBroken } from "./broken";
 import { isSellable, type StoreItemLike, toItemDefView } from "./catalog";
 import { COLLECTION_SECTIONS, inCollectionBook } from "./collection-sections";
-import { type PaintRead, paintView, type WeaponRead } from "./copy-marks";
+import {
+	type PaintRead,
+	paintView,
+	type TitleSizeRead,
+	titleSizeView,
+	type WeaponRead,
+} from "./copy-marks";
 import type { HistoryViewer } from "./history-players";
 import { weaponStats } from "./item-stats";
 import { keptLevel } from "./levels";
@@ -44,6 +50,7 @@ export interface DetailsCopy {
 	level?: unknown;
 	loadoutSlot?: number | null;
 	paint?: PaintRead | null;
+	titleSize?: TitleSizeRead | null;
 	unusual?: number | null;
 	userId?: unknown;
 	weapon?: StoredWeapon | null;
@@ -55,6 +62,7 @@ const COPY_FIELDS = [
 	"level",
 	"loadoutSlot",
 	"paint",
+	"titleSize",
 	"unusual",
 	"userId",
 	"weapon",
@@ -166,6 +174,7 @@ export function itemDetails(
 		level: keptLevel(copy?.level) ?? null,
 		paint: paint ? paintName(paint) : null,
 		season: seasonOf(def.legacyId),
+		titleSize: titleSizeView(copy?.titleSize)?.percent ?? null,
 		unusual: unusualView(copy?.unusual)?.name ?? null,
 		uses: uses.map((use) => {
 			if (broken) {
@@ -192,7 +201,14 @@ async function copyOfSerial(
 	}
 	if (location === "bank") {
 		return await BankItemModel.findOne({ deleted: false, serial })
-			.select({ level: 1, paint: 1, unusual: 1, weapon: 1, wrap: 1 })
+			.select({
+				level: 1,
+				paint: 1,
+				titleSize: 1,
+				unusual: 1,
+				weapon: 1,
+				wrap: 1,
+			})
 			.lean<DetailsCopy | null>();
 	}
 	if (location === "market") {
@@ -200,8 +216,9 @@ async function copyOfSerial(
 			{ "snapshot.serial": serial, status: "active" },
 			{ snapshot: 1 }
 		).lean<{ snapshot?: DetailsCopy | null } | null>();
-		const { level, paint, unusual, weapon, wrap } = listing?.snapshot ?? {};
-		return listing ? { level, paint, unusual, weapon, wrap } : null;
+		const { level, paint, titleSize, unusual, weapon, wrap } =
+			listing?.snapshot ?? {};
+		return listing ? { level, paint, titleSize, unusual, weapon, wrap } : null;
 	}
 	return null;
 }

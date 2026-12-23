@@ -1,0 +1,28 @@
+"use client";
+
+// The tool items in the inspect view: a Paint Can (#1357) or a Title Resizer
+// (#1676) with its Use button, and what they did to the copy shown.
+import type { InventoryRow } from "@hype/contracts/inventory";
+import { isTitleResizer } from "@hype/contracts/title-size";
+
+import { isPaintCanType } from "@/components/paint/paint-look";
+import { PaintPanel } from "@/components/paint/paint-panel";
+import { TitleSizePanel } from "@/components/title-size/title-size-panel";
+
+/** Is this item used from its own card, not with the window's main button? */
+export const isToolItem = (item: InventoryRow): boolean =>
+	isPaintCanType(item.type) || isTitleResizer(item);
+
+/** The cards of the tools; a wrapped present has none. */
+export function ToolPanels(props: {
+	item: InventoryRow;
+	onDone: () => void;
+	owned: boolean;
+}) {
+	return props.item.wrap ? null : (
+		<>
+			<PaintPanel {...props} />
+			<TitleSizePanel {...props} />
+		</>
+	);
+}

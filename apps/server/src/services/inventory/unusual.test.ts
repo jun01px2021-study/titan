@@ -77,6 +77,9 @@ describe("an Unusual copy", () => {
 	test("is carried by every move, and read for a trade", async () => {
 		expect(ITEM_COPY_FIELDS).toContain("unusual");
 		expect(BANK_COPY_FIELDS).toContain("unusual");
+		// A title's size (#1676) moves with the copy the same way.
+		expect(ITEM_COPY_FIELDS).toContain("titleSize");
+		expect(BANK_COPY_FIELDS).toContain("titleSize");
 		const owner = currentOwner();
 		const title = await makeItem({ type: "Player Title" });
 		const [plain, unusual] = await grantItems(owner, title._id, 2);

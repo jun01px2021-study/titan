@@ -223,7 +223,11 @@ const factsOf = (
 		facts.unshift(
 			["Level", details.level === null ? null : String(details.level)],
 			["Unusual effect", details.unusual],
-			["Paint", details.paint]
+			["Paint", details.paint],
+			[
+				"Title size",
+				details.titleSize === null ? null : `${details.titleSize}%`,
+			]
 		);
 	}
 	return facts.filter((fact): fact is [string, string] => fact[1] !== null);

@@ -11,6 +11,7 @@ import type { ItemLevelRange } from "@hype/contracts/item-schema";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { type ItemStylesView, styledName } from "@hype/contracts/item-styles";
 import { normalizeQuality, qualityColor } from "@hype/contracts/items";
+import { type TitleSizeView, titleSizeLine } from "@hype/contracts/title-size";
 import {
 	type UnusualEffectView,
 	unusualLine,
@@ -69,6 +70,8 @@ export interface PreviewItem {
 	styles?: ItemStylesView | null;
 	/** A TF2 item from the TF2 builder (no site quality, level or function). */
 	tf2?: Tf2PreviewItem | null;
+	/** A resized title copy (#1676): "Title Size: 125%" line and its preview. */
+	titleSize?: TitleSizeView | null;
 	type?: string | null;
 	typeExplanation?: string | null;
 	/** The effect of an Unusual title (#1449). */
@@ -227,6 +230,12 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 		}
 	}
 	lines.push(...paintLines(item, type));
+	if (item.titleSize) {
+		lines.push({
+			text: titleSizeLine(item.titleSize.percent),
+			tone: "neutral",
+		});
+	}
 	lines.push(...unusualLines(item));
 	lines.push(...tagLines(item, type));
 	if (item.limited) {

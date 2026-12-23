@@ -90,7 +90,7 @@ void Cache_Profile(int client, bool trackGain)
 	g_Cache[client].level = level < 1 ? 1 : level;
 	g_Cache[client].plus = plus;
 	Cache_Ranks(client);
-	Overhead_LoadColor(client);
+	Overhead_LoadTitle(client);
 	Unusual_LoadTitle(client);
 	int rebirths, spentXp, boostPct;
 	TitanLevel_ReadRebirth(client, rebirths, spentXp, boostPct);

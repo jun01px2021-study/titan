@@ -1,6 +1,7 @@
 // Tests of the Paint Can rules (titan-items/paint-pure.sp, #1357): which can
-// is the Custom Paint Can, which item types a can paints, the menu row of a
-// paintable item and the "Paint Color: ..." line of a can.
+// is the Custom Paint Can, which items are used like one, which item types a
+// can paints, the menu row of a paintable item and the "Paint Color: ..." line
+// of a can.
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -22,11 +23,19 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
 	Tests_Begin("titan-items-paint");
+	Tests_Run("Paint_IsTool", Test_IsTool);
 	Tests_Run("Paint_IsCustom", Test_IsCustom);
 	Tests_Run("Paint_IsTarget", Test_IsTarget);
 	Tests_Run("Paint_TargetLabel", Test_TargetLabel);
 	Tests_Run("Paint_FallbackLine", Test_FallbackLine);
 	Tests_End();
+}
+
+void Test_IsTool()
+{
+	AssertTrue("a paint can", Paint_IsTool("Paint Can"));
+	AssertTrue("a title resizer", Paint_IsTool("Title Resizer"));
+	AssertFalse("a title", Paint_IsTool("Player Title"));
 }
 
 void Test_IsCustom()
