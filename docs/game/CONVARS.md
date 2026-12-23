@@ -406,7 +406,7 @@ No config file: set these in `server.cfg`.
 | --- | --- | --- | --- |
 | `titan_force_holiday` | `0` |  | Force a holiday on this server (legacy TitanEvent value, 0 = calendar) |
 | `titan_halloween_zombie_mob` | `1` | 0 … 1 | In Halloween, turn on TF2's skeleton mobs (tf_halloween_zombie_mob_enabled) where they fit (0 = off) |
-| `titan_weather_snow` | `1` | 0 … 1 | 1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow. |
+| `titan_weather_snow` | `0` | 0 … 1 | 1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow: full servers dropped players in groups while it was on (titantf/titan#900). |
 | `titan_weather_snow_max` | `32` | 0 … float(MAXPLAYERS) | Most players with particle snow at once (one system each, sent to that player only). |
 | `titan_weather_precipitation` | `0` | 0 … 1 | 1 = our map-wide func_precipitation (snow, rain, ash) may be made. Off: it crashes TF2 clients on big maps (AttackonTeufort/AOT#94). |
 | `titan_orange_no_cap_win` | `1` | 0 … 1 | On Orange servers / cp_orange_ maps, capturing control points does not win the round (0 = off) |

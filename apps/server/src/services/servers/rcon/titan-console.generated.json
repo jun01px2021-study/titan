@@ -2169,8 +2169,8 @@
 			"plugin": "titan-seasonal"
 		},
 		{
-			"default": "1",
-			"description": "1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow.",
+			"default": "0",
+			"description": "1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow: full servers dropped players in groups while it was on (titantf/titan#900).",
 			"max": "1",
 			"min": "0",
 			"name": "titan_weather_snow",
