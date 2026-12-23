@@ -1,6 +1,6 @@
 // titan-robotweapons: the weapon a killed robot drops (#894). On a robot's
 // death (MvM, BLU bot, not a legend or Sentry Buster) a roll by source
-// decides; the weapon it held (the active one, else its first holdable one)
+// decides, and a second one its tier (#1656); the weapon it held (the active one, else its first holdable one)
 // lies where it fell: its stock model turning (a giant's at the giant's size,
 // #1422). A glow in the source's colour, a marker and a chat line are for the
 // players who can take it (titan/ground-weapon, #1454). The first RED human of
@@ -84,11 +84,17 @@ public Action Drop_OnPlayerDeath(Event event, const char[] name, bool dontBroadc
 		return Plugin_Continue;
 	}
 	item.scale = RobotWeapon_ScaleOf(source, GetEntPropFloat(victim, Prop_Send, "m_flModelScale"));
+	item.tier = TitanFound_RollTier();
+	TitanFound_ReadRobot(victim, item.robot);
 	float origin[3];
 	GetClientAbsOrigin(victim, origin);
 	int drop = Drop_Spawn(origin, item);
 	if (drop != -1)
 	{
+		char tier[8];
+		TitanFound_TierName(s_Drops[drop].item.tier, tier, sizeof(tier));
+		LogMessage("robot weapon dropped: %s, tier %s, robot health %d, size %.2f, %d attribute(s)", s_Drops[drop].item.title,
+			tier, s_Drops[drop].item.robot.health, s_Drops[drop].item.robot.scale, s_Drops[drop].item.robot.attrCount);
 		Drop_Announce(drop, 0);
 	}
 	return Plugin_Continue;

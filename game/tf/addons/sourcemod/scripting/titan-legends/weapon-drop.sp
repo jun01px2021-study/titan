@@ -190,11 +190,20 @@ static bool WeaponDrop_FromLegend(const float origin[3], const Legend legend, in
 	WeaponHold_FillStats(robot, item);
 	Legends_Title(legend, item.title, sizeof(LegendWeaponItem::title));
 	Legends_TeamColor(legend, item.color, sizeof(LegendWeaponItem::color));
+	item.tier = TitanFound_RollTier();
+	if (robot != 0)
+	{
+		TitanFound_ReadRobot(robot, item.robot);
+	}
 	int i = WeaponDrop_Spawn(origin, item);
 	if (i == -1)
 	{
 		return false;
 	}
+	char tier[8];
+	TitanFound_TierName(s_Drops[i].item.tier, tier, sizeof(tier));
+	LogMessage("legend weapon dropped: item %d of %s, tier %s, robot health %d, size %.2f, %d attribute(s)", s_Drops[i].item.defindex,
+		s_Drops[i].item.title, tier, s_Drops[i].item.robot.health, s_Drops[i].item.robot.scale, s_Drops[i].item.robot.attrCount);
 	WeaponDrop_Announce(i, 0);
 	return true;
 }

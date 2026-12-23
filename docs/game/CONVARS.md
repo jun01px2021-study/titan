@@ -507,6 +507,9 @@ Config file: `cfg/sourcemod/titan-robotweapons.cfg`.
 | `titan_robotweapons_enabled` | `1` | 0 … 1 | Robots drop their weapons in Mann vs. Machine (#894): 0 off, 1 on |
 | `titan_robotweapons_chance` | `0.03` | 0 … 1 | Chance (0-1) that a regular robot drops its weapon when killed |
 | `titan_robotweapons_giant_chance` | `0.25` | 0 … 1 | Chance (0-1) that a giant robot drops its weapon when killed |
+| `titan_robotweapons_tier_base` | `70` | 0 … 1000 | Share of dropped weapons that are Base (#1656), next to the other two tiers; Legend weapons too |
+| `titan_robotweapons_tier_mythic` | `20` | 0 … 1000 | Share of dropped weapons that are Mythic: they carry the robot's attributes |
+| `titan_robotweapons_tier_exotic` | `10` | 0 … 1000 | Share of dropped weapons that are Exotic: also the robot's health, size and look |
 | `titan_robotweapons_lifetime` | `30` | 5 … 300 | Seconds a dropped robot weapon stays on the ground |
 | `titan_robotweapons_loadout` | `1` | 0 … 2 | Custom weapons picked in the titan.tf loadout (#1349): 0 off, 1 on MvM maps, 2 on every map |
 

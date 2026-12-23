@@ -1,7 +1,8 @@
 // Weapons found in the fight (titantf/titan#1348): the pure rules
 // titan-robotweapons and titan-legends share. When a weapon on the ground is in
 // reach of the pickup key, which boots, shields and backpacks take up a weapon's
-// place, which of its attributes are stats, and what a found weapon is called. No game state here; tests in
+// place, which of its attributes are stats, its tier (#1656), and what a found
+// weapon is called. No game state here; tests in
 // tests/test-titan-robotweapons.sp.
 #if defined _titan_found_weapon_rules_included
  #endinput
@@ -21,6 +22,44 @@
 #define TITAN_FOUND_ATTRS_MAX  22
 /** The event takes values up to this, up and down. */
 #define TITAN_FOUND_VALUE_MAX  1000000.0
+/**
+ * What a weapon brings along besides its own stats, rolled once when it drops
+ * (#1656, #1657): base nothing, mythic the robot's attributes, exotic also the
+ * robot's health, size and model.
+ */
+enum TitanWeaponTier
+{
+	TitanWeaponTier_Base = 0,
+	TitanWeaponTier_Mythic,
+	TitanWeaponTier_Exotic
+};
+
+/** The shares of the tiers when their convars are not there (titan_robotweapons_tier_*). */
+#define TITAN_TIER_SHARE_BASE   70.0
+#define TITAN_TIER_SHARE_MYTHIC 20.0
+#define TITAN_TIER_SHARE_EXOTIC 10.0
+
+/** The inventory takes a robot's size and health in these bounds. */
+#define TITAN_ROBOT_SCALE_MIN  0.1
+#define TITAN_ROBOT_SCALE_MAX  10.0
+#define TITAN_ROBOT_HEALTH_MAX 10000000
+
+/**
+ * The robot that dropped a weapon, as it was when it died (#1656). It goes with
+ * the weapon for every tier; the tier decides what the holder gets from it.
+ */
+enum struct TitanWeaponRobot
+{
+	/** 0 = nothing known of it (a test copy, a weapon from before #1656). */
+	int health;
+	float scale;
+	/** Its own player attributes, not the weapon's. */
+	int attrCount;
+	int attrs[TITAN_FOUND_LISTED];
+	float values[TITAN_FOUND_LISTED];
+	char model[160];
+}
+
 /** Most of a title that is the name of who dropped the weapon (bytes). */
 #define TITAN_FOUND_OWNER      60
 
@@ -71,6 +110,46 @@ stock bool TitanFound_IsStat(int attr, const char[] type, bool integer, float va
 stock bool TitanFound_IsLook(int attr)
 {
 	return attr == 2014 || attr == 2025;
+}
+
+/** The tier of a `roll` (0 to 1): each share is its part of the three together. All 0 is base. */
+stock TitanWeaponTier TitanFound_TierOf(float roll, float base, float mythic, float exotic)
+{
+	base = base > 0.0 ? base : 0.0;
+	mythic = mythic > 0.0 ? mythic : 0.0;
+	exotic = exotic > 0.0 ? exotic : 0.0;
+	float at = roll * (base + mythic + exotic);
+	if (exotic > 0.0 && at >= base + mythic)
+	{
+		return TitanWeaponTier_Exotic;
+	}
+	return mythic > 0.0 && at >= base ? TitanWeaponTier_Mythic : TitanWeaponTier_Base;
+}
+
+/** The tier as the titan inventory names it (`items.weapon.keep`). */
+stock void TitanFound_TierName(TitanWeaponTier tier, char[] name, int maxlen)
+{
+	static const char names[][] = { "base", "mythic", "exotic" };
+	strcopy(name, maxlen, names[view_as<int>(tier)]);
+}
+
+/** Hold a robot's size and health to what the inventory takes. One without health or a model is not known. */
+stock void TitanFound_LimitRobot(TitanWeaponRobot robot)
+{
+	if (robot.health <= 0 || robot.model[0] == '\0')
+	{
+		robot.health = 0;
+		return;
+	}
+	robot.health = robot.health > TITAN_ROBOT_HEALTH_MAX ? TITAN_ROBOT_HEALTH_MAX : robot.health;
+	if (robot.scale < TITAN_ROBOT_SCALE_MIN)
+	{
+		robot.scale = TITAN_ROBOT_SCALE_MIN;
+	}
+	else if (robot.scale > TITAN_ROBOT_SCALE_MAX)
+	{
+		robot.scale = TITAN_ROBOT_SCALE_MAX;
+	}
 }
 
 /** Add the killstreak look (specialized, with this sheen) to a weapon's attributes. Returns the new count. */

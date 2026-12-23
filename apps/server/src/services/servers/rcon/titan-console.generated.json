@@ -2741,6 +2741,30 @@
 			"plugin": "titan-robotweapons"
 		},
 		{
+			"default": "70",
+			"description": "Share of dropped weapons that are Base (#1656), next to the other two tiers; Legend weapons too",
+			"max": "1000",
+			"min": "0",
+			"name": "titan_robotweapons_tier_base",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "20",
+			"description": "Share of dropped weapons that are Mythic: they carry the robot's attributes",
+			"max": "1000",
+			"min": "0",
+			"name": "titan_robotweapons_tier_mythic",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "10",
+			"description": "Share of dropped weapons that are Exotic: also the robot's health, size and look",
+			"max": "1000",
+			"min": "0",
+			"name": "titan_robotweapons_tier_exotic",
+			"plugin": "titan-robotweapons"
+		},
+		{
 			"default": "30",
 			"description": "Seconds a dropped robot weapon stays on the ground",
 			"max": "300",

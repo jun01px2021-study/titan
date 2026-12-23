@@ -100,6 +100,8 @@ void WeaponPickup_Keep(int client, LegendWeaponItem item, bool tell)
 	}
 	kept.attrCount = item.attrCount;
 	kept.scale = item.scale;
+	kept.tier = item.tier;
+	kept.robot = item.robot;
 	if (TitanFound_Keep(client, kept))
 	{
 		item.keptBy = account;

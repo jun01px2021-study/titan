@@ -108,6 +108,12 @@ public void OnPluginStart()
 		"Chance (0-1) that a regular robot drops its weapon when killed", _, true, 0.0, true, 1.0);
 	g_cvGiantChance = CreateConVar("titan_robotweapons_giant_chance", "0.25",
 		"Chance (0-1) that a giant robot drops its weapon when killed", _, true, 0.0, true, 1.0);
+	CreateConVar("titan_robotweapons_tier_base", "70",
+		"Share of dropped weapons that are Base (#1656), next to the other two tiers; Legend weapons too", _, true, 0.0, true, 1000.0);
+	CreateConVar("titan_robotweapons_tier_mythic", "20",
+		"Share of dropped weapons that are Mythic: they carry the robot's attributes", _, true, 0.0, true, 1000.0);
+	CreateConVar("titan_robotweapons_tier_exotic", "10",
+		"Share of dropped weapons that are Exotic: also the robot's health, size and look", _, true, 0.0, true, 1000.0);
 	g_cvLifetime = CreateConVar("titan_robotweapons_lifetime", "30",
 		"Seconds a dropped robot weapon stays on the ground", _, true, 5.0, true, 300.0);
 	g_cvLoadout = CreateConVar("titan_robotweapons_loadout", "1",

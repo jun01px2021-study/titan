@@ -151,7 +151,9 @@ bool Hold_Take(int client, RobotWeaponItem item)
 	Titan_PrintNamed(0, "\x01%s\x01 picked up \x05%s\x01!", name, g_Held[client].title);
 	PrintHintText(client, "%s: yours for this map until it wears out.\nShots, hits and time held wear it down.", g_Held[client].title);
 	TitanLetGo_Hint(client);
-	LogMessage("robot weapon taken by \"%L\": %s, durability %d/%d", client, g_Held[client].title,
+	char tier[8];
+	TitanFound_TierName(g_Held[client].tier, tier, sizeof(tier));
+	LogMessage("robot weapon taken by \"%L\": %s, tier %s, durability %d/%d", client, g_Held[client].title, tier,
 		g_Held[client].durability, g_Held[client].maxDurability);
 	Pickup_Keep(client, g_Held[client], true);
 	Hold_Panel(client);

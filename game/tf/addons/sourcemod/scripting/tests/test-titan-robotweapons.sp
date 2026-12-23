@@ -1,7 +1,7 @@
 // Tests of the robot weapon drop rules (titan-robotweapons/pure.sp): which
 // robots drop, durability, wear names and pickup. Of the wear of weapons in the
 // inventory (titan-robotweapons/copy-rules.sp, #1599). And of the rules shared with
-// titan-legends (titan/found-weapon-rules): reach, slots, stats and names.
+// titan-legends (titan/found-weapon-rules): reach, slots, stats, tiers and names.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -47,6 +47,10 @@ public void OnPluginStart()
 	Tests_Run("TitanFound_WornSlot", Test_WornSlot);
 	Tests_Run("TitanFound_IsStat", Test_IsStat);
 	Tests_Run("TitanFound_AddLook", Test_AddLook);
+	Tests_Run("TitanFound_TierOf", Test_TierOf);
+	Tests_Run("TitanFound_TierName", Test_TierName);
+	Tests_Run("TitanFound_LimitRobot", Test_LimitRobot);
+	Tests_Run("a weapon keeps its tier and robot", Test_MoveRobot);
 	Tests_Run("TitanFound_KeptDefindex", Test_KeptDefindex);
 	Tests_Run("TitanFound_Title", Test_Title);
 	Tests_End();
@@ -376,6 +380,76 @@ void Test_AddLook()
 	AssertFalse("damage is no look", TitanFound_IsLook(2));
 	AssertEq("never past the end", TitanFound_AddLook(attrs, values, 3, sizeof(attrs), 7), 3);
 	AssertTrue("all TF2 names of one weapon fit, and the looks", TITAN_FOUND_LISTED + 2 <= TITAN_FOUND_ATTRS_MAX);
+}
+
+/** 70% base, 20% mythic, 10% exotic (#1656). */
+void Test_TierOf()
+{
+	int count[3];
+	for (int i = 0; i < 1000; i++)
+	{
+		count[view_as<int>(TitanFound_TierOf((float(i) + 0.5) / 1000.0, TITAN_TIER_SHARE_BASE, TITAN_TIER_SHARE_MYTHIC, TITAN_TIER_SHARE_EXOTIC))]++;
+	}
+	AssertEq("base", count[0], 700);
+	AssertEq("mythic", count[1], 200);
+	AssertEq("exotic", count[2], 100);
+	AssertEq("the lowest roll", TitanFound_TierOf(0.0, 70.0, 20.0, 10.0), TitanWeaponTier_Base);
+	AssertEq("the highest roll", TitanFound_TierOf(1.0, 70.0, 20.0, 10.0), TitanWeaponTier_Exotic);
+	AssertEq("shares need not make 100", TitanFound_TierOf(0.6, 1.0, 1.0, 0.0), TitanWeaponTier_Mythic);
+	AssertEq("no exotic, never one", TitanFound_TierOf(1.0, 70.0, 20.0, 0.0), TitanWeaponTier_Mythic);
+	AssertEq("base only", TitanFound_TierOf(1.0, 70.0, 0.0, 0.0), TitanWeaponTier_Base);
+	AssertEq("exotic only", TitanFound_TierOf(0.0, 0.0, 0.0, 10.0), TitanWeaponTier_Exotic);
+	AssertEq("all off is base", TitanFound_TierOf(0.5, 0.0, 0.0, 0.0), TitanWeaponTier_Base);
+	AssertEq("below zero is zero", TitanFound_TierOf(0.5, 1.0, -5.0, 0.0), TitanWeaponTier_Base);
+}
+
+/** The names the site stores (KEPT_WEAPON_TIERS). */
+void Test_TierName()
+{
+	char name[8];
+	TitanFound_TierName(TitanWeaponTier_Base, name, sizeof(name));
+	AssertStrEq("base", name, "base");
+	TitanFound_TierName(TitanWeaponTier_Mythic, name, sizeof(name));
+	AssertStrEq("mythic", name, "mythic");
+	TitanFound_TierName(TitanWeaponTier_Exotic, name, sizeof(name));
+	AssertStrEq("exotic", name, "exotic");
+}
+
+/** The site refuses a weapon whose robot is out of these bounds, so it must never be sent. */
+void Test_LimitRobot()
+{
+	TitanWeaponRobot robot;
+	robot.health = 5000;
+	robot.scale = 1.75;
+	strcopy(robot.model, sizeof(TitanWeaponRobot::model), "models/bots/heavy_boss/bot_heavy_boss.mdl");
+	TitanFound_LimitRobot(robot);
+	AssertTrue("a giant stays as it was", robot.health == 5000 && robot.scale == 1.75);
+	robot.health = TITAN_ROBOT_HEALTH_MAX + 1;
+	robot.scale = 50.0;
+	TitanFound_LimitRobot(robot);
+	AssertTrue("the most", robot.health == TITAN_ROBOT_HEALTH_MAX && robot.scale == TITAN_ROBOT_SCALE_MAX);
+	robot.scale = 0.0;
+	TitanFound_LimitRobot(robot);
+	AssertTrue("the least", robot.scale == TITAN_ROBOT_SCALE_MIN);
+	robot.model[0] = '\0';
+	TitanFound_LimitRobot(robot);
+	AssertEq("no model: not known", robot.health, 0);
+}
+
+/** Dropped and taken again, it is the same weapon: no second roll. */
+void Test_MoveRobot()
+{
+	RobotWeaponItem ground, hands;
+	ground.maxDurability = 900;
+	ground.tier = TitanWeaponTier_Exotic;
+	ground.robot.health = 5000;
+	ground.robot.attrCount = 1;
+	ground.robot.attrs[0] = 107;
+	ground.robot.values[0] = 0.5;
+	AssertTrue("it moves", RobotWeapon_Move(ground, hands));
+	AssertEq("its tier", hands.tier, TitanWeaponTier_Exotic);
+	AssertEq("its robot's health", hands.robot.health, 5000);
+	AssertTrue("its robot's attributes", hands.robot.attrCount == 1 && hands.robot.attrs[0] == 107 && hands.robot.values[0] == 0.5);
 }
 
 void Test_KeptDefindex()

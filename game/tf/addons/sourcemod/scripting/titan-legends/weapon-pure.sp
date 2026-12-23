@@ -27,6 +27,9 @@ enum struct LegendWeaponItem
 	float values[TITAN_FOUND_ATTRS_MAX];
 	/** Steam account whose titan inventory has it (0 = nobody's yet, TITAN_FOUND_NEVER_KEPT = never saved, #1348). */
 	int keptBy;
+	/** Rolled when it dropped (#1656), and the legend robot that had it. */
+	TitanWeaponTier tier;
+	TitanWeaponRobot robot;
 	/** A player had it: it comes with the rounds left in its clip (-1 = no clip), not with new ammo. */
 	bool used;
 	int clip;

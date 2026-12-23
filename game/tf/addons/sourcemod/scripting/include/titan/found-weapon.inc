@@ -8,7 +8,8 @@
 //   and backpacks with it, and nothing else.
 // - Its stats are the ones it had when it dropped, to the number.
 // - The player has one found weapon at a time, a robot's or a Legend's.
-// - It is saved in the player's Titan inventory once (`items.weapon.keep`).
+// - It is saved in the player's Titan inventory once (`items.weapon.keep`), with
+//   its tier and the robot that dropped it (#1656), which only the drop knows.
 #if defined _titan_found_weapon_included
  #endinput
 #endif
@@ -56,6 +57,9 @@ enum struct TitanKeptWeapon
 	/** Durability it has left and had when new (#1599); max 0 = it never wears. */
 	int durability;
 	int maxDurability;
+	TitanWeaponTier tier;
+	/** Who dropped it; health 0 = not known. */
+	TitanWeaponRobot robot;
 }
 
 /** The inventory accepts sizes up to this. */
@@ -100,6 +104,52 @@ stock int TitanFound_ReadStats(int weapon, int[] attrs, float[] values, int maxl
 		}
 	}
 	return count;
+}
+
+/** Roll the tier of a weapon that drops now, by the shares titan-robotweapons has as convars. */
+stock TitanWeaponTier TitanFound_RollTier()
+{
+	return TitanFound_TierOf(GetURandomFloat(),
+		TitanFound_TierShare("titan_robotweapons_tier_base", TITAN_TIER_SHARE_BASE),
+		TitanFound_TierShare("titan_robotweapons_tier_mythic", TITAN_TIER_SHARE_MYTHIC),
+		TitanFound_TierShare("titan_robotweapons_tier_exotic", TITAN_TIER_SHARE_EXOTIC));
+}
+
+static stock float TitanFound_TierShare(const char[] name, float share)
+{
+	ConVar convar = FindConVar(name);
+	return convar == null ? share : convar.FloatValue;
+}
+
+/**
+ * The robot that dies now, as it was: its own attributes (the mission's and its
+ * template's, all of them: what a holder never gets is left out when the weapon
+ * is used), full health, size and model.
+ */
+stock void TitanFound_ReadRobot(int client, TitanWeaponRobot robot)
+{
+	int count = TitanFound_ReadStats(client, robot.attrs, robot.values, TITAN_FOUND_LISTED);
+	robot.attrCount = count > 0 ? count : 0;
+	int resource = GetPlayerResourceEntity();
+	if (resource > MaxClients && HasEntProp(resource, Prop_Send, "m_iMaxHealth"))
+	{
+		// With its attributes; the player's own number is the class's.
+		robot.health = GetEntProp(resource, Prop_Send, "m_iMaxHealth", _, client);
+	}
+	if (robot.health <= 0)
+	{
+		robot.health = GetEntProp(client, Prop_Data, "m_iMaxHealth");
+	}
+	robot.scale = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
+	if (HasEntProp(client, Prop_Send, "m_iszCustomModel"))
+	{
+		GetEntPropString(client, Prop_Send, "m_iszCustomModel", robot.model, sizeof(TitanWeaponRobot::model));
+	}
+	if (StrContains(robot.model, ".mdl", false) == -1)
+	{
+		GetClientModel(client, robot.model, sizeof(TitanWeaponRobot::model));
+	}
+	TitanFound_LimitRobot(robot);
 }
 
 /** The client command is TF2's pickup key going down. */
@@ -185,15 +235,7 @@ stock void TitanFound_ClearSlot(int client, int slot)
  */
 stock bool TitanFound_Keep(int client, const TitanKeptWeapon weapon, TitanKeptCallback callback = INVALID_FUNCTION, int tag = 0)
 {
-	JSONArray attrs = new JSONArray();
-	for (int i = 0; i < weapon.attrCount; i++)
-	{
-		JSONObject attr = new JSONObject();
-		attr.SetInt("id", weapon.attrs[i]);
-		attr.SetFloat("value", weapon.values[i]);
-		attrs.Push(attr);
-		delete attr;
-	}
+	JSONArray attrs = TitanFound_AttrList(weapon.attrs, weapon.values, weapon.attrCount);
 	JSONObject payload = new JSONObject();
 	payload.Set("attrs", attrs);
 	delete attrs;
@@ -212,6 +254,21 @@ stock bool TitanFound_Keep(int client, const TitanKeptWeapon weapon, TitanKeptCa
 		payload.SetInt("durability", weapon.durability);
 		payload.SetInt("maxDurability", weapon.maxDurability);
 	}
+	char tier[8];
+	TitanFound_TierName(weapon.tier, tier, sizeof(tier));
+	payload.SetString("tier", tier);
+	if (weapon.robot.health > 0)
+	{
+		JSONObject robot = new JSONObject();
+		JSONArray own = TitanFound_AttrList(weapon.robot.attrs, weapon.robot.values, weapon.robot.attrCount);
+		robot.Set("attrs", own);
+		delete own;
+		robot.SetInt("health", weapon.robot.health);
+		robot.SetString("model", weapon.robot.model);
+		robot.SetFloat("scale", weapon.robot.scale);
+		payload.Set("robot", robot);
+		delete robot;
+	}
 	DataPack pack = new DataPack();
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(GetSteamAccountID(client));
@@ -229,6 +286,21 @@ stock bool TitanFound_Keep(int client, const TitanKeptWeapon weapon, TitanKeptCa
 		delete pack;
 	}
 	return sent;
+}
+
+/** Attributes as the event takes them: [{id, value}]. The caller deletes it. */
+static stock JSONArray TitanFound_AttrList(const int[] ids, const float[] values, int count)
+{
+	JSONArray list = new JSONArray();
+	for (int i = 0; i < count; i++)
+	{
+		JSONObject attr = new JSONObject();
+		attr.SetInt("id", ids[i]);
+		attr.SetFloat("value", values[i]);
+		list.Push(attr);
+		delete attr;
+	}
+	return list;
 }
 
 /** The site's answer: the weapon is in the player's inventory, or not and why. */

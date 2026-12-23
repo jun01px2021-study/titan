@@ -115,7 +115,9 @@ bool WeaponHold_Take(int client, LegendWeaponItem item)
 	Titan_PrintNamed(0, "\x01%s\x01 picked up the weapon of \x07%s%s\x01!", name, s_Held[client].color, s_Held[client].title);
 	PrintHintText(client, "Legend weapon: the very stats it had on the Legend.\nYours until you die, change class or the round ends.");
 	TitanLetGo_Hint(client);
-	LogMessage("legend weapon taken by \"%L\": item %d of %s", client, s_Held[client].defindex, s_Held[client].title);
+	char tier[8];
+	TitanFound_TierName(s_Held[client].tier, tier, sizeof(tier));
+	LogMessage("legend weapon taken by \"%L\": item %d of %s, tier %s", client, s_Held[client].defindex, s_Held[client].title, tier);
 	WeaponPickup_Keep(client, s_Held[client], true);
 	return true;
 }

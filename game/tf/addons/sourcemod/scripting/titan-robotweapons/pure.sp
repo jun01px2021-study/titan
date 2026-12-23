@@ -41,6 +41,9 @@ enum struct RobotWeaponItem
 	int keptBy;
 	/** Number of its record while it is in a titan inventory (copies.sp, #1599), 0 = none. */
 	int copy;
+	/** Rolled when it dropped (#1656), and the robot that had it. */
+	TitanWeaponTier tier;
+	TitanWeaponRobot robot;
 	/** A player had it: it comes with the rounds left in its clip (-1 = no clip), not with new ammo. */
 	bool used;
 	int clip;
