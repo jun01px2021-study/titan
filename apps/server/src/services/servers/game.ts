@@ -57,6 +57,8 @@ export interface HeartbeatInput {
 	map: string;
 	mission: string;
 	playerList: {
+		/** AFK right now (#200); older plugins omit it. */
+		afk?: boolean;
 		class: number;
 		name?: string;
 		score?: number;

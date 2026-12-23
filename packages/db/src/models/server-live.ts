@@ -53,6 +53,8 @@ const stampSchema = new Schema(
 
 const livePlayerSchema = new Schema(
 	{
+		/** AFK in the game; absent from A2S rows and older plugins. */
+		afk: { type: Boolean },
 		/** TF2 class id 0..9 (0 = none yet; see HEARTBEAT_TF2_CLASSES). */
 		class: { default: 0, type: Number },
 		joinedAt: { type: Date },

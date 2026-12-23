@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { AwayMark } from "@/components/core/presence-dot";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { announceJoin } from "@/components/servers/announce-join";
@@ -129,6 +130,7 @@ function FriendLine({ row }: { row: FriendPlaying }) {
 						rebirths={player.rebirths}
 						steamId={player.steamId}
 					/>
+					{player.away ? <AwayMark /> : null}
 				</span>
 				<span className="block truncate text-muted-foreground text-xs">
 					{name}

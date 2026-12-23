@@ -874,6 +874,9 @@ Payload:
       "items": {
         "type": "object",
         "properties": {
+          "afk": {
+            "type": "boolean"
+          },
           "class": {
             "default": 0,
             "type": "integer",
@@ -1068,7 +1071,7 @@ Result:
 
 ### `server.player`
 
-A human joined (`join`, also after a map change), changed team or class (`update`) or left (`leave`). Updates the live player list. Display data only: no presence, rewards or value depend on it, and a late older event never undoes a newer one (per-player order by install and seq).
+A human joined (`join`, also after a map change), changed team, class or AFK state (`update`) or left (`leave`). Updates the live player list. Display data only: no presence, rewards or value depend on it, and a late older event never undoes a newer one (per-player order by install and seq).
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -1087,6 +1090,9 @@ Payload:
         "update",
         "leave"
       ]
+    },
+    "afk": {
+      "type": "boolean"
     },
     "class": {
       "default": 0,

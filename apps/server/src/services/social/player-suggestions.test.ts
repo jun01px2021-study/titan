@@ -10,7 +10,9 @@ import {
 	ONLINE_ONLY,
 	type RankProfile,
 	rankRows,
+	signalNote,
 	signalOf,
+	signalsFor,
 } from "./player-suggestions";
 
 const NOW = new Date("2026-12-21T12:00:00Z");
@@ -84,6 +86,29 @@ describe("online", () => {
 				NOW
 			)
 		).toBe(false);
+	});
+
+	test("AFK in game shows as away, a private profile shows nothing (#200)", () => {
+		const signals = signalsFor(
+			[
+				profile("afk"),
+				profile("plays"),
+				profile("hidden", { settings: { privateProfile: true } }),
+			],
+			[],
+			{
+				away: new Set(["steam-afk", "steam-hidden"]),
+				ids: new Set(["steam-afk", "steam-plays", "steam-hidden"]),
+			},
+			NOW
+		);
+		expect(signals.get("afk")).toMatchObject({ away: true, online: true });
+		expect(signals.get("plays")).toEqual(signalOf(undefined, true));
+		expect(signals.get("hidden")).toEqual(signalOf(undefined, false));
+		expect(signalNote({ away: true, online: true, reason: "Friends" })).toBe(
+			"Away · Friends"
+		);
+		expect(signalNote({ online: true, reason: null })).toBe("Online");
 	});
 
 	test("an online contact gets the full boost, an online stranger a little", () => {

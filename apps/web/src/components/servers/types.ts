@@ -11,6 +11,8 @@ import type {
 
 export interface LivePlayer {
 	avatar: string;
+	/** AFK in the game right now (#200). Absent when not. */
+	away?: boolean;
 	className: string;
 	country: string | null;
 	level: number;

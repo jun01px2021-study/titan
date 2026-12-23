@@ -12,7 +12,7 @@ Decided 1 Dec 2026 (owner seq 2077). Code: `apps/server/src/services/servers/liv
 | Source | What it gives | When |
 | --- | --- | --- |
 | A2S poller (job `server-status-poll`) | Liveness, server name, map, players, bots, max players, password, game version; player names, scores and times (A2S_PLAYER) when the plugin has not listed the players recently | Every 15 s, every enabled server in parallel, 1 s timeout per packet, with the challenge handshake |
-| Plugin events (`server.map`, `server.round`, `server.player`) | Map and MvM mission, round state, waves, SteamIDs, teams, classes, names, scores, plugin and SourceMod versions | The moment something changes, through the titan-api outbox |
+| Plugin events (`server.map`, `server.round`, `server.player`) | Map and MvM mission, round state, waves, SteamIDs, teams, classes, names, scores, who is AFK, plugin and SourceMod versions | The moment something changes, through the titan-api outbox |
 | Plugin snapshot (`server.heartbeat`) | Everything above in one event: the reconcile; also the entity slots in use, the uptime of the server process and how the one before it ended | Every 5 minutes, and 60 s after a map start |
 | Legacy `POST /heartbeat` | The same snapshot, from plugins deployed before these events | Every 60 s, until every server runs the new plugin |
 
@@ -26,7 +26,7 @@ One document per server (unique `serverId`), updated in place. Fields: `online`,
 online/offline transition), `downSince` (when the last outage began), `lastSeenAt`, `map`, `mission`, `status`, `currentWave`,
 `totalWaves`, `players`, `connecting`, `bots`, `slots`, `reserved` (last free slots kept for Titan+ and staff,
 from the plugin), `locked`, `hostname`, the three
-versions, `playerList` (steamId, name, team, class, score, joinedAt), `left` (recent departures),
+versions, `playerList` (steamId, name, team, class, score, joinedAt, afk), `left` (recent departures),
 `a2s` and `plugin` telemetry, and `stamps`: which source last set each part (`info`, `counts`,
 `list`, `round`, `versions`) with its order key.
 
@@ -48,6 +48,9 @@ Rules (pure, `reduce-a2s.ts`, `reduce-plugin.ts`, `players.ts`):
 - **Reconcile.** A snapshot refreshes every row it lists, removes rows older than itself that it
   does not list (a missed leave), adds missing players (a missed join) and never touches rows
   written after it or re-adds a player who left after it.
+- **Away.** A player row with `afk` shows as away everywhere the website shows who is online
+  (`liveCrowd` in `read.ts`; #200). titan-server sends the row again when the player goes AFK or
+  comes back. A row without `afk` (an older plugin) is not away.
 - **Nobody there.** When A2S counts no client at all, rows older than one poll are removed: those
   players left without a leave event (a crash, a quick restart, a leave during a map change), and
   an empty server hibernates, so its next snapshot may be far away.

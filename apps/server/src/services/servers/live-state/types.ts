@@ -14,6 +14,8 @@ export interface Stamp {
 }
 
 export interface LivePlayerRow {
+	/** AFK in the game right now (#200). */
+	afk?: boolean;
 	class: number;
 	joinedAt: Date | null;
 	name: string;
@@ -122,6 +124,8 @@ export interface SnapshotInput {
 	map: string;
 	mission: string;
 	playerList: {
+		/** AFK right now (#200); older plugins omit it. */
+		afk?: boolean;
 		class: number;
 		name?: string;
 		score?: number;
@@ -164,6 +168,7 @@ export type PluginChange =
 	  }
 	| {
 			action: "join" | "update" | "leave";
+			afk?: boolean;
 			class: number;
 			kind: "player";
 			name: string;

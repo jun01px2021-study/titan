@@ -10,7 +10,7 @@ import {
 } from "../chat/servers";
 import { serverRegion } from "./format";
 import { getLivePings, shownCountryId } from "./live";
-import { ownSteamIds } from "./live-state/read";
+import { liveCrowd, ownSteamIds } from "./live-state/read";
 import { loadLive } from "./live-state/store";
 
 /**
@@ -27,6 +27,16 @@ const liveSessionFilter = (now: Date) => ({
 });
 
 export const chatServerDirectoryImpl: ChatServerDirectory = {
+	async awayIn(ip) {
+		const nodes = ip
+			? await GameServerModel.find({ address: ip }).select("_id").lean()
+			: null;
+		const { away } = await liveCrowd(
+			new Date(),
+			nodes?.map((n) => n._id)
+		);
+		return [...away];
+	},
 	async listServers() {
 		const nodes = await GameServerModel.find({ enabled: true })
 			.select("address countryId flagId region")

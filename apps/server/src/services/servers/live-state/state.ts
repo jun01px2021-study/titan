@@ -178,7 +178,13 @@ export function visibleDigest(doc: LiveState): string {
 		doc.gameVersion,
 		doc.pluginVersion,
 		doc.smVersion,
-		doc.playerList.map((p) => [p.steamId, p.name, p.team, p.class]),
+		doc.playerList.map((p) => [
+			p.steamId,
+			p.name,
+			p.team,
+			p.class,
+			p.afk ?? false,
+		]),
 	]);
 }
 

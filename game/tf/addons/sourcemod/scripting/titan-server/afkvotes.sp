@@ -81,6 +81,7 @@ public Action AfkVotes_OnMenuSelect(int client, const char[] command, int argc)
 
 void TitanAfk_OnChanged(int client, bool afk)
 {
+	Status_OnAfkChanged(client);
 	if (afk && IsVoteInProgress() && IsClientInVotePool(client))
 	{
 		RedrawClientVoteMenu(client, true);

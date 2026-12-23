@@ -15538,6 +15538,7 @@
 												"type": "object",
 												"properties": {
 													"avatar": {"type":"string"},
+													"away": {"description":"Online, and AFK in the game now; only with near=1","type":"boolean"},
 													"banExpires": {"description":"End of a timed ban; null for a permanent one","type":["string","null"]},
 													"banned": {"type":"boolean"},
 													"createdAt": {"type":["string","null"]},
@@ -70350,6 +70351,7 @@
 												"type": "object",
 												"properties": {
 													"avatar": {"type":"string"},
+													"away": {"type":"boolean"},
 													"name": {"type":"string"},
 													"online": {"type":"boolean"},
 													"reason": {"type":"string"},

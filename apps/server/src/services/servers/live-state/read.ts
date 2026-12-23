@@ -130,13 +130,22 @@ export function ownSteamIds(
 	return { complete: empty || pluginListComplete(doc, now), steamIds };
 }
 
-/** SteamIDs listed on servers that are up (the plugin's player lists). */
-export async function liveSteamIds(
+/** Who is in game, by SteamID64. */
+export interface LiveCrowd {
+	/** The ones the game marks AFK (#200). */
+	away: Set<string>;
+	ids: Set<string>;
+}
+
+/** Players listed on servers that are up (the plugin's player lists). */
+export async function liveCrowd(
 	now = new Date(),
 	serverIds?: ObjectId[]
-): Promise<Set<string>> {
+): Promise<LiveCrowd> {
 	const rows = await liveRows(now, serverIds);
-	return new Set(
-		rows.flatMap((r) => r.playerList.map((p) => p.steamId).filter(Boolean))
-	);
+	const players = rows.flatMap((r) => r.playerList.filter((p) => p.steamId));
+	return {
+		away: new Set(players.filter((p) => p.afk).map((p) => p.steamId)),
+		ids: new Set(players.map((p) => p.steamId)),
+	};
 }

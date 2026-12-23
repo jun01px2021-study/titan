@@ -75,6 +75,8 @@ export interface GiftShop {
 
 export interface Recipient {
 	avatar: string;
+	/** Online, and AFK in the game now (#200). */
+	away?: boolean;
 	id: string;
 	name: string;
 	/** On the site in the last 10 minutes or in game now (#1056). */

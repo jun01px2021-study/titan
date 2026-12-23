@@ -134,6 +134,8 @@ export type ChatBadge = "root" | "admin" | "mod" | "plus" | null;
 /** `contributor` and `guild`: the marks beside the name (#766). */
 export interface ChatAuthor extends PlayerMarkFields {
 	avatar: string;
+	/** AFK in the game right now; only in a channel's member list (#200). */
+	away?: boolean;
 	badge: ChatBadge;
 	/** True while it is this player's birthday in their own time zone. */
 	birthday?: boolean;

@@ -9,6 +9,8 @@ const count = z.number().int().min(0).max(1000).default(0);
 
 export const HeartbeatPlayer = z
 	.object({
+		/** AFK in the game right now (#200); older plugins omit it. */
+		afk: z.boolean().optional(),
 		class: z.number().int().min(0).max(9).default(0),
 		/** Display name (plugins from Dec 2026; older ones omit it). */
 		name: optionalText(64),

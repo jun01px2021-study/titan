@@ -31,7 +31,12 @@ const answer = (overrides = {}) => ({
 const player = (
 	action: "join" | "update" | "leave",
 	steamId: string,
-	extra: Partial<{ class: number; name: string; team: number }> = {}
+	extra: Partial<{
+		afk: boolean;
+		class: number;
+		name: string;
+		team: number;
+	}> = {}
 ): PluginChange => ({
 	action,
 	class: 0,
@@ -290,6 +295,58 @@ describe("plugin events", () => {
 	test("an update without a known join lists the player (lost join)", () => {
 		const doc = apply(fresh(), player("update", C, { team: 3 }), mark(1));
 		expect(doc.playerList).toMatchObject([{ steamId: C, team: 3 }]);
+	});
+});
+
+describe("AFK players (#200)", () => {
+	const afkOf = (doc: LiveState) =>
+		doc.playerList.find((p) => p.steamId === A)?.afk;
+	const snapshot = (afk?: boolean): PluginChange => ({
+		kind: "snapshot",
+		...heartbeatInput({
+			playerList: [
+				{
+					...(afk === undefined ? {} : { afk }),
+					class: 3,
+					sessionTime: 60,
+					steamId: A,
+					team: 2,
+				},
+			],
+			players: 1,
+		}),
+	});
+
+	test("going AFK and coming back both reach the readers", () => {
+		const doc = fresh();
+		apply(doc, player("join", A), mark(1));
+		const active = visibleDigest(doc);
+		apply(doc, player("update", A, { afk: true }), mark(2));
+		expect(afkOf(doc)).toBe(true);
+		expect(visibleDigest(doc)).not.toBe(active);
+		apply(doc, player("update", A, { afk: false }), mark(3));
+		expect(afkOf(doc)).toBe(false);
+		expect(visibleDigest(doc)).toBe(active);
+	});
+
+	test("a late older event never makes a player who came back AFK again", () => {
+		const doc = fresh();
+		apply(doc, player("join", A), mark(1));
+		apply(doc, player("update", A, { afk: false }), mark(5));
+		apply(doc, player("update", A, { afk: true }), mark(4));
+		expect(afkOf(doc)).toBe(false);
+	});
+
+	test("the snapshot carries it; an older plugin without it means not AFK", () => {
+		const doc = fresh();
+		apply(doc, snapshot(true), mark(1));
+		expect(afkOf(doc)).toBe(true);
+		apply(doc, snapshot(), mark(2));
+		expect(afkOf(doc)).toBe(false);
+		apply(doc, snapshot(true), mark(3));
+		expect(afkOf(doc)).toBe(true);
+		apply(doc, player("update", A), mark(4));
+		expect(afkOf(doc)).toBe(false);
 	});
 });
 

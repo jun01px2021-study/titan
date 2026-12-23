@@ -105,6 +105,7 @@ export async function searchGuildInvitees(
 			const signal = ranked.signals.get(String(r.userId));
 			return {
 				avatar: r.avatar ?? "",
+				...(signal?.away ? { away: true } : {}),
 				name: r.name || r.steamId,
 				online: signal?.online ?? false,
 				...(signal?.reason ? { reason: signal.reason } : {}),

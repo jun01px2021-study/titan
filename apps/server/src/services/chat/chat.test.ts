@@ -373,6 +373,7 @@ describe("chat messages", () => {
 			),
 		]);
 		registerChatServerDirectory({
+			awayIn: (ip) => Promise.resolve(ip === null ? [player.steamId] : []),
 			listServers: () => Promise.resolve([]),
 			playersIn: (ip) => Promise.resolve(ip === null ? [player.steamId] : []),
 		});
@@ -382,6 +383,8 @@ describe("chat messages", () => {
 		const expected = [player.steamId, web.steamId].sort();
 		const opened = await openChannel("global", me);
 		expect(ids(opened.players)).toEqual(expected);
+		// AFK in the game shows as away (#200); on the website only, never.
+		expect(ids(opened.players.filter((p) => p.away))).toEqual([player.steamId]);
 		// A poll carries the list too; a history page does not.
 		const polled = await listMessages(
 			"global",

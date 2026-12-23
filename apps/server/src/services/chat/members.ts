@@ -42,10 +42,19 @@ const byName = (a: ChatAuthor, b: ChatAuthor) =>
 	a.name.localeCompare(b.name, "en", { sensitivity: "base" }) ||
 	a.steamId.localeCompare(b.steamId);
 
-/** Everyone present in `channel`, by name. */
+/** Everyone present in `channel`, by name; AFK players are marked away. */
 export async function channelMembers(channel: string): Promise<ChatAuthor[]> {
-	const authors = await loadAuthors(await channelMemberIds(channel));
-	return [...authors.values()].sort(byName);
+	const ip = channel === GLOBAL_CHAT_CHANNEL ? null : channel;
+	const [ids, awayIds] = await Promise.all([
+		channelMemberIds(channel),
+		chatServerDirectory().awayIn?.(ip) ?? [],
+	]);
+	const away = new Set<string>(awayIds);
+	const authors = await loadAuthors(ids);
+	const members = [...authors.values()].map((a) =>
+		away.has(a.steamId) ? { ...a, away: true } : a
+	);
+	return members.sort(byName);
 }
 
 /** `channelMembers`, shared by every stream and poll of the channel for a few seconds. */
@@ -54,10 +63,13 @@ export const sharedChannelMembers = (channel: string): Promise<ChatAuthor[]> =>
 		channelMembers(channel)
 	);
 
-/** The ids of a member list in a stable form (did it change?). */
-const membersKey = (members: Pick<ChatAuthor, "steamId">[]): string =>
+/** What a member list is compared by. */
+type Member = Pick<ChatAuthor, "away" | "steamId">;
+
+/** Who is in a member list and who of them is away, in a stable form (did it change?). */
+const membersKey = (members: Member[]): string =>
 	members
-		.map((m) => m.steamId)
+		.map((m) => (m.away ? `${m.steamId} away` : m.steamId))
 		.sort()
 		.join(",");
 
@@ -74,7 +86,7 @@ export function memberView(global: boolean) {
 	let movedAt = Number.NEGATIVE_INFINITY;
 	return {
 		/** Whether to send `members`, read at `readAt` (ms); taken as sent when true. */
-		due(members: Pick<ChatAuthor, "steamId">[], readAt: number): boolean {
+		due(members: Member[], readAt: number): boolean {
 			const key = membersKey(members);
 			if (key === sent) {
 				// A shared read may be older than the last line: the next one tells.

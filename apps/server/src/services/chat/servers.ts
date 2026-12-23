@@ -40,6 +40,8 @@ export interface ChatServerName {
 }
 
 export interface ChatServerDirectory {
+	/** SteamID64s the game marks AFK on `ip`, or on every live server when `ip` is null (#200). */
+	awayIn?: (ip: string | null) => Promise<string[]>;
 	/** Every registered server, online or not. */
 	listServers: () => Promise<ChatServer[]>;
 	/** SteamID64s currently on `ip` (latest ping), or on every live server when `ip` is null. */

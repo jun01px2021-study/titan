@@ -308,7 +308,14 @@ export interface ItemCard {
 }
 
 export type Presence =
-	| { state: "playing"; server: string; country: string; serverIp: string }
+	| {
+			/** AFK in the game right now (#200). Absent when not. */
+			away?: boolean;
+			country: string;
+			server: string;
+			serverIp: string;
+			state: "playing";
+	  }
 	| { state: "online"; lastSeenWebAt: string; serverIp: string }
 	| {
 			state: "offline";

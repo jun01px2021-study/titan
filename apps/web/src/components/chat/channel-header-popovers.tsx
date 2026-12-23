@@ -12,6 +12,7 @@ import Link from "next/link";
 import type { ReactElement, ReactNode } from "react";
 import { Flag } from "@/components/core/flag";
 import { OpenSection } from "@/components/core/open-section";
+import { AwayMark } from "@/components/core/presence-dot";
 
 import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
 import { countryCode, slotsLabel, slotsText } from "./channel-identity";
@@ -58,6 +59,7 @@ export function ChannelPlayersPopover({
 								/>
 								<RoleBadge badge={player.badge} />
 								<LevelPill author={player} />
+								{player.away ? <AwayMark /> : null}
 							</li>
 						))}
 					</ul>

@@ -18,6 +18,7 @@ import { BadgeShelf } from "@/components/achievements/shelf";
 import { ProfileAdminXpChip } from "@/components/admin-xp/profile-xp-sources";
 import { adminBadgeOf } from "@/components/admin-xp/rank-badge";
 import { Flag } from "@/components/core/flag";
+import { PresenceDot, presenceLabel } from "@/components/core/presence-dot";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { ProfilePictureChange } from "@/components/flair/avatar-change";
 import { PlayerName } from "@/components/flair/player-name";
@@ -46,7 +47,6 @@ import {
 	roleLevelsOf,
 } from "@/components/social/role-level-chip";
 import type {
-	Presence,
 	PrivateProfile,
 	ProfileLinks,
 	ProfileView,
@@ -66,18 +66,6 @@ import { ProfileTabLink } from "./profile-tab-link";
  * show the ring as a grey band below the banner.
  */
 const PAGE_FILL = "bg-background";
-
-const PRESENCE: Record<Presence["state"], { dot: string; label: string }> = {
-	offline: { dot: "bg-muted-foreground/50", label: "Offline" },
-	online: { dot: "bg-sky-500", label: "Online on the site" },
-	playing: { dot: "bg-emerald-500", label: "Playing" },
-};
-
-function presenceLabel(presence: Presence): string {
-	return presence.state === "playing" && presence.server
-		? `Playing on ${presence.server}`
-		: PRESENCE[presence.state].label;
-}
 
 /** One element: the row around it spaces its children apart. */
 function Enlisted({ at }: { at: ProfileView["enlisted"]["at"] }) {
@@ -270,11 +258,9 @@ export function ProfileHeader({
 								)}
 								title={presenceLabel(presence)}
 							>
-								<span
-									className={cn(
-										"block size-3.5 rounded-full md:size-4",
-										PRESENCE[presence.state].dot
-									)}
+								<PresenceDot
+									className="size-3.5 md:size-4"
+									presence={presence}
 								/>
 								<span className="sr-only">{presenceLabel(presence)}</span>
 							</span>

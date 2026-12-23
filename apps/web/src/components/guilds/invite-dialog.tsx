@@ -24,6 +24,7 @@ import {
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { OnlineDot } from "@/components/core/presence-dot";
 import { PlayerFace } from "@/components/guilds-hq/parts";
 import { PlayerLevel } from "@/components/player/player-level";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -52,14 +53,7 @@ function CandidateRow({
 				<span className="flex min-w-0 items-center gap-1.5">
 					<span className="truncate font-medium text-sm">{player.name}</span>
 					<PlayerLevel steamId={player.steamId} />
-					{player.online ? (
-						<span
-							aria-label="Online now"
-							className="size-2 shrink-0 rounded-full bg-emerald-500"
-							role="img"
-							title="Online now"
-						/>
-					) : null}
+					{player.online ? <OnlineDot away={player.away} /> : null}
 				</span>
 				{player.reason ? (
 					<span className="truncate text-muted-foreground text-xs">

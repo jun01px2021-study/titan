@@ -8,6 +8,10 @@ const count = z.number().int().min(0);
 
 const adminUserRowSchema = z.object({
 	avatar: z.string(),
+	away: z
+		.boolean()
+		.optional()
+		.describe("Online, and AFK in the game now; only with near=1"),
 	banExpires: isoDate.describe("End of a timed ban; null for a permanent one"),
 	banned: z.boolean(),
 	createdAt: isoDate,

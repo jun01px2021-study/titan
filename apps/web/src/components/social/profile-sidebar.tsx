@@ -19,6 +19,7 @@ import { Fragment, type ReactNode } from "react";
 
 import { adminBadgeOf } from "@/components/admin-xp/rank-badge";
 import { TrophyShelfSlot } from "@/components/bounty-heads/trophy-shelf-slot";
+import { isAway, PresenceDot } from "@/components/core/presence-dot";
 import { wornId } from "@/components/flair/flair-model";
 import { ItemTile } from "@/components/inventory/item-tile";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
@@ -40,7 +41,9 @@ function PresenceText({ presence }: { presence: Presence }) {
 	if (presence.state === "playing") {
 		return (
 			<>
-				<p className="font-medium text-sm">Playing</p>
+				<p className="font-medium text-sm">
+					{isAway(presence) ? "Away" : "Playing"}
+				</p>
 				<p className="truncate text-muted-foreground text-xs">
 					on {presence.country ? `[${presence.country}] ` : ""}
 					{presence.server}
@@ -113,21 +116,13 @@ function JoinButton({ presence, name }: { presence: Presence; name: string }) {
 	);
 }
 
-const DOT: Record<Presence["state"], string> = {
-	offline: "bg-muted-foreground/40",
-	online: "bg-sky-500",
-	playing: "bg-emerald-500",
-};
-
 /** The panel at the top: where they play, and the ways to them. */
 function PlayingCard({ profile }: { profile: ProfileView }) {
 	const { presence, user } = profile;
 	return (
 		<Card size="sm">
 			<CardContent className="flex items-center gap-3">
-				<span
-					className={`size-2.5 shrink-0 rounded-full ${DOT[presence.state]}`}
-				/>
+				<PresenceDot presence={presence} />
 				<div className="min-w-0 flex-1">
 					<PresenceText presence={presence} />
 				</div>

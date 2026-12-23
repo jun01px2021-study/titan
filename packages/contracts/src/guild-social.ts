@@ -172,6 +172,8 @@ export const guildInviteSearchQuerySchema = z.object({
 
 export const guildInviteCandidateSchema = z.object({
 	avatar: z.string(),
+	/** Online, and AFK in the game now (#200). */
+	away: z.boolean().optional(),
 	name: z.string(),
 	/** On the site in the last 10 minutes or in game now (#1056). */
 	online: z.boolean().optional(),

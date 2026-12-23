@@ -1,7 +1,7 @@
 // titan-server: live server status events (docs/game/SERVER-STATUS.md).
 // The moment something changes, a small server-scoped event goes through the
 // titan-api outbox: `server.map` (map start), `server.round` (round state and
-// MvM waves) and `server.player` (join, team or class change, leave). The
+// MvM waves) and `server.player` (join, team, class or AFK change, leave). The
 // backend applies each to the server's live document; liveness, name, map and
 // counts come from its A2S poller. heartbeat.sp sends the full reconcile
 // snapshot every 5 minutes. Shared state readers used by both live here.
@@ -128,7 +128,7 @@ int Status_Score(int client)
 	return GetClientFrags(client);
 }
 
-/** name, team, class and score of a human (steamId is set by the caller). */
+/** name, team, class, score and AFK state of a human (steamId is set by the caller). */
 void Status_SetPlayer(JSONObject row, int client)
 {
 	char name[MAX_NAME_LENGTH];
@@ -137,6 +137,7 @@ void Status_SetPlayer(JSONObject row, int client)
 	row.SetInt("team", GetClientTeam(client));
 	row.SetInt("class", view_as<int>(TF2_GetPlayerClass(client)));
 	row.SetInt("score", Status_Score(client));
+	row.SetBool("afk", TitanAfk_Is(client));
 }
 
 /* --------------------------------- events ---------------------------------- */
@@ -250,6 +251,15 @@ static void Status_CheckPlayer(int client, int team)
 	s_iTeam[client] = team;
 	s_iClass[client] = class;
 	Status_SendPlayer(client, "update");
+}
+
+/** The player went AFK or came back: the site shows them as away or not (#200). */
+void Status_OnAfkChanged(int client)
+{
+	if (s_bListed[client] && Server_IsHuman(client))
+	{
+		Status_SendPlayer(client, "update");
+	}
 }
 
 public void Status_OnPlayerTeam(Event event, const char[] name, bool dontBroadcast)
