@@ -101,15 +101,7 @@ void ShowGroups(int client)
 	menu.ExitBackButton = true;
 	AdoptTitle(client, menu, "Adoption");
 	menu.AddItem(NO_PET, "No Pet");
-	char info[8], text[64];
-	for (int group = 0; group < GROUP_COUNT; group++)
-	{
-		if (count[group] == 0)
-			continue;
-		IntToString(group, info, sizeof info);
-		FormatEx(text, sizeof text, "%s Pets (%d)", g_GroupName[group], count[group]);
-		menu.AddItem(info, text);
-	}
+	RoleMenu_AddGroups(menu, "Pets", count);
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -140,7 +132,7 @@ void ShowAdopt(int client, int group, int first)
 	Menu menu = new Menu(Adopt_Handler);
 	menu.ExitBackButton = true;
 	char info[8], text[NAME_LEN + 16];
-	FormatEx(text, sizeof text, "%s Pets", g_GroupName[group]);
+	RoleMenu_GroupTitle(text, sizeof text, group, "Pets");
 	AdoptTitle(client, menu, text);
 	for (int i = 1; i <= g_PetCount; i++)
 	{
@@ -148,7 +140,7 @@ void ShowAdopt(int client, int group, int first)
 			continue;
 		IntToString(i, info, sizeof info);
 		// A locked pet can be chosen: the answer says how to get Titan+.
-		FormatEx(text, sizeof text, PetAllowed(client, i) ? "%s" : "%s (Titan+)", g_Pet[i].name);
+		RoleMenu_Label(text, sizeof text, g_Pet[i].name, GROUP_PLUS, PetAllowed(client, i));
 		menu.AddItem(info, text);
 	}
 	menu.DisplayAt(client, first, MENU_TIME_FOREVER);

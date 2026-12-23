@@ -5,9 +5,7 @@
 // The status is read in the menus, at every spawn and every 3 seconds, and kept here: PetThink asks every tick.
 // A saved pet that needs Titan+ stays saved when Titan+ ends. It is only not shown, and comes back with Titan+.
 
-enum { GROUP_FREE, GROUP_PLUS, GROUP_STAFF, GROUP_COUNT };
-
-char g_GroupName[GROUP_COUNT][] = { "Free", "Titan+", "Staff" };
+// The groups and the texts of their menus are titan/rolemenu.inc, shared with !skins (#1683).
 
 #define PLUS_FLAGS (ADMFLAG_CUSTOM4 | ADMFLAG_CUSTOM6) // the flags a plain Titan+ player gets
 
@@ -139,10 +137,5 @@ void Access_Tell(int client)
 void Access_Refuse(int client, int type)
 {
 	LogMessage("player #%d: pet %d (%s) refused, no access", GetClientUserId(client), type, g_Pet[type].name);
-	if (g_Pet[type].group != GROUP_PLUS)
-		PrintToChat(client, TITAN_TAG ... "%s is for staff only.", g_Pet[type].name);
-	else if (g_Known[client])
-		PrintToChat(client, TITAN_TAG ... "%s is a Titan+ pet. Get Titan+ at titan.tf/plus or type /plus.", g_Pet[type].name);
-	else
-		PrintToChat(client, TITAN_TAG ... "%s is a Titan+ pet and your account is still loading. Try again in a moment.", g_Pet[type].name);
+	RoleMenu_Refuse(client, g_Pet[type].name, "pet", g_Pet[type].group, g_Known[client]);
 }

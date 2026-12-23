@@ -29,7 +29,7 @@ const read = (...path: string[]): string =>
 const MAIN = read("titan-cosmetics.sp");
 const APPLY = read("titan-cosmetics", "skin_apply.sp");
 const GLOBALS = read("titan-cosmetics", "globals.sp");
-const MENU = read("titan-cosmetics", "skin.sp");
+const MENU = read("titan-cosmetics", "skin_menu.sp");
 const STATUE = read("titan-cosmetics", "skin_statue.sp");
 const WEAPONS = read("titan-cosmetics", "skin_weapons.sp");
 const STOCK = read("titan-cosmetics", "skin_stock.sp");

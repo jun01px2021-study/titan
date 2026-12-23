@@ -13,7 +13,7 @@
 // last-write-wins against website edits). Third person and "hide effects"
 // are `Profile.gameSettings` keys written with TitanAPI_SetSetting.
 //
-// Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_apply, skin_statue, skin_cast_data,
+// Modules (titan-cosmetics/*.sp): globals, effects, skin_data, skin, skin_menu, skin_apply, skin_statue, skin_cast_data,
 // skin_cast, skin_stock, skin_copy, skin_covers, skin_weapons, ragdolls, body, respawn_data, respawn, thirdperson, taunt_data,
 // taunt, pose, zombie,
 // speak_data, speak, radio_data, radio, pyrovision, choices, footprints, killstreak, pets.
@@ -39,6 +39,7 @@
 #include <titan/common/model>
 #include <titan/common/tag>
 #include <titan/common/utf8>
+#include <titan/rolemenu>
 #include <titan/giant>
 #include <titan/hidden>
 #include <titan/skin-copy>
@@ -64,6 +65,7 @@
 #include "titan-cosmetics/skin_data.sp"
 #include "titan-cosmetics/skin_fitted.sp"
 #include "titan-cosmetics/skin.sp"
+#include "titan-cosmetics/skin_menu.sp"
 #include "titan-cosmetics/skin_apply.sp"
 #include "titan-cosmetics/skin_statue.sp"
 #include "titan-cosmetics/skin_cast_data.sp"

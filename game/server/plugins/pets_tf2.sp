@@ -40,6 +40,7 @@
 #include <titan/version>
 #include <titan/common/tag>
 #include <titan/common/entity>
+#include <titan/rolemenu>
 #undef REQUIRE_PLUGIN
 #undef REQUIRE_EXTENSIONS
 #include <titan/api> // optional: the player's real Titan+ status (#1444)

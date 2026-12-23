@@ -7,7 +7,7 @@
 // wrongly on it (#716). A pick or a clear shows at once, on the current class,
 // without a respawn (skin_apply.sp). "Golden" (#1346) and "Ice" (#1487), Titan+
 // and every class, are no menu model paths: the class's own statue models, with
-// hats and weapons to match (skin_statue.sp).
+// hats and weapons to match (skin_statue.sp). The menu: skin_menu.sp.
 
 #define SKIN_GOLDEN "Golden"
 #define SKIN_ICE "Ice"
@@ -26,10 +26,12 @@ void Skin_Init()
 	{
 		RegConsoleCmd(aliases[i], Command_Skins, "Open the skin changer");
 	}
+	SkinMenu_Init();
 }
 
 void Skin_Reset(int client)
 {
+	SkinMenu_Reset(client);
 	SkinApply_Reset(client);
 }
 
@@ -157,111 +159,6 @@ bool Skin_PickRandom(int cls, char[] model, int size)
 		strcopy(model, size, g_sSkinPlus[pick - sizeof(g_sSkinFree)]);
 	}
 	return true;
-}
-
-/** The menu row of the "Skin Covers Weapons" switch (skin_weapons.sp), told apart from a skin's "path:name". */
-#define SKIN_WEAPONS_ROW "#weapons"
-
-public Action Command_Skins(int client, int args)
-{
-	if (!Cosmetics_IsHuman(client))
-	{
-		return Plugin_Handled;
-	}
-	if (TF2_GetPlayerClass(client) == TFClass_Unknown)
-	{
-		Cosmetics_Reply(client, "Your current class is not valid for updating your skin. Please join a team and respawn.");
-		return Plugin_Handled;
-	}
-	if (Cosmetics_NoSkinMode())
-	{
-		Cosmetics_Reply(client, "This gamemode does not support skins. Skins will not appear while playing in this gamemode.");
-	}
-	if (Cosmetics_BossMode())
-	{
-		Cosmetics_Reply(client, "This gamemode does not support skins as boss. Skins will not appear while playing as BOSS in this gamemode.");
-	}
-	Skin_Menu(client, 0);
-	return Plugin_Handled;
-}
-
-void Skin_Menu(int client, int position)
-{
-	int cls = Skin_ClassIndex(client);
-	Menu menu = new Menu(Menu_Skins);
-	Titan_MenuTitle(menu, "Skin Changer (%s)\n \n", g_sClassNames[cls]);
-	char current[SKIN_VALUE_MAX];
-	Skin_Current(client, current, sizeof(current));
-	bool none = current[0] == '\0';
-	menu.AddItem(":", none ? "Default ✓" : "Default", none ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
-	char label[192], info[192];
-	for (int i = 0; i < sizeof(g_sSkinFree); i++)
-	{
-		if (!Skin_Fits(g_sSkinFree[i], cls))
-		{
-			continue;
-		}
-		bool selected = StrEqual(current, g_sSkinFree[i]);
-		Format(label, sizeof(label), "%s%s", g_sSkinFreeNames[i], selected ? " ✓" : "");
-		Format(info, sizeof(info), "%s:%s", g_sSkinFree[i], g_sSkinFreeNames[i]);
-		menu.AddItem(info, label, selected ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
-	}
-	bool plus = g_Cos[client].plus;
-	bool random = StrEqual(current, "Random");
-	menu.AddItem("Random:Random", random ? "Random ✓" : (plus ? "Random" : "Random (Titan Plus)"), (plus && !random) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-	for (int i = 0; i < sizeof(g_sStatueSkin); i++)
-	{
-		bool selected = StrEqual(current, g_sStatueSkin[i]);
-		Format(label, sizeof(label), "%s%s", g_sStatueSkin[i], selected ? " ✓" : (plus ? "" : " (Titan Plus)"));
-		Format(info, sizeof(info), "%s:%s", g_sStatueSkin[i], g_sStatueSkin[i]);
-		menu.AddItem(info, label, (plus && !selected) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-	}
-	Format(label, sizeof(label), "Skin Covers Weapons: %s", SkinWeapons_On(client) ? "On" : "Off");
-	menu.AddItem(SKIN_WEAPONS_ROW, label, plus ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-	for (int i = 0; i < sizeof(g_sSkinPlus); i++)
-	{
-		if (!Skin_Fits(g_sSkinPlus[i], cls))
-		{
-			continue;
-		}
-		bool selected = StrEqual(current, g_sSkinPlus[i]);
-		Format(label, sizeof(label), "%s%s", g_sSkinPlusNames[i], selected ? " ✓" : (plus ? "" : " (Titan Plus)"));
-		Format(info, sizeof(info), "%s:%s", g_sSkinPlus[i], g_sSkinPlusNames[i]);
-		menu.AddItem(info, label, (plus && !selected) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-	}
-	menu.ExitBackButton = false;
-	if (position > 0)
-	{
-		menu.DisplayAt(client, position, MENU_TIME_FOREVER);
-	}
-	else
-	{
-		menu.Display(client, MENU_TIME_FOREVER);
-	}
-}
-
-public int Menu_Skins(Menu menu, MenuAction action, int client, int item)
-{
-	if (action == MenuAction_End)
-	{
-		delete menu;
-	}
-	else if (action == MenuAction_Select)
-	{
-		char info[192], parts[2][SKIN_VALUE_MAX];
-		menu.GetItem(item, info, sizeof(info));
-		if (StrEqual(info, SKIN_WEAPONS_ROW))
-		{
-			SkinWeapons_Toggle(client);
-		}
-		else
-		{
-			ExplodeString(info, ":", parts, sizeof(parts), sizeof(parts[]));
-			Skin_Set(client, parts[0], parts[1]);
-		}
-		Skin_Menu(client, menu.Selection);
-	}
-	return 0;
 }
 
 void Skin_Set(int client, const char[] model, const char[] name)
