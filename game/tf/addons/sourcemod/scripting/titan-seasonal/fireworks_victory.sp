@@ -1,25 +1,28 @@
-// titan-seasonal: the MvM victory show (titantf/titan#1328, #1524), played with
-// the shells and particles of fireworks.sp: a full opening, then one firework
-// at a time until the mission or the map changes. victory.sp says when a
-// mission is won and when it is over; fireworks_pure.sp holds the caps.
+// titan-seasonal: the MvM victory show (titantf/titan#1328, #1524, #1540),
+// played by the engine of newyear_volley.sp: a full show with an opening and a
+// finale, then light bursts until the mission or the map changes, soft enough
+// for voice and the mission vote. victory.sp says when a mission is won and
+// when it is over; the bursts and sounds of each part are in
+// newyear_show_pure.sp (NyShow_Victory).
 
 #define VICTORY_LOG_EVERY  300     // a running victory show logs its numbers this often (seconds)
 
 static bool s_bFwTest;      // sm_fireworks_test: goes on with nobody on RED
+static bool s_bFwSteady;    // the show is past its full part
 static int s_iFwStarted;    // unix time a victory show began
-static int s_iFwOpenUntil;  // and its opening ends
+static int s_iFwOpenUntil;  // and its full part ends
 static int s_iFwNextLog;
-static float s_fFwNext;     // game time of the next steady firework
+static int s_iFwTick;
 static char s_sFwLabel[32]; // a victory show in the log: "mission won" or "test"
 
 /**
  * A victory show around the RED team (titantf/titan#1328, #1524), logged as
  * `label` ("mission won", "test") with what started it in `source` (the
- * event, the relay or the admin): the full opening, then the steady rhythm for
+ * event, the relay or the admin): the full show, then light bursts for
  * `seconds` in all, or until the mission or the map changes with
  * VICTORY_FOREVER. False, with the reason in `why` and in the log, when it is
- * left out. A won mission does not need room right now: every firework looks
- * for its own spot and counts the edicts again.
+ * left out. A won mission does not need room right now: every shell looks for
+ * its own spot.
  */
 bool Fireworks_StartNearRed(const char[] label, const char[] source, int seconds, char[] why, int whyLen)
 {
@@ -55,15 +58,13 @@ bool Fireworks_StartNearRed(const char[] label, const char[] source, int seconds
 		return false;
 	}
 	strcopy(s_sFwLabel, sizeof(s_sFwLabel), label);
-	g_bFwSteady = false;
+	s_bFwSteady = false;
 	s_bFwTest = !forever;
-	g_iFwLaunched = 0;
-	g_iFwSkipped = 0;
-	g_iFwMaxShells = VICTORY_MAX_SHELLS;
-	g_iFwMaxLive = VICTORY_MAX_LIVE;
 	s_iFwStarted = GetTime();
 	s_iFwOpenUntil = s_iFwStarted + VICTORY_SECONDS;
-	s_iFwNextLog = s_iFwStarted + VICTORY_LOG_EVERY;
+	s_iFwNextLog = s_iFwOpenUntil + VICTORY_LOG_EVERY;
+	s_iFwTick = 0;
+	NYFx_ResetNumbers(NyShow_Victory);
 	Victory_Watch();
 	char length[48];
 	if (forever)
@@ -74,82 +75,76 @@ bool Fireworks_StartNearRed(const char[] label, const char[] source, int seconds
 	{
 		Format(length, sizeof(length), "for %d s", seconds);
 	}
-	LogMessage("fireworks: %s on %s (%s), show started near RED %s: opening up to %d bursts in %d s, at most %d entities alive, %d edicts in use (limit %d)",
-		label, map, source, length, VICTORY_MAX_BURSTS, VICTORY_SECONDS, VICTORY_MAX_LIVE, used, limit);
+	LogMessage("fireworks: %s on %s (%s), show started near RED %s: %d s in full, at most %d particles alive for a player now, %d edicts in use (limit %d)",
+		label, map, source, length, VICTORY_SECONDS, NYFx_Budget(NyShow_Victory), used, limit);
 	Fireworks_Run(forever ? VICTORY_FOREVER : s_iFwStarted + seconds);
 	return true;
 }
 
-/** A victory show ends and its entities go. */
+/** A victory show ends. */
 void Fireworks_StopNearRed(const char[] why)
 {
-	Fireworks_Stop(true, why);
+	Fireworks_Stop(why);
 }
 
-/** The map ends: its entities and timers go with it, so a victory show only says so. */
+/** The map ends and the timer with it, so a victory show only says so. */
 void Fireworks_OnMapEnd()
 {
-	Fireworks_Stop(false, "stopped: map change");
+	Fireworks_Stop("stopped: map change");
+}
+
+/** A line of a victory show's numbers since the last such line. */
+static void Fireworks_LogNumbers(const char[] what)
+{
+	char rates[256], load[384];
+	NYFx_Rates(NyShow_Victory, rates, sizeof(rates));
+	NYFx_Load(NyShow_Victory, load, sizeof(load));
+	LogMessage("fireworks: %s, %s: %s; %s", s_sFwLabel, what, rates, load);
+	NYFx_ResetNumbers(NyShow_Victory);
 }
 
 /** The victory show's closing log line. */
 void Fireworks_LogDone(const char[] how)
 {
-	char map[PLATFORM_MAX_PATH];
+	char map[PLATFORM_MAX_PATH], what[PLATFORM_MAX_PATH + 160];
 	GetCurrentMap(map, sizeof(map));
 	int ran = GetTime() - s_iFwStarted;
-	LogMessage("fireworks: %s on %s, %d bursts in %d min %d s, %d left out for safety, %d edicts in use, %s",
-		s_sFwLabel, map, g_iFwLaunched, ran / 60, ran % 60, g_iFwSkipped, Fireworks_EdictsUsed(), how);
+	Format(what, sizeof(what), "%s, after %d min %d s on %s, %s part", how, ran / 60, ran % 60, map, s_bFwSteady ? "light" : "full");
+	Fireworks_LogNumbers(what);
 }
 
-/** A victory show's next moment: stop, open, or go on with one firework at a time. */
+/** A victory show's next quarter of a second: stop, wait, or go on. */
 void Fireworks_VictoryTick()
 {
+	int now = GetTime();
+	int since = now - s_iFwStarted;
 	char why[64];
-	if (Victory_Over(g_bFwSteady, why, sizeof(why)))
+	if (s_iFwTick++ % NY_TICKS == 0 && Victory_Over(since >= VICTORY_SETTLE, why, sizeof(why)))
 	{
-		Fireworks_Stop(true, why);
+		Fireworks_Stop(why);
 		return;
 	}
-	int now = GetTime();
-	FwStep step = Fw_VictoryStep(now, s_iFwOpenUntil, g_iFwUntil, g_iFwLaunched);
+	FwStep step = Fw_VictoryStep(now, s_iFwOpenUntil, g_iFwUntil);
 	if (step == FwStep_Done)
 	{
-		Fireworks_Stop(false, "done");
+		Fireworks_Stop("done");
 		return;
 	}
-	if (step == FwStep_Steady && !g_bFwSteady)
+	if (step == FwStep_Steady && !s_bFwSteady)
 	{
-		g_bFwSteady = true;
-		g_iFwMaxShells = 1;
-		s_fFwNext = GetGameTime() + VICTORY_STEADY_MIN; // the opening's last burst is gone by then
-		LogMessage("fireworks: %s, opening done with %d bursts, now one every %.0f to %.0f s, at most %d entities alive",
-			s_sFwLabel, g_iFwLaunched, VICTORY_STEADY_MIN, VICTORY_STEADY_MAX, VICTORY_STEADY_LIVE);
-	}
-	if (!s_bFwTest && !Victory_HasRedHuman())
-	{
-		Fireworks_Next(1.0); // nobody on RED to see it: wait for someone
-		return;
-	}
-	if (!g_bFwSteady)
-	{
-		int left = VICTORY_MAX_BURSTS - g_iFwLaunched;
-		int salvo = GetRandomInt(1, 2);
-		Fireworks_Salvo(salvo < left ? salvo : left);
-		Fireworks_Next(GetRandomFloat(0.35, 0.8));
-		return;
+		Fireworks_LogNumbers("full part done, light bursts from here");
+		s_bFwSteady = true;
 	}
 	if (now >= s_iFwNextLog)
 	{
 		s_iFwNextLog = now + VICTORY_LOG_EVERY;
-		LogMessage("fireworks: %s, %d min so far, %d bursts, %d left out for safety, %d entities alive, %d edicts in use (limit %d)",
-			s_sFwLabel, (now - s_iFwStarted) / 60, g_iFwLaunched, g_iFwSkipped, Fireworks_LiveCount(), Fireworks_EdictsUsed(), Fireworks_EdictLimit());
+		char what[32];
+		Format(what, sizeof(what), "%d min so far", since / 60);
+		Fireworks_LogNumbers(what);
 	}
-	if (GetGameTime() >= s_fFwNext)
+	if ((!s_bFwTest && !Victory_HasRedHuman()) || NYShow_On())
 	{
-		g_iFwMaxLive = VICTORY_STEADY_LIVE;
-		Fireworks_Salvo(1);
-		s_fFwNext = GetGameTime() + GetRandomFloat(VICTORY_STEADY_MIN, VICTORY_STEADY_MAX);
+		return; // nobody on RED to see it, or the New Year show is on: wait
 	}
-	Fireworks_Next(1.0);
+	Volley_Tick(NyShow_Victory, s_bFwSteady ? NyStage_Light : NY_StageAt(since, VICTORY_SECONDS));
 }

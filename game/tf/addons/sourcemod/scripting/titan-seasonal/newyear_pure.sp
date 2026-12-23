@@ -2,9 +2,9 @@
 // ported from the portfolio room's live mode (new-year.ts): midnight comes
 // round the world one time zone at a time, 27 of them, from Kiritimati
 // (UTC+14) at 10:00 UTC on 31 December to Baker Island (UTC-12) at 12:00 UTC
-// on 1 January, each with a few big cities; and what the show may do (#1540):
-// its length, its stages and how much of it one player may be sent at once
-// (newyear_show.sp plays it). Unix seconds and UTC only: the
+// on 1 January, each with a few big cities; and the length and the stages of the
+// show at each (#1540: newyear_show_pure.sp has its bursts, sounds and limits,
+// newyear_show.sp plays it). Unix seconds and UTC only: the
 // server's own time zone never matters. Included by titan-seasonal.sp and by
 // tests/test-titan-seasonal.sp (`bun run game:test:sm`). Needs <sourcemod> first.
 
@@ -215,6 +215,7 @@ enum NyStage
 	NyStage_Opening,
 	NyStage_Steady,
 	NyStage_Finale,
+	NyStage_Light,   // the endless end of an MvM victory show (fireworks_pure.sp)
 	NyStage_Over
 }
 
@@ -232,27 +233,6 @@ NyStage NY_StageAt(int since, int length)
 	return since < NY_OPENING ? NyStage_Opening : NyStage_Steady;
 }
 
-/** The part of a player's budget a stage may fill. */
-int NY_StageBudget(int budget, NyStage stage)
-{
-	switch (stage)
-	{
-		case NyStage_Opening:
-		{
-			return budget * 80 / 100;
-		}
-		case NyStage_Steady:
-		{
-			return budget * 40 / 100;
-		}
-		case NyStage_Finale:
-		{
-			return budget;
-		}
-	}
-	return 0;
-}
-
 /** Small bursts for each player at `left` seconds before midnight: one at ten, four at one. */
 int NY_CountBursts(int left)
 {
@@ -265,181 +245,4 @@ bool NY_PartyDay(int unix)
 	int year, month, day;
 	NY_CivilFromDays(unix / 86400, year, month, day);
 	return (month == 12 && day == 31) || (month == 1 && day == 1);
-}
-
-#define NY_BUDGET        1000 // particles of the show one player may have alive at once
-#define NY_BUDGET_MVM    350  // on MvM, where the robots take their share already
-#define NY_CROWD         8    // more players and robots than this: less for each
-#define NY_MAX_INTENSITY 2.0
-
-/**
- * The particles of the show one player may have alive at once (0 = no
- * effects): less with many players or robots, least on MvM, and less again
- * while something else fills the view (`busy`: snow, a victory show).
- */
-int NY_Budget(int humans, int bots, bool mvm, bool busy, float intensity)
-{
-	if (intensity <= 0.0)
-	{
-		return 0;
-	}
-	if (intensity > NY_MAX_INTENSITY)
-	{
-		intensity = NY_MAX_INTENSITY;
-	}
-	int over = humans + bots - NY_CROWD;
-	int percent = over > 0 ? 100 - over * 5 / 2 : 100;
-	if (percent < 40)
-	{
-		percent = 40;
-	}
-	if (busy)
-	{
-		percent = percent * 6 / 10;
-	}
-	return RoundToNearest(float((mvm ? NY_BUDGET_MVM : NY_BUDGET) * percent / 100) * intensity);
-}
-
-// The stock TF2 effects of the show. Every one ends by itself: a temp entity
-// at a spot in the world cannot be stopped, so a looping system (such as
-// utaunt_firework_teamcolor_red: about 1170 particles, for ever) must never be
-// listed here. Particles and seconds counted from TF2's own .pcf files.
-#define NY_FX            16
-#define NY_FX_LIFE_MAX   5.0
-
-#define NY_KIND_BIG      0    // hundreds of units wide: far off and high up
-#define NY_KIND_MID      1
-#define NY_KIND_SPARK    2    // small: the countdown, tight rooms, a full budget
-#define NY_KIND_CONFETTI 3    // with balloons: spawn doors and objectives
-#define NY_KIND_RAIN     4    // confetti around a player, and on a kill
-
-static const char g_sNYFx[NY_FX][] =
-{
-	"eb_tp_normal_bits",                  // a blue and purple ball
-	"merasmus_tp_bits",                   // a green ball
-	"green_wof_sparks",                   // sparks that rain down
-	"ExplosionCore_MidAir_Flare",         // an orange burst
-	"mini_fireworks",                     // blue stars trailing gold and magenta
-	"utaunt_firework_red_stars3",
-	"utaunt_firework_blue_stars3",
-	"powerup_supernova_explode_red_spikes",  // a ring
-	"powerup_supernova_explode_blue_spikes",
-	"tada_sparkleburst",
-	"taunt_conga_fireworks01",
-	"taunt_conga_fireworks02",
-	"bday_confetti",
-	"finishline_confetti",
-	"bday_confetti_colors",
-	"tr_bday_confetti_colors"
-};
-
-static const int g_iNYFxKind[NY_FX] =
-{
-	NY_KIND_BIG, NY_KIND_BIG, NY_KIND_BIG, NY_KIND_BIG,
-	NY_KIND_MID, NY_KIND_MID, NY_KIND_MID, NY_KIND_MID, NY_KIND_MID, NY_KIND_MID,
-	NY_KIND_SPARK, NY_KIND_SPARK,
-	NY_KIND_CONFETTI, NY_KIND_CONFETTI,
-	NY_KIND_RAIN, NY_KIND_RAIN
-};
-
-/** Particles one of them has alive. */
-static const int g_iNYFxWeight[NY_FX] =
-{
-	120, 120, 101, 83,
-	211, 240, 240, 100, 100, 64,
-	16, 16,
-	100, 100,
-	32, 32
-};
-
-/** Seconds until its last particle is gone. */
-static const float g_flNYFxLife[NY_FX] =
-{
-	2.5, 1.5, 3.0, 2.5,
-	3.6, 3.6, 3.6, 1.0, 1.0, 1.8,
-	1.5, 1.5,
-	5.0, 5.0,
-	3.0, 5.0
-};
-
-void NY_FxName(int fx, char[] out, int maxlen)
-{
-	strcopy(out, maxlen, g_sNYFx[fx]);
-}
-
-int NY_FxKind(int fx)
-{
-	return g_iNYFxKind[fx];
-}
-
-int NY_FxWeight(int fx)
-{
-	return g_iNYFxWeight[fx];
-}
-
-float NY_FxLife(int fx)
-{
-	return g_flNYFxLife[fx];
-}
-
-/** One effect of `kind` with at most `room` particles, by `roll` (0 or more); -1 when none fits. */
-int NY_PickFx(int kind, int room, int roll)
-{
-	int fits[NY_FX];
-	int count = 0;
-	for (int fx = 0; fx < NY_FX; fx++)
-	{
-		if (g_iNYFxKind[fx] == kind && g_iNYFxWeight[fx] <= room)
-		{
-			fits[count++] = fx;
-		}
-	}
-	return count == 0 ? -1 : fits[roll % count];
-}
-
-/** Effects alive at `now`, from the times they end. */
-int NY_Alive(const float[] ends, int size, float now)
-{
-	int alive = 0;
-	for (int i = 0; i < size; i++)
-	{
-		if (ends[i] > now)
-		{
-			alive++;
-		}
-	}
-	return alive;
-}
-
-/** Particles alive at `now`. */
-int NY_Load(const float[] ends, const int[] weights, int size, float now)
-{
-	int load = 0;
-	for (int i = 0; i < size; i++)
-	{
-		if (ends[i] > now)
-		{
-			load += weights[i];
-		}
-	}
-	return load;
-}
-
-/** Books an effect in a player's budget; false, and nothing booked, when it does not fit. */
-bool NY_Take(float[] ends, int[] weights, int size, float now, int weight, float life, int budget)
-{
-	if (NY_Load(ends, weights, size, now) + weight > budget)
-	{
-		return false;
-	}
-	for (int i = 0; i < size; i++)
-	{
-		if (ends[i] <= now)
-		{
-			ends[i] = now + life;
-			weights[i] = weight;
-			return true;
-		}
-	}
-	return false;
 }

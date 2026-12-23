@@ -1,10 +1,10 @@
 // Tests of titan-seasonal's holiday calendar logic (titan-seasonal/pure.sp):
 // the bootstrap paths and what a forced `titan_force_holiday` value switches
 // on; and the New Year midnights round the world (titan-seasonal/newyear_pure.sp,
-// #1243) and what their show may do (#1540); and Christmas Day (titan-seasonal/christmas_pure.sp, #1611);
-// and the MvM victory fireworks (titan-seasonal/fireworks_pure.sp,
-// #1524); and the season's spawn room music (titan-seasonal/spawntrack_pure.sp,
-// #162); and the snow's boxes and limits (titan-seasonal/snowfall_pure.sp, #1326).
+// #1243); and Christmas Day (titan-seasonal/christmas_pure.sp, #1611); and the
+// season's spawn room music (titan-seasonal/spawntrack_pure.sp, #162); and, in
+// files of their own, the fireworks (seasonal-fireworks.sp, #1540 and #1524) and
+// the snow's boxes and limits (seasonal-snowfall.sp, #1326).
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -14,10 +14,12 @@
 #include "harness.sp"
 #include "../titan-seasonal/pure.sp"
 #include "../titan-seasonal/newyear_pure.sp"
+#include "../titan-seasonal/newyear_show_pure.sp"
 #include "../titan-seasonal/christmas_pure.sp"
 #include "../titan-seasonal/fireworks_pure.sp"
 #include "../titan-seasonal/spawntrack_pure.sp"
 #include "../titan-seasonal/snowfall_pure.sp"
+#include "seasonal-fireworks.sp"
 #include "seasonal-snowfall.sp"
 
 public Plugin myinfo =
@@ -40,18 +42,12 @@ public void OnPluginStart()
 	Tests_Run("New Year next midnight", Test_NewYearNextMidnight);
 	Tests_Run("New Year places", Test_NewYearPlaces);
 	Tests_Run("New Year show length", Test_NewYearShowLength);
-	Tests_Run("New Year show stages", Test_NewYearStages);
 	Tests_Run("New Year light bursts", Test_NewYearPartyDay);
-	Tests_Run("New Year budget", Test_NewYearBudget);
-	Tests_Run("New Year effects", Test_NewYearEffects);
-	Tests_Run("New Year ledger", Test_NewYearLedger);
 	Tests_Run("Christmas window", Test_ChristmasWindow);
 	Tests_Run("Christmas next window", Test_ChristmasNextWindow);
 	Tests_Run("Christmas colours", Test_ChristmasColours);
-	Tests_Run("Victory fireworks steps", Test_VictorySteps);
-	Tests_Run("Victory fireworks one at a time", Test_VictoryOneAtATime);
-	Tests_Run("Victory fireworks end", Test_VictoryEnd);
 	Tests_Run("Spawn room music", Test_SpawnTrack);
+	Fireworks_RunTests();
 	Snowfall_RunTests();
 	Tests_End();
 }
@@ -216,38 +212,6 @@ void Test_NewYearShowLength()
 	}
 }
 
-static void AssertStage(const char[] what, NyStage got, NyStage want)
-{
-	AssertEq(what, view_as<int>(got), view_as<int>(want));
-}
-
-void Test_NewYearStages()
-{
-	AssertStage("on the stroke", NY_StageAt(0, 60), NyStage_Opening);
-	AssertStage("the opening's last second", NY_StageAt(NY_OPENING - 1, 60), NyStage_Opening);
-	AssertStage("the middle", NY_StageAt(NY_OPENING, 60), NyStage_Steady);
-	AssertStage("before the finale", NY_StageAt(59 - NY_FINALE, 60), NyStage_Steady);
-	AssertStage("the finale", NY_StageAt(60 - NY_FINALE, 60), NyStage_Finale);
-	AssertStage("its last second", NY_StageAt(59, 60), NyStage_Finale);
-	AssertStage("over", NY_StageAt(60, 60), NyStage_Over);
-	AssertStage("no show", NY_StageAt(5, 0), NyStage_Over);
-
-	AssertEq("the opening is full", NY_StageBudget(1000, NyStage_Opening), 800);
-	AssertEq("the middle is steady", NY_StageBudget(1000, NyStage_Steady), 400);
-	AssertEq("the finale takes it all", NY_StageBudget(1000, NyStage_Finale), 1000);
-	AssertEq("nothing after it", NY_StageBudget(1000, NyStage_Over), 0);
-
-	AssertEq("eleven: none yet", NY_CountBursts(NY_COUNT + 1), 0);
-	AssertEq("ten", NY_CountBursts(10), 1);
-	AssertEq("five", NY_CountBursts(5), 2);
-	AssertEq("one", NY_CountBursts(1), 4);
-	AssertEq("nought is the show's", NY_CountBursts(0), 0);
-	for (int left = NY_COUNT; left > 1; left--)
-	{
-		AssertTrue("grows with the count", NY_CountBursts(left - 1) >= NY_CountBursts(left));
-	}
-}
-
 void Test_NewYearPartyDay()
 {
 	AssertFalse("30 Dec", NY_PartyDay(TEST_NY_2027 - 86401));
@@ -256,70 +220,6 @@ void Test_NewYearPartyDay()
 	AssertTrue("1 Jan 23:59 UTC", NY_PartyDay(TEST_NY_2027 + 86399));
 	AssertFalse("2 Jan", NY_PartyDay(TEST_NY_2027 + 86400));
 	AssertTrue("a light burst is over before the next", float(NY_LIGHT_MIN) > NY_FX_LIFE_MAX);
-}
-
-void Test_NewYearBudget()
-{
-	AssertEq("a few players", NY_Budget(8, 0, false, false, 1.0), NY_BUDGET);
-	AssertEq("a full server", NY_Budget(32, 0, false, false, 1.0), 400);
-	AssertEq("a hundred players", NY_Budget(100, 0, false, false, 1.0), 400);
-	AssertTrue("more players, less for each", NY_Budget(24, 0, false, false, 1.0) < NY_Budget(12, 0, false, false, 1.0));
-	AssertEq("robots count like players", NY_Budget(6, 18, false, false, 1.0), NY_Budget(24, 0, false, false, 1.0));
-	AssertEq("MvM in a quiet moment", NY_Budget(6, 0, true, false, 1.0), NY_BUDGET_MVM);
-	for (int heads = 0; heads <= 40; heads++)
-	{
-		AssertTrue("MvM is the lightest", NY_Budget(heads, 0, true, false, 1.0) < NY_Budget(100, 0, false, false, 1.0));
-	}
-	AssertEq("less in the snow", NY_Budget(8, 0, false, true, 1.0), 600);
-	AssertEq("half the intensity", NY_Budget(8, 0, false, false, 0.5), 500);
-	AssertEq("intensity 0 is no effects", NY_Budget(8, 0, false, false, 0.0), 0);
-	AssertEq("never past twice", NY_Budget(8, 0, false, false, 50.0), 2 * NY_BUDGET);
-}
-
-void Test_NewYearEffects()
-{
-	char name[64];
-	for (int fx = 0; fx < NY_FX; fx++)
-	{
-		NY_FxName(fx, name, sizeof(name));
-		AssertTrue("has a name", name[0] != '\0');
-		AssertEq("never the looping one", StrContains(name, "utaunt_firework_teamcolor"), -1);
-		AssertTrue("ends by itself", NY_FxLife(fx) > 0.0 && NY_FxLife(fx) <= NY_FX_LIFE_MAX);
-		AssertTrue("fits a full server's budget", NY_FxWeight(fx) > 0 && NY_FxWeight(fx) <= NY_Budget(100, 0, false, false, 1.0));
-	}
-	for (int kind = NY_KIND_BIG; kind <= NY_KIND_RAIN; kind++)
-	{
-		for (int roll = 0; roll < 8; roll++)
-		{
-			int fx = NY_PickFx(kind, NY_BUDGET, roll);
-			AssertTrue("every kind has effects", fx != -1);
-			AssertEq("and only its own", NY_FxKind(fx), kind);
-		}
-		AssertEq("no room, no effect", NY_PickFx(kind, 0, 3), -1);
-	}
-	int fits = NY_PickFx(NY_KIND_BIG, 90, 7);
-	AssertTrue("one that fits the room left", fits != -1 && NY_FxWeight(fits) <= 90);
-	AssertTrue("sparks fit the busiest MvM", NY_PickFx(NY_KIND_SPARK, NY_Budget(6, 22, true, true, 1.0), 0) != -1);
-}
-
-void Test_NewYearLedger()
-{
-	float ends[4];
-	int weights[4];
-	AssertEq("nothing alive", NY_Alive(ends, 4, 100.0), 0);
-	AssertTrue("the first fits", NY_Take(ends, weights, 4, 100.0, 120, 2.0, 250));
-	AssertTrue("the second too", NY_Take(ends, weights, 4, 100.0, 100, 4.0, 250));
-	AssertFalse("the third is over the budget", NY_Take(ends, weights, 4, 100.0, 32, 5.0, 250));
-	AssertEq("two alive", NY_Alive(ends, 4, 101.0), 2);
-	AssertEq("their particles", NY_Load(ends, weights, 4, 101.0), 220);
-	AssertEq("the first is gone", NY_Load(ends, weights, 4, 102.0), 100);
-	AssertTrue("room again", NY_Take(ends, weights, 4, 102.0, 32, 5.0, 250));
-	AssertEq("all gone", NY_Alive(ends, 4, 107.0), 0);
-	for (int i = 0; i < 4; i++)
-	{
-		AssertTrue("a slot for each", NY_Take(ends, weights, 4, 200.0, 1, 5.0, 250));
-	}
-	AssertFalse("no slot left", NY_Take(ends, weights, 4, 200.0, 1, 5.0, 250));
 }
 
 #define TEST_XMAS_START 1798106400 // 2026-12-24 10:00 UTC
@@ -387,44 +287,6 @@ void Test_ChristmasColours()
 	AssertTrue("the middle stays bright", now[0] > 150 && now[1] > 140);
 	XM_LetterColor(start + XM_PERIOD / 4, 1.0, later);
 	AssertEq("the colours move left to right", later[0], now[0]);
-}
-
-#define TEST_WIN 1798000000
-
-static void AssertStep(const char[] what, FwStep got, FwStep want)
-{
-	AssertEq(what, view_as<int>(got), view_as<int>(want));
-}
-
-void Test_VictorySteps()
-{
-	int open = TEST_WIN + VICTORY_SECONDS;
-	AssertStep("a win opens", Fw_VictoryStep(TEST_WIN, open, VICTORY_FOREVER, 0), FwStep_Opening);
-	AssertStep("the opening's cap", Fw_VictoryStep(TEST_WIN + 5, open, VICTORY_FOREVER, VICTORY_MAX_BURSTS), FwStep_Steady);
-	AssertStep("the opening's time", Fw_VictoryStep(open, open, VICTORY_FOREVER, 3), FwStep_Steady);
-	AssertStep("hours later", Fw_VictoryStep(TEST_WIN + 6 * 3600, open, VICTORY_FOREVER, 4000), FwStep_Steady);
-	AssertStep("a short test ends by its cap", Fw_VictoryStep(TEST_WIN + 5, open, open, VICTORY_MAX_BURSTS), FwStep_Done);
-	AssertStep("a short test ends by time", Fw_VictoryStep(open, open, open, 3), FwStep_Done);
-	AssertStep("a 10 minute test goes on", Fw_VictoryStep(TEST_WIN + 599, open, TEST_WIN + 600, 90), FwStep_Steady);
-	AssertStep("and ends", Fw_VictoryStep(TEST_WIN + 600, open, TEST_WIN + 600, 90), FwStep_Done);
-}
-
-void Test_VictoryOneAtATime()
-{
-	AssertEq("room for one firework", VICTORY_STEADY_LIVE, FW_PER_FIREWORK);
-	AssertTrue("gone before the next one", VICTORY_STEADY_MIN > VICTORY_HEIGHT / FW_SPEED + FW_BURST_LIFE);
-	AssertTrue("lighter than the opening", VICTORY_STEADY_LIVE < VICTORY_MAX_LIVE);
-}
-
-void Test_VictoryEnd()
-{
-	AssertTrue("a new setup ends it", Fw_SetupBegan(true, false, true));
-	AssertFalse("still the same setup", Fw_SetupBegan(true, true, true));
-	AssertFalse("the opening only watches", Fw_SetupBegan(false, false, true));
-	AssertFalse("no setup", Fw_SetupBegan(true, true, false));
-	AssertTrue("another mission ends it", Fw_MissionChanged("scripts/population/mvm_decoy.pop", "scripts/population/mvm_decoy_advanced.pop"));
-	AssertFalse("the same mission", Fw_MissionChanged("scripts/population/mvm_decoy.pop", "scripts/population/MVM_decoy.pop"));
-	AssertFalse("no name yet", Fw_MissionChanged("scripts/population/mvm_decoy.pop", ""));
 }
 
 void Test_SpawnTrack()

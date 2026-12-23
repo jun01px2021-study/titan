@@ -270,7 +270,7 @@ static void NewYear_Celebrate(int at, int wait, int length, int year, const char
 	if (s_iCelebratedAt != at && left > 0)
 	{
 		s_iCelebratedAt = at;
-		NYShow_Start(at, length);
+		NYShow_Start(at, length, s_iTestAt != 0);
 		EmitSoundToAll(NY_SOUND_CHEER);
 		Titan_PrintPlainAll("%sHappy New Year!\x01 It just turned %d in %s (%s).", NY_COLOR, year, places, zone);
 		LogMessage("New Year%s: fireworks %s (%s): happy %d, %d s%s", tag, zone, places, year, left,
@@ -492,6 +492,6 @@ public Action Command_NewYear(int client, int args)
 		Seasonal_Reply(client, "Every midnight into %d has passed.", turn);
 	}
 	Seasonal_Reply(client, "This map: %s.", where);
-	Seasonal_Reply(client, "Effects: at most %d particles alive for each player now.", NYFx_Budget());
+	Seasonal_Reply(client, "Effects: at most %d particles alive for each player now.", NYFx_Budget(NYShow_Kind()));
 	return Plugin_Handled;
 }

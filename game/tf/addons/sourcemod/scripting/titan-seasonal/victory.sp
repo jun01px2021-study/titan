@@ -1,6 +1,7 @@
 // titan-seasonal: fireworks when RED wins an MvM mission (titantf/titan#1328),
-// the old MvM fireworks (fireworks.sp) around the RED team: a full
-// opening, then a light rhythm until the mission or the map changes (#1524).
+// the old MvM fireworks and the New Year's (#1540) around the RED team: a full
+// show with a finale, then a light rhythm until the mission or the map changes
+// (#1524; fireworks.sp, fireworks_victory.sp).
 //
 // When a mission counts as won, once per win:
 //   - stock MvM: mvm_mission_complete, which the game fires only when the
@@ -13,12 +14,13 @@
 //     mission_finish, relaywin). The last map of an episode that does fire
 //     mvm_mission_complete shows them once, not twice.
 // A new round (teamplay_round_start: a restarted mission) or a new wave arms it
-// again. Both end a show that is still running, its shells and particles
-// removed, and so do mvm_wave_failed (the game also fires it when it loads
-// another mission on the same map), another mission's name and a new wave setup.
+// again. Both end a show that is still running (what is in the air fades by
+// itself within seconds), and so do mvm_wave_failed (the game also fires it when
+// it loads another mission on the same map), another mission's name and a new
+// wave setup.
 // A map change ends everything (timers die with the map).
 //
-// `sm_fireworks_test` (admin flag n, cheats) plays the opening now, from the
+// `sm_fireworks_test` (admin flag n, cheats) plays the full show now, from the
 // server console too; `sm_fireworks_test 10` goes on for 10 minutes and
 // `sm_fireworks_test stop` ends any of these shows. Every show logs
 // "fireworks:" lines (fireworks.sp).
@@ -135,7 +137,7 @@ void Victory_Watch()
 }
 
 /** The mission the show is for is over: another one is loaded or a new wave setup began. */
-bool Victory_Over(bool steady, char[] why, int whyLen)
+bool Victory_Over(bool settled, char[] why, int whyLen)
 {
 	char mission[PLATFORM_MAX_PATH];
 	Victory_Mission(mission, sizeof(mission));
@@ -146,7 +148,7 @@ bool Victory_Over(bool steady, char[] why, int whyLen)
 	}
 	bool before = s_bVictorySetup;
 	s_bVictorySetup = Victory_InSetup();
-	if (Fw_SetupBegan(steady, before, s_bVictorySetup))
+	if (Fw_SetupBegan(settled, before, s_bVictorySetup))
 	{
 		strcopy(why, whyLen, "stopped: a new wave setup began");
 		return true;

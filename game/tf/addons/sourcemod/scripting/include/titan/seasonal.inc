@@ -1,6 +1,7 @@
-// Natives of titan-seasonal (docs/game/ARCHITECTURE.md §10.1 "titan-seasonal").
+// Natives and forward of titan-seasonal (docs/game/ARCHITECTURE.md §10.1 "titan-seasonal").
 // The Weather Machine consumable of titan-consumables (titantf/titan#1064)
-// sets the weather (titan-seasonal/weather.sp) for the rest of the map.
+// sets the weather (titan-seasonal/weather.sp) for the rest of the map. The New
+// Year show (titan-seasonal/newyear_show.sp) says when it starts and ends.
 // Optional dependency: include with REQUIRE_PLUGIN undefined and guard calls
 // with GetFeatureStatus(FeatureType_Native, "TitanSeasonal_StartWeather").
 #if defined _titan_seasonal_included
@@ -42,6 +43,28 @@ native bool TitanSeasonal_StartWeather(const char[] look);
  */
 native bool TitanSeasonal_SpawnMusic(char[] sound, int soundLen, char[] title, int titleLen, char[] intro, int introLen);
 
+/**
+ * The New Year show that is on now (#1540): for players who join during it and
+ * plugins that load during it. False, with 0 and false in the parameters,
+ * when none is; the countdown before midnight is not the show yet.
+ *
+ * @param midnight  unix time of the midnight the show is for
+ * @param preview   true for `sm_newyear preview` and every test: it must not count for anything
+ */
+native bool TitanSeasonal_GetNewYearShow(int &midnight, bool &preview);
+
+/**
+ * A New Year show started (at midnight, after its countdown) or ended. Called
+ * once for each, whatever ended it: its time, an admin, `titan_newyear 0`, a map
+ * change or an unload. After a map change or a reload the rest of the show
+ * starts again, for the same `midnight`. The MvM victory show never calls it.
+ *
+ * @param running   true: it started; false: it ended
+ * @param midnight  unix time of the midnight the show is for
+ * @param preview   true for `sm_newyear preview` and every test: it must not count for anything
+ */
+forward void TitanSeasonal_OnNewYearShow(bool running, int midnight, bool preview);
+
 public SharedPlugin __pl_titan_seasonal =
 {
 	name = TITAN_SEASONAL_LIBRARY,
@@ -59,5 +82,6 @@ public void __pl_titan_seasonal_SetNTVOptional()
 	MarkNativeAsOptional("TitanSeasonal_CanStartWeather");
 	MarkNativeAsOptional("TitanSeasonal_StartWeather");
 	MarkNativeAsOptional("TitanSeasonal_SpawnMusic");
+	MarkNativeAsOptional("TitanSeasonal_GetNewYearShow");
 }
 #endif

@@ -19,15 +19,17 @@
 // Modules (titan-seasonal/*.sp): globals, calendar, halloween, zombiemob, spells,
 // horde (and how its zombies die: zombieremains, zombiedeath, zombieblood, #1512), boss, sky,
 // weather (snow, fog, storm and ash, #1131, #1299), fools, rickmay, gamemodes,
-// the New Year countdown and show (newyear_pure, newyear, newyear_fx, newyear_show:
-// #1243, #1540), Merry Christmas in the sky on 25 December (christmas_pure,
+// the New Year countdown and show (newyear_pure, newyear, newyear_show: #1243,
+// #1540), the fireworks of that show and of an MvM victory (newyear_show_pure,
+// newyear_fx, newyear_volley: #1540), Merry Christmas in the sky on 25 December (christmas_pure,
 // christmas: #1611) and the MvM victory fireworks (fireworks_pure, fireworks,
 // fireworks_victory, victory: #1328, #1524). Natives
 // (include <titan/seasonal>): TitanSeasonal_CanStartWeather /
 // TitanSeasonal_StartWeather, the Weather Machine consumable of
-// titan-consumables (weather.sp, #1064, #1299), and TitanSeasonal_SpawnMusic, the
+// titan-consumables (weather.sp, #1064, #1299), TitanSeasonal_SpawnMusic, the
 // season's TF2 track in spawn rooms (spawntrack_pure, spawntrack: #162), which
-// titan-effects plays.
+// titan-effects plays, and TitanSeasonal_GetNewYearShow with its forward
+// TitanSeasonal_OnNewYearShow (newyear_show.sp).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -62,6 +64,7 @@
 
 #include "titan-seasonal/pure.sp"
 #include "titan-seasonal/newyear_pure.sp"
+#include "titan-seasonal/newyear_show_pure.sp"
 #include "titan-seasonal/christmas_pure.sp"
 #include "titan-seasonal/fireworks_pure.sp"
 #include "titan-seasonal/spawntrack_pure.sp"
@@ -83,9 +86,10 @@
 #include "titan-seasonal/fools.sp"
 #include "titan-seasonal/rickmay.sp"
 #include "titan-seasonal/gamemodes.sp"
+#include "titan-seasonal/newyear_fx.sp"
+#include "titan-seasonal/newyear_volley.sp"
 #include "titan-seasonal/fireworks.sp"
 #include "titan-seasonal/fireworks_victory.sp"
-#include "titan-seasonal/newyear_fx.sp"
 #include "titan-seasonal/newyear_show.sp"
 #include "titan-seasonal/newyear.sp"
 #include "titan-seasonal/christmas.sp"
@@ -107,6 +111,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanSeasonal_CanStartWeather", Native_CanStartWeather); // the Weather Machine of titan-consumables (weather.sp)
 	CreateNative("TitanSeasonal_StartWeather", Native_StartWeather);
 	CreateNative("TitanSeasonal_SpawnMusic", Native_SpawnMusic); // spawnmusic.sp of titan-effects
+	CreateNative("TitanSeasonal_GetNewYearShow", Native_GetNewYearShow); // newyear_show.sp
 	RegPluginLibrary(TITAN_SEASONAL_LIBRARY);
 	return APLRes_Success;
 }
@@ -227,7 +232,7 @@ public void OnPluginEnd()
 	ZombieMob_Restore();
 	ZombieRemains_OnPluginEnd(); // bodies, parts and the ragdoll count
 	TitanSpots_Cleanup(); // the spot finder's script entity
-	Fireworks_Stop(true, "stopped: plugin unloaded"); // no shell or particle left without its timer
+	Fireworks_Stop("stopped: plugin unloaded");
 	NewYear_OnPluginEnd(); // the sky clock and the show
 	Christmas_End(); // the letters in the sky
 	Weather_OnPluginEnd(); // the precipitation and our fog
