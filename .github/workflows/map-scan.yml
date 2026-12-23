@@ -1,0 +1,43 @@
+# Reads community MvM maps before anybody adds them (titantf/titan#703): downloads each one from the Steam Workshop or
+# GameBanana and says whether it has a navigation mesh, missions that fit it, and a version in the rotation already.
+# By hand only. Steps: game/tests/missions/map-scan.py. The files of the new, ready maps are the artifact `map-scan`.
+#   gh workflow run map-scan.yml -f ids="ws:3527250272 gb:74397"
+name: MvM map scan
+
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "ws:<Workshop id> or gb:<GameBanana mod id>, split by spaces"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: map-scan
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download and read the maps
+        env:
+          IDS: ${{ inputs.ids }}
+        run: |
+          set -euo pipefail
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -q
+          sudo apt-get install -y -q lib32gcc-s1 lib32stdc++6 unar
+          read -ra ids <<< "$IDS"
+          python3 game/tests/missions/map-scan.py "$RUNNER_TEMP/scan" "${ids[@]}"
+          head -c 900000 "$RUNNER_TEMP/scan/table.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: map-scan
+          path: ${{ runner.temp }}/scan
+          retention-days: 7

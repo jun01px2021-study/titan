@@ -13,6 +13,7 @@ machines ([#708](https://github.com/titantf/titan/issues/708)). Once started, it
 | `run.py` | Starts one fresh offline server per mission, reads its console, uploads the result and the log |
 | `mission-test.sp` | Plays a mission at 4 times speed |
 | `story-test.sp` | Plays a Machine Attacks story map (`mvm_ma_*`) to its own end |
+| `map-scan.py` | Before a map is added: downloads Workshop and GameBanana maps and lists their mesh, missions and version in the rotation. The workflow `map-scan.yml` runs it |
 | `report.py` | Reads the results. The workflow `mission-test.yml` runs it and posts the table |
 
 ## What a pass means
