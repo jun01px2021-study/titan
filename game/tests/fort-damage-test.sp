@@ -170,6 +170,94 @@ public void OnEntityCreated(int entity, const char[] classname)
 	SideQuestFortHits_OnEntityCreated(entity, classname);
 }
 
+/** What a test shot touches, for a weapon that does no damage. */
+public Action Shot_StartTouch(int shot, int other)
+{
+	char kind[40], name[40];
+	float at[3];
+	GetEntityClassname(shot, kind, sizeof(kind));
+	GetEntityClassname(other, name, sizeof(name));
+	GetEntPropVector(shot, Prop_Data, "m_vecAbsOrigin", at);
+	LogMessage("Fort test: %s touches %d %s at %.0f %.0f %.0f", kind, other, name, at[0], at[1], at[2]);
+	return Plugin_Continue;
+}
+
+public Action Timer_ShotAt(Handle timer, int ref)
+{
+	int shot = EntRefToEntIndex(ref);
+	if (shot == INVALID_ENT_REFERENCE)
+	{
+		return Plugin_Stop;
+	}
+	char kind[40];
+	float at[3], speed[3];
+	GetEntityClassname(shot, kind, sizeof(kind));
+	GetEntPropVector(shot, Prop_Data, "m_vecAbsOrigin", at);
+	GetEntPropVector(shot, Prop_Data, "m_vecAbsVelocity", speed);
+	LogMessage("Fort test: %s still there at %.0f %.0f %.0f, speed %.0f, move type %d, solid flags %d", kind, at[0], at[1], at[2],
+		GetVectorLength(speed), GetEntityMoveType(shot), GetEntProp(shot, Prop_Send, "m_usSolidFlags"));
+	return Plugin_Stop;
+}
+
+/** For each bot, in the middle of a phase: what its weapon does and what is in front of it. */
+public Action Timer_Look(Handle timer)
+{
+	float eye[3], angles[3], to[3], end[3];
+	static const float mins[3] = { -18.0, -18.0, -18.0 };
+	static const float maxs[3] = { 18.0, 18.0, 18.0 };
+	char name[40], line[40], hull[40];
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!IsClientInGame(client) || GetClientTeam(client) != SQ_TEAM_RED)
+		{
+			continue;
+		}
+		int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+		strcopy(name, sizeof(name), "no weapon");
+		int state = -1;
+		if (weapon > MaxClients)
+		{
+			GetEntityClassname(weapon, name, sizeof(name));
+			state = HasEntProp(weapon, Prop_Send, "m_iWeaponState") ? GetEntProp(weapon, Prop_Send, "m_iWeaponState") : -1;
+		}
+		GetClientEyePosition(client, eye);
+		GetClientEyeAngles(client, angles);
+		GetAngleVectors(angles, to, NULL_VECTOR, NULL_VECTOR);
+		ScaleVector(to, 330.0);
+		AddVectors(eye, to, to);
+		TR_TraceRayFilter(eye, to, MASK_SOLID, RayType_EndPoint, Trace_NotSelf, client);
+		HitName(line, sizeof(line));
+		TR_GetEndPosition(end);
+		float far = GetVectorDistance(eye, end);
+		TR_TraceHullFilter(eye, to, mins, maxs, MASK_SOLID, Trace_NotSelf, client);
+		HitName(hull, sizeof(hull));
+		TR_GetEndPosition(end);
+		LogMessage("Fort test: phase %d, class %d, alive %d, %s state %d, ammo %d, buttons %d, eyes %.0f up, pitch %.0f: line %s at %.0f, hull %s at %.0f",
+			g_iPhase, TF2_GetPlayerClass(client), IsPlayerAlive(client), name, state, GetEntProp(client, Prop_Data, "m_iAmmo", _, 1),
+			GetClientButtons(client), eye[2] - g_flSpot[SQ_TEAM_BLU][2], angles[0], line, far, hull, GetVectorDistance(eye, end));
+	}
+	return Plugin_Stop;
+}
+
+public bool Trace_NotSelf(int entity, int mask, int self) { return entity != self; }
+
+void HitName(char[] out, int maxlen)
+{
+	int hit = TR_DidHit() ? TR_GetEntityIndex() : -1;
+	if (hit < 0)
+	{
+		strcopy(out, maxlen, "nothing");
+	}
+	else if (hit > 0 && (hit == EntRefToEntIndex(g_iSqFortRef[SQ_TEAM_RED]) || hit == EntRefToEntIndex(g_iSqFortRef[SQ_TEAM_BLU])))
+	{
+		strcopy(out, maxlen, "fort");
+	}
+	else
+	{
+		GetEntityClassname(hit, out, maxlen);
+	}
+}
+
 /** A shot of `team` from between two bots, 150 from the enemy's fort, straight at it. */
 void Shoot(int team, const char[] kind)
 {
@@ -200,7 +288,15 @@ void Shoot(int team, const char[] kind)
 	{
 		SetEntDataFloat(shot, GetEntSendPropOffs(shot, "m_iDeflected", true) + 4, 60.0);
 	}
+	SDKHook(shot, SDKHook_StartTouch, Shot_StartTouch);
 	TeleportEntity(shot, at, angles, speed);
+	CreateTimer(0.5, Timer_ShotAt, EntIndexToEntRef(shot));
+	float to[3];
+	to = g_flSpot[SideQuest_Enemy(team)];
+	to[2] = at[2];
+	TR_ClipRayToEntity(at, to, MASK_SOLID, RayType_EndPoint, EntRefToEntIndex(g_iSqFortRef[SideQuest_Enemy(team)]));
+	LogMessage("Fort test: %s starts at %.0f %.0f %.0f, the fort %s on its way at %.0f of 150", kind, at[0], at[1], at[2],
+		TR_DidHit() ? "is" : "is not", TR_GetFraction() * 150.0);
 }
 
 void SwapForts()
@@ -277,6 +373,7 @@ public Action Timer_Phase(Handle timer)
 			Place(client, count[GetClientTeam(client)]++);
 		}
 	}
+	CreateTimer(PHASE_SECONDS / 2.0, Timer_Look, _, TIMER_FLAG_NO_MAPCHANGE);
 	LogMessage("Fort test: phase %d with %d RED and %d BLU bots", g_iPhase, count[SQ_TEAM_RED], count[SQ_TEAM_BLU]);
 	return Plugin_Continue;
 }
@@ -316,7 +413,7 @@ void Place(int client, int index)
 	TR_GetEndPosition(at);
 	at[0] += Cosine(turn) * 32.0;
 	at[1] += Sine(turn) * 32.0;
-	at[2] = g_flSpot[team][2] + 2.0;
+	at[2] = g_flSpot[team][2]; // the bot looks along this same level line (OnPlayerRunCmd)
 	// Nine bots at one fort stand in each other's way: a melee swing, a syringe or an arrow would hit the next bot.
 	SetEntProp(client, Prop_Send, "m_usSolidFlags", GetEntProp(client, Prop_Send, "m_usSolidFlags") | BOT_NOT_SOLID);
 	TeleportEntity(client, at, NULL_VECTOR, { 0.0, 0.0, 0.0 });
@@ -333,7 +430,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	float eye[3], to[3];
 	GetClientEyePosition(client, eye);
 	to = g_flSpot[SideQuest_Enemy(GetClientTeam(client))];
-	to[2] = eye[2] - 5.0; // the fort is 180 high: level, so a melee weapon reaches it
+	to[2] = eye[2]; // level, the line Place() measured: a melee weapon reaches the fort
 	SubtractVectors(to, eye, to);
 	GetVectorAngles(to, angles);
 	if (g_iSlot == 0 && TF2_GetPlayerClass(client) == TFClass_DemoMan)
