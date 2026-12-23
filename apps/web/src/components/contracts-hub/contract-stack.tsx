@@ -114,8 +114,8 @@ export function ContractStack({
 						<ChevronLeftIcon />
 					</Button>
 					<p
-						aria-live="polite"
 						className="min-w-16 text-center text-muted-foreground text-sm tabular-nums"
+						role="status"
 					>
 						<span className="sr-only">{name}, </span>
 						{front + 1} of {count}

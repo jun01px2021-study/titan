@@ -184,7 +184,7 @@ export function ActiveContract({
 					light="none"
 					title="Active Contract"
 				/>
-				<div className="grid min-h-28 place-items-center rounded-2xl border-2 border-dashed px-4 py-6 text-center sm:min-h-36">
+				<div className="grid min-h-28 place-items-center rounded-2xl bg-tint px-4 py-6 text-center sm:min-h-36">
 					<p className="font-display font-extrabold text-muted-foreground text-xl uppercase leading-none">
 						No contract selected yet
 					</p>
