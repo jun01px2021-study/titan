@@ -437,8 +437,8 @@ sv_allowdownload 0
 sv_downloadurl "https://zeus.titan.tf/tf/"
 sv_allow_point_servercommand "disallow"
 // RCON is TCP on the game port: the cloud firewall must not allow TCP there. This line only spares
-// local scripts from failed-login bans; it does not limit where RCON is accepted from.
-sv_rcon_whitelist_address "127.0.0.1"
+// this machine's own address from failed-login bans (a ban also stops players.py); it does not limit where RCON is accepted from.
+sv_rcon_whitelist_address "$(python3 "$G/server/players.py" address 2>/dev/null || echo 127.0.0.1)"
 sv_rcon_maxfailures 5
 sv_rcon_minfailures 3
 sv_rcon_minfailuretime 30
