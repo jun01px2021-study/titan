@@ -13,8 +13,7 @@
 //   (common/entity.inc) counts it as used, so cosmetic and loot spawns stop
 //   while the real table is still safe;
 // - refuses new short-lived entities (projectiles, drops, ragdolls, effects:
-//   CEntityFactoryDictionary::Create returns nothing, which their creators
-//   check for) while fewer than EDICTS_BLOCK_MARGIN edicts are really free.
+//   CreateEntityByName returns nothing, which their creators check for) while fewer than EDICTS_BLOCK_MARGIN edicts are really free.
 //   Other classes are never refused: the game uses some of them without a
 //   check and crashes (a map light's beam during a round restart, a sprite
 //   trail on a Demoman's charge). Edict Limiter's own block
@@ -27,6 +26,11 @@
 //   the spellbook takes the charge before it makes the projectile, so a refused
 //   cast was a lost spell with nothing to see (no skeletons, no Monoculus, #978).
 //   A cast makes only a handful, against the EDICTS_BLOCK_MARGIN of room;
+// - lets the engine reuse the recently freed edicts at once while fewer than
+//   EDICTS_REUSE_FREE are really free (checked in ED_Alloc itself), the way the game does after a round's map
+//   cleanup. The second's wait only protects how a client blends one object into
+//   the next; without this a full round start on a Slender map stopped the server
+//   with 1,155 in use and 893 waiting (#1289);
 // - never lets a running map lose its world entity (UTIL_Remove on entity 0).
 //   The game rules go with it and the next frame crashes;
 // - removes dropped weapons and ammo packs while fewer than
@@ -42,6 +46,8 @@
 #define EDICTS_LOCK_TICKS 13
 // Room kept for the classes that are never refused.
 #define EDICTS_BLOCK_MARGIN 256
+// Below this many really free, waiting edicts are handed out again at once.
+#define EDICTS_REUSE_FREE 128
 #define EDICTS_SWEEP_FREE 640
 #define EDICTS_SWEEP_MAX 16
 #define EDICTS_LOG_EVERY 300
@@ -55,6 +61,7 @@ int g_iEdLockedNow;
 // Off from map end to map start: the teardown frees every edict at once.
 bool g_bEdLive;
 bool g_bEdBlock;
+bool g_bEdReuse;
 bool g_bEdWorldGuard;
 Address g_pEdWorld;
 int g_iEdWorldSaves;
@@ -65,6 +72,8 @@ int g_iEdMaxUsed;
 int g_iEdSwept;
 int g_iEdRefused;
 int g_iEdTightTicks;
+int g_iEdReuses;
+Handle g_hEdReuse;
 ConVar g_cvEdLocked;
 StringMap g_smEdRefuse;
 
@@ -94,7 +103,10 @@ void Edicts_Init()
 	Edicts_HookCreate();
 }
 
-/** Detours the engine's entity factory so spawns can be refused near the limit. */
+/**
+ * Detours the creation of entities, so spawns can be refused near the limit, and
+ * of edicts, so the waiting ones are handed out before the engine gives up.
+ */
 static void Edicts_HookCreate()
 {
 	if (GetFeatureStatus(FeatureType_Native, "DynamicDetour.FromConf") != FeatureStatus_Available)
@@ -108,8 +120,19 @@ static void Edicts_HookCreate()
 		LogError("Edict guard: gamedata tf2.titan missing, spawns are not refused near the limit");
 		return;
 	}
-	DynamicDetour detour = DynamicDetour.FromConf(conf, "CEntityFactoryDictionary::Create");
+	DynamicDetour detour = DynamicDetour.FromConf(conf, "CreateEntityByName");
+	DynamicDetour alloc = DynamicDetour.FromConf(conf, "ED_Alloc");
 	DynamicDetour remove = DynamicDetour.FromConf(conf, "UTIL_Remove");
+	StartPrepSDKCall(SDKCall_Static);
+	if (PrepSDKCall_SetFromConf(conf, SDKConf_Signature, "ED_AllowImmediateReuse"))
+	{
+		g_hEdReuse = EndPrepSDKCall();
+	}
+	g_bEdReuse = g_hEdReuse != null && alloc != null && alloc.Enable(Hook_Pre, Detour_EdictsAlloc);
+	if (!g_bEdReuse)
+	{
+		LogError("Edict guard: ED_Alloc not hooked or ED_AllowImmediateReuse not found, a burst of freed edicts can still fill the server");
+	}
 	delete conf;
 	g_bEdWorldGuard = remove != null && remove.Enable(Hook_Pre, Detour_EdictsRemove);
 	if (!g_bEdWorldGuard)
@@ -118,13 +141,32 @@ static void Edicts_HookCreate()
 	}
 	if (detour == null || !detour.Enable(Hook_Pre, Detour_EdictsCreate))
 	{
-		LogError("Edict guard: CEntityFactoryDictionary::Create not hooked, spawns are not refused near the limit");
+		LogError("Edict guard: CreateEntityByName not hooked, spawns are not refused near the limit");
 		return;
 	}
 	g_bEdBlock = true;
 }
 
-public MRESReturn Detour_EdictsCreate(Address factory, DHookReturn result, DHookParam params)
+/** Before the engine looks for a free edict: near the limit, the waiting ones count as free. */
+public MRESReturn Detour_EdictsAlloc(DHookReturn result, DHookParam params)
+{
+	if (!g_bEdLive || g_iEdLockedNow <= 0
+		|| GetMaxEntities() - GetEntityCount() - g_iEdLockedNow >= EDICTS_REUSE_FREE)
+	{
+		return MRES_Ignored;
+	}
+	SDKCall(g_hEdReuse);
+	for (int i = 0; i < EDICTS_LOCK_TICKS; i++)
+	{
+		g_iEdFreed[i] = 0;
+	}
+	g_iEdLockedNow = 0;
+	Edicts_Publish(0);
+	g_iEdReuses++;
+	return MRES_Ignored;
+}
+
+public MRESReturn Detour_EdictsCreate(DHookReturn result, DHookParam params)
 {
 	if (!g_bEdLive || GetMaxEntities() - GetEntityCount() - g_iEdLockedNow >= EDICTS_BLOCK_MARGIN)
 	{
@@ -169,7 +211,7 @@ void Edicts_OnMapStart()
 	{
 		g_iEdFreed[i] = 0;
 	}
-	g_iEdPeak = g_iEdPeakUsed = g_iEdPeakLocked = g_iEdMaxUsed = g_iEdSwept = g_iEdRefused = g_iEdTightTicks = 0;
+	g_iEdPeak = g_iEdPeakUsed = g_iEdPeakLocked = g_iEdMaxUsed = g_iEdSwept = g_iEdRefused = g_iEdTightTicks = g_iEdReuses = 0;
 	g_iEdLockedNow = 0;
 	Edicts_Publish(0);
 	g_bEdLive = true;
@@ -182,8 +224,8 @@ void Edicts_OnMapEnd()
 	Edicts_Publish(0);
 	// The recently freed count is an upper bound: round restarts free and
 	// refill hundreds of edicts at once, so the busiest moment can pass the limit.
-	LogMessage("Edicts on this map: up to %d of %d in use; busiest moment %d in use + %d recently freed; %d s near the limit, %d drops cleared, %d spawns refused",
-		g_iEdMaxUsed, GetMaxEntities(), g_iEdPeakUsed, g_iEdPeakLocked, g_iEdTightTicks / 10, g_iEdSwept, g_iEdRefused);
+	LogMessage("Edicts on this map: up to %d of %d in use; busiest moment %d in use + %d recently freed; %d s near the limit, %d drops cleared, %d spawns refused, %d early reuses",
+		g_iEdMaxUsed, GetMaxEntities(), g_iEdPeakUsed, g_iEdPeakLocked, g_iEdTightTicks / 10, g_iEdSwept, g_iEdRefused, g_iEdReuses);
 }
 
 void Edicts_OnPluginEnd()
@@ -270,9 +312,10 @@ int Edicts_Sweep(int max)
 
 public Action Command_Edicts(int client, int args)
 {
-	ReplyToCommand(client, TITAN_TAG_PLAIN ... "Edicts: %d in use, %d recently freed, %d free of %d. Most in use this map: %d. Spawn guard: %s, %d refused this map. World guard: %s, %d removals stopped.",
+	ReplyToCommand(client, TITAN_TAG_PLAIN ... "Edicts: %d in use, %d recently freed, %d free of %d. Most in use this map: %d. Spawn guard: %s, %d refused this map. Early reuse: %s, %d this map. World guard: %s, %d removals stopped.",
 		g_iEdUsed, g_iEdLocked, GetMaxEntities() - g_iEdUsed - g_iEdLocked, GetMaxEntities(), g_iEdMaxUsed,
 		g_bEdBlock ? "on" : "off (see the error log)", g_iEdRefused,
+		g_bEdReuse ? "on" : "off (see the error log)", g_iEdReuses,
 		g_bEdWorldGuard ? "on" : "off (see the error log)", g_iEdWorldSaves);
 	return Plugin_Handled;
 }

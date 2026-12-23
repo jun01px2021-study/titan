@@ -422,25 +422,23 @@ and `clientprefs adminhelp` in `TITAN_SM_STOCK`. setup.sh looks for a name in `p
 then `plugins/disabled/`, then `plugins/disabled/archive/multi-mod/`, `archive/aot/`,
 `archive/hub-aot/` and `archive/hub-dev/`. `!mm` and `!skin` belong to titan-cosmetics (#1486). `trailgun` needs
 the VPhysics extension: setup-addons.sh installs the pinned build (gaejuck/vphysics v1.0.0-r100) when the
-list names it. `GiveBotsMoreWeapons` stays always-on: some mode configs unload it for their map.
+list names it. `GiveBotsMoreWeapons` stays always-on: some mode configs, Slender Fortress too, unload it for their map.
 
 ### Edict guard
 
-The engine has 2048 edicts and hands a freed one out again only about a second later. On x1000,
-rockets, pipes, syringes, ragdolls and drops can free several hundred a second, so a full server can
-crash with `ED_Alloc: no free edicts` while far fewer are in use (a 32-player bot test did, titantf/titan#730).
-`titan-server` counts the edicts freed in the last 1.3 s and publishes the number as
-`titan_edicts_locked`: `Titan_EntityRoom()` counts them as used, so Titan's cosmetic and loot spawns
-stop early. While fewer than 256 edicts are really free it refuses new projectiles, drops, ragdolls
-and effects (a DHooks detour of `CEntityFactoryDictionary::Create`, in the `tf2.titan` gamedata), and
-it clears dropped weapons and ammo packs while fewer than 640 are free. Other classes are never
-refused: the game uses some without a check and crashes (a map light's beam during a round restart,
-the sprite trail of a Demoman's charge). Edict Limiter's own spawn block never triggers on our servers, so do not rely on `ed_lowedict_block_threshold`.
-`sm_edicts` shows the numbers and the refused spawns; each map's highest use is in the SourceMod
-log (`Edicts on this map: up to ...`). Titan's own cosmetic and loot spawns stop earlier, at 400
-free (`TITAN_ENTITY_RESERVE`), so that room stays for the game. Every 5 s it also removes loadout
-weapons nobody holds (`titan_fix_orphan_weapons`, titantf/titan#39): a player the engine cannot hand
-a weapon to leaves one in the world on every spawn and resupply.
+The engine has 2048 edicts and hands a freed one out again only about a second later. On x1000, rockets,
+drops and ragdolls free several hundred a second, and a full Slender round start had 1,155 in use and 893
+waiting: a crash with `ED_Alloc: no free edicts` (titantf/titan#730, titantf/titan#1289). `titan-server` publishes the
+count freed in the last 1.3 s as `titan_edicts_locked`, which `Titan_EntityRoom()` counts as used: Titan's
+own cosmetic and loot spawns stop at 400 free (`TITAN_ENTITY_RESERVE`). Under 640 free it clears dropped
+weapons and ammo packs. Under 256 it refuses new projectiles, drops, ragdolls and effects (a detour of
+`CreateEntityByName`; one on `CEntityFactoryDictionary::Create` is never reached, CBaseNPC replaces it). Other
+classes are never refused: the game uses some without a check and crashes. Under 128 the engine may hand out
+the waiting ones at once (a detour of `ED_Alloc` that calls `ED_AllowImmediateReuse`). Edict Limiter's own
+spawn block never triggers here, so do not rely on `ed_lowedict_block_threshold`. `sm_edicts` shows the numbers;
+each map's highest use is in the SourceMod log (`Edicts on this map: up to ...`). Every 5 s it also removes
+loadout weapons nobody holds (`titan_fix_orphan_weapons`, titantf/titan#39): a player the engine cannot hand a
+weapon to leaves one in the world on every spawn and resupply.
 `tf2-comp-fixes` has every fix off by default. `tf_econ_data` and `tf2items_giveweapon` stay out of the
 list: `unload_gamemodes.cfg` loads the first on every map (TF2 loadouts, titantf/titan#1726), the mode configs the second.
 

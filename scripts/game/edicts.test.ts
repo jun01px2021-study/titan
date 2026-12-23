@@ -27,14 +27,28 @@ describe("edict watchdog", () => {
 		const edicts = read("titan-server/edicts.sp");
 		expect(edicts).toContain('"titan_edicts_locked"');
 		expect(edicts).toContain(
-			'DynamicDetour.FromConf(conf, "CEntityFactoryDictionary::Create")'
+			'DynamicDetour.FromConf(conf, "CreateEntityByName")'
 		);
 		expect(edicts).toContain('strncmp(classname, "tf_projectile_", 14)');
 		const gamedata = readFileSync(
 			join(SCRIPTING, "..", "gamedata", "tf2.titan.txt"),
 			"utf8"
 		);
-		expect(gamedata).toContain("@_ZN24CEntityFactoryDictionary6CreateEPKc");
+		expect(gamedata).toContain("@_Z18CreateEntityByNamePKci");
+		// CBaseNPC replaces this one: a detour there is never reached (#1289).
+		expect(gamedata).not.toContain("@_ZN24CEntityFactoryDictionary6Create");
+	});
+
+	test("the engine hands out waiting edicts before it gives up (#1289)", () => {
+		const edicts = read("titan-server/edicts.sp");
+		expect(edicts).toContain("alloc.Enable(Hook_Pre, Detour_EdictsAlloc)");
+		expect(edicts).toContain("SDKCall(g_hEdReuse);");
+		const gamedata = readFileSync(
+			join(SCRIPTING, "..", "gamedata", "tf2.titan.txt"),
+			"utf8"
+		);
+		expect(gamedata).toContain("@_Z8ED_Alloci");
+		expect(gamedata).toContain("@_Z22ED_AllowImmediateReusev");
 	});
 
 	test("Titan_EntityRoom counts recently freed edicts as used", () => {

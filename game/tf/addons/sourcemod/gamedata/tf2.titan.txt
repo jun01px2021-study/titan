@@ -5,17 +5,39 @@
 		"Functions"
 		{
 			// titan-server edict guard (#730): refuses spawns near the edict limit.
-			"CEntityFactoryDictionary::Create"
+			// Not CEntityFactoryDictionary::Create: CBaseNPC replaces it, so a
+			// detour there is never reached (#1289).
+			"CreateEntityByName"
 			{
-				"signature"	"CEntityFactoryDictionary::Create"
-				"callconv"	"thiscall"
+				"signature"	"CreateEntityByName"
+				"callconv"	"cdecl"
 				"return"	"int"
-				"this"		"address"
+				"this"		"ignore"
 				"arguments"
 				{
-					"pClassName"
+					"className"
 					{
 						"type"	"charptr"
+					}
+					"iForceEdictIndex"
+					{
+						"type"	"int"
+					}
+				}
+			}
+
+			// titan-server edict guard (#1289): every edict the engine hands out.
+			"ED_Alloc"
+			{
+				"signature"	"ED_Alloc"
+				"callconv"	"cdecl"
+				"return"	"int"
+				"this"		"ignore"
+				"arguments"
+				{
+					"iForceEdictIndex"
+					{
+						"type"	"int"
 					}
 				}
 			}
@@ -241,11 +263,23 @@
 		
 		"Signatures"
 		{
-			"CEntityFactoryDictionary::Create"
+			"CreateEntityByName"
 			{
 				"library"	"server"
-				"windows"	"\x55\x8B\xEC\x8B\x01\x56\x8B\x75\x08\x56\xFF\x50\x0C"
-				"linux"		"@_ZN24CEntityFactoryDictionary6CreateEPKc"
+				"linux"		"@_Z18CreateEntityByNamePKci"
+			}
+
+			// titan-server edict guard (#1289).
+			"ED_Alloc"
+			{
+				"library"	"engine"
+				"linux"		"@_Z8ED_Alloci"
+			}
+
+			"ED_AllowImmediateReuse"
+			{
+				"library"	"engine"
+				"linux"		"@_Z22ED_AllowImmediateReusev"
 			}
 			
 			"UTIL_Remove"
