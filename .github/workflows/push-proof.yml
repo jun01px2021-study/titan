@@ -192,6 +192,9 @@ jobs:
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           (yes || true) | "$tools/sdkmanager" --licenses > /dev/null
           "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          # avdmanager and the emulator look for the phone in different folders unless told.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$tools/avdmanager" create avd --name proof --package "$IMAGE" --device pixel_6
           log="$RUNNER_TEMP/emulator.log"
           nohup "$ANDROID_HOME/emulator/emulator" -avd proof -no-window -no-audio -no-boot-anim \

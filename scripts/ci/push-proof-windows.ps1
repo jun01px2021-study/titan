@@ -5,6 +5,7 @@
 #   minimize | minimized     the launcher's window; prints True or False
 #   toasts <app id> <title>  how many of its notifications Windows has
 #   click <title>            the notification, with the real mouse
+#   clear <app id>           takes its notifications away, closes the centre
 #   shot <file>              a picture of the whole screen
 param([Parameter(Mandatory)][string]$Do, [string]$First, [string]$Second)
 $ErrorActionPreference = 'Stop'
@@ -58,6 +59,13 @@ public static class Proof {
     mouse_event(4, 0, 0, 0, UIntPtr.Zero);
   }
 
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string kind, string title);
+
+  public static void Escape() {
+    keybd_event(0x1B, 0, 0, UIntPtr.Zero);
+    keybd_event(0x1B, 0, 2, UIntPtr.Zero);
+  }
+
   // Win+N: the notification centre.
   public static void OpenCentre() {
     keybd_event(0x5B, 0, 0, UIntPtr.Zero);
@@ -74,20 +82,65 @@ function Get-LauncherWindow {
   $app.MainWindowHandle
 }
 
-# The words of a notification on the screen, only in the windows of Windows
-# itself: a page can have the same words.
-function Find-Toast([string]$title) {
+# The windows of Windows itself: a page can have the same words. The
+# notification centre is asked for by name too, as it is not always in the list.
+function Get-ShellWindow {
   $element = [Windows.Automation.AutomationElement]
-  $named = [Windows.Automation.PropertyCondition]::new($element::NameProperty, $title)
   foreach ($window in $element::RootElement.FindAll('Children', [Windows.Automation.Condition]::TrueCondition)) {
     try {
       $process = (Get-Process -Id $window.Current.ProcessId).ProcessName
-      if ($process -notin 'ShellExperienceHost', 'ShellHost', 'explorer') { continue }
-      $hit = $window.FindFirst('Descendants', $named)
-      if ($hit -and -not $hit.Current.IsOffscreen -and -not $hit.Current.BoundingRectangle.IsEmpty) { return $hit.Current.BoundingRectangle }
+      if ($process -in 'ShellExperienceHost', 'ShellHost', 'explorer') { $window }
     } catch {
       # A window that closed while it was read.
       continue
+    }
+  }
+  $centre = [Proof]::FindWindow('Windows.UI.Core.CoreWindow', 'Notification Center')
+  if ($centre -ne [IntPtr]::Zero) { $element::FromHandle($centre) }
+}
+
+# Every named thing in a window, also what screen readers skip.
+function Get-Named($window) {
+  $element = [Windows.Automation.AutomationElement]
+  $cache = [Windows.Automation.CacheRequest]::new()
+  $cache.TreeFilter = [Windows.Automation.Automation]::RawViewCondition
+  $cache.Add($element::NameProperty)
+  $cache.Add($element::BoundingRectangleProperty)
+  $cache.Add($element::IsOffscreenProperty)
+  $active = $cache.Activate()
+  try {
+    foreach ($item in $window.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)) {
+      if ($item.Cached.Name) { $item.Cached }
+    }
+  } finally {
+    $active.Dispose()
+  }
+}
+
+# The smallest thing with the title in its name. With the centre open, what
+# Windows calls off the screen counts too: it says so of things that show.
+function Find-Toast([string]$title, [bool]$centreOpen) {
+  $hits = foreach ($window in Get-ShellWindow) {
+    try {
+      Get-Named $window | Where-Object {
+        $_.Name.Contains($title) -and -not $_.BoundingRectangle.IsEmpty -and $_.BoundingRectangle.Width -gt 0 -and
+        ($centreOpen -or -not $_.IsOffscreen)
+      }
+    } catch {
+      continue
+    }
+  }
+  $hits | ForEach-Object BoundingRectangle | Sort-Object { $_.Width * $_.Height } | Select-Object -First 1
+}
+
+# What was there instead, for the log of a run that failed.
+function Write-Shell {
+  foreach ($window in Get-ShellWindow) {
+    try {
+      $names = @(Get-Named $window | ForEach-Object Name | Select-Object -Unique -First 40) -join ' | '
+      [Console]::Error.WriteLine("window '$($window.Current.Name)' $($window.Current.ClassName): $names")
+    } catch {
+      [Console]::Error.WriteLine("a window can't be read: $_")
     }
   }
 }
@@ -121,18 +174,26 @@ switch ($Do) {
   'click' {
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, WindowsBase
     $where = 'on the screen'
-    $place = Find-Toast $First
+    $place = Find-Toast $First $false
     if (-not $place) {
       $where = 'in the notification centre'
       [Proof]::OpenCentre()
       for ($try = 0; $try -lt 10 -and -not $place; $try++) {
         Start-Sleep 1
-        $place = Find-Toast $First
+        $place = Find-Toast $First $true
       }
     }
-    if (-not $place) { throw 'the notification is nowhere on the screen' }
+    if (-not $place) {
+      Write-Shell
+      throw 'the notification is nowhere on the screen'
+    }
     [Proof]::Click([int]($place.X + $place.Width / 2), [int]($place.Y + $place.Height / 2))
     $where
+  }
+  'clear' {
+    [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+    [Windows.UI.Notifications.ToastNotificationManager]::History.Clear($First)
+    [Proof]::Escape()
   }
   'shot' {
     Add-Type -AssemblyName System.Drawing, System.Windows.Forms

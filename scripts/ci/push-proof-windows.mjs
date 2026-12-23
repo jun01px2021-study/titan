@@ -56,6 +56,17 @@ function start(program, args = []) {
 	spawn(program, args, { detached: true, stdio: "ignore" }).unref();
 }
 
+/** Clicks that failed: the run goes on, and ends red with all of them. */
+const missed = [];
+async function clicking(name, run) {
+	try {
+		await run();
+	} catch (error) {
+		missed.push(`${name}: ${error.message}`);
+		await shot(`${name}-failed`).catch(() => undefined);
+	}
+}
+
 async function closedTab(chrome, thread) {
 	await turnOn(chrome, { look: () => shot("windows-1-turned-on") });
 	await reply(thread, "Answer while the tab is closed.");
@@ -68,11 +79,14 @@ async function closedTab(chrome, thread) {
 	await shot("windows-2-tab-closed");
 	await exactlyOne("Chrome's notification", () => toasts(CHROME_ID));
 	proven("Windows, Chrome: one notification with the site's tab closed");
-	const where = await windows(["click", TITLE]);
-	await opened(chrome, thread.page);
-	await sleep(4000);
-	await shot("windows-3-clicked");
-	proven(`Windows, Chrome: a click on it (${where}) opened the thread`);
+	await clicking("windows-3-clicked", async () => {
+		const where = await windows(["click", TITLE]);
+		await opened(chrome, thread.page);
+		await sleep(4000);
+		await shot("windows-3-clicked");
+		proven(`Windows, Chrome: a click on it (${where}) opened the thread`);
+	});
+	await windows(["clear", CHROME_ID]);
 }
 
 /** The launcher players install, on this run's site and signed in there. */
@@ -131,15 +145,17 @@ async function minimizedLauncher(chrome, thread) {
 		throw new Error("Chrome showed the launcher's notification too");
 	}
 	proven("Windows: Chrome stays quiet while the launcher runs");
-	const where = await windows(["click", TITLE]);
-	await launcherShows(launcher, thread.page);
-	await until(
-		"the launcher's window",
-		async () => (await windows(["minimized"])) === "False"
-	);
-	await sleep(6000);
-	await shot("windows-6-launcher-clicked");
-	proven(`Windows, launcher: a click on it (${where}) opened the thread`);
+	await clicking("windows-6-launcher-clicked", async () => {
+		const where = await windows(["click", TITLE]);
+		await launcherShows(launcher, thread.page);
+		await until(
+			"the launcher's window",
+			async () => (await windows(["minimized"])) === "False"
+		);
+		await sleep(6000);
+		await shot("windows-6-launcher-clicked");
+		proven(`Windows, launcher: a click on it (${where}) opened the thread`);
+	});
 }
 
 await prove(async () => {
@@ -161,6 +177,11 @@ await prove(async () => {
 		await minimizedLauncher(chrome, thread);
 	} catch (error) {
 		await shot("windows-failed").catch(() => undefined);
-		throw error;
+		throw new Error([...missed, error.message].join("\n"), {
+			cause: error,
+		});
+	}
+	if (missed.length > 0) {
+		throw new Error(missed.join("\n"));
 	}
 });
