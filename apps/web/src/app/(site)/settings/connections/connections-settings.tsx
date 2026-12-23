@@ -32,6 +32,7 @@ import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { ContributorBadge } from "@/components/social/contributor-badge";
 import { api } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
+import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 const KEY = ["core", "connections"] as const;
@@ -135,6 +136,16 @@ const TITLE_SAVED: Record<ContributorTitleMode, string> = {
 	off: "You don't wear the Contributor title",
 };
 
+const TITLE_VIEWS = [
+	instantView<Connections, ContributorTitleMode>({
+		queryKey: KEY,
+		show: (data, contributorTitle) => ({
+			...data,
+			github: data.github && { ...data.github, contributorTitle },
+		}),
+	}),
+];
+
 /** Where a Contributor wears the title; a row only for a Contributor. */
 function ContributorTitleRow({
 	github,
@@ -142,14 +153,18 @@ function ContributorTitleRow({
 	github: NonNullable<Connections["github"]>;
 }) {
 	const queryClient = useQueryClient();
-	const save = useMutation({
-		mutationFn: (contributorTitle: ContributorTitleMode) =>
-			api.patch("/api/core/settings/connections/github", { contributorTitle }),
-		onError: (failure) => toast.error(errorMessage(failure)),
-		onSuccess: async (_result, contributorTitle) => {
+	const save = useInstantSave<ContributorTitleMode, unknown>({
+		failed: () => "Contributor title was not changed",
+		onSaved: (_result, contributorTitle) => {
 			toast.success(TITLE_SAVED[contributorTitle]);
-			await queryClient.invalidateQueries({ queryKey: KEY });
 		},
+		refresh: () => {
+			queryClient.invalidateQueries({ queryKey: KEY });
+		},
+		save: (contributorTitle) =>
+			api.patch("/api/core/settings/connections/github", { contributorTitle }),
+		scope: KEY,
+		views: TITLE_VIEWS,
 	});
 	if (github.contributions.length === 0) {
 		return null;
@@ -166,18 +181,31 @@ function ContributorTitleRow({
 			<OptionSelect
 				aria-label="Contributor title"
 				className="min-w-64"
-				disabled={save.isPending}
 				onChange={(next) => save.mutate(contributorTitleMode(String(next)))}
 				options={TITLE_OPTIONS}
-				value={
-					save.isPending && save.variables
-						? save.variables
-						: github.contributorTitle
-				}
+				value={github.contributorTitle}
 			/>
 		</SettingRow>
 	);
 }
+
+interface Visibility {
+	provider: LinkedAccountProvider;
+	showOnProfile: boolean;
+}
+
+const VISIBILITY_VIEWS = [
+	instantView<Connections, Visibility>({
+		queryKey: KEY,
+		show: (data, { provider, showOnProfile }) =>
+			provider === "github"
+				? { ...data, github: data.github && { ...data.github, showOnProfile } }
+				: {
+						...data,
+						discord: data.discord && { ...data.discord, showOnProfile },
+					},
+	}),
+];
 
 function LinkedAccountRow({
 	account,
@@ -202,20 +230,24 @@ function LinkedAccountRow({
 			await queryClient.invalidateQueries({ queryKey: KEY });
 		},
 	});
-	const visibility = useMutation({
-		mutationFn: (showOnProfile: boolean) =>
-			api.patch(`/api/core/settings/connections/${provider}`, {
-				showOnProfile,
-			}),
-		onError: (failure) => toast.error(errorMessage(failure)),
-		onSuccess: async (_result, showOnProfile) => {
+	const visibility = useInstantSave<Visibility, unknown>({
+		failed: () => `${name} was not changed`,
+		onSaved: (_result, { showOnProfile }) => {
 			toast.success(
 				showOnProfile
 					? `${name} is shown on your profile`
 					: `${name} is hidden from your profile`
 			);
-			await queryClient.invalidateQueries({ queryKey: KEY });
 		},
+		refresh: () => {
+			queryClient.invalidateQueries({ queryKey: KEY });
+		},
+		save: ({ provider: which, showOnProfile }) =>
+			api.patch(`/api/core/settings/connections/${which}`, {
+				showOnProfile,
+			}),
+		scope: KEY,
+		views: VISIBILITY_VIEWS,
 	});
 	// A provider without keys on this server has no row, unless already linked
 	// (so it can still be disconnected).
@@ -245,9 +277,11 @@ function LinkedAccountRow({
 					>
 						<Switch
 							checked={canShow && account.showOnProfile}
-							disabled={!canShow || visibility.isPending}
+							disabled={!canShow}
 							id={switchId}
-							onCheckedChange={(next) => visibility.mutate(next)}
+							onCheckedChange={(showOnProfile) =>
+								visibility.mutate({ provider, showOnProfile })
+							}
 						/>
 						Show on profile
 					</label>

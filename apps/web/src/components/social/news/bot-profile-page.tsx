@@ -33,7 +33,10 @@ export function BotProfilePage({
 				<BotProfileView
 					mutePending={mute.isPending}
 					onMuteChange={(muted) => mute.mutate({ bot: shown.bot, muted })}
-					profile={shown}
+					profile={
+						// What was just picked shows while it is being saved (#1533).
+						mute.isPending ? { ...shown, muted: mute.variables.muted } : shown
+					}
 					renderPost={(post) => <PostCard key={post.id} post={post} />}
 					signedIn={Boolean(me.data)}
 				/>

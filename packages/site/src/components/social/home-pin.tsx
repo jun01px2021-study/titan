@@ -14,7 +14,7 @@ import type { FeedPost } from "./types";
  * feed list is read again afterwards (also the ones Back and Forward show),
  * so no tab keeps an old pin, and so are the pages the server drew: the
  * post's own page and the dialog over the feed (#1575). `onPinned` hears of
- * it first.
+ * it on the tap, and again when the save failed (#1533).
  */
 export function useHomePin(
 	post: FeedPost,
@@ -27,12 +27,15 @@ export function useHomePin(
 			api.put<{ pinned: boolean }>(`/api/social/staff/posts/${post.id}/pin`, {
 				pinned,
 			}),
-		onError: (error) => errorToast(error),
-		onSuccess: async ({ pinned }) => {
-			onPinned?.(pinned);
+		onError: (error, pinned) => {
+			onPinned?.(!pinned);
+			errorToast(error);
+		},
+		onMutate: (pinned) => onPinned?.(pinned),
+		onSuccess: ({ pinned }) => {
 			toast.success(pinned ? "Pinned to home" : "Unpinned from home");
 			router.refresh();
-			await queryClient.invalidateQueries({ queryKey: ["social", "feed"] });
+			queryClient.invalidateQueries({ queryKey: ["social", "feed"] });
 		},
 	});
 }

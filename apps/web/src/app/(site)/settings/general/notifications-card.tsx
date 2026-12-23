@@ -5,7 +5,7 @@ import type {
 	PushCategory,
 } from "@hype/contracts/push";
 import { Switch } from "@hype/ui/components/switch";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import {
@@ -13,12 +13,9 @@ import {
 	categoryOf,
 } from "@/components/core/notification-categories";
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
-import {
-	errorMessage,
-	SETTINGS_QUERY_KEY,
-} from "@/components/core/use-settings";
+import { SETTINGS_QUERY_KEY } from "@/components/core/use-settings";
 import { api } from "@/lib/api-client";
-import { toast } from "@/lib/toast";
+import { instantView, useInstantSave } from "@/lib/instant-save";
 
 import { BrowserPushRow } from "./browser-push-row";
 
@@ -53,12 +50,20 @@ type PrefsPatch = Partial<Pick<NotificationPreferences, Flag>> & {
 /** The saved settings with the change being saved on top. */
 const withPatch = (
 	prefs: NotificationPreferences,
-	patch: PrefsPatch | undefined
+	patch: PrefsPatch
 ): NotificationPreferences => ({
 	...prefs,
 	...patch,
-	categories: { ...prefs.categories, ...patch?.categories },
+	categories: { ...prefs.categories, ...patch.categories },
 });
+
+const VIEWS = [
+	instantView<NotificationPreferences, PrefsPatch, NotificationPreferences>({
+		queryKey: PREFS_QUERY_KEY,
+		saved: (_prefs, _patch, next) => next,
+		show: withPatch,
+	}),
+];
 
 function Heading({ children }: { children: ReactNode }) {
 	return (
@@ -76,29 +81,26 @@ function Heading({ children }: { children: ReactNode }) {
  * same category switches.
  */
 export function NotificationsCard() {
-	const queryClient = useQueryClient();
 	const prefs = useQuery({
 		queryFn: () => api.get<NotificationPreferences>(PATH),
 		queryKey: PREFS_QUERY_KEY,
 	});
-	const save = useMutation({
-		mutationFn: (patch: PrefsPatch) =>
-			api.patch<NotificationPreferences>(PATH, patch),
-		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: (next) => queryClient.setQueryData(PREFS_QUERY_KEY, next),
+	const save = useInstantSave<PrefsPatch, NotificationPreferences>({
+		failed: () => "Notification setting was not changed",
+		// The answer holds every choice.
+		refresh: () => undefined,
+		save: (patch) => api.patch<NotificationPreferences>(PATH, patch),
+		scope: PREFS_QUERY_KEY,
+		views: VIEWS,
 	});
-	if (!prefs.data) {
+	const { data } = prefs;
+	if (!data) {
 		return null;
 	}
-	const data = withPatch(
-		prefs.data,
-		save.isPending ? save.variables : undefined
-	);
 	const flag = (key: Flag, label: string) => (
 		<Switch
 			aria-label={label}
 			checked={data[key]}
-			disabled={save.isPending}
 			onCheckedChange={(next) => save.mutate({ [key]: next })}
 		/>
 	);
@@ -141,7 +143,6 @@ export function NotificationsCard() {
 						<Switch
 							aria-label={label}
 							checked={data.categories[key]}
-							disabled={save.isPending}
 							onCheckedChange={(next) =>
 								save.mutate({ categories: { [key]: next } })
 							}

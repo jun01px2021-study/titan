@@ -55,7 +55,7 @@ export function RsvpButtons({
 	signedIn: boolean;
 }) {
 	const router = useRouter();
-	const [current, setCurrent] = useState(initial);
+	const [saved, setSaved] = useState(initial);
 	const mutation = useMutation({
 		mutationFn: (response: RsvpResponse | null) =>
 			api.put<{ response: RsvpResponse | null }>(
@@ -65,7 +65,7 @@ export function RsvpButtons({
 		onError: (error) =>
 			toast.error(error instanceof ApiError ? error.message : "Failed to save"),
 		onSuccess: (res) => {
-			setCurrent(res.response);
+			setSaved(res.response);
 			toast.success(
 				res.response ? RSVP_LABELS[res.response] : "Response removed"
 			);
@@ -73,6 +73,8 @@ export function RsvpButtons({
 		},
 	});
 	const busy = mutation.isPending;
+	// The answer shows on the tap, and goes back when it fails (#1533).
+	const current = mutation.isPending ? mutation.variables : saved;
 
 	if (!signedIn) {
 		return (

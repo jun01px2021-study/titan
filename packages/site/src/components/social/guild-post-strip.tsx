@@ -87,8 +87,10 @@ export function GuildPostStrip({
 		return null;
 	}
 	const pending = pin.isPending || remove.isPending;
-	const pinWord = guild.pinned ? "Unpin" : "Pin";
-	const togglePin = () => pin.mutate({ id: post.id, pinned: !guild.pinned });
+	// The pin shows on the tap, and goes back when it fails (#1533).
+	const pinned = pin.isPending ? pin.variables.pinned : guild.pinned;
+	const pinWord = pinned ? "Unpin" : "Pin";
+	const togglePin = () => pin.mutate({ id: post.id, pinned: !pinned });
 	return (
 		<div
 			className="-mb-2 flex min-h-6 items-center gap-2 px-4 pt-3 text-muted-foreground text-xs sm:gap-3"
@@ -100,7 +102,7 @@ export function GuildPostStrip({
 					<LockIcon aria-hidden="true" className="size-3.5" /> Guild only
 				</span>
 			) : null}
-			{guild.pinned ? (
+			{pinned ? (
 				<span className="flex shrink-0 items-center gap-1 font-semibold">
 					<PinIcon aria-hidden="true" className="size-3.5" />
 					<span className="max-sm:sr-only">Pinned</span>
@@ -115,7 +117,7 @@ export function GuildPostStrip({
 						size="xs"
 						variant="ghost"
 					>
-						{guild.pinned ? <PinOffIcon /> : <PinIcon />}
+						{pinned ? <PinOffIcon /> : <PinIcon />}
 						<span className="max-sm:hidden">{pinWord}</span>
 					</Button>
 				) : null}

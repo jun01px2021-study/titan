@@ -170,7 +170,7 @@ function ThreadFooterRow({
 				{viewer.signedIn ? (
 					<EmotePicker
 						exclude={usedEmotes}
-						onPick={(e) => actions.react.mutate(e.id)}
+						onPick={(emote) => actions.react.mutate({ emote, reacted: true })}
 						trigger={
 							<Button className={TAP_AREA} size="sm" variant="outline" />
 						}
@@ -187,8 +187,7 @@ function ThreadFooterRow({
 									aria-label={viewer.subscribed ? "Unsubscribe" : "Subscribe"}
 									aria-pressed={viewer.subscribed}
 									className={TAP_AREA}
-									disabled={actions.subscribe.isPending}
-									onClick={() => actions.subscribe.mutate()}
+									onClick={() => actions.subscribe.mutate(!viewer.subscribed)}
 									size="icon-sm"
 									variant={viewer.subscribed ? "secondary" : "outline"}
 								/>
@@ -328,7 +327,9 @@ export function ThreadView({
 
 				<ThreadFooterRow actions={actions} detail={detail} />
 				<Reactions
-					onToggle={(emoteId) => actions.react.mutate(emoteId)}
+					onToggle={({ emote, mine }) =>
+						actions.react.mutate({ emote, reacted: !mine })
+					}
 					reactions={detail.reactions}
 					signedIn={viewer.signedIn}
 					threadId={id}

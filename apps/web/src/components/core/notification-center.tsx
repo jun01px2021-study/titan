@@ -12,9 +12,7 @@ import {
 	type InfiniteData,
 	type UseInfiniteQueryResult,
 	useInfiniteQuery,
-	useMutation,
 	useQuery,
-	useQueryClient,
 } from "@tanstack/react-query";
 import { CheckCheckIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
@@ -27,9 +25,9 @@ import type {
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { instantView } from "@/lib/instant-save";
 import { NOTIFICATIONS_KEY } from "@/lib/live/query-keys";
 import { nearsEnd, scrollArea, viewTopOf } from "@/lib/scroll-area";
-import { toast } from "@/lib/toast";
 import type { CursorPage } from "@/lib/types";
 import {
 	Chip,
@@ -46,11 +44,36 @@ import {
 	viewToParams,
 } from "./notification-view";
 import { NOTIFICATIONS_PAGE_SIZE } from "./options";
-import { errorMessage } from "./use-settings";
+import {
+	ALL_READ,
+	markPage,
+	type ReadMark,
+	useMarkNotifications,
+} from "./use-mark-notifications";
 
 export { type NotificationView, viewToParams } from "./notification-view";
 
 const PAGE_SIZE = NOTIFICATIONS_PAGE_SIZE;
+
+/** The counts once everything is read; one mark waits for the server's. */
+const markCounts = (
+	summary: NotificationSummary,
+	{ ids }: ReadMark
+): NotificationSummary =>
+	ids === "all"
+		? {
+				...summary,
+				byCategory:
+					summary.byCategory &&
+					Object.fromEntries(
+						Object.entries(summary.byCategory).map(([key, { total }]) => [
+							key,
+							{ total, unread: 0 },
+						])
+					),
+				unread: 0,
+			}
+		: summary;
 
 export function NotificationCenter({
 	view,
@@ -65,7 +88,6 @@ export function NotificationCenter({
 	initialPage?: CursorPage<CoreNotification>;
 	initialSummary?: NotificationSummary;
 }) {
-	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const router = useRouter();
 	const pathname = usePathname();
@@ -89,6 +111,8 @@ export function NotificationCenter({
 
 	const lq = listQuery(view);
 	const sq = summaryQuery(view);
+	const listKey = [...NOTIFICATIONS_KEY, "center", lq];
+	const summaryKey = [...NOTIFICATIONS_KEY, "summary", sq];
 	const list = useInfiniteQuery({
 		getNextPageParam: (last: CursorPage<CoreNotification>) =>
 			last.nextCursor ?? undefined,
@@ -103,14 +127,14 @@ export function NotificationCenter({
 				cursor: pageParam,
 				limit: PAGE_SIZE,
 			}),
-		queryKey: [...NOTIFICATIONS_KEY, "center", lq],
+		queryKey: listKey,
 	}) as UseInfiniteQueryResult<InfiniteData<CursorPage<CoreNotification>>>;
 	const summary = useQuery({
 		initialData: initialSummary,
 		placeholderData: (previous) => previous,
 		queryFn: () =>
 			api.get<NotificationSummary>("/api/core/notifications/summary", sq),
-		queryKey: [...NOTIFICATIONS_KEY, "summary", sq],
+		queryKey: summaryKey,
 	});
 
 	// Opening the centre clears the bell badge (legacy: viewed = 1 on page load).
@@ -121,25 +145,19 @@ export function NotificationCenter({
 			.catch(() => undefined);
 	}, [invalidateMe]);
 
-	const refresh = () =>
-		Promise.all([
-			queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
-			invalidateMe(),
-		]);
-	const markAll = useMutation({
-		mutationFn: () => api.post("/api/core/notifications/read", { all: true }),
-		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async () => {
-			toast.success("All notifications marked as read");
-			await refresh();
-		},
-	});
-	const markOne = useMutation({
-		mutationFn: ({ ids, read }: { ids: string[]; read: boolean }) =>
-			api.post("/api/core/notifications/read", { ids, read }),
-		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: refresh,
-	});
+	const mark = useMarkNotifications([
+		instantView<InfiniteData<CursorPage<CoreNotification>>, ReadMark>({
+			queryKey: listKey,
+			show: (data, change) => ({
+				...data,
+				pages: data.pages.map((page) => markPage(page, change)),
+			}),
+		}),
+		instantView<NotificationSummary, ReadMark>({
+			queryKey: summaryKey,
+			show: markCounts,
+		}),
+	]);
 
 	const byCategory = summary.data?.byCategory ?? {};
 	const allCounts = Object.values(byCategory).reduce(
@@ -178,8 +196,8 @@ export function NotificationCenter({
 				</nav>
 				<Button
 					className="mt-4 w-full"
-					disabled={markAll.isPending || allCounts.unread === 0}
-					onClick={() => markAll.mutate()}
+					disabled={allCounts.unread === 0}
+					onClick={() => mark.mutate(ALL_READ)}
 					size="sm"
 					variant="secondary"
 				>
@@ -228,8 +246,8 @@ export function NotificationCenter({
 						) : null}
 						<Button
 							className="md:hidden"
-							disabled={markAll.isPending || allCounts.unread === 0}
-							onClick={() => markAll.mutate()}
+							disabled={allCounts.unread === 0}
+							onClick={() => mark.mutate(ALL_READ)}
 							size="xs"
 							variant="ghost"
 						>
@@ -244,7 +262,7 @@ export function NotificationCenter({
 					endRef={endRef}
 					list={list}
 					onClear={clearAll}
-					onMark={(ids, read) => markOne.mutate({ ids, read })}
+					onMark={(ids, read) => mark.mutate({ ids, read })}
 					view={view}
 				/>
 			</section>
