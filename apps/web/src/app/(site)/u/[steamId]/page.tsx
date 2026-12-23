@@ -1,6 +1,7 @@
 import { hasRole } from "@hype/auth/role-rank";
 import type { BirthdayGiftList } from "@hype/contracts/birthday-gifts";
 import type { BlockStatus } from "@hype/contracts/blocks";
+import type { TrophyShelf } from "@hype/contracts/bounty-head";
 import type { CoupleOfResponse } from "@hype/contracts/chat";
 import {
 	type FeaturedStatsView,
@@ -272,6 +273,12 @@ function loadProfilePage(steamId: string, tab: ProfileTab) {
 		banHistoryOf(steamId),
 		staffProgressOf(steamId),
 		blockedOf(steamId),
+		// The bounty heads they took (#52); none, no trophy shelf.
+		STEAMID64_RE.test(steamId)
+			? apiGet<TrophyShelf>(`/api/bounty-heads/players/${steamId}`).catch(
+					() => null
+				)
+			: null,
 	]);
 }
 
@@ -297,6 +304,7 @@ export default async function UserProfilePage({
 		bans,
 		staffProgress,
 		blocked,
+		trophies,
 	] = await loadProfilePage(steamId, tab);
 	if (!data) {
 		notFound();
@@ -403,7 +411,12 @@ export default async function UserProfilePage({
 			<ProfileSponsoredSlot initial={sponsored} steamId={steamId} />
 			<div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
 				<aside className="order-2 space-y-3 lg:order-1">
-					<ProfileSidebar couple={couple} profile={data} worn={worn} />
+					<ProfileSidebar
+						couple={couple}
+						profile={data}
+						trophies={trophies}
+						worn={worn}
+					/>
 					{staffProgress ? (
 						<StaffProgressCard eligibility={staffProgress} />
 					) : null}

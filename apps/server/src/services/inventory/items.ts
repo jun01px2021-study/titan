@@ -257,8 +257,8 @@ export function sellItem(owner: Owner, inventoryId: Id): Promise<SellResult> {
 /* --------------------------------- delete --------------------------------- */
 
 /**
- * delete_item.php: permanently trash an unfavourited item. A badge or medal
- * is never deleted, favourited or not (#1469): NOT_DELETABLE.
+ * delete_item.php: permanently trash an unfavourited item. A badge, a medal
+ * or a bounty head is never deleted, favourited or not (#1469): NOT_DELETABLE.
  */
 export function deleteItem(
 	owner: Owner,
@@ -270,7 +270,7 @@ export function deleteItem(
 			throw new InventoryError(
 				400,
 				"NOT_DELETABLE",
-				"Badges and medals can't be deleted."
+				"Badges, medals and bounty heads can't be deleted."
 			);
 		}
 		if (row.favourite) {

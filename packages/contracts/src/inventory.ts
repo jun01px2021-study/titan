@@ -1,6 +1,7 @@
 // Response shapes of /api/inventory/* shared by the server, web and native.
 // The server builds these in apps/server/src/services/inventory; clients import
 // the types from here (never from apps/server).
+import type { BountyHead } from "./bounty-head";
 import type { ItemWrapView } from "./gift-wrap";
 import type { ItemGiftView } from "./item-origin";
 import type { ItemPaintView } from "./item-paint";
@@ -36,6 +37,8 @@ export interface InventoryRow extends ItemDef {
 	 * Only on single copies (copies mode, inspect); grouped rows leave it out.
 	 */
 	gift?: ItemGiftView | null;
+	/** Whose head a Bounty Head copy is (#52); single copies only. */
+	head?: BountyHead | null;
 	id: string;
 	/** This copy's level, rolled by the server at grant (null: no level). */
 	level?: number | null;

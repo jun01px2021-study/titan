@@ -3,6 +3,7 @@
 // text on it in its own colour (text-prop-art.tsx, #1497). No uploaded image
 // per item, so a new text item needs no art. A blank item (its owner writes
 // the text) says so.
+import type { HeadLook } from "@hype/contracts/bounty-head";
 import { parseEffectFunction } from "@hype/contracts/item-effect-functions";
 import {
 	type ItemEffectSpec,
@@ -19,6 +20,8 @@ const NAMED = /^([^:]+): (.+)$/;
 export interface EffectItem {
 	/** Item function (`#RRGGBB|text`); the shop and market send it as `effect`. */
 	fn: string | null | undefined;
+	/** A Bounty Head copy (#52): drawn as the head itself. */
+	head?: HeadLook | null;
 	type: string | null | undefined;
 }
 

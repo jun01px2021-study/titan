@@ -15282,6 +15282,135 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/bounty-heads/players/{steamId}": {
+			"get": {
+				"operationId": "get_api_bounty_heads_players_steamId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"heads": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"head": {
+														"type": "object",
+														"properties": {
+															"class": {
+																"type": "string",
+																"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]
+															},
+															"items": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"def": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"effect": {
+																			"anyOf": [
+																				{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																				{"type":"null"}
+																			]
+																		},
+																		"model": {"type":["string","null"]},
+																		"paint": {
+																			"anyOf": [
+																				{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																				{"type":"null"}
+																			]
+																		},
+																		"quality": {
+																			"anyOf": [
+																				{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																				{"type":"null"}
+																			]
+																		},
+																		"style": {
+																			"anyOf": [
+																				{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																				{"type":"null"}
+																			]
+																		}
+																	},
+																	"required": ["def","effect","model","paint","quality","style"],
+																	"additionalProperties": false
+																}
+															},
+															"team": {"type":"string","enum":["red","blu"]},
+															"amountCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"claimedAt": {"type":"string"},
+															"server": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																		"required": ["id","name"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															},
+															"victim": {
+																"type": "object",
+																"properties": {"name":{"type":"string"},"steamId":{"type":"string"}},
+																"required": ["name","steamId"],
+																"additionalProperties": false
+															}
+														},
+														"required": ["class","items","team","amountCents","claimedAt","server","victim"],
+														"additionalProperties": false
+													},
+													"id": {"type":"string"},
+													"serial": {
+														"anyOf": [
+															{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															{"type":"null"}
+														]
+													}
+												},
+												"required": ["head","id","serial"],
+												"additionalProperties": false
+											}
+										},
+										"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["heads","total"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "The bounty heads on a player's trophy shelf, newest first",
+				"parameters": [
+					{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}
+				]
+			}
+		},
 		"/api/casino/giveaways": {
 			"get": {
 				"operationId": "get_api_casino_giveaways",
@@ -73189,6 +73318,78 @@
 												{"type":"null"}
 											]
 										},
+										"head": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"class": {
+															"type": "string",
+															"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]
+														},
+														"items": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"def": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"effect": {
+																		"anyOf": [
+																			{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			{"type":"null"}
+																		]
+																	},
+																	"model": {"type":["string","null"]},
+																	"paint": {
+																		"anyOf": [
+																			{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			{"type":"null"}
+																		]
+																	},
+																	"quality": {
+																		"anyOf": [
+																			{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			{"type":"null"}
+																		]
+																	},
+																	"style": {
+																		"anyOf": [
+																			{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			{"type":"null"}
+																		]
+																	}
+																},
+																"required": ["def","effect","model","paint","quality","style"],
+																"additionalProperties": false
+															}
+														},
+														"team": {"type":"string","enum":["red","blu"]},
+														"amountCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"claimedAt": {"type":"string"},
+														"server": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"id":{"type":"string"},"name":{"type":"string"}},
+																	"required": ["id","name"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"victim": {
+															"type": "object",
+															"properties": {"name":{"type":"string"},"steamId":{"type":"string"}},
+															"required": ["name","steamId"],
+															"additionalProperties": false
+														}
+													},
+													"required": ["class","items","team","amountCents","claimedAt","server","victim"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"item": {
 											"type": "object",
 											"properties": {
@@ -116572,6 +116773,7 @@
 												"properties": {
 													"bounties": {"type":"number","description":"Bounties collected"},
 													"collectedCents": {"type":"number"},
+													"heads": {"type":"number","description":"Heads taken"},
 													"kills": {"type":"number","description":"Kills that paid a bounty"},
 													"player": {
 														"type": "object",
@@ -116630,7 +116832,7 @@
 													},
 													"rank": {"type":"number"}
 												},
-												"required": ["bounties","collectedCents","kills","player","rank"],
+												"required": ["bounties","collectedCents","heads","kills","player","rank"],
 												"additionalProperties": false
 											}
 										},
@@ -116642,6 +116844,60 @@
 													"bounties": {"type":"number"},
 													"cents": {"type":"number"},
 													"claimedAt": {"type":"string","description":"ISO time of the kill"},
+													"head": {
+														"description": "The head the hunter took; null for a claim without one",
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"class": {
+																		"type": "string",
+																		"enum": ["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]
+																	},
+																	"items": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"def": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																				"effect": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"model": {"type":["string","null"]},
+																				"paint": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"quality": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				},
+																				"style": {
+																					"anyOf": [
+																						{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						{"type":"null"}
+																					]
+																				}
+																			},
+																			"required": ["def","effect","model","paint","quality","style"],
+																			"additionalProperties": false
+																		}
+																	},
+																	"team": {"type":"string","enum":["red","blu"]}
+																},
+																"required": ["class","items","team"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
 													"hunter": {
 														"type": "object",
 														"properties": {
@@ -116753,7 +117009,7 @@
 														"additionalProperties": false
 													}
 												},
-												"required": ["bounties","cents","claimedAt","hunter","target"],
+												"required": ["bounties","cents","claimedAt","head","hunter","target"],
 												"additionalProperties": false
 											}
 										},

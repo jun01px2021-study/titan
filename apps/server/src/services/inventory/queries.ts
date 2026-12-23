@@ -201,6 +201,7 @@ function classCopies(
 	}
 	let query = InventoryItemModel.find(filter, {
 		_id: 1,
+		bountyHead: 1,
 		favourite: 1,
 		itemId: 1,
 		level: 1,
@@ -388,7 +389,7 @@ export async function listInventory(
 		({ item }) =>
 			(!category || item.type === category) &&
 			(!sellOrDelete || item.price > 0) &&
-			// Badges and medals are never deleted (#1469).
+			// Badges, medals and bounty heads are never deleted (#1469).
 			!(input.mode === "delete" && isKeepsakeItemType(item.type)) &&
 			(!search || matchesSearch(item, search))
 	);
@@ -464,6 +465,7 @@ export async function inspectItem(
 			count: 1,
 			favourite: row.favourite,
 			gift: marks?.gift ?? null,
+			head: marks?.head ?? null,
 			id: String(row._id),
 			level: keptLevel(row.level) ?? null,
 			paint: marks?.paint ?? null,

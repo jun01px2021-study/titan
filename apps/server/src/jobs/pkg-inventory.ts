@@ -1,4 +1,5 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
+import { ensureBountyHeadItem } from "../services/bounty-heads/item";
 import { giveMissedSeasonRewards } from "../services/flair/season";
 import { returnBankedItems } from "../services/inventory";
 import { backfillBasketGifts } from "../services/inventory/basket-gift-backfill";
@@ -90,6 +91,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureMemeSoundItems()) +
 			(await ensureMusicItems()) +
 			(await ensureRedPacketItem()) +
+			(await ensureBountyHeadItem()) +
 			(await ensureBuildingTitleItems()) +
 			(await ensureGravestoneItems()) +
 			(await ensureRagdollItems()) +

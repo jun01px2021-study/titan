@@ -6,6 +6,7 @@
   "scripts": {
     "admin-xp:backfill": "bun src/scripts/backfill-admin-xp.ts",
     "bans:restore-sourcebans": "bun src/scripts/restore-sourcebans-bans.ts",
+    "bounty-heads:backfill": "bun src/scripts/backfill-bounty-heads.ts",
     "build": "tsdown",
     "challenges:credit-play-time": "bun src/scripts/credit-season-play-time.ts",
     "challenges:giant-filters": "bun src/scripts/giant-filters.ts",

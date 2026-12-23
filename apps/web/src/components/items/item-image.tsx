@@ -37,6 +37,10 @@ import { PaintCanArt } from "./paint-can-art";
 import { InItemHover, ItemHover } from "./preview/item-hover";
 import type { PreviewItem } from "./preview/preview-data";
 
+// A bounty head (#52) is drawn in 3D, loaded with the first one.
+const HeadArt = dynamic(() =>
+	import("@/components/bounty-heads/head-art").then((m) => m.HeadArt)
+);
 // A site look (#933) is drawn by the Flair parts, loaded with the first one.
 const SiteLookArt = dynamic(() =>
 	import("./site-look-art").then((m) => m.SiteLookArt)
@@ -53,7 +57,8 @@ const SiteLookArt = dynamic(() =>
  * Titan+ Access Pass and the gift cards) are drawn and tilt toward the
  * pointer (brand-cards/). A Paint Can shows its paint in the drawn cans,
  * and a painted name tag or title its paint (#1357: pass the paint's spec as
- * `effect.fn`). A site look is drawn as it is worn (site-look-art.tsx).
+ * `effect.fn`). A site look is drawn as it is worn (site-look-art.tsx), a
+ * Bounty Head with `effect.head` as the head itself (#52).
  * With `preview`, hovering, focusing or long-pressing the picture opens the
  * TF2 style item preview card (preview/item-hover.tsx).
  */
@@ -138,14 +143,14 @@ export function ItemImg({
 function previewEffect(
 	preview: PreviewItem | false | null | undefined
 ): EffectItem | undefined {
-	return preview && itemEffectOf(preview.type)
-		? { fn: preview.function, type: preview.type }
+	return preview && (preview.head || itemEffectOf(preview.type))
+		? { fn: preview.function, head: preview.head, type: preview.type }
 		: undefined;
 }
 
 /**
  * Art drawn from the item's own data: a Paint Can in its paint (#1357), a
- * text item's text, a site look as worn. Null for every other item.
+ * text item's text, a site look as worn, a bounty head. Null for every other item.
  */
 function ownArt(
 	effect: EffectItem | undefined,
@@ -153,6 +158,9 @@ function ownArt(
 	image: string | null | undefined,
 	quality: string | null | undefined
 ): ReactElement | null {
+	if (effect?.head) {
+		return <HeadArt label={alt} look={effect.head} />;
+	}
 	const look = siteFlairOfImage(image);
 	if (look) {
 		return <SiteLookArt id={look} name={alt} />;

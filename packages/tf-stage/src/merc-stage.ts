@@ -11,6 +11,7 @@ import type { TfClass } from "@hype/tf-equipped";
 
 import { CLASS_HEIGHTS, CLASS_YAW, STAGE_YAW } from "./classes";
 import type { StageItem } from "./dress";
+import { cutHead, type HeadView, headFrame } from "./head-view";
 import type { LightId } from "./lighting";
 import { type BuiltMerc, buildMerc, type MercPose } from "./merc-build";
 import { mercFrame } from "./merc-frame";
@@ -57,6 +58,9 @@ export interface MercSpec {
 	team?: TeamId;
 	/** An unusual effect over the head, by id or by TF2's particle id. */
 	unusual?: UnusualEffectId | number;
+	/** "head" shows the head alone, cut off below the jaw with what is worn
+	 * on it, holding still (head-view.ts). The whole merc by default. */
+	view?: "full" | "head";
 	/** Radians about the upright; the loadout's three-quarter view by
 	 * default. */
 	yaw?: number;
@@ -68,7 +72,8 @@ export interface MercStage {
 	setLight: (light: LightId) => void;
 	/** Shows this merc once it is built; answers false if it could not be. */
 	setMerc: (spec: MercSpec) => Promise<boolean>;
-	/** Poses the merc on stage again, without rebuilding it. */
+	/** Poses the merc on stage again, without rebuilding it. A head keeps
+	 * its pose. */
 	setPose: (pose: MercPose) => void;
 	setYaw: (yaw: number) => void;
 	/** Spins the merc once around. */
@@ -96,29 +101,35 @@ export async function createMercStage(
 	// top face) draws it instead.
 	const floor = options.grounded ? null : mercFloor(THREE, turntable);
 
-	const turner = createTurner(
-		canvas,
-		STAGE_YAW,
-		options.interactive ?? true,
-		reducedMotion
-	);
+	const turns = options.interactive ?? true;
+	const turner = createTurner(canvas, STAGE_YAW, turns, reducedMotion);
 	let disposed = false;
 	let token = 0;
 	let current: {
 		built: BuiltMerc;
 		cls: TfClass;
 		halo: UnusualHalo | null;
+		head: HeadView | null;
+		unusual: UnusualEffectId | null;
 	} | null = null;
 
 	function place() {
 		if (!current) {
 			return;
 		}
-		const { built, cls } = current;
+		const { built, cls, head } = current;
 		const tall = relative ? CLASS_HEIGHTS[cls] : 1;
 		const scale = built.height > 0 ? tall / built.height : 1;
 		turntable.scale.setScalar(scale);
-		floor?.place(built);
+		if (head) {
+			floor?.hide();
+		} else {
+			floor?.place(built);
+		}
+		// All below the cut of a head stays undrawn.
+		renderer.clippingPlanes = head
+			? [new THREE.Plane(new THREE.Vector3(0, 1, 0), -head.cut * scale)]
+			: [];
 		frame();
 	}
 
@@ -130,6 +141,19 @@ export async function createMercStage(
 		renderer.setSize(clientWidth, clientHeight, false);
 		camera.aspect = clientWidth / clientHeight;
 		const scale = turntable.scale.x;
+		if (current?.head) {
+			const { distance, x, y } = headFrame(current.head, {
+				aspect: camera.aspect,
+				effect: current.unusual !== null,
+				fov: FOV,
+				scale,
+				turns,
+			});
+			camera.position.set(x, y, distance);
+			camera.lookAt(x, y, 0);
+			camera.updateProjectionMatrix();
+			return;
+		}
 		// Grounded, the front of his soles touches the bottom edge (a model
 		// without foot bones: half his footprint).
 		const soles = current
@@ -172,6 +196,7 @@ export async function createMercStage(
 
 	function release(entry: NonNullable<typeof current>) {
 		entry.halo?.dispose();
+		entry.head?.release();
 		entry.built.release();
 	}
 
@@ -180,10 +205,12 @@ export async function createMercStage(
 		if (current) {
 			release(current);
 		}
+		const yaw = spec.yaw ?? CLASS_YAW[spec.cls] ?? STAGE_YAW;
+		const effect = unusualId(spec.unusual) ?? null;
+		const head = spec.view === "head" ? cutHead(THREE, built, yaw) : null;
 		turntable.add(built.root);
-		current = { built, cls: spec.cls, halo: null };
+		current = { built, cls: spec.cls, halo: null, head, unusual: effect };
 		place();
-		const effect = unusualId(spec.unusual);
 		if (effect && built.head) {
 			current.halo = unusualHalo(
 				THREE,
@@ -193,7 +220,7 @@ export async function createMercStage(
 				scene
 			);
 		}
-		turner.setYaw(spec.yaw ?? CLASS_YAW[spec.cls] ?? STAGE_YAW);
+		turner.setYaw(yaw);
 	}
 
 	async function setMerc(spec: MercSpec): Promise<boolean> {
@@ -220,7 +247,8 @@ export async function createMercStage(
 				kit,
 				load,
 				pose: spec.pose ?? "primary",
-				reducedMotion,
+				// A head moving on its cut neck would leave its own cut.
+				reducedMotion: reducedMotion || spec.view === "head",
 				skin,
 				stances,
 			});
@@ -256,7 +284,7 @@ export async function createMercStage(
 		setLight: core.lighting.set,
 		setMerc,
 		setPose(pose) {
-			if (current) {
+			if (current && !current.head) {
 				current.built.pose(pose);
 				place();
 			}

@@ -65,6 +65,8 @@ const LIGHT_REACH = 1.5;
 
 export interface MercFloor {
 	dispose: () => void;
+	/** Puts it away, for a view without feet, until the next `place`. */
+	hide: () => void;
 	/** Lies under his feet; `foot` is used when there is no spot. */
 	place: (merc: { floor: FloorSpot | null; foot: number }) => void;
 }
@@ -92,6 +94,10 @@ export function mercFloor(
 		dispose() {
 			light.dispose();
 			shadow.dispose();
+		},
+		hide() {
+			light.mesh.visible = false;
+			shadow.mesh.visible = false;
 		},
 		place({ floor, foot }) {
 			const spot = floor ?? {

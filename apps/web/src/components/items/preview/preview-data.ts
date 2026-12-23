@@ -3,6 +3,7 @@
 // Every line comes from a field of the item; nothing is made up. When a
 // field is missing the line is left out.
 
+import type { BountyHead } from "@hype/contracts/bounty-head";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
 import { type ItemPaint, paintLine } from "@hype/contracts/item-paint";
 import type { ItemLevelRange } from "@hype/contracts/item-schema";
@@ -15,6 +16,7 @@ import {
 } from "@hype/contracts/unusual-effects";
 import type { ReactNode } from "react";
 
+import { headLines } from "@/components/bounty-heads/head-text";
 import { itemDescriptionText } from "@/lib/item-description";
 
 import { canLookOf, paintBackground } from "../../paint/paint-look";
@@ -34,6 +36,8 @@ export interface PreviewItem {
 	function?: string | null;
 	/** How this copy was given (#1053): a gift, a giveaway prize, a staff grant. */
 	gift?: ItemGiftView | null;
+	/** Whose head a Bounty Head copy is (#52). */
+	head?: BountyHead | null;
 	image?: string | null;
 	/**
 	 * Item definition id. When the place showing the item has only some of
@@ -168,6 +172,7 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 	}
 	const type = (item.type ?? "").trim();
 	const fn = (item.function ?? "").trim();
+	lines.push(...bountyHeadLines(item));
 	const explanation = previewExplanation(item);
 	if (explanation) {
 		lines.push({
@@ -215,6 +220,12 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 	lines.push(...giftLines(item));
 	return lines;
 }
+
+/** Whose head a Bounty Head copy is, and what it was worth (#52). */
+const bountyHeadLines = (item: PreviewItem): PreviewLine[] =>
+	item.head
+		? headLines(item.head).map((text) => ({ text, tone: "neutral" }))
+		: [];
 
 /** An Unusual title's effect (#1449), as TF2 writes it. */
 const unusualLines = (item: PreviewItem): PreviewLine[] =>

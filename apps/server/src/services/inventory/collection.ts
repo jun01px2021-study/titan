@@ -1,4 +1,5 @@
 // slot_item.php: move an owned item into the collection book (+XP by rarity).
+import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import type { SlotResult } from "@hype/contracts/inventory";
 import { isMedalItemType } from "@hype/contracts/medal-items";
 import { CollectionSlotModel } from "@hype/db";
@@ -38,6 +39,13 @@ export function slotIntoCollection(
 				409,
 				"MEDAL_NOT_COLLECTABLE",
 				"Medals stay in your medal collection, so they can't go in the collection book."
+			);
+		}
+		if (isBountyHeadType(item.type)) {
+			throw new InventoryError(
+				409,
+				"HEAD_NOT_COLLECTABLE",
+				"Bounty heads stay on your trophy shelf, so they can't go in the collection book."
 			);
 		}
 		const already = await CollectionSlotModel.exists({

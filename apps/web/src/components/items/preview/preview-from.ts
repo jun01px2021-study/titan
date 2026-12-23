@@ -1,5 +1,6 @@
 // The preview item of each item shape the API sends. Fields a shape does not
 // carry stay unset, so the card reads them from the catalog by `itemId`.
+import type { BountyHead } from "@hype/contracts/bounty-head";
 import type { ItemDef } from "@hype/contracts/inventory";
 import type { ItemPaint } from "@hype/contracts/item-paint";
 import type { MarketItem } from "@hype/contracts/market";
@@ -11,6 +12,7 @@ import type { PreviewItem } from "./preview-data";
 export const fromItemDef = (
 	item: ItemDef & {
 		count?: number;
+		head?: BountyHead | null;
 		level?: number | null;
 		paint?: ItemPaint | null;
 		unusual?: UnusualEffectView | null;
@@ -19,6 +21,7 @@ export const fromItemDef = (
 	count: item.count ?? null,
 	description: item.description,
 	function: item.function,
+	head: item.head ?? null,
 	image: item.image,
 	itemId: item.itemId,
 	level: item.level ?? null,

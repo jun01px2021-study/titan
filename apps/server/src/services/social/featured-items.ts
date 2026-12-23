@@ -2,6 +2,7 @@
 // the choice is stored (Profile.settings.featuredItems); what the player has
 // is read each time, so an item that was sold is gone from the card at once.
 // Which items count and the automatic set: @hype/contracts/featured-items.
+import { BOUNTY_HEAD_ITEM_TYPE } from "@hype/contracts/bounty-head-item";
 import {
 	FEATURED_ITEM_QUALITIES,
 	FEATURED_ITEM_TYPES,
@@ -51,8 +52,8 @@ async function ownedFeatured(userId: ObjectIdT): Promise<FeaturedItem[]> {
 			{ quality: { $in: [...FEATURED_ITEM_QUALITIES] } },
 			{ type: { $in: [...FEATURED_ITEM_TYPES] } },
 		],
-		// A profile has its own medal shelves (#1478).
-		type: { $ne: MEDAL_ITEM_TYPE },
+		// A profile has its own medal shelves (#1478) and trophy shelf (#52).
+		type: { $nin: [BOUNTY_HEAD_ITEM_TYPE, MEDAL_ITEM_TYPE] },
 	})
 		.select("name image quality type")
 		.lean();

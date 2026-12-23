@@ -20,6 +20,8 @@ export default defineConfig({
 	// email-test-send mails every template to a staff inbox; gallery-import
 	// loads the picture walls from R2 (deploy step, once); backfill-admin-xp
 	// rebuilds staff admin XP from past work (#1202, rerunnable);
+	// backfill-bounty-heads gives hunters the heads they took before a head was
+	// an item (#52, rerunnable, dry run by default);
 	// backfill-item-levels rolls levels on copies older than item levels
 	// (#851, rerunnable, dry run by default); backfill-discord-bans runs the
 	// titan.tf <-> Discord ban sync once (#1361, dry run by default);
@@ -36,6 +38,7 @@ export default defineConfig({
 	// by default).
 	entry: {
 		"backfill-admin-xp": "./src/scripts/backfill-admin-xp.ts",
+		"backfill-bounty-heads": "./src/scripts/backfill-bounty-heads.ts",
 		"backfill-discord-bans": "./src/scripts/backfill-discord-bans.ts",
 		"backfill-item-levels": "./src/scripts/backfill-item-levels.ts",
 		"backfill-medal-items": "./src/scripts/backfill-medal-items.ts",

@@ -13,6 +13,7 @@ import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
+import { itemBountyHeadSchema } from "./item-bounty-head";
 
 const { ObjectId } = Schema.Types;
 
@@ -250,6 +251,8 @@ export const itemPaintSchema = new Schema(
 const inventoryItemSchema = new Schema(
 	{
 		...legacyField, // id
+		/** The head of a collected bounty (itemBountyHeadSchema, #52); absent otherwise. */
+		bountyHead: { default: undefined, type: itemBountyHeadSchema },
 		favourite: { default: false, type: Boolean }, // favourite (protected from delete/sell)
 		itemId: { ref: "StoreItem", required: true, type: ObjectId }, // item_id
 		/**
@@ -294,6 +297,14 @@ const inventoryItemSchema = new Schema(
 inventoryItemSchema.index(
 	{ serial: 1 },
 	{ partialFilterExpression: { serial: { $gt: 0 } }, unique: true }
+);
+// A bounty claim gives one head, whoever gives it (the claim or the backfill).
+inventoryItemSchema.index(
+	{ "bountyHead.claimEventId": 1 },
+	{
+		partialFilterExpression: { "bountyHead.claimEventId": { $type: "string" } },
+		unique: true,
+	}
 );
 
 /**

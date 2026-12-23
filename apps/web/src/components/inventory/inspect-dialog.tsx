@@ -1,5 +1,6 @@
 "use client";
 
+import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import { plainText } from "@hype/contracts/colour-codes";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
 import { medalIdOfFunction } from "@hype/contracts/medal-items";
@@ -35,6 +36,7 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
+import { HeadFacts } from "@/components/bounty-heads/head-facts";
 import { ChemistryInventoryLink } from "@/components/chemistry/inventory-link";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { CreditsIcon } from "@/components/core/currency-icon";
@@ -45,7 +47,6 @@ import {
 	useBrandReveal,
 } from "@/components/items/brand-cards/brand-card-reveal";
 import { ItemHistoryLink } from "@/components/items/history/history-link";
-import { itemFrame } from "@/components/items/item-image";
 import { TypeExplanation } from "@/components/items/item-type-info";
 import { asPresent } from "@/components/items/present";
 import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
@@ -70,8 +71,8 @@ import { EquipPanel } from "./equip-panel";
 import { GiftWrapPanel } from "./gift-wrap";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 import { InspectBadges } from "./inspect-badges";
+import { InspectPicture } from "./inspect-picture";
 import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
-import { ItemImage } from "./item-tile";
 import { ListOnMarket } from "./list-on-market";
 import { redeemReveal } from "./redeem-reveal";
 import { SiteLookButton } from "./site-look-link";
@@ -191,6 +192,18 @@ export function InspectDialog({
 	);
 }
 
+/** The Inspect button of a medal, when its owner is known. */
+function medalInspect(
+	item: InventoryRow,
+	owner: InspectResult["owner"] | undefined,
+	onOpen: () => void
+): ReactNode {
+	const id = medalIdOfFunction(item.function);
+	return id && owner ? (
+		<MedalInspectButton id={id} onOpen={onOpen} owner={owner} />
+	) : null;
+}
+
 /** The window's content (exported for its test). */
 export function InspectBody({
 	item,
@@ -225,11 +238,7 @@ export function InspectBody({
 		preview.kind === "none" ? null : (
 			<PreviewToggle onToggle={() => setPreviewing((on) => !on)} open={shown} />
 		);
-	const medalId = medalIdOfFunction(item.function);
-	const medalButton =
-		medalId && owner ? (
-			<MedalInspectButton id={medalId} onOpen={onDone} owner={owner} />
-		) : null;
+	const medalButton = medalInspect(item, owner, onDone);
 	return (
 		<>
 			<DialogHeader>
@@ -244,19 +253,9 @@ export function InspectBody({
 			{shown ? (
 				<LazyItemPreview item={preview.item} />
 			) : (
-				<div
-					className="item-frame mx-auto flex size-40 items-center justify-center p-3"
-					{...itemFrame(item.quality)}
-				>
-					<ItemImage
-						alt={plainText(item.name)}
-						item={item}
-						// The dialog already shows this item in full: no preview card.
-						preview={null}
-						src={item.image}
-					/>
-				</div>
+				<InspectPicture item={item} />
 			)}
+			{item.head ? <HeadFacts head={item.head} /> : null}
 			{item.description ? (
 				<p className="whitespace-pre-line text-muted-foreground text-sm">
 					{item.description}
@@ -400,11 +399,13 @@ function ActionBar({
 		},
 	});
 	const protectedItem = item.favourite;
+	// A trophy (#52): nothing sells it, so it has no selling buttons at all.
+	const trophy = isBountyHeadType(item.type);
 
 	return (
 		<DialogFooter className={ACTION_ROWS}>
 			{medalButton}
-			{protectedItem ? null : (
+			{protectedItem || trophy ? null : (
 				<>
 					{/* Selling to the shop is instant and final: hold to confirm. */}
 					{actions.sellable ? (

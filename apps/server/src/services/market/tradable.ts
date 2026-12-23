@@ -8,11 +8,10 @@
 // Looks sold for credits are ordinary items (#933); a season item is in the
 // inventory too (#1506) and is refused here, as `flairTradeable` says.
 import { findFlairItem, flairTradeable } from "@hype/contracts/flair-catalog";
-import { isMedalItemType } from "@hype/contracts/medal-items";
 import { siteItemOfFunction } from "@hype/contracts/site-items";
 import { StoreItemModel } from "@hype/db";
 
-import { MEDAL_LOCKED_MESSAGE } from "../medals/locked";
+import { trophyLockedMessage } from "../medals/locked";
 import { type Id, MarketError, type Session, toObjectId } from "./common";
 
 export interface TradableDef {
@@ -65,8 +64,9 @@ export const GIFT_BLOCKED_FUNCTION_RE = /gift|exppack|refund/i;
  * GIFT_BLOCKED_FUNCTION_RE.
  */
 export function giftBlockReason(def: TradableDef): string | null {
-	if (isMedalItemType(def.type)) {
-		return MEDAL_LOCKED_MESSAGE;
+	const locked = trophyLockedMessage(def.type);
+	if (locked) {
+		return locked;
 	}
 	if (isFlairLocked(def)) {
 		return "Flair you earned or got in a season cannot be given.";
@@ -107,10 +107,11 @@ export function copyBlockReason(copy: CopyState): string | null {
 		: "Equipped items cannot be given. Unequip it first.";
 }
 
-/** Refuse Flair and medals on any Marketplace path (listing, swap, buy order, sell). */
+/** Refuse Flair, medals and bounty heads on any Marketplace path (listing, swap, buy order, sell). */
 export function assertMarketable(def: TradableDef): void {
-	if (isMedalItemType(def.type)) {
-		throw new MarketError(409, "NOT_TRADABLE", MEDAL_LOCKED_MESSAGE);
+	const locked = trophyLockedMessage(def.type);
+	if (locked) {
+		throw new MarketError(409, "NOT_TRADABLE", locked);
 	}
 	if (isFlairLocked(def)) {
 		throw new MarketError(

@@ -255,7 +255,7 @@ Related: [Collection docs](https://titan.tf/docs/economy/collection). Still stuc
 | Heart icon | Favourites the item so it cannot be sold, listed or deleted by accident |
 | **Hold to sell** | Sells it back to the shop for credits |
 | **List on Marketplace** | Offers it to other players on the [Marketplace](/market) |
-| Bin icon | Deletes it for good. Badges and medals can't be deleted, so they don't have it |
+| Bin icon | Deletes it for good. Badges, medals and bounty heads can't be deleted, so they don't have it |
 
 Some items show **Only usable in-game**. Those work when you play on a Titan server.
 

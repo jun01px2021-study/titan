@@ -1,5 +1,6 @@
 "use client";
 
+import type { BountyHead } from "@hype/contracts/bounty-head";
 import { plainText } from "@hype/contracts/colour-codes";
 import type { ItemWrapView } from "@hype/contracts/gift-wrap";
 import type { ItemGiftView } from "@hype/contracts/item-origin";
@@ -11,6 +12,7 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { HeartIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { headLabel } from "@/components/bounty-heads/head-text";
 import { PopIcon } from "@/components/core/micro/pop-icon";
 import { GiftBadge } from "@/components/items/gift-badge";
 import { giftLabel } from "@/components/items/gift-line";
@@ -26,6 +28,8 @@ export interface TileItem {
 	function?: string | null;
 	/** How this copy was given (#1053): draws the gift badge. */
 	gift?: ItemGiftView | null;
+	/** Whose head a Bounty Head copy is (#52): drawn as the head itself. */
+	head?: BountyHead | null;
 	image: string;
 	/** Item definition id: the preview card reads what the tile lacks. */
 	itemId?: string | null;
@@ -66,10 +70,11 @@ export function ItemImage({
 	preview?: PreviewItem | false | null;
 	/**
 	 * Type and function: text items draw their own text (effect-art.tsx), a
-	 * painted name tag or title its paint (#1357).
+	 * painted name tag or title its paint (#1357), a Bounty Head the head.
 	 */
 	item?: {
 		function?: string | null;
+		head?: BountyHead | null;
 		paint?: ItemPaint | null;
 		/** The rarity: a Gravestone Message has a stone for each (#1497). */
 		quality?: string | null;
@@ -82,7 +87,11 @@ export function ItemImage({
 			className={className}
 			effect={
 				item
-					? { fn: item.paint?.spec ?? item.function, type: item.type }
+					? {
+							fn: item.paint?.spec ?? item.function,
+							head: item.head,
+							type: item.type,
+						}
 					: undefined
 			}
 			image={src}
@@ -99,6 +108,7 @@ export const tilePreview = (item: TileItem, count?: number): PreviewItem => ({
 	description: item.description ?? null,
 	function: item.function ?? null,
 	gift: item.gift ?? null,
+	head: item.head ?? null,
 	image: item.image,
 	itemId: item.itemId ?? null,
 	level: item.level ?? null,
@@ -117,6 +127,7 @@ export const tilePreview = (item: TileItem, count?: number): PreviewItem => ({
 const tileLabel = (item: TileItem, unseen: boolean): string =>
 	[
 		`${item.quality} ${plainText(item.name)}`,
+		item.head ? headLabel(item.head) : null,
 		item.unusual ? unusualLine(item.unusual) : null,
 		item.gift ? giftLabel(item.gift) : null,
 		unseen ? "new" : null,

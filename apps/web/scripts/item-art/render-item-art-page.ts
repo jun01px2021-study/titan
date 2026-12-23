@@ -7,6 +7,7 @@
 // (the Legend Eggs) is drawn on its own stage by renderGlowItem().
 import { horsemannEgg, zombieHordeEgg } from "./boss-egg-scene.js";
 import { bountyBalloon } from "./bounty-balloon-scene.js";
+import { bountyHead } from "./bounty-head-scene.js";
 import {
 	bankNote,
 	mvmCashPackHuge,
@@ -104,6 +105,7 @@ interface ItemArt {
 const items: Record<string, ItemArt> = {
 	"bank-note": bankNote,
 	"bounty-balloon": bountyBalloon,
+	"bounty-head": bountyHead,
 	"change-class": changeClass,
 	"chaos-rtd": chaosRtd,
 	"chat-megaphone": chatMegaphone,

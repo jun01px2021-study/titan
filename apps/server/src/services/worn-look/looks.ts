@@ -4,7 +4,6 @@ import {
 	WORN_CLASSES,
 	type WornClass,
 	type WornClassLook,
-	type WornItem,
 	type WornLooks,
 } from "@hype/contracts/worn-look";
 import { GamePlayerLookModel, ProfileModel } from "@hype/db";
@@ -12,16 +11,7 @@ import type { Types } from "mongoose";
 
 import { canViewProfile } from "../social/profiles";
 import type { Viewer } from "../social/viewer";
-
-interface StoredItem {
-	def: number;
-	effect?: number | null;
-	model?: string | null;
-	paint?: number | null;
-	paint2?: number | null;
-	quality?: number | null;
-	style?: number | null;
-}
+import { itemView, type StoredItem } from "./item-view";
 
 interface StoredLook {
 	at: Date;
@@ -32,18 +22,6 @@ interface StoredLook {
 interface StoredLooks {
 	hidden?: boolean;
 	looks?: Partial<Record<WornClass, StoredLook>>;
-}
-
-function itemView(item: StoredItem, team: StoredLook["team"]): WornItem {
-	const teamPaint = team === "blu" ? item.paint2 : null;
-	return {
-		def: item.def,
-		effect: item.effect ?? null,
-		model: item.model ?? null,
-		paint: teamPaint ?? item.paint ?? null,
-		quality: item.quality ?? null,
-		style: item.style ?? null,
-	};
 }
 
 function looksOf(doc: StoredLooks): WornClassLook[] {

@@ -2,6 +2,7 @@
 // response schemas document the wire shapes of @hype/contracts/stats and
 // @hype/contracts/stats-regions for OpenAPI; the handlers are typed against
 // those contract types.
+import { headLookSchema } from "@hype/contracts/bounty-head";
 import { flairLoadoutSchema } from "@hype/contracts/flair";
 import {
 	PLAYER_REGIONS,
@@ -246,6 +247,7 @@ const bountyTargetRow = z.object({
 const bountyHunterRow = z.object({
 	bounties: z.number().describe("Bounties collected"),
 	collectedCents: z.number(),
+	heads: z.number().describe("Heads taken"),
 	kills: z.number().describe("Kills that paid a bounty"),
 	player: playerRef,
 	rank: z.number(),
@@ -255,6 +257,9 @@ const bountyClaimRow = z.object({
 	bounties: z.number(),
 	cents: z.number(),
 	claimedAt: z.string().describe("ISO time of the kill"),
+	head: headLookSchema
+		.nullable()
+		.describe("The head the hunter took; null for a claim without one"),
 	hunter: playerRef,
 	target: playerRef,
 });

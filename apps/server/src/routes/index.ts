@@ -9,6 +9,7 @@ import type { AppEnv } from "../lib/http";
 import { adminRoutes } from "./admin";
 import { adventRoutes } from "./advent";
 import { birthdayGiftRoutes } from "./birthday-gifts";
+import { bountyHeadRoutes } from "./bounty-heads";
 import { casinoRoutes } from "./casino";
 import { lotteryParticipantsRoutes } from "./casino-participants";
 import { challengesRoutes } from "./challenges";
@@ -138,6 +139,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	// Finding TF2 players and what they have equipped, read from Steam.
 	.route("/tf2/steam", tf2SteamRoutes)
 	.route("/birthday-gifts", birthdayGiftRoutes)
+	.route("/bounty-heads", bountyHeadRoutes)
 	.route("/titles", titlesRoutes)
 	.route("/updates", updatesRoutes)
 	// Sitemap listings of the public pages (titan.tf/sitemap.xml reads these).

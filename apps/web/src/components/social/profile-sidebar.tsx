@@ -1,3 +1,4 @@
+import type { TrophyShelf } from "@hype/contracts/bounty-head";
 import type { Couple } from "@hype/contracts/chat";
 import type { WornLooks } from "@hype/contracts/worn-look";
 import { Button } from "@hype/ui/components/button";
@@ -12,6 +13,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { adminBadgeOf } from "@/components/admin-xp/rank-badge";
+import { TrophyShelfSlot } from "@/components/bounty-heads/trophy-shelf-slot";
 import { wornId } from "@/components/flair/flair-model";
 import { ItemTile } from "@/components/inventory/item-tile";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
@@ -111,15 +113,18 @@ const DOT: Record<Presence["state"], string> = {
 	playing: "bg-emerald-500",
 };
 
-/** Left column of the profile (status panel, badge showcase, badges in 3D with the rebirths, medals earned, status, featured items); the bio sits in the header. */
+/** Left column of the profile (status panel, trophy shelf, badge showcase, badges in 3D with the rebirths, medals earned, status, featured items); the bio sits in the header. */
 export function ProfileSidebar({
 	couple = null,
 	profile,
+	trophies = null,
 	worn = null,
 }: {
 	/** Who they are married to (#764); no marriage, no card. */
 	couple?: Couple | null;
 	profile: ProfileView;
+	/** The bounty heads they took (#52); no head, no card. */
+	trophies?: TrophyShelf | null;
 	/** What they last wore on our servers; no look, no card. */
 	worn?: WornLooks | null;
 }) {
@@ -166,6 +171,7 @@ export function ProfileSidebar({
 					worn={worn}
 				/>
 			) : null}
+			{trophies?.heads.length ? <TrophyShelfSlot shelf={trophies} /> : null}
 			{profile.badgeShowcase ? (
 				<Card size="sm">
 					<CardHeader>
