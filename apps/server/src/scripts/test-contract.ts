@@ -1,10 +1,11 @@
 #!/usr/bin/env bun
 /**
  * Dev/test only: a contract on the board for the e2e flow of the Contracts
- * page (#1667), and finishing the one a demo user holds, which only a game
- * server can do otherwise.
+ * page (#1667), and moving on or finishing the one a demo user holds, which
+ * only a game server can do otherwise.
  *
  *   HYPE_TEST_SESSIONS=true bun src/scripts/test-contract.ts --user u06 --name "Some name" [--kind side]
+ *   HYPE_TEST_SESSIONS=true bun src/scripts/test-contract.ts --user u06 --progress 2
  *   HYPE_TEST_SESSIONS=true bun src/scripts/test-contract.ts --user u06 --finish
  *
  * With --name, a contract the user still holds is closed first: a player holds
@@ -18,6 +19,7 @@ const { values: args } = parseArgs({
 		finish: { default: false, type: "boolean" },
 		kind: { default: "job", type: "string" },
 		name: { default: "", type: "string" },
+		progress: { default: "", type: "string" },
 		user: { default: "u06", type: "string" },
 	},
 });
@@ -113,6 +115,18 @@ try {
 			{ runId: run._id },
 			{ $set: { progress: GOAL } }
 		);
+	} else if (args.progress) {
+		const run = await ContractRunModel.findOne({
+			status: "active",
+			userId,
+		}).lean();
+		if (!run) {
+			throw new Error(`${args.user} holds no contract to move on`);
+		}
+		await ContractTaskModel.updateMany(
+			{ runId: run._id },
+			{ $set: { progress: Math.min(GOAL, Number(args.progress)) } }
+		);
 	} else if (args.name) {
 		await ContractRunModel.updateMany(
 			{ status: { $in: ["active", "complete"] }, userId },
@@ -120,7 +134,7 @@ try {
 		);
 		await offerContract(args.name, args.kind === "side" ? "side" : "job");
 	} else {
-		throw new Error("Give --name or --finish");
+		throw new Error("Give --name, --progress or --finish");
 	}
 } catch (error) {
 	console.error((error as Error).message);
