@@ -9,17 +9,17 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { OwnStrikesCard } from "@/components/bans/own-strikes";
+import type { BanStatus } from "@/components/core/types";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { apiGetOrNull } from "@/lib/api";
 import { BANNED_PATH, readBanToken } from "@/lib/ban-lockout";
 import { getMe } from "@/lib/session";
 
 import { BanAppealForm } from "./ban-appeal-form";
-import { banAppealHref, OtherBanAppeals } from "./ban-appeal-status";
+import { OtherBanAppeals } from "./ban-appeal-status";
 import { BanAppealThreadView } from "./ban-appeal-thread";
 import { BanSignOut } from "./ban-sign-out";
 import { StatusScreen } from "./status-screen";
-import type { BanStatus } from "./types";
 import { ViewerDate } from "./viewer-date";
 
 const STEAM_ID64_RE = /^\d{17}$/;
@@ -43,7 +43,7 @@ export async function BannedScreen({
 	// shows this player their own reason and their appeal.
 	const { expired, token } = readBanToken(banToken);
 	const me = await getMe();
-	const here = number ? banAppealHref(number) : (BANNED_PATH as Route);
+	const here = (number ? `${BANNED_PATH}/${number}` : BANNED_PATH) as Route;
 	// The viewer's own appeal: the token's player, or the signed-in account.
 	const own = Boolean(token || (me && !valid));
 	// A session the ban locked out (#835) sees its own ban and appeals from it.

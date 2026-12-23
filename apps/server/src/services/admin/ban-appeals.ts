@@ -187,7 +187,7 @@ async function reportsAbout(appeal: AppealRow): Promise<BanAppealEvidence[]> {
 	});
 	const or = [
 		...(names.length > 0
-			? [{ "ref.id": { $in: names }, "ref.type": "player" }]
+			? [{ "ref.id": { $in: names }, "ref.type": "player" as const }]
 			: []),
 		...(appeal.steamId
 			? [{ message: { $regex: escapeRegex(appeal.steamId) } }]

@@ -55,7 +55,7 @@ const pick = <T extends string>(value: string, values: readonly T[], or: T) =>
 
 /** The list's filters and their setter. */
 export function useBanAppealFilters(): [BanAppealFilters, SetBanAppealFilters] {
-	const [raw, setFilters] = useSavedUrlFilters(
+	const [raw, setFilters] = useSavedUrlFilters<keyof BanAppealFilters>(
 		"admin-ban-appeals-filters",
 		DEFAULTS,
 		SAVED

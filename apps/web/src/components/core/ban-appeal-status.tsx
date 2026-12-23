@@ -49,7 +49,7 @@ export function OtherBanAppeals({
 			<h2 className="font-semibold text-lg" id="other-appeals-title">
 				Your other appeals
 			</h2>
-			<ul className="divide-y rounded-xl border">
+			<ul className="divide-y overflow-hidden rounded-xl bg-tint">
 				{appeals.map((appeal) => (
 					<li key={appeal.number}>
 						<Link
