@@ -9,9 +9,14 @@
 // (launcher-desktop-shots.ps1). `launcher-shots.mjs update` waits until the
 // launcher (UPDATE_FROM) has downloaded the new release by itself, presses its
 // "Restart to update" and expects UPDATE_TO to open.
+// `launcher-shots.mjs cut` waits until that download has failed and shoots what
+// the player reads. `launcher-shots.mjs player` shoots a made-up signed-in
+// player (launcher-player.mjs) wearing a hat, and with a class portrait.
 import { writeFile } from "node:fs/promises";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script; the repo never does
 import { chromium } from "playwright-core";
+
+import { answerInWindow, answersOf, LOOK_NAMES } from "./launcher-player.mjs";
 
 const OUT = process.env.SHOT_OUT ?? "shots";
 const PAGES = (process.env.SHOT_PAGES || "home").split(/\s+/u).filter(Boolean);
@@ -194,7 +199,76 @@ async function update(from, to) {
 	console.log(`::notice::the launcher updated itself from ${from} to ${to}`);
 }
 
+const ACCOUNT_BUTTON = /^Account menu for /u;
+
+/** The download breaks off (launcher-cut-proxy.mjs): the launcher says so. */
+async function cutUpdate(from) {
+	const failed = await until(
+		"the failed update",
+		async () => {
+			const now = await updateStatus();
+			return now.phase === "error" && now;
+		},
+		UPDATE_MS
+	);
+	console.log(`::notice::${from} at ${new Date().toISOString()}`, failed);
+	await show("dark", "settings");
+	await shoot(main, "update-failed", { height: HEIGHT, width: WIDTH });
+}
+
+/** How wide the hat is next to the picture it sits on, for the log. */
+const hats = () =>
+	main.evaluate(() =>
+		[...document.querySelectorAll(".flair-avatar")].map((picture) => {
+			const hat = picture.querySelector(".flair-hat");
+			const share = hat
+				? hat.getBoundingClientRect().width /
+					picture.getBoundingClientRect().width
+				: 0;
+			return Number(share.toFixed(2));
+		})
+	);
+
+/** One look of the test player, where the launcher shows its picture. */
+async function player(look, theme) {
+	// The scripts of the looks before stay in front; the last one answers first.
+	await main.addInitScript(answerInWindow, answersOf(look));
+	const size = { height: HEIGHT, width: WIDTH };
+	const take = async (place) => {
+		console.log(look, theme, place, await hats());
+		await shoot(main, `player-${look}-${place}-${theme}`, size);
+	};
+	await show(theme, "home");
+	await take("home");
+	await main.getByRole("button", { name: ACCOUNT_BUTTON }).click();
+	await sleep(1500);
+	await take("menu");
+	await show(theme, "account");
+	await take("account");
+	await show(theme, "chat");
+	const start = main.getByRole("button", { name: "Start chatting" });
+	if (await start.isVisible()) {
+		await start.click();
+		await sleep(SETTLE_MS);
+	}
+	await take("chat");
+}
+
 const [, , mode, onlyTheme] = process.argv;
+if (mode === "cut") {
+	await cutUpdate(process.env.UPDATE_FROM);
+	await browser.close();
+	process.exit(0);
+}
+if (mode === "player") {
+	for (const look of LOOK_NAMES) {
+		for (const theme of ["dark", "light"]) {
+			await player(look, theme);
+		}
+	}
+	await browser.close();
+	process.exit(0);
+}
 if (mode === "update") {
 	await update(process.env.UPDATE_FROM, process.env.UPDATE_TO);
 	await browser.close();
