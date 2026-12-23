@@ -32,7 +32,10 @@ export const PING_CONNECT_SOURCES = [
 /**
  * `ownScripts: false` is for a page that is complete as the server sends it
  * (the game's join page, #1262): only inline scripts with the nonce run, and
- * the browser does not even download the site's script files.
+ * the browser does not even download the site's script files. Next copies the
+ * response policy over the request's and gives its scripts the nonce of the
+ * first `script-src…` it finds, so the nonce is in `script-src-elem`, after a
+ * `script-src` without one.
  */
 export function buildCsp(
 	nonce: string,
@@ -73,7 +76,8 @@ export function buildCsp(
 					"https://data.amajor.ai",
 					...(dev ? ["'unsafe-eval'"] : []),
 				]
-			: [`'nonce-${nonce}'`],
+			: ["'none'"],
+		...(ownScripts ? {} : { "script-src-elem": [`'nonce-${nonce}'`] }),
 		// Inline style attributes (Radix/Base UI positioning, charts) need this.
 		"style-src": ["'self'", "'unsafe-inline'"],
 		"worker-src": ["'self'", "blob:"],

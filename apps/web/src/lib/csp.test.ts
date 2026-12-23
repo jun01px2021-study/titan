@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { getScriptNonceFromHeader } from "next/dist/server/app-render/get-script-nonce-from-header";
 
 import { buildCsp } from "./csp";
 
@@ -38,8 +39,18 @@ describe("the page policy", () => {
 
 	test("the game's join page runs its own inline script and no site file", () => {
 		const policy = buildCsp("nonce", { ownScripts: false });
-		expect(sources(policy, "script-src")).toEqual(["'nonce-nonce'"]);
+		expect(sources(policy, "script-src")).toEqual(["'none'"]);
+		expect(sources(policy, "script-src-elem")).toEqual(["'nonce-nonce'"]);
 		expect(sources(policy, "style-src")).toContain("'self'");
+	});
+
+	// Next gives every script file the nonce it reads from the policy, and then
+	// the game's panel downloads all of them on each join.
+	test("Next finds a nonce for its scripts, except on the join page", () => {
+		expect(getScriptNonceFromHeader(buildCsp("nonce"))).toBe("nonce");
+		expect(
+			getScriptNonceFromHeader(buildCsp("nonce", { ownScripts: false }))
+		).toBeUndefined();
 	});
 
 	test("keeps blob: out of scripts and frames", () => {
