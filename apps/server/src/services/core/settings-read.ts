@@ -29,6 +29,20 @@ export function customizationOf<T extends { fullWidth?: boolean }>(
 	return { ...rest, fullWidth: settings?.fullWidth ?? false };
 }
 
+/** The MvM run timer (#1653): only a choice is stored, so a missing value reads as the default. */
+function runTimerOf(
+	stored: Awaited<ReturnType<typeof loadSettings>>["gameSettings"]
+) {
+	return {
+		mvmTimer: stored?.mvmTimer ?? true,
+		mvmTimerClock: stored?.mvmTimerClock ?? 0,
+		mvmTimes: stored?.mvmTimes ?? true,
+		mvmTimesPr: stored?.mvmTimesPr ?? true,
+		mvmTimesStars: stored?.mvmTimesStars ?? true,
+		mvmTimesWr: stored?.mvmTimesWr ?? true,
+	};
+}
+
 /**
  * The game settings as stored. MvM auto-upgrade has no database default: it is
  * on until the player turns it off (#1327), so a missing value reads as on.
@@ -37,6 +51,7 @@ export function gameOf(profile: Awaited<ReturnType<typeof loadSettings>>) {
 	const stored = profile.gameSettings;
 	return {
 		...stored,
+		...runTimerOf(stored),
 		mvmAutoUpgrade:
 			isFilledIn(profile, "mvmAutoUpgrade") || stored?.mvmAutoUpgrade !== false,
 		// Only a choice is stored for these, so a missing value reads as the

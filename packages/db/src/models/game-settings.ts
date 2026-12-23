@@ -50,6 +50,12 @@ export const gameSettingsSchema = new Schema(
 		missions: { default: true, type: Boolean }, // missions
 		mute: { default: false, type: Boolean }, // mute
 		mvmAutoUpgrade: { type: Boolean }, // (new) MvM auto-upgrade, on unless turned off; no default here, so only a choice is stored (#1327)
+		mvmTimer: { type: Boolean }, // (new) MvM run timer in the center panel, on unless turned off (#1653)
+		mvmTimerClock: { max: 2, min: 0, type: Number }, // (new) what it shows: 0 wave and run, 1 wave, 2 run
+		mvmTimes: { type: Boolean }, // (new) MvM best times in the side panel, on unless turned off (#1653)
+		mvmTimesPr: { type: Boolean }, // (new) their line of the player's best
+		mvmTimesStars: { type: Boolean }, // (new) their line of the stars
+		mvmTimesWr: { type: Boolean }, // (new) their line of the best on Titan
 		mvmUpgradeOrder: { type: String }, // (new) what MvM auto-upgrade buys first, per class; its form: contracts/src/mvm-upgrade-order.ts (#1327)
 		panelInterval: { default: 8, type: Number }, // (new) seconds per page of the rotating side panel (#1413)
 		panelMode: { default: 0, type: Number }, // (new) side panel: 0 rotates its pages, 1 shows all at once (#1413)

@@ -56,7 +56,9 @@
 // spells-cast (spell books robots drop, H or !spell), perks, perks-pure, perks-effects and perks-menu
 // (a perk to pick after every won wave, !perk). extras: what heads, spells and perks share.
 // times and times-pure: how long each wave and the mission took, the best ranked time and new
-// records in chat, !times and the run timer, and what keeps a run off the ranked boards (#1443).
+// records in chat, !times, and what keeps a run off the ranked boards (#1443).
+// timer and timer-pure: the run timer on the screen: the clock in the center panel, the player's best,
+// the best on Titan and the stars in the side panel (#1653).
 // guide, guide-file, guide-show and guide-pure: help on Machine Attacks maps when the team is stuck, and !hint (#1603).
 // rating and rating-pure: 1 to 5 stars for the mission's time, a grade for the credits picked up and
 // the bonus XP of both. rating-load and rating-load-pure: what the mission file holds, wave by wave;
@@ -71,6 +73,7 @@
 #define TITAN_AFK_WATCH
 #include <titan/afk>
 #include <titan/legends>
+#include <titan/hud>
 #define REQUIRE_PLUGIN
 #include <sdktools>
 #include <sdkhooks>
@@ -173,6 +176,8 @@
 #include "titan-mvm/guide-show.sp"
 #include "titan-mvm/guide.sp"
 #include "titan-mvm/rating.sp"
+#include "titan-mvm/timer-pure.sp"
+#include "titan-mvm/timer.sp"
 #include "titan-mvm/rating-load-pure.sp"
 #include "titan-mvm/rating-load.sp"
 #include "titan-mvm/rating-times.sp"
@@ -235,6 +240,7 @@ public void OnPluginStart()
 	Perks_Init();
 	Times_Init();
 	Rating_Init();
+	Timer_Init();
 	Guide_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -296,6 +302,7 @@ public void OnMapStart()
 	UpgradeNet_OnMapStart();
 	Times_OnMapStart();
 	Rating_OnMapStart();
+	Timer_OnMapStart();
 	Guide_OnMapStart();
 }
 
@@ -344,7 +351,6 @@ public void OnClientDisconnect_Post(int client)
 
 public void OnClientCookiesCached(int client)
 {
-	Times_OnCookies(client);
 	Guide_OnCookies(client);
 }
 
@@ -367,7 +373,7 @@ public void OnClientDisconnect(int client)
 	Perks_OnDisconnect(client);
 	InspectCash_OnDisconnect(client);
 	UpgradeNet_OnDisconnect(client);
-	Times_OnDisconnect(client);
+	Timer_OnDisconnect(client);
 	RatingTimes_OnDisconnect(client);
 	Guide_OnDisconnect(client);
 	Mvm_ResetClient(client);

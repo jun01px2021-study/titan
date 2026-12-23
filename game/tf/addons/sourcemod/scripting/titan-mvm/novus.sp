@@ -270,6 +270,7 @@ void Novus_EndWave(bool success)
 		Rating_OnWaveEnd(wave);
 	}
 	g_bWaveActive = false;
+	Timer_OnWaveEnd(wave, success);
 	if (!g_bApi)
 	{
 		return;
@@ -332,6 +333,7 @@ public void Event_MissionComplete(Event event, const char[] name, bool dontBroad
 	}
 	int waves = Mvm_TotalWaves();
 	Times_OnMissionEnd(waves);
+	Timer_OnMissionEnd();
 	if (g_bApi)
 	{
 		Novus_SendMission(waves);

@@ -159,6 +159,13 @@ export const gameSettingsSchema = z
 		mute: z.boolean(),
 		// MvM auto-upgrade in upgrade stations, on unless the player turns it off (#817, #1327)
 		mvmAutoUpgrade: z.boolean(),
+		// MvM run timer and best times on the screen (#1653); clock: 0 wave and run, 1 wave, 2 run
+		mvmTimer: z.boolean(),
+		mvmTimerClock: zeroTo(2),
+		mvmTimes: z.boolean(),
+		mvmTimesPr: z.boolean(),
+		mvmTimesStars: z.boolean(),
+		mvmTimesWr: z.boolean(),
 		mvmUpgradeOrder: z.string().max(480),
 		// Side panel (#1413): seconds per page; 0 rotates, 1 shows all at once
 		panelInterval: z.number().int().min(5).max(30),

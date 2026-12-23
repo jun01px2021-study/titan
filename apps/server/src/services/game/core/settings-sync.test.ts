@@ -108,6 +108,40 @@ describe("settings from outside the game", () => {
 		expect(await settings()).toMatchObject({ sidePanel: 1 });
 	});
 
+	test("the MvM run timer shows everything until the player changes it, in game or on the website (#1653)", async () => {
+		const { profileId, settings, sim } = await connected();
+		const defaults = {
+			mvmTimer: true,
+			mvmTimerClock: 0,
+			mvmTimes: true,
+			mvmTimesPr: true,
+			mvmTimesStars: true,
+			mvmTimesWr: true,
+		};
+		expect(await settings()).toMatchObject(defaults);
+		sim.emit("player.settings.set", A, {
+			patch: { mvmTimer: 0, mvmTimerClock: 2, mvmTimesWr: 0 },
+		});
+		await sim.flush();
+		expect(await settings()).toMatchObject({
+			...defaults,
+			mvmTimer: false,
+			mvmTimerClock: 2,
+			mvmTimesWr: false,
+		});
+		await savePlayerSettings(
+			profileId,
+			{ mvmTimer: true, mvmTimerClock: 1, mvmTimes: false },
+			new Date(Date.now() + 1000)
+		);
+		expect(await settings()).toMatchObject({
+			...defaults,
+			mvmTimerClock: 1,
+			mvmTimes: false,
+			mvmTimesWr: false,
+		});
+	});
+
 	test("only a choice is stored for footprints, killstreaks, hats, say sounds, skin weapons and trade ads (#1494, #416, #1549, #1372)", async () => {
 		const { profileId, settings, sim } = await connected();
 		const defaults = {

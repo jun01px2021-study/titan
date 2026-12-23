@@ -106,7 +106,7 @@ char g_sTips[][] =
 	"{{cmd:sm_account}}Level or items missing? Type `/account` to see if your account has loaded, and to load it again.",
 	"%ARCADE%",
 	"{{MVM}}{{AOT}}{{cmd:sm_legends}}Every MvM and Attack on Teufort server hits the same Legend health pool. Deal 1,000 damage to one for Bronze (250 XP), up to Australium at 150,000.",
-	"{{MVM}}{{cmd:sm_times}}How fast is your team? Type `/times` for this run's wave times and the best ones, and to put the run timer on your screen.",
+	"{{MVM}}{{cmd:sm_times}}How fast is your team? Type `/times` for this run's wave times and the best ones. Pick what the timer on your screen shows with `/settings`.",
 	"{{REG}}{{MINI}}Target elimination, the quiz and the quick tasks are Team Contracts. Help your team win one for XP and a chance of an item.",
 	"Open your backpack with `/inv`, your loadout with `/loadout`, and switch presets with `/preset (A-H)`.",
 	"Playing Machine Attacks? Titan Launcher installs its maps ahead of time. Type `/launcher` to get it.",

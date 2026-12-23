@@ -360,7 +360,7 @@ bool Rating_WaveLimits(int wave, int limits[RATING_TIMES])
 }
 
 /** The longest time of the mission for 5, 4, 3 and 2 stars. False (all 0) while it is not known. */
-stock bool Rating_MissionLimits(int limits[RATING_TIMES])
+bool Rating_MissionLimits(int limits[RATING_TIMES])
 {
 	for (int i = 0; i < RATING_TIMES; i++)
 	{
@@ -376,13 +376,13 @@ int Times_WaveBest(int client, int wave)
 }
 
 /** The same of the whole mission. */
-stock int Times_MissionBest(int client)
+int Times_MissionBest(int client)
 {
 	return s_iBest[client][0];
 }
 
 /** Who has the best time of a wave (0 the mission): "Name", or "Name +2" for a team of three. */
-stock bool Times_BestHolder(int wave, char[] name, int maxlen)
+bool Times_BestHolder(int wave, char[] name, int maxlen)
 {
 	strcopy(name, maxlen, wave >= 0 && wave <= TIMES_WAVES ? s_sHolder[wave] : "");
 	return name[0] != '\0';

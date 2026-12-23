@@ -155,6 +155,14 @@ export const PLAYER_SETTINGS = [
 		flag("challengeNotifications", "Campaign Contract Progress", true),
 		flag("missionProgress", "Team Contract Progress", true),
 		flag("jobProgress", "ConTracker Progress", true),
+		flag("mvmTimer", "MvM Timer", true, {
+			description:
+				"Shows the time of the wave and the run in the middle of the screen in MvM. Only won waves count for the run.",
+		}),
+		pick("mvmTimerClock", "MvM Timer Shows", 0, ["Both", "Wave", "Run"], {
+			description: "The wave's time, the whole run's, or both.",
+			shownWhen: { key: "mvmTimer", value: true },
+		}),
 	]),
 	...rows("right", GAME, [
 		pick("sidePanel", "Side Panel", 1, ["Manual", "Auto"], {
@@ -181,6 +189,19 @@ export const PLAYER_SETTINGS = [
 		pick("reanimators", "Reanimators", 1, ["Off", "Count", "List"]),
 		flag("missionStats", "Team Contract Progress", true),
 		flag("jobStats", "ConTracker Progress", true),
+		flag("mvmTimes", "MvM Times", true, {
+			description:
+				"Shows your best time (PR), the best on Titan (WR) and the stars you can still get, in the side panel in MvM.",
+		}),
+		flag("mvmTimesPr", "MvM Times: PR", true, {
+			shownWhen: { key: "mvmTimes", value: true },
+		}),
+		flag("mvmTimesWr", "MvM Times: WR", true, {
+			shownWhen: { key: "mvmTimes", value: true },
+		}),
+		flag("mvmTimesStars", "MvM Times: Stars", true, {
+			shownWhen: { key: "mvmTimes", value: true },
+		}),
 	]),
 	...rows("chat", GAME, [
 		flag("globalChat", "Global Chat", true),

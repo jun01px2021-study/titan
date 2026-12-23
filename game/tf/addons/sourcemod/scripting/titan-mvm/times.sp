@@ -1,6 +1,6 @@
 // titan-mvm: wave and mission times (#1443). Every won wave and mission shows its time in chat, and
 // the website's answer adds the best ranked time or a new record (same mission, team size and
-// x1000 setting). !times lists the run's waves and turns a run timer on the screen on or off. The
+// x1000 setting). !times lists the run's waves; the timer on the screen is timer.sp's (#1653). The
 // star times next to them are rating.sp's (#1483).
 //
 //   mission time   the won waves added up: no breaks and no lost tries. A wave that was lost before
@@ -32,9 +32,6 @@ static float s_flTimesSent;                   // when the last time was sent
 static int s_iTimesWave[TIMES_WAVES + 1];     // seconds, 0 not won yet
 static char s_sTimesPopfile[PLATFORM_MAX_PATH];
 static ConVar s_cvTimesCheats;
-static Cookie s_hTimesCookie;
-static Handle s_hTimesHud;
-static bool s_bTimesTimer[MAXPLAYERS + 1];    // the player has the run timer on
 
 // Commands that help the defenders or move the mission on.
 static const char s_sTimesAdmin[][] =
@@ -46,7 +43,6 @@ static const char s_sTimesSkip[][] = { "tf_mvm_jump_to_wave", "tf_mvm_nextwave",
 
 void Times_Init()
 {
-	s_hTimesHud = CreateHudSynchronizer();
 	s_cvTimesCheats = FindConVar("sv_cheats");
 	if (s_cvTimesCheats != null)
 	{
@@ -61,19 +57,7 @@ void Times_Init()
 		AddCommandListener(Times_OnSkipCommand, s_sTimesSkip[i]);
 	}
 	HookEventEx("mvm_reset_stats", Times_OnReset, EventHookMode_PostNoCopy);
-	if (GetFeatureStatus(FeatureType_Native, "Cookie.Cookie") == FeatureStatus_Available)
-	{
-		s_hTimesCookie = new Cookie("titan_mvm_runtimer", "MvM run timer on the screen (1 on, 0 off)", CookieAccess_Private);
-	}
-	RegConsoleCmd("sm_times", Command_Times, "The times of this MvM run's waves, the best ones, and the run timer on your screen");
-	CreateTimer(1.0, Timer_TimesHud, _, TIMER_REPEAT);
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (Mvm_IsHuman(client))
-		{
-			Times_OnCookies(client);
-		}
-	}
+	RegConsoleCmd("sm_times", Command_Times, "The times of this MvM run's waves and the best ones");
 }
 
 void Times_OnMapStart()
@@ -82,23 +66,6 @@ void Times_OnMapStart()
 	s_iTimesCarry = TIMES_RANKED;
 	s_sTimesPopfile[0] = '\0';
 	Times_Clear();
-}
-
-void Times_OnDisconnect(int client)
-{
-	s_bTimesTimer[client] = false;
-}
-
-/** From OnClientCookiesCached, and at a late load. */
-void Times_OnCookies(int client)
-{
-	if (s_hTimesCookie == null || !AreClientCookiesCached(client))
-	{
-		return;
-	}
-	char saved[4];
-	s_hTimesCookie.Get(client, saved, sizeof(saved));
-	s_bTimesTimer[client] = StrEqual(saved, "1");
 }
 
 static void Times_Clear()
@@ -439,8 +406,6 @@ static void Times_Menu(int client)
 		}
 		Titan_MenuTitle(menu, "%s %s%s\n%s%s", s_bTimesDone ? "Last run" : "This run", run, lost, rank, stars);
 	}
-	FormatEx(line, sizeof(line), "Run timer on screen: %s", s_bTimesTimer[client] ? "on" : "off");
-	menu.AddItem("timer", line);
 	int waves = Mvm_TotalWaves();
 	for (int wave = 1; wave <= TIMES_WAVES; wave++)
 	{
@@ -448,6 +413,10 @@ static void Times_Menu(int client)
 		{
 			menu.AddItem("", line, ITEMDRAW_DISABLED);
 		}
+	}
+	if (menu.ItemCount == 0)
+	{
+		menu.AddItem("", "No wave won yet", ITEMDRAW_DISABLED); // a menu without items is not shown
 	}
 	menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -458,40 +427,11 @@ public int Times_OnMenu(Menu menu, MenuAction action, int client, int item)
 	{
 		delete menu;
 	}
-	else if (action == MenuAction_Select && item == 0)
-	{
-		s_bTimesTimer[client] = !s_bTimesTimer[client];
-		if (s_hTimesCookie != null && AreClientCookiesCached(client))
-		{
-			s_hTimesCookie.Set(client, s_bTimesTimer[client] ? "1" : "0");
-		}
-		if (!s_bTimesTimer[client])
-		{
-			ClearSyncHud(client, s_hTimesHud);
-		}
-		Times_Menu(client);
-	}
 	return 0;
 }
 
-public Action Timer_TimesHud(Handle timer)
+/** Whether the run still counts for the ranked times. */
+bool Times_Ranked()
 {
-	if (!s_bTimesRun || s_bTimesDone)
-	{
-		return Plugin_Continue;
-	}
-	char run[16], star[48];
-	int seconds = Times_RunSeconds() + (Times_InWave() ? Times_WaveSeconds() : 0);
-	Times_Clock(seconds, run, sizeof(run));
-	Rating_Next(seconds, star, sizeof(star));
-	SetHudTextParams(0.03, 0.3, 1.2, 224, 218, 102, 255);
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (s_bTimesTimer[client] && Mvm_IsHuman(client))
-		{
-			ShowSyncHudText(client, s_hTimesHud, "Run %s%s%s%s", run, star[0] == '\0' ? "" : "\n", star,
-				s_iTimesWhy == TIMES_RANKED ? "" : "\nnot ranked");
-		}
-	}
-	return Plugin_Continue;
+	return s_iTimesWhy == TIMES_RANKED;
 }

@@ -101,7 +101,9 @@ bool Panel_Visible()
 		return false;
 	}
 	RoundState state = GameRules_GetRoundState();
-	return state == RoundState_RoundRunning || state == RoundState_Stalemate;
+	// MvM: also before a wave, for its best times and star times (#1653).
+	return state == RoundState_RoundRunning || state == RoundState_Stalemate
+		|| (state == RoundState_BetweenRounds && GameRules_GetProp("m_bPlayingMannVsMachine") != 0);
 }
 
 public Action Timer_RightPanel(Handle timer)

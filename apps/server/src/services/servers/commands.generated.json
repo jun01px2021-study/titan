@@ -1347,7 +1347,7 @@
 		"alias": "",
 		"category": "Mann vs. Machine",
 		"command": "!times",
-		"description": "The times of this MvM run's waves, the best ones, and the run timer on your screen"
+		"description": "The times of this MvM run's waves and the best ones"
 	},
 	{
 		"alias": "",

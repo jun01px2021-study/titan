@@ -19,6 +19,9 @@ that element cannot: which Legend it is and its stage, your damage (titantf/tita
 | 0.88 | `TITAN_HUD_WEAPON_Y` | 2.5 seconds after a switch to a custom weapon: its name in the color of its rarity (#1661), between the health and the ammo. TF2's own label there says the stock weapon's name, and a server cannot change it |
 | 0.80 | `TITAN_HUD_WEAPON_LONG_Y` | the same for a name of more than 48 characters, above the health and the ammo |
 
+- **Run timer** (MvM, #1653): in the game's hint panel, as `Wave 3   1:05` and `Run   12:31`, without its sound; another
+  plugin's hint stays 4 seconds first. The best times and stars are blocks of the side panel. A new plugin does not send
+  a hint more often than it must: each one covers the clock.
 - One line of HUD text is about 3.7% of the height. Count your lines before you pick a place.
 - Survival missions have no text of ours: TF2's wave panel shows them. Side objectives are on the side panel of
   `titan-hud`, at the edge of the screen.

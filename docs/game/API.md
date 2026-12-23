@@ -813,6 +813,86 @@ Payload:
             }
           ]
         },
+        "mvmTimer": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "mvmTimerClock": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "mvmTimes": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "mvmTimesPr": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "mvmTimesStars": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "mvmTimesWr": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "mvmUpgradeOrder": {
           "type": "string",
           "maxLength": 480
@@ -1841,6 +1921,26 @@ Hot paths: none
     "mvmAutoUpgrade": {
       "type": "boolean"
     },
+    "mvmTimer": {
+      "type": "boolean"
+    },
+    "mvmTimerClock": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "mvmTimes": {
+      "type": "boolean"
+    },
+    "mvmTimesPr": {
+      "type": "boolean"
+    },
+    "mvmTimesStars": {
+      "type": "boolean"
+    },
+    "mvmTimesWr": {
+      "type": "boolean"
+    },
     "mvmUpgradeOrder": {
       "type": "string",
       "maxLength": 480
@@ -2014,6 +2114,12 @@ Hot paths: none
     "missions",
     "mute",
     "mvmAutoUpgrade",
+    "mvmTimer",
+    "mvmTimerClock",
+    "mvmTimes",
+    "mvmTimesPr",
+    "mvmTimesStars",
+    "mvmTimesWr",
     "mvmUpgradeOrder",
     "panelInterval",
     "panelMode",
